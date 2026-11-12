@@ -83,13 +83,14 @@ function makeSpace(
   return space
 }
 
-function setup(
+function setupWithClient(
   parents: Record<string, object>,
   fails?: (type: string, key: string, room: string) => boolean | number,
   spaces: Record<string, SpaceSetup> = {}
 ): {
   send: jest.SpiedFunction<MatrixClient['sendStateEvent']>
   rooms: MatrixRoomManagement
+  client: MatrixClient
 } {
   const fake = createClient({
     baseUrl: 'https://matrix.twake.app',
@@ -124,7 +125,14 @@ function setup(
         : new MatrixError({ errcode: 'M_UNKNOWN' }, failure)
     )
   }) as never)
-  return { send, rooms: new MatrixRoomManagement(fake) }
+  return { send, rooms: new MatrixRoomManagement(fake), client: fake }
+}
+
+function setup(
+  ...args: Parameters<typeof setupWithClient>
+): Omit<ReturnType<typeof setupWithClient>, 'client'> {
+  const { send, rooms } = setupWithClient(...args)
+  return { send, rooms }
 }
 
 describe('MatrixRoomManagement.saveRoomSpace', () => {
@@ -371,6 +379,19 @@ describe('MatrixRoomManagement.saveRoomSpace', () => {
       expect(send).not.toHaveBeenCalled()
     })
 
+    it('answers forbidden and writes nothing when the target lists the room but the user may not write the missing parent there', async () => {
+      const { send, rooms } = setup({}, undefined, {
+        [NEW]: { lists: true, mayAdd: false }
+      })
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+        ok: false,
+        error: 'forbidden'
+      })
+
+      expect(send).not.toHaveBeenCalled()
+    })
+
     it('answers forbidden and writes nothing when the new space is one the user may not add to', async () => {
       const { send, rooms } = setup({}, undefined, {
         [OLD]: { lists: true },
@@ -439,6 +460,152 @@ describe('MatrixRoomManagement.saveRoomSpace', () => {
 
       expect(cleared).toBe(true)
       expect(second.send).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('rooms the client knows without state', () => {
+    /** A room of the client whose live timeline has no state yet. */
+    const stateless = (id: string): Room => {
+      const room = new Room(id, createClient({ baseUrl: 'https://x' }), ME)
+      jest.spyOn(room.getLiveTimeline(), 'getState').mockReturnValue(undefined)
+      return room
+    }
+
+    function rawSetup(
+      rooms: Room[],
+      get: (id: string) => Room | null
+    ): ReturnType<typeof setup> {
+      const { send, rooms: management, client } = setupWithClient({})
+      jest.spyOn(client, 'getRoom').mockImplementation(id => get(String(id)))
+      jest.spyOn(client, 'getRooms').mockReturnValue(rooms)
+      return { send, rooms: management }
+    }
+
+    it('links a room the client does not know yet, and finds the space that lists it', async () => {
+      const client = createClient({
+        baseUrl: 'https://matrix.twake.app',
+        userId: ME
+      })
+      const old = makeSpace(client, OLD, { lists: true })
+      const { send, rooms } = rawSetup([old], id => (id === OLD ? old : null))
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+        ok: true
+      })
+
+      expect(send.mock.calls).toEqual([
+        [NEW, 'm.space.child', { via: ['twake.app'] }, ROOM_ID],
+        [
+          ROOM_ID,
+          'm.space.parent',
+          { via: ['twake.app'], canonical: true },
+          NEW
+        ],
+        [OLD, 'm.space.child', {}, ROOM_ID]
+      ])
+    })
+
+    it('moves a room whose own state is not loaded', async () => {
+      const room = stateless(ROOM_ID)
+      const { send, rooms } = rawSetup([room], id =>
+        id === ROOM_ID ? room : null
+      )
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+        ok: true
+      })
+
+      expect(send).toHaveBeenCalledTimes(2)
+    })
+
+    it('ignores a space of the client that has no state yet', async () => {
+      const ghost = stateless('!ghost:twake.app')
+      const { send, rooms } = rawSetup([ghost], id =>
+        id === ghost.roomId ? ghost : null
+      )
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+        ok: true
+      })
+
+      expect(send).toHaveBeenCalledTimes(2)
+    })
+
+    it('answers forbidden and writes nothing when the target space has no state to prove the right', async () => {
+      const target = stateless(NEW)
+      const { send, rooms } = rawSetup([target], id =>
+        id === NEW ? target : null
+      )
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+        ok: false,
+        error: 'forbidden'
+      })
+
+      expect(send).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('the child clear of a former space', () => {
+    const declared = { [OLD]: { via: ['twake.app'], canonical: true } }
+    const childClear = (type: string, key: string, room: string): boolean =>
+      room === OLD && type === 'm.space.child' && key === ROOM_ID
+
+    it('is not sent to a known space that does not list the room: only the parent goes', async () => {
+      const { send, rooms } = setup(declared, undefined, {
+        [OLD]: {},
+        [NEW]: { lists: true }
+      })
+
+      await rooms.saveRoomSpace(ROOM_ID, NEW)
+
+      expect(send.mock.calls).toEqual([
+        [
+          ROOM_ID,
+          'm.space.parent',
+          { via: ['twake.app'], canonical: true },
+          NEW
+        ],
+        [ROOM_ID, 'm.space.parent', {}, OLD]
+      ])
+    })
+
+    it('is not ignored when a known space that lists the room refuses it', async () => {
+      const { send, rooms } = setup(declared, childClear, {
+        [OLD]: { lists: true },
+        [NEW]: {}
+      })
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+        ok: false,
+        error: 'forbidden'
+      })
+
+      expect(send.mock.calls).not.toContainEqual([
+        ROOM_ID,
+        'm.space.parent',
+        {},
+        OLD
+      ])
+    })
+  })
+
+  describe('a refusal of the server', () => {
+    it('answers forbidden when the target child write is refused, and another error is no refusal', async () => {
+      const refused = setup(
+        {},
+        (type, key) => type === 'm.space.child' && !!key
+      )
+      const broken = setup({}, type => type === 'm.space.child' && 500)
+
+      await expect(refused.rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+        ok: false,
+        error: 'forbidden'
+      })
+      const result = await broken.rooms.saveRoomSpace(ROOM_ID, NEW)
+
+      expect(result).toMatchObject({ ok: false })
+      expect(result).not.toEqual({ ok: false, error: 'forbidden' })
     })
   })
 
