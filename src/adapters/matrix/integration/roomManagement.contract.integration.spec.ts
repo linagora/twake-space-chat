@@ -52,6 +52,14 @@ describe('MatrixRoomManagement', () => {
         await me.chat.roomManagement.saveInviteAnswer(created.roomId, true)
         return created.roomId
       },
+      linkChildOnly: async (spaceId, roomId) => {
+        await me.chat.client.sendStateEvent(
+          spaceId,
+          'm.space.child' as never,
+          { via: ['localhost'] } as never,
+          roomId
+        )
+      },
       setDefaultLevels: async (roomId, { usersDefault, eventsDefault }) => {
         const powerLevels = me.chat.client
           .getRoom(roomId)

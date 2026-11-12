@@ -22,6 +22,22 @@ describe('InMemoryRoomManagement', () => {
         fake.permissions.set(spaceId, NO_PERMISSIONS)
         return Promise.resolve(spaceId)
       },
+      linkChildOnly: (spaceId, roomId) => {
+        fake.spaceChildren.set(spaceId, [
+          ...(fake.spaceChildren.get(spaceId) ?? []),
+          {
+            roomId,
+            name: roomId,
+            topic: null,
+            avatarUrl: null,
+            memberCount: 1,
+            isSpace: false,
+            isJoined: true,
+            isJoinable: true
+          }
+        ])
+        return Promise.resolve()
+      },
       setDefaultLevels: (roomId, { usersDefault }) => {
         fake.permissions.set(roomId, {
           ...(fake.permissions.get(roomId) ?? NO_PERMISSIONS),

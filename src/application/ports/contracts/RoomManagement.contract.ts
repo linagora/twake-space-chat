@@ -29,6 +29,12 @@ export interface RoomManagementSubject {
    */
   otherSpace(): Promise<string>
   /**
+   * The room is listed in the space by its `m.space.child` alone, written
+   * from outside the port, as another client does (the room declares no
+   * `m.space.parent`). The user owns the space.
+   */
+  linkChildOnly(spaceId: string, roomId: string): Promise<void>
+  /**
    * Polls until `read` gives a value: the real client learns by its sync, the
    * fake answers at once.
    */
@@ -413,6 +419,44 @@ export function describeRoomManagementContract(
       expect(await port.saveRoomSpace(roomId, null)).toEqual({ ok: true })
 
       await unlisted(spaceId, roomId)
+    })
+
+    it('takes a room that a space lists alone (no parent in the room) out of it when it moves to another', async () => {
+      const first = await makeRoom({ kind: 'space' })
+      const second = await makeRoom({ kind: 'space' })
+      const roomId = await makeRoom()
+      await subject.linkChildOnly(first, roomId)
+      await listed(first, roomId)
+
+      expect(await port.saveRoomSpace(roomId, second)).toEqual({ ok: true })
+
+      await listed(second, roomId)
+      await unlisted(first, roomId)
+    })
+
+    it('takes a room that a space lists alone out of it with null', async () => {
+      const spaceId = await makeRoom({ kind: 'space' })
+      const roomId = await makeRoom()
+      await subject.linkChildOnly(spaceId, roomId)
+      await listed(spaceId, roomId)
+
+      expect(await port.saveRoomSpace(roomId, null)).toEqual({ ok: true })
+
+      await unlisted(spaceId, roomId)
+    })
+
+    it('removes a leftover link of another space on a second try, the room already being in the target', async () => {
+      const target = await makeRoom({ kind: 'space' })
+      const stale = await makeRoom({ kind: 'space' })
+      const roomId = await makeRoom({ parentSpaceId: target })
+      await listed(target, roomId)
+      await subject.linkChildOnly(stale, roomId)
+      await listed(stale, roomId)
+
+      expect(await port.saveRoomSpace(roomId, target)).toEqual({ ok: true })
+
+      await unlisted(stale, roomId)
+      expect(await idsOf(target)).toContain(roomId)
     })
 
     it('refuses a space the user may not add rooms to, and keeps the old link', async () => {
