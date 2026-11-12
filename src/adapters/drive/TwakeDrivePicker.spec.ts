@@ -1,9 +1,17 @@
 /** @jest-environment jsdom */
 import { waitFor } from '@testing-library/react'
 
+import { type IntentDocument } from 'cozy-interapp'
+
 import { isShortcut, TwakeDrivePicker } from './TwakeDrivePicker'
 import { WorkplaceStack } from './WorkplaceStack'
 import { sso, stackAnswer, TOKEN_EXCHANGE } from './testing'
+
+/** What the stack answers to create(): the picker reads none of it */
+const INTENT: IntentDocument = {
+  id: 'intent-1',
+  attributes: { action: 'PICK', type: 'io.cozy.files' }
+}
 
 describe('TwakeDrivePicker', () => {
   it('is signed in only with an ID token of the SSO', async () => {
@@ -118,9 +126,9 @@ describe('TwakeDrivePicker.pick', () => {
           next.isLeftOpen
             ? new Promise(() => undefined)
             : Promise.resolve(next.entries),
-          { stop }
+          { stop, sendData: () => undefined }
         )
-        return Object.assign(Promise.resolve(), {
+        return Object.assign(Promise.resolve(INTENT), {
           start: (_element: HTMLElement, given?: typeof startOptions) => {
             startOptions = given
             return started
