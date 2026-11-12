@@ -38,6 +38,11 @@ jest.mock('react-router', () => ({
   NavigationType: { Replace: 'REPLACE' }
 }))
 
+// jsdom has no PointerEvent, which useReaderMoves tests every key against
+if (typeof PointerEvent === 'undefined') {
+  Object.assign(window, { PointerEvent: class extends MouseEvent {} })
+}
+
 const app = createChatApp({
   ...chatPorts(new InMemoryChatRepository({})),
   roomManagement: new InMemoryRoomManagement(),
@@ -206,6 +211,69 @@ describe('useTimelineHistory', () => {
     })
     await waitFor(() => {
       expect(load).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  it('pages nothing back for a space typed in a field beside the timeline', async () => {
+    const load = jest
+      .spyOn(app.messages, 'loadOlderMessages')
+      .mockResolvedValue(undefined as never)
+    const scroller = scrollerOf(1000, 500)
+    const field = document.body.appendChild(document.createElement('textarea'))
+    render(scroller)
+    scroller.current.scrollTop = 0
+    act(() => {
+      fireEvent.keyDown(field, { key: ' ' })
+    })
+    await pageArrived()
+    field.remove()
+    expect(load).not.toHaveBeenCalled()
+  })
+
+  it('loads an older page for a scroll key with nothing focused', async () => {
+    const load = jest
+      .spyOn(app.messages, 'loadOlderMessages')
+      .mockResolvedValue(undefined as never)
+    const scroller = scrollerOf(1000, 500)
+    render(scroller)
+    scroller.current.scrollTop = 0
+    act(() => {
+      fireEvent.keyDown(document.body, { key: 'ArrowUp' })
+    })
+    await waitFor(() => {
+      expect(load).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  // Behind the thread of a call, with no height: a space typed in the thread
+  // paged its whole history in (2026-11-09)
+  describe('a timeline put away', () => {
+    it('pages nothing back by itself', async () => {
+      const load = jest
+        .spyOn(app.messages, 'loadOlderMessages')
+        .mockResolvedValue(undefined as never)
+      render(scrollerOf(0, 0))
+      await pageArrived()
+      expect(load).not.toHaveBeenCalled()
+    })
+
+    it('pages nothing back for a scroll key with nothing focused', async () => {
+      const load = jest
+        .spyOn(app.messages, 'loadOlderMessages')
+        .mockResolvedValue(undefined as never)
+      render(scrollerOf(0, 0))
+      act(() => {
+        fireEvent.keyDown(document.body, { key: ' ' })
+      })
+      await pageArrived()
+      expect(load).not.toHaveBeenCalled()
+    })
+
+    it('pages nothing below a message far back', async () => {
+      const load = newerPages()
+      renderFarBack(scrollerOf(0, 0), { anchorEventId: '$far' })
+      await pageArrived()
+      expect(load).not.toHaveBeenCalled()
     })
   })
 

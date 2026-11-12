@@ -4,7 +4,12 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { bobJoinsTheCall } from './callBob'
 import { openRoom, signedIn, startCall } from './flows'
-import { bobRoomAliceReadOnly, createRoom, putInSpace } from './rooms'
+import {
+  bobRoomAliceReadOnly,
+  createRoom,
+  createRoomWithOldMessage,
+  putInSpace
+} from './rooms'
 import {
   LONG_NAME,
   UNBREAKABLE,
@@ -1274,6 +1279,49 @@ describe('calls', { serial: true }, () => {
       await expect(screen.getByTestId('call-stage')).toHaveCount(0)
       // Without the call, the room shows the channel
       await expect(screen.getByTestId('call-thread-toggle')).toHaveCount(0)
+    }
+  )
+  test(
+    'typing in the thread of a call reads no history of the channel put away behind it',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, screen } = fixtures
+      const stamp = String(Date.now())
+      // More messages than an open room mounts (D628): older ones to read
+      const roomId = await createRoomWithOldMessage(
+        `Typing ${stamp}`,
+        'The oldest message',
+        120
+      )
+      await signedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      // The first timeline of the page; found by test id even when put away
+      const channel = screen
+        .getByTestId('timeline')
+        .first()
+        .getByTestId('message')
+      await expect(channel.first()).toBeVisible({ timeout: 30_000 })
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-thread-toggle')).toHaveText(
+        'Show the channel',
+        { timeout: 30_000 }
+      )
+      // Time for the root of the thread to come into the channel
+      await new Promise(resolve => setTimeout(resolve, 3_000))
+      const mounted = await channel.count()
+
+      // Each space used to read a page of the channel
+      const composer = screen
+        .getByTestId('call-conversation')
+        .getByTestId('composer-input')
+      await composer.click()
+      await composer.pressSequentially('a b c d e', { delay: 200 })
+      await new Promise(resolve => setTimeout(resolve, 3_000))
+      expect(await channel.count()).toBe(mounted)
+
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
     }
   )
   test(
