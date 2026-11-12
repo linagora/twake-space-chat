@@ -365,7 +365,7 @@ subscription with the full state.
 
 ## History and recovery
 
-`loadOlderMessages` pages the main timeline back (30 messages a page) and the
+`loadOlderMessages` pages the main timeline back (30 events a page) and the
 screen learns about it through `subscribe`. A link to a message not loaded
 (`?event=`: a pin, a search result) never pages back to it: the view takes it
 as an anchor (`fetchChatView(roomId, anchorEventId)`, kept by `ChatPane`, never

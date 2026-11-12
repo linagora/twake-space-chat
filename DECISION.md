@@ -9673,8 +9673,9 @@ In Arc the window of D618 vanished without `pagehide`: the call went on, microph
 
 - **Band**: while the call is out of the tab, the page shows a band where the window of D571 draws (any room, a phone too): « The call goes on out of the tab », « Bring back » (closes the window, the call shows in the page again) and hang up. This updates « Once » of D618: the call view still mounts once, the band is not the call.
 - **Lost window**: a window found closed when the page shows again or gets the focus brings the call back, as its `pagehide` does. One way back in, whatever ends the window.
-- **Back on the tab** (asked by Clément: « les users vont perdre les appels et pas les retrouver »): when the page is shown again, the call comes back into it and the window closes, even still open. Chrome does so by itself for its automatic window; it is now the rule, as Arc may hide the window without closing it. The focus alone (a click from the window into the page) leaves an open window out.
-- **Risk**: a call popped out by hand, then a tab switch and back, comes back into the page; the user pops it out again.
+- **Back on the tab** (asked by Clément: « les users vont perdre les appels et pas les retrouver »): when the page is shown again after a tab switch, the call comes back into it and the window closes, even still open. Chrome does so by itself for its automatic window; it is now the rule for that window, as Arc may hide it without closing it. The focus alone (a click from the window into the page) leaves an open window out.
+- **Window opened by hand** (updated 2026-11-12, after Clément's report in Arc: « la fenêtre détachée a encore disparu alors que j'étais toujours dans l'appel »; his log showed Arc hiding then showing the tab, and the window closing 128 ms after): the rule above covers the automatic window only. A window popped out from the menu stays open when the page is shown again, until the user closes it, brings it back with the band, or the call ends; a window that vanished without a word still brings the call back (above).
+- **Risk**: a window popped out by hand and then hidden behind the others stays out; the band of the page and « Bring back » are the way in.
 
 ## D647. A pinned message reads as a bubble (asked by Clément, 2026-11-09)
 
@@ -9859,9 +9860,29 @@ While the call is drawn by the page of Meet in a frame, the join sites pass `inF
 - **Failure**: the failure of a frame that cannot open is told by one error toast, one per failed try, through `subscribeFrameFailures` of the call controls (nothing for a try that was ended, nor for the native call); `CallFailedNotice` is mounted in `RoomsScreen`.
 - `src/ui/calls/FrameCallBar.tsx`, `src/ui/calls/CallSurface.tsx`, `src/ui/calls/FloatingCall.tsx`, `src/ui/calls/CallFrameHost.tsx`, `src/ds/CallWindow/CallWindow.tsx`, `src/ui/calls/CallFailedNotice.tsx`, `src/application/useCases/callFrameFailures.ts`.
 
+## D665. The call token goes to Meet as `X-LiveKit-Token`, with one fall back to `Bearer` (asked by Clément, 2026-11-12)
+
+Chat sends the call token to Meet as `Authorization: X-LiveKit-Token <jwt>`, and falls back once to `Bearer <jwt>` (same request) on a 401 or 403, for a Meet before v1.27. The scheme that worked is remembered by instance of `MeetActions`; when both are refused nothing is remembered and the error is that of the last answer. A network failure or a timeout never triggers the fall back.
+
+- **Reason**: Meet v1.27 changed the scheme (commit 81876a10, `src/backend/core/authentication/livekit.py`); v1.25 (dev) and the e2e stack (v1.22+12) accept `Bearer` only.
+- **Risk**: one extra request on an old Meet at first use, remembered after. The token never goes in a URL or a log.
+- `src/adapters/meet/MeetActions.ts`.
+
 ## D666. Unread chip no longer keeps the open room (asked by Clément, 2026-11-12; reverses part of D286)
 
 - The « Unread » chip lists unread rooms only: the open room leaves it once read. `isInView` (`src/domain/roomListView.ts`) lost its `selectedId` parameter.
 - Why: a read room under « Unread » looks like a wrong unread state.
 - Risk: the list can shorten under the cursor when a room is read.
 - The info panel shows no « Video » tile in a channel where the user cannot post and no call goes on (as the header button, D105): it did nothing there.
+
+## D667. Jump to the beginning asks the server for the first event (asked by Clément, 2026-11-12; updates D319, D605)
+
+« Jump to the beginning » (`?date=1970-01-01`, `BEGINNING_DATE`) used to page the whole room back, 30 events a page, one request after the other, until the history ended.
+
+- **Measured** on chat-ng, a real room: about 35 s, the view staying at the bottom the whole time (the user thought nothing happened), about 97 000 px of DOM and 1.5 GB of heap. A page that failed (`paginate` answers `{ ok: false }`) was ignored, and the loop asked it again for ever.
+- **Now**: when the beginning is not in memory, one request, `GET /_matrix/client/v3/rooms/{roomId}/messages?dir=f` without `from` (Matrix spec v1.3+: the server starts at the first event the user can see), filtered on the message types, like `fetchLastMessage`. The first displayable main-timeline event is taken (thread replies, edits and references skipped by `isListedMessage`), and the address becomes `?event=<id>`: the anchor jump of D605 does the rest (one `/context`, `loadNewerMessages` paging down), so the window stays bounded (D628). Port `Timelines.fetchFirstMessageId`, use case `app.messages.fetchFirstMessageId`, contract case in `Timelines.contract.ts` (D446).
+- **In memory already** (the view holds the start of the room): the instant path of today is kept.
+- **A failed older page** stops the jump of a date, « Go to a date » too: one error toast, `date` leaves the address. `useReadOlderPage` now throws when the page is refused; the scroll and the « Load earlier messages » button ignore it as before.
+- **Risk**: a member who joined late: `dir=f` from the start crosses history that is invisible to them on Synapse, so the request may be slower than one page, and the first event it returns is the first visible one, not the creation of the room. The first displayable event may also be hidden in the timeline (a state event the list does not show, nothing among the first 10 message events): the answer is null and the oldest message held is shown instead.
+- **Doc**: `AGENTS.md`, « 30 messages a page » was really 30 events a page; the sentence says so.
+- `src/ui/useTimelineJumps.ts`, `src/ui/useOlderPages.ts`, `src/ui/useTimelineHistory.ts`, `src/adapters/matrix/readMessages.ts`, `src/adapters/matrix/MatrixTimelines.ts`, `src/application/useCases/fetchFirstMessageId.ts`.

@@ -44,18 +44,21 @@ function setTabSwitchHandler(handler: (() => void) | null): void {
  * `pagehide` (closed by the user), the return to the tab (`visibilitychange`
  * to visible), a close found when the page gets the focus (Arc closes it with
  * no `pagehide`, 2026-11-09), or a call of what it returns (bring back, end of
- * the call). Each closes the window.
+ * the call). Each closes the window, except the return to the tab for a
+ * window opened from the menu.
  *
- * Chrome closes its automatic window when the tab is back; we make that the
- * rule for every window, since Arc can hide one still open and the user would
- * no longer find the call. A focus alone (a click from the window back into
- * the visible page) leaves an open window out.
+ * Rule: the return to the tab closes only a window opened with `'auto'` (the
+ * tab switch), which Chrome closes itself. A window opened by the menu
+ * (`'pointer'`) stays: Arc hides the tab for an instant while the user is in
+ * the call, and `check` still brings the call back if the window vanished
+ * without a word. A focus alone leaves an open window out.
  *
  * Used by: usePoppedOutWindow.
  */
 function watchClose(
   opened: Window,
   pip: DocumentPictureInPicture,
+  openedWith: PopOutInput,
   comeBack: (input: PopOutInput) => void
 ): (input: PopOutInput) => void {
   // Once: close() then says `pagehide`, while a vanished window says nothing
@@ -72,7 +75,8 @@ function watchClose(
     if (opened.closed || pip.window === null) back('auto')
   }
   const onShown = (): void => {
-    if (document.visibilityState === 'visible') back('auto')
+    if (document.visibilityState === 'visible' && openedWith === 'auto')
+      back('auto')
     else check()
   }
   opened.addEventListener('pagehide', () => {
@@ -169,7 +173,7 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
         opened.close()
         return
       }
-      const backOnce = watchClose(opened, pip, how => {
+      const backOnce = watchClose(opened, pip, input, how => {
         onClosed(callRoomId, how)
       })
       back = backOnce

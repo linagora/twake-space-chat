@@ -52,6 +52,11 @@ export interface Timelines {
     roomId: string,
     anchorEventId: string
   ): Promise<Result<FetchOlderMessagesError>>
+  /**
+   * The id of the first message of the room the user can see, asked to the
+   * server in one request (no paging); null when it holds none.
+   */
+  fetchFirstMessageId(roomId: string): Promise<string | null>
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null>
   /** The others typing in the room now. */
   fetchTypingPeople(roomId: string): Promise<readonly TypingPerson[]>

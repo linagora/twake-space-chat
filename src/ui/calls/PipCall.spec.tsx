@@ -871,6 +871,71 @@ describe('the call never lost while out of the tab', () => {
     expect(screen.queryByTestId('call-window')).toBeNull()
     expectToldOut()
   })
+
+  /** The user detaches the call from the menu of its window (input 'pointer'). */
+  async function popOutFromMenu(): Promise<FakePipWindow> {
+    const { showRoom } = renderFrame()
+    showRoom('s')
+    fireEvent.click(screen.getByTestId('call-window-menu'))
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'call.windowPopOut' })
+      )
+      await Promise.resolve()
+    })
+    return openedWindow()
+  }
+
+  // Arc hides the tab for an instant after the menu opened the window (log of
+  // Clément, 2026-11-12): the window he asked for must not vanish on return.
+  it('keeps a window opened from the menu when the page is hidden then shown again', async () => {
+    const opened = await popOutFromMenu()
+    pageBecomes('hidden')
+    pageBecomes('visible')
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 300))
+    })
+    expect(opened.close).not.toHaveBeenCalled()
+    expect(pip.current).toBe(opened)
+    expect(screen.queryByTestId('call-window')).toBeNull()
+    expectToldOut()
+    expect(mockLeave).not.toHaveBeenCalled()
+  })
+
+  it('closes a window popped out by the tab switch when the page is hidden then shown again', async () => {
+    const opened = await popOutFrom('s')
+    pageBecomes('hidden')
+    pageBecomes('visible')
+    await waitFor(() => {
+      expect(screen.getByTestId('call-window')).not.toBeNull()
+    })
+    expect(opened.close).toHaveBeenCalled()
+    expect(pip.current).toBeNull()
+    expect(screen.getByTestId('call-view').textContent).toBe('r')
+    expect(screen.queryByText(POPPED_OUT)).toBeNull()
+  })
+
+  it('brings the call back when a window opened from the menu vanished and the page is shown again', async () => {
+    const opened = await popOutFromMenu()
+    pageBecomes('hidden')
+    vanish(opened)
+    pageBecomes('visible')
+    await waitFor(() => {
+      expect(screen.getByTestId('call-window')).not.toBeNull()
+    })
+    expect(screen.getByTestId('call-view').textContent).toBe('r')
+    expect(screen.queryByText(POPPED_OUT)).toBeNull()
+  })
+
+  it('still brings back a window opened from the menu with the button of the page', async () => {
+    const opened = await popOutFromMenu()
+    pageBecomes('hidden')
+    pageBecomes('visible')
+    await press(BRING_BACK)
+    expect(opened.close).toHaveBeenCalled()
+    expect(screen.getByTestId('call-window')).not.toBeNull()
+    expect(screen.queryByText(POPPED_OUT)).toBeNull()
+  })
 })
 
 // Chrome (and Arc) decide on the tab switch from the handler they hold at that

@@ -121,6 +121,7 @@ import {
 import { makeDiscardRoomSession } from '@/application/useCases/discardRoomSession'
 import { makeFetchChannelThreads } from '@/application/useCases/fetchChannelThreads'
 import { makeFetchChatView } from '@/application/useCases/fetchChatView'
+import { makeFetchFirstMessageId } from '@/application/useCases/fetchFirstMessageId'
 import { makeFetchRoomList } from '@/application/useCases/fetchRoomList'
 import { makeFetchSpaceRoomSummaries } from '@/application/useCases/fetchSpaceRoomSummaries'
 import { makeSendGif } from '@/application/useCases/gifs'
@@ -595,6 +596,7 @@ export function createChatApp(deps: {
       notifyTyping: makeNotifyTyping({ timelines, now: Date.now }),
       loadOlderMessages: makeLoadOlderMessages({ timelines, analytics }),
       loadNewerMessages: makeLoadNewerMessages({ timelines }),
+      fetchFirstMessageId: makeFetchFirstMessageId({ timelines }),
       reportMessage: makeReportMessage({ messageSender, analytics }),
       forwardMessage: makeForwardMessage({ messageSender, analytics }),
       fetchPins: named(makeFetchPins({ chatRepository }), (pins, names) => ({

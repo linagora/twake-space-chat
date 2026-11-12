@@ -14,7 +14,7 @@ import { useLinkKey } from './useLinkKey'
  * `/timestamp_to_event` if users jump further than 600 messages
  */
 const MAX_DATE_PAGES = 20
-/** « Jump to the beginning » is a jump to this day: no page limit, it reads to the first message. */
+/** « Jump to the beginning » is a jump to this day: the server names the first message. */
 export const BEGINNING_DATE = '1970-01-01'
 
 type SetSearchParams = ReturnType<typeof useSearchParams>[1]
@@ -133,38 +133,73 @@ function useLeaveAddress(): () => void {
  *
  * How it works: an Effect asks one server page at a time (a TanStack Query
  * mutation of `readOlderPage`), waits for it, and looks again at the view;
- * up to MAX_DATE_PAGES pages, without limit for BEGINNING_DATE. What is
- * held already shows at once: the window of useTimelineWindow reaches the
- * day, so only pages from the server count.
+ * up to MAX_DATE_PAGES pages. What is held already shows at once: the
+ * window of useTimelineWindow reaches the day, so only pages from the
+ * server count. « Jump to the beginning » (BEGINNING_DATE) pages nothing:
+ * one request names the first message of the room (`readFirstMessageId`)
+ * and the link jump (`?event=`) reads the view around it, so the window
+ * stays small (D628). A request that fails ends the jump (`onFailed`
+ * shows the error); the date goes on to ask again only once it changes.
  *
  * Used by: useTimelineHistory.
  */
 export function useDateJump({
   focusDate,
   view,
-  readOlderPage
+  readOlderPage,
+  readFirstMessageId,
+  onFailed
 }: {
   focusDate: string | null
   view: ChatView | null | undefined
   readOlderPage: () => Promise<void>
+  /** The first message of the room, from the server; null: none known. */
+  readFirstMessageId: () => Promise<string | null>
+  /** The server refused a page or the first message: tell the reader. */
+  onFailed?: () => void
 }): void {
   const [, setSearchParams] = useSearchParams()
-  const { mutate, isPending } = useMutation({ mutationFn: readOlderPage })
+  const { mutate, isPending, isError, reset } = useMutation({
+    mutationFn: async (isBeginning: boolean) => {
+      if (!isBeginning) return readOlderPage()
+      const id = await readFirstMessageId()
+      // None named: the oldest message held is the beginning shown
+      if (id) setSearchParams({ event: id }, { replace: true })
+      else showDay(view?.messages ?? [], 0, setSearchParams)
+    },
+    onError: () => {
+      onFailed?.()
+      // The same menu entry pressed again is a new try
+      setSearchParams(
+        params => {
+          params.delete('date')
+          return params
+        },
+        { replace: true }
+      )
+    }
+  })
+  // A new date asks again; a failed one waits for it, never for the next view
+  useEffect(() => {
+    reset()
+  }, [focusDate, reset])
   const tries = useRef(0)
   useEffect(() => {
     const start = dayStartOf(focusDate)
     // A page on its way is waited for: the last one counts too
-    if (start === null || !view || isPending) return
-    const mayPage =
-      focusDate === BEGINNING_DATE || tries.current < MAX_DATE_PAGES
-    if (mayPage && startsAfter(view, start)) {
+    if (start === null || !view || isPending || isError) return
+    const isBeginning = focusDate === BEGINNING_DATE
+    if (
+      startsAfter(view, start) &&
+      (isBeginning || tries.current < MAX_DATE_PAGES)
+    ) {
       tries.current += 1
-      mutate()
+      mutate(isBeginning)
       return
     }
     tries.current = 0
     showDay(view.messages, start, setSearchParams)
-  }, [focusDate, view, isPending, mutate, setSearchParams])
+  }, [focusDate, view, isPending, isError, mutate, setSearchParams])
 }
 
 /** The view starts after the day and the server holds older messages. */
