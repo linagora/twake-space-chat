@@ -38,6 +38,7 @@ import {
   useCallUpdates,
   useFullPage
 } from './useCall'
+import { type useJoinCall } from './useJoinCall'
 
 /** A ring ends with no event to say so: read again while one rings. */
 const READ_RINGING_EVERY_MS = 5000
@@ -226,6 +227,8 @@ export function useAnswerRequest(request: {
 /** What answering a ring needs: the ring, and how the banner shows it. */
 interface Answering {
   controls: CallControls
+  /** From `useJoinCall`: the join that knows whether to draw the frame of Meet. */
+  join: ReturnType<typeof useJoinCall>
   roomId: string
   room: Room | undefined
   userId: string
@@ -263,13 +266,13 @@ export function answerRing(ring: Answering): void {
       // Ended before the click: answering would start a call of its own,
       // ringing everyone
       if ((await controls.fetchCall(roomId)).peopleCount === 0) return
-      const result = await controls.join(
+      const result = await ring.join(
         roomId,
         joinChoice(),
         ring.room?.kind === 'direct',
         'pointer'
       )
-      if (!result.ok) {
+      if (result?.ok === false) {
         // The others ring again: the call was not answered
         saveDeclined(
           userId,

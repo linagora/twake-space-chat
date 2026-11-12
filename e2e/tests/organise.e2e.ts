@@ -82,7 +82,7 @@ test('the header of a conversation has no star: the options of its row do', asyn
   await expect(row).toBeVisible()
 })
 
-test('the Unread filter does not keep the open room once it is read (D663)', async fixtures => {
+test('the Unread filter does not keep the open room once it is read (D666)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const read = `Read ${stamp}`

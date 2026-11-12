@@ -5478,7 +5478,7 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   keeps the documented rule (on top, naming its space, and in its space).
 - A space is never a Broadcast: its posting power level made it look like one
   under that chip.
-- The open room stays in « Unread » as Slack keeps it (reversed by D663), but a
+- The open room stays in « Unread » as Slack keeps it (reversed by D666), but a
   space is no conversation (D170): it does not.
 - The rule of the chips is `isInView` (`src/domain/roomListView.ts`).
 
@@ -9835,7 +9835,31 @@ Clément asked that the agents stop reinventing what the browser already does. T
 - **Risk**: `keyCode` is deprecated; the one `oxlint-disable-next-line` that reads it says why. If a browser stops sending 229, the guide's timestamp strategy replaces it. The e2e tests dispatch a synthetic keydown: a real IME is not driven.
 - `src/ds/imeEnter.ts`, `src/ds/Composer/Composer.tsx`, `src/ui/AddAccountDialog.tsx`, `src/ui/StatusDialog.tsx`, `src/ui/QuickSwitcher.tsx`, `src/ui/PublicRoomsDialog.tsx`.
 
-## D663. Unread chip no longer keeps the open room (asked by Clément, 2026-11-12; reverses part of D286)
+## D663. Chat shows Meet in an iframe that Meet's address, given by the platform, opens (asked by Clément, 2026-11-11; completes D657, D660, D661; departs from « use cozy-interapp », Quentin)
+
+The adapter that fills the host of D661. The platform decides where the call goes: Chat takes the address of Meet from the well-known of the deployment (`app.twake.chat.meet`, D30), the same one Meet's actions use, so a customer with their own Meet changes only its well-known and its token service. No variable of Chat names Meet.
+
+- **Page**: `<origin of Meet>/embed/<room UUID>`; the UUID is the `video.room` claim of the LiveKit token (`meetRoomOf`). The address is cut to its origin and must pass the rule of D210 (https, or http on localhost / 127.0.0.1); an address with credentials, another scheme or none: no frame, the call of today.
+- **Channel**: protocol `twake-meet-embed` v1, `postMessage` between the two pages. Chat waits for `ready`, sends `join { token, audio, video }` to the exact origin of Meet (never `*`); Meet answers `joined`, `left { reason }`, `error { code }`. Chat checks origin, source window, tag and version of each message; the token never goes in a URL, a log or a storage. A second `ready` before `joined` sends `join` once more; after `joined` it ends the call. No `ready` in 15 s: `unreachable`.
+- **Token**: the LiveKit token of `/sfu/get` (D387), identity `@user:server:device`, room still restricted: no Meet session, no transit code. Encrypted rooms keep today's call (D430).
+- **The iframe**: `allow` camera, microphone, screen sharing, full screen (no picture-in-picture: D618); the Permissions-Policy of D657 already lets it through; the origin of Meet goes in `frame-src` through `CSP_FRAME_SRC`.
+- **Fills its host, blocked at once**: the iframe fills its element (100% by 100%, no border, a block); a `securitypolicyviolation` of `frame-src` or `child-src` on the origin of Meet before `ready` takes the frame out and says `unreachable` at once, without waiting 15 s.
+- **One instance** of the adapter is shared by the host and the call controls (`wireChatApp`), only where the well-known names Meet.
+- **Departure**: Quentin asked for cozy-interapp as the channel between Chat and Meet (2026-11-11). This path needs no stack, works for accounts of another homeserver and for a customer's own Meet; the intent path comes behind the same port when the platform side exists (option `allow` of cozy-interapp, Meet as an app). The page of Meet speaks both then.
+- **Risk**: it assumes the origin of the well-known also serves Meet's interface (to confirm on dev and ng); a Meet that serves its API elsewhere has no `/embed`. Nothing passes `inFrame` yet: the join sites come with the flag of D658.
+- `src/adapters/meet/MeetCallFrame.ts`, `src/app/wireChatApp.ts`, `src/app/createChatApp.ts`.
+
+## D664. Join sites under the flag; Chat draws Leave and Detach beside the frame of Meet; the host hides at an empty slot (asked by Clément, 2026-11-12; completes D657, D661, D663; number to choose again at merge)
+
+While the call is drawn by the page of Meet in a frame, the join sites pass `inFrame` under the flag of D658, and the surface of the call changes in two ways.
+
+- **Bar of Chat**: `CallSurface` in frame mode (`opening` included) is a column: `FrameCallBar` then the slot, siblings. Leave (`call.leave`, `leave-call`, `callControls.leave('pointer')`) and Detach (`call.detach`, `call-detach`, only where the screen has a window: the room, not the window nor Twake Space), the same names as the native view. Meet does not guarantee its own buttons in a small frame, and the room had none. The bar is outside the host and the slot: the host lies over the slot alone, never covers the bar, and never changes parent, so the bar showing does not reload the page of Meet. The phone band of the window (`CallBand`) gets Leave beside Expand in frame mode only; its click does not expand. The bar takes the clicks even in a detached window whose body lets them through to the frame (`pointer-events: auto` on the row, the slot stays `none`), and the screen « Before the call » closes as soon as the frame starts opening.
+- **Hidden host**: `CallFrameHost` sets `visibility: hidden` when the slot rectangle has no width or no height (a column of 0 px below 769 px), visible otherwise; the loop still writes only what changed. The frame stays mounted, so the call goes on.
+- **Risk**: a Leave that Meet's page also draws is a second way out, same effect. The e2e `call-frame.e2e.ts` is written, not run (nightly).
+- **Failure**: the failure of a frame that cannot open is told by one error toast, one per failed try, through `subscribeFrameFailures` of the call controls (nothing for a try that was ended, nor for the native call); `CallFailedNotice` is mounted in `RoomsScreen`.
+- `src/ui/calls/FrameCallBar.tsx`, `src/ui/calls/CallSurface.tsx`, `src/ui/calls/FloatingCall.tsx`, `src/ui/calls/CallFrameHost.tsx`, `src/ds/CallWindow/CallWindow.tsx`, `src/ui/calls/CallFailedNotice.tsx`, `src/application/useCases/callFrameFailures.ts`.
+
+## D666. Unread chip no longer keeps the open room (asked by Clément, 2026-11-12; reverses part of D286)
 
 - The « Unread » chip lists unread rooms only: the open room leaves it once read. `isInView` (`src/domain/roomListView.ts`) lost its `selectedId` parameter.
 - Why: a read room under « Unread » looks like a wrong unread state.

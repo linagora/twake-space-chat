@@ -22,6 +22,15 @@ jest.mock('./useCall', () => ({
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/embed/new' })
 }))
+jest.mock('../useI18n', () => ({
+  useI18n: () => ({ t: (key: string) => key })
+}))
+jest.mock('../chatAppContext', () => ({
+  useChatApp: () => ({
+    accountKey: 'a',
+    app: { calls: { callControls: { leave: () => Promise.resolve() } } }
+  })
+}))
 jest.mock('./IncomingCallBanner', () => ({ IncomingCallBanner: () => null }))
 jest.mock('./CallDeclinedNotice', () => ({ CallDeclinedNotice: () => null }))
 jest.mock('../lazyPanels', () => ({
@@ -75,5 +84,14 @@ describe('the call over the frame of Twake Space', () => {
     expect(
       screen.getByTestId('call-frame-slot').getAttribute('data-layer')
     ).toBe('room')
+  })
+
+  it('in the frame of Space, the bar offers Leave and no Detach: Space has no window to send the call to', () => {
+    mockFrame = 'in'
+
+    renderWithTheme(<EmbedCall />)
+
+    expect(screen.getByRole('button', { name: 'call.leave' })).not.toBeNull()
+    expect(screen.queryByRole('button', { name: 'call.detach' })).toBeNull()
   })
 })

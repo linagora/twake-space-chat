@@ -33,7 +33,7 @@ export function isInView<T extends Viewable>(
   switch (view) {
     case 'all':
       return true
-    // Only what is unread: the open room leaves once read (D663, reverses part of D286)
+    // Only what is unread: the open room leaves once read (D666, reverses part of D286)
     case 'unread':
       return isUnread(entry.unread)
     case 'favourites':

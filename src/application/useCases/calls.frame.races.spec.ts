@@ -40,7 +40,8 @@ const setup = (): {
     callMedia,
     ...chatPorts(repository),
     analytics,
-    callFrame: frame
+    callFrame: frame,
+    meetUrl: 'https://meet.test'
   })
   return { calls, callMedia, frame, analytics, controls }
 }

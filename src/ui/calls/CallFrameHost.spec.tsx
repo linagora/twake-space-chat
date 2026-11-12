@@ -382,6 +382,71 @@ describe('where the frame shows', () => {
     expect(host().style.visibility).not.toBe('hidden')
   })
 
+  // A slot with no room (below 769 px the column of the call is 0 wide): the
+  // host would stay visible as a 0 by 0 box, in the way of what is under it.
+  it.each([
+    ['no width', rectOf(10, 20, 0, 200)],
+    ['no height', rectOf(10, 20, 300, 0)],
+    ['neither', rectOf(0, 0, 0, 0)]
+  ])('hides itself while its slot has %s', (_name, rect) => {
+    renderSites('room')
+    setFrame('in')
+    tick()
+    const element = host()
+
+    rects.set('room-site', rect)
+    tick()
+
+    expect(host()).toBe(element)
+    expect(element.style.visibility).toBe('hidden')
+    expect(attach).not.toHaveBeenCalledWith(null)
+  })
+
+  it('is hidden from the first frame when its slot opens with no room', () => {
+    rects.set('room-site', rectOf(0, 0, 0, 0))
+    renderSites('room')
+
+    setFrame('opening')
+    tick()
+
+    expect(host().style.visibility).toBe('hidden')
+  })
+
+  it('shows again, at the new rectangle, when its slot gets room back', () => {
+    renderSites('room')
+    setFrame('in')
+    rects.set('room-site', rectOf(0, 0, 0, 0))
+    tick()
+
+    rects.set('room-site', rectOf(30, 40, 500, 300))
+    tick()
+
+    expect(host().style.visibility).toBe('visible')
+    expect(host().style.left).toBe('30px')
+    expect(host().style.width).toBe('500px')
+    expect(host().style.height).toBe('300px')
+  })
+
+  it('writes nothing while the slot stays as it is, empty or not', () => {
+    renderSites('room')
+    setFrame('in')
+    tick()
+    const writes = new MutationObserver(() => undefined)
+    writes.observe(host(), { attributes: true, attributeFilter: ['style'] })
+
+    tick()
+    tick()
+    expect(writes.takeRecords()).toHaveLength(0)
+
+    rects.set('room-site', rectOf(0, 0, 0, 0))
+    tick()
+    expect(writes.takeRecords().length).toBeGreaterThan(0)
+    tick()
+    tick()
+    expect(writes.takeRecords()).toHaveLength(0)
+    writes.disconnect()
+  })
+
   it('is hidden while it opens with no slot yet (a phone, the band only)', () => {
     renderSites('nowhere')
 
