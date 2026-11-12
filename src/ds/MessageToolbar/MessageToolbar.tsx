@@ -15,6 +15,7 @@ import {
 } from 'react'
 
 import {
+  Box,
   Divider,
   ListItemIcon,
   ListItemText,
@@ -56,6 +57,8 @@ export const KEY_STEPS: Record<
   End: (_index, count) => count - 1
 }
 
+export type HoverAlign = 'left' | 'right' | 'safe-right'
+
 /** The quick row floating above the top right of a message, on its hover:
  * on the edge of the hover box, never over a one-line bubble (D493). */
 export function MessageHoverReactions({
@@ -66,24 +69,47 @@ export function MessageHoverReactions({
   label: string
   actions: readonly MessageToolbarAction[]
   /** The edge of its box the row holds: the right one of a message, the
-   * inner one of an album tile, so that it grows over the album (D622). */
-  align?: 'left' | 'right'
+   * inner one of an album tile, so that it grows over the album (D622).
+   * `safe-right`, for a bubble on the left: the right edge, falling back to
+   * the left one when the bubble is narrower than the row, so that the row
+   * is not cut by the message row or the window. */
+  align?: HoverAlign
 }): ReactElement {
-  return (
+  const row = (
     <Paper
       data-testid="message-hover-reactions"
       elevation={2}
       sx={{
-        position: 'absolute',
+        position: align === 'safe-right' ? 'static' : 'absolute',
         // Touching the hover box: the pointer reaches it without a gap
         bottom: '100%',
-        [align]: 8,
+        ...(align === 'safe-right' ? {} : { [align]: 8 }),
         zIndex: 1,
-        borderRadius: '20px'
+        borderRadius: '20px',
+        pointerEvents: 'auto'
       }}
     >
       <MessageToolbar label={label} actions={actions} />
     </Paper>
+  )
+  if (align !== 'safe-right') return row
+  // A full-width flex strip so that `safe` end alignment can fall back to the
+  // start edge; it lets the pointer through except on the row itself
+  return (
+    <Box
+      sx={{
+        position: 'absolute',
+        bottom: '100%',
+        left: 0,
+        right: 8,
+        zIndex: 1,
+        display: 'flex',
+        justifyContent: 'safe flex-end',
+        pointerEvents: 'none'
+      }}
+    >
+      {row}
+    </Box>
   )
 }
 

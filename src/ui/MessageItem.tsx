@@ -60,6 +60,7 @@ import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
 import {
+  type HoverAlign,
   MessageHoverReactions,
   MessageToolbar,
   MessageToolbarMenu,
@@ -195,8 +196,9 @@ export function MessageToolbarFor({
   onOpenProfile?: (userId: string, source: 'author') => void
   /** Translates the bubble: only where `actions.translate` exists. */
   onTranslate?: (prompt: ScribePrompt) => void
-  /** The edge the hover row holds: the inner one of an album tile. */
-  hoverAlign?: 'left' | 'right'
+  /** The edge the hover row holds: the inner one of an album tile, or
+   * `safe-right` for a bubble on the left (see `MessageHoverReactions`). */
+  hoverAlign?: HoverAlign
 }): ReactElement {
   const { t, lang } = useI18n()
   const display = useDisplayPreferences()
@@ -880,6 +882,11 @@ function MessageItemView({
             roomId={roomId}
             messageId={message.id}
             actions={actions}
+            hoverAlign={
+              message.isOwn && display.bubbleAlign !== 'left'
+                ? 'right'
+                : 'safe-right'
+            }
             onOpenProfile={onOpenProfile}
             onStartThread={
               // A thread starts where one may answer, and opens from its
