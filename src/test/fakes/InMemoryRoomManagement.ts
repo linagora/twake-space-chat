@@ -40,6 +40,7 @@ export class InMemoryRoomManagement implements RoomManagement {
   readonly invited: { roomId: string; userId: string }[] = []
   readonly removed: { roomId: string; userId: string }[] = []
   readonly settings: { roomId: string; name?: string; topic?: string }[] = []
+  readonly moves: { roomId: string; spaceId: string | null }[] = []
   readonly avatars: { roomId: string; file: AttachmentUpload }[] = []
   invites: RoomInvite[] = []
   members = new Map<string, RoomMemberDetail[]>()
@@ -440,6 +441,43 @@ export class InMemoryRoomManagement implements RoomManagement {
     settings: { name?: string; topic?: string }
   ): Promise<Result<RoomManagementError>> {
     return this.#write(() => this.settings.push({ roomId, ...settings }))
+  }
+
+  saveRoomSpace(
+    roomId: string,
+    spaceId: string | null
+  ): Promise<Result<RoomManagementError>> {
+    const rule = this.permissions.get(spaceId ?? '')
+    if (spaceId !== null && rule && !rule.canAddChildren)
+      return Promise.resolve({ ok: false, error: 'forbidden' })
+    return this.#write(() => {
+      this.moves.push({ roomId, spaceId })
+      let entry: SpaceChild | undefined
+      for (const [id, children] of this.spaceChildren) {
+        if (id === spaceId) continue
+        entry ??= children.find(child => child.roomId === roomId)
+        this.spaceChildren.set(
+          id,
+          children.filter(child => child.roomId !== roomId)
+        )
+      }
+      if (spaceId === null) return
+      const target = this.spaceChildren.get(spaceId) ?? []
+      if (target.some(child => child.roomId === roomId)) return
+      this.spaceChildren.set(spaceId, [
+        ...target,
+        entry ?? {
+          roomId,
+          name: this.#names.get(roomId)?.name ?? roomId,
+          topic: null,
+          avatarUrl: null,
+          memberCount: 1,
+          isSpace: false,
+          isJoined: true,
+          isJoinable: true
+        }
+      ])
+    })
   }
 
   saveRoomAvatar(

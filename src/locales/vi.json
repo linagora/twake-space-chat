@@ -414,6 +414,8 @@
     "topicHelp": "You can provide an optional description for your group.",
     "administration": "Administration",
     "dangerZone": "Danger zone",
+    "moveToSpace": "Chuyển đến Space",
+    "noSpace": "Không có Space",
     "leaveThisChat": "Leave this chat",
     "leaveHint": "This group will still remain after you left",
     "roomSettings": "Settings",

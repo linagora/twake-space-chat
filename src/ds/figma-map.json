@@ -543,6 +543,10 @@
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
+  "SpaceTree": {
+    "status": "no-figma",
+    "note": "Chat only: the tree of spaces of Move to a Space, absent from Library Twake"
+  },
   "Spotlight": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"

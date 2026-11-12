@@ -363,6 +363,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `ownership_transfer_failed` | | `roomId`, `errorCode` |
 | `room_settings_saved` | The name, topic or picture of a room | `roomId`, `field`: `name`, `topic`, `avatar`, `access` (who can join, listing in the directory, D516), `input`, with `access` and when changed: `joinRule`: `invite`, `knock`, `public`, `isListed`: boolean |
 | `room_settings_save_failed` | | `roomId`, `errorCode` |
+| `room_moved_to_space` | A room is moved into a space, or out of its space, from its edit panel | `roomId`, `isInSpace`, `input` |
+| `room_move_failed` | | `roomId`, `errorCode` |
 | `page_followed` | A Broadcast of the directory is followed (joined), or asked for when it is on approval (knock, D90) | `access`: `open`, `approval`, `input` |
 | `page_follow_failed` | | `errorCode` |
 | `follow_request_answered` | An administrator approves (invitation) or refuses (kick) a request to follow a Broadcast (D90) | `roomId`, `accept`: boolean, `input` |

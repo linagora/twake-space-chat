@@ -414,6 +414,8 @@
     "topicHelp": "Vous pouvez ajouter une description facultative à votre groupe.",
     "administration": "Administration",
     "dangerZone": "Zone de danger",
+    "moveToSpace": "Déplacer vers un Space",
+    "noSpace": "Aucun space",
     "leaveThisChat": "Quitter cette conversation",
     "leaveHint": "Le groupe continuera d'exister après votre départ",
     "roomSettings": "Réglages",

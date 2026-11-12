@@ -32,6 +32,34 @@ describe('MatrixRoomManagement', () => {
         )
         await other.chat.roomManagement.saveInviteAnswer(roomId, true)
       },
+      otherSpace: async () => {
+        const created = await other.chat.roomManagement.saveRoom({
+          name: 'Other space',
+          topic: '',
+          kind: 'space',
+          parentSpaceId: null
+        })
+        if (!created.ok) throw new Error(created.error)
+        await other.chat.roomManagement.saveMemberInvite(
+          created.roomId,
+          me.chat.client.getUserId() ?? ''
+        )
+        await waitFor(async () =>
+          (await me.chat.roomManagement.fetchInvites()).find(
+            invite => invite.roomId === created.roomId
+          )
+        )
+        await me.chat.roomManagement.saveInviteAnswer(created.roomId, true)
+        return created.roomId
+      },
+      linkChildOnly: async (spaceId, roomId) => {
+        await me.chat.client.sendStateEvent(
+          spaceId,
+          'm.space.child' as never,
+          { via: ['localhost'] } as never,
+          roomId
+        )
+      },
       setDefaultLevels: async (roomId, { usersDefault, eventsDefault }) => {
         const powerLevels = me.chat.client
           .getRoom(roomId)

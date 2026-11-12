@@ -229,6 +229,7 @@ import {
   readDirectRooms
 } from './roomFlags'
 import { orderSpaceChildren } from './spaceChildrenOrder'
+import { moveRoomToSpace } from './spaceLinks'
 import { THREAD_RESOLVED } from './threadResolved'
 
 /**
@@ -1006,6 +1007,19 @@ export class MatrixRoomManagement implements RoomManagement {
         await this.#client.setRoomTopic(roomId, settings.topic)
       }
     })
+  }
+
+  saveRoomSpace(
+    roomId: string,
+    spaceId: string | null
+  ): Promise<Result<RoomManagementError>> {
+    const domain = this.#client.getDomain()
+    return attempt(() =>
+      moveRoomToSpace(this.#client, roomId, spaceId, {
+        child: viaFor(roomId, domain),
+        parent: spaceId === null ? [] : viaFor(spaceId, domain)
+      })
+    )
   }
 
   saveRoomAvatar(
