@@ -9886,3 +9886,10 @@ Chat sends the call token to Meet as `Authorization: X-LiveKit-Token <jwt>`, and
 - **Risk**: a member who joined late: `dir=f` from the start crosses history that is invisible to them on Synapse, so the request may be slower than one page, and the first event it returns is the first visible one, not the creation of the room. The first displayable event may also be hidden in the timeline (a state event the list does not show, nothing among the first 10 message events): the answer is null and the oldest message held is shown instead.
 - **Doc**: `AGENTS.md`, « 30 messages a page » was really 30 events a page; the sentence says so.
 - `src/ui/useTimelineJumps.ts`, `src/ui/useOlderPages.ts`, `src/ui/useTimelineHistory.ts`, `src/adapters/matrix/readMessages.ts`, `src/adapters/matrix/MatrixTimelines.ts`, `src/application/useCases/fetchFirstMessageId.ts`.
+
+## D668. Ownership dialog without dividers, and a message when nobody can take the room (asked by Clément, 2026-11-12)
+
+- « Transfer ownership » / « Add an owner » (`RoomOwnershipDialog`) no longer draws divider lines: with `ClosableDialogTitle` they cut the title.
+- A room with only its creator shows « No other members to choose from » (`permissions.noOtherMembers`) instead of an empty area; a search that finds nobody keeps « No match ».
+- Risk: none.
+- `src/ui/RoomOwnershipDialog.tsx`, `src/locales/*.json`.

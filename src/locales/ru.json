@@ -1332,6 +1332,7 @@
     "assign": "Assign roles",
     "membersOfGroup": "Участники группы (%{count})",
     "searchMembers": "Search group members",
+    "noOtherMembers": "Нет других участников для выбора",
     "next": "Next",
     "done": "Done",
     "selectRole": "Select role",
