@@ -42,6 +42,12 @@ const FAKE_MEET = `<!doctype html>
 // The same page, which never answers `join`: the frame stays opening
 const SILENT_MEET = FAKE_MEET.replace("say('joined')", '')
 
+// The same page, which answers `join` with an error of Meet (token refused)
+const ERROR_MEET = FAKE_MEET.replace(
+  "say('joined')",
+  "say('error', { code: 'token_rejected' })"
+)
+
 /**
  * A real click lands on the control: the element at the centre of the button
  * is the button (a click() of the runner works on a covered one too).
@@ -340,6 +346,41 @@ describe('the call in a frame of Meet', { serial: true }, () => {
         await expect(screen.getByTestId('start-call')).toBeVisible({
           timeout: 30_000
         })
+      } finally {
+        await browser.evaluate(() => {
+          localStorage.removeItem('twake-chat.dev.revealed')
+          localStorage.removeItem('twake-chat.dev.meetIframe')
+        })
+      }
+    }
+  )
+
+  test(
+    'Meet answers an error: a toast says the call could not be opened, no dialog, and Start a call comes back',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      const roomId = await createRoom(`Frame error ${String(Date.now())}`, 'Hi')
+      await meetIsHere(browser, ERROR_MEET)
+      try {
+        await signedIn(fixtures)
+        await turnTheSwitchOn(fixtures)
+        await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+        await startCall(fixtures)
+        await screen.getByTestId('join-call').click()
+
+        // One error toast (it stays until closed); the screen before the
+        // call is gone and holds no alert of its own
+        await expect(
+          screen.getByText(
+            'The call could not be opened. Try again in a moment.'
+          )
+        ).toBeVisible({ timeout: 60_000 })
+        await expect(screen.getByTestId('pre-call-dialog')).toHaveCount(0)
+        await expect(screen.getByTestId('call-error')).toHaveCount(0)
+        await expect(screen.getByTestId('call-frame-host')).toBeHidden()
+        await expect(screen.getByTestId('start-call')).toBeVisible()
+        await expectNoAxeViolations(browser)
       } finally {
         await browser.evaluate(() => {
           localStorage.removeItem('twake-chat.dev.revealed')

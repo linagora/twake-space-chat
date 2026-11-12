@@ -50,6 +50,7 @@ import { RoomList } from './RoomList'
 import { SecurityBanner } from './SecurityBanner'
 import { ThreadPanel } from './ThreadPanel'
 import { CallDeclinedNotice } from './calls/CallDeclinedNotice'
+import { CallFailedNotice } from './calls/CallFailedNotice'
 import { CallFrameHost } from './calls/CallFrameHost'
 import { EmbedCall } from './calls/EmbedCall'
 import { IncomingCallBanner } from './calls/IncomingCallBanner'
@@ -897,6 +898,7 @@ export function RoomsScreen(): ReactElement {
           <AssistantQuestionHost />
           <IncomingCallBanner />
           <CallDeclinedNotice />
+          <CallFailedNotice />
         </>
       )}
       <PageViews />

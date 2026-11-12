@@ -20,6 +20,7 @@ import {
 import { type Result } from '@/domain/result'
 import { type MeetFeatures } from '@/domain/twakeServices'
 
+import { makeFrameFailures } from './callFrameFailures'
 import { type FrameState, fetchServer, makeFrameJoin } from './callFrameJoin'
 
 export interface CallView {
@@ -121,6 +122,11 @@ export interface CallControls {
    * calls depend on, without the many changes of the media.
    */
   subscribeMembers: (listener: () => void) => () => void
+  /**
+   * Told once for each try in the frame of Meet that fails (the screen that
+   * asked is gone by then); never for a try someone ended, nor a native call.
+   */
+  subscribeFrameFailures: (listener: (error: CallError) => void) => () => void
 }
 
 export function makeCallControls(deps: {
@@ -324,11 +330,15 @@ export function makeCallControls(deps: {
     return { ok: true }
   }
 
+  const frameFailures = makeFrameFailures()
   const frameJoin = makeFrameJoin({
     calls,
     getSession: () => session,
     notify,
-    fail,
+    fail: (roomId, error) => {
+      frameFailures.emit(error)
+      return fail(roomId, error)
+    },
     announceJoin,
     nativeRooms: [id => calls.fetchCallEncryption(id), isVoiceRoom],
     leave: () => controls.leave('auto'),
@@ -554,6 +564,7 @@ export function makeCallControls(deps: {
         stopMedia()
       }
     },
+    subscribeFrameFailures: frameFailures.subscribe,
     subscribeMembers: listener => {
       listeners.add(listener)
       const stopCalls = calls.subscribe(listener)
