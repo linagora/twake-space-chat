@@ -1,4 +1,4 @@
-import { type StartedCozyIntent } from 'cozy-interapp'
+import { type StartedIntent } from 'cozy-interapp'
 
 import {
   type DrivePick,
@@ -41,7 +41,7 @@ export function isShortcut(entry: FilePickerEntry): boolean {
  */
 export class TwakeDrivePicker implements DrivePicker {
   readonly #stack: WorkplaceStack
-  #started: StartedCozyIntent | null = null
+  #started: StartedIntent | null = null
   #unrelay: (() => void) | null = null
   /** Each pick, and each stop, starts a new run: a stopped one gives up */
   #run = 0

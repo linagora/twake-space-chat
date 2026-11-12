@@ -1,4 +1,6 @@
 /** @jest-environment jsdom */
+import { type IntentDocument } from 'cozy-interapp'
+
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import { sso, stackAnswer, TOKEN_EXCHANGE } from '@/adapters/drive/testing'
 
@@ -7,6 +9,12 @@ import {
   TwakeMailComposer,
   outcomeOf
 } from './TwakeMailComposer'
+
+/** What the stack answers to create(): the composer reads none of it */
+const INTENT: IntentDocument = {
+  id: 'intent-1',
+  attributes: { action: 'CREATE', type: 'io.cozy.mails' }
+}
 
 describe('outcomeOf', () => {
   it('reads how the composer of Twake Mail closed', () => {
@@ -93,11 +101,12 @@ describe('TwakeMailComposer', () => {
     const create = jest
       .spyOn(intents.default.prototype, 'create')
       .mockImplementation(() =>
-        Object.assign(Promise.resolve(), {
+        Object.assign(Promise.resolve(INTENT), {
           start: (_element: HTMLElement, options?: unknown) => {
             started = options
             return Object.assign(Promise.resolve({ status: 'sent' }), {
-              stop: () => undefined
+              stop: () => undefined,
+              sendData: () => undefined
             })
           }
         })
@@ -151,10 +160,13 @@ describe('TwakeMailComposer', () => {
       const intents = await import('cozy-interapp')
       const stop = jest.fn()
       jest.spyOn(intents.default.prototype, 'create').mockImplementation(() =>
-        Object.assign(Promise.resolve(), {
+        Object.assign(Promise.resolve(INTENT), {
           // Twake Mail never says it is ready nor answers
           start: () =>
-            Object.assign(new Promise<never>(() => undefined), { stop })
+            Object.assign(new Promise<never>(() => undefined), {
+              stop,
+              sendData: () => undefined
+            })
         })
       )
       return { stop }
@@ -328,7 +340,7 @@ describe('TwakeMailComposer', () => {
     const intents = await import('cozy-interapp')
     let answer: (result: unknown) => void = () => undefined
     jest.spyOn(intents.default.prototype, 'create').mockImplementation(() =>
-      Object.assign(Promise.resolve(), {
+      Object.assign(Promise.resolve(INTENT), {
         start: (
           _element: HTMLElement,
           options?: { onReadyToUse?: () => void }
@@ -338,7 +350,7 @@ describe('TwakeMailComposer', () => {
             new Promise(resolve => {
               answer = resolve
             }),
-            { stop: () => undefined }
+            { stop: () => undefined, sendData: () => undefined }
           )
         }
       })

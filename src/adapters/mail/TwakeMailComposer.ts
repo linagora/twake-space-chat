@@ -1,4 +1,4 @@
-import { type StartedCozyIntent } from 'cozy-interapp'
+import { type StartedIntent } from 'cozy-interapp'
 
 import {
   intentsOf,
@@ -36,7 +36,7 @@ export function outcomeOf(result: unknown): MailComposeOutcome {
  */
 export class TwakeMailComposer implements MailComposer {
   readonly #stack: WorkplaceStack
-  #started: StartedCozyIntent | null = null
+  #started: StartedIntent | null = null
   /** Each compose, and each stop, starts a new run: a stopped one gives up */
   #run = 0
   /** Settles the compose shown as cancelled */
