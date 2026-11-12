@@ -1,4 +1,5 @@
 import {
+  EventType,
   EventTimeline,
   MatrixError,
   type MatrixClient,
@@ -84,7 +85,7 @@ function makeSpace(
 
 function setup(
   parents: Record<string, object>,
-  fails?: (type: string, key: string) => boolean,
+  fails?: (type: string, key: string, room: string) => boolean | number,
   spaces: Record<string, SpaceSetup> = {}
 ): {
   send: jest.SpiedFunction<MatrixClient['sendStateEvent']>
@@ -109,17 +110,20 @@ function setup(
     )
   jest.spyOn(fake, 'getRooms').mockReturnValue(all)
   jest.spyOn(fake, 'getVisibleRooms').mockReturnValue(all)
-  const send = jest
-    .spyOn(fake, 'sendStateEvent')
-    .mockImplementation(((
-      _room: string,
-      type: string,
-      _c: object,
-      key: string
-    ) =>
-      fails?.(type, key)
-        ? Promise.reject(new MatrixError({ errcode: 'M_FORBIDDEN' }, 403))
-        : Promise.resolve({ event_id: '$e' })) as never)
+  const send = jest.spyOn(fake, 'sendStateEvent').mockImplementation(((
+    room: string,
+    type: string,
+    _c: object,
+    key: string
+  ) => {
+    const failure = fails?.(type, key, room)
+    if (!failure) return Promise.resolve({ event_id: '$e' })
+    return Promise.reject(
+      failure === true
+        ? new MatrixError({ errcode: 'M_FORBIDDEN' }, 403)
+        : new MatrixError({ errcode: 'M_UNKNOWN' }, failure)
+    )
+  }) as never)
   return { send, rooms: new MatrixRoomManagement(fake) }
 }
 
@@ -379,6 +383,62 @@ describe('MatrixRoomManagement.saveRoomSpace', () => {
       })
 
       expect(send).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('a space the client does not know (the user may not be a member)', () => {
+    const childClear = (type: string, key: string, room: string): boolean =>
+      room === OLD && type === 'm.space.child' && key === ROOM_ID
+    const declared = { [OLD]: { via: ['twake.app'], canonical: true } }
+
+    it('still clears the parent of the room and succeeds when the old space forbids the child clear', async () => {
+      const { send, rooms } = setup(declared, childClear)
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+        ok: true
+      })
+
+      expect(send.mock.calls).toContainEqual([
+        NEW,
+        'm.space.child',
+        { via: ['twake.app'] },
+        ROOM_ID
+      ])
+      expect(send.mock.calls).toContainEqual([
+        ROOM_ID,
+        'm.space.parent',
+        {},
+        OLD
+      ])
+    })
+
+    it('still fails on another error of the child clear', async () => {
+      const { rooms } = setup(declared, (t, k, r) => childClear(t, k, r) && 500)
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toMatchObject({
+        ok: false
+      })
+    })
+
+    it('converges: once the parent is cleared a second try sends nothing', async () => {
+      const first = setup(declared, childClear)
+      await first.rooms.saveRoomSpace(ROOM_ID, NEW)
+      const cleared = first.send.mock.calls.some(
+        c => c[0] === ROOM_ID && c[1] === EventType.SpaceParent && c[3] === OLD
+      )
+      // the second try reads the state the first one left
+      const second = setup(
+        {
+          [NEW]: { via: ['twake.app'], canonical: true },
+          [OLD]: cleared ? {} : declared[OLD]
+        },
+        childClear,
+        { [NEW]: { lists: true } }
+      )
+      await second.rooms.saveRoomSpace(ROOM_ID, NEW)
+
+      expect(cleared).toBe(true)
+      expect(second.send).not.toHaveBeenCalled()
     })
   })
 

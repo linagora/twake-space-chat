@@ -70,17 +70,40 @@ function missingWrites(
   return [...(here?.lists ? [] : [child]), ...(here?.declares ? [] : [parent])]
 }
 
+interface Step {
+  write: Write
+  /** Best effort: a refusal is ignored (a space the client does not know). */
+  soft: boolean
+}
+
+const hard = (write: Write): Step => ({ write, soft: false })
+
 /** The removal of a link of another space. */
 function removals(
   client: MatrixClient,
   roomId: string,
   { space, lists, declares }: SpaceLink
-): Write[] {
-  const child: Write = [space, EventType.SpaceChild, {}, roomId]
-  const parent: Write = [roomId, EventType.SpaceParent, {}, space]
-  // A space the client does not know may list the room: clear it anyway
-  const clearsChild = lists || (declares && !client.getRoom(space))
-  return [...(clearsChild ? [child] : []), ...(declares ? [parent] : [])]
+): Step[] {
+  // A space the client does not know may list the room: clear it, best effort
+  const blind = declares && !lists && !client.getRoom(space)
+  const child: Step = {
+    write: [space, EventType.SpaceChild, {}, roomId],
+    soft: blind
+  }
+  const parent = hard([roomId, EventType.SpaceParent, {}, space])
+  return [...(lists || blind ? [child] : []), ...(declares ? [parent] : [])]
+}
+
+async function send(
+  client: MatrixClient,
+  { write, soft }: Step
+): Promise<void> {
+  try {
+    await client.sendStateEvent(...write)
+  } catch (e) {
+    const forbidden = e instanceof MatrixError && e.errcode === 'M_FORBIDDEN'
+    if (!(soft && forbidden)) throw e
+  }
 }
 
 /**
@@ -104,10 +127,9 @@ export async function moveRoomToSpace(
   if (!touched.every(id => mayAddChildren(client, id))) {
     throw new MatrixError({ errcode: 'M_FORBIDDEN' }, 403)
   }
-  for (const write of [
-    ...missingWrites(roomId, spaceId, here, via),
+  const steps = [
+    ...missingWrites(roomId, spaceId, here, via).map(hard),
     ...old.flatMap(link => removals(client, roomId, link))
-  ]) {
-    await client.sendStateEvent(...write)
-  }
+  ]
+  for (const step of steps) await send(client, step)
 }
