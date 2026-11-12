@@ -1332,6 +1332,7 @@
     "assign": "Attribuer des rôles",
     "membersOfGroup": "Membres du groupe (%{count})",
     "searchMembers": "Rechercher un membre du groupe",
+    "noOtherMembers": "Aucun autre membre à choisir",
     "next": "Suivant",
     "done": "Terminé",
     "selectRole": "Choisir un rôle",

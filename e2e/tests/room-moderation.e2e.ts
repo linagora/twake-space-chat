@@ -442,6 +442,21 @@ test('the owner of a room below v12 hands it over from « Edit » (D95, D346)', 
   ).toContainText('Moderator', { timeout: 30_000 })
 })
 
+test('the ownership dialog of a room with only its creator says nobody else can take it', async fixtures => {
+  const { screen } = fixtures
+  const name = `Alone ${String(Date.now())}`
+  await createRoom(name, 'Hello', [])
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures)
+
+  await screen.getByTestId('edit-ownership').click()
+  await expect(screen.getByTestId('ownership-dialog')).toContainText(
+    'No other members to choose from'
+  )
+})
+
 test('the creator of a room v12 adds an owner from « Edit », as ownership cannot move there (D346)', async fixtures => {
   const { screen } = fixtures
   const name = `Add owner ${String(Date.now())}`
