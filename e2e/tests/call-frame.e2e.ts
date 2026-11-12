@@ -39,9 +39,37 @@ const FAKE_MEET = `<!doctype html>
   say('ready')
 </script></body></html>`
 
+// The same page, which never answers `join`: the frame stays opening
+const SILENT_MEET = FAKE_MEET.replace("say('joined')", '')
+
+/**
+ * A real click lands on the control: the element at the centre of the button
+ * is the button (a click() of the runner works on a covered one too).
+ */
+async function expectReachable(
+  { browser }: Parameters<Parameters<typeof test>[1]>[0],
+  testId: string
+): Promise<void> {
+  await expect
+    .poll(() =>
+      browser.evaluate(id => {
+        const button = document.querySelector('[data-testid="' + id + '"]')
+        if (!button) return false
+        const box = button.getBoundingClientRect()
+        const hit = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2
+        )
+        return hit !== null && button.contains(hit)
+      }, testId)
+    )
+    .toBe(true)
+}
+
 /** The well-known names a Meet, and that Meet is this origin (D662). */
 async function meetIsHere(
-  browser: Parameters<Parameters<typeof test>[1]>[0]['browser']
+  browser: Parameters<Parameters<typeof test>[1]>[0]['browser'],
+  page: string = FAKE_MEET
 ): Promise<void> {
   const wellKnown = (await (
     await fetch(`${HOMESERVER}/.well-known/matrix/client`)
@@ -63,7 +91,7 @@ async function meetIsHere(
     route.fulfill({
       status: 200,
       contentType: 'text/html',
-      body: FAKE_MEET
+      body: page
     })
   )
 }
@@ -266,11 +294,52 @@ describe('the call in a frame of Meet', { serial: true }, () => {
           .toBe(true)
         await expectNoAxeViolations(browser)
 
-        // Leave is Chat's, so it stays in reach in a small window
+        // Leave is Chat's, so it stays in reach in a small window: seen AND
+        // under the pointer, not behind the timeline the window lies over
         await expect(screen.getByTestId('leave-call')).toBeVisible()
+        await expectReachable(fixtures, 'leave-call')
+        await expectReachable(fixtures, 'call-detach')
         await screen.getByTestId('leave-call').click()
         await expect(screen.getByTestId('call-frame-host')).toBeHidden()
         await expect(screen.getByTestId('call-window')).toHaveCount(0)
+      } finally {
+        await browser.evaluate(() => {
+          localStorage.removeItem('twake-chat.dev.revealed')
+          localStorage.removeItem('twake-chat.dev.meetIframe')
+        })
+      }
+    }
+  )
+
+  test(
+    'leave while the frame is opening: the screen before the call is gone and Leave is in reach',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      const callName = `Frame opening ${String(Date.now())}`
+      const roomId = await createRoom(callName, 'Hello')
+      await meetIsHere(browser, SILENT_MEET)
+      try {
+        await signedIn(fixtures)
+        await turnTheSwitchOn(fixtures)
+        await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+        await startCall(fixtures)
+        await screen.getByTestId('join-call').click()
+
+        // Meet never says `joined`: the frame stays opening, and the screen
+        // before the call does not cover the way out
+        await expect(screen.getByTestId('call-frame-host')).toBeVisible({
+          timeout: 60_000
+        })
+        await expect(screen.getByTestId('pre-call-dialog')).toHaveCount(0)
+        await expect(screen.getByTestId('leave-call')).toBeVisible()
+        await expectReachable(fixtures, 'leave-call')
+
+        await screen.getByTestId('leave-call').click()
+        await expect(screen.getByTestId('call-frame-host')).toBeHidden()
+        await expect(screen.getByTestId('start-call')).toBeVisible({
+          timeout: 30_000
+        })
       } finally {
         await browser.evaluate(() => {
           localStorage.removeItem('twake-chat.dev.revealed')

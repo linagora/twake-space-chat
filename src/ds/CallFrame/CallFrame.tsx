@@ -74,7 +74,9 @@ export function FrameBar({ children }: { children: ReactNode }): ReactElement {
     <Stack
       direction="row"
       spacing={1}
-      sx={{ justifyContent: 'flex-end', p: 1 }}
+      // The body of a detached call lets every click through to the frame (D571);
+      // the bar is Chat's and takes its own.
+      sx={{ justifyContent: 'flex-end', p: 1, pointerEvents: 'auto' }}
     >
       {children}
     </Stack>

@@ -25,6 +25,7 @@ jest.mock('react-router', () => ({
 }))
 let mockIsInCall = false
 jest.mock('./useCall', () => ({
+  useFrameState: () => 'none',
   useCall: () => ({ peopleCount: 0, isJoined: mockIsInCall }),
   useIsInCall: () => mockIsInCall,
   joinChoice: () => null,
