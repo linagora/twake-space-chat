@@ -1,7 +1,7 @@
 import { type TwakeOidcSession } from '@/adapters/oidc/TwakeOidcSession'
 
 import { type AppConfig } from './config'
-import { signInTwakeSso } from './twakeSso'
+import { signInTwakeSso, twakeSsoAsked } from './twakeSso'
 
 const sso = {
   isAuthenticated: jest.fn(() => false),
@@ -53,6 +53,27 @@ describe('the sign-in of the Twake SSO for the platform bar (D64)', () => {
     expect(sso.startLogin).toHaveBeenCalledTimes(1)
     expect(await signInTwakeSso(CONFIG)()).toBe(false)
     expect(sso.startLogin).toHaveBeenCalledTimes(1)
+  })
+
+  it('holds the accounts until the hidden frame answered', async () => {
+    let answer = (): void => undefined
+    sso.startLoginSilently.mockReturnValue(
+      new Promise<void>(resolve => {
+        answer = resolve
+      })
+    )
+    signInTwakeSso(CONFIG)
+    let isAsked = false
+    const asked = (async (): Promise<void> => {
+      await twakeSsoAsked()
+      isAsked = true
+    })()
+
+    await Promise.resolve()
+    expect(isAsked).toBe(false)
+    answer()
+    await asked
+    expect(isAsked).toBe(true)
   })
 
   // A blackholed SSO host: the discovery alone would wait 30 s
