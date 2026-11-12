@@ -1334,6 +1334,7 @@
     "assign": "Assign roles",
     "membersOfGroup": "Members of the group (%{count})",
     "searchMembers": "Search group members",
+    "noOtherMembers": "No hay otros miembros para elegir",
     "next": "Next",
     "done": "Done",
     "selectRole": "Select role",
