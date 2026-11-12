@@ -3126,10 +3126,12 @@ describe('ChatPane', () => {
        */
       async function goToDate(
         seed: Seed,
-        date: string
+        date: string,
+        prepare: (repository: InMemoryChatRepository) => void = () => undefined
       ): Promise<{ pane: Pane; older: jest.SpyInstance; eventId: string }> {
         mockAddress = `date=${date}`
         const pane = renderHolding({ events: ROOM_EVENTS, ...seed })
+        prepare(pane.repository)
         const older = jest.spyOn(pane.repository, 'saveOlderMessages')
         const eventId = await waitFor(
           () => {
@@ -3177,39 +3179,21 @@ describe('ChatPane', () => {
         SLOWER
       )
 
-      it(
-        '« Jump to the beginning » reads the server back to the creation when the first message is not held',
-        async () => {
-          const { pane, older, eventId } = await goToDate(
-            {
-              messages: daily(120, 20),
-              olderPages: serverPages(2, 10)
-            },
-            '1970-01-01'
-          )
-
-          expect(eventId).toBe('$m0')
-          expect(await screen.findByText('m0')).toBeTruthy()
-          await pane.settled()
-          // How many requests it takes is the next spec's: a long room
-          expect(older.mock.calls.length).toBeLessThanOrEqual(2)
-          expect(screen.getByText(/^roomLine\.created/)).toBeTruthy()
-          expect(earlierButton()).toBeNull()
-        },
-        SLOWER
-      )
-
       // Bug measured on chat-ng (a room of ~97 000 px of history, 2026-11-12):
       // 30 events a page in series, ~35 s with no sign, 1.5 GB of heap. The
       // server knows the first event of a room with one /messages?dir=f
       it(
-        '« Jump to the beginning » of a long room asks the server a couple of times, not once a page, and ends on the first message',
+        '« Jump to the beginning » of a long room asks the server once for the first message, not once a page, and ends on it',
         async () => {
           const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
           // 40 pages of 10 on the server, the latest 120 held
+          let asked: jest.SpyInstance | undefined
           const { pane, older, eventId } = await goToDate(
             { messages: daily(120, 400), olderPages: serverPages(40, 10) },
-            '1970-01-01'
+            '1970-01-01',
+            repository => {
+              asked = jest.spyOn(repository, 'fetchFirstMessageId')
+            }
           )
 
           expect(eventId).toBe('$m0')
@@ -3218,7 +3202,9 @@ describe('ChatPane', () => {
           await waitFor(() => {
             expect(scrolledTo(shown, '$m0')).toBe(true)
           })
-          expect(older.mock.calls.length).toBeLessThanOrEqual(2)
+          // No page read back at all: the server named the first message
+          expect(older).not.toHaveBeenCalled()
+          expect(asked).toHaveBeenCalledTimes(1)
           expect(screen.getByText(/^roomLine\.created/)).toBeTruthy()
           expect(earlierButton()).toBeNull()
         },
@@ -3263,6 +3249,55 @@ describe('ChatPane', () => {
           await pane.settled()
 
           expect(older).toHaveBeenCalledTimes(1)
+        },
+        SLOWER
+      )
+
+      it(
+        '« Jump to the beginning » that cannot ask the server for the first message says so in a toast, leaves the date and does not try again',
+        async () => {
+          mockAddress = 'date=1970-01-01'
+          const pane = renderHolding({
+            events: ROOM_EVENTS,
+            messages: daily(120, 400),
+            olderPages: serverPages(40, 10)
+          })
+          const asked = jest
+            .spyOn(pane.repository, 'fetchFirstMessageId')
+            .mockRejectedValue(new Error('offline'))
+          const older = jest.spyOn(pane.repository, 'saveOlderMessages')
+
+          expect(await screen.findByRole('alert')).toBeTruthy()
+          await pane.settled()
+          await pane.settled()
+
+          // The address no longer holds the date
+          expect(
+            mockAddressWrites.some(
+              write => !new URLSearchParams(write).has('date')
+            )
+          ).toBe(true)
+          expect(asked).toHaveBeenCalledTimes(1)
+          expect(older).not.toHaveBeenCalled()
+        },
+        SLOWER
+      )
+
+      it(
+        '« Jump to the beginning » when the server names no message lands on the oldest message held',
+        async () => {
+          const { eventId } = await goToDate(
+            { messages: daily(120, 20), olderPages: serverPages(2, 10) },
+            '1970-01-01',
+            repository => {
+              jest
+                .spyOn(repository, 'fetchFirstMessageId')
+                .mockResolvedValue(null)
+            }
+          )
+
+          expect(eventId).toBe('$m20')
+          expect(await screen.findByText('m20')).toBeTruthy()
         },
         SLOWER
       )
