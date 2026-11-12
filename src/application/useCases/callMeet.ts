@@ -142,7 +142,10 @@ const toggleRecorded = (
     return isOn ? spec.start(actions, call) : spec.stop(actions, call)
   })
 
-const toggleSubtitles = (d: MeetDeps, input: InputMethod) =>
+const toggleSubtitles = (
+  d: MeetDeps,
+  input: InputMethod
+): Promise<MeetResult> =>
   act(d, 'subtitles', async (actions, call) => {
     if (call.isCaptioning || call.hasStartedSubtitles) {
       call.isCaptioning = !call.isCaptioning
@@ -161,7 +164,7 @@ const toggleSubtitles = (d: MeetDeps, input: InputMethod) =>
     return result
   })
 
-const toggleHand = (d: MeetDeps, input: InputMethod) =>
+const toggleHand = (d: MeetDeps, input: InputMethod): Promise<MeetResult> =>
   act(d, 'hand', (actions, call) => {
     const isRaised = !d.callMedia
       .tiles()
@@ -175,7 +178,15 @@ const toggleHand = (d: MeetDeps, input: InputMethod) =>
     return actions.setHandRaised(call, isRaised)
   })
 
-export const makeMeetActions = (d: MeetDeps) => ({
+export interface MeetActions {
+  meet: () => MeetView | null
+  toggleRecording: (input: InputMethod) => Promise<MeetResult>
+  toggleSubtitles: (input: InputMethod) => Promise<MeetResult>
+  toggleTranscription: (input: InputMethod) => Promise<MeetResult>
+  toggleHand: (input: InputMethod) => Promise<MeetResult>
+}
+
+export const makeMeetActions = (d: MeetDeps): MeetActions => ({
   meet: () => meetView(d),
   toggleRecording: (input: InputMethod) =>
     toggleRecorded(d, 'recording', input),
