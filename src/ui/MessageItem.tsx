@@ -179,6 +179,12 @@ function translateItems(
   ]
 }
 
+/** Whether a message sits on the right of the pane: own messages, unless the
+ * user keeps every bubble on the left. Drives the seen line and the hover row. */
+function isOnRight(isOwn: boolean, bubbleAlign: string): boolean {
+  return isOwn && bubbleAlign !== 'left'
+}
+
 export function MessageToolbarFor({
   roomId,
   messageId,
@@ -581,7 +587,7 @@ export function MessageSeenBy({
           size={16}
         />
       ))}
-      isEnd={isOwn && display.bubbleAlign !== 'left'}
+      isEnd={isOnRight(isOwn, display.bubbleAlign)}
     />
   )
 }
@@ -883,7 +889,7 @@ function MessageItemView({
             messageId={message.id}
             actions={actions}
             hoverAlign={
-              message.isOwn && display.bubbleAlign !== 'left'
+              isOnRight(message.isOwn, display.bubbleAlign)
                 ? 'right'
                 : 'safe-right'
             }

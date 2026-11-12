@@ -15,7 +15,6 @@ import {
 } from 'react'
 
 import {
-  Box,
   Divider,
   ListItemIcon,
   ListItemText,
@@ -75,41 +74,31 @@ export function MessageHoverReactions({
    * is not cut by the message row or the window. */
   align?: HoverAlign
 }): ReactElement {
-  const row = (
+  // `safe-right`: an absolute box between `left: 8` and `right: 8` aligned
+  // with `justify-self: safe end` sits on the right edge when it fits and on
+  // the left one when it is wider than the bubble (an auto margin would spill
+  // out on the left instead). The Paper stays the direct child of the toolbar,
+  // which gates the pointer of its children (MessageBubble): no wrapper that
+  // could catch it.
+  const edge =
+    align === 'safe-right'
+      ? { left: 8, right: 8, width: 'max-content', justifySelf: 'safe end' }
+      : { [align]: 8 }
+  return (
     <Paper
       data-testid="message-hover-reactions"
       elevation={2}
       sx={{
-        position: align === 'safe-right' ? 'static' : 'absolute',
+        position: 'absolute',
         // Touching the hover box: the pointer reaches it without a gap
         bottom: '100%',
-        ...(align === 'safe-right' ? {} : { [align]: 8 }),
+        ...edge,
         zIndex: 1,
-        borderRadius: '20px',
-        pointerEvents: 'auto'
+        borderRadius: '20px'
       }}
     >
       <MessageToolbar label={label} actions={actions} />
     </Paper>
-  )
-  if (align !== 'safe-right') return row
-  // A full-width flex strip so that `safe` end alignment can fall back to the
-  // start edge; it lets the pointer through except on the row itself
-  return (
-    <Box
-      sx={{
-        position: 'absolute',
-        bottom: '100%',
-        left: 0,
-        right: 8,
-        zIndex: 1,
-        display: 'flex',
-        justifyContent: 'safe flex-end',
-        pointerEvents: 'none'
-      }}
-    >
-      {row}
-    </Box>
   )
 }
 
