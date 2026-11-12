@@ -22,6 +22,7 @@ import {
   type StatusPreset
 } from '@/domain/text'
 import { ProfileChoices, type ChoiceDot } from '@/ds/ProfileCard/ProfileCard'
+import { isSubmitEnter } from '@/ds/imeEnter'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
@@ -188,7 +189,7 @@ export function StatusDialog({
             setText(event.target.value)
           }}
           onKeyDown={event => {
-            if (event.key === 'Enter') save.mutate(value)
+            if (isSubmitEnter(event)) save.mutate(value)
           }}
         />
         {problem ? (

@@ -9,6 +9,7 @@ import { normalizeForSearch } from '@/domain/search'
 import { RoomRow } from '@/ds/RoomRow/RoomRow'
 import { Spotlight } from '@/ds/Spotlight/Spotlight'
 import { Stack } from '@/ds/Stack/Stack'
+import { isSubmitEnter } from '@/ds/imeEnter'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys, roomListQuery } from './queries'
@@ -112,7 +113,7 @@ export function PublicRoomsDialog({
           setActive((current + step + joinable.length) % joinable.length)
         }
         const chosen = joinable[current]
-        if (event.key === 'Enter' && chosen) {
+        if (isSubmitEnter(event) && chosen) {
           event.preventDefault()
           open(chosen, 'keyboard')
         }

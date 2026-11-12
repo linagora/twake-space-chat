@@ -84,6 +84,12 @@ interface CallWindowProps extends WindowDragCallbacks {
   actions: readonly CallWindowAction[]
   rect: CallWindowRect
   children: ReactNode
+  /**
+   * The call is drawn by an element outside the window (D657), laid under it:
+   * the root and the body let it show and take the clicks; the bar, the edges
+   * and the menu stay the window's.
+   */
+  clearBody?: boolean
   'data-testid'?: string
 }
 
@@ -107,6 +113,7 @@ export function CallWindow({
   onDrag,
   onDone,
   children,
+  clearBody = false,
   'data-testid': testId
 }: CallWindowProps): ReactElement {
   const theme = useTheme()
@@ -133,7 +140,8 @@ export function CallWindow({
         zIndex: theme.zIndex.drawer + 2,
         borderRadius: 3,
         boxShadow: 8,
-        backgroundColor: theme.palette.grey[900],
+        backgroundColor: clearBody ? 'transparent' : theme.palette.grey[900],
+        pointerEvents: clearBody ? 'none' : undefined,
         color: theme.palette.common.white
       }}
     >
@@ -160,7 +168,10 @@ export function CallWindow({
             py: 0.5,
             cursor: 'move',
             userSelect: 'none',
-            touchAction: 'none'
+            touchAction: 'none',
+            // The root is dark only without a frame under it
+            backgroundColor: clearBody ? theme.palette.grey[900] : undefined,
+            pointerEvents: 'auto'
           }}
         >
           <Typography variant="subtitle2" noWrap sx={{ flex: 1, minWidth: 0 }}>
@@ -185,7 +196,16 @@ export function CallWindow({
             {menuIcon}
           </IconAction>
         </Box>
-        <Box sx={{ flex: 1, minHeight: 0, display: 'flex' }}>{children}</Box>
+        <Box
+          sx={{
+            flex: 1,
+            minHeight: 0,
+            display: 'flex',
+            pointerEvents: clearBody ? 'none' : undefined
+          }}
+        >
+          {children}
+        </Box>
       </Box>
       {EDGES.map(edge => (
         <Box
@@ -198,7 +218,8 @@ export function CallWindow({
             ...FINE_EDGES[edge],
             '@media (pointer: coarse)': COARSE_EDGES[edge],
             cursor: `${edge}-resize`,
-            touchAction: 'none'
+            touchAction: 'none',
+            pointerEvents: 'auto'
           }}
         />
       ))}

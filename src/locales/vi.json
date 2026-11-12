@@ -908,6 +908,7 @@
     "windowMenu": "Di chuyển và đổi kích thước",
     "windowExpand": "Toàn màn hình",
     "windowPopOut": "Tách khỏi thẻ",
+    "frameTitle": "Cuộc gọi Meet",
     "poppedOut": "Cuộc gọi vẫn tiếp tục ngoài thẻ",
     "bringBack": "Đưa về",
     "windowTopLeft": "Trên cùng bên trái",
@@ -942,6 +943,7 @@
       "media_failed": "Không thể mở micrô hoặc máy ảnh. Hãy kiểm tra quyền của trình duyệt.",
       "connection_failed": "Không thể kết nối với máy chủ cuộc gọi.",
       "joined_elsewhere": "Bạn đã ở trong cuộc gọi này trong một thẻ khác.",
+      "frame_failed": "Không thể mở cuộc gọi. Hãy thử lại sau giây lát.",
       "meet_failed": "Dịch vụ cuộc gọi không thực hiện được. Hãy thử lại sau giây lát.",
       "meet_forbidden": "Dịch vụ cuộc gọi không cho phép thao tác này."
     },

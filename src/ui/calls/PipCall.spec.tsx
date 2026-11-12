@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
+import { type FrameState } from '@/application/useCases/callFrameJoin'
 import { defaultCallWindow } from '@/domain/callWindow'
 import en from '@/locales/en.json'
 import fr from '@/locales/fr.json'
@@ -23,9 +24,12 @@ jest.mock('react-router', () => ({
   useNavigate: () => jest.fn()
 }))
 let mockCallRoom: string | null = 'r'
+let mockFrame: FrameState = 'none'
 jest.mock('./useCall', () => ({
   useCallRoomId: () => mockCallRoom,
-  useIsInCall: (roomId: string) => mockCallRoom === roomId
+  useIsInCall: (roomId: string) => mockCallRoom === roomId,
+  useFrameState: () => mockFrame,
+  useFrameRoomId: () => (mockFrame === 'none' ? null : mockCallRoom)
 }))
 const mockTrack = jest.fn()
 const mockLeave = jest.fn(() => Promise.resolve())
@@ -189,6 +193,7 @@ beforeEach(() => {
   mockShownRoom = 'r'
   mockCallRoom = 'r'
   mockNarrow = false
+  mockFrame = 'none'
   mockTrack.mockClear()
   mockLeave.mockClear()
   setActionHandler = jest.fn<undefined, [string, PipHandler | null]>()
@@ -939,5 +944,51 @@ describe('the handler of the tab switch through the life of a call', () => {
     mockCallRoom = null
     rerender()
     expect(actionCalls().at(-1)?.[1]).toBeNull()
+  })
+})
+
+// Moving or hiding the page moves the iframe of Meet, which reloads it and
+// leaves the call: out of the tab is the native call only (D618, D657)
+describe('the call in a frame of Meet is never popped out of the tab', () => {
+  afterEach(async () => {
+    const opened = pip.current
+    if (opened) await closeByUser(opened)
+  })
+
+  it.each(['opening', 'in'] as const)(
+    'lets the browser pop nothing out while the frame is %s: no tab switch handler',
+    state => {
+      mockFrame = state
+
+      renderFrame()
+
+      expect(pipHandler()).toBeNull()
+      expect(pip.requestWindow).not.toHaveBeenCalled()
+    }
+  )
+
+  it('offers no « Pop out of the tab » in the menu of the window of the call', () => {
+    mockFrame = 'in'
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    fireEvent.click(screen.getByTestId('call-window-menu'))
+
+    // The menu is open, with its other items
+    expect(screen.getByTestId('call-window-expand')).not.toBeNull()
+    expect(
+      screen.queryByRole('menuitem', { name: 'call.windowPopOut' })
+    ).toBeNull()
+  })
+
+  it('pops out again the native call that follows', () => {
+    mockFrame = 'in'
+    const { rerender } = renderFrame()
+    expect(pipHandler()).toBeNull()
+
+    mockFrame = 'none'
+    rerender()
+
+    expect(pipHandler()).toEqual(expect.any(Function))
   })
 })

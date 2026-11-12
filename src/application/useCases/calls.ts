@@ -1,5 +1,6 @@
 import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
+import { type CallFrame } from '@/application/ports/CallFrame'
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
@@ -18,6 +19,8 @@ import {
 } from '@/domain/call'
 import { type Result } from '@/domain/result'
 import { type MeetFeatures } from '@/domain/twakeServices'
+
+import { type FrameState, makeFrameJoin } from './callFrameJoin'
 
 export interface CallView {
   members: readonly CallMember[]
@@ -51,7 +54,12 @@ export interface CallControls {
      * The text of the message that opens the thread of the call, sent when
      * the user starts a call in a channel (D105).
      */
-    threadRoot?: string
+    threadRoot?: string,
+    /**
+     * Asked to be drawn by the page of Meet in a frame (D657): honoured only
+     * with a frame, in a room that is neither encrypted nor a voice room.
+     */
+    inFrame?: boolean
   ) => Promise<Result<CallError>>
   leave: (input: InputMethod) => Promise<void>
   /**
@@ -82,6 +90,13 @@ export interface CallControls {
   fetchActiveCalls: () => Promise<readonly string[]>
   /** The room of the call the user is in, null when in none. */
   currentRoomId: () => string | null
+  /**
+   * The call is drawn in a frame, not by the media of Chat: `opening` from the
+   * moment the frame is asked for until the user is in it.
+   */
+  frameState: () => FrameState
+  /** The room of the frame while it is `opening` or `in`, else null. */
+  frameRoomId: () => string | null
   /** The media of the current call is encrypted end to end (D25). */
   isEncrypted: () => boolean
   /**
@@ -116,6 +131,10 @@ export function makeCallControls(deps: {
   /** Absent without Meet behind the calls. */
   meetingActions?: MeetingActions
   meetFeatures?: MeetFeatures | null
+  /** Absent where the call cannot be drawn in a frame. */
+  callFrame?: CallFrame
+  /** How long the frame has to say the user is in; 30 s when absent. */
+  frameJoinTimeoutMs?: number
 }): CallControls {
   const { calls, callMedia, roomList, analytics, meetingActions } = deps
   const features = deps.meetFeatures ?? null
@@ -130,6 +149,8 @@ export function makeCallControls(deps: {
     isDirect: boolean
     /** Someone else was in the call: leaving it then ends a direct call. */
     hasHadPeer: boolean
+    /** Closes the frame of the call; null for a call of the media of Chat. */
+    closeFrame: (() => void) | null
   } | null = null
   // The calls the user was in: one left while others stay does not ring
   // again; forgotten once it ends
@@ -244,8 +265,75 @@ export function makeCallControls(deps: {
     return { ok: true, focusUrl, token: server.server.token, encrypted }
   }
 
+  const isVoiceRoom = async (roomId: string): Promise<boolean> =>
+    (await roomList.fetchRoomList()).some(
+      item => item.room.id === roomId && item.room.isVoice === true
+    )
+
+  /**
+   * Announces the user in the call, native or in a frame, and starts the
+   * session. A voice room never rings: its call is always open (D61). The
+   * chat of a call in a channel goes to a thread of its own (D105); a call
+   * that does not start never opens one.
+   */
+  const announceJoin = async (call: {
+    roomId: string
+    focusUrl: string
+    token: string
+    choice: CallChoice
+    isDirect: boolean
+    encrypted: boolean
+    threadRoot?: string
+    closeFrame: (() => void) | null
+    /** A newer join took over while announcing: undo this one alone. */
+    isCancelled?: () => boolean
+  }): Promise<Result<CallError>> => {
+    const { roomId, choice, isDirect, encrypted, threadRoot } = call
+    const isVoice = await isVoiceRoom(roomId)
+    const isStarting = (await calls.fetchCallMembers(roomId)).length === 0
+    const joined = await calls.saveJoin(roomId, call.focusUrl, {
+      isVideo: choice.withCamera,
+      isRinging: !isVoice,
+      isEncrypted: encrypted
+    })
+    if (!joined.ok) return joined
+    if (threadRoot && isStarting && !isDirect && !isVoice) {
+      await calls.saveCallThreadRoot(roomId, threadRoot).catch(() => undefined)
+    }
+    if (call.isCancelled?.()) {
+      // Not the call on screen any more: its session, media and keys stand
+      call.closeFrame?.()
+      await calls.saveLeave(roomId)
+      return { ok: false, error: 'frame_failed' }
+    }
+    session = {
+      roomId,
+      token: call.token,
+      isEncrypted: encrypted,
+      isCaptioning: false,
+      hasStartedSubtitles: false,
+      isDirect,
+      hasHadPeer: false,
+      closeFrame: call.closeFrame
+    }
+    attended.add(roomId)
+    analytics.track({ name: 'call_joined', roomId })
+    notify()
+    return { ok: true }
+  }
+
+  const frameJoin = makeFrameJoin({
+    calls,
+    getSession: () => session,
+    notify,
+    fail,
+    announceJoin,
+    leave: () => controls.leave('auto'),
+    timeoutMs: deps.frameJoinTimeoutMs ?? 30_000
+  })
+
   const controls: CallControls = {
-    join: async (roomId, choice, isDirect, input, threadRoot) => {
+    join: async (roomId, choice, isDirect, input, threadRoot, inFrame) => {
       analytics.track({
         name: 'call_started',
         roomId,
@@ -256,51 +344,53 @@ export function makeCallControls(deps: {
       if (session?.roomId !== roomId && (await calls.fetchIsJoined(roomId))) {
         return fail(roomId, 'joined_elsewhere')
       }
-      if (session) await callMedia.disconnect()
+      frameJoin.cancel()
+      if (session) {
+        session.closeFrame?.()
+        await callMedia.disconnect()
+      }
+      // The room decides (D430): no frame for an encrypted call or a voice room
+      if (
+        inFrame &&
+        deps.callFrame &&
+        !(await calls.fetchCallEncryption(roomId)) &&
+        !(await isVoiceRoom(roomId))
+      ) {
+        return frameJoin.join(
+          deps.callFrame,
+          roomId,
+          choice,
+          isDirect,
+          threadRoot
+        )
+      }
       const media = await connectMedia(roomId, choice)
       if (!media.ok) return fail(roomId, media.error)
-      const { focusUrl, encrypted, token } = media
       // Whoever starts the call rings everyone of the room (MSC4075): a
       // direct conversation as a group. The call server tells the others.
-      // A voice room never rings: its call is always open (D61)
-      const isVoice = (await roomList.fetchRoomList()).some(
-        item => item.room.id === roomId && item.room.isVoice === true
-      )
-      const isStarting = (await calls.fetchCallMembers(roomId)).length === 0
-      const joined = await calls.saveJoin(roomId, focusUrl, {
-        isVideo: choice.withCamera,
-        isRinging: !isVoice,
-        isEncrypted: encrypted
+      const joined = await announceJoin({
+        roomId,
+        focusUrl: media.focusUrl,
+        token: media.token,
+        choice,
+        isDirect,
+        encrypted: media.encrypted,
+        threadRoot,
+        closeFrame: null
       })
       if (!joined.ok) {
         await callMedia.disconnect()
         return fail(roomId, joined.error)
       }
-      // The chat of a call in a channel goes to a thread of its own (D105);
-      // a call that does not start never opens one
-      if (threadRoot && isStarting && !isDirect && !isVoice) {
-        await calls
-          .saveCallThreadRoot(roomId, threadRoot)
-          .catch(() => undefined)
-      }
-      session = {
-        roomId,
-        token,
-        isEncrypted: encrypted,
-        isCaptioning: false,
-        hasStartedSubtitles: false,
-        isDirect,
-        hasHadPeer: false
-      }
-      attended.add(roomId)
-      analytics.track({ name: 'call_joined', roomId })
-      notify()
-      return { ok: true }
+      return joined
     },
     leave: async input => {
+      frameJoin.cancel()
       const roomId = session?.roomId
       if (!roomId) return
+      const closeFrame = session?.closeFrame
       session = null
+      closeFrame?.()
       stopKeys?.()
       stopKeys = null
       analytics.track({ name: 'call_left', roomId, input })
@@ -385,6 +475,8 @@ export function makeCallControls(deps: {
     declinedCalls: () => declinedCalls,
     fetchActiveCalls: () => calls.fetchActiveCallRoomIds(),
     currentRoomId: () => session?.roomId ?? null,
+    frameState: frameJoin.state,
+    frameRoomId: frameJoin.roomId,
     isEncrypted: () => session?.isEncrypted ?? false,
     meet,
     toggleRecording: input =>

@@ -9804,6 +9804,37 @@ Clément: inside Twake Space, « Send an e-mail » opens the composer of Twake M
 - **Fallback**: sign-in refused, or still signed out after it → a toast with the link to Twake Mail (`offerMailLink`), never a tab opened out of the click, which the browser would block. Without a composer, Twake Mail in a tab inside the click; without Twake Mail, `mailto:` (unchanged). One `profile_email_opened` once the outcome is known, `isInWindow` true for the dialog.
 - `src/ui/MailCompose.tsx`, `src/adapters/mail/TwakeMailComposer.ts`, `src/ui/RoomsScreen.tsx`, `e2e/tests/mail-compose.e2e.ts`.
 
+## D660. The call can be drawn in a frame of Meet: the join through the host token (asked by Clément, 2026-11-11; completes D657, D658; updates D25)
+
+Clément chose how the frame enters the room: with the LiveKit token of `/sfu/get` that Chat already asks (identity `@user:server:device`, room still restricted), never a session of Meet and never a room opened to everyone (`trusted`). The pull requests on Meet for end-to-end encryption come after; this step is the application seam only.
+
+- **Port `CallFrame`** (`application/ports/CallFrame.ts`): `open(options, handlers)` with the room, the call server and the token, and the handlers `onJoined`, `onLeft`, `onError`; its `close` silences them. A fake and a contract suite (D446). No adapter yet: the intent of the platform comes with the pull requests of the platform.
+- **Frame path of `join`** (`useCases/callFrameJoin.ts`): taken only when asked (`inFrame`), a frame exists, and the room is neither encrypted (D430) nor a voice room (D61). Everything else is the call of today, untouched. The user is announced (`saveJoin`, ring, thread of D105) only when the frame says they are in, never before; the media of Chat is not connected.
+- **State**: `frameState()` is `none`, `opening` (asked, the user not yet in: the host of the frame shows it) or `in`; `frameRoomId()` names the room. Leaving, or joining another room, while it opens cancels it: the frame is closed and no `call_failed` is traced; if the user was already being announced, that announcement alone is withdrawn (`saveLeave` of that room), never the call that took over. No answer from the frame within 30 s: `frame_failed`. The frame leaving or failing once in hangs the call up.
+- **Risk**: until the host of the frame and the adapter exist, nothing passes `inFrame`; mixed calls (a native peer and a frame) show the frame's identity as the Matrix one only because the token keeps it. A `leave` during the decision awaits of `join` (room encryption, voice room) does not cancel the opening yet.
+- `src/application/useCases/calls.ts`, `src/application/useCases/callFrameJoin.ts`, `src/application/ports/CallFrame.ts`.
+
+## D661. The frame of Meet has a host above the routes, laid over a slot (asked by Clément, 2026-11-11; completes D660; updates D571, D594, D618)
+
+The part of the frame that the user sees. No adapter yet and nothing passes `inFrame`: nothing visible changes.
+
+- **Port**: `CallFrame.attach(container)` gives the adapter the element in which to draw. `open` without an element waits for `attach` up to 5 s, then answers `frame_unavailable`. `attach(null)` while a frame is open takes it away as if the user left from inside (`onLeft` once, then silence); `attach(other)` while open is ignored.
+- **Host** (`ui/calls/CallFrameHost`): mounted once beside `MailComposeHost`, shown while `frameState()` is not `none`. The iframe never changes parent in the DOM (a move reloads it, which leaves the call): the host is `position: fixed`, laid by an animation-frame loop over the empty `CallFrameSlot` that the room, the window of the call or Twake Space draws, writing a style only when it changed. With no slot (the band on a phone) it is hidden and stays mounted. Two slots at once: the window wins.
+- **Layers**: the slot says its layer. In the room the host is at `appBar + 1`, over the frame of Twake Space and under the thread windows (`drawer`); in the detached window it is at `drawer + 1`, under `CallWindow` (`drawer + 2`), whose body is clear and lets the pointer through (`clearBody`) while its bar, edges and menu keep theirs.
+- **Hooks**: `useCallRoomId` and `useIsInCall` count `frameRoomId()` while the frame opens; `useFrameState`, `useFrameRoomId`.
+- **No picture-in-picture in a frame** (D618): moving the iframe into another document reloads it; the pop-out action and the tab-switch handler are off while a frame lives. No frame in Twake Space (`/embed/`) for the first version (D594).
+- **Risk**: the floating info pane (D220, `zIndex: 2`) is under the room frame: to check in a browser. Layout, pointer pass-through, rounded corners and no flash of the frame cannot be seen by the unit tests; they come with the e2e written with the adapter.
+- `src/ui/calls/CallFrameHost.tsx`, `src/ds/CallFrame/CallFrame.tsx`, `src/ds/CallWindow/CallWindow.tsx`.
+
+## D662. Web platform guides before browser code; an Enter that confirms an IME candidate never submits (asked by Clément, 2026-11-11)
+
+Clément asked that the agents stop reinventing what the browser already does. The skill `modern-web-guidance` of Google Chrome ([GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)) is installed in `.claude/skills/modern-web-guidance/` and `AGENTS.md` ("Modern web platform") makes it the first step before HTML, CSS or browser-side JS. It never beats the rules of `AGENTS.md`: twake-mui components stay as they are, and a guide applies only inside the supported browsers.
+
+- **Audit** (`docs/research/modern-web-audit-2026-11-11.md`): the app already uses the platform; the scan found one rule broken in three places, and an inventory of every Enter found four more places.
+- **Fix**: `ds/imeEnter.ts` is the one place that decides whether an Enter acts: not while `isComposing`, and not on `keyCode` 229 with `key === 'Enter'`, which is what Safari reports on the confirming key (WebKit bug 165004, guide `ime-safe-enter-submit`). Used by `AddAccountDialog` (server and password fields), `StatusDialog`, the Composer (its `handleKey` guards the suggestion list too), `QuickSwitcher` and `PublicRoomsDialog`. `AGENTS.md` forbids a bare `event.key === 'Enter'`.
+- **Risk**: `keyCode` is deprecated; the one `oxlint-disable-next-line` that reads it says why. If a browser stops sending 229, the guide's timestamp strategy replaces it. The e2e tests dispatch a synthetic keydown: a real IME is not driven.
+- `src/ds/imeEnter.ts`, `src/ds/Composer/Composer.tsx`, `src/ui/AddAccountDialog.tsx`, `src/ui/StatusDialog.tsx`, `src/ui/QuickSwitcher.tsx`, `src/ui/PublicRoomsDialog.tsx`.
+
 ## Dxxx. A room schedules a meeting in Twake Calendar (asked by Clément, 2026-11-05; updated 2026-11-07, 2026-11-11)
 
 Clément wants Chat to organise a team, with the meetings of Twake Calendar in its groups. He first proposed turning the Meet link of an event into a Chat link; his colleagues refused, so `X-OPENPAAS-VIDEOCONFERENCE` stays a Meet link. On 2026-11-07 he moved the item from the « … » of the room header to the « + » of the composer, beside « Create a poll », and asked for the form of Calendar itself in Chat, no copy of it, the room told of the meeting once saved.

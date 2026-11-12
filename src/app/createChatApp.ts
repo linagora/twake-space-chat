@@ -5,6 +5,7 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type AssistantQuestions } from '@/application/ports/AssistantQuestions'
 import { type AssistantSuggestions } from '@/application/ports/AssistantSuggestions'
 import { type BotProvisioning } from '@/application/ports/BotProvisioning'
+import { type CallFrame } from '@/application/ports/CallFrame'
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
 import {
@@ -350,6 +351,8 @@ export function createChatApp(deps: {
   mailComposer?: MailComposer
   /** Absent without the stack of the workplace and the Twake SSO (Dxxx). */
   meetingScheduler?: MeetingScheduler
+  /** Absent until an adapter draws the call of Meet in a frame (D657). */
+  callFrame?: CallFrame
   /** Absent in tests: no status, no polls (D54). */
   presence?: Presence
   polls?: Polls
@@ -393,6 +396,7 @@ export function createChatApp(deps: {
     scribe,
     mailComposer,
     meetingScheduler,
+    callFrame,
     presence,
     polls,
     ownProfile,
@@ -477,6 +481,8 @@ export function createChatApp(deps: {
      * opens Twake Calendar in a tab.
      */
     meetingScheduler: meetingScheduler ?? null,
+    /** Null without an adapter: the call stays the native view (D657). */
+    callFrame: callFrame ?? null,
     /** GIFs through twake-common-proxy (D63); null without it. */
     gifs: gifs ?? null,
     /** Calls the listener after any change, with what changed; returns the unsubscribe function. */
@@ -712,7 +718,8 @@ export function createChatApp(deps: {
               roomList,
               analytics,
               meetingActions,
-              meetFeatures
+              meetFeatures,
+              callFrame: undefined
             })
           : null
     },

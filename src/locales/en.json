@@ -908,6 +908,7 @@
     "windowMenu": "Move and resize",
     "windowExpand": "Full screen",
     "windowPopOut": "Pop out of the tab",
+    "frameTitle": "Meet call",
     "poppedOut": "The call goes on out of the tab",
     "bringBack": "Bring back",
     "windowTopLeft": "Top left",
@@ -942,6 +943,7 @@
       "media_failed": "The microphone or the camera could not be opened. Check the permissions of the browser.",
       "connection_failed": "The call server could not be reached.",
       "joined_elsewhere": "You are already in this call in another tab.",
+      "frame_failed": "The call could not be opened. Try again in a moment.",
       "meet_failed": "The call service could not do that. Try again in a moment.",
       "meet_forbidden": "The call service did not allow that."
     },

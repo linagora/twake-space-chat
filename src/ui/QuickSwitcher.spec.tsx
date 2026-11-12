@@ -161,4 +161,49 @@ describe('QuickSwitcher', () => {
       contacts.fetchAddressBook = null
     }
   })
+
+  describe('Enter and the IME', () => {
+    const openSwitcher = async (): Promise<HTMLElement> => {
+      mockNavigate.mockClear()
+      const client = new QueryClient({
+        defaultOptions: { queries: { staleTime: Infinity } }
+      })
+      client.setQueryData(chatKeys.rooms('account'), [entry])
+      renderWithTheme(
+        <QueryClientProvider client={client}>
+          <QuickSwitcher />
+        </QueryClientProvider>
+      )
+      act(() => {
+        fireEvent.keyDown(document, { key: 'k', metaKey: true })
+      })
+      await screen.findByTestId('switcher-option')
+      return screen.getByRole('combobox')
+    }
+
+    it('an Enter that confirms a candidate (isComposing) opens nothing', async () => {
+      const box = await openSwitcher()
+      fireEvent.keyDown(box, { key: 'Enter', isComposing: true })
+      await act(() => Promise.resolve())
+      expect(mockNavigate).not.toHaveBeenCalled()
+    })
+
+    it('Safari: an Enter that confirms a candidate (keyCode 229, isComposing false) opens nothing', async () => {
+      const box = await openSwitcher()
+      fireEvent.keyDown(box, {
+        key: 'Enter',
+        keyCode: 229,
+        isComposing: false
+      })
+      await act(() => Promise.resolve())
+      expect(mockNavigate).not.toHaveBeenCalled()
+    })
+
+    it('a plain Enter still opens the chosen room', async () => {
+      const box = await openSwitcher()
+      fireEvent.keyDown(box, { key: 'Enter' })
+      await act(() => Promise.resolve())
+      expect(mockNavigate).toHaveBeenCalledTimes(1)
+    })
+  })
 })

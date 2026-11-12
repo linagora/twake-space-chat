@@ -179,3 +179,70 @@ describe('StatusDialog, the preset « Do not disturb » is the master rule', () 
     expect(await rules.fetchDoNotDisturb()).toBe(false)
   })
 })
+
+describe('StatusDialog, Enter and the IME', () => {
+  const type = (): void => {
+    fireEvent.change(field(), { target: { value: 'In a meeting' } })
+  }
+
+  it('Enter saves the status', async () => {
+    const presence = renderDialog()
+    type()
+
+    fireEvent.keyDown(field(), { key: 'Enter', code: 'Enter', keyCode: 13 })
+
+    await waitFor(() => {
+      expect(presence.saved).toEqual(['In a meeting'])
+    })
+  })
+
+  it('Enter that confirms an IME candidate does not save', async () => {
+    const presence = renderDialog()
+    type()
+
+    fireEvent.keyDown(field(), {
+      key: 'Enter',
+      code: 'Enter',
+      keyCode: 229,
+      isComposing: true
+    })
+
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+    })
+    expect(presence.saved).toEqual([])
+  })
+
+  it('Chrome/Firefox: Enter with isComposing true and no keyCode 229 does not save', async () => {
+    const presence = renderDialog()
+    type()
+
+    fireEvent.keyDown(field(), {
+      key: 'Enter',
+      code: 'Enter',
+      isComposing: true
+    })
+
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+    })
+    expect(presence.saved).toEqual([])
+  })
+
+  it('Safari: Enter that confirms an IME candidate (keyCode 229, isComposing false) does not save', async () => {
+    const presence = renderDialog()
+    type()
+
+    fireEvent.keyDown(field(), {
+      key: 'Enter',
+      code: 'Enter',
+      keyCode: 229,
+      isComposing: false
+    })
+
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+    })
+    expect(presence.saved).toEqual([])
+  })
+})
