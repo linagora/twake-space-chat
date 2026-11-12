@@ -6,12 +6,10 @@ import { type Calls } from '@/application/ports/Calls'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type RoomList } from '@/application/ports/RoomList'
 import {
-  countCallPeople,
   type CallChoice,
   type CallDeviceKind,
   type CallError,
   type CallMediaKind,
-  type CallMember,
   type CallRing,
   type MeetActionError
 } from '@/domain/call'
@@ -24,21 +22,16 @@ import { fetchIncomingCalls } from './callIncoming'
 import { announceJoin, isVoiceRoom, joinNow } from './callJoin'
 import { type MeetView, makeMeetActions } from './callMeet'
 import {
+  currentRoomId,
+  fetchCallView,
   leaveCall,
   switchCallDevice,
   toggleMedia,
   watchDirectCall
 } from './callSession'
-import { type CallState } from './callState'
+import { type CallState, type CallView } from './callState'
 
-export type { MeetView }
-
-export interface CallView {
-  members: readonly CallMember[]
-  peopleCount: number
-  /** The user is in this call, from this device. */
-  isJoined: boolean
-}
+export type { CallView, MeetView }
 
 export interface CallControls {
   /**
@@ -202,14 +195,7 @@ export function makeCallControls(deps: {
     toggle: (kind, isOn, input) => toggleMedia(session, kind, isOn, input),
     switchDevice: (kind, deviceId, input) =>
       switchCallDevice(session, kind, deviceId, input),
-    fetchCall: async roomId => {
-      const members = await calls.fetchCallMembers(roomId)
-      return {
-        members,
-        peopleCount: countCallPeople(members),
-        isJoined: state.session?.roomId === roomId
-      }
-    },
+    fetchCall: roomId => fetchCallView(session, roomId),
     fetchIncomingCalls: ownUserId =>
       fetchIncomingCalls({ calls, roomList, state }, ownUserId),
     fetchRings: () => calls.fetchRings(),
@@ -219,7 +205,7 @@ export function makeCallControls(deps: {
     },
     declinedCalls: () => state.declinedCalls,
     fetchActiveCalls: () => calls.fetchActiveCallRoomIds(),
-    currentRoomId: () => state.session?.roomId ?? null,
+    currentRoomId: () => currentRoomId(state),
     frameState: frameJoin.state,
     frameRoomId: frameJoin.roomId,
     isEncrypted: () => state.session?.isEncrypted ?? false,

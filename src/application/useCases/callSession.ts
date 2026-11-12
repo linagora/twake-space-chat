@@ -8,7 +8,7 @@ import {
   type CallMediaKind
 } from '@/domain/call'
 
-import { type CallState, type Session } from './callState'
+import { type CallState, type CallView, type Session } from './callState'
 
 export interface SessionDeps {
   calls: Calls
@@ -94,4 +94,20 @@ export const watchDirectCall = (
     if (!current?.isDirect) return
     void settleDirect(d, current, leave)
   })
+}
+
+/** The room of the call the user is in, null when in none. */
+export const currentRoomId = (state: CallState): string | null =>
+  state.session?.roomId ?? null
+
+export const fetchCallView = async (
+  d: SessionDeps,
+  roomId: string
+): Promise<CallView> => {
+  const members = await d.calls.fetchCallMembers(roomId)
+  return {
+    members,
+    peopleCount: countCallPeople(members),
+    isJoined: d.state.session?.roomId === roomId
+  }
 }

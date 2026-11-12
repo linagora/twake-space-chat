@@ -1,3 +1,12 @@
+import { type CallMember } from '@/domain/call'
+
+export interface CallView {
+  members: readonly CallMember[]
+  peopleCount: number
+  /** The user is in this call, from this device. */
+  isJoined: boolean
+}
+
 /** The call the user is in, from this device. */
 export interface Session {
   roomId: string
