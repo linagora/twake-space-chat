@@ -24,6 +24,11 @@ export interface RoomManagementSubject {
     levels: { usersDefault: number; eventsDefault: number }
   ): Promise<void>
   /**
+   * A space made by the second user, which the user joined without any right
+   * to add rooms to it (`canAddChildren` false). Returns its id.
+   */
+  otherSpace(): Promise<string>
+  /**
    * Polls until `read` gives a value: the real client learns by its sync, the
    * fake answers at once.
    */
@@ -365,5 +370,83 @@ export function describeRoomManagementContract(
     await subject.settle(async () => port.fetchRoomEncryption(roomId))
     const encrypted = await makeRoom({ isEncrypted: true })
     await subject.settle(async () => port.fetchRoomEncryption(encrypted))
+  })
+
+  describe('saveRoomSpace', () => {
+    const idsOf = async (spaceId: string): Promise<string[]> =>
+      (await port.fetchSpaceChildren(spaceId)).map(child => child.roomId)
+    const listed = (spaceId: string, roomId: string): Promise<true> =>
+      subject.settle(async () =>
+        (await idsOf(spaceId)).includes(roomId) ? (true as const) : null
+      )
+    const unlisted = (spaceId: string, roomId: string): Promise<true> =>
+      subject.settle(async () =>
+        (await idsOf(spaceId)).includes(roomId) ? null : (true as const)
+      )
+
+    it('moves a room that had no space into a space', async () => {
+      const spaceId = await makeRoom({ kind: 'space' })
+      const roomId = await makeRoom()
+
+      expect(await port.saveRoomSpace(roomId, spaceId)).toEqual({ ok: true })
+
+      await listed(spaceId, roomId)
+    })
+
+    it('takes the room out of its former space when it moves to another', async () => {
+      const first = await makeRoom({ kind: 'space' })
+      const second = await makeRoom({ kind: 'space' })
+      const roomId = await makeRoom({ parentSpaceId: first })
+      await listed(first, roomId)
+
+      expect(await port.saveRoomSpace(roomId, second)).toEqual({ ok: true })
+
+      await listed(second, roomId)
+      await unlisted(first, roomId)
+    })
+
+    it('takes the room out of its space with null', async () => {
+      const spaceId = await makeRoom({ kind: 'space' })
+      const roomId = await makeRoom({ parentSpaceId: spaceId })
+      await listed(spaceId, roomId)
+
+      expect(await port.saveRoomSpace(roomId, null)).toEqual({ ok: true })
+
+      await unlisted(spaceId, roomId)
+    })
+
+    it('refuses a space the user may not add rooms to, and keeps the old link', async () => {
+      const spaceId = await makeRoom({ kind: 'space' })
+      const roomId = await makeRoom({ parentSpaceId: spaceId })
+      await listed(spaceId, roomId)
+      const foreign = await subject.otherSpace()
+
+      expect(await port.saveRoomSpace(roomId, foreign)).toEqual({
+        ok: false,
+        error: 'forbidden'
+      })
+
+      expect(await idsOf(spaceId)).toContain(roomId)
+      expect(await idsOf(foreign)).not.toContain(roomId)
+    })
+
+    it('leaves who can join the room as it was', async () => {
+      const spaceId = await makeRoom({ kind: 'space' })
+      const roomId = await makeRoom()
+      expect(await port.saveRoomAccess(roomId, { joinRule: 'knock' })).toEqual({
+        ok: true
+      })
+      const before = await subject.settle(async () => {
+        const access = await port.fetchRoomAccess(roomId)
+        return access.joinRule === 'knock' ? access : null
+      })
+
+      await port.saveRoomSpace(roomId, spaceId)
+      await listed(spaceId, roomId)
+      await port.saveRoomSpace(roomId, null)
+      await unlisted(spaceId, roomId)
+
+      expect(await port.fetchRoomAccess(roomId)).toEqual(before)
+    })
   })
 }

@@ -565,6 +565,13 @@ export type AnalyticsEvent =
     }
   | { name: 'room_settings_save_failed'; roomId: string; errorCode: string }
   | {
+      name: 'room_moved_to_space'
+      roomId: string
+      isInSpace: boolean
+      input: InputMethod
+    }
+  | { name: 'room_move_failed'; roomId: string; errorCode: string }
+  | {
       name: 'space_marked_read'
       roomId: string
       roomCount: number

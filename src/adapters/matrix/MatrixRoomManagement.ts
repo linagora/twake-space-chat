@@ -1008,6 +1008,44 @@ export class MatrixRoomManagement implements RoomManagement {
     })
   }
 
+  saveRoomSpace(
+    roomId: string,
+    spaceId: string | null
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(async () => {
+      const former = (
+        liveState(this.#client.getRoom(roomId))?.getStateEvents(
+          EventType.SpaceParent
+        ) ?? []
+      ).flatMap(e => {
+        const key = e.getStateKey()
+        return key && Object.keys(e.getContent()).length > 0 ? [key] : []
+      })
+      if (spaceId !== null && former.includes(spaceId)) return
+      const send = (
+        target: string,
+        type: EventType.SpaceChild | EventType.SpaceParent,
+        content: object,
+        key: string
+      ): Promise<unknown> =>
+        this.#client.sendStateEvent(target, type, content, key)
+      if (spaceId !== null) {
+        const via = viaFor(spaceId, this.#client.getDomain())
+        await send(spaceId, EventType.SpaceChild, { via }, roomId)
+        await send(
+          roomId,
+          EventType.SpaceParent,
+          { via, canonical: true },
+          spaceId
+        )
+      }
+      for (const old of former.filter(id => id !== spaceId)) {
+        await send(old, EventType.SpaceChild, {}, roomId)
+        await send(roomId, EventType.SpaceParent, {}, old)
+      }
+    })
+  }
+
   saveRoomAvatar(
     roomId: string,
     file: AttachmentUpload

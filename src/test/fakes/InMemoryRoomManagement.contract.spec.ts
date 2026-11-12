@@ -17,6 +17,11 @@ describe('InMemoryRoomManagement', () => {
         fake.memberJoins(roomId, '@other:test')
         return Promise.resolve()
       },
+      otherSpace: () => {
+        const spaceId = '!otherspace'
+        fake.permissions.set(spaceId, NO_PERMISSIONS)
+        return Promise.resolve(spaceId)
+      },
       setDefaultLevels: (roomId, { usersDefault }) => {
         fake.permissions.set(roomId, {
           ...(fake.permissions.get(roomId) ?? NO_PERMISSIONS),

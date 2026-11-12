@@ -156,6 +156,7 @@ import {
   makeSetPinned,
   makeSetSaved
 } from '@/application/useCases/messageExtras'
+import { makeMoveToSpace } from '@/application/useCases/moveToSpace'
 import {
   makeFetchSyncState,
   makeFetchRoomListProgress,
@@ -482,6 +483,7 @@ export function createChatApp(deps: {
     rooms: {
       createRoom: makeCreateRoom({ ...manage, suggestionsUserId }),
       finishNewRoom: makeFinishNewRoom(manage),
+      moveToSpace: makeMoveToSpace(manage),
       /** Null without a listener in the well-known (D74): no section. */
       channelSuggestions: suggestionsUserId
         ? {
