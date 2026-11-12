@@ -56,6 +56,8 @@ export const KEY_STEPS: Record<
   End: (_index, count) => count - 1
 }
 
+export type HoverAlign = 'left' | 'right' | 'safe-right'
+
 /** The quick row floating above the top right of a message, on its hover:
  * on the edge of the hover box, never over a one-line bubble (D493). */
 export function MessageHoverReactions({
@@ -66,9 +68,22 @@ export function MessageHoverReactions({
   label: string
   actions: readonly MessageToolbarAction[]
   /** The edge of its box the row holds: the right one of a message, the
-   * inner one of an album tile, so that it grows over the album (D622). */
-  align?: 'left' | 'right'
+   * inner one of an album tile, so that it grows over the album (D622).
+   * `safe-right`, for a bubble on the left: the right edge, falling back to
+   * the left one when the bubble is narrower than the row, so that the row
+   * is not cut by the message row or the window. */
+  align?: HoverAlign
 }): ReactElement {
+  // `safe-right`: an absolute box between `left: 8` and `right: 8` aligned
+  // with `justify-self: safe end` sits on the right edge when it fits and on
+  // the left one when it is wider than the bubble (an auto margin would spill
+  // out on the left instead). The Paper stays the direct child of the toolbar,
+  // which gates the pointer of its children (MessageBubble): no wrapper that
+  // could catch it.
+  const edge =
+    align === 'safe-right'
+      ? { left: 8, right: 8, width: 'max-content', justifySelf: 'safe end' }
+      : { [align]: 8 }
   return (
     <Paper
       data-testid="message-hover-reactions"
@@ -77,7 +92,7 @@ export function MessageHoverReactions({
         position: 'absolute',
         // Touching the hover box: the pointer reaches it without a gap
         bottom: '100%',
-        [align]: 8,
+        ...edge,
         zIndex: 1,
         borderRadius: '20px'
       }}
