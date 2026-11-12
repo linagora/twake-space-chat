@@ -1,7 +1,13 @@
 // Local design system: a white card of the info panel holding sections
 // (title above content), separated by lines, as in the mockups. Candidate for
 // twake-ui.
-import { Fragment, useState, type ReactElement, type ReactNode } from 'react'
+import {
+  Fragment,
+  useId,
+  useState,
+  type ReactElement,
+  type ReactNode
+} from 'react'
 
 import {
   Box,
@@ -83,8 +89,13 @@ export function PanelAction({
   onClick: () => void
   'data-testid'?: string
 }): ReactElement {
+  // With a hint the name stays the label and the hint is the description
+  const labelId = useId()
+  const hintId = useId()
   return (
     <ButtonBase
+      aria-labelledby={hint ? labelId : undefined}
+      aria-describedby={hint ? hintId : undefined}
       data-testid={testId}
       disabled={disabled}
       onClick={onClick}
@@ -103,7 +114,7 @@ export function PanelAction({
       {/* One line, cut by an ellipsis, whole on hover: a name from another
           client can be a paragraph (D353) */}
       <Box sx={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
-        <Box component="span" title={label} sx={oneLine}>
+        <Box component="span" id={labelId} title={label} sx={oneLine}>
           {label}
         </Box>
         {hint ? (
@@ -111,6 +122,7 @@ export function PanelAction({
             variant="caption"
             color="text.secondary"
             component="span"
+            id={hintId}
             sx={{ display: 'block' }}
           >
             {hint}
