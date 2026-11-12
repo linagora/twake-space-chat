@@ -9,11 +9,19 @@ import {
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { chatPorts } from '@/test/fakes/chatPorts'
 
-import { makeCallControls } from './calls'
+import { type CallControls, makeCallControls } from './calls'
 
 const ALL_FEATURES = { recording: true, subtitles: true, transcription: true }
 
-const setup = (meet: { actions?: boolean; features?: boolean } = {}) => {
+const setup = (
+  meet: { actions?: boolean; features?: boolean } = {}
+): {
+  calls: InMemoryCalls
+  callMedia: InMemoryCallMedia
+  analytics: InMemoryAnalytics
+  meetingActions: InMemoryMeetingActions
+  controls: CallControls
+} => {
   const meetingActions = new InMemoryMeetingActions()
   const calls = new InMemoryCalls()
   const callMedia = new InMemoryCallMedia()
