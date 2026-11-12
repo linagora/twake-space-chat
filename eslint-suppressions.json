@@ -827,11 +827,6 @@
       "count": 1
     }
   },
-  "src/ui/calls/CallEntry.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/ui/calls/CallView.tsx": {
     "complexity": {
       "count": 2

@@ -169,6 +169,7 @@ jest.mock('./calls/IncomingCallBanner', () => ({
 jest.mock('./calls/CallDeclinedNotice', () => ({
   CallDeclinedNotice: () => null
 }))
+jest.mock('./calls/CallFailedNotice', () => ({ CallFailedNotice: () => null }))
 // The room of the call the user is in, null outside one: being in the call of
 // a room follows from it, as in the app
 let mockCallRoomId: string | null = null

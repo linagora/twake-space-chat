@@ -18,7 +18,15 @@ jest.mock('./calls/useCall', () => ({
   useFrameRoomId: () => (mockFrame === 'none' ? null : 'r')
 }))
 jest.mock('./chatAppContext', () => ({
-  useChatApp: () => ({ app: { tracking: { trackUiAction: jest.fn() } } })
+  useChatApp: () => ({
+    app: {
+      tracking: { trackUiAction: jest.fn() },
+      calls: { callControls: { leave: () => Promise.resolve() } }
+    }
+  })
+}))
+jest.mock('./useI18n', () => ({
+  useI18n: () => ({ t: (key: string) => key })
 }))
 jest.mock('./lazyPanels', () => ({
   CallView: ({ roomId }: { roomId: string }) => (

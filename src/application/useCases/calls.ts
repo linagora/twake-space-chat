@@ -20,7 +20,8 @@ import {
 import { type Result } from '@/domain/result'
 import { type MeetFeatures } from '@/domain/twakeServices'
 
-import { type FrameState, makeFrameJoin } from './callFrameJoin'
+import { makeFrameFailures } from './callFrameFailures'
+import { type FrameState, fetchServer, makeFrameJoin } from './callFrameJoin'
 
 export interface CallView {
   members: readonly CallMember[]
@@ -121,6 +122,11 @@ export interface CallControls {
    * calls depend on, without the many changes of the media.
    */
   subscribeMembers: (listener: () => void) => () => void
+  /**
+   * Told once for each try in the frame of Meet that fails (the screen that
+   * asked is gone by then); never for a try someone ended, nor a native call.
+   */
+  subscribeFrameFailures: (listener: (error: CallError) => void) => () => void
 }
 
 export function makeCallControls(deps: {
@@ -193,10 +199,8 @@ export function makeCallControls(deps: {
 
   /** A new token of the call, for Meet; null when the call server gives none. */
   const fetchCallToken = async (roomId: string): Promise<string | null> => {
-    const focusUrl = await calls.fetchFocusUrl()
-    if (!focusUrl) return null
-    const server = await calls.fetchCallServer(roomId, focusUrl)
-    return server.ok ? server.server.token : null
+    const server = await fetchServer(calls, roomId)
+    return server.ok ? server.token : null
   }
 
   /** An action of Meet on the current call, with its outcome tracked. */
@@ -289,24 +293,26 @@ export function makeCallControls(deps: {
     closeFrame: (() => void) | null
     /** A newer join took over while announcing: undo this one alone. */
     isCancelled?: () => boolean
+    isStale?: () => boolean
   }): Promise<Result<CallError>> => {
     const { roomId, choice, isDirect, encrypted, threadRoot } = call
     const isVoice = await isVoiceRoom(roomId)
     const isStarting = (await calls.fetchCallMembers(roomId)).length === 0
+    if (call.isStale?.()) return { ok: false, error: 'frame_failed' }
     const joined = await calls.saveJoin(roomId, call.focusUrl, {
       isVideo: choice.withCamera,
       isRinging: !isVoice,
       isEncrypted: encrypted
     })
     if (!joined.ok) return joined
-    if (threadRoot && isStarting && !isDirect && !isVoice) {
-      await calls.saveCallThreadRoot(roomId, threadRoot).catch(() => undefined)
-    }
     if (call.isCancelled?.()) {
       // Not the call on screen any more: its session, media and keys stand
       call.closeFrame?.()
       await calls.saveLeave(roomId)
       return { ok: false, error: 'frame_failed' }
+    }
+    if (threadRoot && isStarting && !isDirect && !isVoice) {
+      await calls.saveCallThreadRoot(roomId, threadRoot).catch(() => undefined)
     }
     session = {
       roomId,
@@ -324,65 +330,70 @@ export function makeCallControls(deps: {
     return { ok: true }
   }
 
+  const frameFailures = makeFrameFailures()
   const frameJoin = makeFrameJoin({
     calls,
     getSession: () => session,
     notify,
-    fail,
+    fail: (roomId, error) => {
+      frameFailures.emit(error)
+      return fail(roomId, error)
+    },
     announceJoin,
+    nativeRooms: [id => calls.fetchCallEncryption(id), isVoiceRoom],
     leave: () => controls.leave('auto'),
     frame: deps.callFrame,
     meetUrl: deps.meetUrl ?? undefined,
     timeoutMs: deps.frameJoinTimeoutMs ?? 30_000
   })
 
+  const joinNow: CallControls['join'] = async (...args) => {
+    const [roomId, choice, isDirect, input, threadRoot, inFrame] = args
+    analytics.track({
+      name: 'call_started',
+      roomId,
+      isVideo: choice.withCamera,
+      input
+    })
+    // Held by another tab of this device: joining here would drop it
+    if (session?.roomId !== roomId && (await calls.fetchIsJoined(roomId))) {
+      return fail(roomId, 'joined_elsewhere')
+    }
+    frameJoin.cancel(roomId)
+    if (session) {
+      session.closeFrame?.()
+      await callMedia.disconnect()
+    }
+    if (inFrame) {
+      const framed = await frameJoin.tryJoin(args)
+      if (framed) return framed
+    }
+    const media = await connectMedia(roomId, choice)
+    if (!media.ok) return fail(roomId, media.error)
+    // Whoever starts the call rings everyone of the room (MSC4075): a
+    // direct conversation as a group. The call server tells the others.
+    const joined = await announceJoin({
+      roomId,
+      focusUrl: media.focusUrl,
+      token: media.token,
+      choice,
+      isDirect,
+      encrypted: media.encrypted,
+      threadRoot,
+      closeFrame: null
+    })
+    if (!joined.ok) {
+      await callMedia.disconnect()
+      return fail(roomId, joined.error)
+    }
+    return joined
+  }
+
   const controls: CallControls = {
-    join: async (roomId, choice, isDirect, input, threadRoot, inFrame) => {
-      analytics.track({
-        name: 'call_started',
-        roomId,
-        isVideo: choice.withCamera,
-        input
-      })
-      // Held by another tab of this device: joining here would drop it
-      if (session?.roomId !== roomId && (await calls.fetchIsJoined(roomId))) {
-        return fail(roomId, 'joined_elsewhere')
-      }
-      frameJoin.cancel()
-      if (session) {
-        session.closeFrame?.()
-        await callMedia.disconnect()
-      }
-      // The room decides (D430): no frame for an encrypted call or a voice room
-      if (
-        inFrame &&
-        deps.callFrame &&
-        deps.meetUrl &&
-        !(await calls.fetchCallEncryption(roomId)) &&
-        !(await isVoiceRoom(roomId))
-      ) {
-        return frameJoin.join(roomId, choice, isDirect, threadRoot)
-      }
-      const media = await connectMedia(roomId, choice)
-      if (!media.ok) return fail(roomId, media.error)
-      // Whoever starts the call rings everyone of the room (MSC4075): a
-      // direct conversation as a group. The call server tells the others.
-      const joined = await announceJoin({
-        roomId,
-        focusUrl: media.focusUrl,
-        token: media.token,
-        choice,
-        isDirect,
-        encrypted: media.encrypted,
-        threadRoot,
-        closeFrame: null
-      })
-      if (!joined.ok) {
-        await callMedia.disconnect()
-        return fail(roomId, joined.error)
-      }
-      return joined
-    },
+    join: (...args) =>
+      args[5]
+        ? frameJoin.dedupe(args[0], () => joinNow(...args))
+        : joinNow(...args),
     leave: async input => {
       frameJoin.cancel()
       const roomId = session?.roomId
@@ -553,6 +564,7 @@ export function makeCallControls(deps: {
         stopMedia()
       }
     },
+    subscribeFrameFailures: frameFailures.subscribe,
     subscribeMembers: listener => {
       listeners.add(listener)
       const stopCalls = calls.subscribe(listener)
