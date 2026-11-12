@@ -116,11 +116,12 @@ export function CallButton({
   const { t } = useI18n()
   const call = useCall(roomId)
   const isInCall = useIsInCall(roomId)
-  const preCall = usePreCall(roomId, isDirect, (call?.peopleCount ?? 0) > 0)
+  const isOngoing = !!call && call.peopleCount > 0
+  const preCall = usePreCall(roomId, isDirect, isOngoing)
   const [searchParams, setSearchParams] = useSearchParams()
   const isStartAsked = searchParams.get('call') === 'start'
   // A call going on can always be joined; starting one needs the right to post
-  const canOpen = mayStart || (call?.peopleCount ?? 0) > 0
+  const canOpen = mayStart || isOngoing
   const openPreCall = preCall.open
   useEffect(() => {
     if (!isStartAsked) return
