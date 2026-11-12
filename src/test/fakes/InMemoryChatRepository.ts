@@ -423,6 +423,17 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  /** The oldest message the fake holds, pages included. */
+  fetchFirstMessageId(roomId: string): Promise<string | null> {
+    const oldest = [
+      ...(this.#olderPages[roomId] ?? []),
+      this.#messages[roomId] ?? []
+    ]
+      .flat()
+      .at(0)
+    return Promise.resolve(oldest?.id ?? null)
+  }
+
   saveOlderMessages(
     roomId: string,
     anchorEventId?: string

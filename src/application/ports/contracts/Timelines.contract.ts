@@ -86,4 +86,13 @@ export function describeTimelinesContract(
     expect(after.at(-1)).toBe(subject.latestId)
     expect(after.indexOf(subject.farId)).toBeGreaterThan(0)
   })
+
+  it('names the first message of the room in one request, whatever the pages held', async () => {
+    const first = await port.fetchFirstMessageId(subject.roomId)
+
+    expect(first).not.toBeNull()
+    expect(first).not.toBe(subject.latestId)
+    // Out of the latest messages: older history lies above them
+    expect(await idsOf()).not.toContain(first)
+  })
 }

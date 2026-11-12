@@ -9858,3 +9858,15 @@ While the call is drawn by the page of Meet in a frame, the join sites pass `inF
 - **Risk**: a Leave that Meet's page also draws is a second way out, same effect. The e2e `call-frame.e2e.ts` is written, not run (nightly).
 - **Failure**: the failure of a frame that cannot open is told by one error toast, one per failed try, through `subscribeFrameFailures` of the call controls (nothing for a try that was ended, nor for the native call); `CallFailedNotice` is mounted in `RoomsScreen`.
 - `src/ui/calls/FrameCallBar.tsx`, `src/ui/calls/CallSurface.tsx`, `src/ui/calls/FloatingCall.tsx`, `src/ui/calls/CallFrameHost.tsx`, `src/ds/CallWindow/CallWindow.tsx`, `src/ui/calls/CallFailedNotice.tsx`, `src/application/useCases/callFrameFailures.ts`.
+
+## D665. Jump to the beginning asks the server for the first event (asked by Clément, 2026-11-12; updates D319, D605)
+
+« Jump to the beginning » (`?date=1970-01-01`, `BEGINNING_DATE`) used to page the whole room back, 30 events a page, one request after the other, until the history ended.
+
+- **Measured** on chat-ng, a real room: about 35 s, the view staying at the bottom the whole time (the user thought nothing happened), about 97 000 px of DOM and 1.5 GB of heap. A page that failed (`paginate` answers `{ ok: false }`) was ignored, and the loop asked it again for ever.
+- **Now**: when the beginning is not in memory, one request, `GET /_matrix/client/v3/rooms/{roomId}/messages?dir=f` without `from` (Matrix spec v1.3+: the server starts at the first event the user can see), filtered on the message types, like `fetchLastMessage`. The first displayable main-timeline event is taken (thread replies, edits and references skipped by `isListedMessage`), and the address becomes `?event=<id>`: the anchor jump of D605 does the rest (one `/context`, `loadNewerMessages` paging down), so the window stays bounded (D628). Port `Timelines.fetchFirstMessageId`, use case `app.messages.fetchFirstMessageId`, contract case in `Timelines.contract.ts` (D446).
+- **In memory already** (the view holds the start of the room): the instant path of today is kept.
+- **A failed older page** stops the jump of a date, « Go to a date » too: one error toast, `date` leaves the address. `useReadOlderPage` now throws when the page is refused; the scroll and the « Load earlier messages » button ignore it as before.
+- **Risk**: a member who joined late: `dir=f` from the start crosses history that is invisible to them on Synapse, so the request may be slower than one page, and the first event it returns is the first visible one, not the creation of the room. The first displayable event may also be hidden in the timeline (a state event the list does not show, nothing among the first 10 message events): the answer is null and the oldest message held is shown instead.
+- **Doc**: `AGENTS.md`, « 30 messages a page » was really 30 events a page; the sentence says so.
+- `src/ui/useTimelineJumps.ts`, `src/ui/useOlderPages.ts`, `src/ui/useTimelineHistory.ts`, `src/adapters/matrix/readMessages.ts`, `src/adapters/matrix/MatrixTimelines.ts`, `src/application/useCases/fetchFirstMessageId.ts`.

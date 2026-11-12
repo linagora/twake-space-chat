@@ -3191,10 +3191,78 @@ describe('ChatPane', () => {
           expect(eventId).toBe('$m0')
           expect(await screen.findByText('m0')).toBeTruthy()
           await pane.settled()
-          // Both pages of the server read, nothing older to load
-          expect(older).toHaveBeenCalledTimes(2)
+          // How many requests it takes is the next spec's: a long room
+          expect(older.mock.calls.length).toBeLessThanOrEqual(2)
           expect(screen.getByText(/^roomLine\.created/)).toBeTruthy()
           expect(earlierButton()).toBeNull()
+        },
+        SLOWER
+      )
+
+      // Bug measured on chat-ng (a room of ~97 000 px of history, 2026-11-12):
+      // 30 events a page in series, ~35 s with no sign, 1.5 GB of heap. The
+      // server knows the first event of a room with one /messages?dir=f
+      it(
+        '« Jump to the beginning » of a long room asks the server a couple of times, not once a page, and ends on the first message',
+        async () => {
+          const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
+          // 40 pages of 10 on the server, the latest 120 held
+          const { pane, older, eventId } = await goToDate(
+            { messages: daily(120, 400), olderPages: serverPages(40, 10) },
+            '1970-01-01'
+          )
+
+          expect(eventId).toBe('$m0')
+          expect(await screen.findByText('m0')).toBeTruthy()
+          await pane.settled()
+          await waitFor(() => {
+            expect(scrolledTo(shown, '$m0')).toBe(true)
+          })
+          expect(older.mock.calls.length).toBeLessThanOrEqual(2)
+          expect(screen.getByText(/^roomLine\.created/)).toBeTruthy()
+          expect(earlierButton()).toBeNull()
+        },
+        SLOWER
+      )
+
+      it(
+        '« Jump to the beginning » reads no view far back when the first message is held already',
+        async () => {
+          mockAddress = 'date=1970-01-01'
+          const pane = renderHolding({
+            events: ROOM_EVENTS,
+            messages: daily(200)
+          })
+          const read = jest.spyOn(pane.repository, 'fetchRoomMessages')
+          const older = jest.spyOn(pane.repository, 'saveOlderMessages')
+
+          expect(await screen.findByText('m0')).toBeTruthy()
+          await pane.settled()
+
+          expect(older).not.toHaveBeenCalled()
+          expect(anchoredReads(read)).toEqual([])
+        },
+        SLOWER
+      )
+
+      it(
+        'a page of the server that fails stops « Go to a date » with an error toast, not a loop',
+        async () => {
+          mockAddress = `date=${dayOf(2)}`
+          const pane = renderHolding({
+            events: ROOM_EVENTS,
+            messages: daily(120, 42),
+            olderPages: serverPages(21, 2)
+          })
+          const older = jest
+            .spyOn(pane.repository, 'saveOlderMessages')
+            .mockResolvedValue({ ok: false, error: 'request_failed' })
+
+          expect(await screen.findByRole('alert')).toBeTruthy()
+          await pane.settled()
+          await pane.settled()
+
+          expect(older).toHaveBeenCalledTimes(1)
         },
         SLOWER
       )

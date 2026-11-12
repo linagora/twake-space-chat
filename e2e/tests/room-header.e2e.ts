@@ -13,6 +13,7 @@ import {
   createEmptyRoom,
   createRoom,
   createRoomAlone,
+  createRoomWithOldMessage,
   leaveAs
 } from './rooms'
 
@@ -357,6 +358,38 @@ test('the header menu goes to a date and to the beginning of the conversation (w
   await expect(
     screen.getByTestId('message').filter({ hasText: `first ${stamp}` })
   ).toHaveAttribute('data-highlighted', 'true')
+})
+
+test('« Jump to the beginning » of a long room reaches the first message in a couple of requests, not one page after the other', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const name = `Long jump ${stamp}`
+  // 100 messages after the first: more than three pages of 30
+  await createRoomWithOldMessage(name, `first ${stamp}`, 100)
+  // The client runs in the page, so that the route below sees its requests
+  await browser.addInitScript(
+    'Object.defineProperty(window, "SharedWorker", { value: undefined })'
+  )
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(screen.getByText('filler 99')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByText(`first ${stamp}`)).toHaveCount(0)
+
+  const pagings: string[] = []
+  await browser.route(
+    /\/_matrix\/client\/v3\/rooms\/[^/]+\/messages/,
+    route => {
+      pagings.push(route.request().url())
+      return route.continue()
+    }
+  )
+  await screen.getByTestId('header-more').click()
+  await screen.getByTestId('menu-jump-to-start').click()
+  await expect(
+    screen.getByTestId('message').filter({ hasText: `first ${stamp}` })
+  ).toHaveAttribute('data-highlighted', 'true', { timeout: 30_000 })
+  // One /messages?dir=f for the first event; a page of 30 a time would be 4
+  expect(pagings.length).toBeLessThanOrEqual(2)
 })
 
 test('the room info goes to a date too, and its search takes the whole width', async fixtures => {
