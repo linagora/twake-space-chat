@@ -50,8 +50,8 @@ Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`), and
 history and the overlay page (`/embed/overlay.html`) come
 from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43); the
 dialogs render on that overlay, over the whole page of Twake Space, through
-`SpaceOverlay` of twake-mui (D111), those of the cozy intents too, their
-messages passed on to cozy-interapp (`relayIntentMessages`, D158). The page
+`SpaceOverlay` of twake-mui (D111), those of the cozy intents too
+(cozy-interapp listens on the overlay's window, D158). The page
 is the `background.paper` of the theme alone, no card (D158). Voice
 messages need `allow="microphone"` on the frame of Twake Space (D54). The
 unread messages of each space go to its tab in Twake Space (`reportBadges`,
