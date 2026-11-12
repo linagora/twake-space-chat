@@ -93,6 +93,9 @@ settled in silence (D620).
   conversation in Chat alone: its row opens a card with its channels (`ui/SpaceLanding`, D170, D542), and one created in Chat comes with « General ». `Room.isSpace` says it contains
   rooms, `Room.kind` (`discussion`, `broadcast`, `direct`) says who can post. A
   broadcast room is one where posting needs more than the default power level.
+  An existing room moves to another space (or out of any) from its « Edit »
+  panel, « Move to a Space » (D669, `saveRoomSpace`): the links are rewritten,
+  the join rule is never changed.
 - **Unread**: computed by the client, not by the server (Synapse sends none
   with sliding sync): one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`). « Mark as read » sends a receipt for
