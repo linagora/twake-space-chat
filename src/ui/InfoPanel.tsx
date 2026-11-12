@@ -30,6 +30,7 @@ import {
   useTheme
 } from '@linagora/twake-mui'
 
+import { mayPostIn } from '@/domain/conversationView'
 import { type NotificationLevel } from '@/domain/notifications'
 import { roomLink } from '@/domain/permalink'
 import { Arriving } from '@/ds/Arriving/Arriving'
@@ -64,6 +65,7 @@ import { RoomSearch } from './RoomSearch'
 import { RoomSettings } from './RoomSettings'
 import { SharedContent } from './SharedContent'
 import { SpaceChannels } from './SpaceChannels'
+import { useCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
@@ -154,6 +156,18 @@ export function InfoPanel({
     permissionsQuery(app, accountKey, roomId)
   )
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
+  // Same rule as the call button of the header (CallButton): starting a call
+  // sends a message, so it needs the right to post; a call going on can
+  // always be joined. Spaces show no tile at all, hence isLanding false.
+  const call = useCall(roomId)
+  const mayCall =
+    mayPostIn({
+      hasView: view !== null && view !== undefined,
+      isLanding: false,
+      replacedBy: view?.info.replacedBy ?? null,
+      room: listedRoom,
+      ownPowerLevel: permissions?.ownPowerLevel
+    }) || (call?.peopleCount ?? 0) > 0
   const isDirect = listedRoom
     ? listedRoom.kind === 'direct'
     : view?.info.directUserId !== undefined
@@ -437,7 +451,7 @@ export function InfoPanel({
                 }
           }
           onVideo={
-            assistant.isRoom(info.roomId) || isSpace
+            assistant.isRoom(info.roomId) || isSpace || !mayCall
               ? undefined
               : () => {
                   setSearchParams(

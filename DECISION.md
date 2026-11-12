@@ -5478,8 +5478,8 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   keeps the documented rule (on top, naming its space, and in its space).
 - A space is never a Broadcast: its posting power level made it look like one
   under that chip.
-- The open room stays in « Unread » as Slack keeps it, but a space is no
-  conversation (D170): it does not.
+- The open room stays in « Unread » as Slack keeps it (reversed by D663), but a
+  space is no conversation (D170): it does not.
 - The rule of the chips is `isInView` (`src/domain/roomListView.ts`).
 
 
@@ -9834,3 +9834,10 @@ Clément asked that the agents stop reinventing what the browser already does. T
 - **Fix**: `ds/imeEnter.ts` is the one place that decides whether an Enter acts: not while `isComposing`, and not on `keyCode` 229 with `key === 'Enter'`, which is what Safari reports on the confirming key (WebKit bug 165004, guide `ime-safe-enter-submit`). Used by `AddAccountDialog` (server and password fields), `StatusDialog`, the Composer (its `handleKey` guards the suggestion list too), `QuickSwitcher` and `PublicRoomsDialog`. `AGENTS.md` forbids a bare `event.key === 'Enter'`.
 - **Risk**: `keyCode` is deprecated; the one `oxlint-disable-next-line` that reads it says why. If a browser stops sending 229, the guide's timestamp strategy replaces it. The e2e tests dispatch a synthetic keydown: a real IME is not driven.
 - `src/ds/imeEnter.ts`, `src/ds/Composer/Composer.tsx`, `src/ui/AddAccountDialog.tsx`, `src/ui/StatusDialog.tsx`, `src/ui/QuickSwitcher.tsx`, `src/ui/PublicRoomsDialog.tsx`.
+
+## D663. Unread chip no longer keeps the open room (asked by Clément, 2026-11-12; reverses part of D286)
+
+- The « Unread » chip lists unread rooms only: the open room leaves it once read. `isInView` (`src/domain/roomListView.ts`) lost its `selectedId` parameter.
+- Why: a read room under « Unread » looks like a wrong unread state.
+- Risk: the list can shorten under the cursor when a room is read.
+- The info panel shows no « Video » tile in a channel where the user cannot post and no call goes on (as the header button, D105): it did nothing there.

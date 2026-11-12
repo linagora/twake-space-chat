@@ -26,7 +26,6 @@ interface Viewable {
 export function isInView<T extends Viewable>(
   entry: T,
   view: RoomListView,
-  selectedId: string | null,
   all: readonly T[],
   /** The folders of the user, with their kinds and exclusions (D348). */
   folders: readonly Folder[] = []
@@ -34,13 +33,9 @@ export function isInView<T extends Viewable>(
   switch (view) {
     case 'all':
       return true
-    // The open room stays while it is read, as Slack keeps it; a space is
-    // no conversation (D170), it does not
+    // Only what is unread: the open room leaves once read (D663, reverses part of D286)
     case 'unread':
-      return (
-        isUnread(entry.unread) ||
-        (!entry.room.isSpace && entry.room.id === selectedId)
-      )
+      return isUnread(entry.unread)
     case 'favourites':
       return entry.tag === 'favourite'
     // A space and the rooms inside a space (D187)
