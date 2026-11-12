@@ -52,7 +52,8 @@ jest.mock('./twakeSso', () => ({
   completeTwakeSso: () => Promise.resolve(),
   signInTwakeSso: () => () => Promise.resolve(false),
   twakeSsoOf: () => null,
-  platformOf: () => null
+  platformOf: () => null,
+  twakeSsoAsked: () => Promise.resolve()
 }))
 jest.mock('@/adapters/tom/discoverTwakeServices', () => ({
   discoverTwakeServices: () => Promise.resolve({ liveKitUrl: null })
