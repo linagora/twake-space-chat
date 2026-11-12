@@ -377,14 +377,6 @@
       "count": 1
     }
   },
-  "src/application/useCases/calls.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    }
-  },
   "src/application/useCases/fetchChatView.ts": {
     "complexity": {
       "count": 1
