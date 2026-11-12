@@ -47,15 +47,18 @@ interface SpaceSetup {
   lists?: boolean
   /** The user may send m.space.child there (default yes). */
   mayAdd?: boolean
+  /** The membership of the user in the space (default 'join'). */
+  membership?: 'join' | 'leave'
 }
 
 /** A real space of the client, as the sync gives it. */
 function makeSpace(
   client: MatrixClient,
   id: string,
-  { lists = false, mayAdd = true }: SpaceSetup
+  { lists = false, mayAdd = true, membership = 'join' }: SpaceSetup
 ): Room {
   const space = new Room(id, client, ME)
+  jest.spyOn(space, 'getMyMembership').mockReturnValue(membership)
   const state = (type: string, key: string, content: object): MatrixEvent =>
     new MatrixEvent({
       type,
@@ -85,7 +88,11 @@ function makeSpace(
 
 function setupWithClient(
   parents: Record<string, object>,
-  fails?: (type: string, key: string, room: string) => boolean | number,
+  fails?: (
+    type: string,
+    key: string,
+    room: string
+  ) => boolean | number | string,
   spaces: Record<string, SpaceSetup> = {}
 ): {
   send: jest.SpiedFunction<MatrixClient['sendStateEvent']>
@@ -119,6 +126,9 @@ function setupWithClient(
   ) => {
     const failure = fails?.(type, key, room)
     if (!failure) return Promise.resolve({ event_id: '$e' })
+    if (typeof failure === 'string') {
+      return Promise.reject(new MatrixError({ errcode: failure }, 404))
+    }
     return Promise.reject(
       failure === true
         ? new MatrixError({ errcode: 'M_FORBIDDEN' }, 403)
@@ -149,7 +159,10 @@ describe('MatrixRoomManagement.saveRoomSpace', () => {
     ])
   })
 
-  it('removes the former child and parent links, after the new ones are set', async () => {
+  // order: the parent clear goes before the best-effort child clear of a space
+  // the client does not know (an order, not a need: it lets the convergence
+  // not depend on the errcode of the child clear)
+  it('removes the former parent and child links, after the new ones are set', async () => {
     const { send, rooms } = setup({
       [OLD]: { via: ['twake.app'], canonical: true }
     })
@@ -159,8 +172,8 @@ describe('MatrixRoomManagement.saveRoomSpace', () => {
     expect(send.mock.calls).toEqual([
       [NEW, 'm.space.child', { via: ['twake.app'] }, ROOM_ID],
       [ROOM_ID, 'm.space.parent', { via: ['twake.app'], canonical: true }, NEW],
-      [OLD, 'm.space.child', {}, ROOM_ID],
-      [ROOM_ID, 'm.space.parent', {}, OLD]
+      [ROOM_ID, 'm.space.parent', {}, OLD],
+      [OLD, 'm.space.child', {}, ROOM_ID]
     ])
   })
 
@@ -174,10 +187,63 @@ describe('MatrixRoomManagement.saveRoomSpace', () => {
     })
 
     expect(linked.send.mock.calls).toEqual([
-      [OLD, 'm.space.child', {}, ROOM_ID],
-      [ROOM_ID, 'm.space.parent', {}, OLD]
+      [ROOM_ID, 'm.space.parent', {}, OLD],
+      [OLD, 'm.space.child', {}, ROOM_ID]
     ])
     expect(alone.send).not.toHaveBeenCalled()
+  })
+
+  describe('the child clear of a space the client does not know is best effort', () => {
+    const childClear = (errcode: string) => (type: string, key: string) =>
+      type === 'm.space.child' && key === ROOM_ID ? errcode : false
+
+    it.each(['M_FORBIDDEN', 'M_NOT_FOUND'])(
+      'goes on when it answers %s',
+      async errcode => {
+        const { send, rooms } = setup(
+          { [OLD]: { via: ['twake.app'] } },
+          (type, key, room) =>
+            room === OLD ? childClear(errcode)(type, key) : false
+        )
+
+        await expect(rooms.saveRoomSpace(ROOM_ID, null)).resolves.toEqual({
+          ok: true
+        })
+
+        expect(send.mock.calls).toEqual([
+          [ROOM_ID, 'm.space.parent', {}, OLD],
+          [OLD, 'm.space.child', {}, ROOM_ID]
+        ])
+      }
+    )
+
+    it('fails on any other answer, the parent already cleared', async () => {
+      const { send, rooms } = setup(
+        { [OLD]: { via: ['twake.app'] } },
+        (type, key, room) =>
+          room === OLD ? childClear('M_LIMIT_EXCEEDED')(type, key) : false
+      )
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, null)).resolves.toEqual(
+        expect.objectContaining({ ok: false })
+      )
+
+      expect(send.mock.calls[0]).toEqual([ROOM_ID, 'm.space.parent', {}, OLD])
+    })
+
+    it('never forgives the clear of the parent of the room', async () => {
+      const { send, rooms } = setup(
+        { [OLD]: { via: ['twake.app'] } },
+        (type, _key, room) => type === 'm.space.parent' && room === ROOM_ID
+      )
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, null)).resolves.toEqual({
+        ok: false,
+        error: 'forbidden'
+      })
+
+      expect(send).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('ignores a parent that was already removed (empty content)', async () => {
@@ -463,11 +529,139 @@ describe('MatrixRoomManagement.saveRoomSpace', () => {
     })
   })
 
+  describe('a space the user has left (known to the archive, not joined)', () => {
+    const declared = { [OLD]: { via: ['twake.app'], canonical: true } }
+    const childClear = (type: string, key: string, room: string): boolean =>
+      room === OLD && type === 'm.space.child' && key === ROOM_ID
+    const parentClear = [ROOM_ID, 'm.space.parent', {}, OLD]
+
+    it('is cleared best effort: a forbidden child clear still succeeds, the parent clear is sent', async () => {
+      const { send, rooms } = setup(declared, childClear, {
+        [OLD]: { lists: true, membership: 'leave' },
+        [NEW]: {}
+      })
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+        ok: true
+      })
+
+      expect(send.mock.calls).toContainEqual(parentClear)
+      expect(send.mock.calls).toContainEqual([
+        OLD,
+        'm.space.child',
+        {},
+        ROOM_ID
+      ])
+    })
+
+    it('succeeds with both clears when the server accepts them', async () => {
+      const { send, rooms } = setup(declared, undefined, {
+        [OLD]: { lists: true, membership: 'leave' },
+        [NEW]: {}
+      })
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+        ok: true
+      })
+
+      expect(send.mock.calls).toContainEqual(parentClear)
+      expect(send.mock.calls).toContainEqual([
+        OLD,
+        'm.space.child',
+        {},
+        ROOM_ID
+      ])
+    })
+
+    it('does not refuse locally on its frozen state, even without the right to write there', async () => {
+      const { send, rooms } = setup(declared, undefined, {
+        [OLD]: { lists: true, mayAdd: false, membership: 'leave' },
+        [NEW]: {}
+      })
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+        ok: true
+      })
+
+      expect(send.mock.calls).toContainEqual(parentClear)
+    })
+
+    it('is not read for its listing: a left space that lists the room but is not declared is not a link', async () => {
+      const { send, rooms } = setup({}, undefined, {
+        [OLD]: { lists: true, membership: 'leave' },
+        [NEW]: {}
+      })
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+        ok: true
+      })
+
+      expect(send.mock.calls.map(call => call[0])).not.toContain(OLD)
+    })
+
+    it('leaves a left target space to the server: no local refusal', async () => {
+      const { send, rooms } = setup({}, undefined, {
+        [NEW]: { mayAdd: false, membership: 'leave' }
+      })
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+        ok: true
+      })
+
+      expect(send).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe('the child clear of a space the client does not know', () => {
+    const declared = { [OLD]: { via: ['twake.app'], canonical: true } }
+    const childClear = (type: string, key: string, room: string): boolean =>
+      room === OLD && type === 'm.space.child' && key === ROOM_ID
+
+    it('ignores M_NOT_FOUND (a purged or never seen space): ok and the parent is cleared', async () => {
+      const { send, rooms } = setup(
+        declared,
+        (t, k, r) => childClear(t, k, r) && 'M_NOT_FOUND'
+      )
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+        ok: true
+      })
+
+      expect(send.mock.calls).toContainEqual([
+        ROOM_ID,
+        'm.space.parent',
+        {},
+        OLD
+      ])
+    })
+
+    it('still fails on a 500', async () => {
+      const { rooms } = setup(declared, (t, k, r) => childClear(t, k, r) && 500)
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toMatchObject({
+        ok: false
+      })
+    })
+
+    it('clears the parent of the room before the child of the space', async () => {
+      const { send, rooms } = setup(declared)
+
+      await rooms.saveRoomSpace(ROOM_ID, NEW)
+
+      const targets = send.mock.calls.map(call => call[0] + call[1])
+      expect(targets.indexOf(ROOM_ID + 'm.space.parent')).toBeGreaterThan(-1)
+      expect(targets.lastIndexOf(ROOM_ID + 'm.space.parent')).toBeLessThan(
+        targets.indexOf(OLD + 'm.space.child')
+      )
+    })
+  })
+
   describe('rooms the client knows without state', () => {
     /** A room of the client whose live timeline has no state yet. */
     const stateless = (id: string): Room => {
       const room = new Room(id, createClient({ baseUrl: 'https://x' }), ME)
       jest.spyOn(room.getLiveTimeline(), 'getState').mockReturnValue(undefined)
+      jest.spyOn(room, 'getMyMembership').mockReturnValue('join')
       return room
     }
 

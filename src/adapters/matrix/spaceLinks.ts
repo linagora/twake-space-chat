@@ -8,6 +8,10 @@ interface SpaceLink {
   declares: boolean
 }
 
+/** Known means joined: a left room stays in the client with a frozen state. */
+const joined = (client: MatrixClient, id: string): boolean =>
+  client.getRoom(id)?.getMyMembership() === 'join'
+
 const filled = (e: { getContent(): object } | null | undefined): boolean =>
   !!e && Object.keys(e.getContent()).length > 0
 
@@ -25,8 +29,10 @@ function spaceLinksOf(client: MatrixClient, roomId: string): SpaceLink[] {
     .map(e => String(e.getStateKey()))
   const listing = client
     .getRooms()
-    .filter(space =>
-      filled(liveState(space)?.getStateEvents(EventType.SpaceChild, roomId))
+    .filter(
+      space =>
+        space.getMyMembership() === 'join' &&
+        filled(liveState(space)?.getStateEvents(EventType.SpaceChild, roomId))
     )
     .map(space => space.roomId)
   return [...new Set([...declared, ...listing])].map(space => ({
@@ -41,6 +47,7 @@ function mayAddChildren(client: MatrixClient, spaceId: string): boolean {
   const space = client.getRoom(spaceId)
   return (
     !space ||
+    !joined(client, spaceId) ||
     !!liveState(space)?.maySendStateEvent(EventType.SpaceChild, space.myUserId)
   )
 }
@@ -72,7 +79,7 @@ function missingWrites(
 
 interface Step {
   write: Write
-  /** Best effort: a refusal is ignored (a space the client does not know). */
+  /** Best effort: a refusal or a missing room is ignored (a space the client has not joined). */
   soft: boolean
 }
 
@@ -85,13 +92,16 @@ function removals(
   { space, lists, declares }: SpaceLink
 ): Step[] {
   // A space the client does not know may list the room: clear it, best effort
-  const blind = declares && !lists && !client.getRoom(space)
+  const blind = declares && !lists && !joined(client, space)
   const child: Step = {
     write: [space, EventType.SpaceChild, {}, roomId],
     soft: blind
   }
   const parent = hard([roomId, EventType.SpaceParent, {}, space])
-  return [...(lists || blind ? [child] : []), ...(declares ? [parent] : [])]
+  const clears = lists || blind ? [child] : []
+  const own = declares ? [parent] : []
+  // Blind: the room's own link goes first, so a retry never depends on the child clear
+  return blind ? [...own, ...clears] : [...clears, ...own]
 }
 
 async function send(
@@ -101,8 +111,10 @@ async function send(
   try {
     await client.sendStateEvent(...write)
   } catch (e) {
-    const forbidden = e instanceof MatrixError && e.errcode === 'M_FORBIDDEN'
-    if (!(soft && forbidden)) throw e
+    const gone =
+      e instanceof MatrixError &&
+      (e.errcode === 'M_FORBIDDEN' || e.errcode === 'M_NOT_FOUND')
+    if (!(soft && gone)) throw e
   }
 }
 
