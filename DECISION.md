@@ -9859,7 +9859,15 @@ While the call is drawn by the page of Meet in a frame, the join sites pass `inF
 - **Failure**: the failure of a frame that cannot open is told by one error toast, one per failed try, through `subscribeFrameFailures` of the call controls (nothing for a try that was ended, nor for the native call); `CallFailedNotice` is mounted in `RoomsScreen`.
 - `src/ui/calls/FrameCallBar.tsx`, `src/ui/calls/CallSurface.tsx`, `src/ui/calls/FloatingCall.tsx`, `src/ui/calls/CallFrameHost.tsx`, `src/ds/CallWindow/CallWindow.tsx`, `src/ui/calls/CallFailedNotice.tsx`, `src/application/useCases/callFrameFailures.ts`.
 
-## D665. Jump to the beginning asks the server for the first event (asked by Clément, 2026-11-12; updates D319, D605)
+## D665. The call token goes to Meet as `X-LiveKit-Token`, with one fall back to `Bearer` (asked by Clément, 2026-11-12)
+
+Chat sends the call token to Meet as `Authorization: X-LiveKit-Token <jwt>`, and falls back once to `Bearer <jwt>` (same request) on a 401 or 403, for a Meet before v1.27. The scheme that worked is remembered by instance of `MeetActions`; when both are refused nothing is remembered and the error is that of the last answer. A network failure or a timeout never triggers the fall back.
+
+- **Reason**: Meet v1.27 changed the scheme (commit 81876a10, `src/backend/core/authentication/livekit.py`); v1.25 (dev) and the e2e stack (v1.22+12) accept `Bearer` only.
+- **Risk**: one extra request on an old Meet at first use, remembered after. The token never goes in a URL or a log.
+- `src/adapters/meet/MeetActions.ts`.
+
+## D667. Jump to the beginning asks the server for the first event (asked by Clément, 2026-11-12; updates D319, D605)
 
 « Jump to the beginning » (`?date=1970-01-01`, `BEGINNING_DATE`) used to page the whole room back, 30 events a page, one request after the other, until the history ended.
 
