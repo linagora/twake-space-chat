@@ -1,0 +1,120 @@
+/** @jest-environment jsdom */
+// The quick row of the hover is drawn inside the bubble of the message (D493),
+// through a portal that reads the box of the bubble. If that box is never
+// told, the row would vanish without any error: these specs watch what shows.
+import { fireEvent, screen, within } from '@testing-library/react'
+
+import { aMessage, aRoom } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
+
+import { ImageAlbum } from './ImageAlbum'
+import { MessageItem } from './MessageItem'
+import { type MessageActions } from './useMessageActions'
+
+jest.mock('react-router', () => ({
+  useSearchParams: () => [new URLSearchParams(), () => undefined],
+  useNavigate: () => () => undefined
+}))
+jest.mock('./useI18n', () => ({
+  useI18n: () => ({
+    t: (key: string, params?: { emoji?: string }) =>
+      key === 'chat.react' ? `React with ${String(params?.emoji)}` : key,
+    lang: 'en'
+  })
+}))
+
+const ROOM = '!r'
+beforeEach(() => {
+  stubMediaBrowser()
+})
+
+const actions = (): MessageActions => ({
+  onReply: jest.fn(),
+  onCopyLink: jest.fn(),
+  onReact: jest.fn(),
+  onRetry: jest.fn(),
+  onDiscard: jest.fn(),
+  isPinned: false,
+  save: { isSaved: false, onToggle: jest.fn() }
+})
+
+function renderMessage(isOwn: boolean, messageActions: MessageActions): void {
+  const message = aMessage({ id: '$m', text: 'hello', sentAt: 1, isOwn })
+  renderInChatApp(
+    <MessageItem
+      roomId={ROOM}
+      message={message}
+      isFirstOfGroup
+      isLastOfGroup
+      actions={messageActions}
+    />,
+    new InMemoryChatRepository({
+      rooms: [aRoom({ id: ROOM })],
+      messages: { [ROOM]: [message] }
+    })
+  )
+}
+
+describe.each([
+  ['someone else', false],
+  ['the user', true]
+])('MessageItem, the quick row of a message of %s', (_who, isOwn) => {
+  it('shows in the bubble of the message', () => {
+    renderMessage(isOwn, actions())
+    const row = screen.getByTestId('message-hover-reactions')
+    expect(screen.getByTestId('message-bubble').contains(row)).toBe(true)
+  })
+
+  it('offers the quick reactions and sends the one clicked', () => {
+    const messageActions = actions()
+    renderMessage(isOwn, messageActions)
+    const row = screen.getByTestId('message-hover-reactions')
+    const buttons = within(row).getAllByRole('button', {
+      name: /^React with /
+    })
+    expect(buttons.length).toBeGreaterThan(1)
+    fireEvent.click(within(row).getByRole('button', { name: 'React with 👍' }))
+    expect(messageActions.onReact).toHaveBeenCalledWith('👍')
+  })
+})
+
+describe('ImageAlbum, the quick row of a tile', () => {
+  it('stays in its own tile, not in the portal of the bubble', () => {
+    const photo = {
+      kind: 'image' as const,
+      name: 'p.png',
+      mimeType: 'image/png',
+      size: 1000,
+      isEncrypted: false,
+      dimensions: { width: 320, height: 180 },
+      duration: null
+    }
+    const messages = [1, 2].map(index =>
+      aMessage({
+        id: `$i${String(index)}`,
+        text: '',
+        attachment: { ...photo, name: `p-${String(index)}.png` },
+        sentAt: index
+      })
+    )
+    renderInChatApp(
+      <ImageAlbum
+        roomId={ROOM}
+        messages={messages}
+        isFirstOfGroup
+        isLastOfGroup
+        actionsFor={() => actions()}
+      />,
+      new InMemoryChatRepository({
+        rooms: [aRoom({ id: ROOM })],
+        messages: { [ROOM]: messages }
+      })
+    )
+    const rows = screen.getAllByTestId('message-hover-reactions')
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      expect(row.closest('[data-testid="album-tile"]')).not.toBeNull()
+    }
+  })
+})
