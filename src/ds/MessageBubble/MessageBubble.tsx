@@ -35,10 +35,6 @@ const settling = keyframes({ from: { opacity: 1 }, to: { opacity: 0 } })
 
 /** A button of the toolbar whose menu is open. */
 const EXPANDED = '[data-message-toolbar] [aria-expanded="true"]'
-/** The same for the quick row of the hover, drawn in the bubble: its picker
- * (a popover on the body) keeps it shown while the pointer is over it. The
- * « … » of the toolbar is expanded too while that picker is open. */
-const ROW_EXPANDED = '[data-message-hover-reactions] [aria-expanded="true"]'
 /**
  * The « … » of the message, or else of the last image of an album, whose
  * bubble has no toolbar of its own: its caption goes with that image (D89).
@@ -370,7 +366,7 @@ function MessageBubbleView({
           opacity: 0,
           pointerEvents: 'none'
         },
-        [`&:focus-visible [data-message-hover-reactions], &:has(:focus-visible) [data-message-hover-reactions], &:has(${EXPANDED}) [data-message-hover-reactions], &:has(${ROW_EXPANDED}) [data-message-hover-reactions]`]:
+        [`&:focus-visible [data-message-hover-reactions], &:has(:focus-visible) [data-message-hover-reactions], &:has(${EXPANDED}) [data-message-hover-reactions]`]:
           { opacity: 1, pointerEvents: 'auto' },
         [`&:focus-visible [data-message-toolbar], &:has(:focus-visible) [data-message-toolbar], &:has(${EXPANDED}) [data-message-toolbar]`]:
           { opacity: 1 },
