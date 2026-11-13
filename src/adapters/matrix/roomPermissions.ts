@@ -1,0 +1,202 @@
+import {
+  EventType,
+  HistoryVisibility,
+  JoinRule,
+  KnownMembership,
+  type Room
+} from 'matrix-js-sdk'
+
+import { CALL_MEMBER_TYPE } from '@/domain/extensions'
+import { isRecord } from '@/domain/json'
+import {
+  ADMIN_LEVEL,
+  MODERATOR_LEVEL,
+  NO_ACTION_LEVELS,
+  NO_PERMISSIONS,
+  type ActionLevels,
+  type RoomPermissions
+} from '@/domain/roomManagement'
+
+import { liveState } from './liveState'
+import { readPowerLevel } from './powerLevels'
+
+/**
+ * The bridge of Twake Space (ToM-Bridge) names its Matrix spaces and their
+ * General rooms `#twake-space-<space id>[-general]`, an alias namespace
+ * only it may hold (its appservice registration).
+ */
+const SPACE_ALIAS_PREFIX = '#twake-space-'
+
+export function isSpaceManaged(alias: string | null): boolean {
+  return alias?.startsWith(SPACE_ALIAS_PREFIX) === true
+}
+
+/**
+ * The account of the bridge in a room it holds, no person: the creator of
+ * the room, as each deployment names it (`matrixadmin` on some). Null in any
+ * other room.
+ */
+export function spaceBridgeOf(room: Room): string | null {
+  if (!isSpaceManaged(room.getCanonicalAlias())) return null
+  const create = liveState(room)?.getStateEvents(EventType.RoomCreate, '')
+  return create?.getSender() ?? null
+}
+
+/** The content of `m.room.power_levels`, empty when the room has none. */
+export function powerLevelsOf(room: Room): Record<string, unknown> {
+  return (
+    liveState(room)
+      ?.getStateEvents(EventType.RoomPowerLevels, '')
+      ?.getContent() ?? {}
+  )
+}
+
+/** The `room_version` of `m.room.create`, « 1 » when it has none. */
+function roomVersionOf(room: Room): string {
+  const content = liveState(room)
+    ?.getStateEvents(EventType.RoomCreate, '')
+    ?.getContent()
+  return String(content?.room_version ?? '1')
+}
+
+/** Room v12 (MSC4289) and later: the creators have unbounded power. */
+export function hasCreators(version: string): boolean {
+  return Number.parseInt(version, 10) >= 12 || version.includes('hydra')
+}
+
+/**
+ * The levels after a transfer of ownership (D95): one `m.room.power_levels`
+ * content that gives the target 100 and the owner 50, so the room never has
+ * two owners nor none.
+ */
+export function ownershipTransferContent(
+  content: Record<string, unknown>,
+  ownerId: string,
+  targetId: string
+): Record<string, unknown> {
+  const users: unknown = content.users
+  return {
+    ...content,
+    users: {
+      ...(typeof users === 'object' && users !== null ? users : {}),
+      [targetId]: ADMIN_LEVEL,
+      [ownerId]: MODERATOR_LEVEL
+    }
+  }
+}
+
+/** Creators of a room v12: they sit above every power level and are never banned. */
+export function creatorsOf(room: Room): Set<string> {
+  const create = liveState(room)?.getStateEvents(EventType.RoomCreate, '')
+  const content = create?.getContent()
+  const isV12 = hasCreators(roomVersionOf(room))
+  const extra: unknown = content?.additional_creators
+  const sender = create?.getSender()
+  return new Set(
+    isV12
+      ? [
+          ...(sender ? [sender] : []),
+          ...(Array.isArray(extra)
+            ? extra.filter((id): id is string => typeof id === 'string')
+            : [])
+        ]
+      : []
+  )
+}
+
+export function readActionLevels(room: Room | null): ActionLevels {
+  if (!room) return NO_ACTION_LEVELS
+  const levels = powerLevelsOf(room)
+  // Absent keys: the defaults of the Matrix spec (50)
+  const named = (key: string): number =>
+    typeof levels[key] === 'number' ? levels[key] : 50
+  const state = (type: string): number => {
+    const level = isRecord(levels.events) ? levels.events[type] : undefined
+    return typeof level === 'number' ? level : named('state_default')
+  }
+  return {
+    removeMember: named('kick'),
+    deleteMessages: named('redact'),
+    pinMessage: state(EventType.RoomPinnedEvents),
+    startCall: state(CALL_MEMBER_TYPE),
+    changeName: state(EventType.RoomName),
+    changeDescription: state(EventType.RoomTopic),
+    changeAvatar: state(EventType.RoomAvatar),
+    changeHistory: state(EventType.RoomHistoryVisibility),
+    assignRoles: state(EventType.RoomPowerLevels)
+  }
+}
+
+type RoomState = NonNullable<ReturnType<typeof liveState>>
+
+/** Encrypted or public, never both (D187, D203); a space holds rooms. */
+function mayEncrypt(room: Room, state: RoomState, userId: string): boolean {
+  return (
+    !room.isSpaceRoom() &&
+    state.maySendStateEvent(EventType.RoomEncryption, userId) &&
+    room.getJoinRule() !== JoinRule.Public &&
+    room.getHistoryVisibility() !== HistoryVisibility.WorldReadable
+  )
+}
+
+function isSoleOwner(room: Room): boolean {
+  return (
+    room
+      .getMembers()
+      .filter(
+        member =>
+          member.membership === KnownMembership.Join &&
+          member.powerLevel >= ADMIN_LEVEL
+      ).length === 1
+  )
+}
+
+/** Who may change the owners: a v12 room takes one more, an older one a transfer. */
+function ownershipPermissions(
+  room: Room,
+  state: RoomState,
+  userId: string,
+  level: number,
+  isManagedBySpace: boolean
+): Pick<RoomPermissions, 'canTransferOwnership' | 'canAddOwner'> {
+  const isOwner = !isManagedBySpace && level >= ADMIN_LEVEL
+  const isV12 = hasCreators(roomVersionOf(room))
+  return {
+    canTransferOwnership: isOwner && !isV12 && isSoleOwner(room),
+    // From v12 the creators are owners for good: one more, never in their place
+    canAddOwner:
+      isOwner &&
+      isV12 &&
+      state.maySendStateEvent(EventType.RoomPowerLevels, userId)
+  }
+}
+
+export function readPermissions(
+  room: Room | null,
+  userId: string
+): RoomPermissions {
+  const state = liveState(room)
+  if (!room || !state) return NO_PERMISSIONS
+  const level = room.getMember(userId)?.powerLevel ?? 0
+  const isManagedBySpace = isSpaceManaged(room.getCanonicalAlias())
+  return {
+    canInvite: !isManagedBySpace && room.canInvite(userId),
+    canRemove:
+      !isManagedBySpace && state.hasSufficientPowerLevelFor('kick', level),
+    canBan: !isManagedBySpace && state.hasSufficientPowerLevelFor('ban', level),
+    canSetLevels: state.maySendStateEvent(EventType.RoomPowerLevels, userId),
+    canRedact: state.hasSufficientPowerLevelFor('redact', level),
+    readOnlyLevel: readPowerLevel(powerLevelsOf(room), 'events_default') - 1,
+    defaultLevel: readPowerLevel(powerLevelsOf(room), 'users_default'),
+    canEditSettings: state.maySendStateEvent(EventType.RoomName, userId),
+    canEncrypt: mayEncrypt(room, state, userId),
+    canSetJoinRules: state.maySendStateEvent(EventType.RoomJoinRules, userId),
+    canAddChildren:
+      room.isSpaceRoom() &&
+      state.maySendStateEvent(EventType.SpaceChild, userId),
+    ownPowerLevel: level,
+    canMentionEveryone: state.mayTriggerNotifOfType('room', userId),
+    isManagedBySpace,
+    ...ownershipPermissions(room, state, userId, level, isManagedBySpace)
+  }
+}

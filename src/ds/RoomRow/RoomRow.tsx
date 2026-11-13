@@ -208,6 +208,19 @@ const BADGE_SHAPES = {
   dot: { width: 8, height: 8, borderRadius: '50%' }
 } as const
 
+/** The airy list (not compact) draws its badges a little larger (Clément, 2026-11-13). */
+const LARGE_BADGE_SHAPES = {
+  pill: {
+    minWidth: 20,
+    height: 20,
+    px: 0.75,
+    borderRadius: 10,
+    fontSize: 12,
+    fontWeight: 500
+  },
+  dot: { width: 10, height: 10, borderRadius: '50%' }
+} as const
+
 /**
  * The unread badge of a room, of a folded section of the list, of the bottom
  * bar and of the activity: one pill holding the count (99+ at most), or
@@ -215,7 +228,8 @@ const BADGE_SHAPES = {
  * (Clément, 2026-11-06). The pill is red for what targets the user (its
  * « @ », the bell: `isAlert`), blue for a count, grey when muted, even with
  * a mention (D187). `isDot`: a blue dot of 8 px with no text, for a room
- * marked unread with nothing counted (D615).
+ * marked unread with nothing counted (D615). `isLarge`: the airy room list
+ * draws it at 20 px (dot 10 px), the other places keep 16 px.
  *
  * Used by: RoomRow (the right end of the row, D608, or beside the chevron of
  * a folded space, D625), SectionTitle, BottomNav,
@@ -227,6 +241,7 @@ export function UnreadBadge({
   isAlert = hasMention,
   isMuted = false,
   isDot = false,
+  isLarge = false,
   label,
   'data-testid': testId
 }: {
@@ -238,6 +253,8 @@ export function UnreadBadge({
   isMuted?: boolean
   /** A dot, no text: `count` and `hasMention` are not shown (D615). */
   isDot?: boolean
+  /** The larger size of the airy room list. */
+  isLarge?: boolean
   /** Accessible label (« 3 unread messages », « Marked as unread »). */
   label: string
   'data-testid'?: string
@@ -253,7 +270,9 @@ export function UnreadBadge({
       data-gives-way
       sx={{
         ...BADGE_TONES[badgeTone(isMuted, isAlert)],
-        ...BADGE_SHAPES[isDot ? 'dot' : 'pill'],
+        ...(isLarge ? LARGE_BADGE_SHAPES : BADGE_SHAPES)[
+          isDot ? 'dot' : 'pill'
+        ],
         flexShrink: 0,
         display: 'inline-flex',
         alignItems: 'center',
@@ -385,6 +404,7 @@ export function RoomRow({
       // Red with a mention, blue otherwise; grey when muted (D187)
       isMuted={Boolean(mutedLabel)}
       isDot={!isCounted}
+      isLarge={!isDense}
       label={unreadLabel}
       data-testid={isCounted ? 'unread-badge' : 'unread-dot'}
     />
