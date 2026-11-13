@@ -7,6 +7,7 @@
 // one at a time.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
+import { px } from '@/test/cssPx'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { Composer, type ComposerProps } from './Composer'
@@ -462,6 +463,122 @@ describe('Composer, its row of tools under the text', () => {
 
     expect(rowOf()).toBe(before)
     expect(before?.parentElement?.children.length).toBe(siblings)
+  })
+})
+
+// Need of 2026-11-14 (Clément, two screenshots): the icons of the row were too
+// small. They are the size of the other icons of the app, 24 px as the smiley
+// and the microphone of the classic composer, in buttons of 32 px (the icon
+// and 4 px around it); « Aa » grows with them. Less air between the text and
+// the row, without the row changing height when a tool unfolds.
+const sizeOf = (control: HTMLElement): { width: number; height: number } => {
+  const style = getComputedStyle(control)
+  return { width: px(style.width), height: px(style.height) }
+}
+const glyphOf = (control: HTMLElement): { width: number; height: number } => {
+  const svg = control.querySelector('svg')
+  return {
+    width: parseFloat(svg?.getAttribute('width') ?? '0'),
+    height: parseFloat(svg?.getAttribute('height') ?? '0')
+  }
+}
+const FORMATS = [
+  'bold',
+  'italic',
+  'underline',
+  'strike',
+  'link',
+  'quote',
+  'code',
+  'code_block'
+]
+
+describe('Composer, the size of the icons of its row', () => {
+  it('draws « + », Scribe, the smiley and the microphone as 24 px icons in 32 px buttons', () => {
+    renderComposer(everything())
+
+    for (const name of ['Attach', 'Scribe', 'Emoji', 'Record']) {
+      expect(glyphOf(button(name))).toEqual({ width: 24, height: 24 })
+      expect(sizeOf(button(name))).toEqual({ width: 32, height: 32 })
+    }
+  })
+
+  it('draws Send as a 24 px icon in a 32 px button', () => {
+    renderComposer(everything())
+    typeInto('hello')
+
+    expect(glyphOf(button('Send'))).toEqual({ width: 24, height: 24 })
+    expect(sizeOf(button('Send'))).toEqual({ width: 32, height: 32 })
+  })
+
+  it('draws « Aa » in a 32 px button, its letters at 16 px', () => {
+    renderComposer(everything())
+
+    expect(sizeOf(button('Formatting'))).toEqual({ width: 32, height: 32 })
+    const letters = within(button('Formatting')).getByText('Aa')
+    expect(px(getComputedStyle(letters).fontSize)).toBe(16)
+  })
+
+  it('draws the unfolded formats as 24 px icons in 32 px buttons', () => {
+    renderComposer(everything())
+    fireEvent.click(button('Formatting'))
+
+    const toolbar = screen.getByRole('toolbar', { name: 'Formatting' })
+    for (const format of FORMATS) {
+      const tool = within(toolbar).getByRole('button', { name: format })
+      expect(glyphOf(tool)).toEqual({ width: 24, height: 24 })
+      expect(sizeOf(tool)).toEqual({ width: 32, height: 32 })
+    }
+  })
+
+  it('keeps the options of Scribe at their own 24 px height', () => {
+    renderComposer(everything())
+    fireEvent.click(button('Scribe'))
+
+    const options = screen.getByRole('group', { name: 'Scribe options' })
+    expect(
+      px(
+        getComputedStyle(
+          within(options).getByRole('button', { name: 'translate' })
+        ).height
+      )
+    ).toBe(24)
+  })
+})
+
+describe('Composer, the air between the text and its row', () => {
+  // jsdom keeps `calc(0.25 * var(--twake-spacing))` as written: the spacing
+  // unit of the theme is 8 px
+  const length = (value: string): number => {
+    const spacing = /^calc\(([\d.]+) \* var\(--twake-spacing\)\)$/.exec(value)
+    return spacing ? parseFloat(spacing[1] ?? '0') * 8 : px(value)
+  }
+  const paddingBottom = (node: HTMLElement): number => {
+    const style = getComputedStyle(node)
+    // « top right bottom left » when only the shorthand is resolved
+    const shorthand = style.padding.split(' ')
+    return length(style.paddingBottom || (shorthand[2] ?? shorthand[0] ?? '0'))
+  }
+  const gapUnderText = (): number =>
+    paddingBottom(field()) +
+    length(getComputedStyle(screen.getByTestId('composer-bar')).paddingTop)
+
+  it('is 8 px between the last line of text and the tools: 4 px less than the 12 px it was', () => {
+    renderComposer(everything())
+
+    expect(gapUnderText()).toBe(8)
+  })
+
+  it('does not change with a tool unfolded: the row keeps its height', () => {
+    renderComposer(everything())
+    const bar = screen.getByTestId('composer-bar')
+    const before = getComputedStyle(bar).height
+
+    fireEvent.click(button('Formatting'))
+    fireEvent.click(button('Scribe'))
+
+    expect(gapUnderText()).toBe(8)
+    expect(getComputedStyle(bar).height).toBe(before)
   })
 })
 
