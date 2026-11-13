@@ -4,7 +4,7 @@
 // where played and pale blue for the rest; the duration reads « 00:00 »
 // under the waveform. Test ids: `voice-play` (the disc), `voice-bar` (each
 // bar), `voice-waveform`, `voice-time`.
-import { fireEvent, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 
 import { BLUE, ON_BLUE } from '@/test/badge'
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -16,8 +16,10 @@ const clock = (milliseconds: number): string => {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
-function renderPlayer(props: Partial<VoicePlayerProps> = {}): void {
-  renderWithTheme(
+function renderPlayerWithUnmount(props: Partial<VoicePlayerProps> = {}): {
+  unmount: () => void
+} {
+  return renderWithTheme(
     <VoicePlayer
       src="blob:voice"
       duration={10_000}
@@ -31,10 +33,25 @@ function renderPlayer(props: Partial<VoicePlayerProps> = {}): void {
   )
 }
 
+function renderPlayer(props: Partial<VoicePlayerProps> = {}): void {
+  renderPlayerWithUnmount(props)
+}
+
 const colour = (element: HTMLElement): string =>
   getComputedStyle(element).backgroundColor
 
 describe('VoicePlayer', () => {
+  beforeEach(() => {
+    // jsdom does not implement media playback
+    jest
+      .spyOn(HTMLMediaElement.prototype, 'pause')
+      .mockImplementation(() => undefined)
+  })
+  afterEach(() => {
+    cleanup()
+    jest.restoreAllMocks()
+  })
+
   it('the play button is a round primary disc with a white icon', () => {
     renderPlayer()
 
@@ -76,5 +93,239 @@ describe('VoicePlayer', () => {
     const column = time.parentElement
     expect(column?.contains(screen.getByTestId('voice-waveform'))).toBe(true)
     expect(column?.contains(screen.getByTestId('voice-play'))).toBe(false)
+  })
+
+  describe('with a sound', () => {
+    // jsdom plays nothing: a real element whose playback state is a plain object
+    const RealAudio = window.Audio
+    const all: HTMLAudioElement[] = []
+    const fakeAudio = (src?: string): HTMLAudioElement => {
+      const element = new RealAudio(src)
+      const state = { paused: true, currentTime: 0, duration: Number.NaN }
+      for (const key of Object.keys(state)) {
+        Object.defineProperty(element, key, {
+          get: () => state[key as keyof typeof state],
+          set: (value: number) => {
+            Object.assign(state, { [key]: value })
+          },
+          configurable: true
+        })
+      }
+      element.play = () => {
+        state.paused = false
+        element.dispatchEvent(new Event('play'))
+        return Promise.resolve()
+      }
+      element.pause = () => {
+        state.paused = true
+        element.dispatchEvent(new Event('pause'))
+      }
+      all.push(element)
+      return element
+    }
+    const last = <T,>(list: T[]): T => {
+      const item = list.at(-1)
+      if (item === undefined) throw new Error('nothing yet')
+      return item
+    }
+    const sound = (): HTMLAudioElement => last(all)
+    const emit = (
+      name: string,
+      change: { currentTime?: number; duration?: number } = {}
+    ): void => {
+      Object.assign(sound(), change)
+      act(() => {
+        sound().dispatchEvent(new Event(name))
+      })
+    }
+    const slider = (): HTMLElement =>
+      screen.getByRole('slider', { name: 'Position' })
+    const time = (): string | null =>
+      screen.getByTestId('voice-time').textContent
+
+    beforeEach(() => {
+      all.length = 0
+      jest.spyOn(window, 'Audio').mockImplementation(fakeAudio)
+    })
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    it('plays on click, shows Pause, and tells the parent', () => {
+      const onPlay = jest.fn()
+      renderPlayer({ onPlay })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+
+      expect(sound().paused).toBe(false)
+      expect(onPlay).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
+    })
+
+    it('plays without a parent callback', () => {
+      renderPlayer()
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+      expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
+    })
+
+    it('pauses on a second click and offers Play again', () => {
+      const onPlay = jest.fn()
+      renderPlayer({ onPlay })
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+
+      fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+
+      expect(sound().paused).toBe(true)
+      expect(onPlay).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
+    })
+
+    it('starting a second voice message pauses the first', () => {
+      renderPlayer()
+      const first = sound()
+      renderPlayer()
+      const [firstDisc] = screen.getAllByRole('button', { name: 'Play' })
+      fireEvent.click(firstDisc ?? document.body)
+      expect(first.paused).toBe(false)
+
+      const [secondDisc] = screen.getAllByRole('button', { name: 'Play' })
+      fireEvent.click(secondDisc ?? document.body)
+
+      expect(first.paused).toBe(true)
+    })
+
+    it('shows the elapsed time while playing and fills the bars', () => {
+      renderPlayer()
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+
+      emit('timeupdate', { currentTime: 5 })
+
+      expect(time()).toBe('00:05')
+      expect(slider().getAttribute('aria-valuenow')).toBe('5')
+      expect(slider().getAttribute('aria-valuetext')).toBe('00:05 / 00:10')
+    })
+
+    it('keeps the elapsed time when paused part way', () => {
+      renderPlayer()
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+      emit('timeupdate', { currentTime: 3 })
+      fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+      expect(time()).toBe('00:03')
+    })
+
+    it('goes back to the full duration when it ends', () => {
+      renderPlayer()
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+      emit('timeupdate', { currentTime: 9 })
+
+      emit('ended')
+
+      expect(time()).toBe('00:10')
+      expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy()
+    })
+
+    it('takes the length of the sound when the sender gave none', () => {
+      renderPlayer({ duration: 0 })
+      expect(time()).toBe('00:00')
+
+      emit('loadedmetadata', { duration: 42 })
+
+      expect(time()).toBe('00:42')
+    })
+
+    it('ignores an infinite length (recorded by MediaRecorder)', () => {
+      renderPlayer({ duration: 0 })
+      emit('loadedmetadata', { duration: Infinity })
+      expect(time()).toBe('00:00')
+    })
+
+    it('the sender length wins over the one of the file', () => {
+      renderPlayer({ duration: 10_000 })
+      emit('loadedmetadata', { duration: 99 })
+      expect(time()).toBe('00:10')
+    })
+
+    it.each([
+      ['ArrowRight', 5],
+      ['ArrowUp', 5],
+      ['End', 10],
+      ['Home', 0]
+    ])('%s moves the position to %i s', (key, seconds) => {
+      renderPlayer()
+      fireEvent.keyDown(slider(), { key: 'End' })
+      fireEvent.keyDown(slider(), { key: 'Home' })
+
+      fireEvent.keyDown(slider(), { key })
+
+      expect(slider().getAttribute('aria-valuenow')).toBe(String(seconds))
+      expect(sound().currentTime).toBe(seconds)
+    })
+
+    it.each(['ArrowLeft', 'ArrowDown'])('%s goes back 5 s', key => {
+      renderPlayer()
+      fireEvent.keyDown(slider(), { key: 'End' })
+
+      fireEvent.keyDown(slider(), { key })
+
+      expect(slider().getAttribute('aria-valuenow')).toBe('5')
+    })
+
+    it('never goes before the start nor past the end', () => {
+      renderPlayer()
+      fireEvent.keyDown(slider(), { key: 'ArrowLeft' })
+      expect(slider().getAttribute('aria-valuenow')).toBe('0')
+
+      fireEvent.keyDown(slider(), { key: 'End' })
+      fireEvent.keyDown(slider(), { key: 'ArrowRight' })
+      expect(slider().getAttribute('aria-valuenow')).toBe('10')
+    })
+
+    it('leaves other keys alone', () => {
+      renderPlayer()
+      const allowed = fireEvent.keyDown(slider(), { key: 'a' })
+      expect(allowed).toBe(true)
+      expect(slider().getAttribute('aria-valuenow')).toBe('0')
+    })
+
+    it('a click on the waveform seeks to that place', () => {
+      renderPlayer()
+      jest.spyOn(slider(), 'getBoundingClientRect').mockReturnValue({
+        left: 100,
+        width: 200
+      } as DOMRect)
+
+      fireEvent.click(slider(), { clientX: 200 })
+
+      expect(slider().getAttribute('aria-valuenow')).toBe('5')
+      expect(sound().currentTime).toBe(5)
+    })
+
+    it('a click on a waveform with no width does nothing', () => {
+      renderPlayer()
+      fireEvent.click(slider(), { clientX: 50 })
+      expect(slider().getAttribute('aria-valuenow')).toBe('0')
+    })
+
+    it('stops the sound when the message leaves the screen', () => {
+      const { unmount } = renderPlayerWithUnmount()
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+
+      unmount()
+
+      expect(sound().paused).toBe(true)
+    })
+
+    it('shows no progress when the length is unknown', () => {
+      renderPlayer({ duration: 0 })
+      fireEvent.keyDown(slider(), { key: 'ArrowRight' })
+      expect(slider().getAttribute('aria-valuenow')).toBe('0')
+    })
+  })
+
+  it('the play button is disabled while the sound loads', () => {
+    renderPlayer({ src: null })
+
+    const disc = screen.getByRole('button', { name: 'Play' })
+    expect((disc as HTMLButtonElement).disabled).toBe(true)
   })
 })
