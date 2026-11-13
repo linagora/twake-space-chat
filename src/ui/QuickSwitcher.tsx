@@ -214,10 +214,7 @@ export function QuickSwitcher(): ReactElement | null {
     setIsOpen(false)
     app.tracking.trackUiAction({ name: 'quick_switcher_address_chosen', input })
     const via = option.via.map(v => `via=${encodeURIComponent(v)}`).join('&')
-    void navigate(
-      // a version 12 id (no « : ») is written %21, as in its link
-      `/rooms/${encodeURIComponent(option.roomId).replace(/^!(?!.*%3A)/, '%21')}?${via}`
-    )
+    void navigate(`/rooms/${encodeURIComponent(option.roomId)}?${via}`)
   }
 
   const choose = (option: Option, input: 'keyboard' | 'pointer'): void => {

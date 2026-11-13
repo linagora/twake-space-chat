@@ -384,7 +384,7 @@ describe('QuickSwitcher', () => {
     it('navigates to a room version 12 id link with its servers', async () => {
       await typeInSwitcher('https://matrix.to/#/!opaqueid?via=matrix.org')
       fireEvent.click(await screen.findByText(/switcher\.joinAddress/))
-      expect(lastPath()).toBe('/rooms/%21opaqueid?via=matrix.org')
+      expect(lastPath()).toBe('/rooms/!opaqueid?via=matrix.org')
     })
 
     it('offers no Create beside the address', async () => {
