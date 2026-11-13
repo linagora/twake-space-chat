@@ -6,6 +6,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 
 import { aMessage, aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { px } from '@/test/cssPx'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { ImageAlbum } from './ImageAlbum'
@@ -76,6 +77,25 @@ describe.each([
     expect(buttons.length).toBeGreaterThan(1)
     fireEvent.click(within(row).getByRole('button', { name: 'React with 👍' }))
     expect(messageActions.onReact).toHaveBeenCalledWith('👍')
+  })
+})
+
+// How far the row starts from the left edge of the bubble: its `left` plus its
+// left margin, whichever the code uses (jsdom has no layout: the style is read)
+const startOffset = (row: HTMLElement): number => {
+  const style = getComputedStyle(row)
+  return (px(style.left) || 0) + (px(style.marginLeft) || 0)
+}
+
+describe('MessageItem, the quick row against the left edge of the bubble', () => {
+  it('of someone else starts 8 px to the right of the bubble edge, not flush with it', () => {
+    renderMessage(false, actions())
+    expect(startOffset(screen.getByTestId('message-hover-reactions'))).toBe(8)
+  })
+
+  it('of the user keeps the right edge of its bubble, no left offset (D677)', () => {
+    renderMessage(true, actions())
+    expect(startOffset(screen.getByTestId('message-hover-reactions'))).toBe(0)
   })
 })
 
