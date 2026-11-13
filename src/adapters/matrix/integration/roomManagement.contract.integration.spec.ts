@@ -60,6 +60,35 @@ describe('MatrixRoomManagement', () => {
           roomId
         )
       },
+      seenListed: async (spaceId, roomId) => {
+        await waitFor(() => {
+          const content = me.chat.client
+            .getRoom(spaceId)
+            ?.getLiveTimeline()
+            .getState(EventTimeline.FORWARDS)
+            ?.getStateEvents('m.space.child', roomId)
+            ?.getContent()
+          return Promise.resolve(
+            content && Object.keys(content).length > 0 ? true : null
+          )
+        })
+      },
+      joinRulesOf: async roomId => {
+        const content = (await me.chat.client.getStateEvent(
+          roomId,
+          'm.room.join_rules',
+          ''
+        )) as {
+          join_rule: string
+          allow?: { type: string; room_id?: string }[]
+        }
+        return {
+          joinRule: content.join_rule,
+          allowedSpaces: (content.allow ?? [])
+            .filter(a => a.type === 'm.room_membership')
+            .map(a => a.room_id ?? '')
+        }
+      },
       setDefaultLevels: async (roomId, { usersDefault, eventsDefault }) => {
         const powerLevels = me.chat.client
           .getRoom(roomId)
