@@ -94,8 +94,9 @@ settled in silence (D620).
   rooms, `Room.kind` (`discussion`, `broadcast`, `direct`) says who can post. A
   broadcast room is one where posting needs more than the default power level.
   An existing room moves to another space (or out of any) from its « Edit »
-  panel, « Move to a Space » (D669, `saveRoomSpace`): the links are rewritten,
-  the join rule is never changed.
+  panel, « Move to a Space » (D669, `saveRoomSpace`): the links are rewritten
+  and a room open to the members of its space follows it (a `restricted` rule
+  names the new space, or falls back to invite-only out of any space).
 - **Unread**: computed by the client, not by the server (Synapse sends none
   with sliding sync): one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`). « Mark as read » sends a receipt for

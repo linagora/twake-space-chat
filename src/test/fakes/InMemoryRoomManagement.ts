@@ -118,6 +118,10 @@ export class InMemoryRoomManagement implements RoomManagement {
     const roomId = `!new${String(this.created.length)}`
     this.#setMembers(roomId, [this.#member(this.userId, ADMIN_LEVEL)])
     if (room.parentSpaceId) {
+      // In the clear and not public: restricted to the space, as the adapter does
+      if (!room.isPublic) {
+        this.access.set(roomId, { joinRule: 'other', isListed: false })
+      }
       this.spaceChildren.set(room.parentSpaceId, [
         ...(this.spaceChildren.get(room.parentSpaceId) ?? []),
         {
@@ -452,6 +456,11 @@ export class InMemoryRoomManagement implements RoomManagement {
       return Promise.resolve({ ok: false, error: 'forbidden' })
     return this.#write(() => {
       this.moves.push({ roomId, spaceId })
+      const before = this.access.get(roomId)
+      // Out of any space a restricted room falls back to invite-only
+      if (spaceId === null && before?.joinRule === 'other') {
+        this.access.set(roomId, { ...before, joinRule: 'invite' })
+      }
       let entry: SpaceChild | undefined
       for (const [id, children] of this.spaceChildren) {
         if (id === spaceId) continue
