@@ -25,12 +25,25 @@ let stored: MatrixCredentials[] = []
 let runningNow: MatrixCredentials[] = []
 // Users whose start fails
 let failing = new Set<string>()
+// The worker takes the call to start and never answers
+let hangStart = false
+// What the worker answers to the probe of the network; 'never' = no answer
+let probeAnswer: boolean | 'never' = true
+const stopAll = jest.fn<Promise<void>, []>()
+// The reload of the page: one seam, `reloadPage` of `./reloadPage`
+const reload = jest.fn()
 
 jest.mock('./sharedSession', () => ({
   connectSharedSession: () => ({
     control: {
       running: () => Promise.resolve(runningNow),
+      probe: () =>
+        probeAnswer === 'never'
+          ? new Promise<boolean>(() => undefined)
+          : Promise.resolve(probeAnswer),
+      stopAll: () => stopAll(),
       start: (each: MatrixCredentials) => {
+        if (hangStart) return new Promise<MatrixCredentials>(() => undefined)
         if (failing.has(each.userId)) return Promise.reject(new Error('down'))
         return Promise.resolve(each)
       },
@@ -42,6 +55,17 @@ jest.mock('./sharedSession', () => ({
     servicesOf: () => ({})
   })
 }))
+jest.mock(
+  './reloadPage',
+  () => ({
+    reloadPage: () => {
+      reload()
+    }
+  }),
+  {
+    virtual: true
+  }
+)
 jest.mock('./wireChatApp', () => ({
   wireChatApp: () => ({
     app: { calls: {} },
@@ -157,5 +181,155 @@ describe('changing account', () => {
     expect(left.leave).toHaveBeenCalledTimes(1)
     expect(opened.leave).not.toHaveBeenCalled()
     expect(idle.leave).not.toHaveBeenCalled()
+  })
+})
+
+// Issue #1210: the shared worker lost its network but still reports a
+// running session, and every new tab reused it and sat on the splash
+describe('a shared worker that lost its network', () => {
+  const GENERATION_KEY = 'twake-chat-worker-generation'
+  const realFetch = globalThis.fetch
+  let pageFetch: jest.MockedFunction<typeof fetch>
+
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+    stored = [A]
+    runningNow = [A]
+    failing = new Set()
+    probeAnswer = true
+    hangStart = false
+    stopAll.mockResolvedValue(undefined)
+    pageFetch = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>()
+    pageFetch.mockResolvedValue({ ok: true, status: 200 } as Response)
+    globalThis.fetch = pageFetch
+    listener = null
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+    globalThis.fetch = realFetch
+  })
+
+  // A fresh module each time: the page boots once per load
+  async function boot(): Promise<{ state: () => typeof current }> {
+    jest.resetModules()
+    // Its auto cleanup registers hooks, which a running test cannot
+    process.env.RTL_SKIP_AUTO_CLEANUP = 'true'
+    const { render, act } = await import('@testing-library/react')
+    const { SessionProvider: Provider, useSession: useFreshSession } =
+      await import('./session')
+    let latest: typeof current = { status: 'loading' }
+    function Watch(): null {
+      latest = useFreshSession().state as typeof current
+      return null
+    }
+    act(() => {
+      render(
+        <Provider config={config}>
+          <Watch />
+        </Provider>
+      )
+    })
+    // After the render: the timeouts of the page exist only by now
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(60_000)
+    })
+    return { state: () => latest }
+  }
+
+  it('stops the worker, starts a new one and reloads when the worker cannot reach the server but the page can', async () => {
+    jest.useFakeTimers()
+    probeAnswer = false
+    await boot()
+    expect(stopAll).toHaveBeenCalledTimes(1)
+    expect(localStorage.getItem(GENERATION_KEY)).toBe('1')
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  // One recovery per tab session: a new worker that is dead too (a proxy that
+  // blocks worker requests only) must not make the page reload forever
+  const RECOVERED_KEY = 'twake-chat-worker-recovered'
+
+  it('marks the tab session as recovered just before its one recovery reload', async () => {
+    jest.useFakeTimers()
+    probeAnswer = false
+    await boot()
+    expect(sessionStorage.getItem(RECOVERED_KEY)).not.toBeNull()
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not recover twice: a dead probe after a recovery lets the boot go on', async () => {
+    jest.useFakeTimers()
+    sessionStorage.setItem(RECOVERED_KEY, '1')
+    probeAnswer = false
+    const { state } = await boot()
+    expect(stopAll).not.toHaveBeenCalled()
+    expect(localStorage.getItem(GENERATION_KEY)).toBeNull()
+    expect(reload).not.toHaveBeenCalled()
+    expect(state().status).not.toBe('loading')
+    expect(['ready', 'signed-out']).toContain(state().status)
+  })
+
+  it('sets and clears no recovery mark when the worker is healthy', async () => {
+    jest.useFakeTimers()
+    probeAnswer = true
+    await boot()
+    expect(sessionStorage.getItem(RECOVERED_KEY)).toBeNull()
+    sessionStorage.setItem(RECOVERED_KEY, '1')
+    await boot()
+    expect(sessionStorage.getItem(RECOVERED_KEY)).toBe('1')
+  })
+
+  it('treats a worker that never answers the probe as dead', async () => {
+    jest.useFakeTimers()
+    probeAnswer = 'never'
+    await boot()
+    expect(stopAll).toHaveBeenCalledTimes(1)
+    expect(localStorage.getItem(GENERATION_KEY)).toBe('1')
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves a healthy worker alone and opens the app', async () => {
+    jest.useFakeTimers()
+    probeAnswer = true
+    const { state } = await boot()
+    expect(state().status).toBe('ready')
+    expect(stopAll).not.toHaveBeenCalled()
+    expect(localStorage.getItem(GENERATION_KEY)).toBeNull()
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('does not blame the worker when the page cannot reach the server either', async () => {
+    jest.useFakeTimers()
+    probeAnswer = false
+    pageFetch.mockRejectedValue(new TypeError('Failed to fetch'))
+    await boot()
+    expect(stopAll).not.toHaveBeenCalled()
+    expect(localStorage.getItem(GENERATION_KEY)).toBeNull()
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('does not probe a worker that runs no session of the page', async () => {
+    jest.useFakeTimers()
+    runningNow = []
+    probeAnswer = false
+    await boot()
+    expect(stopAll).not.toHaveBeenCalled()
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('ends on a message instead of the splash when the only account cannot start', async () => {
+    jest.useFakeTimers()
+    failing = new Set([A.userId])
+    const { state } = await boot()
+    expect(state().status).toBe('signed-out')
+  })
+
+  it('ends on a message instead of the splash when the worker never answers a start', async () => {
+    jest.useFakeTimers()
+    hangStart = true
+    const { state } = await boot()
+    expect(state()).toMatchObject({ status: 'signed-out' })
+    expect(state().status).toBe('signed-out')
   })
 })

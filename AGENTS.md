@@ -351,6 +351,7 @@ The Matrix clients run in a shared worker, one for every tab
 and account (`accountTarget`). A port method answers a promise, or is a `subscribe…`
 answering its unsubscribe; nothing in `adapters/matrix/` may touch
 `window` or `document`. Without a shared worker the page runs the client.
+A worker that lost its network while it lists a running session is replaced at boot: `reloadIfWorkerDead` probes it, then `stopAll`, a new worker name (`workerGeneration`) and a reload, once per tab session; a boot that fails ends on the sign-in screen, never the splash (D674, issue #1210).
 
 `startMatrixChat` starts the Rust crypto: the keys live in IndexedDB
 (`useIndexedDB: false` only in tests), encrypted with a key kept beside the

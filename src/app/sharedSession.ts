@@ -4,8 +4,14 @@ import {
   type SharedSessionControl,
   type SharedSessionTab
 } from './matrixWorker'
+import { reloadPage } from './reloadPage'
 import { accountTarget, connectRpc } from './rpc'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
+import {
+  readWorkerGeneration,
+  WORKER_GENERATION_KEY,
+  workerNameOf
+} from './workerGeneration'
 
 interface SharedSession {
   control: SharedSessionControl
@@ -29,9 +35,13 @@ export function connectSharedSession(): SharedSession | null {
   }
   const worker = new SharedWorker(
     new URL('./matrixWorker.ts', import.meta.url),
-    { type: 'module', name: 'twake-chat' }
+    { type: 'module', name: workerNameOf(readWorkerGeneration(localStorage)) }
   )
   worker.port.start()
+  // Another tab moved to a new worker (issue #1210): follow it
+  window.addEventListener('storage', event => {
+    if (event.key === WORKER_GENERATION_KEY) reloadPage()
+  })
   const tab: SharedSessionTab = {
     openSsoFallback: openSsoFallbackWindow,
     report: (error, context) => {

@@ -49,6 +49,7 @@ import { ownsWorkplaceBy, pickEmbeddedAccount } from './accountRules'
 import { type AppConfig } from './config'
 import { type ChatApp } from './createChatApp'
 import { reportCspBlock } from './cspBlocked'
+import { reloadIfWorkerDead, START_TIMEOUT_MS, withTimeout } from './deadWorker'
 import { deviceDisplayName } from './deviceName'
 import {
   isEmbedded,
@@ -447,11 +448,15 @@ async function startAccountNow(
   let matrix: MatrixServices
   let started = credentials
   if (shared) {
-    started = await shared.control.start(credentials, {
-      liveKitUrl: services.liveKitUrl,
-      openRoomId: roomIdOfPath(window.location.pathname),
-      ...(isEmbedded() && { waitMs: EMBED_LOCK_WAIT_MS })
-    })
+    started = await withTimeout(
+      shared.control.start(credentials, {
+        liveKitUrl: services.liveKitUrl,
+        openRoomId: roomIdOfPath(window.location.pathname),
+        ...(isEmbedded() && { waitMs: EMBED_LOCK_WAIT_MS })
+      }),
+      START_TIMEOUT_MS + (isEmbedded() ? EMBED_LOCK_WAIT_MS : 0),
+      'chat_start_failed'
+    )
     // The session another tab started, when one runs
     await storePersistentSession(sessionVault, started)
     // Its device, kept per account from now on (D373)
@@ -590,6 +595,10 @@ async function startAccounts(
   )
     ? signInTwakeSso(config)
     : null
+  const control = connectSharedSession()?.control
+  if (control && (await reloadIfWorkerDead(control, accounts))) {
+    return { status: 'loading', homeserverUrl: config.homeserverUrl }
+  }
   let ready: ReadyAccount[] = []
   // An account that could not start: said like one the server signed out
   let failed: string | null = null
@@ -876,12 +885,16 @@ export function SessionProvider({
   useEffect(() => {
     setSessionState = setState
     let isCurrent = true
-    bootstrap(config)
+    void bootstrap(config)
+      // Said on the sign-in screen: never an endless splash (issue #1210)
+      .catch((): SessionState => ({
+        status: 'signed-out',
+        error: 'chat_start_failed'
+      }))
       .then(next => {
         if (isCurrent) setState(next)
         return next
       })
-      .catch(() => undefined)
     return () => {
       isCurrent = false
     }

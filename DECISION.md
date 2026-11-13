@@ -9918,3 +9918,11 @@ Chat sends the call token to Meet as `Authorization: X-LiveKit-Token <jwt>`, and
 - **Compact** list and the other places of `UnreadBadge` (bottom bar, section titles, icon buttons, activity) are unchanged: `RoomRow` passes `isLarge={!isDense}`.
 - The kind badge on the avatar (20 px on 48 px, D601) is unchanged.
 - `src/ds/RoomRow/RoomRow.tsx`.
+
+## D674. A shared worker that lost its network no longer leaves the splash on for ever (asked by Clément, 2026-11-13; issue #1210; updates D19)
+
+> Issue #1210: chat-ng stayed on the splash in a normal Chrome profile; the long-lived `twake-chat` SharedWorker had lost all network access but still listed a running session, so every new tab reused it.
+
+- **Causes**: (1) a rejected `bootstrap` left the state `loading` for ever; (2) nothing bounded the wait on the worker; (3) a worker that lost its network still answers `running()` and `start()`.
+- **Design**: a rejected boot ends on the sign-in screen with `chat_start_failed` (« The chat could not start. Reload the page. »). `control.start` is bounded at 20 s (`withTimeout`, `src/app/deadWorker.ts`). When a worker already runs a session of the page, `reloadIfWorkerDead` asks the worker to `probe` `/_matrix/client/versions` (5 s in the worker, 10 s for the answer): if the worker fails or is silent while the page's own fetch succeeds, it calls `stopAll` (local, no network, no broadcast), bumps the worker generation (`twake-chat-worker-generation` in localStorage, `src/app/workerGeneration.ts`) and reloads. One recovery per tab session (`twake-chat-worker-recovered` in sessionStorage, set just before the reload): a second dead worker lets the boot go on, and a refusing storage does not reload, so no reload loop. The SharedWorker name is `twake-chat` for generation 0 and `twake-chat-<n>` after, so the browser starts a fresh worker; the other tabs reload on the `storage` event. If the page cannot reach the server either, nothing special happens.
+- **Risk**: the old worker lingers until its tabs close; two clients on one store are avoided by `stopAll` and by the store lock, which the new worker steals. A tab with storage refused (private mode) reloads into the same worker. The worker errors are still invisible where a content blocker drops Sentry (third suggestion of the issue, not done).
