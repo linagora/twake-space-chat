@@ -13,6 +13,7 @@ import { Alert, Box, Button } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type Contact } from '@/domain/contact'
+import { parseRoomAddress } from '@/domain/permalink'
 import { type PublicRoom } from '@/domain/roomManagement'
 import { type IndexedMessage } from '@/domain/search'
 import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
@@ -40,6 +41,7 @@ type Option =
   | { kind: 'directory'; roomId: string; room: PublicRoom }
   | { kind: 'message'; roomId: string; message: IndexedMessage }
   | { kind: 'person'; roomId: string; contact: Contact }
+  | { kind: 'address'; roomId: string; via: readonly string[] }
 
 /**
  * Spotchat, Ctrl+K (⌘K on a Mac) anywhere, again to close it: the
@@ -54,7 +56,7 @@ export function QuickSwitcher(): ReactElement | null {
   const { t, lang } = useI18n()
   const { clock, density } = useDisplayPreferences()
   const isDense = density === 'compact'
-  const { app, accountKey } = useChatApp()
+  const { app, accountKey, userId } = useChatApp()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -177,7 +179,20 @@ export function QuickSwitcher(): ReactElement | null {
   const roomNames = new Map(
     entries.map(entry => [entry.room.id, roomLabel(entry)])
   )
-  const options = [...joined, ...persons, ...directory, ...messages]
+  // A whole address of another server: its preview offers the join (D581),
+  // no request here
+  const address = parseRoomAddress(query, userId.slice(userId.indexOf(':') + 1))
+  const addressOption: Option | null = address
+    ? { kind: 'address', roomId: address.roomId, via: address.via }
+    : null
+  const addressOptions = addressOption ? [addressOption] : []
+  const options = [
+    ...addressOptions,
+    ...joined,
+    ...persons,
+    ...directory,
+    ...messages
+  ]
   // Nothing to open by that name: offer to create it, once the directory
   // answered (no flicker while the user types)
   const canCreate =
@@ -187,8 +202,24 @@ export function QuickSwitcher(): ReactElement | null {
     joined.length === 0 &&
     persons.length === 0 &&
     directory.length === 0
+  const offset = addressOptions.length
   const current = Math.min(active, options.length - 1)
   const optionId = (index: number): string => `${listId}-${String(index)}`
+
+  const openAddress = (
+    option: Extract<Option, { kind: 'address' }>,
+    input: 'keyboard' | 'pointer'
+  ): void => {
+    setIsOpen(false)
+    app.tracking.trackUiAction({ name: 'quick_switcher_address_chosen', input })
+    const via = option.via.map(v => `via=${encodeURIComponent(v)}`).join('&')
+    void navigate(`/rooms/${encodeURIComponent(option.roomId)}?${via}`)
+  }
+
+  const choose = (option: Option, input: 'keyboard' | 'pointer'): void => {
+    if (option.kind === 'address') openAddress(option, input)
+    else void openRoom(option, input)
+  }
 
   const openRoom = async (
     option: Option,
@@ -244,7 +275,7 @@ export function QuickSwitcher(): ReactElement | null {
       'data-testid': 'switcher-option',
       isDense,
       onOpen: () => {
-        void openRoom(option, 'pointer')
+        choose(option, 'pointer')
       }
     }
     if (option.kind === 'message') {
@@ -257,6 +288,19 @@ export function QuickSwitcher(): ReactElement | null {
           previewQuery={deferredQuery}
           time={new Date(message.sentAt).toLocaleDateString(lang)}
           preview={`${message.senderName}: ${message.text}`}
+          kind="channel"
+          unreadCount={0}
+          hasMention={false}
+          unreadLabel=""
+        />
+      )
+    }
+    if (option.kind === 'address') {
+      return (
+        <RoomRow
+          key={option.roomId}
+          {...shared}
+          name={t('switcher.joinAddress', { address: option.roomId })}
           kind="channel"
           unreadCount={0}
           hasMention={false}
@@ -366,7 +410,7 @@ export function QuickSwitcher(): ReactElement | null {
         const chosen = options[current]
         if (isSubmitEnter(event) && chosen) {
           event.preventDefault()
-          void openRoom(chosen, 'keyboard')
+          choose(chosen, 'keyboard')
         }
       }}
     >
@@ -401,12 +445,20 @@ export function QuickSwitcher(): ReactElement | null {
         </Stack>
       ) : null}
       <Box id={listId} role="listbox" aria-label={t('switcher.title')}>
+        {addressOption && (
+          <SpotlightSection
+            title={t('switcher.directory')}
+            data-testid="switcher-address"
+          >
+            {row(addressOption, 0)}
+          </SpotlightSection>
+        )}
         {joined.length > 0 && (
           <SpotlightSection
             title={t('switcher.joined')}
             data-testid="switcher-rooms"
           >
-            {joined.map(row)}
+            {joined.map((option, index) => row(option, offset + index))}
           </SpotlightSection>
         )}
         {persons.length > 0 && (
@@ -414,7 +466,9 @@ export function QuickSwitcher(): ReactElement | null {
             title={t('switcher.people')}
             data-testid="switcher-people"
           >
-            {persons.map((option, index) => row(option, joined.length + index))}
+            {persons.map((option, index) =>
+              row(option, offset + joined.length + index)
+            )}
           </SpotlightSection>
         )}
         {directory.length > 0 && (
@@ -423,7 +477,7 @@ export function QuickSwitcher(): ReactElement | null {
             data-testid="switcher-directory"
           >
             {directory.map((option, index) =>
-              row(option, joined.length + persons.length + index)
+              row(option, offset + joined.length + persons.length + index)
             )}
           </SpotlightSection>
         )}
@@ -435,7 +489,11 @@ export function QuickSwitcher(): ReactElement | null {
             {messages.map((option, index) =>
               row(
                 option,
-                joined.length + persons.length + directory.length + index
+                offset +
+                  joined.length +
+                  persons.length +
+                  directory.length +
+                  index
               )
             )}
           </SpotlightSection>

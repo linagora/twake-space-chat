@@ -1,6 +1,7 @@
 import {
   messageLink,
   parsePermalink,
+  parseRoomAddress,
   roomLink,
   userPermalink
 } from './permalink'
@@ -101,5 +102,68 @@ describe('parsePermalink, the servers to join through', () => {
     expect(
       parsePermalink(`${CHAT}/rooms/!a?event=%24b&via=t.org`, CHAT)
     ).toMatchObject({ roomId: '!a', eventId: '$b', via: ['t.org'] })
+  })
+})
+
+describe('parseRoomAddress (join a room of another server by its address)', () => {
+  const OWN = 'twake.app'
+
+  it('reads a room alias of another server', () => {
+    expect(parseRoomAddress('#room:other.org', OWN)).toEqual({
+      roomId: '#room:other.org',
+      via: ['other.org']
+    })
+  })
+
+  it('reads a room id of another server, trimmed', () => {
+    expect(parseRoomAddress('  !abc:other.org \n', OWN)).toEqual({
+      roomId: '!abc:other.org',
+      via: ['other.org']
+    })
+  })
+
+  it('reads a server with a port', () => {
+    expect(parseRoomAddress('#room:localhost:8008', OWN)).toEqual({
+      roomId: '#room:localhost:8008',
+      via: ['localhost:8008']
+    })
+  })
+
+  it('reads a matrix.to room link, with the servers it names once each', () => {
+    expect(
+      parseRoomAddress(
+        'https://matrix.to/#/%23room:other.org?via=third.org&via=other.org',
+        OWN
+      )
+    ).toEqual({ roomId: '#room:other.org', via: ['other.org', 'third.org'] })
+  })
+
+  it('reads a matrix.to link to a room id', () => {
+    expect(
+      parseRoomAddress('https://matrix.to/#/!abc:other.org?via=other.org', OWN)
+    ).toEqual({ roomId: '!abc:other.org', via: ['other.org'] })
+  })
+
+  it('offers nothing for a room of the own server (the directory finds it)', () => {
+    expect(parseRoomAddress('#room:twake.app', OWN)).toBeNull()
+    expect(parseRoomAddress('!abc:twake.app', OWN)).toBeNull()
+    expect(
+      parseRoomAddress('https://matrix.to/#/%23room:twake.app', OWN)
+    ).toBeNull()
+  })
+
+  it.each([
+    ['a message link', 'https://matrix.to/#/!abc:other.org/$event:other.org'],
+    ['a user link', 'https://matrix.to/#/@bob:other.org'],
+    ['a user id', '@bob:other.org'],
+    ['plain words', 'general chat'],
+    ['an empty text', '   '],
+    ['an alias with no server', '#room'],
+    ['an alias with an empty name', '#:other.org'],
+    ['an alias with an empty server', '#room:'],
+    ['spaces inside', '#my room:other.org'],
+    ['two addresses', '#a:other.org #b:other.org']
+  ])('offers nothing for %s', (_name, text) => {
+    expect(parseRoomAddress(text, OWN)).toBeNull()
   })
 })

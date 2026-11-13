@@ -1015,6 +1015,7 @@
     "messages": "Messaggi",
     "join": "Unisciti · %{smart_count} membro |||| Unisciti · %{smart_count} membri",
     "joinFailed": "Impossibile unirsi a questo canale.",
+    "joinAddress": "Unisciti a %{address}",
     "ask": "Chiedi di entrare · %{smart_count} membro |||| Chiedi di entrare · %{smart_count} membri",
     "asked": "Richiesta inviata: un amministratore deve approvarla.",
     "move": "Spostarsi",

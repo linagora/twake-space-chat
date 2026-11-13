@@ -1015,6 +1015,7 @@
     "messages": "Mensajes",
     "join": "Unirse · %{smart_count} miembro |||| Unirse · %{smart_count} miembros",
     "joinFailed": "No se pudo unir a este canal.",
+    "joinAddress": "Unirse a %{address}",
     "ask": "Pedir unirse · %{smart_count} miembro |||| Pedir unirse · %{smart_count} miembros",
     "asked": "Solicitud enviada: un administrador debe aprobarla.",
     "move": "Moverse",

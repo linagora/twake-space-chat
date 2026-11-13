@@ -1015,6 +1015,7 @@
     "messages": "Messages",
     "join": "Rejoindre · %{smart_count} membre |||| Rejoindre · %{smart_count} membres",
     "joinFailed": "Impossible de rejoindre ce channel.",
+    "joinAddress": "Rejoindre %{address}",
     "ask": "Demander à rejoindre · %{smart_count} membre |||| Demander à rejoindre · %{smart_count} membres",
     "asked": "Demande envoyée : un administrateur doit l'approuver.",
     "move": "Naviguer",

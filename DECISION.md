@@ -9909,3 +9909,13 @@ Chat sends the call token to Meet as `Authorization: X-LiveKit-Token <jwt>`, and
 - A client sent `#2038](https://github.com` as a `matrix.to` room alias, which cut the GitHub address of the message in two: only its host was a link. A `matrix.to/#/#…` link whose alias, decoded, is not `#local:server[:port]` goes back to its text before addresses are linked (`unwrapFalseAliases`), so the address is linked whole.
 - Display only: the wrong `formatted_body` stays on the server; its sender is not identified (risk: other clients still show it as a link).
 - `src/ds/RichText/sanitizeMessageHtml.ts`.
+
+## D672. Spotchat offers « Join » for a room of another server typed whole (asked by Clément, 2026-11-13; completes D581, keeps D42 and D543)
+
+A colleague had to send himself a matrix.to link to join a room of another server: the search finds none, since the directory is the one of the own server (D42, D543).
+
+- Typing one whole address in Spotchat (`#alias:server`, `!id:server`, or a matrix.to room link) shows a « Join » row first (`parseRoomAddress`). Enter or a click opens `/rooms/<id>?via=<servers>`: the preview of D581 (MSC3266) with its Join button. Never an automatic join.
+- Still no search of other servers' directories (D42): one room, named by the person. Nothing changes for others joining us: the `m.room.server_acl` of D543 and the closed directory stay.
+- No request from Spotchat; the preview asks the server of the address once the route opens. A room of the own server, a message link, a user link and plain words show no row.
+- Risk: a room of another server may be hostile (spam, phishing); the preview shows its name and members before the click.
+- `src/domain/permalink.ts`, `src/ui/QuickSwitcher.tsx`, event `quick_switcher_address_chosen`.

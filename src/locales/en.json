@@ -1015,6 +1015,7 @@
     "messages": "Messages",
     "join": "Join · %{smart_count} member |||| Join · %{smart_count} members",
     "joinFailed": "This channel could not be joined.",
+    "joinAddress": "Join %{address}",
     "ask": "Ask to join · %{smart_count} member |||| Ask to join · %{smart_count} members",
     "asked": "Request sent: an administrator has to approve it.",
     "move": "Move",
