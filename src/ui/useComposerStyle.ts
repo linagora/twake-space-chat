@@ -21,7 +21,7 @@ function readRemembered(accountKey: string): ComposerStyle {
 }
 
 /**
- * The composer the user chose (D680). Read with the same TanStack Query as the
+ * The composer the user chose (D681). Read with the same TanStack Query as the
  * settings, so a choice made there, or on another device, reaches every
  * composer at once. The account data stays the source of truth; until it
  * answers (first sync) the last style seen on this device, kept in

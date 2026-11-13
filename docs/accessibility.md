@@ -78,7 +78,7 @@ audit by an independent auditor gives the compliance rate the law asks for.
   `group` « Scribe options ». Only one is open at a time. They keep the focus
   and the selection of the text while pressed. The row scrolls sideways when
   narrow, so every tool stays reachable.
-- The classic composer (D680, a choice of Settings › Appearance) keeps the
+- The classic composer (D681, a choice of Settings › Appearance) keeps the
   `toolbar` « Formatting » over the text, one tab stop with the arrows, and the
   Scribe chip at its left (`aria-expanded`, `aria-controls` while open); its
   formats fold away, `inert`, while the Scribe is open. On a phone the Scribe

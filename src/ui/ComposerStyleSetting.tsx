@@ -12,7 +12,7 @@ import { useComposerStyle } from './useComposerStyle'
 import { useI18n } from './useI18n'
 
 /**
- * The composer of the message field (D680): the new one, a row of small
+ * The composer of the message field (D681): the new one, a row of small
  * tools under the text (the default), or the classic one, the formats bar
  * over the text and the round Send button beside the field.
  *

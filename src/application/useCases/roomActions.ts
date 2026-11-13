@@ -255,7 +255,7 @@ export function makeSaveAutoTranslate(deps: {
 
 export type FetchComposerStyle = () => Promise<ComposerStyle>
 
-/** The composer of the account: the new one until the user chose (D680). */
+/** The composer of the account: the new one until the user chose (D681). */
 export function makeFetchComposerStyle(deps: {
   accountPrefs: Pick<AccountPrefs, 'fetchComposerStyle'>
 }): FetchComposerStyle {
@@ -267,7 +267,7 @@ export type SaveComposerStyle = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** Keeps the composer chosen in the account data (D680). */
+/** Keeps the composer chosen in the account data (D681). */
 export function makeSaveComposerStyle(deps: {
   accountPrefs: Pick<AccountPrefs, 'saveComposerStyle'>
   analytics: Analytics

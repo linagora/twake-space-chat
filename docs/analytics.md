@@ -285,7 +285,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `autoplay_failed` | | `errorCode` |
 | `auto_translate_changed` | The switch, or the language, of the automatic translation of received messages by the Scribe in the display settings (off by default) | `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, or null when turned off, `input` |
 | `auto_translate_failed` | | `errorCode` |
-| `composer_style_changed` | The message field chosen in the display settings: the new composer (a row of small tools under the text, the default) or the classic one (D680) | `style`: `new`, `classic`, `input` |
+| `composer_style_changed` | The message field chosen in the display settings: the new composer (a row of small tools under the text, the default) or the classic one (D681) | `style`: `new`, `classic`, `input` |
 | `composer_style_failed` | | `errorCode` |
 | `notification_device_changed` | Browser notifications, sound and the text of the message in them, on this device | `browser`: boolean, `sound`: boolean, `showText`: boolean, `permission`: `default`, `granted`, `denied`, `unsupported`, `input` |
 

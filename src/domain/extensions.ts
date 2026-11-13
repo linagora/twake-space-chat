@@ -36,7 +36,7 @@ export interface AutoTranslateContent {
 }
 
 /**
- * Account data. The composer the user chose, on every device (D680). Absent
+ * Account data. The composer the user chose, on every device (D681). Absent
  * or malformed: the new one.
  */
 export const COMPOSER_STYLE_TYPE = 'app.twake.chat.composer_style'
