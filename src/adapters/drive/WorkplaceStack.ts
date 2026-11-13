@@ -139,7 +139,6 @@ export function intentsOf(sdk: Sdk): Intents {
   })
 }
 
-
 /** What the service of an intent shown in Chat says while it shows. */
 export interface ShownIntentEvents {
   /** It draws its own close button: the dialog hides its own. */
