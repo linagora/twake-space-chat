@@ -2,13 +2,11 @@
 // The motion of the composer (Emil skills audit, D633):
 // - its emoji picker, opened tens of times a day, opens in 150 ms on the
 //   curve of the app, closes at once, and its search has the keyboard as it
-//   opens: « smi » typed at once lands in the search;
-// - the format toolbar is drawn with its room: it does not arrive again each
-//   time a room (or a thread window) opens.
+//   opens: « smi » typed at once lands in the search.
 import { act, fireEvent, screen } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
-import { entranceOf, fadesAndMovesOf, withAncestors } from '@/test/motion'
+import { fadesAndMovesOf, withAncestors } from '@/test/motion'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { EASE_OUT } from '../motion'
@@ -17,22 +15,6 @@ import { Composer } from './Composer'
 const emoji = {
   buttonLabel: 'Emoji',
   picker: () => <input aria-label="Search emoji" />
-}
-
-const formatting = {
-  label: 'Formatting',
-  labelFor: (format: string) => format,
-  onFormat: () => undefined,
-  codeLabel: 'Code',
-  removeCodeLabel: 'Remove the code block',
-  linkDialog: {
-    title: 'Add a link',
-    textLabel: 'Text',
-    urlLabel: 'Address',
-    invalidLabel: 'Not a web address',
-    confirmLabel: 'Add',
-    cancelLabel: 'Cancel'
-  }
 }
 
 const composer = (
@@ -99,16 +81,5 @@ describe('Composer, its emoji picker', () => {
 
     // Gone from the page, its backdrop with it
     expect(screen.queryByLabelText('Search emoji')).toBeNull()
-  })
-})
-
-describe('Composer, its format toolbar', () => {
-  // The pane of a room, its composer with it, is drawn again for each room
-  it('does not arrive again each time a room opens: drawn with it, it plays no entrance', () => {
-    renderWithTheme(composer({ formatting }))
-
-    const toolbar = screen.getByRole('toolbar', { name: 'Formatting' })
-    const entrances = withAncestors(toolbar).map(entranceOf)
-    expect(entrances.filter(Boolean)).toEqual([])
   })
 })

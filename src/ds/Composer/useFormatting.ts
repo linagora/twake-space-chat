@@ -17,9 +17,11 @@ export const IS_MAC =
 
 export interface Formatting {
   id: string
-  isScribeOpen: boolean
+  /** The one tool unfolded in the row of the composer, if any. */
+  tool: 'scribe' | 'formats' | null
   isScribeBusy: boolean
   toggleScribe: () => void
+  toggleFormats: () => void
   pickScribe: (prompt: string) => void
   shownFormats: typeof FORMATS
   activeFormat: number
@@ -61,11 +63,17 @@ export function useFormatting({
   replaceText: (next: string) => void
 }): Formatting {
   const id = useId()
-  // Open, its options in place of the formats, folded away to the left
-  const [isScribeOpen, setIsScribeOpen] = useState(false)
+  // Only one tool is unfolded at a time: opening one folds the other
+  const [tool, setTool] = useState<'scribe' | 'formats' | null>(null)
+  const toggleTool = (chosen: 'scribe' | 'formats'): void => {
+    setTool(tool === chosen ? null : chosen)
+  }
   const [isScribeBusy, setIsScribeBusy] = useState(false)
-  // Every format at once, no arrow to unfold them (D506)
-  const shownFormats = FORMATS
+  // Every format at once, but the lists: they stay a Markdown habit, with no
+  // button (need of 2026-11-13)
+  const shownFormats = FORMATS.filter(
+    ({ format }) => format !== 'bullet_list' && format !== 'ordered_list'
+  )
   // The toolbar is one tab stop; the arrows move between its buttons
   const [activeFormat, setActiveFormat] = useState(0)
 
@@ -126,10 +134,13 @@ export function useFormatting({
 
   return {
     id,
-    isScribeOpen,
+    tool,
     isScribeBusy,
     toggleScribe: (): void => {
-      setIsScribeOpen(!isScribeOpen)
+      toggleTool('scribe')
+    },
+    toggleFormats: (): void => {
+      toggleTool('formats')
     },
     pickScribe: (prompt: string): void => {
       if (!scribe) return

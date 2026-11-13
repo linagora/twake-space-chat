@@ -1,4 +1,4 @@
-// The « + » of the composer: alone it picks a file of the computer; with
+// The « + » of the composer (first of its row of tools): alone it picks a file of the computer; with
 // Drive or a poll beside it, it opens a menu of them.
 import { useId, useRef, useState, type ReactElement } from 'react'
 
@@ -9,6 +9,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { MessageToolbarMenu } from '@/ds/MessageToolbar/MessageToolbar'
 
 import { AddCircle, Poll } from '../icons'
+import { ROW_ICON, rowButtonSx } from './rowButton'
 
 export function AttachMenu({
   attachLabel,
@@ -50,6 +51,7 @@ export function AttachMenu({
           label={attachLabel}
           disabled={disabled}
           data-testid="composer-attach"
+          sx={{ ...rowButtonSx, color: 'text.secondary' }}
           {...(hasMenu && {
             'aria-haspopup': 'menu',
             'aria-expanded': anchor !== null,
@@ -60,7 +62,7 @@ export function AttachMenu({
             else fileInput.current?.click()
           }}
         >
-          <Icon icon={AddCircle} size={24} />
+          <Icon icon={AddCircle} size={ROW_ICON} />
         </IconAction>
       ) : (
         <Box sx={{ width: 8 }} />

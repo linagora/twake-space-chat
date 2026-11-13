@@ -63,6 +63,7 @@ describe('FormatToolbar', () => {
       </ThemeProvider>
     )
 
+    fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
     await act(async () => {
       screen.getByRole('button', { name: 'Start' }).click()
       await new Promise(resolve => {
@@ -97,6 +98,8 @@ describe('FormatToolbar, its keyboard', () => {
         />
       </ThemeProvider>
     )
+    // Folded behind « Aa » until it is pressed
+    fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
     return screen.getByRole('toolbar', { name: 'Formatting' })
   }
   const tabStops = (toolbar: HTMLElement): HTMLElement[] =>

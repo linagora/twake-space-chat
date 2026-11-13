@@ -9909,3 +9909,10 @@ Chat sends the call token to Meet as `Authorization: X-LiveKit-Token <jwt>`, and
 - A client sent `#2038](https://github.com` as a `matrix.to` room alias, which cut the GitHub address of the message in two: only its host was a link. A `matrix.to/#/#…` link whose alias, decoded, is not `#local:server[:port]` goes back to its text before addresses are linked (`unwrapFalseAliases`), so the address is linked whole.
 - Display only: the wrong `formatted_body` stays on the server; its sender is not identified (risk: other clients still show it as a link).
 - `src/ds/RichText/sanitizeMessageHtml.ts`.
+
+## D671. A compact composer: one row of small tools under the field (asked by Clément, from a Slack mockup and the design of Swann, 2026-11-13; updates D53, D167, D181, D34, D564)
+
+- The field is a rounded rectangle (14 px): reply banner and file tiles, then the text, then one row of small tools (26 px buttons, 16 px icons) that scrolls sideways on a narrow screen. Left to right: « + » (menu), Scribe (blue icon), « Aa », emoji (and GIFs), then on the right the microphone while there is nothing to send, Send once there is text or a file. The big round blue button is gone while empty (reverses D181 for the microphone, narrows D34 to the glyph).
+- No toolbar above the text: « Aa » unfolds the formats (bold, italic, underline, strike, link, quote, code, code block) and Scribe its actions to the right, in the same row; one at a time, so the composer keeps its height (the designer asked for a compact composer). No bulleted or numbered list button (the Markdown and the shortcuts stay). Scribe leaves the formatting bar (updates D53); « Aa » and Scribe are on a phone too (narrows D564).
+- Only the opening is animated (width and opacity, 280 ms, none under reduced motion); the closing is immediate (risk: the mockup animated both).
+- `src/ds/Composer/ComposerBar.tsx`; specs `Composer.layout.spec.tsx`; e2e `composer-slack.e2e.ts` (written, not run, D616).
