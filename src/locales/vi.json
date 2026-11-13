@@ -46,6 +46,7 @@
     "global": "Toàn cầu",
     "signOut": "Đăng xuất",
     "unread": "%{smart_count} tin nhắn chưa đọc",
+    "unreadOtherAccounts": "%{smart_count} ở tài khoản khác",
     "markedUnread": "Đã đánh dấu chưa đọc",
     "spaces": "Không gian",
     "account": "Đã đăng nhập: %{name}",

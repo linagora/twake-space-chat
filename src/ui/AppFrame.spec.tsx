@@ -323,6 +323,30 @@ describe('the bottom bar', () => {
     expect(screen.getByTestId('nav-chat').textContent).toContain('10')
   })
 
+  // The report: « I switched to my personal account, 2 unread messages I
+  // cannot read ». D373 makes the badge count every account, so the 2 are
+  // those of another account: the badge must say so, as the user finds
+  // nothing to read on the account on screen
+  it('tells that what the Chat badge counts waits in another account, when nothing waits here', () => {
+    mockOtherAccounts = [
+      ['@me:t', { unreadCount: 0, mentionCount: 0 }],
+      ['@other:t', { unreadCount: 2, mentionCount: 0 }]
+    ]
+    renderAt('/', [{ unread: 0 }])
+
+    const badge = screen.getByTestId('nav-chat').querySelector('[aria-label]')
+    expect(badge?.textContent).toContain('2')
+    expect(badge?.getAttribute('aria-label')).toMatch(/account/i)
+  })
+
+  it('keeps the plain count when everything counted waits on this account', () => {
+    mockOtherAccounts = [['@other:t', { unreadCount: 0, mentionCount: 0 }]]
+    renderAt('/', [{ unread: 2 }])
+
+    const badge = screen.getByTestId('nav-chat').querySelector('[aria-label]')
+    expect(badge?.getAttribute('aria-label')).toBe('rooms.unread')
+  })
+
   it('counts the mentions of every account on the bell of Activity', () => {
     mockOtherAccounts = [
       ['@me:t', { unreadCount: 0, mentionCount: 100 }],

@@ -123,11 +123,10 @@ function FrameBottomNav(): ReactElement {
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   // The badge counts every account of the browser (D373)
   const accountsUnread = useAccountsUnread()
-  const unread = addOtherAccounts(
-    computeTotalUnread(entries.map(entry => entry.unread)),
-    accountsUnread,
-    userId
-  )
+  const own = computeTotalUnread(entries.map(entry => entry.unread))
+  const unread = addOtherAccounts(own, accountsUnread, userId)
+  // The part of the count that waits in another account, said on the badge
+  const elsewhere = unread.unreadCount - own.unreadCount
   return (
     <BottomNav
       items={[
@@ -180,7 +179,13 @@ function FrameBottomNav(): ReactElement {
           isSelected: !isSettings && !isContacts && !isActivity,
           badge: {
             count: unread.unreadCount,
-            label: t('rooms.unread', { smart_count: unread.unreadCount })
+            label: [
+              t('rooms.unread', { smart_count: unread.unreadCount }),
+              elsewhere > 0 &&
+                t('rooms.unreadOtherAccounts', { smart_count: elsewhere })
+            ]
+              .filter(Boolean)
+              .join(', ')
           },
           'data-testid': 'nav-chat',
           onClick: () => {

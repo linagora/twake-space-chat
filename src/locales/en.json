@@ -46,6 +46,7 @@
     "global": "Global",
     "signOut": "Sign out",
     "unread": "%{smart_count} unread message |||| %{smart_count} unread messages",
+    "unreadOtherAccounts": "%{smart_count} in another account |||| %{smart_count} in another account",
     "markedUnread": "Marked as unread",
     "spaces": "Spaces",
     "account": "Signed in as %{name}",

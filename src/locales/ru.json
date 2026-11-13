@@ -46,6 +46,7 @@
     "global": "Глобальные",
     "signOut": "Выйти",
     "unread": "%{smart_count} непрочитанное сообщение |||| %{smart_count} непрочитанных сообщения |||| %{smart_count} непрочитанных сообщений",
+    "unreadOtherAccounts": "%{smart_count} в другом аккаунте |||| %{smart_count} в другом аккаунте |||| %{smart_count} в другом аккаунте",
     "markedUnread": "Отмечено как непрочитанное",
     "spaces": "Пространства",
     "account": "Вы вошли как %{name}",

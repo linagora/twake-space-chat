@@ -46,6 +46,7 @@
     "global": "Global",
     "signOut": "Abmelden",
     "unread": "%{smart_count} ungelesene Nachricht |||| %{smart_count} ungelesene Nachrichten",
+    "unreadOtherAccounts": "davon %{smart_count} in einem anderen Konto |||| davon %{smart_count} in einem anderen Konto",
     "markedUnread": "Als ungelesen markiert",
     "spaces": "Bereiche",
     "account": "Angemeldet als %{name}",
