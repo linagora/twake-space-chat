@@ -79,7 +79,7 @@ function isReaderMove(event: Event, timeline: HTMLElement | null): boolean {
  * or in the composer beside it, which would ask for older messages as the
  * room opens (the reader put back near the top of its window).
  */
-function isAimedAt(event: Event, timeline: HTMLElement | null): boolean {
+export function isAimedAt(event: Event, timeline: HTMLElement | null): boolean {
   const { target } = event
   if (!timeline || !(target instanceof Node)) return false
   // A key with nothing focused scrolls the timeline last pressed

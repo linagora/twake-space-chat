@@ -10,16 +10,25 @@ import {
   formatOfKey,
   type TextFormat
 } from './applyFormat'
+import { type ComposerLayout } from './types'
 
 export const IS_MAC =
   typeof navigator !== 'undefined' &&
   /Mac|iPhone|iPad/.test(navigator.userAgent)
 
+// The row of the new composer: every format but the lists, a Markdown habit
+// with no button (need of 2026-11-13); the classic bar has them all (D506)
+const SHOWN_FORMATS = FORMATS.filter(
+  ({ format }) => format !== 'bullet_list' && format !== 'ordered_list'
+)
+
 export interface Formatting {
   id: string
-  isScribeOpen: boolean
+  /** The one tool unfolded in the row of the composer, if any. */
+  tool: 'scribe' | 'formats' | null
   isScribeBusy: boolean
   toggleScribe: () => void
+  toggleFormats: () => void
   pickScribe: (prompt: string) => void
   shownFormats: typeof FORMATS
   activeFormat: number
@@ -36,39 +45,54 @@ export interface Formatting {
 }
 
 /**
- * The state of the formatting toolbar and the Scribe in it, and what a
- * format does to the text. `changeText` and `openCard` write it; `onFormat`
- * hears each format applied; `scribe.onPick` answers the text that replaces
- * the message (`replaceText`), if any.
+ * The Scribe's work in progress: `pickScribe` sends the message with the
+ * prompt and writes the answer back (`replaceText`) if there is one.
+ *
+ * Used by: useFormatting.
  */
-export function useFormatting({
-  onFormat,
-  scribe,
-  text,
-  message,
-  input,
-  changeText,
-  openCard,
-  replaceText
-}: {
-  onFormat?: (format: TextFormat, input: 'pointer' | 'keyboard') => void
-  scribe?: { onPick: (prompt: string, text: string) => Promise<string | null> }
-  text: string
-  message: string
-  input: { readonly current: FieldHandle | null }
-  changeText: (next: string, caret: number) => void
-  openCard: (from: number, to: number, code: string) => void
+function useScribePick(
+  scribe:
+    | { onPick: (prompt: string, text: string) => Promise<string | null> }
+    | undefined,
+  message: string,
   replaceText: (next: string) => void
-}): Formatting {
-  const id = useId()
-  // Open, its options in place of the formats, folded away to the left
-  const [isScribeOpen, setIsScribeOpen] = useState(false)
+): { isScribeBusy: boolean; pickScribe: (prompt: string) => void } {
   const [isScribeBusy, setIsScribeBusy] = useState(false)
-  // Every format at once, no arrow to unfold them (D506)
-  const shownFormats = FORMATS
-  // The toolbar is one tab stop; the arrows move between its buttons
-  const [activeFormat, setActiveFormat] = useState(0)
+  const pickScribe = (prompt: string): void => {
+    if (!scribe) return
+    setIsScribeBusy(true)
+    // ponytail: what the user types while the AI works is
+    // replaced too; compare the text if they complain
+    void scribe
+      .onPick(prompt, message)
+      .then(answer => {
+        if (answer !== null) replaceText(answer)
+        return answer
+      })
+      .catch(() => null)
+      .finally(() => {
+        setIsScribeBusy(false)
+      })
+  }
+  return { isScribeBusy, pickScribe }
+}
 
+/**
+ * The link dialog: the link being added or edited (null: closed), and what
+ * writing it or closing it does to the text and the focus.
+ *
+ * Used by: useFormatting.
+ */
+function useLinkDialog(
+  input: { readonly current: FieldHandle | null },
+  text: string,
+  changeText: (next: string, caret: number) => void
+): {
+  link: LinkTarget | null
+  setLink: (link: LinkTarget | null) => void
+  closeLink: () => void
+  submitLink: (label: string, url: string) => void
+} {
   const [link, setLink] = useState<LinkTarget | null>(null)
 
   const closeLink = (): void => {
@@ -92,6 +116,55 @@ export function useFormatting({
       element.setSelectionRange(...change.selection)
     })
   }
+  return { link, setLink, closeLink, submitLink }
+}
+
+/**
+ * The state of the formatting toolbar and the Scribe in it, and what a
+ * format does to the text. `changeText` and `openCard` write it; `onFormat`
+ * hears each format applied; `scribe.onPick` answers the text that replaces
+ * the message (`replaceText`), if any.
+ */
+export function useFormatting({
+  layout = 'new',
+  onFormat,
+  scribe,
+  text,
+  message,
+  input,
+  changeText,
+  openCard,
+  replaceText
+}: {
+  layout?: ComposerLayout
+  onFormat?: (format: TextFormat, input: 'pointer' | 'keyboard') => void
+  scribe?: { onPick: (prompt: string, text: string) => Promise<string | null> }
+  text: string
+  message: string
+  input: { readonly current: FieldHandle | null }
+  changeText: (next: string, caret: number) => void
+  openCard: (from: number, to: number, code: string) => void
+  replaceText: (next: string) => void
+}): Formatting {
+  const id = useId()
+  // Only one tool is unfolded at a time: opening one folds the other
+  const [tool, setTool] = useState<'scribe' | 'formats' | null>(null)
+  const toggleTool = (chosen: 'scribe' | 'formats'): void => {
+    setTool(tool === chosen ? null : chosen)
+  }
+  const { isScribeBusy, pickScribe } = useScribePick(
+    scribe,
+    message,
+    replaceText
+  )
+  // The toolbar is one tab stop; the arrows move between its buttons
+  const [activeFormat, setActiveFormat] = useState(0)
+
+  const { link, setLink, closeLink, submitLink } = useLinkDialog(
+    input,
+    text,
+    changeText
+  )
 
   const format = (chosen: TextFormat, method: 'pointer' | 'keyboard'): void => {
     const element = input.current
@@ -126,28 +199,16 @@ export function useFormatting({
 
   return {
     id,
-    isScribeOpen,
+    tool,
     isScribeBusy,
     toggleScribe: (): void => {
-      setIsScribeOpen(!isScribeOpen)
+      toggleTool('scribe')
     },
-    pickScribe: (prompt: string): void => {
-      if (!scribe) return
-      setIsScribeBusy(true)
-      // ponytail: what the user types while the AI works is
-      // replaced too; compare the text if they complain
-      void scribe
-        .onPick(prompt, message)
-        .then(answer => {
-          if (answer !== null) replaceText(answer)
-          return answer
-        })
-        .catch(() => null)
-        .finally(() => {
-          setIsScribeBusy(false)
-        })
+    toggleFormats: (): void => {
+      toggleTool('formats')
     },
-    shownFormats,
+    pickScribe,
+    shownFormats: layout === 'classic' ? FORMATS : SHOWN_FORMATS,
     activeFormat,
     setActiveFormat,
     format,

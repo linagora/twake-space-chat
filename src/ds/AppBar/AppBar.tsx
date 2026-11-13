@@ -26,6 +26,8 @@ export interface AppBarProps {
   onAccount?: (event: MouseEvent<HTMLElement>) => void
   /** Whether the account menu is open. */
   isAccountOpen?: boolean
+  /** A dot on the avatar: messages wait in another account (the label says so). */
+  hasUnreadElsewhere?: boolean
 }
 
 export function AppBar({
@@ -34,7 +36,8 @@ export function AppBar({
   onApps,
   avatar,
   onAccount,
-  isAccountOpen = false
+  isAccountOpen = false,
+  hasUnreadElsewhere = false
 }: AppBarProps): ReactElement {
   // CSS variables: the colours follow the light or dark scheme
   const palette = useTheme().vars.palette
@@ -108,6 +111,23 @@ export function AppBar({
           sx={{ padding: 0.5 }}
         >
           {avatar}
+          {hasUnreadElsewhere && (
+            <Box
+              data-testid="account-unread"
+              aria-hidden
+              sx={{
+                position: 'absolute',
+                top: 2,
+                right: 2,
+                width: 10,
+                height: 10,
+                borderRadius: '50%',
+                backgroundColor: palette.primary.main,
+                border: 2,
+                borderColor: palette.background.paper
+              }}
+            />
+          )}
         </IconAction>
       </Toolbar>
     </MuiAppBar>

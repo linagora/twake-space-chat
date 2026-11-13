@@ -1,11 +1,12 @@
 // Local design system: the dialog that holds the picker of Twake Drive, an
 // iframe another script puts in it (cozy-interapp, D36), or another intent
-// (the composer of Twake Mail, D65). The service draws its own title, and
-// its close button once ready. Candidate for twake-ui.
+// (the composer of Twake Mail, D65, the form of Twake Calendar, D672). The
+// service draws its own title, and its close button once ready. Candidate
+// for twake-ui.
 import { useEffect, useRef, type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
-import { Alert, Box, Dialog } from '@linagora/twake-mui'
+import { Alert, Box, CircularProgress, Dialog } from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
 
@@ -19,10 +20,15 @@ export interface IntentDialogProps {
   /** Where the picker goes, once the dialog is shown. */
   onContainer: (element: HTMLDivElement | null) => void
   /**
+   * A progress bar of that name, centred, while Chat prepares what it asks
+   * the service for (the attendees of a meeting); the service comes after.
+   */
+  loadingLabel?: string
+  /**
    * Prefix of its test ids: another intent in the same dialog. A closed
    * set, so that no caller names it after a service, a file or a person.
    */
-  name?: 'drive' | 'mail-compose'
+  name?: 'drive' | 'mail-compose' | 'meeting'
   /**
    * Only the service closes it (« Save & close » of Twake Mail): a click
    * beside it or Escape would drop what is being written.
@@ -43,7 +49,8 @@ export function IntentDialog({
   onContainer,
   name = 'drive',
   isClosedByService = false,
-  closeButton
+  closeButton,
+  loadingLabel
 }: IntentDialogProps): ReactElement {
   const container = useRef<HTMLDivElement | null>(null)
   // The iframe comes without a title: screen readers get the dialog's
@@ -70,11 +77,13 @@ export function IntentDialog({
       // full screen on a phone
       size="full"
       maxWidth={false}
-      aria-label={title}
       // The focus goes into the iframe of Drive: the trap would take it back
       disableEnforceFocus
       slotProps={{
         paper: {
+          // On the dialog itself, not its backdrop: the name screen readers
+          // read (the id MUI labels it by names nothing here)
+          'aria-label': title,
           // Twice the class: twake-mui sizes the paper with `&.full`
           sx: {
             '&&:not(.MuiDialog-paperFullScreen)': {
@@ -124,7 +133,9 @@ export function IntentDialog({
             border: 0
           }
         }}
-      />
+      >
+        {loadingLabel ? <Loading label={loadingLabel} /> : null}
+      </Box>
       {closeButton?.isShown ? (
         <IconAction
           label={closeButton.label}
@@ -136,5 +147,21 @@ export function IntentDialog({
         </IconAction>
       ) : null}
     </Dialog>
+  )
+}
+
+/** A progress bar, centred in the box. */
+function Loading({ label }: { label: string }): ReactElement {
+  return (
+    <Box
+      sx={{
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center'
+      }}
+    >
+      <CircularProgress aria-label={label} />
+    </Box>
   )
 }

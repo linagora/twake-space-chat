@@ -19,6 +19,7 @@ import { composerFormatting } from './composerFormatting'
 import { emojiSuggestions } from './emojis'
 import { rememberEmoji } from './recentEmojis'
 import { type useCommandSuggestions } from './useCommandSuggestions'
+import { useComposerStyle } from './useComposerStyle'
 import { type useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
@@ -30,7 +31,7 @@ import { useScribe } from './useScribe'
  * The composer of a conversation, in the room or in a thread: the same
  * suggestions (people, commands of the assistant, emojis), formatting,
  * Scribe, emoji picker and sources of files. The pane keeps what is its own:
- * the voice message, the poll.
+ * the voice message, the poll, the meeting.
  */
 export function ConversationComposer({
   roomId,
@@ -59,10 +60,11 @@ export function ConversationComposer({
   onTextChange?: (text: string) => void
 } & Pick<
   ComposerProps,
-  'focusKey' | 'autoFocus' | 'voice' | 'poll'
+  'focusKey' | 'autoFocus' | 'voice' | 'poll' | 'meeting'
 >): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
+  const composerStyle = useComposerStyle()
   const suggestMembers = useMemberSuggestions(roomId)
   const suggestRooms = useRoomSuggestions()
   const scribe = useScribe(roomId, report)
@@ -113,6 +115,7 @@ export function ConversationComposer({
   return (
     <Composer
       {...own}
+      layout={composerStyle}
       key={composer.key}
       focusRef={uploads.composerFocus}
       placeholder={placeholder}

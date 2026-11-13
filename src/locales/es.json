@@ -104,6 +104,7 @@
     "heading": "Chats",
     "viewSpaces": "Espacios",
     "pinned": "Favorito",
+    "discussionWith": "Conversación con %{name}",
     "new": "Mensajes nuevos"
   },
   "chat": {
@@ -414,6 +415,8 @@
     "topicHelp": "You can provide an optional description for your group.",
     "administration": "Administration",
     "dangerZone": "Danger zone",
+    "moveToSpace": "Mover a un Space",
+    "noSpace": "Sin space",
     "leaveThisChat": "Leave this chat",
     "leaveHint": "This group will still remain after you left",
     "roomSettings": "Settings",
@@ -545,11 +548,6 @@
     "removeText": "Saldrá de la conversación y solo podrá volver si se le invita de nuevo.",
     "removeConfirm": "Quitar",
     "failed": "La acción ha fallado. %{reason}",
-    "role": {
-      "admin": "Propietario",
-      "moderator": "Moderador",
-      "member": "Miembro"
-    },
     "add": "Añadir miembros",
     "searchContacts": "Buscar contactos",
     "addSubmit": "Añadir",
@@ -569,7 +567,7 @@
     "unbanName": "Levantar el veto de %{name}",
     "transferOwnership": "Transferir la propiedad",
     "transferTitle": "¿Hacer de %{name} el propietario?",
-    "transferText": "Pasas a ser moderador y %{name} pasa a ser propietario. No puedes deshacerlo tú mismo: solo %{name} puede devolverte la propiedad.",
+    "transferText": "Pasas a ser admin y %{name} pasa a ser propietario. No puedes deshacerlo tú mismo: solo %{name} puede devolverte la propiedad.",
     "transferConfirm": "Transferir",
     "makeOwnerTitle": "¿Hacer propietario a %{name}?",
     "makeOwnerText": "%{name} podrá gestionar esta sala y sus miembros. Como creador, mantienes el control y puedes quitarle el rol.",
@@ -861,6 +859,11 @@
       "names": "Nombres",
       "ticks": "Solo marcas"
     },
+    "composerStyle": "Campo de mensaje",
+    "composerStyleChoice": {
+      "new": "Moderno",
+      "classic": "Clásico"
+    },
     "accessibility": "Accesibilidad",
     "grayscale": "Escala de grises (daltonismo)",
     "highContrast": "Alto contraste"
@@ -875,6 +878,7 @@
     "help": "Ayuda",
     "apps": "Aplicaciones Twake",
     "account": "Mi cuenta",
+    "otherAccountsUnread": "Cuenta · %{smart_count} mensaje sin leer en otra cuenta |||| Cuenta · %{smart_count} mensajes sin leer en otra cuenta",
     "myProfile": "Mi perfil"
   },
   "analytics": {
@@ -1009,10 +1013,12 @@
     "placeholder": "Buscar una conversación, un canal o un mensaje",
     "joined": "Tus conversaciones",
     "directory": "Grupos a los que unirse",
+    "addressSection": "Sala de otro servidor",
     "people": "Personas",
     "messages": "Mensajes",
     "join": "Unirse · %{smart_count} miembro |||| Unirse · %{smart_count} miembros",
     "joinFailed": "No se pudo unir a este canal.",
+    "joinAddress": "Unirse a %{address}",
     "ask": "Pedir unirse · %{smart_count} miembro |||| Pedir unirse · %{smart_count} miembros",
     "asked": "Solicitud enviada: un administrador debe aprobarla.",
     "move": "Moverse",
@@ -1094,6 +1100,12 @@
     "editTitle": "Editar la encuesta",
     "save": "Guardar"
   },
+  "meeting": {
+    "schedule": "Programar una reunión",
+    "unavailable": "Twake Calendar no se pudo abrir aquí.",
+    "openCalendar": "Abrir Twake Calendar",
+    "attendeesUnavailable": "No se pudieron añadir los participantes"
+  },
   "status": {
     "set": "Definir mi estado",
     "title": "Mi estado",
@@ -1152,6 +1164,9 @@
     "language": "Idioma",
     "help": "El texto de los mensajes recibidos va al Scribe de tu espacio de trabajo, nunca en las salas cifradas. Tu primer «Traducir» en un mensaje te conecta al Scribe.",
     "failed": "No se pudo guardar la traducción automática. Inténtalo de nuevo."
+  },
+  "composerStyle": {
+    "failed": "No se pudo guardar el campo de mensaje. Inténtalo de nuevo."
   },
   "contacts": {
     "count": "%{smart_count} contacto |||| %{smart_count} contactos",
@@ -1239,6 +1254,7 @@
   },
   "errors": {
     "unknown": "Algo salió mal.",
+    "chat_start_failed": "El chat no pudo iniciarse. Recarga la página.",
     "unknown_user": "Ninguna cuenta responde a este ID de Matrix.",
     "request_failed": "El servidor no aceptó la solicitud.",
     "no_other_device": "Ninguno de tus otros dispositivos puede verificar este: usa tu clave de recuperación.",

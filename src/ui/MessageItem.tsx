@@ -60,6 +60,7 @@ import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
 import {
+  type HoverAlign,
   MessageHoverReactions,
   MessageToolbar,
   MessageToolbarMenu,
@@ -178,6 +179,12 @@ function translateItems(
   ]
 }
 
+/** Whether a message sits on the right of the pane: own messages, unless the
+ * user keeps every bubble on the left. Drives the seen line and the hover row. */
+function isOnRight(isOwn: boolean, bubbleAlign: string): boolean {
+  return isOwn && bubbleAlign !== 'left'
+}
+
 export function MessageToolbarFor({
   roomId,
   messageId,
@@ -195,8 +202,9 @@ export function MessageToolbarFor({
   onOpenProfile?: (userId: string, source: 'author') => void
   /** Translates the bubble: only where `actions.translate` exists. */
   onTranslate?: (prompt: ScribePrompt) => void
-  /** The edge the hover row holds: the inner one of an album tile. */
-  hoverAlign?: 'left' | 'right'
+  /** The edge the hover row holds: the inner one of an album tile, or
+   * `bubble` or `safe-bubble` for a message (see `MessageHoverReactions`). */
+  hoverAlign?: HoverAlign
 }): ReactElement {
   const { t, lang } = useI18n()
   const display = useDisplayPreferences()
@@ -579,7 +587,7 @@ export function MessageSeenBy({
           size={16}
         />
       ))}
-      isEnd={isOwn && display.bubbleAlign !== 'left'}
+      isEnd={isOnRight(isOwn, display.bubbleAlign)}
     />
   )
 }
@@ -880,6 +888,11 @@ function MessageItemView({
             roomId={roomId}
             messageId={message.id}
             actions={actions}
+            hoverAlign={
+              isOnRight(message.isOwn, display.bubbleAlign)
+                ? 'bubble'
+                : 'safe-bubble'
+            }
             onOpenProfile={onOpenProfile}
             onStartThread={
               // A thread starts where one may answer, and opens from its

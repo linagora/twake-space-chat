@@ -1,7 +1,13 @@
 // Local design system: a chat bubble, as in the Twake Chat mockups: white on
 // the grey timeline for others, with their name on the first message of a
 // group and their avatar and the tail on the last, light blue for the user. Candidate for twake-ui.
-import { Children, type ReactElement, type ReactNode } from 'react'
+import {
+  Children,
+  useRef,
+  type ReactElement,
+  type ReactNode,
+  type RefObject
+} from 'react'
 
 import { Check, Icon, Pin } from '@linagora/twake-icons'
 import {
@@ -14,6 +20,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { TILE_MORE } from '@/ds/AlbumGrid/AlbumGrid'
+import { HoverReactionsHost } from '@/ds/MessageToolbar/MessageToolbar'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { capitalisedName } from '@/ds/capitalisedName'
 import { useMenuAtPointer } from '@/ds/menuAtPointer'
@@ -182,7 +189,18 @@ export function BotBadge({ label }: { label: string }): ReactElement {
   )
 }
 
-export function MessageBubble({
+/** The bubble of a message. It tells its box to the quick reactions of the
+ * hover (`HoverReactionsHost`), which are drawn inside it (a portal). */
+export function MessageBubble(props: MessageBubbleProps): ReactElement {
+  const bubbleRef = useRef<HTMLElement | null>(null)
+  return (
+    <HoverReactionsHost value={bubbleRef}>
+      <MessageBubbleView {...props} bubbleRef={bubbleRef} />
+    </HoverReactionsHost>
+  )
+}
+
+function MessageBubbleView({
   isOwn,
   isAllLeft = false,
   jumboEmoji,
@@ -210,8 +228,11 @@ export function MessageBubble({
   children,
   isDense = false,
   selection,
+  bubbleRef,
   'data-testid': testId
-}: MessageBubbleProps): ReactElement {
+}: MessageBubbleProps & {
+  bubbleRef: RefObject<HTMLElement | null>
+}): ReactElement {
   const theme = useTheme()
   const menuAtPointer = useMenuAtPointer(findMore)
   // CSS variables: the colours follow the light or dark scheme
@@ -340,6 +361,13 @@ export function MessageBubble({
         // shows it; its buttons wait until it is visible
         '& [data-message-toolbar]': { opacity: 0 },
         '& [data-message-toolbar] > *': { pointerEvents: 'none' },
+        // The quick row, drawn in the bubble, follows the same rules
+        '& [data-message-hover-reactions]': {
+          opacity: 0,
+          pointerEvents: 'none'
+        },
+        [`&:focus-visible [data-message-hover-reactions], &:has(:focus-visible) [data-message-hover-reactions], &:has(${EXPANDED}) [data-message-hover-reactions]`]:
+          { opacity: 1, pointerEvents: 'auto' },
         [`&:focus-visible [data-message-toolbar], &:has(:focus-visible) [data-message-toolbar], &:has(${EXPANDED}) [data-message-toolbar]`]:
           { opacity: 1 },
         [`&:focus-visible [data-message-toolbar] > *, &:has(:focus-visible) [data-message-toolbar] > *, &:has(${EXPANDED}) [data-message-toolbar] > *`]:
@@ -349,6 +377,10 @@ export function MessageBubble({
         [CAN_HOVER]: {
           [`&:has(${HOVER}) [data-message-toolbar]`]: { opacity: 1 },
           [`&:has(${HOVER}) [data-message-toolbar] > *`]: {
+            pointerEvents: 'auto'
+          },
+          [`&:has(${HOVER}) [data-message-hover-reactions]`]: {
+            opacity: 1,
             pointerEvents: 'auto'
           }
         }
@@ -450,6 +482,7 @@ export function MessageBubble({
             )}
             <Box
               data-testid="message-bubble"
+              ref={bubbleRef}
               sx={{
                 position: 'relative',
                 maxWidth: '100%',

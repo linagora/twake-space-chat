@@ -423,3 +423,45 @@ test('the room info goes to a date too, and its search takes the whole width', a
       ((fieldBox?.x ?? 0) + (fieldBox?.width ?? 0))
   ).toBeLessThan(80)
 })
+
+test('a direct room whose other person left shows a ghost and « Discussion with … » in the list and the header, a normal one neither (D672)', async fixtures => {
+  const { screen } = fixtures
+  const gone = await aliceDirectRoomWithStranger()
+  const goneName = gone.strangerId.slice(1).split(':')[0] ?? ''
+  await leaveAs(gone.stranger, gone.roomId)
+  const here = await aliceDirectRoomWithStranger()
+  const hereName = here.strangerId.slice(1).split(':')[0] ?? ''
+  await signIn(fixtures)
+
+  const goneRow = screen.getByTestId('room-row').filter({ hasText: goneName })
+  await expect(goneRow).toBeVisible({ timeout: 30_000 })
+  await expect(goneRow.getByTestId('ghost-avatar')).toBeVisible()
+  await expect(goneRow).toContainText(`Discussion with ${goneName}`)
+
+  const hereRow = screen.getByTestId('room-row').filter({ hasText: hereName })
+  await expect(hereRow).toBeVisible({ timeout: 30_000 })
+  await expect(hereRow.getByTestId('ghost-avatar')).toHaveCount(0)
+  await expect(hereRow).not.toContainText('Discussion with')
+
+  await goneRow.click()
+  await expect(screen.getByTestId('user-unavailable')).toBeVisible({
+    timeout: 30_000
+  })
+  const header = screen.getByTestId('pane-header')
+  await expect(header.getByTestId('ghost-avatar')).toBeVisible()
+  await expect(
+    header.getByRole('heading', {
+      level: 1,
+      name: `Discussion with ${goneName}`
+    })
+  ).toBeVisible()
+
+  await hereRow.click()
+  await expect(screen.getByTestId('composer-input')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(header.getByTestId('ghost-avatar')).toHaveCount(0)
+  await expect(
+    header.getByRole('heading', { level: 1, name: hereName })
+  ).toBeVisible()
+})

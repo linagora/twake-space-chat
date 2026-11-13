@@ -17,7 +17,8 @@ function member(userId: string, isInvited = false): RoomMemberDetail {
     isInvited,
     isBot: false,
     isReadOnly: false,
-    isCreator: false
+    isCreator: false,
+    isOwner: false
   }
 }
 

@@ -43,6 +43,14 @@ export function twakeSsoOf(config: AppConfig): TwakeOidcSession | null {
 // sends it there again
 const TWAKE_SSO_TRIED_KEY = 'twake-chat.twake-sso-tried'
 
+// The hidden frame of this load: an account that starts before it answers
+// would read no id token, and keep the local bar for the whole load
+let silentSignIn: Promise<unknown> = Promise.resolve()
+/** Settles once the hidden frame of the Twake SSO answered, or was not asked. */
+export function twakeSsoAsked(): Promise<unknown> {
+  return silentSignIn
+}
+
 /**
  * The platform bar (D64) needs the id token of the Twake SSO, which lives
  * in memory: once per load, in a hidden frame while the session of the
@@ -78,6 +86,7 @@ export function signInTwakeSso(config: AppConfig): () => Promise<boolean> {
     .finally(() => {
       clearTimeout(timer)
     })
+  silentSignIn = silent
   return async () => {
     if (await silent) return false
     sessionStorage.setItem(TWAKE_SSO_TRIED_KEY, '1')

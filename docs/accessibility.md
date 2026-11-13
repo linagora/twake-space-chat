@@ -72,6 +72,18 @@ audit by an independent auditor gives the compliance rate the law asks for.
 - Dialogs keep the focus inside and give it back on closing (MUI). A file
   waiting in the composer is a tile, not a dialog: taking it out with its
   cross puts the focus back in the message field.
+- The row of tools under the composer text: « Aa » and the Scribe are icon
+  buttons with `aria-expanded` (and `aria-controls` while open); what they
+  unfold is a `toolbar` « Formatting » (one tab stop, arrows move) and a
+  `group` « Scribe options ». Only one is open at a time. They keep the focus
+  and the selection of the text while pressed. The row scrolls sideways when
+  narrow, so every tool stays reachable.
+- The classic composer (D681, a choice of Settings › Appearance) keeps the
+  `toolbar` « Formatting » over the text, one tab stop with the arrows, and the
+  Scribe chip at its left (`aria-expanded`, `aria-controls` while open); its
+  formats fold away, `inert`, while the Scribe is open. On a phone the Scribe
+  is an icon beside the text. Send and the microphone are one round button,
+  named by what it does.
 - In the people picker, the cross of a picked person is named « Remove <name> »; picking or removing a person puts the focus back in the search field.
 - Seven languages; the page language follows the browser.
 

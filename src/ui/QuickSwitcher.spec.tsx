@@ -8,10 +8,11 @@ import { aRoom } from '@/test/builders'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { QuickSwitcher } from './QuickSwitcher'
+import type * as DisplayPreferences from './displayPreferences'
 import { chatKeys } from './queries'
 
 // react-router 8 is ES modules only, which Jest cannot run as CommonJS
-const mockNavigate = jest.fn()
+const mockNavigate = jest.fn<unknown, [string, unknown?]>()
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/rooms/!other', search: '', state: null }),
   useNavigate: () => mockNavigate
@@ -21,10 +22,12 @@ jest.mock('./useI18n', () => ({
 }))
 const mockApp = {
   tracking: { trackUiAction: () => undefined },
-  messages: { searchAllMessages: () => Promise.resolve([]) },
+  messages: {
+    searchAllMessages: jest.fn((): Promise<unknown[]> => Promise.resolve([]))
+  },
   rooms: {
     fetchRoomList: () => Promise.resolve([]),
-    fetchPublicRooms: () => Promise.resolve([]),
+    fetchPublicRooms: jest.fn((): Promise<unknown[]> => Promise.resolve([])),
     startDirectChat: jest.fn(() =>
       Promise.resolve({ ok: true as const, roomId: '!new' })
     )
@@ -35,9 +38,43 @@ const mockApp = {
   }
 }
 jest.mock('./chatAppContext', () => ({
-  useChatApp: () => ({ app: mockApp, accountKey: 'account' })
+  useChatApp: () => ({
+    app: mockApp,
+    accountKey: 'account',
+    userId: '@alice:twake.app'
+  })
 }))
-jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))
+// The avatars tell their size: it is what the density changes
+jest.mock('./PersonAvatar', () => ({
+  PersonAvatar: ({ size }: { size: number }) => (
+    <span data-testid="avatar" data-size={size} />
+  )
+}))
+jest.mock('@/ds/NameAvatar/NameAvatar', () => ({
+  NameAvatar: ({ size }: { size: number }) => (
+    <span data-testid="avatar" data-size={size} />
+  )
+}))
+const mockDisplay: Pick<
+  DisplayPreferences.DisplayPreferences,
+  'density' | 'clock' | 'roomOrder'
+> = {
+  density: 'comfortable',
+  clock: '24h',
+  roomOrder: 'recent'
+}
+jest.mock('./displayPreferences', (): typeof DisplayPreferences => {
+  const actual = jest.requireActual<typeof DisplayPreferences>(
+    './displayPreferences'
+  )
+  return {
+    ...actual,
+    useDisplayPreferences: () => ({
+      ...actual.readDisplayPreferences(),
+      ...mockDisplay
+    })
+  }
+})
 
 const entry: RoomListEntry = {
   room: aRoom({ id: '!general', name: 'General' }),
@@ -162,6 +199,98 @@ describe('QuickSwitcher', () => {
     }
   })
 
+  describe('density of the display settings', () => {
+    const person: Contact = {
+      userId: '@zed:x',
+      displayName: 'Zed Person',
+      firstName: null,
+      lastName: null,
+      emails: [],
+      phones: [],
+      avatarUrl: null
+    }
+    const open = async (
+      query: string,
+      testId: string
+    ): Promise<HTMLElement> => {
+      const client = new QueryClient({
+        defaultOptions: { queries: { staleTime: Infinity } }
+      })
+      client.setQueryData(chatKeys.rooms('account'), [entry])
+      renderWithTheme(
+        <QueryClientProvider client={client}>
+          <QuickSwitcher />
+        </QueryClientProvider>
+      )
+      act(() => {
+        fireEvent.keyDown(document, { key: 'k', metaKey: true })
+      })
+      if (query)
+        fireEvent.change(screen.getByRole('combobox'), {
+          target: { value: query }
+        })
+      return screen.findByTestId(testId, undefined, { timeout: 2000 })
+    }
+    const sizes = (section: HTMLElement): string[] =>
+      Array.from(section.querySelectorAll('[data-testid="avatar"]')).map(
+        avatar => avatar.getAttribute('data-size') ?? ''
+      )
+
+    beforeEach(() => {
+      mockApp.contacts.searchContacts.mockResolvedValue([person])
+      mockApp.rooms.fetchPublicRooms.mockResolvedValue([
+        {
+          roomId: '!pub',
+          alias: null,
+          name: 'Zed Public',
+          topic: null,
+          memberCount: 3,
+          access: 'open',
+          kind: 'channel'
+        }
+      ])
+      mockApp.messages.searchAllMessages.mockResolvedValue([
+        {
+          messageId: '$m',
+          roomId: '!general',
+          sentAt: 1,
+          senderName: 'Zed',
+          text: 'zed said it'
+        }
+      ])
+    })
+    afterEach(() => {
+      mockDisplay.density = 'comfortable'
+      mockApp.contacts.searchContacts.mockResolvedValue([])
+      mockApp.rooms.fetchPublicRooms.mockResolvedValue([])
+      mockApp.messages.searchAllMessages.mockResolvedValue([])
+    })
+
+    it.each([
+      ['rooms', 'switcher-rooms', 'gen'],
+      ['people', 'switcher-people', 'zed'],
+      ['the directory', 'switcher-directory', 'zed'],
+      ['messages', 'switcher-messages', 'zed']
+    ])(
+      'compact: the rows of %s are dense, 32 px avatars',
+      async (_n, id, q) => {
+        mockDisplay.density = 'compact'
+        const section = await open(q, id)
+        expect(sizes(section)).toEqual(['32'])
+      }
+    )
+
+    it.each([
+      ['rooms', 'switcher-rooms', 'gen'],
+      ['people', 'switcher-people', 'zed'],
+      ['the directory', 'switcher-directory', 'zed'],
+      ['messages', 'switcher-messages', 'zed']
+    ])('comfortable: the rows of %s keep 48 px avatars', async (_n, id, q) => {
+      const section = await open(q, id)
+      expect(sizes(section)).toEqual(['48'])
+    })
+  })
+
   describe('Enter and the IME', () => {
     const openSwitcher = async (): Promise<HTMLElement> => {
       mockNavigate.mockClear()
@@ -204,6 +333,87 @@ describe('QuickSwitcher', () => {
       fireEvent.keyDown(box, { key: 'Enter' })
       await act(() => Promise.resolve())
       expect(mockNavigate).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('joining a room of another server by its address', () => {
+    async function typeInSwitcher(text: string): Promise<void> {
+      mockNavigate.mockClear()
+      renderWithTheme(
+        <QueryClientProvider client={new QueryClient()}>
+          <QuickSwitcher />
+        </QueryClientProvider>
+      )
+      act(() => {
+        fireEvent.keyDown(document, { key: 'k', metaKey: true })
+      })
+      await act(async () => {
+        fireEvent.change(screen.getByRole('combobox'), {
+          target: { value: text }
+        })
+        await new Promise(resolve => setTimeout(resolve, 400))
+      })
+    }
+    const lastPath = (): unknown => mockNavigate.mock.calls.at(-1)?.[0]
+
+    it('offers Join for an alias, and a press opens its preview without any request', async () => {
+      mockApp.rooms.fetchPublicRooms.mockClear()
+      await typeInSwitcher('#room:other.org')
+      fireEvent.click(await screen.findByText(/switcher\.joinAddress/))
+      expect(lastPath()).toBe('/rooms/%23room%3Aother.org?via=other.org')
+      expect(mockApp.rooms.startDirectChat).not.toHaveBeenCalled()
+    })
+
+    it('Enter on the Join row opens the preview of a room id', async () => {
+      await typeInSwitcher('!abc:other.org')
+      await screen.findByText(/switcher\.joinAddress/)
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
+      expect(lastPath()).toBe('/rooms/!abc%3Aother.org?via=other.org')
+    })
+
+    it('takes the servers of a matrix.to link along', async () => {
+      await typeInSwitcher(
+        'https://matrix.to/#/%23room:other.org?via=other.org&via=third.org'
+      )
+      fireEvent.click(await screen.findByText(/switcher\.joinAddress/))
+      expect(lastPath()).toBe(
+        '/rooms/%23room%3Aother.org?via=other.org&via=third.org'
+      )
+    })
+
+    it('navigates to a room version 12 id link with its servers', async () => {
+      await typeInSwitcher('https://matrix.to/#/!opaqueid?via=matrix.org')
+      fireEvent.click(await screen.findByText(/switcher\.joinAddress/))
+      expect(lastPath()).toBe('/rooms/!opaqueid?via=matrix.org')
+    })
+
+    it('offers no Create beside the address', async () => {
+      await typeInSwitcher('#room:other.example')
+      await screen.findByText(/switcher\.joinAddress/)
+      expect(screen.queryByTestId('switcher-create')).toBeNull()
+    })
+
+    it('still offers Create for plain words', async () => {
+      await typeInSwitcher('general chat')
+      expect(await screen.findByTestId('switcher-create')).toBeTruthy()
+    })
+
+    it('titles the address section with its own title, not the directory one', async () => {
+      await typeInSwitcher('#room:other.example')
+      const section = await screen.findByTestId('switcher-address')
+      expect(section.textContent).toContain('switcher.addressSection')
+      expect(section.textContent).not.toContain('switcher.directory')
+    })
+
+    it.each([
+      ['a room of the own server', '#room:twake.app'],
+      ['a message link', 'https://matrix.to/#/!abc:other.org/$e:other.org'],
+      ['a user link', 'https://matrix.to/#/@bob:other.org'],
+      ['plain words', 'general chat'],
+      ['a malformed address', '#room']
+    ])('offers no Join for %s', async (_name, text) => {
+      await typeInSwitcher(text)
+      expect(screen.queryByText(/switcher\.joinAddress/)).toBeNull()
     })
   })
 })

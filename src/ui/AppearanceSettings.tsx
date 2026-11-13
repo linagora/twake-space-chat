@@ -22,6 +22,7 @@ import {
 import { Stack } from '@/ds/Stack/Stack'
 
 import { AutoTranslateSetting } from './AutoTranslateSetting'
+import { ComposerStyleSetting } from './ComposerStyleSetting'
 import { PersonalizePreview } from './PersonalizePreview'
 import { useChatApp } from './chatAppContext'
 import {
@@ -384,6 +385,7 @@ export function AppearanceSettings(): ReactElement {
           }}
         />
       </SettingsSection>
+      <ComposerStyleSetting />
       <SettingsSection title={t('display.textSize')}>
         <ProfileChoices
           label={t('display.textSize')}

@@ -63,6 +63,7 @@ describe('FormatToolbar', () => {
       </ThemeProvider>
     )
 
+    fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
     await act(async () => {
       screen.getByRole('button', { name: 'Start' }).click()
       await new Promise(resolve => {
@@ -97,6 +98,8 @@ describe('FormatToolbar, its keyboard', () => {
         />
       </ThemeProvider>
     )
+    // Folded behind « Aa » until it is pressed
+    fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
     return screen.getByRole('toolbar', { name: 'Formatting' })
   }
   const tabStops = (toolbar: HTMLElement): HTMLElement[] =>
@@ -149,5 +152,38 @@ describe('FormatToolbar, its keyboard', () => {
     expect(document.activeElement).toBe(last)
     fireEvent.keyDown(last, { key: 'Home' })
     expect(document.activeElement).toBe(first)
+  })
+})
+
+describe('FormatToolbar, its exit', () => {
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('leaves the keyboard and the pointer alone while it closes: its formats are out of the tab order and hidden from assistive technology', () => {
+    jest.useFakeTimers()
+    render(
+      <ThemeProvider theme={theme}>
+        <Composer
+          placeholder="Message"
+          attachLabel="Attach"
+          sendLabel="Send"
+          onSend={() => undefined}
+          formatting={formatting}
+        />
+      </ThemeProvider>
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
+    act(() => {
+      jest.advanceTimersByTime(70)
+    })
+
+    const closing = screen.getByTestId('composer-formatting')
+    expect(closing.getAttribute('data-closing')).toBe('true')
+    expect(closing.getAttribute('aria-hidden')).toBe('true')
+    // Nothing in it can be reached by role, so nothing to tab to
+    expect(within(closing).queryAllByRole('button')).toHaveLength(0)
+    expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
   })
 })

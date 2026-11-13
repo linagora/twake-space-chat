@@ -41,6 +41,7 @@ Content-Security-Policy. All are optional.
 | `TWAKE_PROXY_URL` | none | twake-common-proxy, which serves the GIFs of the composer (D63). Dev: `https://proxy.dev.twake.lin-saas.com`. Added to `connect-src` and `img-src` (the previews of the picker). The proxy must allow the origin of Chat (CORS); without it, no GIF button |
 | `PUBLIC_PAGES_URL` | none | The public base of twake-chat-side-service, which serves the public pages (D398): a room open to all whose page is turned on (D178, D388) shows and copies `<url>/b/<slug>` or `<url>/b/<room id>`. Without it, no link |
 | `TWAKE_MAIL_URL` | none | Twake Mail: « Send an e-mail » on a profile opens a new message to that person there (D65). With `TWAKE_DRIVE_URL` and the Twake SSO, in a dialog of Chat, through the cozy-stack intent `CREATE io.cozy.mails`; its origin is added to `frame-src`, and must be the one of the `mailng.embedded-app-url` flag of the stack, where the stack sends the intent. Otherwise, or inside Twake Space, or when Twake Mail does not show within 30 s, in a new tab (`/mailto/?uri=mailto:…`, ADR 0036 of tmail-flutter). Dev: `https://mail.dev.twake.lin-saas.com`. Without it, the button opens `mailto:`; it shows only when ToM knows the e-mail |
+| `TWAKE_CALENDAR_URL` | none | Twake Calendar: « Schedule a meeting » in the « + » of the composer opens its form for a new event, with the members invited, and the room gets a message once it is saved (D672). With the stack of the workplace (`TWAKE_DRIVE_URL`, `SSO_URL`, `SSO_CLIENT_ID`) and the Twake SSO in the page, the form is the cozy-stack intent `CREATE io.cozy.calendar.events` in a dialog of Chat; the stack sends it to its `calendar.embedded-app-url`, which must be on this origin, added to `frame-src`. Otherwise, or when Calendar cannot show it, the form opens in a tab (`/newEvent`). Dev: `https://calendar.dev.twake.lin-saas.com`. Without it, no such item |
 | `SSO_URL` | none | Issuer of the Twake SSO (OIDC discovery), for Drive (D36) and the bar of the platform (D64). Chat asks it for `openid email profile workplaceFqdn`; standalone, each load first asks it in a hidden frame with `prompt=none` (the origin of `SSO_URL` is added to `frame-src`), and leaves for it only when that fails, once per tab. The frame works only where the browser sends the cookie of the identity provider to a third-party frame (Chrome by default, the cookie `SameSite=None; Secure` when the SSO is on another site); Safari, Firefox and private windows leave every load |
 | `SSO_CLIENT_ID` | none | The OIDC client of Chat on that SSO, public with PKCE (dev: `twake-chat-react`); its redirect URI is `https://<chat>/oidc/callback` |
 | `PUSH_GATEWAY_URL` | `https://push.twake.app/_matrix/push/v1/notify` | Sygnal gateway the homeserver calls for notifications with the tab closed (D22); used only when `config.json` has `web_push_enabled` and `vapid_public_key` |
@@ -114,5 +115,24 @@ request blocked by the CSP fails the test that made it.
   no assistant feature shows and no analytics is sent. The side service and
   its configuration:
   [its deploy notes](https://github.com/linagora/twake-chat-side-service/blob/cfd3e61f45af1fa42a691c64c8ffe2fcf81d213a/docs/deploy.md#assistants).
+
+## Migrating old groups of two
+
+Old clients left rooms of two people that are not direct messages
+(DECISION.md D679). Dry run first (nothing is written), then apply:
+
+```bash
+SYNAPSE_URL=… ADMIN_TOKEN=… SERVER_NAME=… LISTENER=@twake-assistant:… node synapse-module/migrate-direct.mjs [--users REGEX] [--only-a] [--csv]
+SYNAPSE_URL=… ADMIN_TOKEN=… SERVER_NAME=… LISTENER=@twake-assistant:… node synapse-module/migrate-direct.mjs --apply --backup-dir DIR [--forget-empty] [--users REGEX] [--only-a]
+```
+
+Every `m.direct` is saved in `DIR` before the write; rerun it to fix a client
+that overwrote it. `LISTENER` is the suggestions listener (`suggestions_user_id`
+of the well-known): its rooms are never touched. The React client also reads a
+room as direct from its `is_direct` invitation, so an empty direct message it
+made stays visible beside the old room unless `--forget-empty` leaves it (only
+rooms with no event but state are left). Where `forgotten_room_retention_period`
+is set, Synapse purges a room every local member forgot: harmless for a room
+with no message, still check it first.
 
 The calls on a Kubernetes dev environment (ToM for the calls, LiveKit, Meet): `docs/deploy-calls.md`.

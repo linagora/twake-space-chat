@@ -1,11 +1,7 @@
 import { type Sdk } from '@linagora/twake-sdk'
-import { type StartedCozyIntent } from 'cozy-interapp'
+import { type StartedIntent } from 'cozy-interapp'
 
-import {
-  intentsOf,
-  relayIntentMessages,
-  type WorkplaceStack
-} from '@/adapters/drive/WorkplaceStack'
+import { intentsOf, type WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import { READY_TIMEOUT_MS } from '@/adapters/mail/TwakeMailComposer'
 import {
   CALL_FRAME_CONTAINER_WAIT_MS,
@@ -20,8 +16,7 @@ import { meetRoomOf } from './MeetActions'
 const UNAVAILABLE: CallFrameResult = { ok: false, error: 'frame_unavailable' }
 
 interface Live {
-  started: StartedCozyIntent
-  unrelay: () => void
+  started: StartedIntent
   timer: ReturnType<typeof setTimeout>
   handlers: CallFrameHandlers
   isDone: boolean
@@ -69,7 +64,7 @@ export class CozyIntentCallFrame implements CallFrame {
   #leave(live: Live): void {
     if (!live.isDone) {
       try {
-        live.started.sendData?.({ leave: true })
+        live.started.sendData({ leave: true })
         // eslint-disable-next-line no-restricted-syntax -- closing never throws, the frame goes anyway
       } catch {
         // the service gets no word, the frame is removed all the same
@@ -82,7 +77,6 @@ export class CozyIntentCallFrame implements CallFrame {
     if (live.isDone) return
     live.isDone = true
     clearTimeout(live.timer)
-    live.unrelay()
     live.started.stop()
     this.#live = null
   }
@@ -148,7 +142,6 @@ export class CozyIntentCallFrame implements CallFrame {
           this.#hear(live, result)
         }
       }),
-      unrelay: relayIntentMessages(container),
       timer: setTimeout(() => {
         this.#finish(live, () => {
           handlers.onError('unreachable')

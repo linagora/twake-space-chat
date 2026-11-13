@@ -104,6 +104,7 @@
     "heading": "Trò chuyện",
     "viewSpaces": "Không gian",
     "pinned": "Yêu thích",
+    "discussionWith": "Cuộc trò chuyện với %{name}",
     "new": "Tin nhắn mới"
   },
   "chat": {
@@ -414,6 +415,8 @@
     "topicHelp": "You can provide an optional description for your group.",
     "administration": "Administration",
     "dangerZone": "Danger zone",
+    "moveToSpace": "Chuyển đến Space",
+    "noSpace": "Không có Space",
     "leaveThisChat": "Leave this chat",
     "leaveHint": "This group will still remain after you left",
     "roomSettings": "Settings",
@@ -545,11 +548,6 @@
     "removeText": "Người này sẽ rời cuộc trò chuyện và chỉ quay lại được khi được mời lại.",
     "removeConfirm": "Xóa",
     "failed": "Thao tác không thành công. %{reason}",
-    "role": {
-      "admin": "Chủ sở hữu",
-      "moderator": "Kiểm duyệt",
-      "member": "Thành viên"
-    },
     "add": "Thêm thành viên",
     "searchContacts": "Tìm liên hệ",
     "addSubmit": "Thêm",
@@ -569,7 +567,7 @@
     "unbanName": "Bỏ cấm %{name}",
     "transferOwnership": "Chuyển quyền sở hữu",
     "transferTitle": "Đặt %{name} làm chủ sở hữu?",
-    "transferText": "Bạn sẽ thành người điều hành và %{name} thành chủ sở hữu. Bạn không thể tự hoàn tác: chỉ %{name} mới trả lại quyền sở hữu cho bạn.",
+    "transferText": "Bạn sẽ thành admin và %{name} thành chủ sở hữu. Bạn không thể tự hoàn tác: chỉ %{name} mới trả lại quyền sở hữu cho bạn.",
     "transferConfirm": "Chuyển",
     "makeOwnerTitle": "Đặt %{name} làm chủ sở hữu?",
     "makeOwnerText": "%{name} sẽ quản lý được phòng này và các thành viên. Là người tạo phòng, bạn vẫn có quyền cao hơn và có thể thu hồi vai trò.",
@@ -861,6 +859,11 @@
       "names": "Tên",
       "ticks": "Chỉ dấu tích"
     },
+    "composerStyle": "Khung soạn tin",
+    "composerStyleChoice": {
+      "new": "Hiện đại",
+      "classic": "Cổ điển"
+    },
     "accessibility": "Trợ năng",
     "grayscale": "Thang xám (mù màu)",
     "highContrast": "Độ tương phản cao"
@@ -875,6 +878,7 @@
     "help": "Trợ giúp",
     "apps": "Ứng dụng Twake",
     "account": "Tài khoản của tôi",
+    "otherAccountsUnread": "Tài khoản · %{smart_count} tin nhắn chưa đọc ở tài khoản khác",
     "myProfile": "Hồ sơ của tôi"
   },
   "analytics": {
@@ -1009,10 +1013,12 @@
     "placeholder": "Tìm cuộc trò chuyện, kênh hoặc tin nhắn",
     "joined": "Cuộc trò chuyện của bạn",
     "directory": "Nhóm có thể tham gia",
+    "addressSection": "Phòng của máy chủ khác",
     "people": "Mọi người",
     "messages": "Tin nhắn",
     "join": "Tham gia · %{smart_count} thành viên",
     "joinFailed": "Không thể tham gia kênh này.",
+    "joinAddress": "Tham gia %{address}",
     "ask": "Xin tham gia · %{smart_count} thành viên",
     "asked": "Đã gửi yêu cầu: quản trị viên cần phê duyệt.",
     "move": "Di chuyển",
@@ -1094,6 +1100,12 @@
     "editTitle": "Sửa cuộc thăm dò",
     "save": "Lưu"
   },
+  "meeting": {
+    "schedule": "Lên lịch họp",
+    "unavailable": "Không thể mở Twake Calendar tại đây.",
+    "openCalendar": "Mở Twake Calendar",
+    "attendeesUnavailable": "Không thể thêm người tham dự"
+  },
   "status": {
     "set": "Đặt trạng thái của tôi",
     "title": "Trạng thái của tôi",
@@ -1152,6 +1164,9 @@
     "language": "Ngôn ngữ",
     "help": "Nội dung tin nhắn nhận được sẽ gửi đến Scribe của không gian làm việc, không bao giờ trong phòng được mã hóa. Lần “Dịch” đầu tiên trên một tin nhắn sẽ đăng nhập bạn vào Scribe.",
     "failed": "Không thể lưu dịch tự động. Hãy thử lại."
+  },
+  "composerStyle": {
+    "failed": "Không thể lưu khung soạn tin. Hãy thử lại."
   },
   "contacts": {
     "count": "%{smart_count} liên hệ",
@@ -1239,6 +1254,7 @@
   },
   "errors": {
     "unknown": "Đã xảy ra lỗi.",
+    "chat_start_failed": "Không thể khởi động trò chuyện. Hãy tải lại trang.",
     "unknown_user": "Không có tài khoản nào với Matrix ID này.",
     "request_failed": "Máy chủ không chấp nhận yêu cầu.",
     "no_other_device": "Không thiết bị nào khác của bạn có thể xác minh thiết bị này: hãy dùng khóa khôi phục.",

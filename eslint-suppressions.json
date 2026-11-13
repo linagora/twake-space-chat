@@ -33,11 +33,6 @@
       "count": 4
     }
   },
-  "src/adapters/mail/TwakeMailComposer.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/adapters/matrix/MatrixAccountPrefs.ts": {
     "max-lines": {
       "count": 1
@@ -132,17 +127,6 @@
     },
     "no-restricted-syntax": {
       "count": 5
-    }
-  },
-  "src/adapters/matrix/MatrixRoomManagement.ts": {
-    "complexity": {
-      "count": 3
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 12
     }
   },
   "src/adapters/matrix/MatrixTimelines.ts": {
@@ -284,7 +268,7 @@
   },
   "src/adapters/tom/TomDirectory.ts": {
     "no-restricted-syntax": {
-      "count": 8
+      "count": 7
     }
   },
   "src/adapters/tom/TomRecoveryVault.ts": {
@@ -467,11 +451,6 @@
     },
     "react-hooks/exhaustive-deps": {
       "count": 4
-    }
-  },
-  "src/ds/Composer/FormatToolbar.tsx": {
-    "complexity": {
-      "count": 1
     }
   },
   "src/ds/Composer/MarkdownField.tsx": {

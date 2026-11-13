@@ -13,18 +13,6 @@ import {
 
 import { CozyIntentCallFrame } from './CozyIntentCallFrame'
 
-// In jsdom the container's window is the host, so the real relay does nothing:
-// the contract is that it is on while the frame is open.
-const relayed: HTMLElement[] = []
-const unrelay = jest.fn()
-jest.mock('@/adapters/drive/WorkplaceStack', () => ({
-  ...jest.requireActual<object>('@/adapters/drive/WorkplaceStack'),
-  relayIntentMessages: (container: HTMLElement) => {
-    relayed.push(container)
-    return unrelay
-  }
-}))
-
 // How long Meet has to say it is ready (`onReadyToUse`)
 const READY_MS = 30_000
 
@@ -127,8 +115,6 @@ async function opened(): Promise<{
 beforeEach(async () => {
   created = []
   started = []
-  relayed.length = 0
-  unrelay.mockClear()
   global.fetch = jest.fn(() => stackAnswer(TOKEN_EXCHANGE)) as never
   await fakeIntents()
 })
@@ -194,16 +180,6 @@ describe('CozyIntentCallFrame', () => {
 
     expect(started).toHaveLength(1)
     expect(started[0]?.container).toBe(container)
-  })
-
-  it('relays the messages of the intent while open and stops relaying on close', async () => {
-    const { container, result } = await opened()
-    expect(relayed).toEqual([container])
-    expect(unrelay).not.toHaveBeenCalled()
-
-    if (result.ok) result.close()
-
-    expect(unrelay).toHaveBeenCalledTimes(1)
   })
 
   describe('what the service of Meet says', () => {
@@ -481,7 +457,6 @@ describe('CozyIntentCallFrame', () => {
       }).not.toThrow()
 
       expect(started[0]?.stop).toHaveBeenCalled()
-      expect(unrelay).toHaveBeenCalledTimes(1)
     })
 
     it('still removes the frame and says onLeft when sendData throws on attach(null)', async () => {

@@ -1,8 +1,5 @@
-import { type StartedCozyIntent } from 'cozy-interapp'
-
 import {
-  intentsOf,
-  relayIntentMessages,
+  ShownIntent,
   type WorkplaceStack
 } from '@/adapters/drive/WorkplaceStack'
 import {
@@ -36,18 +33,15 @@ export function outcomeOf(result: unknown): MailComposeOutcome {
  */
 export class TwakeMailComposer implements MailComposer {
   readonly #stack: WorkplaceStack
-  #started: StartedCozyIntent | null = null
-  /** Each compose, and each stop, starts a new run: a stopped one gives up */
-  #run = 0
-  /** Settles the compose shown as cancelled */
-  #cancel: (() => void) | null = null
+  readonly #intent: ShownIntent
 
   constructor(stack: WorkplaceStack) {
     this.#stack = stack
+    this.#intent = new ShownIntent(stack, 'io.cozy.mails', READY_TIMEOUT_MS)
   }
 
   isSignedIn(): boolean {
-    return this.#stack.isSignedIn()
+    return this.#intent.isSignedIn()
   }
 
   signIn(): Promise<void> {
@@ -59,65 +53,15 @@ export class TwakeMailComposer implements MailComposer {
     draft: MailDraft,
     events: MailComposeEvents
   ): Promise<MailComposeOutcome> {
-    this.#run += 1
-    const run = this.#run
-    const sdk = await this.#stack.sdk()
-    // Stopped during the sign-in: no frame
-    if (run !== this.#run) return 'cancelled'
-    const intents = intentsOf(sdk)
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const notReady = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(() => {
-        reject(new Error('not_ready'))
-      }, READY_TIMEOUT_MS)
-    })
-    const cancelled = new Promise<null>(resolve => {
-      this.#cancel = () => {
-        resolve(null)
-      }
-    })
-    let isAbandoned = false
-    const creation = intents.create('CREATE', 'io.cozy.mails', {
-      to: [...draft.to]
-    })
-    const started = creation.start(container, {
-      onHideCross: events.onHideCross,
-      onReadyToUse: () => {
-        clearTimeout(timer)
-      }
-    })
-    // cozy-interapp makes the frame once the stack answered the intent, and
-    // its stop does nothing before: stopped or given up meanwhile, the frame
-    // goes as soon as it is made (this runs after cozy-interapp's own step)
-    creation
-      .then(() => {
-        if (isAbandoned || run !== this.#run) started.stop()
-        return null
-      })
-      .catch(() => null)
-    this.#started = started
-    const unrelay = relayIntentMessages(container)
-    try {
-      return outcomeOf(await Promise.race([started, notReady, cancelled]))
-    } catch (error: unknown) {
-      isAbandoned = true
-      started.stop()
-      throw error
-    } finally {
-      clearTimeout(timer)
-      unrelay()
-      if (this.#started === started) {
-        this.#started = null
-        this.#cancel = null
-      }
-    }
+    const result = await this.#intent.start(
+      container,
+      { to: [...draft.to] },
+      events
+    )
+    return outcomeOf(result)
   }
 
   stop(): void {
-    this.#run += 1
-    this.#started?.stop()
-    this.#started = null
-    this.#cancel?.()
-    this.#cancel = null
+    this.#intent.stop()
   }
 }

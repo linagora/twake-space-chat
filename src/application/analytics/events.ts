@@ -1,6 +1,7 @@
 import { type AttachmentKind } from '@/domain/attachment'
 import { type AssistantTask } from '@/domain/bot'
 import { type CallDeviceKind, type CallMediaKind } from '@/domain/call'
+import { type ComposerStyle } from '@/domain/composerStyle'
 import { type InvitationMedium } from '@/domain/contact'
 import { type NotificationLevel } from '@/domain/notifications'
 import { type RoomTag } from '@/domain/readState'
@@ -308,6 +309,26 @@ export type UiActionEvent =
   | { name: 'room_date_jumped'; roomId: string; input: InputMethod }
   | { name: 'room_start_jumped'; roomId: string; input: InputMethod }
   | {
+      /** « Schedule a meeting » of a room: the form of Twake Calendar (D672). */
+      name: 'meeting_form_opened'
+      input: InputMethod
+    }
+  | {
+      // Closed by Calendar or by Chat, not always by an input
+      name: 'meeting_form_closed'
+      /**
+       * Created, or left; `unavailable`: Calendar could not show its form
+       * in Chat (failed, or not shown in 30 s), which opens in a tab.
+       */
+      outcome: 'created' | 'cancelled' | 'unavailable'
+      /**
+       * The members prefilled, and those without an address to prefill; both
+       * 0 when it closed before the members were read.
+       */
+      attendeeCount: number
+      missingCount: number
+    }
+  | {
       name: 'profile_email_opened'
       /** In Twake Mail; otherwise the mail app of the device (`mailto:`). */
       hasTwakeMail: boolean
@@ -323,6 +344,7 @@ export type UiActionEvent =
     }
   | { name: 'quick_switcher_opened'; input: InputMethod }
   | { name: 'quick_switcher_create_chosen'; input: InputMethod }
+  | { name: 'quick_switcher_address_chosen'; input: InputMethod }
   | {
       name: 'quick_switcher_room_opened'
       input: InputMethod
@@ -565,6 +587,13 @@ export type AnalyticsEvent =
     }
   | { name: 'room_settings_save_failed'; roomId: string; errorCode: string }
   | {
+      name: 'room_moved_to_space'
+      roomId: string
+      isInSpace: boolean
+      input: InputMethod
+    }
+  | { name: 'room_move_failed'; roomId: string; errorCode: string }
+  | {
       name: 'space_marked_read'
       roomId: string
       roomCount: number
@@ -771,6 +800,8 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | { name: 'auto_translate_failed'; errorCode: string }
+  | { name: 'composer_style_changed'; style: ComposerStyle; input: InputMethod }
+  | { name: 'composer_style_failed'; errorCode: string }
   | {
       name: 'notification_device_changed'
       browser: boolean

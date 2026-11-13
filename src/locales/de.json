@@ -104,6 +104,7 @@
     "heading": "Chats",
     "viewSpaces": "Spaces",
     "pinned": "Favorit",
+    "discussionWith": "Unterhaltung mit %{name}",
     "new": "Neue Nachrichten"
   },
   "chat": {
@@ -414,6 +415,8 @@
     "topicHelp": "You can provide an optional description for your group.",
     "administration": "Administration",
     "dangerZone": "Danger zone",
+    "moveToSpace": "In einen Space",
+    "noSpace": "Kein Space",
     "leaveThisChat": "Leave this chat",
     "leaveHint": "This group will still remain after you left",
     "roomSettings": "Settings",
@@ -545,11 +548,6 @@
     "removeText": "Die Person verlässt die Unterhaltung und kann nur nach einer neuen Einladung zurückkommen.",
     "removeConfirm": "Entfernen",
     "failed": "Die Aktion ist fehlgeschlagen. %{reason}",
-    "role": {
-      "admin": "Eigentümer",
-      "moderator": "Moderator",
-      "member": "Mitglied"
-    },
     "add": "Mitglieder hinzufügen",
     "searchContacts": "Kontakte suchen",
     "addSubmit": "Hinzufügen",
@@ -569,7 +567,7 @@
     "unbanName": "Sperre von %{name} aufheben",
     "transferOwnership": "Eigentum übertragen",
     "transferTitle": "%{name} zum Eigentümer machen?",
-    "transferText": "Sie werden Moderator und %{name} wird Eigentümer. Das können Sie nicht selbst rückgängig machen: Nur %{name} kann das Eigentum zurückgeben.",
+    "transferText": "Sie werden Admin und %{name} wird Eigentümer. Das können Sie nicht selbst rückgängig machen: Nur %{name} kann das Eigentum zurückgeben.",
     "transferConfirm": "Übertragen",
     "makeOwnerTitle": "%{name} zum Eigentümer machen?",
     "makeOwnerText": "%{name} kann diesen Raum und seine Mitglieder verwalten. Als Ersteller behalten Sie die Oberhand und können die Rolle zurücknehmen.",
@@ -861,6 +859,11 @@
       "names": "Namen",
       "ticks": "Nur Häkchen"
     },
+    "composerStyle": "Nachrichtenfeld",
+    "composerStyleChoice": {
+      "new": "Modern",
+      "classic": "Klassisch"
+    },
     "accessibility": "Barrierefreiheit",
     "grayscale": "Graustufen (Farbenblindheit)",
     "highContrast": "Hoher Kontrast"
@@ -875,6 +878,7 @@
     "help": "Hilfe",
     "apps": "Twake-Apps",
     "account": "Mein Konto",
+    "otherAccountsUnread": "Konto · %{smart_count} ungelesene Nachricht in einem anderen Konto |||| Konto · %{smart_count} ungelesene Nachrichten in einem anderen Konto",
     "myProfile": "Mein Profil"
   },
   "analytics": {
@@ -1009,10 +1013,12 @@
     "placeholder": "Unterhaltung, Kanal oder Nachricht suchen",
     "joined": "Ihre Unterhaltungen",
     "directory": "Gruppen zum Beitreten",
+    "addressSection": "Raum eines anderen Servers",
     "people": "Personen",
     "messages": "Nachrichten",
     "join": "Beitreten · %{smart_count} Mitglied |||| Beitreten · %{smart_count} Mitglieder",
     "joinFailed": "Diesem Kanal konnte nicht beigetreten werden.",
+    "joinAddress": "%{address} beitreten",
     "ask": "Beitritt anfragen · %{smart_count} Mitglied |||| Beitritt anfragen · %{smart_count} Mitglieder",
     "asked": "Anfrage gesendet: Ein Administrator muss sie genehmigen.",
     "move": "Bewegen",
@@ -1094,6 +1100,12 @@
     "editTitle": "Umfrage bearbeiten",
     "save": "Speichern"
   },
+  "meeting": {
+    "schedule": "Besprechung planen",
+    "unavailable": "Twake Calendar konnte hier nicht geöffnet werden.",
+    "openCalendar": "Twake Calendar öffnen",
+    "attendeesUnavailable": "Teilnehmende konnten nicht hinzugefügt werden"
+  },
   "status": {
     "set": "Meinen Status festlegen",
     "title": "Mein Status",
@@ -1152,6 +1164,9 @@
     "language": "Sprache",
     "help": "Der Text der empfangenen Nachrichten geht an den Scribe Ihres Arbeitsbereichs, nie in verschlüsselten Räumen. Ihr erstes „Übersetzen“ einer Nachricht meldet Sie beim Scribe an.",
     "failed": "Die automatische Übersetzung konnte nicht gespeichert werden. Versuchen Sie es erneut."
+  },
+  "composerStyle": {
+    "failed": "Das Nachrichtenfeld konnte nicht gespeichert werden. Versuche es erneut."
   },
   "contacts": {
     "count": "%{smart_count} Kontakt |||| %{smart_count} Kontakte",
@@ -1239,6 +1254,7 @@
   },
   "errors": {
     "unknown": "Etwas ist schiefgelaufen.",
+    "chat_start_failed": "Der Chat konnte nicht gestartet werden. Laden Sie die Seite neu.",
     "unknown_user": "Kein Konto antwortet auf diese Matrix-ID.",
     "request_failed": "Der Server hat die Anfrage nicht angenommen.",
     "no_other_device": "Keines Ihrer anderen Geräte kann dieses verifizieren: Verwenden Sie Ihren Wiederherstellungsschlüssel.",

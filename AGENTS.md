@@ -11,7 +11,7 @@ and the skills it lists. This file only adds what is specific to this app.
 
 Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
-messages on the right) (hover, with a mouse only: the quick reactions over its top right, Reply and « … »; the menu of the « … », also opened by a right click at the pointer or a long press at the finger (D634), holds the same reactions, the row of the hover hidden while it is open (D489), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), Delete last (D201, D234, D274); a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
+messages on the right) (hover, with a mouse only: the quick reactions over its top right, Reply and « … »; the menu of the « … », also opened by a right click at the pointer or a long press at the finger (D634), holds the same reactions, the row of the hover hidden while it is open (D489), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), Delete last (D201, D234, D274); a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (the text on top, the reply and the files above it, and under it one row of small tools (D675): « + », Scribe, « Aa », the smiley, then the microphone while there is nothing to send, the blue Send once there is; « Aa » unfolds the formats, no lists, and the Scribe its options, to their right in the same row, one at a time, the row scrolling sideways when narrow, `ds/Composer/ComposerBar`; Settings › Appearance lets each user choose the classic composer instead, the formats bar over the text and the round Send button outside the field, `app.twake.chat.composer_style`, `Composer`'s `layout`, `ds/Composer/ClassicBar`, D681) and the
 info of the room, opened by its header beside the conversation (D192)
 (the header has a « … » menu of the room or of the person (Report, Room info, Delete chat, Leave room; for a direct message Contact info, Report, Block user, Delete chat), with Delete chat, which
 hides the history for the user alone in the account data
@@ -50,8 +50,8 @@ Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`), and
 history and the overlay page (`/embed/overlay.html`) come
 from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43); the
 dialogs render on that overlay, over the whole page of Twake Space, through
-`SpaceOverlay` of twake-mui (D111), those of the cozy intents too, their
-messages passed on to cozy-interapp (`relayIntentMessages`, D158). The page
+`SpaceOverlay` of twake-mui (D111), those of the cozy intents too
+(cozy-interapp listens on the overlay's window, D158). The page
 is the `background.paper` of the theme alone, no card (D158). Voice
 messages need `allow="microphone"` on the frame of Twake Space (D54). The
 unread messages of each space go to its tab in Twake Space (`reportBadges`,
@@ -93,6 +93,10 @@ settled in silence (D620).
   conversation in Chat alone: its row opens a card with its channels (`ui/SpaceLanding`, D170, D542), and one created in Chat comes with « General ». `Room.isSpace` says it contains
   rooms, `Room.kind` (`discussion`, `broadcast`, `direct`) says who can post. A
   broadcast room is one where posting needs more than the default power level.
+  An existing room moves to another space (or out of any) from its « Edit »
+  panel, « Move to a Space » (D669, `saveRoomSpace`): the links are rewritten
+  and a room open to the members of its space follows it (a `restricted` rule
+  names the new space, or falls back to invite-only out of any space).
 - **Unread**: computed by the client, not by the server (Synapse sends none
   with sliding sync): one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`). « Mark as read » sends a receipt for
@@ -231,6 +235,7 @@ settled in silence (D620).
   Each user turns the suggestions off for themselves in the Settings (D139,
   `ui/AssistantSuggestionsSetting`): `GET` / `PUT` on
   `/assistants/me/suggestions` of the side service.
+- **Twake Calendar** (DECISION.md D672): « Schedule a meeting » in the « + » of the composer opens the form of Calendar for a new event, the other members as attendees by their address in the address book of ToM. With the stack of the workplace, signed in to the Twake SSO first as the Drive picker when needed, it is the cozy-stack intent `CREATE io.cozy.calendar.events` (`MeetingScheduler`, `adapters/calendar/TwakeCalendarScheduler`, `ui/MeetingDialog`) in an `IntentDialog`, as the composer of Twake Mail (D65), on the overlay inside Twake Space (D158); otherwise, or when that sign-in fails, `/newEvent` of `TWAKE_CALENDAR_URL` in a tab. The event created sends one plain message to the room (`meetingMessageText`); a failure, or no form in 30 s, opens `/newEvent` in a tab (a link when the tab is refused). The Meet link of an event stays a Meet link: nothing in Calendar leads to a room.
 - **Public rooms** (DECISION.md D543): a room with the join rule `public` allows
   its own server alone (`m.room.server_acl`, set by `synapse-module/twake_public_rooms.py`
   for every client, `close-public-rooms.mjs` for the older ones, proved between two
@@ -347,6 +352,7 @@ The Matrix clients run in a shared worker, one for every tab
 and account (`accountTarget`). A port method answers a promise, or is a `subscribe…`
 answering its unsubscribe; nothing in `adapters/matrix/` may touch
 `window` or `document`. Without a shared worker the page runs the client.
+A worker that lost its network while it lists a running session is replaced at boot: `reloadIfWorkerDead` (`running()` bounded at 10 s, probe and page fetch together, `start` bounded at 60 s) probes it, then `stopAll`, a new worker name (`workerGeneration`) and a reload, once per tab session (the mark is cleared on a healthy boot), also after the start of the only account failed (`reloadIfStartFailed`); a boot that fails ends on the sign-in screen, never the splash (D676, issue #1210). A silent `running()` is inconclusive and probed (recovery only if the probe fails while the page reaches the server; adding an account waits up to 60 s for `running()`, then fails with `chat_start_failed`); the recovery mark is written before `stopAll` and stays set after a recovery; two tabs may each recover once; the check is awaited before the start of every tab joining a running session (D674).
 
 `startMatrixChat` starts the Rust crypto: the keys live in IndexedDB
 (`useIndexedDB: false` only in tests), encrypted with a key kept beside the
@@ -387,7 +393,7 @@ across navigation, D3; its button expands it into the middle column, in place of
 conversation, D406) or
 `?user=` (the side pane shows the profile in place of the room info), and
 `?via=`: the servers of a matrix.to link, through which a room the user is not
-in is previewed (MSC3266 summary) and joined (D581). `TWAKE_SPACE_URL` (run time) is the
+in is previewed (MSC3266 summary) and joined (D581; Spotchat offers « Join » for one such address typed whole, D678). `TWAKE_SPACE_URL` (run time) is the
 origin that may frame `/embed/`; there is no arrow back to Space in the
 room list (Clément, 2026-10-07). The search of a room reads the local index (`SearchIndex`, D21),
 encrypted on the device with a key derived from the one of the crypto store

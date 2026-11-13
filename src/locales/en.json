@@ -104,6 +104,7 @@
     "heading": "Chats",
     "viewSpaces": "Spaces",
     "pinned": "Favourite",
+    "discussionWith": "Discussion with %{name}",
     "new": "New messages"
   },
   "chat": {
@@ -414,6 +415,8 @@
     "topicHelp": "You can provide an optional description for your group.",
     "administration": "Administration",
     "dangerZone": "Danger zone",
+    "moveToSpace": "Move to a Space",
+    "noSpace": "No space",
     "leaveThisChat": "Leave this chat",
     "leaveHint": "This group will still remain after you left",
     "roomSettings": "Settings",
@@ -545,11 +548,6 @@
     "removeText": "They leave the conversation and can come back only if invited again.",
     "removeConfirm": "Remove",
     "failed": "The action failed. %{reason}",
-    "role": {
-      "admin": "Owner",
-      "moderator": "Moderator",
-      "member": "Member"
-    },
     "add": "Add members",
     "searchContacts": "Search contacts",
     "addSubmit": "Add",
@@ -569,7 +567,7 @@
     "unbanName": "Unban %{name}",
     "transferOwnership": "Transfer ownership",
     "transferTitle": "Make %{name} the owner?",
-    "transferText": "You become a moderator and %{name} becomes the owner. You cannot undo this yourself: only %{name} can give ownership back.",
+    "transferText": "You become an admin and %{name} becomes the owner. You cannot undo this yourself: only %{name} can give ownership back.",
     "transferConfirm": "Transfer",
     "makeOwnerTitle": "Make %{name} an owner?",
     "makeOwnerText": "%{name} will be able to manage this room and its members. As its creator, you keep the upper hand and can change their role back.",
@@ -861,6 +859,11 @@
       "names": "Names",
       "ticks": "Ticks only"
     },
+    "composerStyle": "Message field",
+    "composerStyleChoice": {
+      "new": "Modern",
+      "classic": "Classic"
+    },
     "accessibility": "Accessibility",
     "grayscale": "Shades of grey (colour blindness)",
     "highContrast": "High contrast"
@@ -875,6 +878,7 @@
     "help": "Help",
     "apps": "Twake apps",
     "account": "My account",
+    "otherAccountsUnread": "Account · %{smart_count} unread message in another account |||| Account · %{smart_count} unread messages in another account",
     "myProfile": "My profile"
   },
   "analytics": {
@@ -1009,10 +1013,12 @@
     "placeholder": "Search a conversation, a channel or a message",
     "joined": "Your conversations",
     "directory": "Groups you can join",
+    "addressSection": "Room of another server",
     "people": "People",
     "messages": "Messages",
     "join": "Join · %{smart_count} member |||| Join · %{smart_count} members",
     "joinFailed": "This channel could not be joined.",
+    "joinAddress": "Join %{address}",
     "ask": "Ask to join · %{smart_count} member |||| Ask to join · %{smart_count} members",
     "asked": "Request sent: an administrator has to approve it.",
     "move": "Move",
@@ -1094,6 +1100,12 @@
     "editTitle": "Edit poll",
     "save": "Save"
   },
+  "meeting": {
+    "schedule": "Schedule a meeting",
+    "unavailable": "Twake Calendar could not open here.",
+    "openCalendar": "Open Twake Calendar",
+    "attendeesUnavailable": "Attendees could not be added"
+  },
   "status": {
     "set": "Set my status",
     "title": "My status",
@@ -1152,6 +1164,9 @@
     "language": "Language",
     "help": "The text of the messages you receive goes to the Scribe of your workplace, never in encrypted rooms. Your first “Translate” on a message signs you in to the Scribe.",
     "failed": "The automatic translation could not be saved. Try again."
+  },
+  "composerStyle": {
+    "failed": "The message field could not be saved. Try again."
   },
   "contacts": {
     "count": "%{smart_count} contact |||| %{smart_count} contacts",
@@ -1239,6 +1254,7 @@
   },
   "errors": {
     "unknown": "Something went wrong.",
+    "chat_start_failed": "The chat could not start. Reload the page.",
     "unknown_user": "No account answers to this Matrix ID.",
     "request_failed": "The server did not accept the request.",
     "no_other_device": "None of your other devices can verify this one: use your recovery key.",

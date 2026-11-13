@@ -21,7 +21,7 @@ export function DeferredAvatar(
       {isNear || props.isAssistant ? (
         <PersonAvatar {...props} />
       ) : (
-        <NameAvatar name={props.name} size={props.size} />
+        <NameAvatar name={props.name} size={props.size} ghost={props.isGone} />
       )}
     </Stack>
   )

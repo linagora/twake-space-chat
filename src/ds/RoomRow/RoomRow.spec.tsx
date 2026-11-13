@@ -16,6 +16,7 @@ import {
   drawnPills,
   hasPageRing
 } from '@/test/badge'
+import { px } from '@/test/cssPx'
 import { isolatesText } from '@/test/isolatesText'
 import { transitionsOf } from '@/test/motion'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
@@ -867,5 +868,41 @@ describe('RoomRow, the count of a folded space beside its chevron', () => {
     })
 
     expect(screen.queryByRole('img', { name: /unread/i })).toBeNull()
+  })
+})
+
+// Clément, 2026-11-13: in the airy list the unread badge is a little larger
+// (20 px, text 12 px; the « marked unread » dot 10 px); in compact, and in
+// every other place that shows one, it keeps 16 px / 10 px / 8 px.
+describe('RoomRow, the size of the unread badge follows the density', () => {
+  const sizeOf = (testId: string): { height: number; fontSize: number } => {
+    const { height, fontSize } = getComputedStyle(screen.getByTestId(testId))
+    return { height: px(height), fontSize: px(fontSize) }
+  }
+
+  it('an airy row draws its count 20 px high, its text at 12 px', () => {
+    renderRow({ unreadCount: 3 })
+    expect(sizeOf('unread-badge')).toEqual({ height: 20, fontSize: 12 })
+  })
+
+  it('a compact row keeps its count 16 px high, its text at 10 px', () => {
+    renderRow({ unreadCount: 3, isDense: true })
+    expect(sizeOf('unread-badge')).toEqual({ height: 16, fontSize: 10 })
+  })
+
+  it('an airy row draws the marked-unread dot at 10 px', () => {
+    renderRow({ isMarkedUnread: true, unreadLabel: 'Marked as unread' })
+    const dot = getComputedStyle(screen.getByTestId('unread-dot'))
+    expect([px(dot.width), px(dot.height)]).toEqual([10, 10])
+  })
+
+  it('a compact row keeps the marked-unread dot at 8 px', () => {
+    renderRow({
+      isMarkedUnread: true,
+      isDense: true,
+      unreadLabel: 'Marked as unread'
+    })
+    const dot = getComputedStyle(screen.getByTestId('unread-dot'))
+    expect([px(dot.width), px(dot.height)]).toEqual([8, 8])
   })
 })

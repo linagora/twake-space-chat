@@ -1,6 +1,6 @@
-// Local design system: the message composer, as in the mockups: a pill with
-// « + » (attach) on the left, emoji (and GIFs, in its picker) on the right, and a round button
-// beside it: the microphone while empty, Send once there is text (D181). Candidate
+// Local design system: the message composer, as Slack draws it: the text on
+// top, a row of small tools under it (« + », Scribe, « Aa », the smiley, the
+// microphone or Send: `ComposerBar`), the reply and the files above. Candidate
 // for twake-ui.
 import {
   useEffect,
@@ -13,14 +13,8 @@ import {
   type ReactElement
 } from 'react'
 
-import { Cross, Icon, Send } from '@linagora/twake-icons'
-import {
-  Box,
-  InputBase,
-  Popover,
-  useMediaQuery,
-  useTheme
-} from '@linagora/twake-mui'
+import { Cross, Icon } from '@linagora/twake-icons'
+import { Box, InputBase, useTheme } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -29,15 +23,12 @@ import { oneLine } from '@/ds/text'
 
 import { AttachMenu } from './AttachMenu'
 import { AttachmentStrip, type ComposerAttachments } from './AttachmentStrip'
-import {
-  FormatToolbar,
-  type FormattingLabels,
-  type ScribeProps
-} from './FormatToolbar'
+import { ClassicScribeIcon, ClassicToolbar } from './ClassicBar'
+import { ComposerBar } from './ComposerBar'
+import { EmojiButton, Trailing } from './ComposerTools'
+import { type FormattingLabels, type ScribeProps } from './FormatToolbar'
 import { LinkDialog, type LinkDialogLabels } from './LinkDialog'
 import { MarkdownField, type FieldHandle } from './MarkdownField'
-import { RoundButton } from './RoundButton'
-import { ScribeIcon, ScribeOptions } from './ScribeBar'
 import { SuggestionList } from './SuggestionList'
 import { pasteLink, type TextFormat } from './applyFormat'
 import { isInCodeBlock } from './isInCodeBlock'
@@ -51,13 +42,15 @@ import {
   type Segment
 } from './segments'
 import { closedFence, fenceClosing } from './typedFence'
-import { type ComposerSuggestion, type ComposerTrigger } from './types'
+import {
+  type ComposerLayout,
+  type ComposerSuggestion,
+  type ComposerTrigger
+} from './types'
 import { useFormatting } from './useFormatting'
 import { useSuggestions } from './useSuggestions'
-import { Arriving } from '../Arriving/Arriving'
-import { Mic, Smiley } from '../icons'
 import { isImeEnter, isSubmitEnter } from '../imeEnter'
-import { arriving, EASE_OUT, MENU_TIMEOUT, useHasChanged } from '../motion'
+import { arriving } from '../motion'
 import { wallpaper } from '../wallpaper'
 
 export type { ComposerSuggestion, ComposerTrigger }
@@ -129,7 +122,7 @@ export interface ComposerProps {
    */
   onEditLast?: () => boolean
   /**
-   * A file of the computer. With Drive or a poll, the « + » opens a menu of
+   * A file of the computer. With Drive, a poll or a meeting, the « + » opens a menu of
    * them; alone, it picks the file at once. None of them: no « + ».
    */
   onAttach?: (file: File) => void
@@ -143,8 +136,17 @@ export interface ComposerProps {
   /** A poll, in the menu of the « + » (D54); absent: none. */
   poll?: { label: string; onClick: () => void }
   /**
-   * Records a voice message (D54): the microphone takes the place of Send
-   * (outside the field) while the text is empty. `disabledReason`: why it cannot record here.
+   * How it is drawn (the setting `composerStyle`, D675): `new`, the default,
+   * a row of small tools under the text; `classic`, the formats bar over it,
+   * the Scribe chip at its left, the round Send or microphone button beside
+   * the field.
+   */
+  layout?: ComposerLayout
+  /** A meeting of Twake Calendar, in the menu of the « + » (D672); absent: none. */
+  meeting?: { label: string; onClick: (event: MouseEvent) => void }
+  /**
+   * Records a voice message (D54): the microphone, at the end of the row of
+   * tools, takes the place of Send while there is nothing to send. `disabledReason`: why it cannot record here.
    */
   voice?: {
     label: string
@@ -158,9 +160,9 @@ export interface ComposerProps {
     picker: (onPick: (emoji: string) => void, close: () => void) => ReactElement
   }
   /**
-   * The formatting toolbar over the text, as in Slack (bold, lists, code
-   * blocks…), always shown but on a phone (D564); absent: none. The
-   * Markdown it writes is sent as HTML.
+   * The formats « Aa » unfolds in the row under the text (bold, link, code
+   * blocks…, no lists); absent: no « Aa ». The Markdown they write is sent
+   * as HTML.
    */
   formatting?: FormattingLabels & {
     /** Each format applied, by a button or a shortcut. */
@@ -173,9 +175,9 @@ export interface ComposerProps {
     linkDialog: LinkDialogLabels
   }
   /**
-   * The Scribe of Twake Assistant at the left of the formatting toolbar
-   * (D53): its options take the place of the formats; the answer of
-   * `onPick`, if any, takes the place of the text. Absent: none.
+   * The Scribe of Twake Assistant, an icon beside « + » that unfolds its
+   * options to its right (needs `formatting`); the answer of `onPick`, if
+   * any, takes the place of the text. Absent: none.
    */
   scribe?: ScribeProps & {
     onPick: (prompt: string, text: string) => Promise<string | null>
@@ -213,17 +215,19 @@ export function Composer({
   attachments,
   drive,
   poll,
+  meeting,
   voice,
   emoji,
   formatting,
   scribe,
   focusKey,
   focusRef,
-  mentionPattern
+  mentionPattern,
+  layout = 'new'
 }: ComposerProps): ReactElement {
   const theme = useTheme()
   const isDense = useDense()
-  const isPhone = useMediaQuery(theme.breakpoints.down('md'))
+  const isClassic = layout === 'classic'
   // With the toolbar, a code block is a card of its own (as in Slack): the
   // message is text and cards; `text` is the text being written in
   const [segments, setSegments] = useState<Segment[]>(() =>
@@ -263,26 +267,9 @@ export function Composer({
       allowEmpty ||
       context?.allowEmpty === true ||
       (attachments?.items.length ?? 0) > 0)
-  // As in messaging apps: the round button records while the field is empty
-  const showMic = Boolean(voice) && !canSend && message.trim() === ''
-  // The mic gives way to the arrow at the first letter, and back: the icon
-  // swaps with barely a motion, the button itself stays (D34)
-  const hasSwapped = useHasChanged(showMic)
-  const roundIcon = (icon: ReactElement): ReactElement =>
-    hasSwapped ? (
-      // A new key at each swap: the button stays, its icon plays again
-      <Arriving
-        key={showMic ? 'mic' : 'send'}
-        isInline
-        from="scale(0.8)"
-        ms={100}
-        data-testid="composer-round-icon"
-      >
-        {icon}
-      </Arriving>
-    ) : (
-      icon
-    )
+  // Send shows once there is something to send; before, the microphone does
+  const hasContent =
+    canSend || message.trim() !== '' || (attachments?.items.length ?? 0) > 0
   const [caret, setCaret] = useState(initialText.length)
   const [picked, setPickedState] = useState<ComposerSuggestion[]>([
     ...initialPicked
@@ -333,12 +320,10 @@ export function Composer({
     setCaret(closed.caret)
     focusField(index - 1, closed.caret)
   }
-  const [emojiAnchor, setEmojiAnchor] = useState<HTMLElement | null>(null)
   const insertEmoji = (value: string): void => {
     const next = text.slice(0, caret) + value + text.slice(caret)
     const position = caret + value.length
     changeText(next, position)
-    setEmojiAnchor(null)
     requestAnimationFrame(() => {
       input.current?.focus()
       input.current?.setSelectionRange(position, position)
@@ -372,6 +357,7 @@ export function Composer({
     focusField(last, end)
   }
   const formats = useFormatting({
+    layout,
     onFormat: formatting?.onFormat,
     scribe,
     text,
@@ -508,6 +494,15 @@ export function Composer({
     }
   }
 
+  const attachProps = {
+    attachLabel,
+    computerLabel,
+    disabled,
+    onAttach,
+    drive,
+    poll,
+    meeting
+  }
   return (
     <Box
       // The typing bar of the Feed of Twake Space: 16 px around, 8 px before
@@ -536,7 +531,7 @@ export function Composer({
             flexDirection: 'column',
             border: 1,
             borderColor: edge,
-            borderRadius: '22px',
+            borderRadius: isClassic ? '22px' : '14px',
             backgroundColor: 'background.paper'
           }}
         >
@@ -607,55 +602,39 @@ export function Composer({
               onCancel={formats.closeLink}
             />
           ) : null}
-          {formatting && !isPhone ? (
-            <FormatToolbar
+          {isClassic && formatting ? (
+            <ClassicToolbar
               labels={formatting}
               scribe={scribe}
-              formatting={formats}
+              formats={formats}
               disabled={disabled}
-              isScribeDisabled={message.trim() === ''}
+              isTextEmpty={message.trim() === ''}
             />
-          ) : null}
-          {formatting && scribe && isPhone && formats.isScribeOpen ? (
-            <Box
-              data-testid="scribe"
-              aria-busy={formats.isScribeBusy}
-              sx={{
-                display: 'flex',
-                px: 1,
-                py: '3px',
-                borderBottom: 1,
-                borderColor: 'divider'
-              }}
-            >
-              <ScribeOptions
-                {...scribe}
-                id={formats.id}
-                disabled={disabled || message.trim() === ''}
-                isBusy={formats.isScribeBusy}
-                onPick={formats.pickScribe}
-              />
-            </Box>
           ) : null}
           <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'flex-end',
-              gap: 0.5,
-              // One line is as tall as the send button (48 px): the 40 px
-              // icons, 3 px above and below, and the 1 px edge; 4 px from
-              // the sides; flush in Compact (40 px)
-              p: isDense ? 0 : '3px 4px'
-            }}
+            sx={
+              isClassic
+                ? {
+                    display: 'flex',
+                    alignItems: 'flex-end',
+                    gap: 0.5,
+                    // One line is as tall as the send button (48 px): the 40
+                    // px icons, 3 px above and below, and the 1 px edge; 4 px
+                    // from the sides; flush in Compact (40 px)
+                    p: isDense ? 0 : '3px 4px'
+                  }
+                : {
+                    // Text on top, the row of tools under it (mockup of
+                    // 2026-11-13)
+                    px: isDense ? 1 : 1.75,
+                    pt: isDense ? 0.5 : 1,
+                    pb: 0.25
+                  }
+            }
           >
-            <AttachMenu
-              attachLabel={attachLabel}
-              computerLabel={computerLabel}
-              disabled={disabled}
-              onAttach={onAttach}
-              drive={drive}
-              poll={poll}
-            />
+            {isClassic ? (
+              <AttachMenu {...attachProps} layout="classic" />
+            ) : null}
             <Box
               sx={{
                 flex: 1,
@@ -794,80 +773,44 @@ export function Composer({
                 )
               )}
             </Box>
-            {formatting && scribe && isPhone ? (
-              <ScribeIcon
-                label={scribe.label}
-                isOpen={formats.isScribeOpen}
-                isBusy={formats.isScribeBusy}
-                onToggle={formats.toggleScribe}
-                optionsId={formats.id}
+            {isClassic && formatting && scribe ? (
+              <ClassicScribeIcon scribe={scribe} formats={formats} />
+            ) : null}
+            {isClassic && emoji ? (
+              <EmojiButton
+                emoji={emoji}
+                disabled={disabled}
+                layout="classic"
+                onInsert={insertEmoji}
               />
             ) : null}
-            {emoji ? (
-              <>
-                <IconAction
-                  size="small"
-                  label={emoji.buttonLabel}
-                  aria-haspopup="dialog"
-                  data-testid="composer-emoji"
-                  disabled={disabled}
-                  onClick={event => {
-                    setEmojiAnchor(event.currentTarget)
-                  }}
-                >
-                  <Icon icon={Smiley} size={24} />
-                </IconAction>
-                <Popover
-                  anchorEl={emojiAnchor}
-                  open={emojiAnchor !== null}
-                  anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-                  transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-                  onClose={() => {
-                    setEmojiAnchor(null)
-                  }}
-                  // Opened tens of times a day: quick in, out at once (D633)
-                  transitionDuration={MENU_TIMEOUT}
-                  slotProps={{
-                    transition: {
-                      easing: EASE_OUT,
-                      // The search field has the keyboard as soon as it
-                      // opens: what is typed at once lands in it. A picker
-                      // whose chunk comes later focuses it as it mounts
-                      onEntering: (element: HTMLElement) => {
-                        element.querySelector('input')?.focus()
-                      }
-                    }
-                  }}
-                >
-                  {emoji.picker(insertEmoji, () => {
-                    setEmojiAnchor(null)
-                  })}
-                </Popover>
-              </>
-            ) : null}
-            {emoji ? null : <Box sx={{ width: 8 }} />}
+            {isClassic && !emoji ? <Box sx={{ width: 8 }} /> : null}
           </Box>
+          {isClassic ? null : (
+            <ComposerBar
+              attach={attachProps}
+              formatting={formatting}
+              formats={formats}
+              scribe={formatting && scribe ? scribe : undefined}
+              isTextEmpty={message.trim() === ''}
+              emoji={emoji}
+              onEmoji={insertEmoji}
+              voice={voice}
+              send={{ label: sendLabel, hasContent, canSend, onSend: send }}
+            />
+          )}
         </Box>
-        {showMic && voice ? (
-          <RoundButton
-            label={voice.label}
-            tooltip={voice.disabledReason ?? undefined}
-            disabled={disabled || Boolean(voice.disabledReason)}
-            data-testid="composer-voice"
-            onClick={voice.onClick}
-          >
-            {roundIcon(<Icon icon={Mic} size={24} />)}
-          </RoundButton>
-        ) : (
-          <RoundButton
-            label={sendLabel}
-            disabled={!canSend}
-            data-testid="composer-send"
-            onClick={send}
-          >
-            {roundIcon(<Icon icon={Send} />)}
-          </RoundButton>
-        )}
+        {isClassic ? (
+          <Trailing
+            layout="classic"
+            voice={voice}
+            sendLabel={sendLabel}
+            disabled={disabled}
+            hasContent={hasContent}
+            canSend={canSend}
+            onSend={send}
+          />
+        ) : null}
       </Box>
     </Box>
   )

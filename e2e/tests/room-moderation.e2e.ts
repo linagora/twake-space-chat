@@ -423,12 +423,10 @@ test('the owner of a room below v12 hands it over from « Edit » (D95, D346)', 
     .filter({ hasText: '@bob:localhost' })
     .click()
   await dialog.getByTestId('ownership-next').click()
-  await expect(screen.getByRole('dialog')).toContainText(
-    'You become a moderator'
-  )
+  await expect(screen.getByRole('dialog')).toContainText('You become an admin')
   await screen.getByTestId('confirm').click()
 
-  // Alice is a moderator now: nothing left to hand over
+  // Alice is an admin now: nothing left to hand over
   await expect(screen.getByTestId('edit-ownership')).toHaveCount(0, {
     timeout: 30_000
   })
@@ -439,7 +437,15 @@ test('the owner of a room below v12 hands it over from « Edit » (D95, D346)', 
   ).toContainText('Owner', { timeout: 30_000 })
   await expect(
     panel.getByTestId('member').filter({ hasText: '@alice:localhost' })
-  ).toContainText('Moderator', { timeout: 30_000 })
+  ).toContainText('Admin', { timeout: 30_000 })
+  // D680: the former owner reads Admin, never Moderator, and Bob stays the
+  // sole Owner
+  await expect(
+    panel.getByTestId('member').filter({ hasText: '@alice:localhost' })
+  ).not.toContainText('Moderator')
+  await expect(
+    panel.getByTestId('member').filter({ hasText: 'Owner' })
+  ).toHaveCount(1)
 })
 
 test('the ownership dialog of a room with only its creator says nobody else can take it', async fixtures => {

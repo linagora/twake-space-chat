@@ -125,7 +125,7 @@ export interface LinkableRoom {
 export function matchRooms<T extends LinkableRoom>(
   rooms: readonly T[],
   query: string,
-  limit = 6
+  limit = 25
 ): T[] {
   const wanted = normalizeForSearch(query)
   return rooms

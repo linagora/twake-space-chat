@@ -21,6 +21,7 @@ import { type Encryption } from '@/application/ports/Encryption'
 import { type Gifs } from '@/application/ports/Gifs'
 import { type MailComposer } from '@/application/ports/MailComposer'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
+import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type Notifier } from '@/application/ports/Notifier'
@@ -109,6 +110,7 @@ import {
   makeResetIdentity
 } from '@/application/useCases/devices'
 import {
+  makeFetchMeetingAttendees,
   makeAddContact,
   makeFetchPerson,
   makeFetchSentInvitations,
@@ -156,6 +158,7 @@ import {
   makeSetPinned,
   makeSetSaved
 } from '@/application/useCases/messageExtras'
+import { makeMoveToSpace } from '@/application/useCases/moveToSpace'
 import {
   makeFetchSyncState,
   makeFetchRoomListProgress,
@@ -205,6 +208,8 @@ import {
   makeFetchAutoplay,
   makeSaveAutoplay,
   makeFetchAutoTranslate,
+  makeFetchComposerStyle,
+  makeSaveComposerStyle,
   makeSaveAutoTranslate,
   makeDeleteChat,
   makeUndeleteChat,
@@ -348,6 +353,8 @@ export function createChatApp(deps: {
   scribe?: Scribe
   /** Absent without the stack of the workplace and the Twake SSO (D65). */
   mailComposer?: MailComposer
+  /** Absent without the stack of the workplace and the Twake SSO (D672). */
+  meetingScheduler?: MeetingScheduler
   /** Absent until an adapter draws the call of Meet in a frame (D657). */
   callFrame?: CallFrame
   /** Absent in tests: no status, no polls (D54). */
@@ -392,6 +399,7 @@ export function createChatApp(deps: {
     drivePicker,
     scribe,
     mailComposer,
+    meetingScheduler,
     callFrame,
     presence,
     polls,
@@ -472,6 +480,11 @@ export function createChatApp(deps: {
      * an e-mail » opens Twake Mail in a tab.
      */
     mailComposer: mailComposer ?? null,
+    /**
+     * Null without the stack of the workplace (D672): « Schedule a meeting »
+     * opens Twake Calendar in a tab.
+     */
+    meetingScheduler: meetingScheduler ?? null,
     /** Null without an adapter: the call stays the native view (D657). */
     callFrame: callFrame ?? null,
     /** GIFs through twake-common-proxy (D63); null without it. */
@@ -482,6 +495,7 @@ export function createChatApp(deps: {
     rooms: {
       createRoom: makeCreateRoom({ ...manage, suggestionsUserId }),
       finishNewRoom: makeFinishNewRoom(manage),
+      moveToSpace: makeMoveToSpace(manage),
       /** Null without a listener in the well-known (D74): no section. */
       channelSuggestions: suggestionsUserId
         ? {
@@ -559,6 +573,10 @@ export function createChatApp(deps: {
       fetchBannedMembers: makeFetchBannedMembers(manage),
       setMemberRole: makeSetMemberRole(manage),
       fetchMembers: named(makeFetchMembers(manage), renamePeople),
+      fetchMeetingAttendees: makeFetchMeetingAttendees({
+        roomManagement,
+        directory: directory ?? null
+      }),
       ignorePerson: makeIgnorePerson({ timelines, analytics }),
       fetchIgnoredUsers: makeFetchIgnoredUsers({ timelines })
     },
@@ -925,7 +943,9 @@ export function createChatApp(deps: {
       fetchAutoplay: makeFetchAutoplay({ accountPrefs }),
       saveAutoplay: makeSaveAutoplay({ accountPrefs, analytics }),
       fetchAutoTranslate: makeFetchAutoTranslate({ accountPrefs }),
-      saveAutoTranslate: makeSaveAutoTranslate({ accountPrefs, analytics })
+      saveAutoTranslate: makeSaveAutoTranslate({ accountPrefs, analytics }),
+      fetchComposerStyle: makeFetchComposerStyle({ accountPrefs }),
+      saveComposerStyle: makeSaveComposerStyle({ accountPrefs, analytics })
     },
     profile: {
       trackProfileOpened: makeTrackProfileOpened({ analytics }),

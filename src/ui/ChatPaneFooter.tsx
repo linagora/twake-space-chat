@@ -15,6 +15,7 @@ import { UnavailableNotice, UnblockBar } from './DirectBanners'
 import { RoomReplaced } from './RoomReplaced'
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
+import { useComposerStyle } from './useComposerStyle'
 import { type ConversationRoom } from './useConversationRoom'
 import { useI18n } from './useI18n'
 import { type RoomComposer } from './useRoomComposer'
@@ -93,10 +94,12 @@ function nameOf({ view }: FooterRoom): string {
 /** The composer stays, disabled, its hint saying why. */
 function CannotPost({ isBroadcast }: { isBroadcast: boolean }): ReactElement {
   const { t } = useI18n()
+  const composerStyle = useComposerStyle()
   return (
     <Stack data-testid="cannot-post">
       <Composer
         disabled
+        layout={composerStyle}
         placeholder={t(
           isBroadcast ? 'chat.cannotPost' : 'chat.cannotPostAlone'
         )}
@@ -139,6 +142,7 @@ function RoomComposerField({
       }}
       voice={composer.voice.button}
       poll={composer.poll.action}
+      meeting={composer.meeting.action}
     />
   )
 }

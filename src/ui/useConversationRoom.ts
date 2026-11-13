@@ -163,7 +163,7 @@ export function useConversationRoom(
     void app.rooms.openRoom(roomId, 'pointer')
   }, [app, roomId])
   // The name of the list, then a wait, until the room is read
-  const title = useTitle(sources, listedRoom)
+  const title = useTitle(sources, listedRoom, people.isPeerGone)
   return {
     ...sources,
     ...unread,
@@ -367,14 +367,15 @@ function useRoomTimeline(
   }
 }
 
-function useTitle(sources: RoomSources, room: Room | undefined): string {
+function useTitle(
+  sources: RoomSources,
+  room: Room | undefined,
+  isPeerGone: boolean
+): string {
   const { t } = useI18n()
-  return (
-    roomNameOf([
-      sources.view?.info,
-      room,
-      sources.archivedRoom,
-      sources.preview
-    ]) ?? t('common.loading')
-  )
+  const { view, archivedRoom, preview } = sources
+  const name = roomNameOf([view?.info, room, archivedRoom, preview])
+  if (name === undefined) return t('common.loading')
+  // A deactivated peer: say what is left of the person
+  return isPeerGone ? t('rooms.discussionWith', { name }) : name
 }

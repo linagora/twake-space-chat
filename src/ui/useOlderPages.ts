@@ -6,7 +6,7 @@ import { type Message } from '@/domain/message'
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
 import { placeMessage, type PlacedMessage } from './scrollMemory'
-import { SCROLL_KEYS } from './useReaderMoves'
+import { isAimedAt, SCROLL_KEYS } from './useReaderMoves'
 
 /**
  * Reads one older page from the server: above the first message of the
@@ -185,11 +185,13 @@ function useOlderAtTop(
   useEffect(() => {
     const element = scroller.current
     if (!element || !canLoadOlder) return
+    // Put away, a list has no height and reads as at its top
     const atTop = (): void => {
-      if (element.scrollTop <= 0) mutate()
+      if (element.clientHeight > 0 && element.scrollTop <= 0) mutate()
     }
+    // A space typed in a composer is no scroll
     const onKey = (event: KeyboardEvent): void => {
-      if (SCROLL_KEYS.has(event.key)) atTop()
+      if (SCROLL_KEYS.has(event.key) && isAimedAt(event, element)) atTop()
     }
     // Nothing to scroll: the first page does not fill the timeline. A list
     // with no height (put away behind the call thread, not laid out) fills

@@ -104,6 +104,7 @@
     "heading": "Discussions",
     "viewSpaces": "Espaces",
     "pinned": "Favori",
+    "discussionWith": "Discussion avec %{name}",
     "new": "Nouveaux messages"
   },
   "chat": {
@@ -414,6 +415,8 @@
     "topicHelp": "Vous pouvez ajouter une description facultative à votre groupe.",
     "administration": "Administration",
     "dangerZone": "Zone de danger",
+    "moveToSpace": "Déplacer vers un Space",
+    "noSpace": "Aucun space",
     "leaveThisChat": "Quitter cette conversation",
     "leaveHint": "Le groupe continuera d'exister après votre départ",
     "roomSettings": "Réglages",
@@ -545,11 +548,6 @@
     "removeText": "Cette personne quitte la conversation et ne pourra revenir que si on l’invite à nouveau.",
     "removeConfirm": "Retirer",
     "failed": "L’action a échoué. %{reason}",
-    "role": {
-      "admin": "Propriétaire",
-      "moderator": "Modérateur",
-      "member": "Membre"
-    },
     "add": "Ajouter des membres",
     "searchContacts": "Rechercher des contacts",
     "addSubmit": "Ajouter",
@@ -569,7 +567,7 @@
     "unbanName": "Débannir %{name}",
     "transferOwnership": "Transférer la propriété",
     "transferTitle": "Faire de %{name} le propriétaire ?",
-    "transferText": "Vous devenez modérateur et %{name} devient propriétaire. Vous ne pourrez pas l'annuler vous-même : seul %{name} peut vous rendre la propriété.",
+    "transferText": "Vous devenez admin et %{name} devient propriétaire. Vous ne pourrez pas l'annuler vous-même : seul %{name} peut vous rendre la propriété.",
     "transferConfirm": "Transférer",
     "makeOwnerTitle": "Faire de %{name} un propriétaire ?",
     "makeOwnerText": "%{name} pourra gérer ce salon et ses membres. En tant que créateur, vous gardez la main et pouvez lui retirer ce rôle.",
@@ -861,6 +859,11 @@
       "names": "Noms",
       "ticks": "Coches seules"
     },
+    "composerStyle": "Champ de message",
+    "composerStyleChoice": {
+      "new": "Moderne",
+      "classic": "Classique"
+    },
     "accessibility": "Accessibilité",
     "grayscale": "Nuances de gris (daltonisme)",
     "highContrast": "Contraste élevé"
@@ -875,6 +878,7 @@
     "help": "Aide",
     "apps": "Applications Twake",
     "account": "Mon compte",
+    "otherAccountsUnread": "Compte · %{smart_count} non lu dans un autre compte |||| Compte · %{smart_count} non lus dans un autre compte",
     "myProfile": "Mon profil"
   },
   "analytics": {
@@ -1009,10 +1013,12 @@
     "placeholder": "Chercher une conversation, un channel ou un message",
     "joined": "Vos conversations",
     "directory": "Groupes à rejoindre",
+    "addressSection": "Salon d'un autre serveur",
     "people": "Personnes",
     "messages": "Messages",
     "join": "Rejoindre · %{smart_count} membre |||| Rejoindre · %{smart_count} membres",
     "joinFailed": "Impossible de rejoindre ce channel.",
+    "joinAddress": "Rejoindre %{address}",
     "ask": "Demander à rejoindre · %{smart_count} membre |||| Demander à rejoindre · %{smart_count} membres",
     "asked": "Demande envoyée : un administrateur doit l'approuver.",
     "move": "Naviguer",
@@ -1094,6 +1100,12 @@
     "editTitle": "Modifier le sondage",
     "save": "Enregistrer"
   },
+  "meeting": {
+    "schedule": "Planifier une réunion",
+    "unavailable": "Twake Calendar n'a pas pu s'ouvrir ici.",
+    "openCalendar": "Ouvrir Twake Calendar",
+    "attendeesUnavailable": "Les participants n'ont pas pu être ajoutés"
+  },
   "status": {
     "set": "Définir mon statut",
     "title": "Mon statut",
@@ -1152,6 +1164,9 @@
     "language": "Langue",
     "help": "Le texte des messages reçus part au Scribe de votre espace de travail, jamais dans les salons chiffrés. Votre premier « Traduire » sur un message vous connecte au Scribe.",
     "failed": "La traduction automatique n’a pas pu être enregistrée. Réessayez."
+  },
+  "composerStyle": {
+    "failed": "Le champ de message n’a pas pu être enregistré. Réessayez."
   },
   "contacts": {
     "count": "%{smart_count} contact |||| %{smart_count} contacts",
@@ -1239,6 +1254,7 @@
   },
   "errors": {
     "unknown": "Une erreur est survenue.",
+    "chat_start_failed": "Le chat n'a pas pu démarrer. Rechargez la page.",
     "unknown_user": "Aucun compte ne répond à cet identifiant Matrix.",
     "request_failed": "Le serveur n’a pas accepté la demande.",
     "no_other_device": "Aucun de vos autres appareils ne peut vérifier celui-ci : utilisez votre clé de récupération.",

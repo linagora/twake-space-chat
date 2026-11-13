@@ -3,6 +3,7 @@ import { type Contact } from '@/domain/contact'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 
 import {
+  makeFetchMeetingAttendees,
   makeAddContact,
   makeInviteContact,
   makeRemoveContact,
@@ -157,5 +158,61 @@ describe('updateContact', () => {
     expect(added).toEqual({ ok: false, error: 'name_too_long' })
     expect(renamed).toEqual({ ok: false, error: 'name_too_long' })
     expect(await directory.fetchAddressBook()).toEqual([])
+  })
+})
+
+describe('fetchMeetingAttendees', () => {
+  const roomManagement = {
+    fetchMembers: () =>
+      Promise.resolve([
+        {
+          userId: '@bob:twake.test',
+          name: 'Bob',
+          avatarUrl: null,
+          powerLevel: 0,
+          role: 'member' as const,
+          isInvited: false,
+          isBot: false,
+          isReadOnly: false,
+          isCreator: false,
+          isOwner: false
+        }
+      ])
+  }
+
+  it('reads the addresses in the address book', async () => {
+    const fetchAttendees = makeFetchMeetingAttendees({
+      roomManagement,
+      directory: new InMemoryDirectory({
+        contacts: [
+          {
+            userId: '@bob:twake.test',
+            displayName: 'Bob',
+            firstName: null,
+            lastName: null,
+            emails: ['bob@twake.test'],
+            phones: [],
+            avatarUrl: null
+          }
+        ]
+      })
+    })
+
+    expect(await fetchAttendees('!room', '@alice:twake.test')).toEqual({
+      emails: ['bob@twake.test'],
+      missingCount: 0
+    })
+  })
+
+  it('leaves everybody out without ToM', async () => {
+    const fetchAttendees = makeFetchMeetingAttendees({
+      roomManagement,
+      directory: null
+    })
+
+    expect(await fetchAttendees('!room', '@alice:twake.test')).toEqual({
+      emails: [],
+      missingCount: 1
+    })
   })
 })

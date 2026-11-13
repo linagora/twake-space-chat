@@ -1,15 +1,25 @@
-// The formatting toolbar of the composer, as in Slack: a tab on the edge of
-// the field that unfolds the bar of formats (and the Scribe) over the text.
+// The formats of the composer (bold, italic, link, quote, code…): the tools
+// « Aa » unfolds to its right in the row under the text, or, in the classic
+// composer, the bar over the text.
 import { type ReactElement } from 'react'
 
-import { Box, IconButton, Tooltip, useTheme } from '@linagora/twake-mui'
+import {
+  Box,
+  IconButton,
+  Tooltip,
+  useTheme,
+  type SxProps,
+  type Theme
+} from '@linagora/twake-mui'
 
-import { ScribeBar, type ScribeBarProps } from './ScribeBar'
+import { type ScribeBarProps } from './ScribeBar'
 import { type FormatShortcut, type TextFormat } from './applyFormat'
 import { FORMAT_ICONS } from './formatIcons'
+import { ROW_ICON, rowButtonSx } from './rowButton'
+import { type ComposerLayout } from './types'
 import { IS_MAC, type Formatting } from './useFormatting'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
-import { EASE_OUT } from '../motion'
+import { unfolding } from '../motion'
 
 /** What the toolbar says; the `formatting` prop of the composer. */
 export interface FormattingLabels {
@@ -22,6 +32,19 @@ export type ScribeProps = Omit<
   ScribeBarProps,
   'isOpen' | 'onToggle' | 'disabled' | 'isBusy' | 'onPick'
 >
+
+// What each layout draws: the 26 px buttons of the row, the 32 px of the bar
+const LOOK = {
+  new: { button: rowButtonSx, icon: ROW_ICON, divider: 16 },
+  classic: { button: { width: 32, height: 32 }, icon: 20, divider: 20 }
+} as const
+
+const UNFOLDED_SX = {
+  ...unfolding,
+  display: 'flex',
+  alignItems: 'center',
+  gap: 0.25
+} as const
 
 const keyName = (code: string): string => code.replace(/^(Key|Digit)/, '')
 
@@ -44,170 +67,131 @@ const ariaShortcut = ({ code, shift, alt }: FormatShortcut): string =>
     keyName(code)
   ].join('+')
 
+/**
+ * The formats, unfolded to the right of « Aa » (or, `classic`, in the bar over
+ * the text): one tab stop, the arrows move between the buttons. A button
+ * keeps the selection of the text while it is clicked (`onMouseDown`), then
+ * applies its format to it.
+ *
+ * Used by: ComposerBar, ClassicToolbar.
+ */
 export function FormatToolbar({
   labels,
-  scribe,
   formatting,
   disabled,
-  isScribeDisabled
+  layout = 'new',
+  unfoldProps,
+  rootSx = UNFOLDED_SX
 }: {
+  /** From `useUnfold`: marks the toolbar while it folds. */
+  unfoldProps?: object
+  layout?: ComposerLayout
+  /** The frame of the toolbar; absent: unfolds in a row. */
+  rootSx?: SxProps<Theme>
   labels: FormattingLabels
-  scribe?: ScribeProps
   formatting: Formatting
   disabled: boolean
-  /** No text to rewrite. */
-  isScribeDisabled: boolean
 }): ReactElement {
   const theme = useTheme()
   const palette = theme.vars.palette
-  const { isScribeOpen, shownFormats, activeFormat, setActiveFormat } =
-    formatting
+  const { shownFormats, activeFormat, setActiveFormat } = formatting
+  const look = LOOK[layout]
   return (
     <Box
+      {...unfoldProps}
       id={formatting.id}
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 0.5,
-        px: 1,
-        py: '3px',
-        borderBottom: 1,
-        borderColor: 'divider'
+      role="toolbar"
+      aria-label={labels.label}
+      data-testid="composer-formatting"
+      onKeyDown={event => {
+        const step = KEY_STEPS[event.key]
+        if (!step) return
+        event.preventDefault()
+        const next = step(activeFormat, shownFormats.length)
+        setActiveFormat(next)
+        // Found in the toolbar, not kept by a ref: a callback ref on the
+        // child of a Tooltip, new at each render, made the Tooltip set
+        // its state twice per commit, and a screen rendering the
+        // composer ~50 times in a row threw « Maximum update depth »
+        event.currentTarget.querySelectorAll('button')[next]?.focus()
       }}
+      sx={rootSx}
     >
-      {scribe ? (
-        <ScribeBar
-          {...scribe}
-          isOpen={isScribeOpen}
-          onToggle={formatting.toggleScribe}
-          disabled={disabled || isScribeDisabled}
-          isBusy={formatting.isScribeBusy}
-          onPick={formatting.pickScribe}
-        />
-      ) : null}
-      <Box
-        // The formats fold to the left behind the Scribe: they slide and
-        // fade out, and leave the tab order and the accessibility tree.
-        // Their column changes width at once: grown back over 200 ms, the
-        // formats wrapped one per line and the composer jumped (D506)
-        inert={isScribeOpen}
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: isScribeOpen ? '0fr' : '1fr',
-          flex: isScribeOpen ? '0 0 auto' : '1 1 auto',
-          minWidth: 0,
-          opacity: isScribeOpen ? 0 : 1,
-          transform: isScribeOpen ? 'translateX(-16px)' : 'none',
-          visibility: isScribeOpen ? 'hidden' : 'visible',
-          transition: `opacity 200ms ${EASE_OUT}, transform 200ms ${EASE_OUT}, visibility 0s linear ${isScribeOpen ? '200ms' : '0s'}`
-        }}
-      >
-        <Box
-          role="toolbar"
-          aria-label={labels.label}
-          data-testid="composer-formatting"
-          onKeyDown={event => {
-            const step = KEY_STEPS[event.key]
-            if (!step) return
-            event.preventDefault()
-            const next = step(activeFormat, shownFormats.length)
-            setActiveFormat(next)
-            // Found in the toolbar, not kept by a ref: a callback ref on the
-            // child of a Tooltip, new at each render, made the Tooltip set
-            // its state twice per commit, and a screen rendering the
-            // composer ~50 times in a row threw « Maximum update depth »
-            event.currentTarget.querySelectorAll('button')[next]?.focus()
-          }}
-          sx={{
-            display: 'flex',
-            // Wrap in a narrow column (beside a call), never widen it
-            flexWrap: isScribeOpen ? 'nowrap' : 'wrap',
-            alignItems: 'center',
-            gap: 0.25,
-            minWidth: 0,
-            // Clipped only while folded: the focus rings show
-            overflow: isScribeOpen ? 'hidden' : 'visible'
-          }}
-        >
-          {shownFormats.map(({ format: each, group, shortcut }, index) => {
-            const Glyph = FORMAT_ICONS[each]
-            const label = labels.labelFor(each)
-            const startsGroup =
-              index > 0 && shownFormats[index - 1]?.group !== group
-            return (
-              <Box key={each} sx={{ display: 'contents' }}>
-                {startsGroup ? (
-                  <Box
-                    aria-hidden
-                    sx={{
-                      width: '1px',
-                      height: 20,
-                      mx: 0.5,
-                      backgroundColor: palette.divider
-                    }}
-                  />
-                ) : null}
-                <Tooltip
-                  title={
+      {shownFormats.map(({ format: each, group, shortcut }, index) => {
+        const Glyph = FORMAT_ICONS[each]
+        const label = labels.labelFor(each)
+        const startsGroup =
+          index > 0 && shownFormats[index - 1]?.group !== group
+        return (
+          <Box key={each} sx={{ display: 'contents' }}>
+            {startsGroup ? (
+              <Box
+                aria-hidden
+                sx={{
+                  width: '1px',
+                  height: look.divider,
+                  flex: 'none',
+                  mx: 0.5,
+                  backgroundColor: palette.divider
+                }}
+              />
+            ) : null}
+            <Tooltip
+              title={
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 0.5
+                  }}
+                >
+                  {label}
+                  {shortcutKeys(shortcut).map(part => (
                     <Box
+                      key={part}
+                      component="kbd"
                       sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 0.5
+                        px: 0.5,
+                        borderRadius: 0.5,
+                        fontFamily: 'inherit',
+                        backgroundColor: theme.alpha(palette.common.white, 0.2)
                       }}
                     >
-                      {label}
-                      {shortcutKeys(shortcut).map(part => (
-                        <Box
-                          key={part}
-                          component="kbd"
-                          sx={{
-                            px: 0.5,
-                            borderRadius: 0.5,
-                            fontFamily: 'inherit',
-                            backgroundColor: theme.alpha(
-                              palette.common.white,
-                              0.2
-                            )
-                          }}
-                        >
-                          {part}
-                        </Box>
-                      ))}
+                      {part}
                     </Box>
-                  }
-                >
-                  <IconButton
-                    size="small"
-                    aria-label={label}
-                    aria-keyshortcuts={ariaShortcut(shortcut)}
-                    data-testid={`format-${each}`}
-                    tabIndex={index === activeFormat ? 0 : -1}
-                    disabled={disabled}
-                    // Keeps the selection of the text while clicking
-                    onMouseDown={event => {
-                      event.preventDefault()
-                    }}
-                    onFocus={() => {
-                      setActiveFormat(index)
-                    }}
-                    onClick={() => {
-                      formatting.format(each, 'pointer')
-                    }}
-                    sx={{
-                      width: 32,
-                      height: 32,
-                      color: 'text.secondary'
-                    }}
-                  >
-                    <Glyph width={20} height={20} fill="currentColor" />
-                  </IconButton>
-                </Tooltip>
-              </Box>
-            )
-          })}
-        </Box>
-      </Box>
+                  ))}
+                </Box>
+              }
+            >
+              <IconButton
+                size="small"
+                aria-label={label}
+                aria-keyshortcuts={ariaShortcut(shortcut)}
+                data-testid={`format-${each}`}
+                tabIndex={index === activeFormat ? 0 : -1}
+                disabled={disabled}
+                // Keeps the selection of the text while clicking
+                onMouseDown={event => {
+                  event.preventDefault()
+                }}
+                onFocus={() => {
+                  setActiveFormat(index)
+                }}
+                onClick={() => {
+                  formatting.format(each, 'pointer')
+                }}
+                sx={{ ...look.button, color: 'text.secondary' }}
+              >
+                <Glyph
+                  width={look.icon}
+                  height={look.icon}
+                  fill="currentColor"
+                />
+              </IconButton>
+            </Tooltip>
+          </Box>
+        )
+      })}
     </Box>
   )
 }

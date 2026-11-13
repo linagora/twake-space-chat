@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -63,15 +64,21 @@ function render(
     }
   }
   renderWithTheme(
-    <ConversationComposer
-      roomId="!room"
-      placeholder="Message"
-      messageActions={messageActions as never}
-      uploads={uploads as never}
-      botCommands={{ commands: [], suggest: () => [] }}
-      messages={[]}
-      report={jest.fn()}
-    />
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <ConversationComposer
+        roomId="!room"
+        placeholder="Message"
+        messageActions={messageActions as never}
+        uploads={uploads as never}
+        botCommands={{ commands: [], suggest: () => [] }}
+        messages={[]}
+        report={jest.fn()}
+      />
+    </QueryClientProvider>
   )
 }
 

@@ -14,12 +14,15 @@ const TLD =
   'online|site|tech|cloud|shop|store|blog|news|social|chat|space|' +
   'fr|be|ch|ca|lu|mc|de|at|nl|uk|ie|es|pt|it|eu|se|no|dk|fi|is|cz|gr|ro|' +
   'us|br|ar|mx|jp|cn|kr|in|au|nz|ru|ua|vn|sg|tn|ma|dz|sn|ci|cm'
+const SERVER = '(?:localhost|[a-z0-9-]+(?:\\.[a-z0-9-]+)+)(?::\\d+)?'
 const URL = new RegExp(
   `(?:https?://|(?<![\\w@./-])www\\.)[^\\s<>"']*[^\\s<>"'.,;:!?)\\]]` +
     `|(?<![\\w@./:-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+(?:${TLD})` +
     `(?![\\w@-]|\\.[\\w-])(?:[/?#](?:[^\\s<>"']*[^\\s<>"'.,;:!?)\\]])?)?` +
     // The address of a Matrix room (#general:linagora.com), opened in the app
-    `|(?<![\\w#&/])#[\\w.=-]+:(?:localhost|[a-z0-9-]+(?:\\.[a-z0-9-]+)+)(?::\\d+)?`,
+    `|(?<![\\w#&/])#[\\w.=-]+:${SERVER}` +
+    // A Matrix user id (@work:twake.app), no e-mail (bob@linagora.com)
+    `|(?<![\\w@#&/.])@[\\w.=/+-]+:${SERVER}`,
   'gi'
 )
 
@@ -71,7 +74,7 @@ export function splitLinks(text: string): TextPart[] {
     if (match.index > end)
       parts.push(...splitPhones(text.slice(end, match.index)))
     parts.push({
-      href: url.startsWith('#')
+      href: /^[#@]/.test(url)
         ? `https://matrix.to/#/${url}`
         : /^https?:\/\//i.test(url)
           ? url

@@ -152,7 +152,8 @@ const member = (userId: string): RoomMemberDetail => ({
   isInvited: false,
   isBot: false,
   isReadOnly: false,
-  isCreator: false
+  isCreator: false,
+  isOwner: false
 })
 
 const OWNER: RoomPermissions = {
@@ -1180,6 +1181,36 @@ describe('ChatPane', () => {
 
       expect(await screen.findByTestId('user-unavailable')).toBeTruthy()
       expect(composerField()).toBeNull()
+    })
+
+    it('shows the other person as a deactivated user in the header: a ghost and « Discussion with … »', async () => {
+      renderPane({
+        room: direct(),
+        info: directInfo,
+        memberIds: [ME],
+        messages: [aMessage({ senderId: ME, isOwn: true })]
+      })
+
+      await screen.findByTestId('user-unavailable')
+      const header = within(screen.getByTestId('pane-header'))
+      expect(header.getByTestId('ghost-avatar')).toBeTruthy()
+      expect(
+        header.getByRole('heading', {
+          level: 1,
+          name: 'rooms.discussionWith {"name":"Peer"}'
+        })
+      ).toBeTruthy()
+    })
+
+    it('keeps the name and the avatar of a direct chat whose other person is here', async () => {
+      renderPane(DIRECT)
+
+      await opened('Peer')
+      const header = within(screen.getByTestId('pane-header'))
+      expect(header.queryByTestId('ghost-avatar')).toBeNull()
+      expect(
+        header.getByRole('heading', { level: 1, name: 'Peer' })
+      ).toBeTruthy()
     })
 
     it('shows the problem of a message that could not be sent', async () => {
