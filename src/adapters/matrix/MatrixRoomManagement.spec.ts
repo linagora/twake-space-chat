@@ -13,7 +13,7 @@ import {
   MatrixRoomManagement,
   ownershipTransferContent
 } from './MatrixRoomManagement'
-import { makeSpaceRoom } from './testing'
+import { makeSpaceRoom, makeStateRoom } from './testing'
 
 describe('isSpaceManaged', () => {
   it('knows the rooms of the bridge of Twake Space by their alias', () => {
@@ -952,5 +952,40 @@ describe('fetchMembers', () => {
     await expect(namesIn(room)).resolves.toEqual(
       expect.arrayContaining(['@owner:t', '@alice:t'])
     )
+  })
+})
+
+describe('fetchRoomEncryption', () => {
+  const encryptedRoom = (): Room => {
+    const room = makeStateRoom([
+      {
+        type: 'm.room.encryption',
+        content: { algorithm: 'm.megolm.v1.aes-sha2' }
+      }
+    ])
+    return room
+  }
+  const roomsOf = (room: Room | null): MatrixRoomManagement => {
+    const client = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@alice:twake.app'
+    })
+    jest.spyOn(client, 'getRoom').mockReturnValue(room)
+    return new MatrixRoomManagement(client)
+  }
+
+  it('says a room with an encryption state is encrypted', async () => {
+    await expect(
+      roomsOf(encryptedRoom()).fetchRoomEncryption('!room:twake.app')
+    ).resolves.toBe(true)
+  })
+
+  it('says a clear room, or one the client does not know, is not', async () => {
+    await expect(
+      roomsOf(makeStateRoom([])).fetchRoomEncryption('!room:twake.app')
+    ).resolves.toBe(false)
+    await expect(
+      roomsOf(null).fetchRoomEncryption('!room:twake.app')
+    ).resolves.toBe(false)
   })
 })
