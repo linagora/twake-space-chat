@@ -119,7 +119,7 @@ request blocked by the CSP fails the test that made it.
 ## Migrating old groups of two
 
 Old clients left rooms of two people that are not direct messages
-(DECISION.md D676). Dry run first (nothing is written), then apply:
+(DECISION.md D679). Dry run first (nothing is written), then apply:
 
 ```bash
 SYNAPSE_URL=… ADMIN_TOKEN=… SERVER_NAME=… LISTENER=@twake-assistant:… node synapse-module/migrate-direct.mjs [--users REGEX] [--only-a] [--csv]

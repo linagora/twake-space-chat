@@ -9961,7 +9961,7 @@ Updated 2026-11-11: the reviewers of Calendar asked for a cozy-stack intent rath
 - Only the opening is animated (width and opacity, 280 ms, none under reduced motion); the closing is immediate (risk: the mockup animated both).
 - `src/ds/Composer/ComposerBar.tsx`; specs `Composer.layout.spec.tsx`; e2e `composer-slack.e2e.ts` (written, not run, D616).
 
-## D676. Old groups of two become direct messages (asked by Clément, 2026-11-13; refines D418)
+## D679. Old groups of two become direct messages (asked by Clément, 2026-11-13; refines D418)
 
 - Problem: old clients made rooms of two people without marking them direct, or lost `m.direct`. The React client creates real direct messages, so for such a pair the user now has an old group with the history and an empty direct message beside it.
 - Decision: migrate by adding the room to the `m.direct` account data of each local member (Matrix client-server spec, "Direct Messaging"). No event of the room is touched. Matrix cannot merge two rooms, so the canonical room of a pair is the one with the most messages (tie: the most recent); the others stay as an archive, out of `m.direct`, never deleted. `--forget-empty` leaves and forgets the truly empty ones only (no event but state). It is needed for the main case: the React client reads a room as direct from its `is_direct` invitation as well as from `m.direct` (`directRooms.ts`, `readDirectFromInvites`) and writes it back to `m.direct` (`#repairDirect`), so the empty direct message it made stays visible beside the old room unless it is left. Where `forgotten_room_retention_period` is set, Synapse purges a room every local member forgot: harmless for a room with no message, but check it first.
