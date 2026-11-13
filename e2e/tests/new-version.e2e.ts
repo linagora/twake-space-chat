@@ -25,7 +25,7 @@ test('a tab older than the build served offers a reload, which reloads it', asyn
   // What a lazy chunk that is gone asks for; a focus on a headless window is
   // not reliable
   await browser.evaluate(() => {
-    window.dispatchEvent(new Event('twake-chat:check-version'))
+    window.dispatchEvent(new Event('twake:check-version'))
   })
   await expect(screen.getByTestId('new-version-dialog')).toBeVisible({
     timeout: 15_000
@@ -47,7 +47,7 @@ test('a tab older than the build served offers a reload, which reloads it', asyn
   await expect(screen.getByTestId('new-version-dialog')).toHaveCount(0)
 })
 
-test('« Later » closes it and leaves the page as it is', async fixtures => {
+test('« Not now » closes it and leaves the page as it is', async fixtures => {
   const { browser, screen } = fixtures
   await browser.route('**/version.json', route =>
     route.fulfill({ status: 200, json: { build: 'other-build' } })
@@ -56,18 +56,18 @@ test('« Later » closes it and leaves the page as it is', async fixtures => {
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await browser.evaluate(() => {
     Object.assign(window, { beforeReload: true })
-    window.dispatchEvent(new Event('twake-chat:check-version'))
+    window.dispatchEvent(new Event('twake:check-version'))
   })
   await expect(screen.getByTestId('new-version-dialog')).toBeVisible({
     timeout: 15_000
   })
 
-  await screen.getByTestId('new-version-later').click()
+  await screen.getByTestId('new-version-not-now').click()
 
   await expect(screen.getByTestId('new-version-dialog')).toHaveCount(0)
-  // Not offered again at once
+  // That build is not offered again
   await browser.evaluate(() => {
-    window.dispatchEvent(new Event('twake-chat:check-version'))
+    window.dispatchEvent(new Event('twake:check-version'))
   })
   await expect(screen.getByTestId('new-version-dialog')).toHaveCount(0)
   expect(await browser.evaluate(() => 'beforeReload' in window)).toBe(true)
