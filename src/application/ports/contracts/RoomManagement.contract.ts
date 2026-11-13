@@ -474,6 +474,43 @@ export function describeRoomManagementContract(
       expect(await idsOf(foreign)).not.toContain(roomId)
     })
 
+    describe('the restricted join rule of a room made in a space', () => {
+      const joinRuleOf = (roomId: string): Promise<string> =>
+        subject.settle(async () => {
+          const { joinRule } = await port.fetchRoomAccess(roomId)
+          return joinRule
+        })
+
+      it('lets the members of the space join, and follows the room to another space', async () => {
+        const first = await makeRoom({ kind: 'space' })
+        const second = await makeRoom({ kind: 'space' })
+        const roomId = await makeRoom({ parentSpaceId: first })
+        await listed(first, roomId)
+        expect(await joinRuleOf(roomId)).toBe('other')
+
+        expect(await port.saveRoomSpace(roomId, second)).toEqual({ ok: true })
+        await listed(second, roomId)
+
+        expect(await joinRuleOf(roomId)).toBe('other')
+      })
+
+      it('becomes invite-only when the room leaves its space', async () => {
+        const spaceId = await makeRoom({ kind: 'space' })
+        const roomId = await makeRoom({ parentSpaceId: spaceId })
+        await listed(spaceId, roomId)
+        expect(await joinRuleOf(roomId)).toBe('other')
+
+        expect(await port.saveRoomSpace(roomId, null)).toEqual({ ok: true })
+        await unlisted(spaceId, roomId)
+
+        await subject.settle(async () =>
+          (await port.fetchRoomAccess(roomId)).joinRule === 'invite'
+            ? true
+            : null
+        )
+      })
+    })
+
     it('leaves who can join the room as it was', async () => {
       const spaceId = await makeRoom({ kind: 'space' })
       const roomId = await makeRoom()

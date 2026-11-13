@@ -13,33 +13,54 @@ import { makeRoom, ME, ROOM_ID } from './testing'
 
 // saveRoomSpace(roomId, spaceId | null): the room joins the space (Matrix
 // spaces: m.space.child in the space, m.space.parent in the room), its former
-// link goes, the join rules stay as they are
+// link goes, and a restricted join rule that named a former space follows
 
 const NEW = '!new:twake.app'
 const OLD = '!old:twake.app'
 
 /** The room, with these parents already set (an empty content = removed). */
 function roomWithParents(
-  parents: Record<string, object>
+  parents: Record<string, object>,
+  joinRules?: JoinRulesSetup
 ): ReturnType<typeof makeRoom> {
   const room = makeRoom()
+  const state = (type: string, key: string, content: object): MatrixEvent =>
+    new MatrixEvent({
+      type,
+      state_key: key,
+      sender: ME,
+      event_id: `$${type}${key}`,
+      room_id: ROOM_ID,
+      content
+    })
   room
     .getLiveTimeline()
     .getState(EventTimeline.FORWARDS)
-    ?.setStateEvents(
-      Object.entries(parents).map(
-        ([spaceId, content]) =>
-          new MatrixEvent({
-            type: 'm.space.parent',
-            state_key: spaceId,
-            sender: '@alice:twake.app',
-            event_id: `$parent${spaceId}`,
-            room_id: ROOM_ID,
-            content
-          })
-      )
-    )
+    ?.setStateEvents([
+      ...Object.entries(parents).map(([spaceId, content]) =>
+        state('m.space.parent', spaceId, content)
+      ),
+      ...(joinRules
+        ? [
+            state('m.room.create', '', { creator: ME }),
+            state('m.room.join_rules', '', joinRules.content),
+            state('m.room.member', ME, { membership: 'join' }),
+            state('m.room.power_levels', '', {
+              users: { [ME]: joinRules.mayEdit === false ? 0 : 100 },
+              users_default: 0,
+              state_default: 100
+            })
+          ]
+        : [])
+    ])
   return room
+}
+
+interface JoinRulesSetup {
+  /** The live m.room.join_rules content of the room. */
+  content: object
+  /** The user may send m.room.join_rules there (default yes). */
+  mayEdit?: boolean
 }
 
 interface SpaceSetup {
@@ -93,7 +114,8 @@ function setupWithClient(
     key: string,
     room: string
   ) => boolean | number | string,
-  spaces: Record<string, SpaceSetup> = {}
+  spaces: Record<string, SpaceSetup> = {},
+  joinRules?: JoinRulesSetup
 ): {
   send: jest.SpiedFunction<MatrixClient['sendStateEvent']>
   rooms: MatrixRoomManagement
@@ -109,7 +131,7 @@ function setupWithClient(
       makeSpace(fake, id, space)
     ])
   )
-  const room = roomWithParents(parents)
+  const room = roomWithParents(parents, joinRules)
   const all = [room, ...known.values()]
   jest
     .spyOn(fake, 'getRoom')
@@ -268,7 +290,7 @@ describe('MatrixRoomManagement.saveRoomSpace', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
-  it('never changes the join rules', async () => {
+  it('never changes the join rules of a room that is not restricted', async () => {
     const { send, rooms } = setup({ [OLD]: { via: ['twake.app'] } })
 
     await rooms.saveRoomSpace(ROOM_ID, NEW)
@@ -817,6 +839,250 @@ describe('MatrixRoomManagement.saveRoomSpace', () => {
         { via: ['matrix.org', 'twake.app'], canonical: true },
         far
       ]
+    ])
+  })
+})
+
+describe('MatrixRoomManagement.saveRoomSpace: the restricted join rule follows the room', () => {
+  const entry = (room_id: string): object => ({
+    type: 'm.room_membership',
+    room_id
+  })
+  const restricted = (
+    allow: object[],
+    join_rule = 'restricted'
+  ): JoinRulesSetup => ({ content: { join_rule, allow } })
+  const parents = { [OLD]: { via: ['twake.app'], canonical: true } }
+  const spaces = { [OLD]: { lists: true }, [NEW]: {} }
+  const rulesWrites = (send: ReturnType<typeof setup>['send']): unknown[][] =>
+    send.mock.calls.filter(call => call[1] === EventType.RoomJoinRules)
+
+  it('replaces the entry of the former space by the target space', async () => {
+    const { send, rooms } = setup(
+      parents,
+      undefined,
+      spaces,
+      restricted([entry(OLD)])
+    )
+
+    await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+      ok: true
+    })
+
+    expect(rulesWrites(send)).toEqual([
+      [
+        ROOM_ID,
+        'm.room.join_rules',
+        { join_rule: 'restricted', allow: [entry(NEW)] },
+        ''
+      ]
+    ])
+  })
+
+  it('keeps the other allow entries as they are', async () => {
+    const other = { type: 'm.other_type', room_id: '!x:twake.app' }
+    const third = entry('!third:twake.app')
+    const { send, rooms } = setup(
+      parents,
+      undefined,
+      spaces,
+      restricted([entry(OLD), other, third])
+    )
+
+    await rooms.saveRoomSpace(ROOM_ID, NEW)
+
+    const writes = rulesWrites(send)
+    expect(writes).toHaveLength(1)
+    const allow = (writes[0]?.[2] as { allow: object[] }).allow
+    expect(allow).toHaveLength(3)
+    expect(allow).toEqual(expect.arrayContaining([entry(NEW), other, third]))
+  })
+
+  it('does not duplicate the target space when the rule already names it', async () => {
+    const { send, rooms } = setup(
+      parents,
+      undefined,
+      spaces,
+      restricted([entry(OLD), entry(NEW)])
+    )
+
+    await rooms.saveRoomSpace(ROOM_ID, NEW)
+
+    expect(rulesWrites(send)).toEqual([
+      [
+        ROOM_ID,
+        'm.room.join_rules',
+        { join_rule: 'restricted', allow: [entry(NEW)] },
+        ''
+      ]
+    ])
+  })
+
+  it('retargets the entry of a former space the client does not know (declared by m.space.parent alone)', async () => {
+    const { send, rooms } = setup(
+      parents,
+      undefined,
+      {},
+      restricted([entry(OLD)])
+    )
+
+    await rooms.saveRoomSpace(ROOM_ID, NEW)
+
+    expect(rulesWrites(send)).toEqual([
+      [
+        ROOM_ID,
+        'm.room.join_rules',
+        { join_rule: 'restricted', allow: [entry(NEW)] },
+        ''
+      ]
+    ])
+  })
+
+  it('makes a restricted room invite-only when it leaves its space', async () => {
+    const { send, rooms } = setup(
+      parents,
+      undefined,
+      spaces,
+      restricted([entry(OLD)])
+    )
+
+    await rooms.saveRoomSpace(ROOM_ID, null)
+
+    expect(rulesWrites(send)).toEqual([
+      [ROOM_ID, 'm.room.join_rules', { join_rule: 'invite' }, '']
+    ])
+  })
+
+  it('makes a knock_restricted room knock-only when it leaves its space', async () => {
+    const { send, rooms } = setup(
+      parents,
+      undefined,
+      spaces,
+      restricted([entry(OLD)], 'knock_restricted')
+    )
+
+    await rooms.saveRoomSpace(ROOM_ID, null)
+
+    expect(rulesWrites(send)).toEqual([
+      [ROOM_ID, 'm.room.join_rules', { join_rule: 'knock' }, '']
+    ])
+  })
+
+  it('keeps the rule restricted to the entries that are left when the room leaves its space', async () => {
+    const third = entry('!third:twake.app')
+    const { send, rooms } = setup(
+      parents,
+      undefined,
+      spaces,
+      restricted([entry(OLD), third])
+    )
+
+    await rooms.saveRoomSpace(ROOM_ID, null)
+
+    expect(rulesWrites(send)).toEqual([
+      [
+        ROOM_ID,
+        'm.room.join_rules',
+        { join_rule: 'restricted', allow: [third] },
+        ''
+      ]
+    ])
+  })
+
+  it.each(['invite', 'public', 'knock'])(
+    'leaves a %s room alone',
+    async join_rule => {
+      const { send, rooms } = setup(parents, undefined, spaces, {
+        content: { join_rule }
+      })
+
+      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+        ok: true
+      })
+
+      expect(rulesWrites(send)).toEqual([])
+    }
+  )
+
+  it('moves the room and writes no rule when the user may not send m.room.join_rules', async () => {
+    const { send, rooms } = setup(parents, undefined, spaces, {
+      ...restricted([entry(OLD)]),
+      mayEdit: false
+    })
+
+    await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+      ok: true
+    })
+
+    expect(rulesWrites(send)).toEqual([])
+    expect(send.mock.calls).toContainEqual([ROOM_ID, 'm.space.parent', {}, OLD])
+  })
+
+  it('writes no rule when no entry names a former space: a retry after the move sends nothing', async () => {
+    const { send, rooms } = setup(
+      { [NEW]: { via: ['twake.app'], canonical: true } },
+      undefined,
+      { [NEW]: { lists: true } },
+      restricted([entry(NEW)])
+    )
+
+    await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+      ok: true
+    })
+
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('writes no rule for a leftover link when the rule already names the target', async () => {
+    const { send, rooms } = setup(
+      { [NEW]: { via: ['twake.app'], canonical: true } },
+      undefined,
+      { [NEW]: { lists: true }, [OLD]: { lists: true } },
+      restricted([entry(NEW)])
+    )
+
+    await rooms.saveRoomSpace(ROOM_ID, NEW)
+
+    expect(rulesWrites(send)).toEqual([])
+    expect(send.mock.calls).toContainEqual([OLD, 'm.space.child', {}, ROOM_ID])
+  })
+
+  it('writes the missing links, then the rule, then removes the former links', async () => {
+    const { send, rooms } = setup(
+      parents,
+      undefined,
+      spaces,
+      restricted([entry(OLD)])
+    )
+
+    await rooms.saveRoomSpace(ROOM_ID, NEW)
+
+    expect(send.mock.calls.map(call => [call[0], call[1], call[3]])).toEqual([
+      [NEW, 'm.space.child', ROOM_ID],
+      [ROOM_ID, 'm.space.parent', NEW],
+      [ROOM_ID, 'm.room.join_rules', ''],
+      [OLD, 'm.space.child', ROOM_ID],
+      [ROOM_ID, 'm.space.parent', OLD]
+    ])
+  })
+
+  it('answers forbidden and keeps the former links when the rule write is refused', async () => {
+    const { send, rooms } = setup(
+      parents,
+      type => type === 'm.room.join_rules',
+      spaces,
+      restricted([entry(OLD)])
+    )
+
+    await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
+      ok: false,
+      error: 'forbidden'
+    })
+
+    expect(send.mock.calls.map(call => call[1])).toEqual([
+      'm.space.child',
+      'm.space.parent',
+      'm.room.join_rules'
     ])
   })
 })
