@@ -29,6 +29,10 @@ let failing = new Set<string>()
 let hangStart = false
 // What the worker answers to the probe of the network; 'never' = no answer
 let probeAnswer: boolean | 'never' = true
+// The worker's running() waits for every start in flight: stuck mid-start
+let runningNever = false
+// A cold start that answers after this many ms of fake time (0 = at once)
+let startDelayMs = 0
 const stopAll = jest.fn<Promise<void>, []>()
 // The reload of the page: one seam, `reloadPage` of `./reloadPage`
 const reload = jest.fn()
@@ -36,7 +40,10 @@ const reload = jest.fn()
 jest.mock('./sharedSession', () => ({
   connectSharedSession: () => ({
     control: {
-      running: () => Promise.resolve(runningNow),
+      running: () =>
+        runningNever
+          ? new Promise<MatrixCredentials[]>(() => undefined)
+          : Promise.resolve(runningNow),
       probe: () =>
         probeAnswer === 'never'
           ? new Promise<boolean>(() => undefined)
@@ -45,6 +52,13 @@ jest.mock('./sharedSession', () => ({
       start: (each: MatrixCredentials) => {
         if (hangStart) return new Promise<MatrixCredentials>(() => undefined)
         if (failing.has(each.userId)) return Promise.reject(new Error('down'))
+        if (startDelayMs > 0) {
+          return new Promise<MatrixCredentials>(resolve =>
+            setTimeout(() => {
+              resolve(each)
+            }, startDelayMs)
+          )
+        }
         return Promise.resolve(each)
       },
       subscribeEvents: (each: Listener) => {
@@ -199,6 +213,8 @@ describe('a shared worker that lost its network', () => {
     failing = new Set()
     probeAnswer = true
     hangStart = false
+    runningNever = false
+    startDelayMs = 0
     stopAll.mockResolvedValue(undefined)
     pageFetch = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>()
     pageFetch.mockResolvedValue({ ok: true, status: 200 } as Response)
@@ -232,7 +248,7 @@ describe('a shared worker that lost its network', () => {
     })
     // After the render: the timeouts of the page exist only by now
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(60_000)
+      await jest.advanceTimersByTimeAsync(90_000)
     })
     return { state: () => latest }
   }
@@ -270,14 +286,14 @@ describe('a shared worker that lost its network', () => {
     expect(['ready', 'signed-out']).toContain(state().status)
   })
 
-  it('sets and clears no recovery mark when the worker is healthy', async () => {
+  it('clears the recovery mark on a healthy boot and sets nothing', async () => {
     jest.useFakeTimers()
     probeAnswer = true
     await boot()
     expect(sessionStorage.getItem(RECOVERED_KEY)).toBeNull()
     sessionStorage.setItem(RECOVERED_KEY, '1')
     await boot()
-    expect(sessionStorage.getItem(RECOVERED_KEY)).toBe('1')
+    expect(sessionStorage.getItem(RECOVERED_KEY)).toBeNull()
   })
 
   it('treats a worker that never answers the probe as dead', async () => {
@@ -331,5 +347,57 @@ describe('a shared worker that lost its network', () => {
     const { state } = await boot()
     expect(state()).toMatchObject({ status: 'signed-out' })
     expect(state().status).toBe('signed-out')
+  })
+
+  it('recovers like a dead worker when running() never answers and the page reaches the server', async () => {
+    jest.useFakeTimers()
+    runningNever = true
+    await boot()
+    expect(stopAll).toHaveBeenCalledTimes(1)
+    expect(localStorage.getItem(GENERATION_KEY)).toBe('1')
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('ends the boot in a terminal state when running() never answers and the page cannot reach the server', async () => {
+    jest.useFakeTimers()
+    runningNever = true
+    pageFetch.mockRejectedValue(new TypeError('Failed to fetch'))
+    const { state } = await boot()
+    expect(state().status).not.toBe('loading')
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('does not hang nor blame the worker when the page fetch never answers', async () => {
+    jest.useFakeTimers()
+    probeAnswer = false
+    pageFetch.mockImplementation(() => new Promise<Response>(() => undefined))
+    const { state } = await boot()
+    expect(stopAll).not.toHaveBeenCalled()
+    expect(localStorage.getItem(GENERATION_KEY)).toBeNull()
+    expect(reload).not.toHaveBeenCalled()
+    expect(['ready', 'signed-out']).toContain(state().status)
+  })
+
+  it('recovers when the dead probe is confirmed by a page fetch that answers within the bound', async () => {
+    jest.useFakeTimers()
+    probeAnswer = false
+    pageFetch.mockImplementation(
+      () =>
+        new Promise<Response>(resolve =>
+          setTimeout(() => {
+            resolve({ ok: true, status: 200 } as Response)
+          }, 3000)
+        )
+    )
+    await boot()
+    expect(stopAll).toHaveBeenCalledTimes(1)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('still opens the app when a cold start answers after 25 s', async () => {
+    jest.useFakeTimers()
+    startDelayMs = 25_000
+    const { state } = await boot()
+    expect(state().status).toBe('ready')
   })
 })

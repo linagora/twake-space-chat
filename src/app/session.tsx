@@ -49,7 +49,12 @@ import { ownsWorkplaceBy, pickEmbeddedAccount } from './accountRules'
 import { type AppConfig } from './config'
 import { type ChatApp } from './createChatApp'
 import { reportCspBlock } from './cspBlocked'
-import { reloadIfWorkerDead, START_TIMEOUT_MS, withTimeout } from './deadWorker'
+import {
+  reloadIfWorkerDead,
+  runningWithin,
+  START_TIMEOUT_MS,
+  withTimeout
+} from './deadWorker'
 import { deviceDisplayName } from './deviceName'
 import {
   isEmbedded,
@@ -707,7 +712,8 @@ async function validOthers(
   accounts: readonly MatrixCredentials[],
   except: string
 ): Promise<MatrixCredentials[]> {
-  const running = (await connectSharedSession()?.control.running()) ?? []
+  const shared = connectSharedSession()
+  const running = (shared ? await runningWithin(shared.control) : null) ?? []
   const others = accounts.filter(account => account.userId !== except)
   // At once: each account would add a round trip before anything starts
   const checked = await Promise.all(
@@ -839,7 +845,8 @@ async function addAccount(
   }
   // Running in another tab: this tab joins that session, and the device of
   // this sign-in goes (one device per account in the browser)
-  const running = (await connectSharedSession()?.control.running()) ?? []
+  const shared = connectSharedSession()
+  const running = (shared ? await runningWithin(shared.control) : null) ?? []
   const live = running.find(other => other.userId === credentials.userId)
   if (live) {
     await signOutCredentials(credentials).catch(() => undefined)

@@ -7,8 +7,8 @@ import { type SharedSessionControl } from './matrixWorker'
 import { reloadPage } from './reloadPage'
 import { bumpWorkerGeneration } from './workerGeneration'
 
-/** How long the worker may take to start a session before the boot fails. */
-export const START_TIMEOUT_MS = 20_000
+/** How long the worker may take to start a session before the boot fails (cold starts are slow). */
+export const START_TIMEOUT_MS = 60_000
 const PROBE_TIMEOUT_MS = 10_000
 
 /** Rejects with `message` when `work` has not settled after `ms`. */
@@ -32,7 +32,14 @@ export async function withTimeout<T>(
 
 async function pageReaches(homeserverUrl: string): Promise<boolean> {
   try {
-    const response = await fetch(`${homeserverUrl}/_matrix/client/versions`)
+    // The race covers a fetch that ignores the abort signal
+    const response = await withTimeout(
+      fetch(`${homeserverUrl}/_matrix/client/versions`, {
+        signal: AbortSignal.timeout(PROBE_TIMEOUT_MS)
+      }),
+      PROBE_TIMEOUT_MS,
+      'page_timeout'
+    )
     return response.ok
     // eslint-disable-next-line no-restricted-syntax -- expected: no answer from the page either
   } catch {
@@ -41,6 +48,44 @@ async function pageReaches(homeserverUrl: string): Promise<boolean> {
 }
 
 const RECOVERED_KEY = 'twake-chat-worker-recovered'
+
+/** Forgets the recovery mark: the worker is healthy again. */
+function clearRecovered(): void {
+  try {
+    sessionStorage.removeItem(RECOVERED_KEY)
+    // eslint-disable-next-line no-restricted-syntax -- expected: private mode refuses the storage
+  } catch {
+    // nothing to clear
+  }
+}
+
+/**
+ * The sessions the worker runs, or null when it does not answer in time (a
+ * worker stuck mid-start never does).
+ */
+export async function runningWithin(
+  control: SharedSessionControl
+): Promise<MatrixCredentials[] | null> {
+  return await withTimeout(
+    control.running(),
+    PROBE_TIMEOUT_MS,
+    'running_timeout'
+    // eslint-disable-next-line no-restricted-syntax -- expected: no answer is reported as null
+  ).catch(() => null)
+}
+
+/** True when the worker answers its probe in time. */
+async function workerAlive(
+  control: SharedSessionControl,
+  homeserverUrl: string
+): Promise<boolean> {
+  return await withTimeout(
+    control.probe(homeserverUrl),
+    PROBE_TIMEOUT_MS,
+    'probe_timeout'
+    // eslint-disable-next-line no-restricted-syntax -- expected: no answer means a dead worker
+  ).catch(() => false)
+}
 
 /** True when this tab session already recovered once (no reload loop). */
 function alreadyRecovered(): boolean {
@@ -74,17 +119,22 @@ export async function reloadIfWorkerDead(
   control: SharedSessionControl,
   accounts: readonly MatrixCredentials[]
 ): Promise<boolean> {
-  const live = (await control.running()).find(each =>
+  const running = await runningWithin(control)
+  const live = running?.find(each =>
     accounts.some(account => account.userId === each.userId)
   )
-  if (!live) return false
-  const isAlive = await withTimeout(
-    control.probe(live.homeserverUrl),
-    PROBE_TIMEOUT_MS,
-    'probe_timeout'
-    // eslint-disable-next-line no-restricted-syntax -- expected: no answer means a dead worker
-  ).catch(() => false)
-  if (isAlive || !(await pageReaches(live.homeserverUrl))) return false
+  // Answered and nothing of ours runs: nothing to check. No answer: dead
+  // unless the page cannot reach the server either.
+  const homeserverUrl = (live ?? (running ? undefined : accounts[0]))
+    ?.homeserverUrl
+  if (!homeserverUrl) return false
+  // Together: the two checks share one bound
+  const [isAlive, pageOk] = await Promise.all([
+    live ? workerAlive(control, homeserverUrl) : false,
+    pageReaches(homeserverUrl)
+  ])
+  if (isAlive) clearRecovered()
+  if (isAlive || !pageOk) return false
   if (alreadyRecovered()) return false
   // Local only: the old worker may linger until its tabs close, and must not
   // keep a second client on the same store
