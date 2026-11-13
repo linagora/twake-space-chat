@@ -40,6 +40,7 @@ import {
   membersQuery,
   permissionsQuery
 } from './queries'
+import { roleKey } from './roleKey'
 import { useI18n, type Translate } from './useI18n'
 import { useIsMyAssistant } from './useMyBot'
 
@@ -107,7 +108,7 @@ function MemberIdentity({
 function memberBadge(member: RoomMemberDetail, t: Translate): string | null {
   if (member.isInvited) return t('members.invited')
   if (member.isReadOnly) return t('members.readOnly')
-  return member.role === 'member' ? null : t(`members.role.${member.role}`)
+  return member.role === 'member' ? null : t(roleKey(member))
 }
 
 /** A control of a member's row, shown on hover. */

@@ -21,8 +21,11 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { typedTextSize } from '@/ds/rem'
 import { oneLine } from '@/ds/text'
 
+import { AttachMenu } from './AttachMenu'
 import { AttachmentStrip, type ComposerAttachments } from './AttachmentStrip'
+import { ClassicScribeIcon, ClassicToolbar } from './ClassicBar'
 import { ComposerBar } from './ComposerBar'
+import { EmojiButton, Trailing } from './ComposerTools'
 import { type FormattingLabels, type ScribeProps } from './FormatToolbar'
 import { LinkDialog, type LinkDialogLabels } from './LinkDialog'
 import { MarkdownField, type FieldHandle } from './MarkdownField'
@@ -39,7 +42,11 @@ import {
   type Segment
 } from './segments'
 import { closedFence, fenceClosing } from './typedFence'
-import { type ComposerSuggestion, type ComposerTrigger } from './types'
+import {
+  type ComposerLayout,
+  type ComposerSuggestion,
+  type ComposerTrigger
+} from './types'
 import { useFormatting } from './useFormatting'
 import { useSuggestions } from './useSuggestions'
 import { isImeEnter, isSubmitEnter } from '../imeEnter'
@@ -128,6 +135,13 @@ export interface ComposerProps {
   drive?: { label: string; onClick: () => void }
   /** A poll, in the menu of the « + » (D54); absent: none. */
   poll?: { label: string; onClick: () => void }
+  /**
+   * How it is drawn (the setting `composerStyle`, D675): `new`, the default,
+   * a row of small tools under the text; `classic`, the formats bar over it,
+   * the Scribe chip at its left, the round Send or microphone button beside
+   * the field.
+   */
+  layout?: ComposerLayout
   /** A meeting of Twake Calendar, in the menu of the « + » (D672); absent: none. */
   meeting?: { label: string; onClick: (event: MouseEvent) => void }
   /**
@@ -208,10 +222,12 @@ export function Composer({
   scribe,
   focusKey,
   focusRef,
-  mentionPattern
+  mentionPattern,
+  layout = 'new'
 }: ComposerProps): ReactElement {
   const theme = useTheme()
   const isDense = useDense()
+  const isClassic = layout === 'classic'
   // With the toolbar, a code block is a card of its own (as in Slack): the
   // message is text and cards; `text` is the text being written in
   const [segments, setSegments] = useState<Segment[]>(() =>
@@ -341,6 +357,7 @@ export function Composer({
     focusField(last, end)
   }
   const formats = useFormatting({
+    layout,
     onFormat: formatting?.onFormat,
     scribe,
     text,
@@ -477,6 +494,15 @@ export function Composer({
     }
   }
 
+  const attachProps = {
+    attachLabel,
+    computerLabel,
+    disabled,
+    onAttach,
+    drive,
+    poll,
+    meeting
+  }
   return (
     <Box
       // The typing bar of the Feed of Twake Space: 16 px around, 8 px before
@@ -505,7 +531,7 @@ export function Composer({
             flexDirection: 'column',
             border: 1,
             borderColor: edge,
-            borderRadius: '14px',
+            borderRadius: isClassic ? '22px' : '14px',
             backgroundColor: 'background.paper'
           }}
         >
@@ -576,14 +602,39 @@ export function Composer({
               onCancel={formats.closeLink}
             />
           ) : null}
+          {isClassic && formatting ? (
+            <ClassicToolbar
+              labels={formatting}
+              scribe={scribe}
+              formats={formats}
+              disabled={disabled}
+              isTextEmpty={message.trim() === ''}
+            />
+          ) : null}
           <Box
-            sx={{
-              // Text on top, the row of tools under it (mockup of 2026-11-13)
-              px: isDense ? 1 : 1.75,
-              pt: isDense ? 0.5 : 1,
-              pb: 0.25
-            }}
+            sx={
+              isClassic
+                ? {
+                    display: 'flex',
+                    alignItems: 'flex-end',
+                    gap: 0.5,
+                    // One line is as tall as the send button (48 px): the 40
+                    // px icons, 3 px above and below, and the 1 px edge; 4 px
+                    // from the sides; flush in Compact (40 px)
+                    p: isDense ? 0 : '3px 4px'
+                  }
+                : {
+                    // Text on top, the row of tools under it (mockup of
+                    // 2026-11-13)
+                    px: isDense ? 1 : 1.75,
+                    pt: isDense ? 0.5 : 1,
+                    pb: 0.25
+                  }
+            }
           >
+            {isClassic ? (
+              <AttachMenu {...attachProps} layout="classic" />
+            ) : null}
             <Box
               sx={{
                 flex: 1,
@@ -722,27 +773,44 @@ export function Composer({
                 )
               )}
             </Box>
+            {isClassic && formatting && scribe ? (
+              <ClassicScribeIcon scribe={scribe} formats={formats} />
+            ) : null}
+            {isClassic && emoji ? (
+              <EmojiButton
+                emoji={emoji}
+                disabled={disabled}
+                layout="classic"
+                onInsert={insertEmoji}
+              />
+            ) : null}
+            {isClassic && !emoji ? <Box sx={{ width: 8 }} /> : null}
           </Box>
-          <ComposerBar
-            attach={{
-              attachLabel,
-              computerLabel,
-              disabled,
-              onAttach,
-              drive,
-              poll,
-              meeting
-            }}
-            formatting={formatting}
-            formats={formats}
-            scribe={formatting && scribe ? scribe : undefined}
-            isTextEmpty={message.trim() === ''}
-            emoji={emoji}
-            onEmoji={insertEmoji}
-            voice={voice}
-            send={{ label: sendLabel, hasContent, canSend, onSend: send }}
-          />
+          {isClassic ? null : (
+            <ComposerBar
+              attach={attachProps}
+              formatting={formatting}
+              formats={formats}
+              scribe={formatting && scribe ? scribe : undefined}
+              isTextEmpty={message.trim() === ''}
+              emoji={emoji}
+              onEmoji={insertEmoji}
+              voice={voice}
+              send={{ label: sendLabel, hasContent, canSend, onSend: send }}
+            />
+          )}
         </Box>
+        {isClassic ? (
+          <Trailing
+            layout="classic"
+            voice={voice}
+            sendLabel={sendLabel}
+            disabled={disabled}
+            hasContent={hasContent}
+            canSend={canSend}
+            onSend={send}
+          />
+        ) : null}
       </Box>
     </Box>
   )

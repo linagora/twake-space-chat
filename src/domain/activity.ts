@@ -29,7 +29,7 @@ export interface ActivityReaction {
 export interface ActivityMissedCall {
   roomId: string
   roomName: string
-  /** The line of the call when it has a trusted one (D680), else its ring: where the row opens the room. */
+  /** The line of the call when it has a trusted one (D682), else its ring: where the row opens the room. */
   eventId: string
   callerId: string
   callerName: string

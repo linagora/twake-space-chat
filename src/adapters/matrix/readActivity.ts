@@ -98,7 +98,7 @@ export function readActivity(
           })
       )
   )
-  // A trusted call line carries the missed call: the row opens the line (D680)
+  // A trusted call line carries the missed call: the row opens the line (D682)
   const missedCalls = rooms.flatMap(room =>
     [
       ...readCallCover(room, userId, room.getLiveTimeline().getEvents()).missed

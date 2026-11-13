@@ -556,11 +556,6 @@
     "removeText": "Die Person verlässt die Unterhaltung und kann nur nach einer neuen Einladung zurückkommen.",
     "removeConfirm": "Entfernen",
     "failed": "Die Aktion ist fehlgeschlagen. %{reason}",
-    "role": {
-      "admin": "Eigentümer",
-      "moderator": "Moderator",
-      "member": "Mitglied"
-    },
     "add": "Mitglieder hinzufügen",
     "searchContacts": "Kontakte suchen",
     "addSubmit": "Hinzufügen",
@@ -580,7 +575,7 @@
     "unbanName": "Sperre von %{name} aufheben",
     "transferOwnership": "Eigentum übertragen",
     "transferTitle": "%{name} zum Eigentümer machen?",
-    "transferText": "Sie werden Moderator und %{name} wird Eigentümer. Das können Sie nicht selbst rückgängig machen: Nur %{name} kann das Eigentum zurückgeben.",
+    "transferText": "Sie werden Admin und %{name} wird Eigentümer. Das können Sie nicht selbst rückgängig machen: Nur %{name} kann das Eigentum zurückgeben.",
     "transferConfirm": "Übertragen",
     "makeOwnerTitle": "%{name} zum Eigentümer machen?",
     "makeOwnerText": "%{name} kann diesen Raum und seine Mitglieder verwalten. Als Ersteller behalten Sie die Oberhand und können die Rolle zurücknehmen.",
@@ -872,6 +867,11 @@
       "names": "Namen",
       "ticks": "Nur Häkchen"
     },
+    "composerStyle": "Nachrichtenfeld",
+    "composerStyleChoice": {
+      "new": "Modern",
+      "classic": "Klassisch"
+    },
     "accessibility": "Barrierefreiheit",
     "grayscale": "Graustufen (Farbenblindheit)",
     "highContrast": "Hoher Kontrast"
@@ -886,6 +886,7 @@
     "help": "Hilfe",
     "apps": "Twake-Apps",
     "account": "Mein Konto",
+    "otherAccountsUnread": "Konto · %{smart_count} ungelesene Nachricht in einem anderen Konto |||| Konto · %{smart_count} ungelesene Nachrichten in einem anderen Konto",
     "myProfile": "Mein Profil"
   },
   "analytics": {
@@ -1171,6 +1172,9 @@
     "language": "Sprache",
     "help": "Der Text der empfangenen Nachrichten geht an den Scribe Ihres Arbeitsbereichs, nie in verschlüsselten Räumen. Ihr erstes „Übersetzen“ einer Nachricht meldet Sie beim Scribe an.",
     "failed": "Die automatische Übersetzung konnte nicht gespeichert werden. Versuchen Sie es erneut."
+  },
+  "composerStyle": {
+    "failed": "Das Nachrichtenfeld konnte nicht gespeichert werden. Versuche es erneut."
   },
   "contacts": {
     "count": "%{smart_count} Kontakt |||| %{smart_count} Kontakte",

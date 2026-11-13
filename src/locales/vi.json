@@ -556,11 +556,6 @@
     "removeText": "Người này sẽ rời cuộc trò chuyện và chỉ quay lại được khi được mời lại.",
     "removeConfirm": "Xóa",
     "failed": "Thao tác không thành công. %{reason}",
-    "role": {
-      "admin": "Chủ sở hữu",
-      "moderator": "Kiểm duyệt",
-      "member": "Thành viên"
-    },
     "add": "Thêm thành viên",
     "searchContacts": "Tìm liên hệ",
     "addSubmit": "Thêm",
@@ -580,7 +575,7 @@
     "unbanName": "Bỏ cấm %{name}",
     "transferOwnership": "Chuyển quyền sở hữu",
     "transferTitle": "Đặt %{name} làm chủ sở hữu?",
-    "transferText": "Bạn sẽ thành người điều hành và %{name} thành chủ sở hữu. Bạn không thể tự hoàn tác: chỉ %{name} mới trả lại quyền sở hữu cho bạn.",
+    "transferText": "Bạn sẽ thành admin và %{name} thành chủ sở hữu. Bạn không thể tự hoàn tác: chỉ %{name} mới trả lại quyền sở hữu cho bạn.",
     "transferConfirm": "Chuyển",
     "makeOwnerTitle": "Đặt %{name} làm chủ sở hữu?",
     "makeOwnerText": "%{name} sẽ quản lý được phòng này và các thành viên. Là người tạo phòng, bạn vẫn có quyền cao hơn và có thể thu hồi vai trò.",
@@ -872,6 +867,11 @@
       "names": "Tên",
       "ticks": "Chỉ dấu tích"
     },
+    "composerStyle": "Khung soạn tin",
+    "composerStyleChoice": {
+      "new": "Hiện đại",
+      "classic": "Cổ điển"
+    },
     "accessibility": "Trợ năng",
     "grayscale": "Thang xám (mù màu)",
     "highContrast": "Độ tương phản cao"
@@ -886,6 +886,7 @@
     "help": "Trợ giúp",
     "apps": "Ứng dụng Twake",
     "account": "Tài khoản của tôi",
+    "otherAccountsUnread": "Tài khoản · %{smart_count} tin nhắn chưa đọc ở tài khoản khác",
     "myProfile": "Hồ sơ của tôi"
   },
   "analytics": {
@@ -1171,6 +1172,9 @@
     "language": "Ngôn ngữ",
     "help": "Nội dung tin nhắn nhận được sẽ gửi đến Scribe của không gian làm việc, không bao giờ trong phòng được mã hóa. Lần “Dịch” đầu tiên trên một tin nhắn sẽ đăng nhập bạn vào Scribe.",
     "failed": "Không thể lưu dịch tự động. Hãy thử lại."
+  },
+  "composerStyle": {
+    "failed": "Không thể lưu khung soạn tin. Hãy thử lại."
   },
   "contacts": {
     "count": "%{smart_count} liên hệ",

@@ -19,7 +19,7 @@ function readCallRing(event: MatrixEvent): string | null {
   return typeof id === 'string' ? id : null
 }
 
-/** What the call events of a timeline change for the reader (D680). */
+/** What the call events of a timeline change for the reader (D682). */
 export interface CallCover {
   /** The call events drawn as a line, as this reader reads each. */
   lines: ReadonlyMap<MatrixEvent, CallLine>
@@ -43,7 +43,7 @@ function readTrustedRing(room: Room, event: MatrixEvent): string | null {
     : null
 }
 
-/** The line as this reader sees it (D680); null: hidden. */
+/** The line as this reader sees it (D682); null: hidden. */
 function readLineFor(
   event: MatrixEvent,
   line: CallLine,

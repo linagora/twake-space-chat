@@ -1,4 +1,4 @@
-// A call that has its line (D680) is read in the conversation by the line:
+// A call that has its line (D682) is read in the conversation by the line:
 // where D577 lists its ring for the reader, the line is « Missed » whatever
 // answered_ts says and carries the unread and the mention of the ring, which
 // stays hidden (the receipt may land on the line, never on the ring). Where
@@ -58,7 +58,7 @@ async function roomWith(...events: MatrixEvent[]): Promise<Room> {
   return room
 }
 
-describe('readMainState and the line of a call (D680)', () => {
+describe('readMainState and the line of a call (D682)', () => {
   it('counts a ring nobody wrote a line for as one unread mention (D577)', async () => {
     const room = await roomWith(ring('$ring'))
     expect(readMainState(room, ME)).toMatchObject({

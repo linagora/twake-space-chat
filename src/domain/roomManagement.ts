@@ -48,6 +48,8 @@ export interface NewRoom {
 /** Power level of a moderator, the level to post in a broadcast channel. */
 export const MODERATOR_LEVEL = 50
 export const ADMIN_LEVEL = 100
+/** Level of the owner who handed the room over: still an admin, no longer the owner. */
+export const HANDED_OVER_OWNER_LEVEL = 80
 
 export type CreateRoomResult<E extends string> =
   { ok: true; roomId: string } | { ok: false; error: E }
@@ -93,6 +95,8 @@ export interface RoomMemberDetail {
   isReadOnly: boolean
   /** Creator of the room (room v12): never banned, above every level. */
   isCreator: boolean
+  /** The word « Owner » is shown: a creator of a room v12, or below v12 the sole joined member at level 100 (D680). */
+  isOwner: boolean
 }
 
 /** The power level that gives a role. */
@@ -105,7 +109,7 @@ export function levelOfRole(role: MemberRole): number {
 }
 
 export function computeRole(powerLevel: number): MemberRole {
-  if (powerLevel >= ADMIN_LEVEL) return 'admin'
+  if (powerLevel >= HANDED_OVER_OWNER_LEVEL) return 'admin'
   if (powerLevel >= MODERATOR_LEVEL) return 'moderator'
   return 'member'
 }

@@ -208,6 +208,8 @@ import {
   makeFetchAutoplay,
   makeSaveAutoplay,
   makeFetchAutoTranslate,
+  makeFetchComposerStyle,
+  makeSaveComposerStyle,
   makeSaveAutoTranslate,
   makeDeleteChat,
   makeUndeleteChat,
@@ -941,7 +943,9 @@ export function createChatApp(deps: {
       fetchAutoplay: makeFetchAutoplay({ accountPrefs }),
       saveAutoplay: makeSaveAutoplay({ accountPrefs, analytics }),
       fetchAutoTranslate: makeFetchAutoTranslate({ accountPrefs }),
-      saveAutoTranslate: makeSaveAutoTranslate({ accountPrefs, analytics })
+      saveAutoTranslate: makeSaveAutoTranslate({ accountPrefs, analytics }),
+      fetchComposerStyle: makeFetchComposerStyle({ accountPrefs }),
+      saveComposerStyle: makeSaveComposerStyle({ accountPrefs, analytics })
     },
     profile: {
       trackProfileOpened: makeTrackProfileOpened({ analytics }),

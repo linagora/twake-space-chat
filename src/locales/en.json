@@ -556,11 +556,6 @@
     "removeText": "They leave the conversation and can come back only if invited again.",
     "removeConfirm": "Remove",
     "failed": "The action failed. %{reason}",
-    "role": {
-      "admin": "Owner",
-      "moderator": "Moderator",
-      "member": "Member"
-    },
     "add": "Add members",
     "searchContacts": "Search contacts",
     "addSubmit": "Add",
@@ -580,7 +575,7 @@
     "unbanName": "Unban %{name}",
     "transferOwnership": "Transfer ownership",
     "transferTitle": "Make %{name} the owner?",
-    "transferText": "You become a moderator and %{name} becomes the owner. You cannot undo this yourself: only %{name} can give ownership back.",
+    "transferText": "You become an admin and %{name} becomes the owner. You cannot undo this yourself: only %{name} can give ownership back.",
     "transferConfirm": "Transfer",
     "makeOwnerTitle": "Make %{name} an owner?",
     "makeOwnerText": "%{name} will be able to manage this room and its members. As its creator, you keep the upper hand and can change their role back.",
@@ -872,6 +867,11 @@
       "names": "Names",
       "ticks": "Ticks only"
     },
+    "composerStyle": "Message field",
+    "composerStyleChoice": {
+      "new": "Modern",
+      "classic": "Classic"
+    },
     "accessibility": "Accessibility",
     "grayscale": "Shades of grey (colour blindness)",
     "highContrast": "High contrast"
@@ -886,6 +886,7 @@
     "help": "Help",
     "apps": "Twake apps",
     "account": "My account",
+    "otherAccountsUnread": "Account · %{smart_count} unread message in another account |||| Account · %{smart_count} unread messages in another account",
     "myProfile": "My profile"
   },
   "analytics": {
@@ -1171,6 +1172,9 @@
     "language": "Language",
     "help": "The text of the messages you receive goes to the Scribe of your workplace, never in encrypted rooms. Your first “Translate” on a message signs you in to the Scribe.",
     "failed": "The automatic translation could not be saved. Try again."
+  },
+  "composerStyle": {
+    "failed": "The message field could not be saved. Try again."
   },
   "contacts": {
     "count": "%{smart_count} contact |||| %{smart_count} contacts",

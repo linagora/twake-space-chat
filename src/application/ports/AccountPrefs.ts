@@ -1,3 +1,4 @@
+import { type ComposerStyle } from '@/domain/composerStyle'
 import { type DeletedChats } from '@/domain/deletedChats'
 import { type DismissedQuestions } from '@/domain/dismissedQuestions'
 import { type Folder } from '@/domain/folders'
@@ -42,6 +43,9 @@ export interface AccountPrefs {
   saveAutoTranslate(
     prompt: ScribePrompt | null
   ): Promise<Result<RoomRequestError>>
+  /** The composer of the account, on every device; the new one by default (D681). */
+  fetchComposerStyle(): Promise<ComposerStyle>
+  saveComposerStyle(style: ComposerStyle): Promise<Result<RoomRequestError>>
   /** The questions of the assistant closed on their card, by id (D193). */
   fetchDismissedQuestions(): Promise<DismissedQuestions>
   saveDismissedQuestion(

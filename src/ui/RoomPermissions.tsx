@@ -59,6 +59,7 @@ import {
   membersQuery,
   permissionsQuery
 } from './queries'
+import { roleKey } from './roleKey'
 import { useI18n } from './useI18n'
 
 /** Applies a role: « Read only » is a level below the one that posts. */
@@ -99,12 +100,11 @@ function RoleMenu({
   const { t } = useI18n()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const role = permissionRoleOf(member, permissions)
-  const label = member.isCreator ? 'owner' : role
   // The creator, the user, a higher level or an invited one: fixed
   if (!canChangeRole(member, permissions, false)) {
     return (
       <Typography variant="caption" color="text.secondary">
-        {t(`permissions.${label}`)}
+        {t(roleKey(member, role))}
       </Typography>
     )
   }
@@ -112,12 +112,12 @@ function RoleMenu({
     <>
       <MenuButton
         data-testid="role-select"
-        aria-label={`${t(`permissions.${label}`)} (${member.name})`}
+        aria-label={`${t(roleKey(member, role))} (${member.name})`}
         onClick={event => {
           setAnchor(event.currentTarget)
         }}
       >
-        {t(`permissions.${label}`)}
+        {t(roleKey(member, role))}
       </MenuButton>
       <Menu
         anchorEl={anchor}
@@ -357,7 +357,7 @@ function AssignRolesDialog({
   const locked = new Map(
     members
       .filter(member => !canChangeRole(member, permissions, false))
-      .map(member => [member.userId, t(`members.role.${member.role}`)])
+      .map(member => [member.userId, t(roleKey(member))])
   )
   const save = async (): Promise<void> => {
     setIsSaving(true)

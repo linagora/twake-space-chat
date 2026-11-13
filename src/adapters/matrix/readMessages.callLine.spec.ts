@@ -1,9 +1,9 @@
 // The call event of the caller is one line of the conversation (Clément,
-// 2026-11-13, D680; names in src/domain/callLine.spec.ts). A call of which a
+// 2026-11-13, D682; names in src/domain/callLine.spec.ts). A call of which a
 // line exists is not shown a second time by the inferred « missed call » of
 // D577. The event is written in the clear by anyone in the room, so a line
 // counts only when it answers a ring of the same person. For a reader who is
-// not the caller (D680): where D577 lists the ring, the line is « Missed »
+// not the caller (D682): where D577 lists the ring, the line is « Missed »
 // whatever answered_ts says and the ring stays hidden; where it does not, a
 // line with answered_ts is answered and one without is hidden.
 import {

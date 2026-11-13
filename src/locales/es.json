@@ -556,11 +556,6 @@
     "removeText": "Saldrá de la conversación y solo podrá volver si se le invita de nuevo.",
     "removeConfirm": "Quitar",
     "failed": "La acción ha fallado. %{reason}",
-    "role": {
-      "admin": "Propietario",
-      "moderator": "Moderador",
-      "member": "Miembro"
-    },
     "add": "Añadir miembros",
     "searchContacts": "Buscar contactos",
     "addSubmit": "Añadir",
@@ -580,7 +575,7 @@
     "unbanName": "Levantar el veto de %{name}",
     "transferOwnership": "Transferir la propiedad",
     "transferTitle": "¿Hacer de %{name} el propietario?",
-    "transferText": "Pasas a ser moderador y %{name} pasa a ser propietario. No puedes deshacerlo tú mismo: solo %{name} puede devolverte la propiedad.",
+    "transferText": "Pasas a ser admin y %{name} pasa a ser propietario. No puedes deshacerlo tú mismo: solo %{name} puede devolverte la propiedad.",
     "transferConfirm": "Transferir",
     "makeOwnerTitle": "¿Hacer propietario a %{name}?",
     "makeOwnerText": "%{name} podrá gestionar esta sala y sus miembros. Como creador, mantienes el control y puedes quitarle el rol.",
@@ -872,6 +867,11 @@
       "names": "Nombres",
       "ticks": "Solo marcas"
     },
+    "composerStyle": "Campo de mensaje",
+    "composerStyleChoice": {
+      "new": "Moderno",
+      "classic": "Clásico"
+    },
     "accessibility": "Accesibilidad",
     "grayscale": "Escala de grises (daltonismo)",
     "highContrast": "Alto contraste"
@@ -886,6 +886,7 @@
     "help": "Ayuda",
     "apps": "Aplicaciones Twake",
     "account": "Mi cuenta",
+    "otherAccountsUnread": "Cuenta · %{smart_count} mensaje sin leer en otra cuenta |||| Cuenta · %{smart_count} mensajes sin leer en otra cuenta",
     "myProfile": "Mi perfil"
   },
   "analytics": {
@@ -1171,6 +1172,9 @@
     "language": "Idioma",
     "help": "El texto de los mensajes recibidos va al Scribe de tu espacio de trabajo, nunca en las salas cifradas. Tu primer «Traducir» en un mensaje te conecta al Scribe.",
     "failed": "No se pudo guardar la traducción automática. Inténtalo de nuevo."
+  },
+  "composerStyle": {
+    "failed": "No se pudo guardar el campo de mensaje. Inténtalo de nuevo."
   },
   "contacts": {
     "count": "%{smart_count} contacto |||| %{smart_count} contactos",

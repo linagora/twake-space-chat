@@ -1772,6 +1772,8 @@ menu (direct message, group chat, feed, space, voice room), each entry
 `/new/<kind>` (`?parent=` a space, `?name=` from Spotchat; `/embed/new/`
 inside Twake Space). A feed is a broadcast room, a group chat a discussion.
 
+> Since D680 level 100 reads « Admin » in Members and Profile, « Owner » only for an owner (`isOwner`).
+
 ## D76. An archive of the rooms the user left, in the account data (decided by Clément, 2026-10-08; completes D17 and D32)
 
 Asked by Clément, for parity with the Flutter client (« Archive »): rejoin a
@@ -2079,6 +2081,8 @@ owner of a room whose `room_version` is below 12 sees it. From room v12
 cannot be demoted, so there is nothing to transfer: the action is absent
 there, not disabled. Rooms below v12 are those made by Flutter or by older
 servers. Only the new owner can give ownership back.
+
+> Since D680 the former owner is left at 80 (« Admin »), not 50.
 
 ## D96. « Oui » / « Non » under a yes/no question of the assistant (decided, 2026-10-08; completes D27 and D74)
 
@@ -6099,7 +6103,7 @@ and stays gone. Clément: « faut peut-être qu'on le mette dans Modifier ».
   « Administration », one ownership row for its owner, never for a direct
   conversation (`ownershipAction`).
 - Below room v12, for the sole owner: « Transfer ownership », as D95 (one
-  `m.room.power_levels` event, the member to 100, the owner to 50).
+  `m.room.power_levels` event, the member to 100, the owner to 50; since D680: 80).
 - From room v12 (MSC4289), where a creator stays owner for good and nothing
   can be handed over: « Add an owner », with that reason under it. It sets
   the member to 100 as « Admin » of the permissions does; the creator stays
@@ -9961,6 +9965,14 @@ Updated 2026-11-11: the reviewers of Calendar asked for a cozy-stack intent rath
 - Motion of the tools (Emil Kowalski's rules): width and opacity, never scale(0); in 220 ms and out in 140 ms, both on `EASE_OUT` (leaving is quicker than arriving); one tool opening while the other is open: the old one folds as the new one enters, the row never changes height; the folding tool stays mounted (`data-closing`, `aria-hidden`, `inert`, no pointer) and unmounts on `animationend`, or after 190 ms; opening it again during the fold cancels it; under reduced motion it leaves at once, without animation. A press sinks the row buttons and Send to `scale(0.97)` in 140 ms (`transform` only).
 - `src/ds/Composer/ComposerBar.tsx`; specs `Composer.layout.spec.tsx`; e2e `composer-slack.e2e.ts` (written, not run, D616).
 
+## D681. The user chooses the composer: the compact row (default) or the classic one (asked by Clément, 2026-11-13; updates D675; keeps D564, D53, D181, D34, D167, D506 for the classic one)
+
+- Settings › Appearance, « Message field »: « Modern » (the compact row of D675, selected by default and unchanged) or « Classic » (FR « Moderne » / « Classique »). The choice is in the account data `app.twake.chat.composer_style` (`{ "style": "new" | "classic" }`, a custom name under `app.twake.*`, D418), so it follows the user to every device; absent or malformed: `new`. Read with TanStack Query (`composerStyleQuery`, `useComposerStyle`), written by `app.notifications.saveComposerStyle`; a refusal shows in a toast. Analytics: `composer_style_changed` (`style`, `input`), `composer_style_failed` (`errorCode`).
+- The classic composer is the one before D675, with every current feature: the pill (22 px), the formats bar over the text (all formats with the lists, D506) with the Scribe chip at its left whose options fold the formats away (D53), on a phone the Scribe as an icon beside the text and its options over it (D564), « + » (Drive, poll, meeting), the field, the smiley (emojis and GIFs), and the big round button outside the field: the microphone while empty, Send otherwise, disabled while there is nothing to send (D181, D34, D167). The reply banner, the file tiles, Compact density and the code cards are the same in both.
+- One decision in one place: `Composer` takes `layout` (`new` | `classic`, `ComposerLayout`, `ds/Composer/types.ts`); `ConversationComposer` and the disabled composer of `ChatPaneFooter` pass `useComposerStyle()`. The logic is shared: `useFormatting` (the lists show for `classic` only), `FormatToolbar` (`layout` sets the sizes), `ScribeOptions`, `AttachMenu`, and `ComposerTools` (the smiley, the microphone and Send). The classic chrome is `ClassicBar.tsx`; the row of the new one stays `ComposerBar.tsx`.
+- The last choice is remembered on the device (`localStorage`, per account, `twake-chat.composer-style:<account>`) and shown until the account data answers, so the right composer shows at once on load; the account data stays the source of truth and the stored value follows it (`useComposerStyle`).
+- Specs `Composer.classic.spec.tsx`, `AppearanceSettings.composerStyle.spec.tsx`, `MatrixAccountPrefs.composerStyle.spec.ts`, `roomActions.composerStyle.spec.ts`.
+
 ## D676. A shared worker that lost its network no longer leaves the splash on for ever (asked by Clément, 2026-11-13; issue #1210; updates D19)
 
 > Issue #1210: chat-ng stayed on the splash in a normal Chrome profile; the long-lived `twake-chat` SharedWorker had lost all network access but still listed a running session, so every new tab reused it.
@@ -9994,7 +10006,7 @@ A colleague had to send himself a matrix.to link to join a room of another serve
 - Risks: an archived room that has messages stays visible as a group of two. A write on one side can be overwritten by a client holding a stale `m.direct`: run the script again. On a big server it is slow: narrow it with `--users REGEX`.
 - Proof: `e2e/scripts/prove-migrate-direct-no-loss.mjs` (no message lost); unit test `synapse-module/migrate-direct.test.mjs`.
 
-## D680. Every call is one bubble in the conversation, written by the caller (asked by Clément from a design, 2026-11-13; updates D577, D108; deviation from the Matrix spec, D418)
+## D682. Every call is one bubble in the conversation, written by the caller (asked by Clément from a design, 2026-11-13; updates D577, D108; deviation from the Matrix spec, D418)
 
 Design: a bubble per call, with a round icon (camera or phone), « Incoming / Outgoing (Video) Call », a status line with an arrow (red « Missed » incoming, red « Canceled » outgoing, green duration when answered) and the time; own calls on the right.
 
@@ -10005,4 +10017,20 @@ Design: a bubble per call, with a round icon (camera or phone), « Incoming / Ou
 - **Risks and limits.** The event tells, in the clear, when and how long a call lasted, in an encrypted room too (as the ring and the memberships already do, D108). The name is ours (`app.twake.*`); to move to a stable MSC if one comes. Calls from before this release show only « Missed ». A caller who closes the tab or crashes writes nothing: its outgoing call has no line (the callee sees « Missed » by inference), and a failed PUT loses the line the same way. The ring must be in the loaded window (`findEventById`): a line whose ring is not loaded is ignored and shows once history pages the ring in. Of a call whose rings were coalesced (MSC4075), `readMissedCalls` lists only the last ring, so a line that names the first ring is not matched as missed (it is drawn as in (b), and the last ring shows as a missed call of its own). The duration is the presence of the caller, written when the caller leaves, not when the call ends for the others. In a channel, the call thread root of D105 and the line both show.
 - **Forged events.** Anyone in the room may send this event, so a call event counts only when it names a ring that is in the room, is a ring, and has the same sender as the event; else it is ignored (shown nowhere, hides no ring).
 
-**Voice message bubble, same design (D680).** The play button is a round primary disc with a white icon; the played bars are primary, the rest `primary.light`; the time (`00:05`) sits under the waveform. No X while sending: no voice echo exists while the audio uploads (the event is created after the upload), so cancelling needs an optimistic bubble and the abort of the upload (`cancelAttachment`); not done.
+**Voice message bubble, same design (D682).** The play button is a round primary disc with a white icon; the played bars are primary, the rest `primary.light`; the time (`00:05`) sits under the waveform. No X while sending: no voice echo exists while the audio uploads (the event is created after the upload), so cancelling needs an optimistic bubble and the abort of the upload (`cancelAttachment`); not done.
+
+## D680. After a transfer the former owner is « Admin », the new one « Owner » (bug relayed by Clément, 2026-11-13; updates D95, D346; follows D236)
+
+> A tester: « Alice is the first owner, she transfers ownership to Bob. Alice should become the admin, Bob the owner. Now Alice becomes the moderator, and on Bob's end nothing makes sense. »
+
+Below room v12 Matrix has no owner rank: the top level, 100, is both. D95 left the former owner at 50 (« Moderator »), and the new owner, at 100 like any « Admin » of D236, was shown « Admin » too.
+
+- The transfer sends the same single `m.room.power_levels` event, the new owner at 100 and the former one at 80 (`HANDED_OVER_OWNER_LEVEL`). `computeRole` reads 80 and above as « Admin »; 50 to 79 stay « Moderator ».
+- Below v12 the owner is the sole joined member at level 100 (`ownersOf`, so `isOwner`): « Owner » in « Permissions », fixed there as the creator of a v12 room is. `isCreator` stays v12-only (never banned, above every level) and `isOwner` carries the word, because the « make admin » confirmation of `RoomPermissions` promises the creator « the upper hand ». With two members at 100 (a room with two level-100 members) every screen shows Admin / Admin: no « Owner », no transfer, and neither can change the other.
+- Flutter: only read from the enum `DefaultPowerLevelMember` of twake-on-matrix (admin 80, owner 90). The levels of this app stay 100 / 50 (D236), but the former owner goes to 80, not 99.
+- **Risk**: an « Admin » given later (100, D236) ends the « sole member at 100 », so « Owner » and the transfer (D95) disappear until only one is left at 100. The former owner at 80 cannot change or ban the one at 100, which is the point. A member at 80 reads « Admin » but cannot do what needs 100 (`isRoomOwner`, power levels, encryption), which a D236 « Admin » at 100 can. « Permissions » offers no « Admin » (100) to someone already « Admin »: there is no one-step promotion to 100 from there. No state outside the power levels was added (D418). From v12 nothing changes: the creators stay owners (D346).
+- `src/adapters/matrix/roomPermissions.ts`, `src/domain/roomManagement.ts`; specs `roomPermissions.spec.ts`, `MatrixRoomManagement.spec.ts`, `roomManagement.spec.ts`.
+
+## D681. The Chat badge counts the account on screen alone; the avatar shows the others (reported by Bpodvalnyi, 2026-11-13; updates D373, D182)
+
+A user with two accounts open (Settings › Accounts listed both, the other one with « 1 unread message ») switched to the account whose rooms were all read and saw « 2 unread messages I can't read » on the Chat badge of the bottom bar: the badge added the unread of every other account (D373), which nothing on screen showed. Now the badge counts the account on screen only. What waits in the other accounts stays reachable: a dot on the avatar button of the app bar (`ds/AppBar`, `hasUnreadElsewhere`, blue as every unread, D642), whose name says so (`frame.otherAccountsUnread`); the account menu and Settings › Accounts list each account's count as before. The tab title, the favicon and the system notifications still add every account (`NotificationsWatcher`), and so does the bell of Activity for mentions (the same confusion may exist there: left as it was, to decide). Inside the bar of the Twake platform (`TwakeBar`) the dot cannot show: the badge alone then says nothing of the other accounts.

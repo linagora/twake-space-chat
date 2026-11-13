@@ -688,6 +688,21 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  /** The composer the user chose, on every device; unset: the new one. */
+  composerStyle: 'new' | 'classic' = 'new'
+
+  fetchComposerStyle(): Promise<'new' | 'classic'> {
+    return Promise.resolve(this.composerStyle)
+  }
+
+  saveComposerStyle(
+    style: 'new' | 'classic'
+  ): Promise<Result<RoomRequestError>> {
+    this.composerStyle = style
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
     return Promise.resolve(this.#infos.get(roomId) ?? null)
   }
