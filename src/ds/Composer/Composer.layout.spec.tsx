@@ -402,10 +402,10 @@ describe('Composer, its row of tools under the text', () => {
     const order = ['Attach', 'Scribe', 'Formatting', 'Emoji', 'Record'].map(
       button
     )
-    for (let i = 1; i < order.length; i++)
-      expect(
-        isBefore(order[i - 1] as HTMLElement, order[i] as HTMLElement)
-      ).toBe(true)
+    order.reduce((previous, control) => {
+      expect(isBefore(previous, control)).toBe(true)
+      return control
+    })
   })
 
   it('orders them « + », Scribe, « Aa », smiley, then Send once there is text', () => {
@@ -415,10 +415,10 @@ describe('Composer, its row of tools under the text', () => {
     const order = ['Attach', 'Scribe', 'Formatting', 'Emoji', 'Send'].map(
       button
     )
-    for (let i = 1; i < order.length; i++)
-      expect(
-        isBefore(order[i - 1] as HTMLElement, order[i] as HTMLElement)
-      ).toBe(true)
+    order.reduce((previous, control) => {
+      expect(isBefore(previous, control)).toBe(true)
+      return control
+    })
   })
 
   it('still opens the picker of emojis and GIFs from the smiley', () => {
