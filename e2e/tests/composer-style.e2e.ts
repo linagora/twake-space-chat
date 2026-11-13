@@ -136,13 +136,18 @@ test('a user chooses the classic composer in Settings, and the room shows it, th
 test('a user who chose the classic composer on another device finds it in the room', async fixtures => {
   const { browser, screen } = fixtures
   await routeTwakeServices(browser)
-  await aliceComposerStyle({ style: 'classic' })
+  await aliceComposerStyle({ style: 'new' })
   const name = `Composer other ${String(Date.now())}`
   await createRoom(name, 'Already classic')
   await signIn(fixtures)
   await openRoom(fixtures, name)
+  await expect(screen.getByTestId('composer-formatting-toggle')).toBeVisible()
 
-  await expect(screen.getByTestId('composer-formatting')).toBeVisible()
+  // Another device chooses classic: the open room follows, with no reload
+  await aliceComposerStyle({ style: 'classic' })
+  await expect(screen.getByTestId('composer-formatting')).toBeVisible({
+    timeout: 30_000
+  })
   await expect(screen.getByTestId('composer-formatting-toggle')).toHaveCount(0)
 
   // Back to the default for the tests that follow

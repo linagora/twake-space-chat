@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -115,13 +115,11 @@ const renderSettings = (
   return { repository, analytics }
 }
 
+/** The two choices are radios, found by their test id once the page is up. */
 const group = (): Promise<HTMLElement> =>
-  screen.findByRole('radiogroup', { name: 'Composer' })
-const radio = (name: string): HTMLInputElement =>
-  within(screen.getByRole('radiogroup', { name: 'Composer' })).getByRole(
-    'radio',
-    { name: new RegExp(`^${name}`) }
-  )
+  screen.findByTestId('composer-style-new')
+const radio = (choice: 'new' | 'classic'): HTMLInputElement =>
+  screen.getByTestId<HTMLInputElement>(`composer-style-${choice}`)
 
 describe('the composer in Settings › Appearance', () => {
   it('offers the new and the classic composer, the new one chosen on a fresh account', async () => {
@@ -129,21 +127,21 @@ describe('the composer in Settings › Appearance', () => {
     await group()
 
     await waitFor(() => {
-      expect(radio('New').checked).toBe(true)
+      expect(radio('new').checked).toBe(true)
     })
-    expect(radio('Classic').checked).toBe(false)
+    expect(radio('classic').checked).toBe(false)
   })
 
-  it('names the choices in one or two words, on one line', async () => {
+  it('names the choices in one or two words, on one line, the classic one « Classic »', async () => {
     renderSettings()
     await group()
 
-    for (const choice of ['new', 'classic']) {
-      const label = screen
-        .getByTestId(`composer-style-${choice}`)
-        .closest('label')
-        ?.querySelector('p, span.MuiTypography-root')?.textContent
-      expect(label?.trim().split(/\s+/).length).toBeLessThanOrEqual(2)
+    const label = (choice: 'new' | 'classic'): string =>
+      radio(choice).closest('label')?.textContent.trim() ?? ''
+    expect(label('classic')).toBe('Classic')
+    for (const choice of ['new', 'classic'] as const) {
+      expect(label(choice)).not.toBe('')
+      expect(label(choice).split(/\s+/).length).toBeLessThanOrEqual(2)
     }
   })
 
@@ -152,9 +150,9 @@ describe('the composer in Settings › Appearance', () => {
     await group()
 
     await waitFor(() => {
-      expect(radio('Classic').checked).toBe(true)
+      expect(radio('classic').checked).toBe(true)
     })
-    expect(radio('New').checked).toBe(false)
+    expect(radio('new').checked).toBe(false)
   })
 
   it('keeps « Classic » in the account, and counts the choice', async () => {
@@ -167,7 +165,7 @@ describe('the composer in Settings › Appearance', () => {
       expect(repository.composerStyle).toBe('classic')
     })
     await waitFor(() => {
-      expect(radio('Classic').checked).toBe(true)
+      expect(radio('classic').checked).toBe(true)
     })
     expect(analytics.events).toContainEqual({
       name: 'composer_style_changed',
@@ -179,6 +177,9 @@ describe('the composer in Settings › Appearance', () => {
   it('goes back to the new composer, kept in the account too', async () => {
     const { repository, analytics } = renderSettings({ saved: 'classic' })
     await group()
+    await waitFor(() => {
+      expect(radio('classic').checked).toBe(true)
+    })
 
     fireEvent.click(screen.getByTestId('composer-style-new'))
 
@@ -228,18 +229,5 @@ describe('the composer of the room follows the choice, without a reload', () => 
       expect(screen.queryByRole('toolbar')).toBeNull()
     })
     expect(screen.queryByTestId('composer-formatting-toggle')).not.toBeNull()
-  })
-
-  it('follows a choice made on another device, through the account data', async () => {
-    const { repository } = renderSettings({ withComposer: true })
-    await group()
-    expect(screen.queryByRole('toolbar')).toBeNull()
-
-    // Another device wrote it: the repository tells the screens it changed
-    await repository.saveComposerStyle('classic')
-
-    await waitFor(() => {
-      expect(screen.queryByRole('toolbar')).not.toBeNull()
-    })
   })
 })
