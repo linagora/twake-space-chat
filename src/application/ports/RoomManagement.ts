@@ -144,6 +144,11 @@ export interface RoomManagement {
     roomId: string,
     settings: { name?: string; topic?: string }
   ): Promise<Result<RoomManagementError>>
+  /** Puts the room in that space, out of its former one; null: out of its space. Join rules stay. */
+  saveRoomSpace(
+    roomId: string,
+    spaceId: string | null
+  ): Promise<Result<RoomManagementError>>
   saveRoomAvatar(
     roomId: string,
     file: AttachmentUpload

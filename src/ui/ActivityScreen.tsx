@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import { CheckCircle, Icon, Phone, Star } from '@linagora/twake-icons'
-import { Button, List, Typography } from '@linagora/twake-mui'
+import { List, Typography } from '@linagora/twake-mui'
 
 import {
   buildFeed,
@@ -169,7 +169,11 @@ function ActivityRow({ item }: { item: FeedItem }): ReactElement {
       data-testid={ROW_TEST_IDS[item.kind] ?? `activity-${item.kind}`}
       action={<RowAction item={item} />}
     >
-      <ListRowButton alignItems="flex-start" onClick={open}>
+      <ListRowButton
+        alignItems="flex-start"
+        data-testid="activity-open"
+        onClick={open}
+      >
         <ActivityItem
           avatar={
             <PersonAvatar
@@ -196,33 +200,28 @@ function ActivityRow({ item }: { item: FeedItem }): ReactElement {
   )
 }
 
-/** Two blue ticks and the words in the colour of the text (Figma). */
+/**
+ * Two ticks, blue while there is something to read, grey otherwise; its name
+ * in a tooltip, so that the title of the screen keeps its room.
+ */
 function MarkAllRead({ roomIds }: { roomIds: string[] }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
-  const isEmpty = roomIds.length === 0
   return (
-    <Button
+    <IconAction
       size="small"
-      color="inherit"
+      color="primary"
+      label={t('activity.markAllRead')}
       data-testid="inbox-mark-all-read"
-      disabled={isEmpty}
-      startIcon={
-        <DoneAll
-          width={16}
-          height={16}
-          fill={isEmpty ? 'currentColor' : 'var(--twake-palette-primary-main)'}
-          aria-hidden
-        />
-      }
+      disabled={roomIds.length === 0}
       onClick={() => {
         roomIds.forEach(roomId => {
           void app.rooms.markRoomAsRead(roomId, 'pointer')
         })
       }}
     >
-      {t('activity.markAllRead')}
-    </Button>
+      <DoneAll width={20} height={20} fill="currentColor" aria-hidden />
+    </IconAction>
   )
 }
 
@@ -282,12 +281,20 @@ function ActivityBody({
  * The Activity (D179), in the left column: what asks for the user across the
  * rooms (unread rooms, mentions, reactions to their messages, threads they
  * follow) and their saved messages, as one list by day that the chips filter.
+ * The chip chosen lives in `?filter=` of the address, read on every render:
+ * a link (the « View » of the toast of a saved message) chooses « Saved »
+ * even with the Activity already open, and a reload keeps the chip. A chip
+ * writes it in place of the current history entry, « All » removes it; a
+ * value it does not know means « All ».
+ * Used by: the `/activity` and `/rooms/:id/activity` routes.
  */
 export function ActivityScreen(): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const { pathname } = useLocation()
-  const [filter, setFilter] = useState<FeedFilter>('all')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const filter =
+    FILTERS.find(value => value === searchParams.get('filter')) ?? 'all'
   const [query, setQuery] = useState('')
   const { data: activity } = useQuery({
     queryKey: chatKeys.activity(accountKey),
@@ -296,7 +303,8 @@ export function ActivityScreen(): ReactElement {
   const { data: saved = [] } = useQuery(savedQuery(app, accountKey))
   const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
   const inbox = rooms.filter(entry => isUnread(entry.unread))
-  // What the bell of the room list counts, and « Mark all as read » clears
+  // The current account alone: « Mark all as read » clears this count, while
+  // the bell of the bottom bar sums every account (D373)
   const { mentionCount } = computeTotalUnread(rooms.map(e => e.unread))
   const feed = buildFeed(
     activity,
@@ -365,7 +373,17 @@ export function ActivityScreen(): ReactElement {
             filter: value,
             input: 'pointer'
           })
-          setFilter(value)
+          // Replace: a chip is no step that Back should undo. The other
+          // parameters (?thread= of a window over the Activity) stay
+          setSearchParams(
+            previous => {
+              const next = new URLSearchParams(previous)
+              if (value === 'all') next.delete('filter')
+              else next.set('filter', value)
+              return next
+            },
+            { replace: true }
+          )
         }}
       />
       <ActivityBody shown={shown} filter={filter} query={query} />

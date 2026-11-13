@@ -67,10 +67,7 @@ test('the first file sent in a new room shows at once, without the empty card (D
     await route.continue()
   })
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
 
   await expect(screen.getByTestId('outgoing-attachment')).toBeVisible({
     timeout: 1_000

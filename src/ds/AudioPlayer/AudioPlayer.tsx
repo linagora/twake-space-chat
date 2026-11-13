@@ -9,6 +9,7 @@ import { Box, Button, Slider, Typography } from '@linagora/twake-mui'
 import { IconAction } from '../IconAction/IconAction'
 import { Pause, PlayArrow } from '../icons'
 import { playAlone } from '../playAlone'
+import { tabularNums } from '../text'
 
 export interface AudioPlayerProps {
   /** The sound, as a URL; null while it loads. */
@@ -136,6 +137,8 @@ export function AudioPlayer({
         variant="caption"
         color="text.secondary"
         data-testid="audio-time"
+        // Ticks while it plays: the slider beside it keeps its length
+        sx={tabularNums}
       >
         {formatTime(isPlaying || position > 0 ? position : total)}
       </Typography>

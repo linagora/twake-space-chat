@@ -11,7 +11,7 @@ import {
   Trash,
   Up
 } from '@linagora/twake-icons'
-import { Menu, Snackbar } from '@linagora/twake-mui'
+import { Menu } from '@linagora/twake-mui'
 
 import { type Result } from '@/domain/result'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -28,10 +28,10 @@ import {
   phoneItems
 } from './RoomHeaderMenuItems'
 import { useChatApp } from './chatAppContext'
-import { describeError } from './describeError'
 import { refreshAccount } from './queries'
+import { showActionFailed, showToast } from './toasts'
 import { useI18n } from './useI18n'
-import { BEGINNING_DATE } from './useTimelineHistory'
+import { BEGINNING_DATE } from './useTimelineJumps'
 
 /** After a use case: `onOk` when it worked, else `fail` with its error. */
 function settle<E extends string>(
@@ -89,14 +89,11 @@ export function RoomHeaderMenu({
   const [dialog, setDialog] = useState<
     'report' | 'block' | 'delete' | 'leave' | null
   >(null)
-  const [notice, setNotice] = useState<string | null>(null)
-  const [isFailure, setIsFailure] = useState(false)
   const close = (): void => {
     setIsOpen(false)
   }
   const fail = (error: string | undefined): void => {
-    setIsFailure(true)
-    setNotice(t('chat.actionFailed', { reason: describeError(t, error) }))
+    showActionFailed(t, error, 'header-notice')
   }
 
   const item = makeItem(close)
@@ -178,6 +175,7 @@ export function RoomHeaderMenu({
       />
       {dialog === 'report' ? (
         <ReasonDialog
+          data-testid="report-room-dialog"
           title={t('info.reportTitle')}
           text={t('info.reportText')}
           label={t('chat.reportReason')}
@@ -190,8 +188,10 @@ export function RoomHeaderMenu({
               settle(
                 result,
                 () => {
-                  setIsFailure(false)
-                  setNotice(t('info.reported'))
+                  showToast({
+                    message: t('info.reported'),
+                    testId: 'header-notice'
+                  })
                 },
                 fail
               )
@@ -200,6 +200,7 @@ export function RoomHeaderMenu({
         />
       ) : null}
       <ConfirmDialog
+        data-testid="block-user-confirm"
         open={dialog === 'block'}
         title={t('header.blockTitle', { name })}
         text={t('header.blockText')}
@@ -220,6 +221,7 @@ export function RoomHeaderMenu({
         }}
       />
       <ConfirmDialog
+        data-testid="delete-chat-confirm"
         open={dialog === 'delete'}
         title={t('header.deleteTitle')}
         text={t('header.deleteText')}
@@ -232,7 +234,7 @@ export function RoomHeaderMenu({
             settle(
               result,
               () => {
-                announceDeletedChat(roomId)
+                announceDeletedChat(app, roomId, t)
                 void navigate('/')
               },
               fail
@@ -241,6 +243,7 @@ export function RoomHeaderMenu({
         }}
       />
       <ConfirmDialog
+        data-testid="leave-room-confirm"
         open={dialog === 'leave'}
         title={t('settings.leaveTitle', { name })}
         text={t('settings.leaveText')}
@@ -252,16 +255,6 @@ export function RoomHeaderMenu({
           void app.rooms
             .leaveRoom(roomId, 'pointer')
             .then(result => settle(result, () => void navigate('/'), fail))
-        }}
-      />
-      <Snackbar
-        open={notice !== null}
-        message={notice}
-        data-testid="header-notice"
-        // An error stays until closed (WCAG 2.2.1)
-        autoHideDuration={isFailure ? null : 10_000}
-        onClose={() => {
-          setNotice(null)
         }}
       />
     </>

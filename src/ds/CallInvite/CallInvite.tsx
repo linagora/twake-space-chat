@@ -6,7 +6,9 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Box, Dialog, Typography, keyframes } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { CANNOT_HOVER } from '@/ds/hover'
 import { CallEnd, CallHandset } from '@/ds/icons'
+import { clampLines } from '@/ds/text'
 
 const ring = keyframes`
   0% { transform: scale(1); opacity: 0.5; }
@@ -49,7 +51,10 @@ function CallAction({
           '&.MuiButtonBase-root.MuiIconButton-root': { borderRadius: '50%' },
           color: `${color}.contrastText`,
           backgroundColor: `${color}.main`,
-          '&:hover': { backgroundColor: `${color}.dark` }
+          '&:hover': {
+            backgroundColor: `${color}.dark`,
+            [CANNOT_HOVER]: { backgroundColor: `${color}.main` }
+          }
         }}
       >
         {isDecline ? (
@@ -90,7 +95,8 @@ export function CallInvite({
   onAnswer: () => void
   /** Answered, the call connecting: no second answer. */
   isAnswering?: boolean
-  'data-testid'?: string
+  /** Static, on the root of the dialog: what `dialog_left` names it after. */
+  'data-testid': string
   answerTestId?: string
   declineTestId?: string
 }): ReactElement {
@@ -100,9 +106,10 @@ export function CallInvite({
       onClose={onDecline}
       aria-labelledby="call-invite-name"
       aria-describedby="call-invite-subtitle"
+      data-testid={testId}
       slotProps={{
         paper: {
-          'data-testid': testId,
+          'data-testid': `${testId}-card`,
           // Sized to its content: the theme gives every dialog the whole
           // width, which fills a narrow window (split screen)
           sx: {
@@ -112,6 +119,7 @@ export function CallInvite({
             px: 4,
             py: 5
           }
+          // The paper slot type has no data-* keys; MUI spreads them on the element
         } as object
       }}
     >
@@ -147,7 +155,15 @@ export function CallInvite({
         >
           {avatar}
         </Box>
-        <Typography id="call-invite-name" variant="h4" component="h2">
+        {/* Two lines at most, a Matrix id broken anywhere: Answer and
+            Decline stay where they are; the whole name in its tip */}
+        <Typography
+          id="call-invite-name"
+          variant="h4"
+          component="h2"
+          title={name}
+          sx={clampLines(2)}
+        >
           {name}
         </Typography>
         <Typography

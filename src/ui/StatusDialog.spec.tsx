@@ -3,7 +3,7 @@
 // « Contact info ». Decision: 60 characters at most, the field says so as
 // the fields of a poll do (a counter close to the cap, D344).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -16,15 +16,19 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { StatusDialog } from './StatusDialog'
 import { ChatAppProvider } from './chatAppContext'
+import { saveDisplayPreferences } from './displayPreferences'
+import { ToastHost } from './toasts'
 
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 
-function renderDialog(): InMemoryPresence {
+function renderDialog(
+  rules = new InMemoryChatRepository({})
+): InMemoryPresence {
   const presence = new InMemoryPresence()
   const app = createChatApp({
-    ...chatPorts(new InMemoryChatRepository({})),
+    ...chatPorts(rules),
     roomManagement: new InMemoryRoomManagement(),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
@@ -37,6 +41,7 @@ function renderDialog(): InMemoryPresence {
         value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
       >
         <StatusDialog onClose={() => undefined} />
+        <ToastHost />
       </ChatAppProvider>
     </QueryClientProvider>
   )
@@ -70,5 +75,174 @@ describe('StatusDialog, a status of 60 characters at most', () => {
     await waitFor(() => {
       expect(presence.saved).toEqual(['M'.repeat(60)])
     })
+  })
+})
+
+/*
+ * « Do not disturb » is the master push rule of the account (Clément,
+ * 2026-11-10): the preset of the same name shows it and writes it (D439:
+ * choosing it turns Do not disturb on, choosing another preset turns it
+ * off). After a reload with the rule on, the preset is « Do not disturb ».
+ */
+describe('StatusDialog, the preset « Do not disturb » is the master rule', () => {
+  const preset = (name: string): HTMLInputElement =>
+    screen.getByRole('radio', { name }) as HTMLInputElement
+
+  beforeEach(() => {
+    localStorage.clear()
+    saveDisplayPreferences({
+      statusPreset: 'available',
+      ...({ doNotDisturb: false } as object)
+    })
+  })
+
+  it('shows « Do not disturb » when the master rule is on, whatever the device kept', async () => {
+    const rules = new InMemoryChatRepository({})
+    rules.changeDoNotDisturbElsewhere(true)
+
+    renderDialog(rules)
+
+    await waitFor(() => {
+      expect(preset('status.dnd').checked).toBe(true)
+    })
+    expect(preset('status.available').checked).toBe(false)
+  })
+
+  it('does not show « Do not disturb » the device kept while the master rule is off', async () => {
+    // Kept by the version of D650
+    saveDisplayPreferences({
+      statusPreset: 'dnd',
+      ...({ doNotDisturb: true } as object)
+    })
+
+    renderDialog()
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+
+    expect(preset('status.dnd').checked).toBe(false)
+  })
+
+  it('saved with « Do not disturb », turns the master rule on', async () => {
+    const rules = new InMemoryChatRepository({})
+    const presence = renderDialog(rules)
+
+    fireEvent.click(preset('status.dnd'))
+    fireEvent.click(screen.getByRole('button', { name: 'status.save' }))
+
+    await waitFor(async () => {
+      expect(await rules.fetchDoNotDisturb()).toBe(true)
+    })
+    expect(presence.preset).toBe('dnd')
+  })
+
+  it('saved with another preset, turns the master rule off', async () => {
+    const rules = new InMemoryChatRepository({})
+    rules.changeDoNotDisturbElsewhere(true)
+    renderDialog(rules)
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+
+    fireEvent.click(preset('status.away'))
+    fireEvent.click(screen.getByRole('button', { name: 'status.save' }))
+
+    await waitFor(async () => {
+      expect(await rules.fetchDoNotDisturb()).toBe(false)
+    })
+  })
+
+  it('a refused rule saves nothing, says so, and shows the preset as before', async () => {
+    saveDisplayPreferences({ statusPreset: 'away' })
+    const rules = new InMemoryChatRepository({})
+    rules.failsDoNotDisturb = true
+    const presence = renderDialog(rules)
+
+    fireEvent.click(preset('status.dnd'))
+    fireEvent.click(screen.getByRole('button', { name: 'status.save' }))
+
+    // The toast of a failed action (the dialog hides it from the roles)
+    expect(await screen.findByText('chat.actionFailed')).not.toBeNull()
+    await waitFor(() => {
+      expect(preset('status.away').checked).toBe(true)
+    })
+    expect(preset('status.dnd').checked).toBe(false)
+    expect(
+      (
+        JSON.parse(localStorage.getItem('twake-chat.display') ?? '{}') as {
+          statusPreset?: string
+        }
+      ).statusPreset
+    ).toBe('away')
+    expect(presence.saved).toEqual([])
+    expect(presence.preset).toBeNull()
+    expect(await rules.fetchDoNotDisturb()).toBe(false)
+  })
+})
+
+describe('StatusDialog, Enter and the IME', () => {
+  const type = (): void => {
+    fireEvent.change(field(), { target: { value: 'In a meeting' } })
+  }
+
+  it('Enter saves the status', async () => {
+    const presence = renderDialog()
+    type()
+
+    fireEvent.keyDown(field(), { key: 'Enter', code: 'Enter', keyCode: 13 })
+
+    await waitFor(() => {
+      expect(presence.saved).toEqual(['In a meeting'])
+    })
+  })
+
+  it('Enter that confirms an IME candidate does not save', async () => {
+    const presence = renderDialog()
+    type()
+
+    fireEvent.keyDown(field(), {
+      key: 'Enter',
+      code: 'Enter',
+      keyCode: 229,
+      isComposing: true
+    })
+
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+    })
+    expect(presence.saved).toEqual([])
+  })
+
+  it('Chrome/Firefox: Enter with isComposing true and no keyCode 229 does not save', async () => {
+    const presence = renderDialog()
+    type()
+
+    fireEvent.keyDown(field(), {
+      key: 'Enter',
+      code: 'Enter',
+      isComposing: true
+    })
+
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+    })
+    expect(presence.saved).toEqual([])
+  })
+
+  it('Safari: Enter that confirms an IME candidate (keyCode 229, isComposing false) does not save', async () => {
+    const presence = renderDialog()
+    type()
+
+    fireEvent.keyDown(field(), {
+      key: 'Enter',
+      code: 'Enter',
+      keyCode: 229,
+      isComposing: false
+    })
+
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+    })
+    expect(presence.saved).toEqual([])
   })
 })

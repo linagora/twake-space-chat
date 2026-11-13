@@ -3,7 +3,7 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query'
-import { memo, useState, type ReactElement } from 'react'
+import { memo, useRef, useState, type ReactElement } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
 import {
@@ -60,6 +60,7 @@ import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
 import {
+  type HoverAlign,
   MessageHoverReactions,
   MessageToolbar,
   MessageToolbarMenu,
@@ -77,6 +78,7 @@ import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
 import { DoneAll, ExpandMore, Forward } from '@/ds/icons'
+import { EASE_OUT, MENU_TIMEOUT } from '@/ds/motion'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
 
 import { LinkPreview } from './LinkPreview'
@@ -104,6 +106,7 @@ import { type Translate, useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 import { useStillFrame } from './useStillFrame'
+import { useLongPressAround } from './watchLongPress'
 
 export const AVATAR_SIZE = 32
 
@@ -111,7 +114,7 @@ export const AVATAR_SIZE = 32
 const PREVIEW_SIDE = 320
 
 /** The quick row of the message menu (mockup 4): fixed. */
-const QUICK_REACTIONS = ['❤️', '👍', '👎', '😂', '😮', '😢']
+const QUICK_REACTIONS = ['💜', '👍', '👎', '😂', '😮', '😢']
 
 /** The bars of a voice message: 40, flat when the sender gave none. */
 const VOICE_BARS = 40
@@ -176,6 +179,12 @@ function translateItems(
   ]
 }
 
+/** Whether a message sits on the right of the pane: own messages, unless the
+ * user keeps every bubble on the left. Drives the seen line and the hover row. */
+function isOnRight(isOwn: boolean, bubbleAlign: string): boolean {
+  return isOwn && bubbleAlign !== 'left'
+}
+
 export function MessageToolbarFor({
   roomId,
   messageId,
@@ -193,8 +202,9 @@ export function MessageToolbarFor({
   onOpenProfile?: (userId: string, source: 'author') => void
   /** Translates the bubble: only where `actions.translate` exists. */
   onTranslate?: (prompt: ScribePrompt) => void
-  /** The edge the hover row holds: the inner one of an album tile. */
-  hoverAlign?: 'left' | 'right'
+  /** The edge the hover row holds: the inner one of an album tile, or
+   * `safe-right` for a bubble on the left (see `MessageHoverReactions`). */
+  hoverAlign?: HoverAlign
 }): ReactElement {
   const { t, lang } = useI18n()
   const display = useDisplayPreferences()
@@ -203,6 +213,13 @@ export function MessageToolbarFor({
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
   // Where a right click opened the menu: under the pointer (D234)
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
+  const moreButton = useRef<HTMLButtonElement>(null)
+  // A touch screen has no hover and iOS sends no contextmenu: a finger held
+  // on the message opens this menu where it is (D634), as on a room row
+  useLongPressAround(moreButton, '[data-message-hover]', place => {
+    setPoint(place)
+    setMoreAnchor(moreButton.current)
+  })
   // A direct room has no « Seen » row: its avatar under the bubble says it (D501)
   const { isDirect } = useRoomFacts(roomId)
   // Who has read it, asked once the menu is open (D-seen)
@@ -376,6 +393,8 @@ export function MessageToolbarFor({
   const quick: MessageToolbarAction[] = QUICK_REACTIONS.map(emoji => ({
     label: t('chat.react', { emoji }),
     icon: emoji,
+    // One id for the six: the reaction itself is `reaction_toggled`
+    'data-testid': 'quick-reaction',
     onClick: closing(() => {
       react(emoji)
     })
@@ -431,6 +450,7 @@ export function MessageToolbarFor({
       <IconAction
         size="small"
         label={t('chat.actions')}
+        ref={moreButton}
         data-testid="message-more"
         aria-haspopup="menu"
         aria-expanded={moreAnchor !== null || menuAnchor !== null}
@@ -470,10 +490,15 @@ export function MessageToolbarFor({
           onClose={() => {
             setMenuAnchor(null)
           }}
+          // Opened tens of times a day: quick in, out at once (D633)
+          transitionDuration={MENU_TIMEOUT}
           slotProps={{
             transition: {
-              // The search field has the keyboard once the popover has entered
-              onEntered: (element: HTMLElement) => {
+              easing: EASE_OUT,
+              // The search field has the keyboard as soon as it opens: what
+              // is typed at once lands in it. A picker whose chunk comes
+              // later focuses it as it mounts (`autoFocus`)
+              onEntering: (element: HTMLElement) => {
                 element.querySelector('input')?.focus()
               }
             }
@@ -562,7 +587,7 @@ export function MessageSeenBy({
           size={16}
         />
       ))}
-      isEnd={isOwn && display.bubbleAlign !== 'left'}
+      isEnd={isOnRight(isOwn, display.bubbleAlign)}
     />
   )
 }
@@ -777,6 +802,11 @@ function MessageItemView({
                 everyone={message.mentionsRoom === true}
                 text={shown.text}
                 highlight={highlight}
+                expandCode={{
+                  buttonLabel: t('chat.expandCode'),
+                  title: t('chat.codeBlock'),
+                  closeLabel: t('common.close')
+                }}
                 onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
                 parseLink={parseLink}
                 personName={userId => contactNames?.get(userId)}
@@ -858,6 +888,11 @@ function MessageItemView({
             roomId={roomId}
             messageId={message.id}
             actions={actions}
+            hoverAlign={
+              isOnRight(message.isOwn, display.bubbleAlign)
+                ? 'right'
+                : 'safe-right'
+            }
             onOpenProfile={onOpenProfile}
             onStartThread={
               // A thread starts where one may answer, and opens from its
@@ -946,10 +981,19 @@ function MessageItemView({
           <Typography variant="caption" color="error" role="alert">
             {t('chat.notSent')}
           </Typography>
-          <Button size="small" onClick={actions.onRetry}>
+          <Button
+            size="small"
+            data-testid="message-retry"
+            onClick={actions.onRetry}
+          >
             {t('common.retry')}
           </Button>
-          <Button size="small" color="error" onClick={actions.onDiscard}>
+          <Button
+            size="small"
+            color="error"
+            data-testid="message-discard"
+            onClick={actions.onDiscard}
+          >
             {t('chat.discard')}
           </Button>
         </Stack>
@@ -1066,10 +1110,11 @@ function MessageItemView({
             name: attachment.name
           })}
           icon={<Icon icon={isPdf ? File : Download} size={14} />}
-          label={
+          label={attachment.name}
+          size={
             attachment.size === null
-              ? attachment.name
-              : `${attachment.name} · ${formatFileSize(attachment.size, lang)}`
+              ? undefined
+              : formatFileSize(attachment.size, lang)
           }
           onClick={() => {
             if (isPdf) openViewer()

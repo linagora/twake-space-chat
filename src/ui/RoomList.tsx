@@ -17,15 +17,14 @@ import {
 } from 'react'
 import { useLocation, useMatch, useNavigate } from 'react-router'
 
-import { Bell, Icon, Planet, Trash } from '@linagora/twake-icons'
+import { Icon, Planet, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Collapse,
   List,
   ListSkeleton,
   Menu,
-  Typography,
-  Snackbar
+  Typography
 } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
@@ -59,9 +58,10 @@ import {
 import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { EditSquare } from '@/ds/icons'
-import { EASE_OUT } from '@/ds/motion'
+import { UNFOLD } from '@/ds/motion'
 
 import { ConfirmDialog } from './ConfirmDialog'
+import { DoNotDisturbToggle } from './DoNotDisturbToggle'
 import { InvitesSection } from './InvitesSection'
 import { PersonAvatar } from './PersonAvatar'
 import { PublicRoomsDialog } from './PublicRoomsDialog'
@@ -69,12 +69,7 @@ import { RoomListRow, type RoomListRowActions } from './RoomListRow'
 import { RoomSelectionBar } from './RoomSelectionBar'
 import { useToggleVoiceRoom, useVoiceCalls } from './VoiceRooms'
 import { useChatApp } from './chatAppContext'
-import {
-  createBase,
-  createHubPath,
-  createPath,
-  type CreateKind
-} from './createPath'
+import { createHubPath, createPath, type CreateKind } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
 import { foldedSpaceEntry } from './foldedSpaceUnread'
@@ -90,6 +85,7 @@ import { matchesRoom, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
 import { describeTime, excerptAround } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
+import { showToast } from './toasts'
 import { folderEditPath, folderLabel, useFolders } from './useFolders'
 import { useI18n } from './useI18n'
 import { useMyAssistantRoomId } from './useMyBot'
@@ -129,6 +125,21 @@ function useFolded(
     writeStringList(localStorage, key, [...next])
   }
   return [folded, toggle]
+}
+
+/**
+ * « Folder created » on the way back from the page of a new folder (D326),
+ * which says so in the state of the navigation. Said once per mount of the
+ * list: a ref keeps the double run of StrictMode from saying it twice.
+ */
+function useFolderCreatedToast(folderCreated: string | undefined): void {
+  const { t } = useI18n()
+  const isSaid = useRef(false)
+  useEffect(() => {
+    if (folderCreated === undefined || isSaid.current) return
+    isSaid.current = true
+    showToast({ message: t('folders.created') })
+  }, [folderCreated, t])
 }
 
 export function RoomList(): ReactElement {
@@ -181,10 +192,7 @@ export function RoomList(): ReactElement {
   // order (D238, D348, D354)
   const { folders, remove: removeFolder } = useFolders()
   const [folderToDelete, setFolderToDelete] = useState<ChatFolder>()
-  const [isFolderDeleted, setIsFolderDeleted] = useState(false)
-  const [isFolderCreated, setIsFolderCreated] = useState(
-    backState?.folderCreated !== undefined
-  )
+  useFolderCreatedToast(backState?.folderCreated)
   const [folderMenu, setFolderMenu] = useState<
     { folder: ChatFolder; anchor: HTMLElement } | undefined
   >()
@@ -196,7 +204,6 @@ export function RoomList(): ReactElement {
   // The time to the room list, read by the perf e2e test: the first time
   // rooms are on screen in this page
   const hasRooms = entries.length > 0
-  const { mentionCount } = computeTotalUnread(entries.map(e => e.unread))
   useEffect(() => {
     if (hasRooms && performance.getEntriesByName(ROOM_LIST_MARK).length === 0) {
       performance.mark(ROOM_LIST_MARK)
@@ -345,7 +352,7 @@ export function RoomList(): ReactElement {
     entry =>
       matches(entry) &&
       entry.room.id !== assistantRoomId &&
-      isInView(entry, shownView, selectedId, entries, folders)
+      isInView(entry, shownView, entries, folders)
   )
   // Favourites on top, low priority at the bottom; the rest by kind, each
   // channel and sub-space under its space (D2b). A favourite that lives in
@@ -507,8 +514,7 @@ export function RoomList(): ReactElement {
         key={`under:${id}`}
         component="li"
         in={isOpen}
-        timeout={200}
-        easing={EASE_OUT}
+        {...UNFOLD}
         unmountOnExit
       >
         <List dense disablePadding>
@@ -721,7 +727,7 @@ export function RoomList(): ReactElement {
   const messageRows = foundMessages.flatMap(message => {
     const entry = entryOf.get(message.roomId)
     if (!entry || messageTerm !== messageQuery) return []
-    if (!isInView(entry, shownView, selectedId, entries, folders)) return []
+    if (!isInView(entry, shownView, entries, folders)) return []
     return [
       <RoomRow
         key={message.messageId}
@@ -815,27 +821,8 @@ export function RoomList(): ReactElement {
         title={t('rooms.heading')}
         actions={
           <>
-            {/* The bell opens Activity in the left pane, with the mentions (D182) */}
-            <IconAction
-              size="small"
-              color="primary"
-              label={t('activity.title')}
-              badge={{
-                count: mentionCount,
-                label: t('activity.mentionCount', { smart_count: mentionCount })
-              }}
-              data-testid="nav-activity"
-              onClick={() => {
-                app.tracking.trackUiAction({
-                  name: 'app_frame_used',
-                  target: 'activity',
-                  input: 'pointer'
-                })
-                void navigate(`${createBase(pathname)}/activity`)
-              }}
-            >
-              <Icon icon={Bell} size={20} />
-            </IconAction>
+            <DoNotDisturbToggle />
+            {/* Activity is the bell of the bottom bar, left of Chat (D654) */}
             <IconAction
               size="small"
               color="primary"
@@ -911,6 +898,8 @@ export function RoomList(): ReactElement {
               ? `${folder.emoji} ${folderLabel(folder, t)}`
               : folderLabel(folder, t),
             color: folder.color,
+            // The name of a folder of the user stays out of its id (D404)
+            ...(folder.builtin ? {} : { 'data-testid': 'room-view-folder' }),
             onContextMenu: (anchor: HTMLElement) => {
               setFolderMenu({ folder, anchor })
             }
@@ -960,6 +949,7 @@ export function RoomList(): ReactElement {
         </Menu>
       ) : null}
       <ConfirmDialog
+        data-testid="delete-folder-confirm"
         open={folderToDelete !== undefined}
         title={t('folders.deleteTitle')}
         text={t('folders.deleteText')}
@@ -970,23 +960,7 @@ export function RoomList(): ReactElement {
         onConfirm={() => {
           if (folderToDelete === undefined) return
           void removeFolder(folderToDelete)
-          setIsFolderDeleted(true)
-        }}
-      />
-      <Snackbar
-        open={isFolderCreated}
-        autoHideDuration={4000}
-        message={t('folders.created')}
-        onClose={() => {
-          setIsFolderCreated(false)
-        }}
-      />
-      <Snackbar
-        open={isFolderDeleted}
-        autoHideDuration={4000}
-        message={t('folders.deleted')}
-        onClose={() => {
-          setIsFolderDeleted(false)
+          showToast({ message: t('folders.deleted') })
         }}
       />
       {selected ? (
@@ -1108,12 +1082,7 @@ export function RoomList(): ReactElement {
               {/* A block of its own: in the scrolling column the Collapse
                     (overflow hidden) would shrink and its rooms spill over the next title */}
               <div>
-                <Collapse
-                  in={expander.isOpen}
-                  timeout={200}
-                  easing={EASE_OUT}
-                  unmountOnExit
-                >
+                <Collapse in={expander.isOpen} {...UNFOLD} unmountOnExit>
                   {list}
                 </Collapse>
               </div>

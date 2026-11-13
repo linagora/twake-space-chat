@@ -5,6 +5,7 @@ import { type InvitationMedium } from '@/domain/contact'
 import { type NotificationLevel } from '@/domain/notifications'
 import { type RoomTag } from '@/domain/readState'
 import {
+  type JoinRuleChoice,
   type MemberRole,
   type NewRoomKind,
   type PageAccess
@@ -35,8 +36,19 @@ export type UiActionEvent =
       /** A route pattern, never a URL with ids. */
       view: string
       input: InputMethod
+      /** The state a switch, checkbox or radio is set to; absent otherwise. */
+      checked?: boolean
     }
   | { name: 'page_left'; view: string; durationMs: number }
+  | {
+      name: 'dialog_left'
+      /** The static `data-testid` of the dialog, or `unknown`. */
+      dialog: string
+      /** The route pattern under the dialog. */
+      view: string
+      /** Visible time; a hidden page reports it so far, then counts again. */
+      durationMs: number
+    }
   | { name: 'session_started' }
   | {
       name: 'performance_measured'
@@ -223,6 +235,13 @@ export type UiActionEvent =
         | 'analytics'
         | 'security'
         | 'about'
+        | 'development'
+      input: InputMethod
+    }
+  | {
+      name: 'dev_flag_changed'
+      flag: 'meet_iframe'
+      value: boolean
       input: InputMethod
     }
   | {
@@ -539,8 +558,19 @@ export type AnalyticsEvent =
       roomId: string
       field: 'name' | 'topic' | 'avatar' | 'access'
       input: InputMethod
+      /** With `access`, when changed: who may now join. */
+      joinRule?: JoinRuleChoice
+      /** With `access`, when changed: whether the directory lists it. */
+      isListed?: boolean
     }
   | { name: 'room_settings_save_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'room_moved_to_space'
+      roomId: string
+      isInSpace: boolean
+      input: InputMethod
+    }
+  | { name: 'room_move_failed'; roomId: string; errorCode: string }
   | {
       name: 'space_marked_read'
       roomId: string
@@ -781,6 +811,8 @@ export type AnalyticsEvent =
       errorCode?: string
     }
   | { name: 'contacts_searched'; input: InputMethod; resultCount: number }
+  // Never what was searched, nor its length
+  | { name: 'messages_searched'; resultCount: number }
   | { name: 'public_rooms_searched'; resultCount: number }
   | { name: 'public_rooms_browsed'; resultCount: number }
   | { name: 'picked_person_removed'; input: InputMethod }
@@ -802,6 +834,8 @@ export type AnalyticsEvent =
       roomId: string
       field: 'cover' | 'accent_color'
       input: InputMethod
+      /** With `accent_color`: the colour chosen, a hex of the palette. */
+      color?: string
     }
   | { name: 'page_style_save_failed'; roomId: string; errorCode: string }
   | {

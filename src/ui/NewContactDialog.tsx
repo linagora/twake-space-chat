@@ -66,7 +66,13 @@ export function NewContactDialog({
   })
 
   return (
-    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
+    <Dialog
+      data-testid="new-contact-dialog"
+      open
+      size="small"
+      aria-labelledby={titleId}
+      onClose={onClose}
+    >
       <ClosableDialogTitle id={titleId} onClose={onClose}>
         {t('contacts.newTitle')}
       </ClosableDialogTitle>

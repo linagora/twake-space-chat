@@ -1,4 +1,8 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { DEFAULT_CALL_CHOICE } from '@/domain/call'
+import { aRoom } from '@/test/builders'
+import { FakeCallFrame } from '@/test/fakes/FakeCallFrame'
+import { InMemoryCallMedia, InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
@@ -71,5 +75,93 @@ describe('createChatApp', () => {
     await app.messages.sendMessage('!a', 'two', { input: 'pointer' })
 
     expect(listener).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('createChatApp and the call frame', () => {
+  const setup = (
+    meetUrl: string | null = 'https://meet.test'
+  ): {
+    app: ReturnType<typeof createChatApp>
+    frame: FakeCallFrame
+    calls: InMemoryCalls
+  } => {
+    const frame = new FakeCallFrame()
+    const calls = new InMemoryCalls()
+    const repository = new InMemoryChatRepository({
+      rooms: [aRoom({ id: '!team', name: '!team', kind: 'discussion' })]
+    })
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    const app = createChatApp({
+      ...chatPorts(repository),
+      roomManagement: new InMemoryRoomManagement(),
+      encryption,
+      verification: encryption,
+      analytics: new InMemoryAnalytics(),
+      calls,
+      callMedia: new InMemoryCallMedia(),
+      callFrame: frame,
+      meetUrl
+    })
+    return { app, frame, calls }
+  }
+
+  it('gives the host of the frame the frame it was given', () => {
+    const { app, frame } = setup()
+
+    expect(app.callFrame).toBe(frame)
+  })
+
+  it('draws the call asked in a frame in that same frame: the host and the controls share it', async () => {
+    const { app, frame } = setup()
+
+    const pending = app.calls.callControls?.join(
+      '!team',
+      DEFAULT_CALL_CHOICE,
+      false,
+      'pointer',
+      undefined,
+      true
+    )
+    await new Promise(resolve => {
+      setTimeout(resolve, 0)
+    })
+
+    expect(frame.opened).toHaveLength(1)
+    expect(frame.opened[0]?.options).toMatchObject({
+      roomId: '!team',
+      meetUrl: 'https://meet.test'
+    })
+    frame.joined()
+    expect(await pending).toEqual({ ok: true })
+  })
+
+  it('keeps the native call without a frame', async () => {
+    const { app } = setup()
+
+    expect(
+      await app.calls.callControls?.join(
+        '!team',
+        DEFAULT_CALL_CHOICE,
+        false,
+        'pointer'
+      )
+    ).toEqual({ ok: true })
+  })
+
+  it('keeps the native call when the well-known names no Meet, even asked in a frame', async () => {
+    const { app, frame } = setup(null)
+
+    const result = await app.calls.callControls?.join(
+      '!team',
+      DEFAULT_CALL_CHOICE,
+      false,
+      'pointer',
+      undefined,
+      true
+    )
+
+    expect(result).toEqual({ ok: true })
+    expect(frame.opened).toEqual([])
   })
 })

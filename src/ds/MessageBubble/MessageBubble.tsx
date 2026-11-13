@@ -13,9 +13,14 @@ import {
   useTheme
 } from '@linagora/twake-mui'
 
+import { TILE_MORE } from '@/ds/AlbumGrid/AlbumGrid'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
+import { capitalisedName } from '@/ds/capitalisedName'
+import { useMenuAtPointer } from '@/ds/menuAtPointer'
 import { rem } from '@/ds/rem'
+import { oneLine } from '@/ds/text'
 
+import { CAN_HOVER, CANNOT_HOVER } from '../hover'
 import { EASE_OUT } from '../motion'
 
 /** A stronger tint that settles on the highlight: the eye finds the message after a jump. */
@@ -23,6 +28,15 @@ const settling = keyframes({ from: { opacity: 1 }, to: { opacity: 0 } })
 
 /** A button of the toolbar whose menu is open. */
 const EXPANDED = '[data-message-toolbar] [aria-expanded="true"]'
+/**
+ * The « … » of the message, or else of the last image of an album, whose
+ * bubble has no toolbar of its own: its caption goes with that image (D89).
+ */
+const findMore = (bubble: HTMLElement): HTMLElement | undefined =>
+  bubble.querySelector<HTMLElement>(
+    '[data-message-toolbar] [aria-haspopup="menu"]'
+  ) ?? Array.from(bubble.querySelectorAll<HTMLElement>(TILE_MORE)).at(-1)
+
 /** The message under the pointer: its bubble, avatar and reactions, and the toolbar inside it. */
 const HOVER = '[data-message-hover]:hover'
 
@@ -123,13 +137,15 @@ function AuthorButton({
         onClick={onClick}
         sx={{
           borderRadius: isRound ? '50%' : 1,
-          flexShrink: 0,
+          // The name gives way inside the bubble, cut by its ellipsis (its
+          // tooltip says it whole); the avatar keeps its size
+          flexShrink: isRound ? 0 : 1,
           // A target of 24 px at least (WCAG 2.2, 2.5.8): a short name is
           // smaller
           minWidth: 24,
           minHeight: 24,
           textAlign: 'left',
-          '&:hover': { textDecoration: 'underline' },
+          [CAN_HOVER]: { '&:hover': { textDecoration: 'underline' } },
           '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
         }}
       >
@@ -147,6 +163,8 @@ export function BotBadge({ label }: { label: string }): ReactElement {
       data-testid="bot-badge"
       sx={{
         display: 'inline-block',
+        // Beside a long name, in view: the name gives way
+        flexShrink: 0,
         ml: 0.75,
         px: 0.75,
         borderRadius: 1,
@@ -195,6 +213,7 @@ export function MessageBubble({
   'data-testid': testId
 }: MessageBubbleProps): ReactElement {
   const theme = useTheme()
+  const menuAtPointer = useMenuAtPointer(findMore)
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
   // On the right: the avatar and the name are not drawn
@@ -321,10 +340,18 @@ export function MessageBubble({
         // shows it; its buttons wait until it is visible
         '& [data-message-toolbar]': { opacity: 0 },
         '& [data-message-toolbar] > *': { pointerEvents: 'none' },
-        [`&:has(${HOVER}) [data-message-toolbar], &:focus-visible [data-message-toolbar], &:has(:focus-visible) [data-message-toolbar], &:has(${EXPANDED}) [data-message-toolbar]`]:
+        [`&:focus-visible [data-message-toolbar], &:has(:focus-visible) [data-message-toolbar], &:has(${EXPANDED}) [data-message-toolbar]`]:
           { opacity: 1 },
-        [`&:has(${HOVER}) [data-message-toolbar] > *, &:focus-visible [data-message-toolbar] > *, &:has(:focus-visible) [data-message-toolbar] > *, &:has(${EXPANDED}) [data-message-toolbar] > *`]:
-          { pointerEvents: 'auto' }
+        [`&:focus-visible [data-message-toolbar] > *, &:has(:focus-visible) [data-message-toolbar] > *, &:has(${EXPANDED}) [data-message-toolbar] > *`]:
+          { pointerEvents: 'auto' },
+        // A finger reaches the menu by a long press (D634): a tap would only
+        // light a hover that stays (iOS) over a toolbar it did not see
+        [CAN_HOVER]: {
+          [`&:has(${HOVER}) [data-message-toolbar]`]: { opacity: 1 },
+          [`&:has(${HOVER}) [data-message-toolbar] > *`]: {
+            pointerEvents: 'auto'
+          }
+        }
       }}
     >
       <Box
@@ -333,28 +360,11 @@ export function MessageBubble({
         // A checkbox holds no control: links and buttons are off
         inert={selection ? true : undefined}
         // A right click on the message opens the menu of its « … » under the
-        // pointer (D171, D234); a selected text keeps the menu of the browser,
-        // a link with a menu of its own (a phone number) keeps that one
-        onContextMenu={event => {
-          if (
-            event.defaultPrevented ||
-            !(event.target instanceof Element) ||
-            getSelection()?.toString()
-          )
-            return
-          const more = event.currentTarget.querySelector<HTMLElement>(
-            '[data-message-toolbar] [aria-haspopup="menu"]'
-          )
-          if (!more) return
-          event.preventDefault()
-          more.dispatchEvent(
-            new MouseEvent('contextmenu', {
-              bubbles: true,
-              clientX: event.clientX,
-              clientY: event.clientY
-            })
-          )
-        }}
+        // pointer (D171, D234); a text selected before the click keeps the
+        // menu of the browser, a link with a menu of its own (a phone number)
+        // keeps that one; an event from a portal (the viewer, a menu) keeps
+        // the browser menu
+        {...menuAtPointer}
         sx={{
           display: 'flex',
           gap: 1,
@@ -372,7 +382,10 @@ export function MessageBubble({
           my: -0.5,
           borderRadius: '16px',
           // The quick reactions of the hover sit above its top right
-          position: 'relative'
+          position: 'relative',
+          // A long press opens the menu, « Copy » included: no callout nor
+          // selection of the browser under the finger (as a room row, D478)
+          [CANNOT_HOVER]: { WebkitTouchCallout: 'none', userSelect: 'none' }
         }}
       >
         {selection ? (
@@ -472,12 +485,15 @@ export function MessageBubble({
                     <Typography
                       variant="caption"
                       component="div"
+                      noWrap
+                      dir="auto"
+                      // A capital first (D209), an id as it is (D383)
+                      className={capitalisedName(author)}
                       sx={{
                         // Figma « Bubble message »: label/medium, primary/main
                         fontWeight: 500,
                         letterSpacing: '0.5px',
-                        color: palette.primary.main,
-                        '&::first-letter': { textTransform: 'uppercase' }
+                        color: palette.primary.main
                       }}
                     >
                       {author}
@@ -504,14 +520,10 @@ export function MessageBubble({
                     typography: 'body2'
                   }}
                 >
-                  <Box sx={{ fontWeight: 500 }}>{quote.author}</Box>
-                  <Box
-                    sx={{
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
+                  <Box dir="auto" sx={{ fontWeight: 500, ...oneLine }}>
+                    {quote.author}
+                  </Box>
+                  <Box dir="auto" sx={oneLine}>
                     {quote.text}
                   </Box>
                 </Box>
@@ -525,6 +537,9 @@ export function MessageBubble({
                 }}
               >
                 <Box
+                  // A message in Arabic or Hebrew reads right to left, its
+                  // « ! » and numbers on their side; English stays as it is
+                  dir="auto"
                   sx={{
                     typography: 'body1',
                     ...(jumboEmoji

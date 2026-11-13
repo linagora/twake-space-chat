@@ -225,6 +225,10 @@ export const STORAGE_KEYS = {
   draftsChannel: 'twake-chat.drafts',
   localLanguage: 'twake-chat.local-language',
   localTheme: 'twake-chat.local-theme',
+  /** The Development section of the Settings was revealed on this device (D658): `'true'`. */
+  devRevealed: 'twake-chat.dev.revealed',
+  /** Trial switch of this device, the Meet call in a frame (D658): `'true'`. */
+  devMeetIframe: 'twake-chat.dev.meetIframe',
   recentEmojis: 'twake-chat.recent-emojis',
   personalized: 'twake-chat.personalized',
   seenDevices: 'twake-chat.seenDevices:',

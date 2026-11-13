@@ -31,13 +31,17 @@ test('the status of bob shows in his profile and in the direct room', async fixt
     .getByRole('button', { name: /^View the profile of / })
     .first()
     .click()
-  await expect(screen.getByTestId('profile-status')).toHaveText(status)
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-status')
+  ).toHaveText(status)
 
   // Its Message tile draws its icon at the size of the others (it filled
   // the tile, in black, on a phone)
   const iconSizes = await fixtures.browser.evaluate(() =>
     ['profile-message', 'profile-video', 'profile-search'].map(id => {
-      const svg = document.querySelector(`[data-testid="${id}"] svg`)
+      const svg = document.querySelector(
+        `[data-testid="profile-panel"] [data-testid="${id}"] svg`
+      )
       return svg ? Math.round(svg.getBoundingClientRect().width) : 0
     })
   )
@@ -46,7 +50,10 @@ test('the status of bob shows in his profile and in the direct room', async fixt
   expect(iconSizes[2]).toBe(iconSizes[1])
 
   // Between the two of them, the header says it under his name
-  await screen.getByTestId('profile-message').click()
+  await screen
+    .getByTestId('profile-panel')
+    .getByTestId('profile-message')
+    .click()
   await expect(screen.getByText(status, { exact: true }).first()).toBeVisible({
     timeout: 30_000
   })
@@ -63,7 +70,13 @@ test('the status of bob shows in his profile and in the direct room', async fixt
     screen.getByRole('main').getByTestId('pane-header')
   ).not.toContainText('members')
   await showRoomInfo(fixtures)
-  await expect(screen.getByTestId('info-panel')).not.toContainText('2 members')
+  const info = screen.getByTestId('info-panel')
+  await expect(info).not.toContainText('2 members')
+  // Its Contact info shows the status too, as his profile (one person card)
+  await expect(info.getByTestId('profile-status')).toHaveText(status, {
+    timeout: 30_000
+  })
+  await expect(info.getByTestId('profile-presence')).toBeVisible()
 })
 
 test('a new status of bob shows while his profile stays open', async fixtures => {
@@ -79,16 +92,15 @@ test('a new status of bob shows while his profile stays open', async fixtures =>
     .getByRole('button', { name: /^View the profile of / })
     .first()
     .click()
-  await expect(screen.getByTestId('profile-status')).toHaveText(
-    `Before ${stamp}`
-  )
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-status')
+  ).toHaveText(`Before ${stamp}`)
 
   // Read again only while shown: every 15 s with the focus, a minute without
   await bobSetsStatus(`After ${stamp}`)
-  await expect(screen.getByTestId('profile-status')).toHaveText(
-    `After ${stamp}`,
-    { timeout: 75_000 }
-  )
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-status')
+  ).toHaveText(`After ${stamp}`, { timeout: 75_000 })
 })
 
 test('in a group, the avatar of a message carries the presence of its author', async fixtures => {
@@ -218,12 +230,14 @@ test('a long status of bob with no space in it stays inside his profile', async 
     .getByRole('button', { name: /^View the profile of / })
     .first()
     .click()
-  await expect(screen.getByTestId('profile-status')).toHaveText(status, {
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-status')
+  ).toHaveText(status, {
     timeout: 30_000
   })
   const fits = await fixtures.browser.evaluate(() => {
     const panel = document.querySelector('[data-testid="profile-panel"]')
-    const text = document.querySelector('[data-testid="profile-status"]')
+    const text = panel?.querySelector('[data-testid="profile-status"]')
     if (!panel || !text) return null
     const outer = panel.getBoundingClientRect()
     const inner = text.getBoundingClientRect()
@@ -240,41 +254,6 @@ test('a long status of bob with no space in it stays inside his profile', async 
   })
 })
 
-test('a user picks a status preset, and Do not disturb follows it (D439)', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
-
-  await screen.getByTestId('app-bar-account').click({ timeout: 30_000 })
-  await screen.getByTestId('set-my-status').click()
-  // Each preset shows its colour: green, orange, red, grey (Dxxx), and a
-  // beach for « On holiday »
-  for (const dot of ['success', 'warning', 'error', 'disabled']) {
-    await expect(screen.getByTestId(`choice-dot-${dot}`)).toBeVisible()
-  }
-  await expect(screen.getByTestId('choice-dot-emoji')).toHaveText('🏖️')
-  await screen.getByTestId('status-preset-dnd').click()
-  await screen.getByTestId('status-save').click()
-  await expect(screen.getByTestId('status-field')).toHaveCount(0)
-
-  // The switch of the settings is on, and the dialog shows the preset
-  await screen.getByTestId('app-bar-account').click()
-  await screen.getByTestId('set-my-status').click()
-  await expect(screen.getByTestId('status-preset-dnd')).toBeChecked()
-  await screen.getByTestId('status-preset-away').click()
-  await screen.getByTestId('status-save').click()
-  await expect(screen.getByTestId('status-field')).toHaveCount(0)
-  await screen.getByTestId('app-bar-account').click()
-  await screen.getByTestId('set-my-status').click()
-  await expect(screen.getByTestId('status-preset-away')).toBeChecked()
-  await expect(screen.getByTestId('status-preset-dnd')).not.toBeChecked()
-  await screen.getByTestId('status-preset-vacation').click()
-  await screen.getByTestId('status-save').click()
-  await expect(screen.getByTestId('status-field')).toHaveCount(0)
-  await screen.getByTestId('app-bar-account').click()
-  await screen.getByTestId('set-my-status').click()
-  await expect(screen.getByTestId('status-preset-vacation')).toBeChecked()
-})
-
 test('alice sees that bob is online in his profile', async fixtures => {
   const { screen } = fixtures
   const name = `Presence ${String(Date.now())}`
@@ -288,11 +267,16 @@ test('alice sees that bob is online in his profile', async fixtures => {
     .getByRole('button', { name: /^View the profile of / })
     .first()
     .click()
-  await expect(screen.getByTestId('profile-presence')).toHaveText('Online', {
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-presence')
+  ).toHaveText('Online', {
     timeout: 30_000
   })
 
-  await screen.getByTestId('profile-message').click()
+  await screen
+    .getByTestId('profile-panel')
+    .getByTestId('profile-message')
+    .click()
   await expect(screen.getByText('Online', { exact: true }).first()).toBeVisible(
     { timeout: 30_000 }
   )
@@ -310,7 +294,9 @@ test('the presence of bob stays shown while messages arrive, set by its poll onl
     .getByRole('button', { name: /^View the profile of / })
     .first()
     .click()
-  await expect(screen.getByTestId('profile-presence')).toHaveText('Online', {
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-presence')
+  ).toHaveText('Online', {
     timeout: 30_000
   })
 
@@ -318,5 +304,40 @@ test('the presence of bob stays shown while messages arrive, set by its poll onl
   await bobSays(roomId, 'One')
   await bobSays(roomId, 'Two')
   await expect(screen.getByText('Two', { exact: true }).first()).toBeVisible()
-  await expect(screen.getByTestId('profile-presence')).toHaveText('Online')
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-presence')
+  ).toHaveText('Online')
+})
+
+// Enter that confirms an IME candidate must not save (Japanese, Chinese,
+// Korean). A browser test cannot drive a real IME: the keydown is the one
+// Chromium sends while composing (isComposing, keyCode 229).
+test('Enter that confirms an IME candidate does not save the status, a plain Enter does', async fixtures => {
+  const { screen, browser } = fixtures
+  const status = `Composing ${Date.now()}`
+  await signIn(fixtures)
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('profile-set-status').click()
+  await screen.getByTestId('status-field').fill(status)
+
+  await browser.evaluate(async () => {
+    document.querySelector('[data-testid="status-field"]')?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        keyCode: 229,
+        isComposing: true,
+        bubbles: true
+      })
+    )
+    // The effect we exclude is asynchronous (a save, a server discovery):
+    // wait in the page so the negative assertions below mean something.
+    await new Promise(resolve => setTimeout(resolve, 2000))
+  })
+  await expect(screen.getByTestId('status-field')).toBeVisible()
+  expect(await bobReadsStatusOf('@alice:localhost')).not.toBe(status)
+
+  await browser.keyboard.press('Enter')
+  await expect(screen.getByTestId('status-field')).toHaveCount(0, {
+    timeout: 30_000
+  })
 })

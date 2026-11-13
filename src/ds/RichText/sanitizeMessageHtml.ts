@@ -33,23 +33,54 @@ const ALLOWED_TAGS = [
   'ul'
 ]
 const ALLOWED_ATTR = ['href']
+const MESSAGE_LINK = 'message-link'
 
-// Links open outside the app, without handing it to the target. A spoiler
+// Links open outside the app, without handing it to the target, under one
+// static test id: the analytics name a click by it, never by the href the
+// sender wrote (D651). A spoiler
 // (`data-mx-spoiler`) is hidden until clicked or reached by the keyboard
 DOMPurify.addHook('afterSanitizeAttributes', node => {
   if (node.tagName === 'A') {
     node.setAttribute('target', '_blank')
     node.setAttribute('rel', 'noreferrer noopener')
+    node.setAttribute('data-testid', MESSAGE_LINK)
   }
   if (node.hasAttribute('data-mx-spoiler')) {
     node.setAttribute('tabindex', '0')
   }
 })
 
+const decodeAlias = (raw: string): string => {
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
+
+/**
+ * A client that took `#2038](https://github.com` for a room alias: no
+ * `:server`, no link. Its text goes back to the text around it, so that the
+ * address it cut is linked whole.
+ */
+function unwrapFalseAliases(root: DocumentFragment): void {
+  for (const a of root.querySelectorAll('a')) {
+    const raw = /^https:\/\/matrix\.to\/#\/(#[^/?]*)/.exec(
+      a.getAttribute('href') ?? ''
+    )?.[1]
+    // `#general%3Alinagora.com` is the alias too
+    const alias = raw === undefined ? undefined : decodeAlias(raw)
+    if (alias !== undefined && !/^#[^:\s]+:[^:\s]+(?::\d+)?$/.test(alias))
+      a.replaceWith(a.textContent)
+  }
+}
+
 /** Bare web addresses in the text of the HTML become links, as in plain text. */
 function linkifyText(html: string): string {
   const template = document.createElement('template')
   template.innerHTML = html
+  unwrapFalseAliases(template.content)
+  template.content.normalize()
   const walker = document.createTreeWalker(
     template.content,
     NodeFilter.SHOW_TEXT
@@ -73,6 +104,7 @@ function linkifyText(html: string): string {
         a.textContent = part.text
         a.target = '_blank'
         a.rel = 'noreferrer noopener'
+        a.dataset.testid = MESSAGE_LINK
         return a
       })
     )
@@ -86,6 +118,10 @@ export function sanitizeMessageHtml(html: string): string {
     DOMPurify.sanitize(html.replace(/<mx-reply>[\s\S]*?<\/mx-reply>/g, ''), {
       ALLOWED_TAGS,
       ALLOWED_ATTR,
+      // A test id names a click in the analytics: the sender never chooses
+      // one (D651). DOMPurify drops it before `afterSanitizeAttributes`
+      // runs, so the hook's own `message-link` stays; `data-mx-*` still pass.
+      FORBID_ATTR: ['data-testid'],
       ALLOWED_URI_REGEXP: /^(?:https?|mailto):/i
     })
   )

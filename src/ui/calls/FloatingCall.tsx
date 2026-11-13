@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
+import { useEffect, useMemo, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import { Icon } from '@linagora/twake-icons'
@@ -11,13 +11,11 @@ import {
   placeCall,
   placeInCorner,
   resizeWindow,
-  setWindowSize,
   type WindowCorner,
-  type WindowRect,
-  type WindowSize
+  type WindowRect
 } from '@/domain/callWindow'
+import { CallBand } from '@/ds/CallWindow/CallBand'
 import {
-  CallBand,
   CallWindow,
   type CallWindowAction,
   type CallWindowMark
@@ -25,11 +23,12 @@ import {
 import { Fullscreen, OpenInFull, PictureInPicture, Videocam } from '@/ds/icons'
 
 import { useChatApp } from '../chatAppContext'
-import { CallView } from '../lazyPanels'
 import { useI18n, type Translate } from '../useI18n'
+import { CallSurface } from './CallSurface'
 import { expandCall, useCallPlacement } from './callPlacement'
 import { keepWindow, readWindow, screenSize } from './callWindowStorage'
 import { canPopOutCall, popOutCall } from './popOut'
+import { useFrameState } from './useCall'
 import { useNotePlacement } from './useNotePlacement'
 
 const CORNERS: { corner: WindowCorner; id: string; mark: CallWindowMark }[] = [
@@ -55,12 +54,6 @@ const CORNERS: { corner: WindowCorner; id: string; mark: CallWindowMark }[] = [
   }
 ]
 
-const SIZES: { size: WindowSize; share: number }[] = [
-  { size: 'small', share: 0.35 },
-  { size: 'medium', share: 0.6 },
-  { size: 'large', share: 0.85 }
-]
-
 const cornerLabel = (corner: WindowCorner, t: Translate): string =>
   ({
     'top-left': t('call.windowTopLeft'),
@@ -68,13 +61,6 @@ const cornerLabel = (corner: WindowCorner, t: Translate): string =>
     'bottom-left': t('call.windowBottomLeft'),
     'bottom-right': t('call.windowBottomRight')
   })[corner]
-
-const sizeLabel = (size: WindowSize, t: Translate): string =>
-  ({
-    small: t('call.windowSmall'),
-    medium: t('call.windowMedium'),
-    large: t('call.windowLarge')
-  })[size]
 
 /** The window of the call, on a large screen; its menu may pop it out of the tab. */
 function CallInWindow({
@@ -88,13 +74,11 @@ function CallInWindow({
 }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
+  const isFramed = useFrameState() !== 'none'
   const [rect, setRect] = useState(readWindow)
-  // What the pointer left: the last move may not be rendered yet
-  const latest = useRef(rect)
-  latest.current = rect
-  // The same element while dragged: the call does not draw again at each pixel
+  // The same element at each new rect: the call does not draw again
   const call = useMemo(
-    () => <CallView roomId={roomId} fills="always" />,
+    () => <CallSurface roomId={roomId} fills="always" layer="window" />,
     [roomId]
   )
   useEffect(() => {
@@ -127,8 +111,9 @@ function CallInWindow({
       onClick: onExpand
     },
     // Out of the tab by hand (D618): Firefox has no tab switch action, and a
-    // Chrome user may turn it off
-    ...(canPopOutCall()
+    // Chrome user may turn it off. Never for a frame of Meet: moving it
+    // reloads it (D657)
+    ...(canPopOutCall() && !isFramed
       ? [
           {
             id: 'pop-out',
@@ -148,15 +133,6 @@ function CallInWindow({
       onClick: () => {
         choose(placeInCorner(rect, corner, screenSize()), 'moved')
       }
-    })),
-    ...SIZES.map(({ size, share }, index): CallWindowAction => ({
-      id: size,
-      label: sizeLabel(size, t),
-      icon: { x: 0, y: 1 - share, width: share, height: share },
-      startsGroup: index === 0,
-      onClick: () => {
-        choose(setWindowSize(rect, size, screenSize()), 'resized')
-      }
     }))
   ]
   return (
@@ -167,15 +143,16 @@ function CallInWindow({
       menuIcon={<Icon icon={OpenInFull} size={18} />}
       actions={actions}
       rect={rect}
-      onDrag={({ from, edge, dx, dy }) => {
-        latest.current = edge
+      clearBody={isFramed}
+      // The window follows the pointer by itself; the rect is state only
+      // once let go (D629): 0 renders over 60 moves, 60 before
+      onDrag={({ from, edge, dx, dy }) =>
+        edge
           ? resizeWindow(from, edge, dx, dy, screenSize())
           : moveWindow(from, dx, dy, screenSize())
-        setRect(latest.current)
-      }}
-      onDone={kind => {
-        keepWindow(latest.current)
-        track(kind)
+      }
+      onDone={(kind, next) => {
+        choose(next, kind)
       }}
     >
       {call}
@@ -213,6 +190,7 @@ export function FloatingCall(): ReactElement | null {
   const navigate = useNavigate()
   const stored = useCallPlacement()
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
+  const isFramed = useFrameState() !== 'none'
   const roomId = floatingRoomId(stored, { shownRoomId, callRoomId })
   if (roomId === null) return null
   const title =
@@ -233,6 +211,14 @@ export function FloatingCall(): ReactElement | null {
       actionLabel={t('call.bandExpand')}
       icon={<Icon icon={Videocam} />}
       onClick={expand}
+      {...(isFramed
+        ? {
+            leaveLabel: t('call.leave'),
+            onLeave: () => {
+              void app.calls.callControls?.leave('pointer')
+            }
+          }
+        : {})}
     />
   ) : (
     <CallInWindow roomId={roomId} title={title} onExpand={expand} />

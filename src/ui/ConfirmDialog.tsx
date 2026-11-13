@@ -12,8 +12,15 @@ import { useOpenedOnce } from '@/ds/useOpenedOnce'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 
-/** « Leave this room? »: an action that cannot be undone alone. */
+/**
+ * « Leave this room? »: an action that cannot be undone alone.
+ *
+ * `data-testid` names the action (`leave-room-confirm`), shared by the menus
+ * that confirm the same one: `dialog_left` reads it on the root of the dialog
+ * (`watchDialogs`), so it is static, never a name or an id.
+ */
 export function ConfirmDialog({
+  'data-testid': testId,
   open,
   title,
   text,
@@ -22,6 +29,7 @@ export function ConfirmDialog({
   onClose,
   confirmColor = 'error'
 }: {
+  'data-testid': string
   open: boolean
   title: string
   text: string
@@ -40,6 +48,7 @@ export function ConfirmDialog({
       onClose={onClose}
       size="small"
       aria-labelledby={titleId}
+      data-testid={testId}
     >
       <ClosableDialogTitle id={titleId} onClose={onClose}>
         {title}

@@ -26,6 +26,22 @@ describe('resolveClickTarget', () => {
     )
   })
 
+  // Need of 2026-11-09: the ids the screens give from their enums (camelCase,
+  // underscore) are kept, while one shaped as a Matrix id still is not
+  it('keeps a camelCase or underscored id, never a Matrix id', () => {
+    document.body.innerHTML =
+      '<button id="m" data-testid="rule-mentionsOfMe"></button>' +
+      '<input id="h" type="checkbox" data-testid="toggle-high_contrast">' +
+      '<button id="r" data-testid="!room:hs"></button>' +
+      '<button id="u" data-testid="@user:hs"></button>'
+    const targetOf = (id: string): string | undefined =>
+      resolveClickTarget(document.getElementById(id))?.target
+    expect(targetOf('m')).toBe('rule-mentionsOfMe')
+    expect(targetOf('h')).toBe('toggle-high_contrast')
+    expect(targetOf('r')).toBe('unknown')
+    expect(targetOf('u')).toBe('unknown')
+  })
+
   it('ignores a click outside interactive elements', () => {
     document.body.innerHTML = '<p id="p">text</p>'
     expect(resolveClickTarget(document.getElementById('p'))).toBeNull()
@@ -47,6 +63,55 @@ describe('resolveClickTarget', () => {
       'checkbox'
     )
   })
+
+  it.each([
+    ['a text area', '<textarea id="f" data-testid="f"></textarea>'],
+    [
+      'an editable area',
+      '<div id="f" contenteditable="true" data-testid="f"></div>'
+    ],
+    ['a search box', '<div id="f" role="searchbox" data-testid="f"></div>'],
+    ['a combo box', '<div id="f" role="combobox" data-testid="f"></div>']
+  ])('reports %s as a textbox', (_, html) => {
+    document.body.innerHTML = html
+    expect(resolveClickTarget(document.getElementById('f'))).toEqual({
+      target: 'f',
+      role: 'textbox'
+    })
+  })
+
+  it('ignores a click that reached no element', () => {
+    document.body.innerHTML = '<button id="b" data-testid="b">text</button>'
+    expect(resolveClickTarget(null)).toBeNull()
+    expect(
+      resolveClickTarget(document.getElementById('b')?.firstChild ?? null)
+    ).toBeNull()
+  })
+
+  // D111: the dialogs render on the overlay of Twake Space, another window
+  it('reads a button of another document', () => {
+    const frame = document.createElement('iframe')
+    document.body.replaceChildren(frame)
+    const other = frame.contentDocument
+    if (!other) throw new Error('the frame has no document')
+    other.body.innerHTML = '<button id="o" data-testid="overlay-ok"></button>'
+    expect(resolveClickTarget(other.getElementById('o'))).toEqual({
+      target: 'overlay-ok',
+      role: 'button'
+    })
+  })
+
+  it.each(['radio', 'menuitemradio'])(
+    'reports a %s already chosen as chosen again',
+    role => {
+      document.body.innerHTML = `<div id="r" role="${role}" aria-checked="true" data-testid="r"></div>`
+      expect(resolveClickTarget(document.getElementById('r'))).toEqual({
+        target: 'r',
+        role,
+        checked: true
+      })
+    }
+  )
 })
 
 describe('inputOf', () => {
@@ -61,6 +126,12 @@ describe('inputOf', () => {
     expect(inputOf(click({ pointerType: 'touch' }))).toBe('touch')
     expect(inputOf(click({ pointerType: 'mouse', detail: 1 }))).toBe('pointer')
     expect(inputOf(click({ pointerType: '' }))).toBe('keyboard')
+  })
+
+  // A browser that sends a bare MouseEvent: the click count tells them apart
+  it('without a pointer type, tells keyboard from pointer by the click count', () => {
+    expect(inputOf(new MouseEvent('click', { detail: 0 }))).toBe('keyboard')
+    expect(inputOf(new MouseEvent('click', { detail: 1 }))).toBe('pointer')
   })
 })
 

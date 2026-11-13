@@ -5,6 +5,7 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type AssistantQuestions } from '@/application/ports/AssistantQuestions'
 import { type AssistantSuggestions } from '@/application/ports/AssistantSuggestions'
 import { type BotProvisioning } from '@/application/ports/BotProvisioning'
+import { type CallFrame } from '@/application/ports/CallFrame'
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
 import {
@@ -120,6 +121,7 @@ import {
 import { makeDiscardRoomSession } from '@/application/useCases/discardRoomSession'
 import { makeFetchChannelThreads } from '@/application/useCases/fetchChannelThreads'
 import { makeFetchChatView } from '@/application/useCases/fetchChatView'
+import { makeFetchFirstMessageId } from '@/application/useCases/fetchFirstMessageId'
 import { makeFetchRoomList } from '@/application/useCases/fetchRoomList'
 import { makeFetchSpaceRoomSummaries } from '@/application/useCases/fetchSpaceRoomSummaries'
 import { makeSendGif } from '@/application/useCases/gifs'
@@ -154,6 +156,7 @@ import {
   makeSetPinned,
   makeSetSaved
 } from '@/application/useCases/messageExtras'
+import { makeMoveToSpace } from '@/application/useCases/moveToSpace'
 import {
   makeFetchSyncState,
   makeFetchRoomListProgress,
@@ -168,6 +171,7 @@ import {
 import {
   makeFetchActivity,
   makeFetchNotificationDevice,
+  makeSaveDoNotDisturb,
   makeSaveNotificationDevice,
   makeTellIncomingCall,
   makeWatchNotifications
@@ -345,6 +349,8 @@ export function createChatApp(deps: {
   scribe?: Scribe
   /** Absent without the stack of the workplace and the Twake SSO (D65). */
   mailComposer?: MailComposer
+  /** Absent until an adapter draws the call of Meet in a frame (D657). */
+  callFrame?: CallFrame
   /** Absent in tests: no status, no polls (D54). */
   presence?: Presence
   polls?: Polls
@@ -387,6 +393,7 @@ export function createChatApp(deps: {
     drivePicker,
     scribe,
     mailComposer,
+    callFrame,
     presence,
     polls,
     ownProfile,
@@ -466,6 +473,8 @@ export function createChatApp(deps: {
      * an e-mail » opens Twake Mail in a tab.
      */
     mailComposer: mailComposer ?? null,
+    /** Null without an adapter: the call stays the native view (D657). */
+    callFrame: callFrame ?? null,
     /** GIFs through twake-common-proxy (D63); null without it. */
     gifs: gifs ?? null,
     /** Calls the listener after any change, with what changed; returns the unsubscribe function. */
@@ -474,6 +483,7 @@ export function createChatApp(deps: {
     rooms: {
       createRoom: makeCreateRoom({ ...manage, suggestionsUserId }),
       finishNewRoom: makeFinishNewRoom(manage),
+      moveToSpace: makeMoveToSpace(manage),
       /** Null without a listener in the well-known (D74): no section. */
       channelSuggestions: suggestionsUserId
         ? {
@@ -588,6 +598,7 @@ export function createChatApp(deps: {
       notifyTyping: makeNotifyTyping({ timelines, now: Date.now }),
       loadOlderMessages: makeLoadOlderMessages({ timelines, analytics }),
       loadNewerMessages: makeLoadNewerMessages({ timelines }),
+      fetchFirstMessageId: makeFetchFirstMessageId({ timelines }),
       reportMessage: makeReportMessage({ messageSender, analytics }),
       forwardMessage: makeForwardMessage({ messageSender, analytics }),
       fetchPins: named(makeFetchPins({ chatRepository }), (pins, names) => ({
@@ -643,7 +654,8 @@ export function createChatApp(deps: {
         makeSearchAllMessages({
           timelines,
           accountPrefs,
-          searchIndex
+          searchIndex,
+          analytics
         }),
         renameHits
       ),
@@ -696,7 +708,9 @@ export function createChatApp(deps: {
               roomList,
               analytics,
               meetingActions,
-              meetFeatures
+              meetFeatures,
+              callFrame,
+              meetUrl
             })
           : null
     },
@@ -882,7 +896,11 @@ export function createChatApp(deps: {
           }))
         })
       ),
-      tellIncomingCall: makeTellIncomingCall({ notifier }),
+      tellIncomingCall: makeTellIncomingCall({ notifier, notificationRules }),
+      fetchDoNotDisturb: () => notificationRules.fetchDoNotDisturb(),
+      saveDoNotDisturb: makeSaveDoNotDisturb({ notificationRules }),
+      subscribeDoNotDisturb: (listener: (isOn: boolean) => void) =>
+        notificationRules.subscribeDoNotDisturb(listener),
       /** The ring of a call reaches every device of the user (D106). */
       saveCallRingRule: () => notificationRules.saveCallRingRule(),
       saveAssistantRequestRule: () =>

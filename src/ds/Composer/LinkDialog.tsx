@@ -60,7 +60,11 @@ export function LinkDialog({
           <DialogTitle id={titleId} sx={{ flex: 1, minWidth: 0 }}>
             {labels.title}
           </DialogTitle>
-          <IconAction label={labels.cancelLabel} onClick={onCancel}>
+          <IconAction
+            label={labels.cancelLabel}
+            data-testid="link-dialog-close"
+            onClick={onCancel}
+          >
             <Icon icon={Cross} />
           </IconAction>
         </Box>

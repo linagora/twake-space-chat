@@ -8,6 +8,8 @@ export interface DriveSso {
   getWorkplaceFqdn: () => string | null
   /** The SSO in a popup: the page, and the text being written, stay. */
   startLoginInPopup: () => Promise<void>
+  /** The SSO in a hidden frame; rejects when the user has no live session. */
+  startLoginSilently: () => Promise<void>
 }
 
 /**
@@ -59,8 +61,23 @@ export class WorkplaceStack {
     return this.#sdk?.status === 'ready' || this.#sso.getIdToken() !== null
   }
 
-  signIn(): Promise<void> {
-    return this.#sso.startLoginInPopup()
+  // Kept for the life of the page (a reload starts over).
+  #silentRefused = false
+
+  async signIn(): Promise<void> {
+    // After a refusal the fallback popup opened after an await and may have been blocked:
+    // the next click opens it at once, within the click.
+    if (this.#silentRefused) {
+      return this.#sso.startLoginInPopup()
+    }
+    // A popup with a live session would flash open and shut: try the hidden frame first.
+    try {
+      await this.#sso.startLoginSilently()
+      // eslint-disable-next-line no-restricted-syntax -- expected: no live session means the popup asks the user
+    } catch {
+      this.#silentRefused = true
+      return this.#sso.startLoginInPopup()
+    }
   }
 
   /** The URL of the stack; null while the workplace is unknown. */
@@ -120,32 +137,4 @@ export function intentsOf(sdk: Sdk): Intents {
         body: body === undefined ? undefined : JSON.stringify(body)
       })
   })
-}
-
-/**
- * The service of an intent posts to the window its frame is in: the overlay
- * of Twake Space when its dialog shows there (D158). cozy-interapp listens on
- * the window of the app only: the messages of the frames in `container`, the
- * intent's own, are passed on to it, until the function returned is called.
- */
-export function relayIntentMessages(container: HTMLElement): () => void {
-  const host = container.ownerDocument.defaultView
-  if (host === null || host === window) return () => undefined
-  const relay = (event: MessageEvent<unknown>): void => {
-    const isFromIntent = Array.from(container.querySelectorAll('iframe')).some(
-      frame => frame.contentWindow === event.source
-    )
-    if (!isFromIntent) return
-    window.dispatchEvent(
-      new MessageEvent('message', {
-        data: event.data,
-        origin: event.origin,
-        source: event.source
-      })
-    )
-  }
-  host.addEventListener('message', relay)
-  return () => {
-    host.removeEventListener('message', relay)
-  }
 }

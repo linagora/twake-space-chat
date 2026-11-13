@@ -1,11 +1,13 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import { Profiler } from 'react'
 
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { type FrameState } from '@/application/useCases/callFrameJoin'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
-import { notePlacement, useIsCallInRoom } from './callPlacement'
 import { FloatingCall } from './FloatingCall'
+import { notePlacement, useIsCallInRoom } from './callPlacement'
 
 // jsdom has no PointerEvent, and drops the coordinates of its fallback
 class TestPointerEvent extends MouseEvent {
@@ -23,16 +25,21 @@ jest.mock('react-router', () => ({
   useNavigate: () => mockNavigate
 }))
 let mockCallRoom: string | null = 'r'
+let mockFrame: FrameState = 'none'
 jest.mock('./useCall', () => ({
   useCallRoomId: () => mockCallRoom,
-  useIsInCall: (roomId: string) => mockCallRoom === roomId
+  useIsInCall: (roomId: string) => mockCallRoom === roomId,
+  useFrameState: () => mockFrame,
+  useFrameRoomId: () => (mockFrame === 'none' ? null : mockCallRoom)
 }))
 const mockTrack = jest.fn()
+const mockLeave = jest.fn(() => Promise.resolve())
 jest.mock('../chatAppContext', () => ({
   useChatApp: () => ({
     accountKey: 'a',
     app: {
       tracking: { trackUiAction: mockTrack },
+      calls: { callControls: { leave: mockLeave } },
       rooms: {
         fetchRoomList: () =>
           Promise.resolve([
@@ -63,11 +70,15 @@ function PaneProbe(): React.ReactElement {
 const client = (): QueryClient =>
   new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
-function renderFrame(): { showRoom: (room: string | null) => void } {
+function renderFrame(onRender: () => void = () => undefined): {
+  showRoom: (room: string | null) => void
+} {
   const queries = client()
   const tree = (): React.ReactElement => (
     <QueryClientProvider client={queries}>
-      <FloatingCall />
+      <Profiler id="floating-call" onRender={onRender}>
+        <FloatingCall />
+      </Profiler>
       <PaneProbe />
     </QueryClientProvider>
   )
@@ -75,7 +86,7 @@ function renderFrame(): { showRoom: (room: string | null) => void } {
   return {
     showRoom: room => {
       mockShownRoom = room
-      rerender(tree())
+      rerender(themed(tree()))
     }
   }
 }
@@ -85,8 +96,10 @@ beforeEach(() => {
   mockShownRoom = 'r'
   mockCallRoom = 'r'
   mockNarrow = false
+  mockFrame = 'none'
   mockNavigate.mockClear()
   mockTrack.mockClear()
+  mockLeave.mockClear()
   act(() => {
     notePlacement({ shownRoomId: null, callRoomId: null })
   })
@@ -208,5 +221,410 @@ describe('the call that left its room', () => {
     expect(screen.queryByTestId('call-window')).toBeNull()
     fireEvent.click(screen.getByTestId('call-band-expand'))
     expect(mockNavigate).toHaveBeenCalledWith('/rooms/r')
+  })
+})
+
+// D571: dragged and resized freely up to the edges of the screen (jsdom:
+// 1024 × 768), its menu the corners, the sizes and « Full screen »
+describe('the call window under the pointer', () => {
+  const SCREEN = { width: 1024, height: 768 }
+  const START = { x: 200, y: 150, width: 420, height: 340 }
+
+  /** Where the window shows: its place plus any shift of a transform. */
+  function shown(): typeof START {
+    const { style } = screen.getByTestId('call-window')
+    const px = (value: string): number => parseFloat(value || '0')
+    const shift =
+      /translate(?:3d)?\(\s*([-\d.]+)px(?:\s*,\s*([-\d.]+)px)?/.exec(
+        style.transform
+      )
+    const [tx = 0, ty = 0] = (style.translate || '0px 0px').split(/\s+/).map(px)
+    return {
+      x: px(style.left) + (shift ? px(shift[1] ?? '0') : 0) + tx,
+      y: px(style.top) + (shift ? px(shift[2] ?? '0') : 0) + ty,
+      width: px(style.width),
+      height: px(style.height)
+    }
+  }
+
+  const kept = (): unknown =>
+    JSON.parse(localStorage.getItem('twake-chat:call-window') ?? 'null')
+
+  function floating(onRender?: () => void): void {
+    localStorage.setItem('twake-chat:call-window', JSON.stringify(START))
+    renderFrame(onRender).showRoom('s')
+    expect(shown()).toEqual(START)
+  }
+
+  /** Presses `element`, moves `steps` times by (dx, dy), lets go. */
+  function pull(
+    element: HTMLElement,
+    steps: number,
+    dx: number,
+    dy: number,
+    between?: (step: number) => void
+  ): void {
+    fireEvent.pointerDown(element, { button: 0, clientX: 500, clientY: 400 })
+    for (let step = 1; step <= steps; step += 1) {
+      fireEvent.pointerMove(element, {
+        clientX: 500 + step * dx,
+        clientY: 400 + step * dy
+      })
+      between?.(step)
+    }
+    fireEvent.pointerUp(element)
+  }
+
+  it('follows the pointer by its bar, and stays where it was let go', () => {
+    floating()
+    pull(screen.getByTestId('call-window-bar'), 10, 3, -2, step => {
+      // While dragged, under the pointer
+      expect(shown()).toMatchObject({
+        x: START.x + step * 3,
+        y: START.y - step * 2
+      })
+    })
+    const end = { ...START, x: START.x + 30, y: START.y - 20 }
+    expect(shown()).toEqual(end)
+    expect(kept()).toEqual(end)
+    expect(mockTrack).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'call_window_changed', change: 'moved' })
+    )
+  })
+
+  it('stops at the edge of the screen, wherever the pointer goes', () => {
+    floating()
+    pull(screen.getByTestId('call-window-bar'), 5, -200, 200)
+    const end = { ...START, x: 0, y: SCREEN.height - START.height }
+    expect(shown()).toEqual(end)
+    expect(kept()).toEqual(end)
+  })
+
+  it('grows by its bottom right corner, up to the edge of the screen', () => {
+    floating()
+    pull(screen.getByTestId('call-window-edge-se'), 4, 10, 5, step => {
+      expect(shown()).toEqual({
+        ...START,
+        width: START.width + step * 10,
+        height: START.height + step * 5
+      })
+    })
+    expect(kept()).toEqual({ ...START, width: 460, height: 360 })
+    pull(screen.getByTestId('call-window-edge-se'), 3, 400, 400)
+    const end = {
+      ...START,
+      width: SCREEN.width - START.x,
+      height: SCREEN.height - START.y
+    }
+    expect(shown()).toEqual(end)
+    expect(kept()).toEqual(end)
+    expect(mockTrack).toHaveBeenCalledWith(
+      expect.objectContaining({ change: 'resized' })
+    )
+  })
+
+  it('grows by its top left corner, its other corner in place', () => {
+    floating()
+    pull(screen.getByTestId('call-window-edge-nw'), 5, -6, -4)
+    const end = { x: 170, y: 130, width: 450, height: 360 }
+    expect(shown()).toEqual(end)
+    expect(kept()).toEqual(end)
+  })
+
+  it('keeps the last place when the system takes the pointer away', () => {
+    floating()
+    const bar = screen.getByTestId('call-window-bar')
+    fireEvent.pointerDown(bar, { button: 0, clientX: 500, clientY: 400 })
+    fireEvent.pointerMove(bar, { clientX: 540, clientY: 420 })
+    fireEvent.pointerCancel(bar)
+    const end = { ...START, x: 240, y: 170 }
+    expect(shown()).toEqual(end)
+    expect(kept()).toEqual(end)
+  })
+
+  it('goes to a corner from its menu', () => {
+    floating()
+    fireEvent.click(screen.getByRole('button', { name: 'call.windowMenu' }))
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: 'call.windowBottomRight' })
+    )
+    expect(shown()).toEqual({
+      ...START,
+      x: SCREEN.width - START.width,
+      y: SCREEN.height - START.height
+    })
+    expect(kept()).toEqual(shown())
+  })
+
+  it('offers full screen and the four corners in its menu, no size', () => {
+    floating()
+    fireEvent.click(screen.getByRole('button', { name: 'call.windowMenu' }))
+    for (const name of [
+      'call.windowExpand',
+      'call.windowTopLeft',
+      'call.windowTopRight',
+      'call.windowBottomLeft',
+      'call.windowBottomRight'
+    ]) {
+      expect(screen.getByRole('menuitem', { name })).not.toBeNull()
+    }
+    for (const name of [
+      'call.windowSmall',
+      'call.windowMedium',
+      'call.windowLarge'
+    ]) {
+      expect(screen.queryByRole('menuitem', { name })).toBeNull()
+    }
+  })
+
+  it('a drag after the menu starts from where the menu put it', () => {
+    floating()
+    fireEvent.click(screen.getByRole('button', { name: 'call.windowMenu' }))
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: 'call.windowTopLeft' })
+    )
+    pull(screen.getByTestId('call-window-bar'), 2, 25, 15)
+    expect(shown()).toEqual({ ...START, x: 50, y: 30 })
+  })
+
+  it('draws nothing again while it follows the pointer (60 moves)', () => {
+    let commits = 0
+    floating(() => {
+      commits += 1
+    })
+    const bar = screen.getByTestId('call-window-bar')
+    fireEvent.pointerDown(bar, { button: 0, clientX: 500, clientY: 400 })
+    const before = commits
+    for (let step = 1; step <= 60; step += 1) {
+      fireEvent.pointerMove(bar, { clientX: 500 + step, clientY: 400 + step })
+    }
+    const duringMoves = commits - before
+    // Still under the pointer, though React drew nothing
+    expect(shown()).toEqual({ ...START, x: 260, y: 210 })
+    fireEvent.pointerUp(bar)
+    expect(shown()).toEqual({ ...START, x: 260, y: 210 })
+    expect(kept()).toEqual({ ...START, x: 260, y: 210 })
+    expect(duringMoves).toBeLessThanOrEqual(1)
+  })
+
+  it('draws nothing again while it is resized (60 moves)', () => {
+    let commits = 0
+    floating(() => {
+      commits += 1
+    })
+    const edge = screen.getByTestId('call-window-edge-se')
+    fireEvent.pointerDown(edge, { button: 0, clientX: 500, clientY: 400 })
+    const before = commits
+    for (let step = 1; step <= 60; step += 1) {
+      fireEvent.pointerMove(edge, { clientX: 500 + step, clientY: 400 + step })
+    }
+    const duringMoves = commits - before
+    expect(shown()).toEqual({ ...START, width: 480, height: 400 })
+    fireEvent.pointerUp(edge)
+    expect(shown()).toEqual({ ...START, width: 480, height: 400 })
+    expect(kept()).toEqual({ ...START, width: 480, height: 400 })
+    expect(duringMoves).toBeLessThanOrEqual(1)
+  })
+})
+
+describe('the call in a frame of Meet, over the other screens (D657, D571)', () => {
+  it('keeps the native view in its window while the call is not in a frame', () => {
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    expect(screen.getByTestId('call-view')).not.toBeNull()
+    expect(screen.queryByTestId('call-frame-slot')).toBeNull()
+  })
+
+  it.each(['opening', 'in'] as const)(
+    'holds the slot of the frame in its window, never the native view, while the frame is %s',
+    state => {
+      mockFrame = state
+      const { showRoom } = renderFrame()
+      showRoom('s')
+
+      expect(
+        screen
+          .getByTestId('call-window')
+          .querySelector('[data-testid="call-frame-slot"]')
+      ).not.toBeNull()
+      expect(screen.queryByTestId('call-view')).toBeNull()
+    }
+  )
+
+  it('draws no slot on a phone: the band alone, the call going on', () => {
+    mockFrame = 'in'
+    mockNarrow = true
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    expect(screen.getByTestId('call-band')).not.toBeNull()
+    expect(screen.queryByTestId('call-frame-slot')).toBeNull()
+    expect(screen.queryByTestId('call-view')).toBeNull()
+  })
+
+  it('keeps the same slot element while the window is dragged, the frame follows it', () => {
+    mockFrame = 'in'
+    const { showRoom } = renderFrame()
+    showRoom('s')
+    const slot = screen.getByTestId('call-frame-slot')
+
+    const bar = screen.getByTestId('call-window-bar')
+    fireEvent.pointerDown(bar, { button: 0, clientX: 200, clientY: 200 })
+    fireEvent.pointerMove(bar, { clientX: 150, clientY: 200 })
+    fireEvent.pointerUp(bar)
+
+    expect(screen.getByTestId('call-frame-slot')).toBe(slot)
+  })
+})
+
+describe('the window over a frame of Meet: its layer and its body', () => {
+  const body = (): HTMLElement => {
+    const slot = screen.getByTestId('call-frame-slot')
+    const parent = slot.parentElement
+    if (!parent) throw new Error('the slot has no body')
+    return parent
+  }
+  const isClear = (value: string): boolean =>
+    ['', 'transparent', 'rgba(0, 0, 0, 0)'].includes(value)
+
+  it('tells the host that its slot is the one of the window', () => {
+    mockFrame = 'in'
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    expect(
+      screen.getByTestId('call-frame-slot').getAttribute('data-layer')
+    ).toBe('window')
+  })
+
+  it.each(['opening', 'in'] as const)(
+    'lets the frame under it show and take the clicks while the frame is %s',
+    state => {
+      mockFrame = state
+      const { showRoom } = renderFrame()
+      showRoom('s')
+
+      const root = screen.getByTestId('call-window')
+      expect(isClear(getComputedStyle(root).backgroundColor)).toBe(true)
+      expect(getComputedStyle(root).pointerEvents).toBe('none')
+      expect(getComputedStyle(body()).pointerEvents).toBe('none')
+    }
+  )
+
+  it('keeps its bar and its menu its own while the frame shows through', () => {
+    mockFrame = 'in'
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    expect(
+      getComputedStyle(screen.getByTestId('call-window-bar')).pointerEvents
+    ).toBe('auto')
+    expect(
+      getComputedStyle(screen.getByTestId('call-window-menu')).pointerEvents
+    ).toBe('auto')
+  })
+
+  it('keeps its dark body and its clicks with the native view of the call', () => {
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    const root = screen.getByTestId('call-window')
+    expect(isClear(getComputedStyle(root).backgroundColor)).toBe(false)
+    expect(getComputedStyle(root).pointerEvents).not.toBe('none')
+  })
+})
+
+// The call drawn by the page of Meet in a frame (D657) has no controls of
+// Chat: the page of Meet draws its own, and its button can be out of sight in
+// a small window. Chat draws a way out beside the frame, never over it.
+describe('hanging up a call in a frame of Meet from the window and the band', () => {
+  beforeEach(() => {
+    mockFrame = 'in'
+  })
+
+  it('the window offers Leave, named and pressable, which ends the call', () => {
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    const leave = within(screen.getByTestId('call-window')).getByRole(
+      'button',
+      { name: 'call.leave' }
+    )
+    fireEvent.click(leave)
+
+    expect(mockLeave).toHaveBeenCalledTimes(1)
+    expect(mockLeave).toHaveBeenCalledWith('pointer')
+  })
+
+  it('the window offers no Detach: it is already detached', () => {
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    expect(screen.queryByTestId('call-detach')).toBeNull()
+  })
+
+  it('the window offers Leave while the frame is still opening (a way out of a join that hangs)', () => {
+    mockFrame = 'opening'
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    expect(screen.getByTestId('leave-call')).not.toBeNull()
+  })
+
+  it('the window keeps its way back to the room', () => {
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    fireEvent.click(screen.getByTestId('call-window-menu'))
+    fireEvent.click(screen.getByTestId('call-window-expand'))
+
+    expect(mockNavigate).toHaveBeenCalledWith('/rooms/r')
+    expect(mockLeave).not.toHaveBeenCalled()
+  })
+
+  it('the band on a phone offers Leave beside Expand', () => {
+    mockNarrow = true
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    const band = screen.getByTestId('call-band')
+    expect(
+      within(band).getByRole('button', { name: 'call.leave' })
+    ).not.toBeNull()
+    expect(
+      within(band).getByRole('button', { name: 'call.bandExpand' })
+    ).not.toBeNull()
+  })
+
+  it('Leave on the band ends the call and does not expand it', () => {
+    mockNarrow = true
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    fireEvent.click(screen.getByTestId('leave-call'))
+
+    expect(mockLeave).toHaveBeenCalledTimes(1)
+    expect(mockLeave).toHaveBeenCalledWith('pointer')
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it('Expand on the band still goes back to the room, without leaving', () => {
+    mockNarrow = true
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    fireEvent.click(screen.getByTestId('call-band-expand'))
+
+    expect(mockNavigate).toHaveBeenCalledWith('/rooms/r')
+    expect(mockLeave).not.toHaveBeenCalled()
+  })
+
+  it('the native call changes nothing: its band keeps Expand alone and its window gets no bar of Chat', () => {
+    mockFrame = 'none'
+    mockNarrow = true
+    const { showRoom } = renderFrame()
+    showRoom('s')
+    expect(screen.queryByTestId('leave-call')).toBeNull()
   })
 })

@@ -241,6 +241,7 @@ export function SecuritySettings(): ReactElement {
                   device.isVerified ? null : (
                     <Button
                       size="small"
+                      data-testid="device-use-other"
                       onClick={() => {
                         void askVerification(null)
                       }}
@@ -277,6 +278,7 @@ export function SecuritySettings(): ReactElement {
                     <Button
                       size="small"
                       color="error"
+                      data-testid="device-sign-out"
                       onClick={() => {
                         setRemoving({
                           ids: [device.id],
@@ -341,6 +343,7 @@ export function SecuritySettings(): ReactElement {
         )}
       </SettingsSection>
       <ConfirmDialog
+        data-testid="sign-out-device-confirm"
         open={removing !== null}
         title={removing?.title ?? ''}
         text={t('devices.signOutText')}
@@ -356,6 +359,11 @@ export function SecuritySettings(): ReactElement {
         }}
       />
       <ConfirmDialog
+        data-testid={
+          blocking?.isBlocked
+            ? 'unblock-device-confirm'
+            : 'block-device-confirm'
+        }
         open={blocking !== null}
         title={t(
           blocking?.isBlocked ? 'devices.unblockTitle' : 'devices.blockTitle',
@@ -391,6 +399,7 @@ export function SecuritySettings(): ReactElement {
         />
       ) : null}
       <ConfirmDialog
+        data-testid="reset-encryption-confirm"
         open={isResetting}
         title={t('devices.resetConfirmTitle')}
         text={t('devices.resetConfirmText')}
@@ -466,6 +475,7 @@ function RecoveryKeyRow({
         {isCopied ? t('recoveryKey.copied') : null}
       </Typography>
       <ConfirmDialog
+        data-testid="copy-recovery-key-confirm"
         open={isWarning}
         title={t('recoveryKey.title')}
         text={t('recoveryKey.warning')}
@@ -497,7 +507,13 @@ function RenameDialog({
   const titleId = useId()
   const isEmpty = name.trim() === ''
   return (
-    <Dialog open onClose={onClose} size="small" aria-labelledby={titleId}>
+    <Dialog
+      data-testid="rename-device-dialog"
+      open
+      onClose={onClose}
+      size="small"
+      aria-labelledby={titleId}
+    >
       <form
         onSubmit={event => {
           event.preventDefault()
@@ -579,6 +595,7 @@ function IgnoredPeople({
               <Button
                 size="small"
                 disabled={unignore.isPending}
+                data-testid="ignored-unignore"
                 onClick={() => {
                   unignore.mutate(userId)
                 }}
@@ -621,6 +638,7 @@ function OwnDeviceKey(): ReactElement | null {
         <IconAction
           size="small"
           label={isCopied ? t('info.copied') : t('devices.copyPublicKey')}
+          data-testid="copy-public-key"
           onClick={() => {
             void copy(key)
           }}

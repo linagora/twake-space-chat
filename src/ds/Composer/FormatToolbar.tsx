@@ -9,7 +9,7 @@ import { type FormatShortcut, type TextFormat } from './applyFormat'
 import { FORMAT_ICONS } from './formatIcons'
 import { IS_MAC, type Formatting } from './useFormatting'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
-import { arriving, EASE_OUT } from '../motion'
+import { EASE_OUT } from '../motion'
 
 /** What the toolbar says; the `formatting` prop of the composer. */
 export interface FormattingLabels {
@@ -66,7 +66,6 @@ export function FormatToolbar({
     <Box
       id={formatting.id}
       sx={{
-        ...arriving('translateY(4px)', 125),
         display: 'flex',
         alignItems: 'center',
         gap: 0.5,
@@ -113,7 +112,11 @@ export function FormatToolbar({
             event.preventDefault()
             const next = step(activeFormat, shownFormats.length)
             setActiveFormat(next)
-            formatting.buttons.current[next]?.focus()
+            // Found in the toolbar, not kept by a ref: a callback ref on the
+            // child of a Tooltip, new at each render, made the Tooltip set
+            // its state twice per commit, and a screen rendering the
+            // composer ~50 times in a row threw « Maximum update depth »
+            event.currentTarget.querySelectorAll('button')[next]?.focus()
           }}
           sx={{
             display: 'flex',
@@ -175,9 +178,6 @@ export function FormatToolbar({
                   }
                 >
                   <IconButton
-                    ref={(element: HTMLButtonElement | null) => {
-                      formatting.buttons.current[index] = element
-                    }}
                     size="small"
                     aria-label={label}
                     aria-keyshortcuts={ariaShortcut(shortcut)}

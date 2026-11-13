@@ -142,7 +142,16 @@ const SILENT_CATCH = [
 ]
 
 export default defineConfig(
-  { ignores: ['dist/', 'coverage/', 'node_modules/', 'e2e/', '.claude/'] },
+  {
+    ignores: [
+      'dist/',
+      'coverage/',
+      'node_modules/',
+      'e2e/',
+      '.claude/',
+      '.worktrees/'
+    ]
+  },
 
   ...cozyBasics,
 

@@ -7,6 +7,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
+import { CAN_HOVER } from '@/ds/hover'
 
 export interface PanelTileProps {
   icon: ReactNode
@@ -43,19 +44,33 @@ export function PanelTile({
         flex: 1,
         flexDirection: 'column',
         gap: 0.5,
+        // A tile of 63 px at 320 px holds « Rechercher » on two lines
+        minWidth: 0,
+        px: 0.5,
         py: isDense ? 1 : 1.5,
         borderRadius: 3,
         // A white card on the grey of the panel, a blue icon, a dark label
         // (Twake Chat mockup)
         color: 'primary.main',
         backgroundColor: isActive ? 'action.selected' : 'background.paper',
-        '&:hover': { backgroundColor: 'action.hover' },
+        [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } },
         // On the paper of the page inside Twake Space (D158)
         'html[data-embedded] &': { border: 1, borderColor: 'divider' }
       }}
     >
       {icon}
-      <Typography variant="caption" sx={{ color: 'text.primary' }}>
+      {/* A label is never cut nor out of its tile: a word too long for it
+          breaks, hyphenated where the language allows (audit, 2026-11-09) */}
+      <Typography
+        variant="caption"
+        sx={{
+          color: 'text.primary',
+          maxWidth: '100%',
+          textAlign: 'center',
+          hyphens: 'auto',
+          overflowWrap: 'anywhere'
+        }}
+      >
         {label}
       </Typography>
     </ButtonBase>

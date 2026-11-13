@@ -1,7 +1,7 @@
-import { useMemo, useState, type ReactElement } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { BrowserRouter } from 'react-router'
 
-import { Button, Snackbar } from '@linagora/twake-mui'
+import { Button } from '@linagora/twake-mui'
 
 import { type AppConfig } from '@/app/config'
 import { useSession } from '@/app/session'
@@ -14,10 +14,10 @@ import { ErrorReportingConsent } from './ErrorReportingConsent'
 import { LiveUpdates } from './LiveUpdates'
 import { LoginScreen } from './LoginScreen'
 import { RoomsScreen } from './RoomsScreen'
-import { BackgroundNotice } from './backgroundNotice'
 import { ChatAppProvider } from './chatAppContext'
 import { setDraftAccount } from './drafts'
 import { SharedLanguage } from './sharedLanguage'
+import { ToastHost, showToast } from './toasts'
 import { useI18n } from './useI18n'
 import { SharedTheme } from './useThemeMode'
 
@@ -46,6 +46,7 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
     [ready, supportUrl, twakeMailUrl, publicPagesUrl, assistantCreatorId]
   )
   const value = values.find(each => each.userId === ready?.activeUserId)
+  useAccountEndedToast(ready?.endedUserId ?? null, dismissEnded, setAddAgain)
   // ponytail: set while rendering, before the composer reads its draft
   if (value) setDraftAccount(value.userId)
 
@@ -65,7 +66,11 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
         isPage
         data-testid="other-tab"
       >
-        <Button variant="contained" onClick={takeOver}>
+        <Button
+          variant="contained"
+          data-testid="other-tab-take-over"
+          onClick={takeOver}
+        >
           {t('session.takeOver')}
         </Button>
       </CenteredState>
@@ -85,32 +90,11 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
             <BackgroundAccount />
           </ChatAppProvider>
         ))}
-      {/* An account the server signed out while others stay */}
-      <Snackbar
-        open={Boolean(ready?.endedUserId)}
-        autoHideDuration={10_000}
-        message={t('accounts.ended', { name: ready?.endedUserId ?? '' })}
-        onClose={dismissEnded}
-        action={
-          <Button
-            color="inherit"
-            size="small"
-            onClick={() => {
-              setAddAgain(ready?.endedUserId ?? null)
-              dismissEnded()
-            }}
-            data-testid="account-add-again"
-          >
-            {t('accounts.addAgain')}
-          </Button>
-        }
-        data-testid="account-ended"
-      />
+      <ToastHost />
       {/* Another account on screen starts its screens again, at the path
           the switch chose */}
       <ChatAppProvider key={value.userId} value={value}>
         <LiveUpdates />
-        <BackgroundNotice />
         <ErrorReportingConsent />
         <SharedTheme />
         <SharedLanguage />
@@ -129,4 +113,43 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
       </ChatAppProvider>
     </>
   )
+}
+
+/**
+ * « The session of <account> ended » with « Add it again », once the server
+ * signed out an account while others stay (D373). The session machine holds
+ * the account that ended; this hands it to the toast queue once, then clears
+ * it there. A ref keeps the double run of StrictMode from showing it twice.
+ * Used by App.
+ */
+function useAccountEndedToast(
+  endedUserId: string | null,
+  dismissEnded: () => void,
+  addAgain: (userId: string) => void
+): void {
+  const { t } = useI18n()
+  const shown = useRef<string | null>(null)
+  useEffect(() => {
+    if (endedUserId === shown.current) return
+    shown.current = endedUserId
+    if (endedUserId === null) return
+    showToast({
+      message: t('accounts.ended', { name: endedUserId }),
+      testId: 'account-ended',
+      action: close => (
+        <Button
+          color="inherit"
+          size="small"
+          onClick={() => {
+            addAgain(endedUserId)
+            close()
+          }}
+          data-testid="account-add-again"
+        >
+          {t('accounts.addAgain')}
+        </Button>
+      )
+    })
+    dismissEnded()
+  }, [endedUserId, dismissEnded, addAgain, t])
 }

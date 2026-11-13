@@ -75,8 +75,13 @@ export async function routeTwakeServices(
   servicePage = PICKER,
   /** More lines of `.env.js` (`window.TWAKE_MAIL_URL = …`). */
   env: readonly string[] = []
-): Promise<{ exchanged: string; asked: string; intent: string }> {
-  const services = { exchanged: '', asked: '', intent: '' }
+): Promise<{
+  exchanged: string
+  asked: string
+  intent: string
+  ssoDelayMs: number
+}> {
+  const services = { exchanged: '', asked: '', intent: '', ssoDelayMs: 0 }
   await browser.route('**/.env.js', route =>
     route.fulfill({
       status: 200,
@@ -114,6 +119,7 @@ export async function routeTwakeServices(
       back.searchParams.set('state', url.searchParams.get('state') ?? '')
       await route.fulfill({ status: 302, headers: { location: back.href } })
     } else if (url.pathname === '/token') {
+      await new Promise(resolve => setTimeout(resolve, services.ssoDelayMs))
       await route.fulfill({
         status: 200,
         headers: cors,

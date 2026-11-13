@@ -631,19 +631,13 @@ test('a user sends an image with a caption, sees it in the timeline and opens it
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
 
-  // Nothing leaves before the user confirms it, with a caption if they like
-  const dialog = screen.getByTestId('attachment-dialog')
-  await expect(dialog).toContainText('Send photo.png')
-  await expect(dialog.getByTestId('attachment-image')).toBeVisible()
+  // Nothing leaves before the user sends it from the composer, with a caption if they like
+  const tile = screen.getByTestId('composer-attachment')
+  await expect(tile).toContainText('photo.png')
+  await expect(tile.getByRole('img')).toBeVisible()
   await expectNoAxeViolations(browser)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-input')
-    .fill('Our new office')
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-input').fill('Our new office')
+  await screen.getByTestId('composer-send').click()
 
   // Shown at its own size (64 × 48), decoded from the bytes of the server
   const image = screen.getByTestId('image-preview').getByRole('img')
@@ -720,10 +714,7 @@ test('a user sends a video, sees its tile with its length, and plays it in the v
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/clip.mp4', import.meta.url).pathname)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
 
   // A tile: its length read by the sender from the file (1.2 s), a play
   // button, and no player in the message: being in view never starts it
@@ -801,10 +792,7 @@ test('a video going up shows its first frame and its progress, and stops on canc
   const file = new URL('../fixtures/clip.mp4', import.meta.url).pathname
 
   await screen.getByTestId('composer-file').setInputFiles(file)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
 
   // Shown at once from the file itself: its first frame, under a ring
   const outgoing = screen.getByTestId('outgoing-attachment')
@@ -829,10 +817,7 @@ test('a video going up shows its first frame and its progress, and stops on canc
   // Sent again, freely: the bubble becomes the message
   held = false
   await screen.getByTestId('composer-file').setInputFiles(file)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   await expect(screen.getByTestId('video-preview')).toHaveCount(1, {
     timeout: 30_000
   })
@@ -848,10 +833,7 @@ test('a video of the viewer folds into the corner of the page, where it was (D39
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/clip.mp4', import.meta.url).pathname)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   await screen.getByTestId('video-play').click({ timeout: 30_000 })
   const viewer = screen.getByTestId('image-viewer')
   await expect(viewer).toBeVisible({ timeout: 30_000 })
@@ -911,7 +893,7 @@ test('a user sees who is typing in the header, in place of the members', async f
 })
 
 test('a user mentions someone picked from the « @ » list', async fixtures => {
-  const { screen } = fixtures
+  const { screen, browser } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Mention ${stamp}`, 'Who checks the release?')
   await signIn(fixtures)
@@ -933,6 +915,21 @@ test('a user mentions someone picked from the « @ » list', async fixtures => {
     'href',
     'https://matrix.to/#/%40bob%3Alocalhost'
   )
+  // A pill, as in Discord (Clément, 2026-11-09): bold, never underlined
+  const pill = await browser.evaluate(text => {
+    const message = [
+      ...document.querySelectorAll('[data-testid="message"]')
+    ].find(each => each.textContent?.includes(text))
+    const link = message?.querySelector('a[data-mention]')
+    if (!link) return null
+    const style = getComputedStyle(link)
+    return {
+      underline: style.textDecorationLine,
+      weight: Number(style.fontWeight)
+    }
+  }, stamp)
+  expect(pill?.underline).toBe('none')
+  expect(pill?.weight).toBeGreaterThanOrEqual(600)
 })
 
 test('the « @ » list takes a full Matrix id, and a formatted message is named without its Markdown', async fixtures => {
@@ -966,18 +963,16 @@ test('a user sends an image inside a thread', async fixtures => {
   await expect(panel).toContainText('Any mockup?')
 
   const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
-  // Given up in the dialog: nothing is sent
+  // Removed from the thread composer with its cross: nothing is sent
   await panel.getByTestId('composer-file').setInputFiles(photo)
-  const dialog = screen.getByTestId('attachment-dialog')
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  await expect(dialog).toBeHidden()
+  const tile = panel.getByTestId('composer-attachment')
+  await expect(tile).toBeVisible()
+  await tile.getByRole('button', { name: 'Remove photo.png' }).click()
+  await expect(tile).toBeHidden()
   await expect(panel.getByTestId('upload-progress')).toHaveCount(0)
 
   await panel.getByTestId('composer-file').setInputFiles(photo)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await panel.getByTestId('composer-send').click()
 
   // In the thread, not in the main timeline
   await expect(panel.getByTestId('image-preview').getByRole('img')).toBeVisible(
@@ -1491,14 +1486,12 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   await expect(panel.getByRole('heading', { name: 'bob' })).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Close' })).toBeVisible()
 
-  // The tiles of a person are those of a direct room: Message / Video /
-  // Search / More, everywhere (D355); Mention is under « More »
+  // The tiles of a person: Message / Video / Search, no « More » on the
+  // profile of a member (D646, updates D355)
   await expect(panel.getByTestId('profile-search')).toBeVisible()
   await expect(panel.getByTestId('profile-search')).toHaveText('Search')
   await expect(panel.getByTestId('profile-message')).toHaveText('Message')
-  await panel.getByTestId('profile-more').click()
-  await screen.getByTestId('profile-mention').click()
-  await expect(screen.getByTestId('composer-input')).toHaveText('bob ')
+  await expect(panel.getByTestId('profile-more')).toHaveCount(0)
 
   // A new e-mail to bob, in Twake Mail (or the mail app of the device), in
   // another tab: the address ToM knows
@@ -1508,9 +1501,8 @@ test('a user opens the profile of an author, mentions them and writes to them', 
       return null
     }
   })
-  // Under « More » of the panel
-  await panel.getByTestId('profile-more').click()
-  await screen.getByTestId('profile-email').click()
+  // From the e-mail row of the card
+  await panel.getByTestId('profile-email-send').click({ timeout: 30_000 })
   expect(
     await fixtures.browser.evaluate(() => document.body.dataset.opened)
   ).toMatch(/mailto(:|%3A)bob(@|%40)twake\.test/)
@@ -1526,18 +1518,21 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   // In that direct conversation, his profile still has its tiles
   const directUrl = (await fixtures.browser.url()).split('?')[0]
   await fixtures.browser.goto(`${directUrl}?user=%40bob%3Alocalhost`)
-  await expect(screen.getByTestId('profile-more')).toBeVisible({
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-video')
+  ).toBeVisible({
     timeout: 30_000
   })
-  await expect(screen.getByTestId('profile-video')).toBeVisible()
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-more')
+  ).toHaveCount(0)
   // but none to write to him nor to mention him: that is the room (D197)
-  await expect(screen.getByTestId('profile-message')).toHaveCount(0)
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-message')
+  ).toHaveCount(0)
   // and no role: two people, nothing to tell (D355)
   await expect(screen.getByTestId('profile-panel')).not.toContainText('Role')
-  await screen.getByTestId('profile-more').click()
-  await expect(screen.getByTestId('profile-email')).toBeVisible()
   await expect(screen.getByTestId('profile-mention')).toHaveCount(0)
-  await fixtures.browser.keyboard.press('Escape')
   // The e-mail row has its own « Send an e-mail » button, at the right under
   // the address
   const sendEmail = screen.getByTestId('profile-email-send')
@@ -1548,7 +1543,10 @@ test('a user opens the profile of an author, mentions them and writes to them', 
     (panelBox?.x ?? 0) + (panelBox?.width ?? 0) / 2
   )
   // There, Search opens the search of that room in place of the profile
-  await screen.getByTestId('profile-search').click()
+  await screen
+    .getByTestId('profile-panel')
+    .getByTestId('profile-search')
+    .click()
   await expect(screen.getByTestId('profile-panel')).toHaveCount(0)
   await expect(screen.getByTestId('room-search')).toBeVisible()
   // The video call starts from the header, left of the search (D197)
@@ -1561,8 +1559,8 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   // The info of the direct conversation writes to him too
   await fixtures.browser.goto(directUrl)
   await showRoomInfo(fixtures)
-  await screen.getByTestId('info-more').click()
-  await expect(screen.getByTestId('info-email')).toBeVisible({
+  await screen.getByTestId('info-panel').getByTestId('profile-more').click()
+  await expect(screen.getByTestId('profile-email')).toBeVisible({
     timeout: 30_000
   })
 })
@@ -1589,9 +1587,8 @@ test('the profile of a person shows the e-mail they shared since it was last ope
   await expect(screen.getByTestId('copy-email')).toBeVisible({
     timeout: 30_000
   })
-  // Its « More » menu then offers to write
-  await panel.getByTestId('profile-more').click()
-  await expect(screen.getByTestId('profile-email')).toBeVisible({
+  // Its row then offers to write (no « More » menu, D646)
+  await expect(panel.getByTestId('profile-email-send')).toBeVisible({
     timeout: 30_000
   })
 })

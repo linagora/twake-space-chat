@@ -5,6 +5,8 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, ButtonBase } from '@linagora/twake-mui'
 
+import { CAN_HOVER, CANNOT_HOVER } from '@/ds/hover'
+
 export function HoverRow({ children }: { children: ReactNode }): ReactElement {
   return (
     <Box
@@ -15,8 +17,9 @@ export function HoverRow({ children }: { children: ReactNode }): ReactElement {
         flex: 1,
         minWidth: 0,
         '& .hover-reveal': { opacity: 0 },
-        '&:hover .hover-reveal, &:focus-within .hover-reveal': { opacity: 1 },
-        '@media (hover: none)': { '& .hover-reveal': { opacity: 1 } }
+        '&:focus-within .hover-reveal': { opacity: 1 },
+        [CAN_HOVER]: { '&:hover .hover-reveal': { opacity: 1 } },
+        [CANNOT_HOVER]: { '& .hover-reveal': { opacity: 1 } }
       }}
     >
       {children}

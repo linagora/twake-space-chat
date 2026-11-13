@@ -230,6 +230,7 @@ export function ThreadPanel({
           )}
           <IconAction
             label={t('common.close')}
+            data-testid="thread-close"
             onClick={() => {
               onClose()
               // Back on the root of the thread in the conversation

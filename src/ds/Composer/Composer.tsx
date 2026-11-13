@@ -4,6 +4,7 @@
 // for twake-ui.
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CompositionEvent,
@@ -23,9 +24,11 @@ import {
 
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { rem } from '@/ds/rem'
+import { typedTextSize } from '@/ds/rem'
+import { oneLine } from '@/ds/text'
 
 import { AttachMenu } from './AttachMenu'
+import { AttachmentStrip, type ComposerAttachments } from './AttachmentStrip'
 import {
   FormatToolbar,
   type FormattingLabels,
@@ -38,6 +41,7 @@ import { ScribeIcon, ScribeOptions } from './ScribeBar'
 import { SuggestionList } from './SuggestionList'
 import { pasteLink, type TextFormat } from './applyFormat'
 import { isInCodeBlock } from './isInCodeBlock'
+import { eraseMention } from './mentionMarks'
 import {
   closeCodeBlock,
   openCodeBlock,
@@ -52,10 +56,15 @@ import { useFormatting } from './useFormatting'
 import { useSuggestions } from './useSuggestions'
 import { Arriving } from '../Arriving/Arriving'
 import { Mic, Smiley } from '../icons'
-import { arriving, useHasChanged } from '../motion'
+import { isImeEnter, isSubmitEnter } from '../imeEnter'
+import { arriving, EASE_OUT, MENU_TIMEOUT, useHasChanged } from '../motion'
 import { wallpaper } from '../wallpaper'
 
 export type { ComposerSuggestion, ComposerTrigger }
+
+/** The name a picked suggestion wrote in the text: a room as inserted, not as listed. */
+export const pickedName = (suggestion: ComposerSuggestion): string =>
+  (suggestion.insert ?? suggestion.label).trim()
 
 /** What the next message does besides being sent: answer, or correct. */
 export interface ComposerContext {
@@ -124,6 +133,11 @@ export interface ComposerProps {
    * them; alone, it picks the file at once. None of them: no « + ».
    */
   onAttach?: (file: File) => void
+  /**
+   * Files waiting to be sent, as tiles above the field (D136). Send is on
+   * while there is one, even with an empty field.
+   */
+  attachments?: ComposerAttachments
   /** Files of Twake Drive, in the menu of the « + » (D36); absent: none. */
   drive?: { label: string; onClick: () => void }
   /** A poll, in the menu of the « + » (D54); absent: none. */
@@ -166,6 +180,11 @@ export interface ComposerProps {
   scribe?: ScribeProps & {
     onPick: (prompt: string, text: string) => Promise<string | null>
   }
+  /**
+   * The pattern of the names picked (global, one group), marked in the field
+   * as they will be sent and erased whole by Backspace; absent: no mark.
+   */
+  mentionPattern?: (names: readonly string[]) => RegExp | null
 }
 
 // The `id` of each insertion done, for the life of the page
@@ -191,6 +210,7 @@ export function Composer({
   onEditLast,
   insertion,
   onAttach,
+  attachments,
   drive,
   poll,
   voice,
@@ -198,7 +218,8 @@ export function Composer({
   formatting,
   scribe,
   focusKey,
-  focusRef
+  focusRef,
+  mentionPattern
 }: ComposerProps): ReactElement {
   const theme = useTheme()
   const isDense = useDense()
@@ -238,7 +259,10 @@ export function Composer({
   const edge = theme.vars.palette.divider
   const canSend =
     !disabled &&
-    (message.trim() !== '' || allowEmpty || context?.allowEmpty === true)
+    (message.trim() !== '' ||
+      allowEmpty ||
+      context?.allowEmpty === true ||
+      (attachments?.items.length ?? 0) > 0)
   // As in messaging apps: the round button records while the field is empty
   const showMic = Boolean(voice) && !canSend && message.trim() === ''
   // The mic gives way to the arrow at the first letter, and back: the icon
@@ -270,6 +294,11 @@ export function Composer({
     setPickedState(next)
     onPickedChange?.(next)
   }
+  // Kept while `picked` stays: the field marks its text again on a new one
+  const pattern = useMemo(
+    () => mentionPattern?.(picked.map(pickedName)) ?? null,
+    [mentionPattern, picked]
+  )
 
   const changeSegments = (next: Segment[]): void => {
     setSegments(next)
@@ -411,18 +440,35 @@ export function Composer({
   const send = (): void => {
     if (!canSend) return
     onSend(message, picked)
+    // The field empties without `changeSegments`: the draft is told too
+    onTextChange?.('')
     setSegments([{ kind: 'text', value: '' }])
     setEditing(0)
     setPicked(() => [])
     setCaret(0)
   }
+  // Backspace right after a marked name erases it whole, as in Slack; it
+  // is no longer picked once no other copy is left
+  const eraseMentionBefore = (event: KeyboardEvent): void => {
+    const erased = eraseMention(event, text, input.current, pattern)
+    if (!erased) return
+    event.preventDefault()
+    changeText(erased.text, erased.caret)
+    setPicked(current =>
+      current.filter(suggestion => erased.names.has(pickedName(suggestion)))
+    )
+    focusField(editing, erased.caret)
+  }
   const handleKey = (event: KeyboardEvent): void => {
     // A key that ends a composition (an accent, the predictive text of
     // macOS) belongs to it: an Enter here sent the message while the field,
-    // written back at the end of the composition, kept it for a second send
-    if (event.nativeEvent.isComposing) return
+    // written back at the end of the composition, kept it for a second send.
+    // Safari reports the confirming Enter with isComposing false (isImeEnter)
+    if (event.nativeEvent.isComposing || isImeEnter(event)) return
     if (formatting && formats.handleShortcut(event)) return
     if (suggestions.handleKey(event)) return
+    // A Backspace: none of the keys below
+    eraseMentionBefore(event)
     if (
       event.key === 'ArrowUp' &&
       message === '' &&
@@ -466,10 +512,16 @@ export function Composer({
     <Box
       // The typing bar of the Feed of Twake Space: 16 px around, 8 px before
       // the send button, a field rounded as a pill (D167)
-      sx={theme => ({
-        p: isDense ? 1 : 2,
-        ...(plain ? {} : wallpaper(theme))
-      })}
+      sx={theme => {
+        const padding = theme.spacing(isDense ? 1 : 2)
+        return {
+          p: padding,
+          // The last thing of a room on a phone, with no bottom bar under it:
+          // clear of the home indicator (viewport-fit=cover, D634); 0 elsewhere
+          pb: `calc(${padding} + env(safe-area-inset-bottom, 0px))`,
+          ...(plain ? {} : wallpaper(theme))
+        }
+      }}
       data-testid="composer"
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
@@ -488,6 +540,9 @@ export function Composer({
             backgroundColor: 'background.paper'
           }}
         >
+          {attachments && attachments.items.length > 0 ? (
+            <AttachmentStrip {...attachments} />
+          ) : null}
           {context ? (
             <Box
               data-testid="composer-context"
@@ -508,23 +563,22 @@ export function Composer({
               }}
             >
               <Box sx={{ flex: 1, minWidth: 0, typography: 'body2' }}>
-                <Box sx={{ fontWeight: 500, color: 'primary.main' }}>
+                {/* One line each, in the order of their own words: a long
+                    Matrix id stays clear of Cancel */}
+                <Box
+                  dir="auto"
+                  sx={{ fontWeight: 500, color: 'primary.main', ...oneLine }}
+                >
                   {context.title}
                 </Box>
-                <Box
-                  sx={{
-                    color: 'text.secondary',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap'
-                  }}
-                >
+                <Box dir="auto" sx={{ color: 'text.secondary', ...oneLine }}>
                   {context.text}
                 </Box>
               </Box>
               <IconAction
                 size="small"
                 label={context.cancelLabel}
+                data-testid="composer-context-cancel"
                 onClick={context.onCancel}
               >
                 <Icon icon={Cross} />
@@ -662,6 +716,7 @@ export function Composer({
                       segments.length === 1 ? placeholder : undefined
                     }
                     value={segment.value}
+                    mentionPattern={pattern}
                     disabled={disabled}
                     // The first field keeps its name: the one tests and drafts know
                     testId={index === 0 ? 'composer-input' : 'composer-text'}
@@ -770,10 +825,15 @@ export function Composer({
                   onClose={() => {
                     setEmojiAnchor(null)
                   }}
+                  // Opened tens of times a day: quick in, out at once (D633)
+                  transitionDuration={MENU_TIMEOUT}
                   slotProps={{
                     transition: {
-                      // The search field has the keyboard once it has entered
-                      onEntered: (element: HTMLElement) => {
+                      easing: EASE_OUT,
+                      // The search field has the keyboard as soon as it
+                      // opens: what is typed at once lands in it. A picker
+                      // whose chunk comes later focuses it as it mounts
+                      onEntering: (element: HTMLElement) => {
                         element.querySelector('input')?.focus()
                       }
                     }
@@ -903,10 +963,7 @@ function CodeCard({
           if (event.key === 'Backspace' && value === '') {
             event.preventDefault()
             onRemove()
-          } else if (
-            event.key === 'Enter' &&
-            (event.metaKey || event.ctrlKey)
-          ) {
+          } else if (isSubmitEnter(event) && (event.metaKey || event.ctrlKey)) {
             event.preventDefault()
             onSend()
           } else if (event.key === 'ArrowUp' && start === 0 && end === 0) {
@@ -927,7 +984,7 @@ function CodeCard({
           pr: 5,
           fontFamily:
             'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
-          fontSize: rem(13),
+          ...typedTextSize(13),
           lineHeight: 1.5,
           '& textarea': { whiteSpace: 'pre', overflowX: 'auto' }
         }}

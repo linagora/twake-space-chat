@@ -4,15 +4,19 @@ import { type StatusPreset } from '@/domain/text'
 /** A presence that reads the statuses it is given and keeps what is saved. */
 export class InMemoryPresence implements Presence {
   readonly statuses = new Map<string, string>()
+  /** What the presence of a person says; none for the rest (hidden). */
+  readonly presences = new Map<string, PresenceState>()
   readonly saved: (string | null)[] = []
   readonly presets: StatusPreset[] = []
+  /** The preset the presence shows now, kept as the adapter keeps it. */
+  preset: StatusPreset | null = null
 
   fetchStatus(userId: string): Promise<string | null> {
     return Promise.resolve(this.statuses.get(userId) ?? null)
   }
 
-  fetchPresence(): Promise<PresenceState | null> {
-    return Promise.resolve(null)
+  fetchPresence(userId: string): Promise<PresenceState | null> {
+    return Promise.resolve(this.presences.get(userId) ?? null)
   }
 
   subscribe(): () => void {
@@ -27,13 +31,18 @@ export class InMemoryPresence implements Presence {
     return () => undefined
   }
 
-  saveStatus(text: string | null): ReturnType<Presence['saveStatus']> {
+  saveStatus(
+    text: string | null,
+    preset?: StatusPreset
+  ): ReturnType<Presence['saveStatus']> {
     this.saved.push(text)
+    if (preset) this.preset = preset
     return Promise.resolve({ ok: true })
   }
 
   savePreset(preset: StatusPreset): ReturnType<Presence['savePreset']> {
     this.presets.push(preset)
+    this.preset = preset
     return Promise.resolve({ ok: true })
   }
 }

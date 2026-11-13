@@ -16,6 +16,7 @@ import { Box, Typography, useTheme } from '@linagora/twake-mui'
 import { IconAction } from '../IconAction/IconAction'
 import { Pause, PlayArrow } from '../icons'
 import { playAlone } from '../playAlone'
+import { tabularNums } from '../text'
 
 export interface VoicePlayerProps {
   /** The sound, as a URL; null while it loads. */
@@ -188,6 +189,8 @@ export function VoicePlayer({
         variant="caption"
         color="text.secondary"
         data-testid="voice-time"
+        // Ticks while it plays: the edge of the bubble stays
+        sx={tabularNums}
       >
         {formatTime(isPlaying || position > 0 ? position : total)}
       </Typography>

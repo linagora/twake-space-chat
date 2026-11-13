@@ -33,10 +33,7 @@ test('a user stops animated images from playing by themselves', async fixtures =
 
   const gif = new URL('../fixtures/pixel.gif', import.meta.url).pathname
   await screen.getByTestId('composer-file').setInputFiles(gif)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   const image = screen.getByTestId('image-preview').getByRole('img')
   await expect(image).toBeVisible({ timeout: 30_000 })
 

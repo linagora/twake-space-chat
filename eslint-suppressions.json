@@ -134,17 +134,6 @@
       "count": 5
     }
   },
-  "src/adapters/matrix/MatrixRoomManagement.ts": {
-    "complexity": {
-      "count": 3
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 12
-    }
-  },
   "src/adapters/matrix/MatrixTimelines.ts": {
     "complexity": {
       "count": 1
@@ -377,14 +366,6 @@
       "count": 1
     }
   },
-  "src/application/useCases/calls.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    }
-  },
   "src/application/useCases/fetchChatView.ts": {
     "complexity": {
       "count": 1
@@ -538,7 +519,7 @@
   },
   "src/ds/RichText/RichText.tsx": {
     "complexity": {
-      "count": 3
+      "count": 2
     },
     "max-lines": {
       "count": 1
@@ -568,11 +549,6 @@
     }
   },
   "src/ui/AddAccountDialog.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/ui/App.tsx": {
     "complexity": {
       "count": 1
     }
@@ -622,11 +598,6 @@
     },
     "max-lines": {
       "count": 1
-    }
-  },
-  "src/ui/DeviceVerificationDialog.tsx": {
-    "complexity": {
-      "count": 2
     }
   },
   "src/ui/EditOwnProfileDialog.tsx": {
@@ -705,9 +676,6 @@
   },
   "src/ui/ProfilePanel.tsx": {
     "complexity": {
-      "count": 1
-    },
-    "max-lines": {
       "count": 1
     }
   },
@@ -840,16 +808,6 @@
       "count": 1
     }
   },
-  "src/ui/analyticsCapture.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/ui/calls/CallEntry.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/ui/calls/CallView.tsx": {
     "complexity": {
       "count": 2
@@ -878,11 +836,6 @@
       "count": 2
     }
   },
-  "src/ui/useAttachmentSender.tsx": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "src/ui/useContactChoices.ts": {
     "complexity": {
       "count": 1
@@ -899,17 +852,6 @@
     },
     "max-lines": {
       "count": 1
-    }
-  },
-  "src/ui/useTimelineHistory.ts": {
-    "complexity": {
-      "count": 3
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 3
     }
   }
 }

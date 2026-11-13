@@ -69,10 +69,9 @@ audit by an independent auditor gives the compliance rate the law asks for.
   readers.
 - Closing a thread window puts the focus back on the thread root in the
   conversation; deleting a message puts it on the next one (else the previous).
-- Dialogs keep the focus inside and give it back on closing (MUI). The
-  attachment dialog is the exception: its opener (a menu item) is gone by
-  then, so it puts the focus in the message field, or back on what had it
-  when that field is not focused (a touch screen).
+- Dialogs keep the focus inside and give it back on closing (MUI). A file
+  waiting in the composer is a tile, not a dialog: taking it out with its
+  cross puts the focus back in the message field.
 - In the people picker, the cross of a picked person is named « Remove <name> »; picking or removing a person puts the focus back in the search field.
 - Seven languages; the page language follows the browser.
 

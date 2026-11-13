@@ -168,6 +168,61 @@ describe('RichText highlight', () => {
   })
 })
 
+describe('RichText code blocks', () => {
+  const expandCode = {
+    buttonLabel: 'Expand the code block',
+    title: 'Code block',
+    closeLabel: 'Close'
+  }
+  const view = (
+    props: Partial<Parameters<typeof RichText>[0]>
+  ): ReactElement => (
+    <ThemeProvider theme={createTheme({ cssVariables: true })}>
+      <RichText
+        html={'<p>see</p><pre><code>def f():\n    return 1</code></pre>'}
+        text="see def f(): return 1"
+        {...props}
+      />
+    </ThemeProvider>
+  )
+
+  it('opens a code block in a windowed full screen from the button on it', () => {
+    const { container } = render(view({ expandCode }))
+    const pre = container.querySelector('pre')
+    if (!pre) throw new Error('no code block')
+    expect(screen.queryByTestId('code-expand')).toBeNull()
+    fireEvent.mouseOver(pre)
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Expand the code block' })
+    )
+    const dialog = screen.getByTestId('code-expand-dialog')
+    expect(dialog.querySelector('pre')?.textContent).toBe(
+      'def f():\n    return 1'
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByTestId('code-expand-dialog')).toBeNull()
+  })
+
+  it('keeps the button while the pointer is on it, hides it off the block', () => {
+    const { container } = render(view({ expandCode }))
+    const pre = container.querySelector('pre')
+    if (!pre) throw new Error('no code block')
+    fireEvent.mouseOver(pre)
+    fireEvent.mouseOver(screen.getByTestId('code-expand'))
+    expect(screen.getByTestId('code-expand')).toBeDefined()
+    fireEvent.mouseOver(container.querySelector('p') as Element)
+    expect(screen.queryByTestId('code-expand')).toBeNull()
+  })
+
+  it('draws no button without the expandCode prop', () => {
+    const { container } = render(view({}))
+    const pre = container.querySelector('pre')
+    if (!pre) throw new Error('no code block')
+    fireEvent.mouseOver(pre)
+    expect(screen.queryByTestId('code-expand')).toBeNull()
+  })
+})
+
 describe('RichText everyone', () => {
   it('draws « @room » as a pill, in text and in formatted text, never in a link', () => {
     const { container } = render(
@@ -185,5 +240,100 @@ describe('RichText everyone', () => {
     ).toBe('@room')
     const off = render(<RichText html={null} text="hey @room" />)
     expect(off.container.querySelector('[data-mention-room]')).toBeNull()
+  })
+})
+
+// Clément, 2026-11-09: a mention in a bubble is a pill, as in Discord,
+// apart from the other links
+describe('RichText mention pills', () => {
+  // Stands for the parser of the app: matrix.to, ids decoded
+  const parseLink: NonNullable<Parameters<typeof RichText>[0]['parseLink']> = (
+    href: string
+  ) => {
+    const match = /^https:\/\/matrix\.to\/#\/([^/?]+)(?:\/([^?]+))?/.exec(href)
+    if (!match) return null
+    const id = decodeURIComponent(match[1] ?? '')
+    if (id.startsWith('@')) return { kind: 'user', userId: id }
+    const event = match[2]
+    return {
+      kind: 'room',
+      roomId: id,
+      eventId: event === undefined ? null : decodeURIComponent(event),
+      via: []
+    }
+  }
+  const pills = (): string[] =>
+    screen
+      .getAllByRole('link')
+      .filter(link => link.hasAttribute('data-mention'))
+      .map(link => link.textContent)
+
+  it('draws a link to a person or a room as a pill, which still opens here', () => {
+    const onUserLinkClick = jest.fn()
+    const onRoomLinkClick = jest.fn()
+    render(
+      <RichText
+        html={
+          'Hi <a href="https://matrix.to/#/%40bob%3Ax">bob</a>, see <a href="https://matrix.to/#/%23general%3Ax">#general</a>'
+        }
+        text="Hi bob, see #general"
+        parseLink={parseLink}
+        onUserLinkClick={onUserLinkClick}
+        onRoomLinkClick={onRoomLinkClick}
+      />
+    )
+    const person = screen.getByRole('link', { name: 'bob' })
+    const onPerson = createEvent.click(person)
+    fireEvent(person, onPerson)
+    expect(onPerson.defaultPrevented).toBe(true)
+    expect(onUserLinkClick).toHaveBeenCalledWith('@bob:x')
+
+    fireEvent.click(screen.getByRole('link', { name: '#general' }))
+    expect(onRoomLinkClick).toHaveBeenCalledWith('#general:x', null, [])
+    expect(pills()).toEqual(['bob', '#general'])
+  })
+
+  it('leaves a pasted matrix.to address, a link to a message and a web link as links', () => {
+    render(
+      <RichText
+        html={
+          '<a href="https://matrix.to/#/@ann:x">https://matrix.to/#/@ann:x</a> ' +
+          '<a href="https://matrix.to/#/!r:x/$e">this message</a> ' +
+          '<a href="https://example.org">example</a> ' +
+          '<a href="https://matrix.to/#/@bob:x">bob</a>'
+        }
+        text=""
+        parseLink={parseLink}
+      />
+    )
+    expect(pills()).toEqual(['bob'])
+  })
+
+  it('leaves a matrix.to address pasted in a plain text as a link', () => {
+    render(
+      <RichText
+        html={null}
+        text="ask https://matrix.to/#/@ann:x"
+        parseLink={parseLink}
+      />
+    )
+    expect(screen.getByRole('link').hasAttribute('data-mention')).toBe(false)
+  })
+
+  it('keeps « @room » as the pill of everyone beside a person', () => {
+    const { container } = render(
+      <RichText
+        html={'@room and <a href="https://matrix.to/#/@bob:x">bob</a>'}
+        text="@room and bob"
+        parseLink={parseLink}
+        everyone
+      />
+    )
+    expect(
+      [...container.querySelectorAll('[data-mention-room]')].map(
+        pill => pill.textContent
+      )
+    ).toEqual(['@room'])
+    expect(pills()).toEqual(['bob'])
   })
 })

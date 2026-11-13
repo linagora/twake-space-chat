@@ -67,7 +67,7 @@ ADMIN_TOKEN=$(curl -fsS -X POST http://127.0.0.1:8008/_matrix/client/v3/login \
   -H 'Content-Type: application/json' \
   -d '{"type":"m.login.password","identifier":{"type":"m.id.user","user":"tomadmin"},"password":"tomadmin-password"}' \
   | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
-for user in alice bob perf dana; do
+for user in alice bob perf dana erin; do
   curl -fsS -X PUT "http://127.0.0.1:8008/_synapse/admin/v2/users/@$user:localhost" \
     -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
     -d "{\"password\":\"password\",\"admin\":false,\"logout_devices\":false,\"threepids\":[{\"medium\":\"email\",\"address\":\"$user@twake.test\"}]}" >/dev/null

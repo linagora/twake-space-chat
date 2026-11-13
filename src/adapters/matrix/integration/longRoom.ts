@@ -71,6 +71,28 @@ export async function makeLongRoom(
   return { ...room, reader: await readOnNewDevice(room) }
 }
 
+/**
+ * A room whose first message comes after 35 events that are no message
+ * (topic changes): more than a page of the server, which holds none.
+ * Made by `client`, the user who reads it.
+ */
+export async function makeNoisyRoom(
+  client: ChatUser['chat']['client'],
+  name: string
+): Promise<{ roomId: string; firstId: string }> {
+  const { room_id: roomId } = await client.createRoom({ name })
+  for (let i = 0; i < 35; i += 1) {
+    await client.sendStateEvent(
+      roomId,
+      'm.room.topic' as never,
+      { topic: `topic ${String(i)}` } as never,
+      ''
+    )
+  }
+  const { event_id: firstId } = await client.sendTextMessage(roomId, 'first')
+  return { roomId, firstId }
+}
+
 /** One more device of the author, its sync holding the latest messages. */
 export async function readOnNewDevice(
   room: Pick<LongRoom, 'name' | 'roomId' | 'ids' | 'recoveryKey'>

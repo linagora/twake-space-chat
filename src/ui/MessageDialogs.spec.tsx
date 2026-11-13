@@ -122,7 +122,8 @@ function openForward(
   /** Undefined: the room list is not loaded yet. */
   entries: readonly RoomListEntry[] | undefined,
   onDone: (notice: string) => void = () => undefined,
-  messages: readonly Message[] = [aMessage({ id: '$m' })]
+  messages: readonly Message[] = [aMessage({ id: '$m' })],
+  onFailed: (notice: string) => void = () => undefined
 ): void {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity } }
@@ -135,6 +136,7 @@ function openForward(
         messages={messages}
         onClose={() => undefined}
         onDone={onDone}
+        onFailed={onFailed}
       />
     </QueryClientProvider>
   )
@@ -227,17 +229,16 @@ describe('ForwardDialog, the space of a channel', () => {
       error: 'request_failed'
     })
     const onDone = jest.fn()
-    openForward([alpha, alphaGeneral], onDone)
+    const onFailed = jest.fn()
+    openForward([alpha, alphaGeneral], onDone, undefined, onFailed)
 
     fireEvent.click(row('General (Projet Alpha)'))
     fireEvent.click(screen.getByTestId('forward-send'))
 
     await waitFor(() => {
-      expect(onDone).toHaveBeenCalledWith('chat.actionFailed')
+      expect(onFailed).toHaveBeenCalledWith('chat.actionFailed')
     })
-    expect(onDone).not.toHaveBeenCalledWith(
-      'chat.forwarded General (Projet Alpha)'
-    )
+    expect(onDone).not.toHaveBeenCalled()
   })
 })
 
@@ -387,19 +388,23 @@ describe('ForwardDialog, picking and forwarding', () => {
       error: 'request_failed'
     })
     const onDone = jest.fn()
+    const onFailed = jest.fn()
     const design = entryOf({ id: '!design', name: 'Design' })
-    openForward([lobby, design], onDone, [
-      aMessage({ id: '$one' }),
-      aMessage({ id: '$two' })
-    ])
+    openForward(
+      [lobby, design],
+      onDone,
+      [aMessage({ id: '$one' }), aMessage({ id: '$two' })],
+      onFailed
+    )
 
     fireEvent.click(row('Design'))
     fireEvent.click(row('Lobby'))
     fireEvent.click(sendButton())
 
     await waitFor(() => {
-      expect(onDone).toHaveBeenCalledWith('chat.actionFailed')
+      expect(onFailed).toHaveBeenCalledWith('chat.actionFailed')
     })
+    expect(onDone).not.toHaveBeenCalled()
     expect(mockApp.messages.forwardMessage.mock.calls).toEqual([
       ['!from', '$one', '!design', 'pointer']
     ])
@@ -411,10 +416,12 @@ function openDialog(
   {
     onClose = () => undefined,
     onDone = () => undefined,
+    onFailed = () => undefined,
     entries = []
   }: {
     onClose?: () => void
     onDone?: (notice: string) => void
+    onFailed?: (notice: string) => void
     entries?: readonly RoomListEntry[]
   } = {}
 ): { renderAgain: () => void } {
@@ -430,6 +437,7 @@ function openDialog(
         dialog={dialog}
         onClose={onClose}
         onDone={onDone}
+        onFailed={onFailed}
       />
     </QueryClientProvider>
   )
@@ -518,13 +526,15 @@ describe('MessageDialogs, the dialog a message opens', () => {
   it('closes the correction of a poll, and passes on its failure', () => {
     const onClose = jest.fn()
     const onDone = jest.fn()
+    const onFailed = jest.fn()
     openDialog(
       { kind: 'poll', message: aMessage({ id: '$poll', poll: aPoll('Q') }) },
-      { onClose, onDone }
+      { onClose, onDone, onFailed }
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'fail poll' }))
-    expect(onDone).toHaveBeenCalledWith('poll failed')
+    expect(onFailed).toHaveBeenCalledWith('poll failed')
+    expect(onDone).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'close poll' }))
     expect(onClose).toHaveBeenCalledTimes(1)
   })
@@ -588,15 +598,16 @@ describe('MessageDialogs, reporting a message', () => {
     })
     const onClose = jest.fn()
     const onDone = jest.fn()
-    openDialog(report, { onClose, onDone })
+    const onFailed = jest.fn()
+    openDialog(report, { onClose, onDone, onFailed })
 
     fireEvent.change(reasonField(), { target: { value: 'Spam' } })
     fireEvent.click(reportButton())
 
     await waitFor(() => {
-      expect(onDone).toHaveBeenCalledWith('chat.actionFailed')
+      expect(onFailed).toHaveBeenCalledWith('chat.actionFailed')
     })
-    expect(onDone).not.toHaveBeenCalledWith('chat.reported')
+    expect(onDone).not.toHaveBeenCalled()
     expect(onClose).not.toHaveBeenCalled()
     expect(reasonField()).toHaveProperty('value', 'Spam')
     await waitFor(() => {
@@ -611,13 +622,15 @@ describe('MessageDialogs, reporting a message', () => {
     })
     const onClose = jest.fn()
     const onDone = jest.fn()
-    openDialog(report, { onClose, onDone })
+    const onFailed = jest.fn()
+    openDialog(report, { onClose, onDone, onFailed })
 
     fireEvent.change(reasonField(), { target: { value: 'Spam' } })
     fireEvent.click(reportButton())
     await waitFor(() => {
-      expect(onDone).toHaveBeenCalledWith('chat.actionFailed')
+      expect(onFailed).toHaveBeenCalledWith('chat.actionFailed')
     })
+    expect(onDone).not.toHaveBeenCalled()
     await waitFor(() => {
       expect(reportButton()).toHaveProperty('disabled', false)
     })
@@ -626,10 +639,8 @@ describe('MessageDialogs, reporting a message', () => {
     await waitFor(() => {
       expect(onDone).toHaveBeenCalledWith('chat.reported')
     })
-    expect(onDone.mock.calls).toEqual([
-      ['chat.actionFailed'],
-      ['chat.reported']
-    ])
+    expect(onDone.mock.calls).toEqual([['chat.reported']])
+    expect(onFailed.mock.calls).toEqual([['chat.actionFailed']])
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(mockApp.messages.reportMessage.mock.calls).toEqual([
       ['!room', '$m', 'Spam', 'pointer'],
@@ -754,11 +765,13 @@ describe('MessageDialogs, the earlier versions of a message', () => {
     )
     const onClose = jest.fn()
     const onDone = jest.fn()
-    openDialog(versions, { onClose, onDone })
+    const onFailed = jest.fn()
+    openDialog(versions, { onClose, onDone, onFailed })
 
     await waitFor(() => {
-      expect(onDone).toHaveBeenCalledWith('chat.versionsFailed')
+      expect(onFailed).toHaveBeenCalledWith('chat.versionsFailed')
     })
+    expect(onDone).not.toHaveBeenCalled()
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
@@ -766,11 +779,13 @@ describe('MessageDialogs, the earlier versions of a message', () => {
     mockApp.messages.fetchMessageVersions.mockResolvedValue([])
     const onClose = jest.fn()
     const onDone = jest.fn()
-    openDialog(versions, { onClose, onDone })
+    const onFailed = jest.fn()
+    openDialog(versions, { onClose, onDone, onFailed })
 
     await waitFor(() => {
-      expect(onDone).toHaveBeenCalledWith('chat.versionsFailed')
+      expect(onFailed).toHaveBeenCalledWith('chat.versionsFailed')
     })
+    expect(onDone).not.toHaveBeenCalled()
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
@@ -783,16 +798,22 @@ describe('MessageDialogs, the earlier versions of a message', () => {
       mockApp.messages.fetchMessageVersions.mockImplementation(fetchVersions)
       const onClose = jest.fn()
       const onDone = jest.fn()
-      const { renderAgain } = openDialog(versions, { onClose, onDone })
+      const onFailed = jest.fn()
+      const { renderAgain } = openDialog(versions, {
+        onClose,
+        onDone,
+        onFailed
+      })
       await waitFor(() => {
-        expect(onDone).toHaveBeenCalledWith('chat.versionsFailed')
+        expect(onFailed).toHaveBeenCalledWith('chat.versionsFailed')
       })
 
       renderAgain()
       renderAgain()
 
       expect(onClose).toHaveBeenCalledTimes(1)
-      expect(onDone).toHaveBeenCalledTimes(1)
+      expect(onFailed).toHaveBeenCalledTimes(1)
+      expect(onDone).not.toHaveBeenCalled()
     }
   )
 

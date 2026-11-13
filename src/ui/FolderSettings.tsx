@@ -147,9 +147,7 @@ export function FolderSettings(): ReactElement {
                   primary={folderLabel(folder, t)}
                   secondary={t('folders.count', {
                     smart_count: entries.filter(entry =>
-                      isInView(entry, folderView(folder), null, entries, [
-                        folder
-                      ])
+                      isInView(entry, folderView(folder), entries, [folder])
                     ).length
                   })}
                 />
@@ -285,6 +283,7 @@ export function FolderSettings(): ReactElement {
         </Menu>
       ) : null}
       <ConfirmDialog
+        data-testid="delete-folder-confirm"
         open={toDelete !== undefined}
         title={t('folders.deleteTitle')}
         text={t('folders.deleteText')}

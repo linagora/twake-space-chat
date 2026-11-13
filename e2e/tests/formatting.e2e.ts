@@ -55,6 +55,33 @@ test('a user formats a message from the toolbar and sends a code block', async f
     .toBe('<strong>loud</strong><pre><code>def f():\n    return 1</code></pre>')
 })
 
+test('a code block opens in a windowed full screen, from a button on its hover', async fixtures => {
+  const { screen } = fixtures
+  const name = `Code expand ${String(Date.now())}`
+  await createRoom(name, 'expand the code')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const input = screen.getByTestId('composer-input')
+  await input.click()
+  await screen.getByTestId('format-code_block').click()
+  const code = screen.getByTestId('composer-code')
+  await code.pressSequentially('def f():')
+  await code.press('Enter')
+  await code.pressSequentially('    return 1')
+  await screen.getByTestId('composer-send').click()
+
+  const message = screen.getByTestId('message').filter({ hasText: 'def f():' })
+  // No button until the pointer is over the code block
+  await expect(screen.getByTestId('code-expand')).toHaveCount(0)
+  await message.locator('pre').hover()
+  await screen.getByTestId('code-expand').click()
+  const dialog = screen.getByTestId('code-expand-dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.locator('pre')).toHaveText('def f():\n    return 1')
+  await screen.getByTestId('code-expand-close').click()
+  await expect(screen.getByTestId('code-expand-dialog')).toHaveCount(0)
+})
+
 // Clément, 2026-11-08 (reverses the opening of 2026-11-06): « ```code »
 // stays text, the card appears when the closing « ``` » is typed
 test('typing « ```code``` » makes a code card at the closing fence, sent as a code block', async fixtures => {

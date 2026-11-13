@@ -48,12 +48,12 @@ import { CreateGroupPeople, type PickedPeople } from './CreateGroupPeople'
 import { PeopleSelect } from './PeopleSelect'
 import { RoomList } from './RoomList'
 import { SecurityBanner } from './SecurityBanner'
-import { showBackgroundNotice } from './backgroundNotice'
 import { useChatApp } from './chatAppContext'
 import { asCreateKind, createBase, type CreateKind } from './createPath'
 import { describeError } from './describeError'
 import { lengthHint } from './lengthHint'
 import { permissionsQuery, roomListQuery } from './queries'
+import { showToast } from './toasts'
 import { useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
@@ -245,14 +245,24 @@ export function CreateRoomView({
             'pointer'
           )
           .then(({ isPictureFailed, failedPeople }) => {
+            // Said after the page closed: an error toast, until closed
             if (isPictureFailed)
-              showBackgroundNotice(t('create.pictureFailed', { name }))
+              showToast({
+                message: t('create.pictureFailed', { name }),
+                isError: true
+              })
             else if (failedPeople > 0)
-              showBackgroundNotice(t('create.peopleFailed', { name }))
+              showToast({
+                message: t('create.peopleFailed', { name }),
+                isError: true
+              })
             return undefined
           })
           .catch(() => {
-            showBackgroundNotice(t('create.peopleFailed', { name }))
+            showToast({
+              message: t('create.peopleFailed', { name }),
+              isError: true
+            })
           })
       }
       return result
@@ -414,6 +424,7 @@ export function CreateRoomView({
                     <TextField
                       label={t('create.topic')}
                       value={topic}
+                      data-testid="create-topic"
                       multiline
                       onChange={event => {
                         setTopic(event.target.value)
@@ -426,7 +437,12 @@ export function CreateRoomView({
                           label={t('create.page.access')}
                           value={access}
                           slotProps={{
-                            htmlInput: { 'data-testid': 'create-page-access' }
+                            htmlInput: { 'data-testid': 'create-page-access' },
+                            select: {
+                              SelectDisplayProps: {
+                                'data-testid': 'create-page-access-select'
+                              } as object
+                            }
                           }}
                           onChange={event => {
                             setAccess(event.target.value as PageAccess)
@@ -488,20 +504,32 @@ export function CreateRoomView({
                           label={t('create.inSpace')}
                           value={parent}
                           slotProps={{
-                            htmlInput: { 'data-testid': 'create-parent' }
+                            htmlInput: { 'data-testid': 'create-parent' },
+                            select: {
+                              SelectDisplayProps: {
+                                'data-testid': 'create-parent-select'
+                              } as object
+                            }
                           }}
                           onChange={event => {
                             setParent(event.target.value)
                           }}
                         >
-                          <MenuItem value={NO_PARENT}>
+                          <MenuItem
+                            value={NO_PARENT}
+                            data-testid="create-parent-none"
+                          >
                             <ListItemIcon>
                               <Icon icon={Dash} />
                             </ListItemIcon>
                             {t('create.noSpace')}
                           </MenuItem>
                           {spaces.map(entry => (
-                            <MenuItem key={entry.room.id} value={entry.room.id}>
+                            <MenuItem
+                              key={entry.room.id}
+                              value={entry.room.id}
+                              data-testid="create-parent-space"
+                            >
                               <ListItemIcon>
                                 <Icon icon={Space} />
                               </ListItemIcon>

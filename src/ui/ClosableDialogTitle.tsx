@@ -29,7 +29,11 @@ export function ClosableDialogTitle({
       <Stack grow>
         <DialogTitle id={id}>{children}</DialogTitle>
       </Stack>
-      <IconAction label={t('common.close')} onClick={onClose}>
+      <IconAction
+        label={t('common.close')}
+        data-testid="dialog-close"
+        onClick={onClose}
+      >
         <Icon icon={Cross} />
       </IconAction>
     </DialogTitleBar>

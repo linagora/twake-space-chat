@@ -1,14 +1,15 @@
 // Local design system: the bar at the bottom of the left column of the Twake
 // Chat frame, under the list, as the « bottom nav » of Library Twake: the
 // icon above its label, the current item on a grey pill with its filled
-// icon, in the grey of the others (D615), a blue badge for what waits. An
-// item without an action is
-// shown disabled, never hidden. The landmark around it belongs to ChatShell.
+// icon, in the grey of the others (D615), a blue badge for what waits, in a
+// ring of the page. An item without an action is shown disabled, never
+// hidden. The landmark around it belongs to ChatShell.
 // Candidate for twake-ui.
 import { type MouseEvent, type ReactElement, type ReactNode } from 'react'
 
 import { Box, ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
 
+import { CAN_HOVER } from '@/ds/hover'
 import { rem } from '@/ds/rem'
 
 import { UnreadBadge } from '../RoomRow/RoomRow'
@@ -21,8 +22,8 @@ export interface BottomNavItem {
   label: string
   /** The section on screen: on the pill, `aria-current="page"`. */
   isSelected?: boolean
-  /** What waits there; nothing is drawn at 0. */
-  badge?: { count: number; label: string }
+  /** What waits there; nothing is drawn at 0. `isAlert`: red, it targets the user. */
+  badge?: { count: number; label: string; isAlert?: boolean }
   /** Absent: the item is disabled. */
   onClick?: (event: MouseEvent<HTMLElement>) => void
   'data-testid'?: string
@@ -42,7 +43,12 @@ export function BottomNav({
         listStyle: 'none',
         margin: 0,
         padding: 0,
-        paddingY: 1,
+        paddingTop: 1,
+        // Clear of the home indicator and of the rounded corners of a phone
+        // (viewport-fit=cover, D634); 0 elsewhere
+        paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
+        paddingLeft: 'env(safe-area-inset-left, 0px)',
+        paddingRight: 'env(safe-area-inset-right, 0px)',
         display: 'flex'
       }}
     >
@@ -64,10 +70,12 @@ export function BottomNav({
               color: palette.text.secondary,
               '&.Mui-disabled': { color: palette.text.disabled },
               '&.Mui-focusVisible': { outline: 2, outlineOffset: -2 },
-              '&:hover > span:first-of-type': {
-                backgroundColor: item.isSelected
-                  ? undefined
-                  : palette.action.hover
+              [CAN_HOVER]: {
+                '&:hover > span:first-of-type': {
+                  backgroundColor: item.isSelected
+                    ? undefined
+                    : palette.action.hover
+                }
               }
             }}
           >
@@ -91,11 +99,22 @@ export function BottomNav({
               {item.badge && item.badge.count > 0 ? (
                 <Box
                   component="span"
-                  sx={{ position: 'absolute', top: -6, left: 32 }}
+                  // A 2 px ring of the page parts the pill from the icon;
+                  // `flex` makes the span as tall as the pill, the radius is
+                  // the pill's
+                  sx={{
+                    position: 'absolute',
+                    top: -6,
+                    left: 32,
+                    display: 'flex',
+                    borderRadius: 8,
+                    boxShadow: `0 0 0 2px ${palette.background.paper}`
+                  }}
                 >
                   <UnreadBadge
                     count={item.badge.count}
                     hasMention={false}
+                    isAlert={item.badge.isAlert ?? false}
                     label={item.badge.label}
                   />
                 </Box>

@@ -1,13 +1,17 @@
 import { useRef, useState, type ReactElement } from 'react'
 
-import { emptyCardOf, footerOf } from '@/domain/conversationParts'
+import {
+  emptyCardOf,
+  footerOf,
+  headOverWindow
+} from '@/domain/conversationParts'
 import { isEmptyConversation } from '@/domain/conversationView'
 import { CallLayout } from '@/ds/CallLayout/CallLayout'
-import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { Timeline } from '@/ds/Timeline/Timeline'
 
-import { CallThreadBand, ChatPaneCall, useCallThread } from './ChatPaneCall'
+import { CallThreadBand, useCallThread } from './CallThreadBand'
+import { ChatPaneCall } from './ChatPaneCall'
 import { ChatPaneEmptyCard } from './ChatPaneEmptyCard'
 import { ChatPaneFooter, useBroadcastFollowers } from './ChatPaneFooter'
 import { ChatPaneHeader } from './ChatPaneHeader'
@@ -17,6 +21,8 @@ import { MessageRun } from './MessageRun'
 import { MessageSelectionBar } from './MessageSelectionBar'
 import { TimelineHead, useJumpToLatest } from './TimelineHead'
 import { useIsCallInRoom } from './calls/callPlacement'
+import { describeError } from './describeError'
+import { showToast } from './toasts'
 import { useAnnouncement } from './useAnnouncement'
 import { useConversationRoom } from './useConversationRoom'
 import { useI18n } from './useI18n'
@@ -56,8 +62,6 @@ interface ChatPaneProps {
   ) => void
   /** The message a link points to (`?event=`): scrolled to and highlighted. */
   focusEventId: string | null
-  /** A person to mention, sent from their profile. */
-  mentionInsertion: { id: number; suggestion: ComposerSuggestion } | null
 }
 
 /**
@@ -119,7 +123,15 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
     anchorEventId: anchor,
     onAnchor: setAnchor,
     isJumping: room.isJumping,
-    scroller
+    onDateJumpFailed: () => {
+      showToast({
+        message: describeError(t, 'request_failed'),
+        isError: true,
+        testId: 'date-jump-failed'
+      })
+    },
+    scroller,
+    shown: room.shown
   })
   const composer = useRoomComposer({
     roomId,
@@ -241,7 +253,6 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             messages={room.messages}
             ids={messageActions.selection.ids}
             onDone={messageActions.selection.stop}
-            notify={messageActions.selection.notify}
           />
         ) : null}
         <Timeline
@@ -258,7 +269,10 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
         >
           <TimelineHead
             roomId={roomId}
-            room={room}
+            room={{
+              ...room,
+              head: headOverWindow(room.head, history.hiddenAbove)
+            }}
             loadOlder={history.loadOlder}
             onOpenInfo={props.onToggleInfo}
           />
@@ -267,7 +281,8 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             roomId={roomId}
             // Of the messages of a space, its landing keeps the calls:
             // their thread is read from there (D170, D172)
-            messages={room.shown.messages}
+            // and of a room, the window over what it holds
+            messages={history.shown.messages}
             actionsFor={messageActions.actionsFor}
             firstNewId={firstNewId}
             focusEventId={highlight.highlightedId}
@@ -275,7 +290,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             onOpenProfile={onOpenProfile}
             selection={messageActions.selection}
             openQuestion={openQuestion}
-            lines={room.shown.lines}
+            lines={history.shown.lines}
           />
           {cardBelow}
           {assistant.requestCard}
@@ -300,7 +315,6 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
           room={room}
           composer={composer}
           report={setProblem}
-          insertion={props.mentionInsertion}
         />
       </CallLayout>
       {messageActions.dialog}

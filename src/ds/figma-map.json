@@ -39,15 +39,6 @@
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
-  "AttachmentDialog": {
-    "status": "mapped",
-    "figma": {
-      "library": "Library Twake",
-      "key": "46e8e2b6a97cae7c3c6fe61144df7aa8b7e49755",
-      "name": "Attachmentcard"
-    },
-    "note": "Page ❖ Attachment; its cards inside a 🔷 dialog"
-  },
   "AudioPlayer": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
@@ -69,6 +60,10 @@
       "name": "🔷 bottom navigation"
     },
     "note": "As the bottom nav of ❖ Chat / sidebar (18718:42072): grey pill, red badge"
+  },
+  "CallFrame": {
+    "status": "no-figma",
+    "note": "Empty slot and host element of the Meet frame (D657), no visual of its own"
   },
   "CallInvite": {
     "status": "no-figma",
@@ -374,6 +369,10 @@
     "status": "no-figma",
     "note": "Chat only: the shimmer of a conversation that loads, absent from Library Twake"
   },
+  "MiddleCut": {
+    "status": "no-figma",
+    "note": "Text layout only: a line cut in its middle, its end kept in view"
+  },
   "NameAvatar": {
     "status": "mapped",
     "figma": {
@@ -543,6 +542,10 @@
   "SpaceCard": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
+  },
+  "SpaceTree": {
+    "status": "no-figma",
+    "note": "Chat only: the tree of spaces of Move to a Space, absent from Library Twake"
   },
   "Spotlight": {
     "status": "no-figma",

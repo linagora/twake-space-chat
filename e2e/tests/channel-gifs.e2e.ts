@@ -148,7 +148,7 @@ test('the owner turns the GIFs of a channel off: no button, no GIF file, every G
   await browser.keyboard.press('Escape')
   // A GIF file is refused, and says so
   await screen.getByTestId('composer-file').setInputFiles(GIF)
-  await expect(screen.getByTestId('attachment-dialog')).toHaveCount(0)
+  await expect(screen.getByTestId('composer-attachment')).toHaveCount(0)
   await expect(screen.getByRole('alert')).toContainText(
     'GIFs are turned off in this channel'
   )

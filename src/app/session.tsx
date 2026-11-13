@@ -76,6 +76,7 @@ import {
   completeTwakeSso,
   platformOf,
   signInTwakeSso,
+  twakeSsoAsked,
   twakeSsoOf
 } from './twakeSso'
 import { wireChatApp } from './wireChatApp'
@@ -492,6 +493,7 @@ async function startAccountNow(
     config.homeserverUrl
   )
   const stored = (await readPersistentSessions(sessionVault)).accounts
+  await twakeSsoAsked()
   const hasWorkplace = ownsWorkplace(config, started, others, [
     ...others,
     ...stored

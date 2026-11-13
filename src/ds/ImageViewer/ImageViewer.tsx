@@ -121,7 +121,11 @@ export function ImageViewer({
         >
           <Icon icon={Download} />
         </IconAction>
-        <IconAction label={closeLabel} onClick={onClose}>
+        <IconAction
+          label={closeLabel}
+          data-testid="image-viewer-close"
+          onClick={onClose}
+        >
           <Icon icon={Cross} />
         </IconAction>
       </Box>

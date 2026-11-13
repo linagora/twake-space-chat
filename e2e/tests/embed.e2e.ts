@@ -233,7 +233,7 @@ test('in Twake Space, no link takes the frame out of the room alone (D39)', asyn
     .getByRole('button', { name: 'View the profile of bob' })
     .first()
     .click()
-  await chat.getByTestId('profile-message').click()
+  await chat.getByTestId('profile-panel').getByTestId('profile-message').click()
   await expect
     .poll(() => browser.evaluate(() => document.body.dataset.opened ?? ''), {
       timeout: 30_000
@@ -444,22 +444,15 @@ test('in Twake Space, the dialogs and the image viewer cover its whole page', as
     timeout: 30_000
   })
 
-  // The dialog of an attachment opens on the overlay, not in the frame
+  // An attachment waits in the composer of the frame; its viewer is on the overlay
   for (const caption of ['First photo', 'Second photo']) {
     await chat
       .getByTestId('composer-file')
       .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
-    await expect(
-      chat.getByTestId('attachment-dialog').getByTestId('composer-input')
-    ).toHaveCount(0)
-    await overlay
-      .getByTestId('attachment-dialog')
-      .getByTestId('composer-input')
-      .fill(caption)
-    await overlay
-      .getByTestId('attachment-dialog')
-      .getByTestId('composer-send')
-      .click()
+    // The file waits in the composer of the chat, in the frame
+    await expect(chat.getByTestId('composer-attachment')).toBeVisible()
+    await chat.getByTestId('composer-input').fill(caption)
+    await chat.getByTestId('composer-send').click()
     await expect(
       chat.getByTestId('image-preview').getByRole('img', { name: caption })
     ).toBeVisible({ timeout: 30_000 })

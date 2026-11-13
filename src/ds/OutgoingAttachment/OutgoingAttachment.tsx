@@ -8,6 +8,8 @@ import { type ReactElement } from 'react'
 import { Cross, Icon } from '@linagora/twake-icons'
 import { Box, Button, CircularProgress, Typography } from '@linagora/twake-mui'
 
+import { CANNOT_HOVER } from '@/ds/hover'
+
 import { IconAction } from '../IconAction/IconAction'
 import { Stack } from '../Stack/Stack'
 import { PlayArrow } from '../icons'
@@ -106,7 +108,10 @@ export function OutgoingAttachment({
           : {
               color: 'common.white',
               bgcolor: 'rgba(0, 0, 0, 0.5)',
-              '&:hover': { bgcolor: 'rgba(0, 0, 0, 0.7)' }
+              '&:hover': {
+                bgcolor: 'rgba(0, 0, 0, 0.7)',
+                [CANNOT_HOVER]: { bgcolor: 'rgba(0, 0, 0, 0.5)' }
+              }
             }
       }
     >
@@ -233,10 +238,15 @@ export function OutgoingAttachment({
           <Typography variant="caption" color="error" role="alert">
             {labels.failed}
           </Typography>
-          <Button size="small" onClick={onRetry}>
+          <Button size="small" data-testid="outgoing-retry" onClick={onRetry}>
             {labels.retry}
           </Button>
-          <Button size="small" color="error" onClick={onDiscard}>
+          <Button
+            size="small"
+            color="error"
+            data-testid="outgoing-discard"
+            onClick={onDiscard}
+          >
             {labels.discard}
           </Button>
         </Stack>

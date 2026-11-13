@@ -1,0 +1,241 @@
+import {
+  EventType,
+  Preset,
+  RoomType,
+  Visibility,
+  type ICreateRoomOpts,
+  type MatrixClient
+} from 'matrix-js-sdk'
+
+import { type RoomManagementError } from '@/application/ports/RoomManagement'
+import { CALL_MEMBER_TYPE } from '@/domain/extensions'
+import {
+  PAGE_ROOM_TYPE,
+  PUBLIC_PAGE_STATE_TYPE,
+  VOICE_ROOM_TYPE
+} from '@/domain/room'
+import {
+  ADMIN_LEVEL,
+  MODERATOR_LEVEL,
+  type CreateRoomResult,
+  type NewPage,
+  type NewRoom
+} from '@/domain/roomManagement'
+
+import { ASSISTANT_CONSENT_TYPE } from './assistantConsent'
+import { BOT_COMMANDS_TYPES } from './botCommands'
+import { POLL_RESPONSE } from './polls'
+import { toError, viaFor } from './roomManagementSupport'
+import { readPermissions } from './roomPermissions'
+import { THREAD_RESOLVED } from './threadResolved'
+
+export const ENCRYPTION_STATE = {
+  type: EventType.RoomEncryption,
+  state_key: '',
+  content: { algorithm: 'm.megolm.v1.aes-sha2' as const }
+}
+
+function creationContent(
+  room: NewRoom
+): Pick<ICreateRoomOpts, 'creation_content'> {
+  if (room.kind === 'space')
+    return { creation_content: { type: RoomType.Space } }
+  if (room.kind === 'voice') {
+    return { creation_content: { type: VOICE_ROOM_TYPE } }
+  }
+  if (room.kind === 'page')
+    return { creation_content: { type: PAGE_ROOM_TYPE } }
+  return {}
+}
+
+function powerLevelsOverride(
+  room: NewRoom,
+  page: NewPage | undefined
+): ICreateRoomOpts['power_level_content_override'] {
+  return {
+    ...(room.kind === 'broadcast' || page
+      ? { events_default: MODERATOR_LEVEL }
+      : {}),
+    // Everyone may join a call: the call membership is a state event,
+    // which the default power levels keep to moderators (phase 7). A bot
+    // invited to the room announces its commands the same way (MSC4332)
+    events: {
+      [CALL_MEMBER_TYPE]: 0,
+      ...Object.fromEntries(BOT_COMMANDS_TYPES.map(type => [type, 0])),
+      // Every member votes, in a broadcast channel too (D54); the clear
+      // channel lets the server see the type
+      [POLL_RESPONSE]: 0,
+      'm.poll.response': 0,
+      // Any member marks a thread resolved (D56)
+      [THREAD_RESOLVED]: 0,
+      // Any member answers a request to bring an assistant in (D142)
+      [ASSISTANT_CONSENT_TYPE]: 0,
+      // Only an owner publishes the room on the web (D178)
+      [PUBLIC_PAGE_STATE_TYPE]: ADMIN_LEVEL,
+      // Followers react when the Broadcast lets them (D90)
+      ...(page?.allowsReactions ? { [EventType.Reaction]: 0 } : {})
+    }
+  }
+}
+
+/** The state of a Broadcast: its public page and its access (D90, D178). */
+function pageState(
+  page: NewPage | undefined
+): NonNullable<ICreateRoomOpts['initial_state']> {
+  return [
+    // Its history is read by anyone, the public page too (D90); never
+    // for a channel, which `public_chat` leaves to its members
+    ...(page?.access === 'open'
+      ? [
+          {
+            type: EventType.RoomHistoryVisibility,
+            state_key: '',
+            content: { history_visibility: 'world_readable' }
+          },
+          // The creator chose a public page (D178)
+          {
+            type: PUBLIC_PAGE_STATE_TYPE,
+            state_key: '',
+            content: { enabled: true }
+          }
+        ]
+      : []),
+    ...(page?.access === 'approval'
+      ? [
+          {
+            type: EventType.RoomJoinRules,
+            state_key: '',
+            content: { join_rule: 'knock' }
+          }
+        ]
+      : [])
+  ]
+}
+
+/** The link to the space, and the right to join it for its members. */
+function parentState(
+  parent: string | null,
+  isPublic: boolean,
+  ownServer: string | null
+): NonNullable<ICreateRoomOpts['initial_state']> {
+  if (!parent) return []
+  return [
+    {
+      type: EventType.SpaceParent,
+      state_key: parent,
+      content: { via: viaFor(parent, ownServer), canonical: true }
+    },
+    // Any member of the space may join, without an invitation
+    ...(isPublic
+      ? []
+      : [
+          {
+            type: EventType.RoomJoinRules,
+            state_key: '',
+            content: {
+              join_rule: 'restricted',
+              allow: [{ type: 'm.room_membership', room_id: parent }]
+            }
+          }
+        ])
+  ]
+}
+
+/** What the creator chose, as the options and the state below need it. */
+function accessOf(
+  room: NewRoom,
+  page: NewPage | undefined
+): Record<'isOpenPage' | 'isPublic' | 'isEncrypted' | 'isListed', boolean> {
+  const isOpenPage = page?.access === 'open'
+  const isPublic = room.isPublic === true || isOpenPage
+  return {
+    isOpenPage,
+    isPublic,
+    // A public room is never encrypted (D187)
+    isEncrypted: room.isEncrypted === true && !isPublic,
+    // A Broadcast on approval is in the directory too: found, then asked for
+    isListed: isPublic || page?.access === 'approval'
+  }
+}
+
+/**
+ * The options of `createRoom` for a new room (DECISION.md D17): a channel
+ * and a space are in the clear unless the creator asks (D187).
+ */
+export function buildCreateRoomOptions(
+  room: NewRoom,
+  /** The server of the creator, a `via` of the space. */
+  ownServer: string | null = null
+): ICreateRoomOpts {
+  // A Broadcast is never in a space (D90)
+  const page = room.kind === 'page' ? room.page : undefined
+  const parent = page ? null : room.parentSpaceId
+  const { isOpenPage, isPublic, isEncrypted, isListed } = accessOf(room, page)
+  return {
+    name: room.name,
+    ...(room.topic === '' ? {} : { topic: room.topic }),
+    // Public: anyone may join, and the directory lists it (D42)
+    preset: isPublic ? Preset.PublicChat : Preset.PrivateChat,
+    ...(isListed ? { visibility: Visibility.Public } : {}),
+    // The address of its public page, `/b/<slug>` (D90)
+    ...(isOpenPage ? { room_alias_name: page?.slug } : {}),
+    ...creationContent(room),
+    power_level_content_override: powerLevelsOverride(room, page),
+    initial_state: [
+      ...(isEncrypted ? [ENCRYPTION_STATE] : []),
+      ...pageState(page),
+      ...parentState(parent, isPublic, ownServer)
+    ]
+  }
+}
+
+async function addToSpace(
+  client: MatrixClient,
+  room: NewRoom,
+  parent: string,
+  roomId: string
+): Promise<void> {
+  try {
+    await client.sendStateEvent(
+      parent,
+      EventType.SpaceChild,
+      {
+        via: viaFor(roomId, client.getDomain()),
+        ...(room.isSuggested ? { suggested: true } : {})
+      },
+      roomId
+    )
+  } catch (error) {
+    // Never leave a room outside the space it was made for
+    // eslint-disable-next-line no-restricted-syntax -- expected: the room is already being abandoned, the first error is the one thrown
+    await client.leave(roomId).catch(() => undefined)
+    // eslint-disable-next-line no-restricted-syntax -- expected: same, the first error is the one thrown
+    await client.forget(roomId).catch(() => undefined)
+    throw error
+  }
+}
+
+export async function createRoom(
+  client: MatrixClient,
+  room: NewRoom
+): Promise<CreateRoomResult<RoomManagementError>> {
+  const parent = room.parentSpaceId
+  // A space not synced yet (just created) is checked by the server alone
+  if (
+    parent &&
+    client.getRoom(parent) &&
+    !readPermissions(client.getRoom(parent), client.getUserId() ?? '')
+      .canAddChildren
+  ) {
+    return { ok: false, error: 'forbidden' }
+  }
+  try {
+    const { room_id: roomId } = await client.createRoom(
+      buildCreateRoomOptions(room, client.getDomain())
+    )
+    if (parent) await addToSpace(client, room, parent, roomId)
+    return { ok: true, roomId }
+  } catch (error) {
+    return { ok: false, error: toError(error) }
+  }
+}

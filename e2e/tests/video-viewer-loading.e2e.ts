@@ -28,10 +28,7 @@ test('a video says it loads in the viewer until its first frame', async fixtures
   await signIn(fixtures)
   await openRoom(fixtures, name)
   await screen.getByTestId('composer-file').setInputFiles(CLIP)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   // The sender gave a still, shown in the bubble before the press
   await expect(screen.getByTestId('video-still')).toBeVisible({
     timeout: 30_000

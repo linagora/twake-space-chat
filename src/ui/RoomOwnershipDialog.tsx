@@ -6,11 +6,13 @@ import {
   Button,
   Dialog,
   DialogActions,
-  DialogContent
+  DialogContent,
+  Typography
 } from '@linagora/twake-mui'
 
 import { type Contact } from '@/domain/contact'
 import { canTakeOwnership, type RoomPermissions } from '@/domain/roomManagement'
+import { Stack } from '@/ds/Stack/Stack'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -54,6 +56,8 @@ export function RoomOwnershipDialog({
         member.name.toLowerCase().includes(needle) ||
         member.userId.toLowerCase().includes(needle))
   )
+  // Nobody else in the room: say so rather than show an empty area
+  const isAlone = candidates.length === 0 && needle === ''
   const people: Contact[] = candidates.map(member => ({
     userId: member.userId,
     displayName: member.name,
@@ -100,6 +104,7 @@ export function RoomOwnershipDialog({
   if (isConfirming) {
     return action === 'transfer' ? (
       <ConfirmDialog
+        data-testid="transfer-ownership-confirm"
         open
         title={t('members.transferTitle', { name })}
         text={t('members.transferText', { name })}
@@ -113,6 +118,7 @@ export function RoomOwnershipDialog({
       />
     ) : (
       <ConfirmDialog
+        data-testid="make-owner-confirm"
         open
         confirmColor="primary"
         title={t('members.makeOwnerTitle', { name })}
@@ -146,7 +152,7 @@ export function RoomOwnershipDialog({
             : 'members.addOwner'
         )}
       </ClosableDialogTitle>
-      <DialogContent dividers>
+      <DialogContent>
         <PeopleSelect
           isSingle
           people={people}
@@ -161,6 +167,13 @@ export function RoomOwnershipDialog({
             setPicked(next)
           }}
         />
+        {isAlone ? (
+          <Stack padding={2}>
+            <Typography variant="body2" color="text.secondary">
+              {t('permissions.noOtherMembers')}
+            </Typography>
+          </Stack>
+        ) : null}
         {problem ? (
           <Alert severity="error" role="alert">
             {problem}

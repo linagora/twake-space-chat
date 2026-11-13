@@ -1,6 +1,8 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen, within } from '@testing-library/react'
 
+import { hasPageRing, RED } from '@/test/badge'
+import { px } from '@/test/cssPx'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { BottomNav, type BottomNavItem } from './BottomNav'
@@ -113,5 +115,50 @@ describe('BottomNav, the current item', () => {
       getComputedStyle(screen.getByRole('img', { name: '3 unread' }))
         .backgroundColor
     ).toBe('var(--twake-palette-primary-main)')
+  })
+
+  // The bell of Activity: the mentions target the user, their count is red
+  it('an alert count is red, it targets the user', () => {
+    renderWithTheme(
+      <BottomNav
+        items={[
+          item('activity', {
+            badge: { count: 2, label: '2 mentions', isAlert: true }
+          })
+        ]}
+      />
+    )
+
+    expect(
+      getComputedStyle(screen.getByRole('img', { name: '2 mentions' }))
+        .backgroundColor
+    ).toBe(RED)
+  })
+
+  // Clément, 2026-11-09: a badge that sits on an icon has a 2 px ring of the
+  // page around it
+  it('a count waiting on an item has a 2 px ring of the page around it', () => {
+    renderWithTheme(
+      <BottomNav
+        items={[item('chat', { badge: { count: 3, label: '3 unread' } })]}
+      />
+    )
+
+    expect(hasPageRing(screen.getByRole('img', { name: '3 unread' }))).toBe(
+      true
+    )
+  })
+
+  it('a badge stays 16 px high, its text at 10 px', () => {
+    renderWithTheme(
+      <BottomNav
+        items={[item('chat', { badge: { count: 3, label: '3 unread' } })]}
+      />
+    )
+
+    const style = getComputedStyle(
+      screen.getByRole('img', { name: '3 unread' })
+    )
+    expect([px(style.height), px(style.fontSize)]).toEqual([16, 10])
   })
 })

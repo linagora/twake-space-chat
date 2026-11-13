@@ -3,8 +3,19 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { bobJoinsTheCall } from './callBob'
-import { openRoom, signIn, startCall } from './flows'
-import { bobRoomAliceReadOnly, createRoom, putInSpace } from './rooms'
+import { openRoom, signedIn, startCall } from './flows'
+import {
+  bobRoomAliceReadOnly,
+  createRoom,
+  createRoomWithOldMessage,
+  putInSpace
+} from './rooms'
+import {
+  LONG_NAME,
+  UNBREAKABLE,
+  aliceRoomWith,
+  registerPerson
+} from './worstCase'
 
 // The calls through ToM and Meet (DECISION.md D30): the call itself (ring,
 // media, encrypted direct rooms, two devices) and what Meet does in it
@@ -18,45 +29,10 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-/** Alice signed in, whether this browser already is (a serial group) or not. */
-async function aliceSignedIn(fixtures: Fixtures): Promise<void> {
-  const { app, screen } = fixtures
-  await app.open('/')
-  const deadline = Date.now() + 30_000
-  let signedIn = false
-  while (Date.now() < deadline) {
-    if (
-      await screen
-        .getByTestId('room-list')
-        .isVisible()
-        .catch(() => false)
-    ) {
-      signedIn = true
-      break
-    }
-    if (
-      await screen
-        .getByTestId('sign-in')
-        .isVisible()
-        .catch(() => false)
-    ) {
-      // Rings are under test here: no « Do not disturb »
-      await signIn(fixtures, 'alice', { rings: true })
-      break
-    }
-    await new Promise(resolve => setTimeout(resolve, 500))
-  }
-  if (!signedIn) {
-    await expect(screen.getByTestId('room-list')).toBeVisible({
-      timeout: 120_000
-    })
-  }
-}
-
 /**
  * Waits for the incoming call and declines it: the dialog is modal. The
- * rings of the earlier tests of the group may still last (2 min, and their
- * Bob left without a word): declined too, one after the other.
+ * rings of the earlier tests of the group may still last (60 s, D579, and
+ * their Bob left without a word): declined too, one after the other.
  */
 async function declineRing(
   screen: Fixtures['screen'],
@@ -90,7 +66,7 @@ async function aliceJoins(
   options: { ring?: boolean } = {}
 ): Promise<void> {
   const { app, screen } = fixtures
-  await aliceSignedIn(fixtures)
+  await signedIn(fixtures)
   // Whoever started the call rang the room (MSC4075): Alice is asked
   // wherever she is, unless her device cannot read the ring (`ring: false`)
   const rings = options.ring !== false
@@ -100,8 +76,8 @@ async function aliceJoins(
     })
   }
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-  // The ring lasts 2 min and the dialog is modal: declined before joining
-  // from the room, without a microphone
+  // The ring lasts 60 s (D579) and the dialog is modal: declined before
+  // joining from the room, without a microphone
   await declineRing(screen, rings)
   const start = screen.getByTestId('start-call')
   await expect(start).toHaveAttribute(
@@ -169,7 +145,7 @@ describe('calls', { serial: true }, () => {
       const roomId = await createRoom(callName, 'Hello')
       const otherName = `Window other ${stamp}`
       await createRoom(otherName, 'Elsewhere')
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       await startCall(fixtures)
       await screen.getByTestId('join-call').click()
@@ -206,6 +182,174 @@ describe('calls', { serial: true }, () => {
 
       await screen.getByTestId('leave-call').click()
       await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+    }
+  )
+
+  test(
+    'on a touch screen, every edge of the call window is a target of 24 px at least (D629)',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Touch window ${stamp}`, 'Hello')
+      // A tablet held flat: the call floats in a window there (md and up)
+      await browser.setViewport({ width: 1180, height: 820 })
+      // The runner has no touch: a page that asks for it reads a coarse
+      // pointer without hover, from its scripts (matchMedia) and, below,
+      // from its style sheets
+      await browser.addInitScript(() => {
+        if (sessionStorage.getItem('e2e-coarse-pointer') !== '1') return
+        const real = window.matchMedia.bind(window)
+        window.matchMedia = (query: string): MediaQueryList =>
+          real(
+            query
+              .replace(
+                /\(\s*(any-)?pointer\s*:\s*coarse\s*\)/g,
+                '(min-width: 0px)'
+              )
+              .replace(/\(\s*(any-)?hover\s*:\s*none\s*\)/g, '(min-width: 0px)')
+              .replace(
+                /\(\s*(any-)?pointer\s*:\s*fine\s*\)/g,
+                '(max-width: 0px)'
+              )
+              .replace(
+                /\(\s*(any-)?hover(\s*:\s*hover)?\s*\)/g,
+                '(max-width: 0px)'
+              )
+          )
+      })
+      await signedIn(fixtures)
+      await browser.evaluate(() => {
+        sessionStorage.setItem('e2e-coarse-pointer', '1')
+        // In the middle of the screen: every side of it can be pressed
+        localStorage.setItem(
+          'twake-chat:call-window',
+          JSON.stringify({ x: 300, y: 200, width: 420, height: 340 })
+        )
+      })
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 60_000
+      })
+      await screen.getByTestId('call-detach').click()
+      await expect(screen.getByTestId('call-window')).toBeVisible()
+
+      const reach = await browser.evaluate(() => {
+        // The style sheets of a coarse pointer without hover
+        const rewrite = (rules: CSSRuleList): void => {
+          for (const rule of [...rules]) {
+            if (rule instanceof CSSMediaRule) {
+              rule.media.mediaText = rule.media.mediaText
+                .replace(
+                  /\(\s*(any-)?pointer\s*:\s*coarse\s*\)/g,
+                  '(min-width: 0px)'
+                )
+                .replace(
+                  /\(\s*(any-)?hover\s*:\s*none\s*\)/g,
+                  '(min-width: 0px)'
+                )
+                .replace(
+                  /\(\s*(any-)?pointer\s*:\s*fine\s*\)/g,
+                  '(max-width: 0px)'
+                )
+                .replace(
+                  /\(\s*(any-)?hover(\s*:\s*hover)?\s*\)/g,
+                  '(max-width: 0px)'
+                )
+            }
+            if ('cssRules' in rule) rewrite((rule as CSSGroupingRule).cssRules)
+          }
+        }
+        for (const sheet of [...document.styleSheets]) {
+          try {
+            rewrite(sheet.cssRules)
+          } catch {
+            // A sheet of another origin: none of the app's
+          }
+        }
+        const frame = document
+          .querySelector('[data-testid="call-window"]')
+          ?.getBoundingClientRect()
+        if (!frame) throw new Error('no call window')
+        /** Pixels of a line, 60 px each side of `at`, that press `edge`. */
+        const hits = (
+          edge: string,
+          line: (offset: number) => [number, number]
+        ): number => {
+          let count = 0
+          for (let offset = -60; offset <= 60; offset += 1) {
+            const [x, y] = line(offset)
+            if (
+              document
+                .elementFromPoint(x, y)
+                ?.closest(`[data-testid="call-window-edge-${edge}"]`)
+            ) {
+              count += 1
+            }
+          }
+          return count
+        }
+        const { left, right, top, bottom } = frame
+        const midX = (left + right) / 2
+        const midY = (top + bottom) / 2
+        const across = (y: number, x: number) => (o: number) =>
+          [x + o, y] as [number, number]
+        const down = (x: number, y: number) => (o: number) =>
+          [x, y + o] as [number, number]
+        // A side across its line; a corner along both its sides
+        const menu = document
+          .querySelector('[data-testid="call-window-menu"]')
+          ?.getBoundingClientRect()
+        const title = document
+          .querySelector('[data-testid="call-window-bar"]')
+          ?.getBoundingClientRect()
+        return {
+          n: hits('n', down(midX, top)),
+          s: hits('s', down(midX, bottom - 1)),
+          w: hits('w', across(midY, left)),
+          e: hits('e', across(midY, right - 1)),
+          nwAcross: hits('nw', across(top, left)),
+          nwDown: hits('nw', down(left, top)),
+          neAcross: hits('ne', across(top, right - 1)),
+          neDown: hits('ne', down(right - 1, top)),
+          swAcross: hits('sw', across(bottom - 1, left)),
+          swDown: hits('sw', down(left, bottom - 1)),
+          seAcross: hits('se', across(bottom - 1, right - 1)),
+          seDown: hits('se', down(right - 1, bottom - 1)),
+          // The larger edges leave the button and the bar their presses
+          menuPressed:
+            menu !== undefined &&
+            document
+              .elementFromPoint(
+                menu.left + menu.width / 2,
+                menu.top + menu.height / 2
+              )
+              ?.closest('[data-testid="call-window-menu"]') != null,
+          barPressed:
+            title !== undefined &&
+            document
+              .elementFromPoint(midX, title.top + title.height / 2)
+              ?.closest('[data-testid="call-window-bar"]') != null
+        }
+      })
+      const { menuPressed, barPressed, ...edges } = reach
+      for (const [edge, pixels] of Object.entries(edges)) {
+        expect({ edge, pixels: Number(pixels) >= 24 }).toEqual({
+          edge,
+          pixels: true
+        })
+      }
+      expect(menuPressed).toBe(true)
+      expect(barPressed).toBe(true)
+
+      await browser.evaluate(() => {
+        sessionStorage.removeItem('e2e-coarse-pointer')
+      })
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+      await browser.setViewport({ width: 1280, height: 720 })
     }
   )
 
@@ -269,7 +413,7 @@ describe('calls', { serial: true }, () => {
 
       const stamp = String(Date.now())
       const roomId = await createRoom(`Pop out call ${stamp}`, 'Hello')
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       const hasWindow = await browser.evaluate(
         () => 'documentPictureInPicture' in window
@@ -364,7 +508,7 @@ describe('calls', { serial: true }, () => {
 
       const stamp = String(Date.now())
       const roomId = await createRoom(`Pop out by hand ${stamp}`, 'Hello')
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       const hasWindow = await browser.evaluate(
         () => 'documentPictureInPicture' in window
@@ -414,6 +558,76 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
+    'a call out of the tab is never lost: the page says so, brings it back and hangs up',
+    { timeout: 300_000 },
+    async fixtures => {
+      // In Arc the window vanished with no word to the page: the call went
+      // on, shown nowhere (Clément, 2026-11-09). The page keeps a way to it
+      const { app, browser, screen } = fixtures
+      const popped = (): Promise<boolean> =>
+        browser.evaluate(() =>
+          Boolean(
+            (
+              window as unknown as {
+                documentPictureInPicture?: { window: Window | null }
+              }
+            ).documentPictureInPicture?.window
+          )
+        )
+
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Never lost ${stamp}`, 'Hello')
+      await signedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      const hasWindow = await browser.evaluate(
+        () => 'documentPictureInPicture' in window
+      )
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 60_000
+      })
+      await screen.getByTestId('call-detach').click()
+      await expect(screen.getByTestId('call-window')).toBeVisible()
+      if (!hasWindow) {
+        // Nothing pops out, so nothing to tell
+        await expect(screen.getByTestId('call-popped-out')).toHaveCount(0)
+        await screen.getByTestId('leave-call').click()
+        await expect(screen.getByTestId('call-window')).toHaveCount(0)
+        return
+      }
+      const popOutByHand = async (): Promise<void> => {
+        await screen.getByTestId('call-window-menu').click()
+        await screen.getByTestId('call-window-pop-out').click()
+        await expect.poll(popped, { timeout: 15_000 }).toBe(true)
+      }
+
+      // Out of the tab: the page says the call goes on, with its two ways
+      await popOutByHand()
+      await expect(screen.getByTestId('call-window')).toHaveCount(0)
+      await expect(screen.getByTestId('call-popped-out')).toBeVisible()
+      await expect(screen.getByTestId('call-bring-back')).toBeVisible()
+      await expect(
+        screen.getByRole('button', { name: 'Leave the call' })
+      ).toBeVisible()
+
+      // Brought back from the page: the window closes, the call is back
+      await screen.getByTestId('call-bring-back').click()
+      await expect.poll(popped, { timeout: 15_000 }).toBe(false)
+      await expect(screen.getByTestId('call-window')).toBeVisible()
+      await expect(screen.getByTestId('call-popped-out')).toHaveCount(0)
+
+      // Out again, and hung up from the page: the call ends, the window too
+      await popOutByHand()
+      await screen.getByRole('button', { name: 'Leave the call' }).click()
+      await expect.poll(popped, { timeout: 15_000 }).toBe(false)
+      await expect(screen.getByTestId('call-popped-out')).toHaveCount(0)
+      await expect(screen.getByTestId('call-window')).toHaveCount(0)
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+    }
+  )
+
+  test(
     'the room list brought back during a call folds again for the next call (D591)',
     { timeout: 300_000 },
     async fixtures => {
@@ -423,7 +637,7 @@ describe('calls', { serial: true }, () => {
       const firstId = await createRoom(firstName, 'First call')
       const secondName = `Fold second ${stamp}`
       await createRoom(secondName, 'Second call')
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(firstId)}`)
 
       // The call starts: the list folds by itself; she brings it back
@@ -468,39 +682,6 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
-    'in « Do not disturb », a call rings without a window: the room still says it',
-    { timeout: 300_000 },
-    async fixtures => {
-      const { app, screen } = fixtures
-      const stamp = String(Date.now())
-      const roomId = await createRoom(`Quiet call ${stamp}`, 'Busy now')
-      await aliceSignedIn(fixtures)
-      await screen.getByTestId('open-settings').click()
-      // A switch of this device, in Personalisation
-      await screen.getByTestId('open-appearance').click()
-      await screen.getByTestId('toggle-do_not_disturb').click()
-      await expect(screen.getByTestId('toggle-do_not_disturb')).toBeChecked()
-      const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
-      try {
-        await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-        await expect(screen.getByTestId('ongoing-call')).toBeVisible({
-          timeout: 30_000
-        })
-        await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
-      } finally {
-        bob.stop()
-      }
-      // Back to normal for the next tests of the group
-      await screen.getByTestId('open-settings').click()
-      await screen.getByTestId('open-appearance').click()
-      await screen.getByTestId('toggle-do_not_disturb').click()
-      await expect(
-        screen.getByTestId('toggle-do_not_disturb')
-      ).not.toBeChecked()
-    }
-  )
-
-  test(
     'two people hold a call: each sees the other, and Bob is heard',
     { timeout: 300_000 },
     async fixtures => {
@@ -509,7 +690,7 @@ describe('calls', { serial: true }, () => {
       const roomId = await createRoom(`Call ${stamp}`, 'Call me when you can')
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
-        await aliceSignedIn(fixtures)
+        await signedIn(fixtures)
         // Bob started the call of a group: everyone of the room is rung
         // (MSC4075), Alice too, wherever she is in the app
         await expect(screen.getByTestId('incoming-call')).toBeVisible({
@@ -525,7 +706,9 @@ describe('calls', { serial: true }, () => {
         // A small dialog in a narrow window too (split screen), never the
         // whole width
         await browser.setViewport({ width: 700, height: 720 })
-        const invite = await screen.getByTestId('incoming-call').boundingBox()
+        const invite = await screen
+          .getByTestId('incoming-call-card')
+          .boundingBox()
         expect(invite?.width).toBeLessThan(500)
         await browser.setViewport({ width: 1280, height: 720 })
         // It rings as a phone, every two seconds, once the browser lets the
@@ -944,7 +1127,7 @@ describe('calls', { serial: true }, () => {
         'Call from the info',
         []
       )
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       await declineRing(screen, false)
       await screen.getByTestId('pane-title-button').click({ timeout: 30_000 })
@@ -967,7 +1150,7 @@ describe('calls', { serial: true }, () => {
         'Camera beside the search',
         []
       )
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       await declineRing(screen, false)
       await expect(screen.getByTestId('start-call')).toBeVisible({
@@ -1041,7 +1224,7 @@ describe('calls', { serial: true }, () => {
       const { app, browser, screen } = fixtures
       const stamp = String(Date.now())
       const roomId = await createRoom(`Standup ${stamp}`, 'Standup at ten')
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       // Alice starts the call: no one in it yet
       await startCall(fixtures)
@@ -1099,6 +1282,49 @@ describe('calls', { serial: true }, () => {
     }
   )
   test(
+    'typing in the thread of a call reads no history of the channel put away behind it',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, screen } = fixtures
+      const stamp = String(Date.now())
+      // More messages than an open room mounts (D628): older ones to read
+      const roomId = await createRoomWithOldMessage(
+        `Typing ${stamp}`,
+        'The oldest message',
+        120
+      )
+      await signedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      // The first timeline of the page; found by test id even when put away
+      const channel = screen
+        .getByTestId('timeline')
+        .first()
+        .getByTestId('message')
+      await expect(channel.first()).toBeVisible({ timeout: 30_000 })
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-thread-toggle')).toHaveText(
+        'Show the channel',
+        { timeout: 30_000 }
+      )
+      // Time for the root of the thread to come into the channel
+      await new Promise(resolve => setTimeout(resolve, 3_000))
+      const mounted = await channel.count()
+
+      // Each space used to read a page of the channel
+      const composer = screen
+        .getByTestId('call-conversation')
+        .getByTestId('composer-input')
+      await composer.click()
+      await composer.pressSequentially('a b c d e', { delay: 200 })
+      await new Promise(resolve => setTimeout(resolve, 3_000))
+      expect(await channel.count()).toBe(mounted)
+
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+    }
+  )
+  test(
     'a member who may not post is not offered to start a call',
     { timeout: 120_000 },
     async fixtures => {
@@ -1107,7 +1333,7 @@ describe('calls', { serial: true }, () => {
         `Read only call ${String(Date.now())}`,
         'Announcements only'
       )
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
       // Starting a call sends the message that opens its thread (D105)
@@ -1115,6 +1341,76 @@ describe('calls', { serial: true }, () => {
         timeout: 30_000
       })
       await expect(screen.getByTestId('start-call')).toHaveCount(0)
+    }
+  )
+  // Emil skills audit (break-ui report E #9), asked by Clément, 2026-11-09:
+  // a name of 200 characters, one word of 120 letters first, stays on its
+  // tile, on one line cut by an ellipsis, never over the video (D632)
+  test(
+    'a 200-character name stays on its call tile, on one line, cut by an ellipsis',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      const stamp = String(Date.now())
+      const name = `${UNBREAKABLE} ${LONG_NAME}`.slice(0, 200)
+      const caller = await registerPerson('longtile', name)
+      const roomId = await aliceRoomWith(`Long tile ${stamp}`, [caller])
+      // registerPerson gives every account the password of bob
+      const localpart = caller.userId.slice(1, caller.userId.indexOf(':'))
+      const other = await bobJoinsTheCall(app.baseUrl ?? '', roomId, localpart)
+      try {
+        await aliceJoins(fixtures, roomId, 1)
+        await expect(
+          screen
+            .getByTestId('call-tile')
+            .filter({ hasText: UNBREAKABLE.slice(0, 40) })
+        ).toBeVisible({ timeout: 30_000 })
+
+        const label = await browser.evaluate(
+          (start: string) => {
+            const tile = Array.from(
+              document.querySelectorAll('[data-testid="call-tile"]')
+            ).find(element => (element.textContent ?? '').includes(start))
+            if (!tile) return null
+            // The deepest element that holds the name: the label of the tile
+            const holder = Array.from(tile.querySelectorAll('*'))
+              .filter(element => (element.textContent ?? '').includes(start))
+              .pop()
+            if (!holder) return null
+            const box = tile.getBoundingClientRect()
+            const outside: string[] = []
+            for (
+              let at: Element | null = holder;
+              at && at !== tile;
+              at = at.parentElement
+            ) {
+              const rect = at.getBoundingClientRect()
+              if (rect.left < box.left - 1 || rect.right > box.right + 1)
+                outside.push(
+                  `${at.tagName} ${String(rect.left)}–${String(rect.right)}`
+                )
+            }
+            const style = getComputedStyle(holder)
+            const lineHeight =
+              parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5
+            return {
+              outside,
+              lines: holder.getBoundingClientRect().height / lineHeight,
+              textOverflow: style.textOverflow
+            }
+          },
+          UNBREAKABLE.slice(0, 40)
+        )
+
+        expect(label).not.toBeNull()
+        expect(label?.outside).toEqual([])
+        expect(label?.lines ?? 99).toBeLessThanOrEqual(1.5)
+        expect(label?.textOverflow).toBe('ellipsis')
+      } finally {
+        other.stop()
+      }
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
     }
   )
   test(
@@ -1154,7 +1450,7 @@ addEventListener('message', event => {
 </script></body></html>`
         })
       )
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open('/twake-space-e2e/call')
       const frame = browser.locator('iframe[title="Chat"]')
       const chat = browser.frameLocator('iframe[title="Chat"]')
@@ -1221,7 +1517,7 @@ addEventListener('message', event => {
 </script></body></html>`
         })
       )
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open('/twake-space-e2e/meeting')
       const chat = browser.frameLocator('iframe[title="Chat"]')
       const frameSearch = (): Promise<string> =>
@@ -1421,7 +1717,7 @@ addEventListener('message', event => {
 </script></body></html>`
         })
       )
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open('/twake-space-e2e/ring')
       const frame = browser.locator('iframe[title="Chat"]')
       const chat = browser.frameLocator('iframe[title="Chat"]')

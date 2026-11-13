@@ -93,3 +93,43 @@ export function makeSpaceRoom(
     ])
   return room
 }
+
+export interface StateSpec {
+  type: string
+  stateKey?: string
+  content: object
+  sender?: string
+}
+
+/** A room holding exactly these state events, without a network. */
+export function makeStateRoom(events: readonly StateSpec[]): Room {
+  const room = makeRoom()
+  room
+    .getLiveTimeline()
+    .getState(EventTimeline.FORWARDS)
+    ?.setStateEvents(
+      events.map(
+        ({ type, stateKey = '', content, sender = ME }, index) =>
+          new MatrixEvent({
+            type,
+            state_key: stateKey,
+            sender,
+            event_id: `$state${String(index)}`,
+            room_id: ROOM_ID,
+            content
+          })
+      )
+    )
+  // The name the room shows, from the state just set
+  room.recalculate()
+  return room
+}
+
+/** The membership events of these people, joined. */
+export const joined = (...ids: string[]): StateSpec[] =>
+  ids.map(id => ({
+    type: EventType.RoomMember,
+    stateKey: id,
+    content: { membership: 'join' },
+    sender: id
+  }))

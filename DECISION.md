@@ -1464,7 +1464,7 @@ id>` with no action, matching the room and the thread relation of the root
   origin than the proxy is dropped.
   The search query does reach Klipy, through the proxy: it is what the user
   typed, and the one thing the third party learns. The app never tracks it.
-- **Send**: the picked GIF (medium size, GIF format) is downloaded through the
+- **Send**: the picked GIF (small size, GIF format, D640) is downloaded through the
   proxy and uploaded to the media repository as an `m.image` (encrypted in an
   encrypted room, through the same `saveAttachment` as any file, thread
   included), named by its title. The receivers load it from the homeserver
@@ -5478,8 +5478,8 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   keeps the documented rule (on top, naming its space, and in its space).
 - A space is never a Broadcast: its posting power level made it look like one
   under that chip.
-- The open room stays in « Unread » as Slack keeps it, but a space is no
-  conversation (D170): it does not.
+- The open room stays in « Unread » as Slack keeps it (reversed by D666), but a
+  space is no conversation (D170): it does not.
 - The rule of the chips is `isInView` (`src/domain/roomListView.ts`).
 
 
@@ -8794,7 +8794,7 @@ Colleagues asked to keep navigating the app during a call, as with the windows o
 
 - **When**: leaving the room of the call detaches it, and so does « Detach the call » in its controls. Coming back to the room leaves it detached, so the conversation can be read at full width; only « Full screen » brings it back.
 - **Window**: free placement up to the edges of the screen, with no magnet; resized by its edges and corners; the grid of the call follows the size of the window. It starts at the bottom right, above the composer, and the browser keeps its last place.
-- **Its bar** has one button, which opens a menu as the green button of macOS does: « Full screen », the four corners, three sizes. The menu is also the way without dragging (WCAG 2.5.7). « Full screen » means the call as it shows in its room, not a larger window.
+- **Its bar** has one button, which opens a menu as the green button of macOS does: « Full screen », the four corners (three sizes until D645). The menu is also the way without dragging (WCAG 2.5.7). « Full screen » means the call as it shows in its room, not a larger window.
 - **Over the thread windows** and the corner player, under the menus and dialogs. Clément chose the bottom right knowing it covers the windows of the threads; the window moves.
 - **Call thread** (D105): detached, the room shows the channel and its toggle hides. To write in the thread, the user brings the call back.
 - **Phone**: a band with the room name; a press brings the call back.
@@ -9344,7 +9344,7 @@ The window of D571 follows the call across the screens of Chat, not across the t
 - **Once**: while the window is open, the call shows nowhere else in the page, so its view mounts once (the microphone of D571).
 - **Its size** is the one of the window of D571; its place is the browser's, a page cannot set it.
 - **Styles**: the CSS of the app is copied in once, the styles of what renders there are written in its document, and the attributes of `<html>` (theme, language) follow.
-- **Where**: Chromium (Chrome, Edge, Opera, Arc as far as we know). Firefox has the window (151) but, as far as we know, not the action that opens it at a tab switch; Safari has neither. There, D571 alone. Never inside Twake Space: the API is only for a top-level page (https://wicg.github.io/document-picture-in-picture/), and Space has its own call window.
+- **Where**: Chromium (Chrome, Edge, Opera). Arc has the window but keeps the action for Google Meet alone (flags `MediaSessionEnterPictureInPictureOnGMeetOnly` and `UseChromiumAutoPiPForGMeetOnly` in its 1.172 binary, 2026-11-11; the Meet pop-out seen there is that exception): for any other site, « Pop out of the tab » of D619 alone. Firefox has the window (151) but, as far as we know, not the action that opens it at a tab switch; Safari has neither. There, D571 alone. Never inside Twake Space: the API is only for a top-level page (https://wicg.github.io/document-picture-in-picture/), and Space has its own call window.
 - **Not done**: a button to pop the call out by hand; the same window would serve.
 - **Risk**: Arc may show its own player of one video first; Playwright cannot switch a real tab, so the end-to-end test calls the action itself.
 
@@ -9437,3 +9437,484 @@ A real browser, after D622, found three faults in an album that jsdom could not 
 - **The tooltip opens below**: the « Open photo.png » tip of an album tile opens under the image and never flips on top, where the hover row is (`ImagePreview` `isTipBelow`, set by the album alone). The other images keep the tip of the theme, on top.
 - **The grid shrinks with its bubble**: two columns of `minmax(0, 158px)`, and one track of `minmax(0, 1fr)` inside each tile, so that the image (max width 100%, its aspect ratio kept) follows its column: square tiles, the wide last tile as high as one tile.
 - `src/ds/AlbumGrid/AlbumGrid.tsx`, `src/ds/ImagePreview/ImagePreview.tsx`, `src/ui/ImageAlbum.tsx`; e2e `e2e/tests/album-tile-hover.e2e.ts`.
+
+## D628. An open room mounts its latest 50 messages, then widens as the reader goes up (bug relayed by Clément, 2026-11-09; updates D575, D605)
+
+> « Quand on lançait la visio dans un canal et qu'on changeait de canal, quand on voulait revenir dans le canal, c'était très très lent. […] l'objectif, c'est que quand on change de canal avec une visio lancée dans un autre, qu'il n'y ait pas de bug, pas de ralentissement et que ce soit à peu près instantané. »
+
+Users of ng found the room of a call slow to open again; a reload cured it. Not the call: the client keeps every message it received since the page loaded, and a room opened again mounted them all. The room of a meeting is the one written in during it, so it grew the most. On a bench (production build, 8 messages written per visit, 12 visits), the room went from 37 to 213 bubbles and from 106 ms to 413–624 ms to show; the call itself costs about 30 % of CPU, not a bug.
+
+Clément: « la fenêtre de messages est importante parce qu'on veut que les chats soient les plus rapides possibles tout en préservant la recherche par message dans des messages non chargés » — the very first message of the room, a message far back, a search result and « load more » must still work.
+
+- **Window**: an open room mounts its latest 50 messages (`TIMELINE_PAGE`, `timelineWindowOf` in `src/domain/timelineWindow.ts`), reaching back to what it must show: the first unread (D575), where the reader left the room, a linked message (D605) and the first message of a day gone to (`?date=`). Its start lives in the conversation pane, keyed by room: each open starts again from the latest page. It never shrinks while the room stays open.
+- **Going up**: « load more » shows the next 50 messages held in memory first, then pages the server as before; a room shows from its creation once every page came.
+- **Reader's moves only**: a wheel, a touch or a key aimed at the list counts as the reader scrolling; one over the room list does not, so opening a room no longer widens its window. A list without height (behind the column of a call) asks for no page.
+- **Go to date**: only pages from the server count in its 20 (`MAX_DATE_PAGES`), and the 20th is used.
+- **A new view** (a jump far back, then « Jump to latest ») starts from its latest page, not from where the room was left.
+- Bench after: 37, 53, then 58 to 59 bubbles on every visit; 131 to 184 ms with a call, with no climb over the visits.
+- Risk: the messages stay held in memory (the SDK keeps them, D605); only what is mounted is bounded. A reader who comes back without ever scrolling the list keeps the place they left, and the window covers everything that came below it.
+
+## D629. The call window follows the pointer without redrawing; 24 px edges on touch (Emil skills audit, asked by Clément, 2026-11-09)
+
+The audit of the motion of the app (Emil Kowalski's skills) found the window of D571 redrawn by React at each move of the pointer, over a live video, and its edges too thin for a finger.
+
+- **Drag**: while the pointer drags, `ds/CallWindow` shows the window where its parent computes it (`onDrag` answers the rect), by writing its style: a move is a `transform` (no layout), a resize writes its box. The rect becomes state once, when the pointer lets go or the system takes it; it is kept and tracked then, as before. 60 moves of the pointer made 60 React commits, now 0. The `transform` is cleared before that commit: kept, it would hold every `position: fixed` inside the window.
+- **Edges on a coarse pointer** (`@media (pointer: coarse)`, a tablet: the window shows from `md` up): 28 px each, 16 px past the window and 12 inside, so that every side and corner is a target of 24 px at least (WCAG 2.5.8) while the bar keeps most of its height. The button of the menu sits over them: its press never resizes. A fine pointer keeps the edges of D571 (6 px, corners 14 px). The menu stays the way without dragging (WCAG 2.5.7).
+- **Chips** (`ds/FilterChips`): a move with no button pressed ends the drag of the row with the mouse, for a release outside the row that it never heard of; it no longer scrolls under a free pointer.
+- `src/ds/CallWindow/CallWindow.tsx`, `src/ds/CallWindow/windowDrag.ts`, `src/ui/calls/FloatingCall.tsx`, `src/ds/FilterChips/FilterChips.tsx`.
+
+## D630. The purple heart first in the quick reactions (asked by Clément, 2026-11-09)
+
+> Clément, 2026-11-09, a screenshot of the quick reactions: « remplaces le coeur rouge par défaut par le coeur violet ».
+
+- The fixed row of quick reactions (hover over a message, and the « … » menu) starts with 💜 instead of ❤️; the others keep their order: 💜 👍 👎 😂 😮 😢. ❤️ stays in the emoji picker.
+- `src/ui/MessageItem.tsx` (`QUICK_REACTIONS`).
+
+## D631. A right click in the viewer keeps the menu of the browser (asked by Clément, 2026-11-09; completes D171)
+
+> « quand j'ouvre une image en plein écran […] quand je fais clic droit je veux avoir copier l'image »
+
+The full-screen viewer is a dialog rendered inside the React tree of its message (and of its album tile). React passes the events of a portal up that tree, so the right click of D171 caught the one on the viewer's image: the browser menu was blocked and the « … » menu of the message opened behind the viewer.
+
+- The bubble and the album tile open their menu only for a right click on their own DOM (`currentTarget.contains(target)`). A right click inside a portal (the viewer, a menu, a dialog) keeps the menu of the browser: « Copy image », « Save image as »…
+- No « Copy image » of our own: the browser offers it on any image.
+- `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/AlbumGrid/AlbumGrid.tsx`; spec `src/ui/MessageItem.viewer.spec.tsx`, e2e `e2e/tests/image-viewer-context-menu.e2e.ts`.
+
+## D632. Worst-case text: ids keep their case, RTL isolated, long names cut, counts formatted (Emil skills audit, asked by Clément, 2026-11-09; completes D209, D383)
+
+The break-ui pass of the Emil skills audit (report E) fed the screens their worst data: a Matrix id with no break, a name of 200 characters, Arabic and Hebrew, 150 poll answers, 500 reactions, 1284 members.
+
+- **Ids keep their case** (D383): the room list (name and author of the preview) and the author of a bubble and of an activity take the capital of D209 only through `ds/capitalisedName`, which now leaves `!room` and `#alias` as they are, as `@person`. No inline `::first-letter` is left.
+- **User text is isolated**: what a user wrote (message, author, quote, reply bar of the composer, room name, title of a pane, status) sits in a box of its own with `dir="auto"`, the author of a preview in `<bdi>`. Arabic reads right to left, its start kept by the ellipsis, and the « : », « ! » and numbers stay on their side; English is unchanged. The composer field is `dir="auto"`: the caret follows the words.
+- **Long names are cut, never overflow**: a Matrix id wraps in a line of the room (`RoomLine`); the author of a bubble shrinks under an ellipsis, the Bot badge in view; the quoted author and the reply bar are one line each; the card of a thread gives its last author 40 % at most, the reply and its time stay in view; the name of an incoming call and of a space card take two lines at most (the whole name in a tip), as `PanelHero` takes three; the question of a poll wraps; the name on a call tile is one line, cut by an ellipsis inside the tile, its status after it in view.
+- **Cut in the middle where the end tells things apart** (`ds/MiddleCut`, one rule for all): a file name keeps its last 8 characters and its size; a Matrix id in the members keeps its `:server`, so `@alice:linagora.com` and `@alice:linagora.com.evil.example` never read the same. The whole text stays in the page.
+- **The unread badge follows the text size of the settings** (D261): its count, height and width are in `rem`, no longer a fixed 10 px count in a 16 px pill.
+- **Polls read 20 answers at most** (MSC3381, D418): a poll of another client with more shows its first 20.
+- **Reactions**: 12 chips at most under a message, then « +N », which opens the list of every reaction and who gave it, as « … » does. Each chip keeps every name for the screen readers.
+- **Numbers that change in place keep their width**: tabular figures (`ds/text` `tabularNums`) on the timers of a recording and of the players, the time and the unread badge of the room list, the count of a reaction.
+- **Counts read as their language writes them**: `ui/useI18n` writes every `smart_count` with the separators of the language (« 1,284 members », « 1 284 membres »), as the count of a reaction (`ds/text` `formatCount`). « result(s) » became a real plural in every language; Russian has its three forms where a count changes the words; the roles of a group are translated into Russian.
+- Not done: the message of a toast (E #22, twake-mui).
+
+## D633. Motion: no animation on keyboard and right-click actions, menus 150 ms, MUI follows reduced motion (Emil skills audit, asked by Clément, 2026-11-09)
+
+The audit of the motion against the Emil Kowalski skills found the defaults of MUI where D34 had chosen nothing: a fade on a palette opened from the keyboard, menus that grow for about 300 ms and make the next click wait for their exit, a search field that gets the keyboard only once its picker has entered.
+
+- **Keyboard and right click: nothing moves.** Spotchat (Ctrl+K) shows at once, its card and the page behind it with no fade. The menu of a message opened by a right click (or the menu key) is just there, as a context menu; so is the one of a row of the room list.
+- **Menus and pickers opened by a click: 150 ms in, out at once**, on `EASE_OUT` (`MENU_TIMEOUT` of `src/ds/motion.ts`): the « … » of a message (its submenu, a Popper since D623, is just there), the emoji picker of the composer and « More reactions ». Nothing waits for an exit, so the backdrop never takes the next click. The search of a picker has the keyboard as it opens (`onEntering`), or as it mounts when its chunk comes later (`autoFocus`); never a timer.
+- **One entrance per container.** The format toolbar of the composer no longer arrives each time a room or a thread window opens: it is drawn with them. A page of the side pane (the info, Edit, Permissions) has no entrance of its own: the pane carries it, and a page that replaces another is just there.
+- **What unfolds**: every `Collapse` takes the 200 ms on `EASE_OUT` of D34 (`UNFOLD`), the people picked in Create and the roles of Permissions too, and the chevrons of a space or a section turn with it, same time, same curve (`CHEVRON_TURN`). The hover of a thread card is a 150 ms change of colour.
+- **The question of the assistant** arrives from its edge (8 px, 200 ms, `EASE_OUT`) when it shows at the front; the cards behind move back on the same curve, and one that comes forward does not arrive again.
+- **Reduced motion**: the theme sets `motion.reducedMotion: 'system'` (MUI 9): with « reduce motion », the transitions of MUI take no time at all, and nothing waits for them (focus, closing, the backdrop). The CSS rule of D34 that cuts every animation stays. The arrows of the filter chips scroll at once there: a smooth scroll asked from script ignores that CSS.
+- **Tooltips** still wait 1 s before the first one (Clément, 2026-10-07); once one shows, its neighbours show at once (`enterNextDelay: 0`, the hysteresis of MUI).
+- **Kept**: D34 as it was (little motion, where it helps; nothing waits for an exit), D53, D352.
+- **Not done here**: the default Grow of the other menus, the ripple, the indicator of the tabs and the fade of the dialogs come from twake-mui and MUI: to change there, not overridden in Chat.
+
+## D634. Touch: long press opens a message's menu, hover only with a mouse, safe areas (Emil skills audit, asked by Clément, 2026-11-09; completes D234, D478)
+
+The audit of the app against the `mobile-native` and `gestures` skills
+(`~/.claude/dev-notes/twake-space-chat/emil-pass/D-mobile-gestes.md`) found
+that a touch screen reached the « … » of a message through a hover that
+stays after a tap (iOS), and that the page ignored the notch and the
+keyboard of Android.
+
+- **Long press on a message**: a finger (or a pen) held 500 ms on a message
+  opens the menu of its « … » where the finger is, as a right click does
+  (D234) and as a room row does (D478): `watchLongPress`, wired by
+  `MessageToolbarFor`. A finger that moves (a scroll), a short tap and a
+  held mouse open nothing; the click that ends the press is swallowed. On a
+  touch screen the message is not selectable and shows no callout of iOS:
+  « Copy » is in the menu (as WhatsApp). Product choice: a part of a message
+  can no longer be selected on a touch screen.
+- **Hover with a mouse only**: the toolbar of a message (quick reactions,
+  Reply, « … ») shows on hover only under `(hover: hover) and (pointer:
+  fine)`; on a touch screen the long press is the way in, the keyboard keeps
+  its focus. One place says it: `CAN_HOVER` / `CANNOT_HOVER` of
+  `src/ds/hover.ts`, used by every hover of `src/ds/` (a MUI button keeps
+  its colour at rest under a tap, over the transparent hover MUI gives it
+  there). A tap no longer leaves a hover colour behind: the send button and
+  « jump to latest » stay blue, the microphone and camera keep the tint
+  that tells on from off, rows, chips, tiles and cards keep their look. The
+  own answer of a poll keeps its rule, which is its colour at rest. The close button of the mini player
+  always shows on a touch screen.
+- **Search fields**: a `small` search field (14 px) is drawn `medium` (16 px)
+  on a touch screen (`pointer: coarse`), as iOS zooms the page into a field
+  under 16 px and never zooms back (`ds/SearchField`): the list, the emoji
+  and GIF pickers, the search of a room, the pickers of people. To fix in
+  twake-mui too.
+- **The page** (`public/index.html`): `viewport-fit=cover` with the bottom
+  bar, the app bar and the foot of the composer (the last thing of a room on
+  a phone, where the bottom bar is gone) padded by `env(safe-area-inset-*)`
+  (0 off a phone),
+  `interactive-widget=resizes-content` so that the keyboard of Android
+  shrinks the layout instead of sliding the page up, and one `theme-color`
+  for the light scheme (`#ffffff`) and one for the dark one (`#4E5052`, the
+  paper of twake-mui), the page staying zoomable. A theme picked in
+  Settings › Appearance gives every `theme-color` its colour; « Theme of the
+  system » gives each its own back (`paintBrowserBar`, run by
+  `SharedTheme`).
+- **Not done**: the platform bar (`@linagora/twake-bar`) gets no safe area
+  yet.
+- **Risk**: nothing was tried on a phone; the end-to-end tests emulate a
+  touch screen (`e2e/tests/touch.ts`).
+
+## D635. The composer types in 16 px on a touch screen (Emil skills audit, approved by Clément, 2026-11-09; updates D435)
+
+D435 (Clément, 2026-10-28) set the text typed in the composer at 15 px, as
+in a bubble. iOS zooms the page into a field under 16 px and does not zoom
+back out (mobile-native §4).
+
+- **With a mouse**: 15 px, as D435.
+- **On a touch screen** (`pointer: coarse`): 16 px at least, the code block
+  of the composer too (13 px with a mouse); a larger text size of the
+  settings still grows it (`max(16px, …rem)`, `typedTextSize` of
+  `src/ds/rem.ts`). What is typed there is 1 px larger than the bubble it
+  sends.
+
+## D636. One toast host: a queue, 4 s for information, until closed with an action or an error (Emil skills audit, asked by Clément, 2026-11-09; completes D374, D488)
+
+The audit of the libraries (Emil Kowalski's skills) found 18 toasts built one by one on the twake-mui Snackbar, each with its own open state, two singleton stores copied from one another (`backgroundNotice`, `DeletedChatNotice`), durations from 2 to 10 s, or none, one toast at the top of the window, and two toasts that could show over each other.
+
+- **One host**: `ui/toasts.tsx` keeps one queue for the page; `ToastHost`, mounted once by `App`, draws its first toast with the bare twake-mui `Snackbar` (`message` and `action`, no Alert, no `sx`), at the bottom centre where twake-mui puts it (D488). A screen asks with `showToast({ message, action?, isError? })`; a toast told by a screen that closed since (the selection bar, the page of a new room) still shows. Neither Sonner (it doubles the Snackbar of twake-mui) nor `useAlert` of twake-mui (it puts an `Alert` in the Snackbar, which D488 refuses).
+- **One at a time, in order**: a toast asked for while another shows waits behind it. A toast that stays until closed keeps its place, and the later ones wait until it is closed: an Undo is never pushed away (Clément's answer to the open question of the audit).
+- **Durations, in one place** (`TOAST_MS`): a toast of information without action goes after 4 s (twake-mui's theme defaults to 2 s, too short to read a sentence); MUI pauses it while the pointer is on it, and a click elsewhere closes it, as before. A toast with an action, or an error, has no timer and a Close button (D374, WCAG 2.2.1), and a click elsewhere leaves it.
+- **What is an error**: an action that failed, a copy the browser refused, a link to copy by hand, the people or the picture a new room could not get. The dialogs of a message say a failure through their own `onFailed`, a success through `onDone`.
+- « Chat deleted » still closes once a room opens (D374). « The people could not be added » (`backgroundNotice`, D374) now shows at the bottom like the others, as an error. A switch of account no longer drops the toasts: each names its room or its account.
+- **Risk**: a forgotten error toast holds the queue; it says what failed, and Close is one click.
+
+## D637. A verification outcome, once closed, never shows again (reported by Bob, 2026-11-09; completes D427)
+
+« Person verified » came back at every reload: the Matrix client lives in the shared worker (D19), which kept the finished request, and the dialog remembered its closing only in the page.
+
+- Closing a finished outcome (verified or stopped) forgets it in the worker (`verification.dismiss`): no reload, no other tab shows it again. Closing a running verification still cancels it.
+- An outcome not closed yet still shows after a reload.
+- This holds while the worker lives (another tab of Chat or the frame of Twake Space). If the dialog comes back after every tab of Chat and Space was closed, the cause is another one.
+- The dialog is split by phase (`VerificationActions`, `useDeviceVerification`) to stay under CRAP 10; the body of a phase mounts again when the phase changes, so a focused button never turns into another action under the cursor.
+
+## D638. A saved message says so, its « View » opens Activity › Saved, `?filter=` of the address (asked by Clément, 2026-11-09, from Bob's feedback; completes D59, D318)
+
+Bob could not find his saved messages: they live in the Activity under the « Saved » chip (D59), behind the bell of the room list (D318), and nothing led there.
+
+- **Toast**: a successful « Save » from the « … » menu of a message says « Message saved », with « View » (`data-testid="message-notice-view"`, counted by the click capture, no new event) on the one toast host (D636), which keeps it until closed.
+- **Where « View » leads**: the Activity beside the open room, `/rooms/:id/activity?filter=saved` (D285, D318), or `/activity?filter=saved` without a room open (`savedMessagesPath` of `ui/createPath.ts`).
+- **`?filter=`**: the chip of the Activity lives in the address, as `?event=` and `?thread=` do, read on every render: a link opens « Saved », even with the Activity already open beside the room, and a reload keeps the chip. A chip writes it in place of the current history entry (Back does not walk the chips), « All » removes it, the other parameters stay. A value it does not know means « All ».
+- **No toast** when the message is removed from saved; a failure keeps its failure report (`reportFailure`). Inside Twake Space (`/embed/`), which has no Activity, the toast comes without « View ».
+- `src/ui/useMessageActions.tsx`, `src/ui/ActivityScreen.tsx`; e2e `e2e/tests/saved-messages.e2e.ts`.
+
+## D639. One person card, shared by the author profile and the Contact info of a direct message (asked by Clément, 2026-11-09; completes D188, D466)
+
+> Clément, 2026-11-09: one person card everywhere (« Oui »).
+
+The profile of an author (`ProfilePanel`) and the Contact info of a direct message (`InfoPanel`) each drew the person their own way: the direct message showed the last activity alone, without the status, the bot badge or « verified by Twake ».
+
+- **One card**: `ui/PersonHero` (avatar and presence dot, the name with its badges, the status then the presence on two lines, the picture enlarged with the name alone) and `ui/PersonCard` (the tiles Message / Video / Search / More of the D188 template, the card of ids with Share and Block, the chats in common, the e-mail row of a menu) serve both. The direct message now shows the status and the badges; for it this reverses « member count or last activity » of D188. Still one read of the presence and of the status per person on screen (D466, D474).
+- **Kept per place**: the heading levels (h1 title and h2 name in the Contact info; h2/h3 in the profile on wide screens), « Edit », the « … » menu (that of the room in a direct message, with its e-mail row; that of the person in a profile, `ui/PersonMenu`), Video hidden in the direct message with the assistant, no Leave nor Delete in the card of a direct message (D225).
+- **Test ids**: the person part answers to `profile-*` in both (`profile-status`, `profile-presence`, `profile-message`, `profile-video`, `profile-search`, `profile-more`, `profile-email`); the tiles of a group room keep `info-*`. Blocking is the same component and call in both (`ignorePerson`, never leaving): `profile-ignore` in a profile, `block-user` in a direct message.
+- `src/ui/PersonHero.tsx`, `src/ui/PersonCard.tsx`, `src/ui/PersonMenu.tsx`, `src/ui/ProfilePanel.tsx`, `src/ui/InfoPanel.tsx`.
+
+## D640. A picked GIF is sent in its small size (asked by Clément, 2026-11-09; updates D63)
+
+> Clément, 2026-11-09: « sur NG les GIFS sont EXTREMEMENT longs à s'envoyer c'est inutilisable » (10 to 30 s, no VPN).
+
+Measured on chat-ng: the message carried the `md` GIF of Klipy, 2.5 MB median, 4.5 MB p90, 5 MB max (24 results of a search), downloaded through the proxy then uploaded again: 3.3 s from the click to the bubble for 2 MB on a fast line, proportional to the bytes on a slower one.
+
+- **Small size first**: the GIF of the message is the `sm` GIF (about 220 px wide, 612 KB median: 4 times lighter), then `md`, `hd`, `xs`; the webp of the same sizes only when no GIF exists. The bubble shows an image at 320 px at most, so a GIF of 220 px loses little.
+- **Format kept**: an animated webp of the `md` size weighs 5 times less, but the Flutter client animates `image/gif` alone (`isGifImage`) and shows a still of a webp, and the GIFs-off of D146 reads the mime type. MSC4230 (`is_animated`, Matrix 1.18) would allow it once both read the flag.
+- `src/adapters/proxy/TwakeProxyGifs.ts` (`parseGifPage`).
+
+## D641. The count of the bell beside its icon, as on the Chat tab (asked by Clément, 2026-11-09)
+
+> « le badge avec le compteur sur la bell doit etre positioné comme sur l'icon en bas un peu à côté » ; « j'ai l'impression que les badge sont pas a la meme distance »
+
+- The count of the bell (`IconAction`, its only caller with a badge) started 10 px inside the drawing of the bell; the count of the Chat tab starts on the right edge of its bubble. Both now start on the drawn right edge of their icon, at the same height.
+- Measured on the drawing, not on the 20 px box: the bell has a 14x16 viewBox, so it is 16 px wide, centred, with 2 px blank on each side; the bubble fills its box. Hence `left: 8 + 20 - 2` (padding of a small IconButton, icon box, blank side).
+- Measured in the page (1280 px): gap between the count and the drawing 0 px for both, top offset 10.56 px for both.
+- Risk: the offset holds for the bell only; an IconAction with a badge on an icon that fills its box would need 28. At « 99+ » the count may touch the pen beside it by about 1 px (estimated); it takes no pointer event.
+- `src/ds/IconAction/IconAction.tsx`, `e2e/tests/bell-badge-position.e2e.ts`.
+
+## D642. A badge says what it counts: blue for unread, red for what targets the user (asked by Clément, 2026-11-09; reverses the all-blue of D615 for mentions and the bell)
+
+The team preferred blue badges; on the bottom bar a blue count sat on the blue of the current tab, and the bell is blue too. Two previews followed: this one, and a WhatsApp-like one (all blue, the Chat tab counting conversations), judged a bit too funky by a colleague for the first and set aside by Clément for the second.
+
+- **Blue** (`primary.main`): unread counts, on a room row, a folded section or space and the Chat tab (still a count of messages); the dot of « Marked as unread » (D615).
+- **Red** (`error.main`): what targets the user: the « @ » of a mention wherever it shows, and the count of the bell. `UnreadBadge` takes `isAlert`, `hasMention` by default.
+- **Grey**: a muted room, a mention included (D187). The count of the title of the Activity stays as D224.
+- **Ring**: a badge on an icon (the bell, the bottom bar) has a 2 px ring of `background.paper` that detaches it from the icon; a row of the list has none (D601).
+- Unchanged: the current tab of the bottom bar, its filled grey icon on a grey pill (D615).
+- Risk: `isDot` with `isAlert` would draw a red dot; no caller does so today.
+- `src/ds/RoomRow/RoomRow.tsx`, `src/ds/IconAction/IconAction.tsx`, `src/ds/BottomNav/BottomNav.tsx`, `e2e/tests/badge-colours.e2e.ts`.
+
+## D643. The Scribe signs in without a window while the SSO session lasts (reported by Clément, 2026-11-09; completes D588, D53, D36)
+
+« Translate » of the menu of a message opened a window that closed at once: the sign-in to the Twake SSO always went through a popup (`WorkplaceStack.signIn`), which, with the session of the identity provider still alive, came back on its callback and closed by itself.
+
+- The sign-in tries a hidden frame first (`startLoginSilently`, `prompt=none`, as the platform bar, D511); the popup opens only when the identity provider refuses it (no session). Translate, the Scribe of the composer and Drive share it.
+- Once the identity provider refused the hidden frame, the next click of the page goes straight to the popup.
+- **Risk**: the popup of the fallback opens after that wait (the discovery of the SSO, then 3 s at most for the frame); a browser that no longer counts it as from the click blocks it, and the action says it failed; the next click opens it.
+
+## D644. Initial JavaScript budget at 650 kB for now (decided by Clément, 2026-11-09; updates D459)
+
+The dispatch of `main` before the deploy of 2026-11-09 failed on the budget: 644 kB gzip > 640 kB. No single culprit: nine PRs of the day add 0.1 to 0.7 kB each (measured commit by commit, 638 kB at #1132, 642.4 kB locally at #1141).
+
+- `scripts/check-budgets.mjs` allows 650 kB, so that the day's work deploys.
+- The code the first page does not need moves to lazy chunks, then the budget goes back to 640 kB.
+
+## D645. The call window menu has no sizes (asked by Clément, 2026-11-09; updates D571)
+
+« Small », « Medium » and « Large » of the menu of the call window did nothing in Clément's browser, while « Full screen », « Pop out of the tab » and the four corners worked. He asked to remove them.
+
+- The menu keeps « Full screen », « Pop out of the tab » and the four corners. The window is resized by its edges only.
+- **Risk**: no way to resize the window without dragging (WCAG 2.5.7, which D571 met with the sizes); the corners still move it without dragging.
+
+## D646. A call out of the tab is never lost (asked by Clément, 2026-11-09; updates D618)
+
+> « En pip, ma fenetre a disparu et je ne peux plus lancer d'appel l'icon a disparu dans le salon d'origin »
+
+In Arc the window of D618 vanished without `pagehide`: the call went on, microphone open, with no view and no hang-up in the page.
+
+- **Band**: while the call is out of the tab, the page shows a band where the window of D571 draws (any room, a phone too): « The call goes on out of the tab », « Bring back » (closes the window, the call shows in the page again) and hang up. This updates « Once » of D618: the call view still mounts once, the band is not the call.
+- **Lost window**: a window found closed when the page shows again or gets the focus brings the call back, as its `pagehide` does. One way back in, whatever ends the window.
+- **Back on the tab** (asked by Clément: « les users vont perdre les appels et pas les retrouver »): when the page is shown again after a tab switch, the call comes back into it and the window closes, even still open. Chrome does so by itself for its automatic window; it is now the rule for that window, as Arc may hide it without closing it. The focus alone (a click from the window into the page) leaves an open window out.
+- **Window opened by hand** (updated 2026-11-12, after Clément's report in Arc: « la fenêtre détachée a encore disparu alors que j'étais toujours dans l'appel »; his log showed Arc hiding then showing the tab, and the window closing 128 ms after): the rule above covers the automatic window only. A window popped out from the menu stays open when the page is shown again, until the user closes it, brings it back with the band, or the call ends; a window that vanished without a word still brings the call back (above).
+- **Risk**: a window popped out by hand and then hidden behind the others stays out; the band of the page and « Bring back » are the way in.
+
+## D647. A pinned message reads as a bubble (asked by Clément, 2026-11-09)
+
+> « le padding doit pas etre global car du coup l'effet de hover s'arrete au padding et ça devrait aller jusqu'à la border »
+
+- **Hover**: the rows of « All pinned messages » have no padding around them; the hover reaches the edges of the pane, the button's own padding keeps the content inset.
+- **Avatar**: as far from the text as from the edge (2 units of the theme).
+- **Order**: the author, then the message, then its date and time below, as on a bubble; no more « Name · date » line above the text.
+
+## D648. A mention is a pill, in the bubble and in the composer (asked by Clément, 2026-11-09; updates D487)
+
+A name picked after « @ » was plain text in the field and an underlined link once sent: Clément found the difference confusing, and asked for the mentions of the bubbles as Discord draws them.
+
+- A mention of a person or a room in a bubble is a pill: the name in bold, in blue, on a pale block of the blue of the theme (`primary.main` at 12 %, 18 % on hover), never underlined, still opening the person or the room; « @room » takes the same pill. A pasted matrix.to address, a link to a message and a web link stay links.
+- The composer draws a picked name with the same pill as soon as it is picked, by the rule of the send (`namePattern` of `domain/mention`): whole, not glued to a word, never in inline code. A name changed by hand loses the pill, and is not linked.
+- Backspace right after a pill erases the whole name, as Slack and Discord do; the person is no longer mentioned unless the name is still elsewhere in the text.
+- Drawn by spans in the field, as the inline code chips, rather than the CSS Custom Highlight API: one way of drawing the field, testable in jsdom.
+- The pill meets WCAG AA (4.5:1) on every bubble, at Clément's request (2026-11-10): the name takes Primary 800 in light and Primary 100 in dark, from the scale of twake-css, since `primary.dark` and `primary.light` stay under 4.5:1 on own bubbles (light own 3.6, dark own 2.2 with `primary.dark`). Measured, received / own: light 6.1 / 5.4, dark 5.9 / 4.9; hover light 5.7 / 5.0, dark 5.3 / 4.6. The palette of twake-mui stays untouched (D245): two steps of its own scale, no override.
+- **Risk**: the name of a mention is no longer the exact blue of the links around it. Writing the field again when a name gains or loses its pill empties the undo of the browser, as the chips already do.
+## D649. The bundler reads twake-mui as free of side effects (2026-11-09; follows D534)
+
+The initial JavaScript reached 642 kB gzip, over its 640 kB budget, after nine small changes. The weight was not in the app: twake-mui 19.3.0 has no `sideEffects` field, so the bundler kept every module its index names, used or not.
+
+- A rule of `rsbuild.config.ts` declares the modules of `@linagora/twake-mui` free of side effects. Out of the first page, and of the build: the bottom sheet (react-spring, use-gesture), the virtualized table (react-virtuoso), its markdown parser (micromark, mdast), cozy-intent, post-me and 79 modules of twake-mui. Initial JavaScript: 642 → 556 kB gzip.
+- Checked on 19.3.0: its modules define components and constants, with no top-level call into another module and no bare import.
+- Risk: a later twake-mui that adds a top-level effect (a registration, a default locale) would see it dropped silently. The fix belongs in twake-mui: `"sideEffects": false` in its package.json, after which the rule goes.
+- `rsbuild.config.ts`, `docs/performance.md`.
+
+## D650. Settings, Do not disturb, room header, profile and Activity polish (asked by Clément, 2026-11-09; updates D439, D188, D505)
+
+- **Auto-translate**: while the switch is off, the language field and its help text are hidden, not greyed.
+- **Settings order**: the Language section comes first, before the Theme; « Autoplay animated images » sits right under the auto-translate switch, out of the Density section.
+- **Do not disturb** (D439): no longer a switch of the settings. A moon left of the bell of the room list toggles it, filled when on, outlined when off, as on iOS. It still hides the incoming call window on this device and sets the status preset (presence `unavailable`).
+- **Room header**: the hover of the title covers the avatar, the name and the subtitle only, not the whole row, and stays clear of the bottom border; no element changes size.
+- **Profile of a member**: no « More » tile. « Add to contacts » is a row of the contact card, above « Share contact ». « Mention » and « Send an e-mail » go with the tile; the e-mail stays in the card with its copy.
+- **Activity**: « Mark all as read » is an icon alone, its name in a tooltip, so the title is no longer cut.
+- **Risk**: Do not disturb is found from the room list only; mentioning a person from their profile is gone.
+
+## D651. Analytics name every control, choice and dialog (asked by Clément, 2026-11-09; updates D404)
+
+> « toutes les features, boutons, choix de personnalisation, action, pages vues doivent etre track »
+
+- **Controls**: every control of the screens has its own static `data-testid`; a repeated one (a row, a quick reaction) shares one id, and a suffix only comes from an enum. A test id may hold capitals and underscores (`rule-mentionsOfMe`); `!`, `@` and `:` still make it `unknown`. The chip of a user folder no longer carries the folder name in its id, the providers of « Add account » share one id, and a link of a message is `message-link`: the sanitizer drops any `data-testid` the sender wrote. A spec reads the sources and fails on a control without its id.
+- **Choices**: `ui_clicked` of a switch, checkbox, radio, `menuitemcheckbox` or `menuitemradio` carries `checked`, the state chosen. The room access and the page colour carry their value on `room_settings_saved` and `page_style_saved`; the other settings already did.
+- **Dialogs**: every dialog closed sends `dialog_left` with the static id of its root, the route pattern and its visible time; a page hidden while it is open reports the time seen so far. A floating window or a popover is not a dialog. Every `<Dialog>` carries an id, the shared ones (`ConfirmDialog`, `ReasonDialog`, `Spotlight`, `CallInvite`) by a required prop, one per action.
+- **Twake Space**: clicks and dialogs on the overlay of Twake Space (D111) are captured as on the page.
+- **Searches**: `messages_searched` with the count of results, never the query nor its length; nothing for an empty query. The search of the room list stays `room_list_filtered`, the cancel of an attachment `attachment_discarded`.
+- **Risk**: `messages_searched` comes from the query of the search (deferred, not debounced), so each settled search while typing and a refetch send it again; a dialog open when the overlay connects is not reported.
+
+## D652. Do not disturb is the account's master push rule (asked by Clément, 2026-11-10; updates D439, D650)
+
+Clément: Do not disturb must cut the notifications and the calls, and stay after a reload.
+
+- **One truth**: Do not disturb is the push rule `.m.rule.master` of the account (Matrix spec, push rules), enabled while on. The moon of the room list and the « Do not disturb » preset of « My status » read and write it; nothing is kept in the browser or in custom account data. It survives a reload, is the same on every tab and device, and follows a change made by another client.
+- **What it cuts**: the server sends no push (closed browser, other devices, the Flutter client too); the app shows no notification and no incoming call window or ring. If the rule cannot be read, the app rings: a call is never lost to an error.
+- **What it keeps**: mentions, unread counts, Activity and missed calls are computed as if the rule were off (`isShownMessage`, `missedCalls`).
+- **Not used**: the « busy » presence of MSC3026, abandoned on 2026-07-20 (matrix-spec-proposals#3026). The presence stays `unavailable`; the moon seen by the others comes in a later change (a profile field under `app.twake.chat.*`, MSC4133).
+- **Risk**: a « mute all » set in another client shows as Do not disturb here, it is the same rule; the mentions are silent too, as on iOS.
+
+## D653. Right click on a message opens its menu, on text and on album captions (asked by Clément, 2026-11-10; updates D171, D234)
+
+Clément: a right click anywhere on a message opens the message menu at the pointer; on macOS it worked only on images, the text showed the browser menu.
+
+- **Text**: on macOS the browser selects the word under the pointer when the right button goes down, before the `contextmenu` event. The selection is read when the right button (or Ctrl with a click) goes down: one that was there before keeps the browser menu (Copy); one made by the click itself is cleared and the menu of the « … » opens at the pointer (`ds/menuAtPointer`, shared by the bubble and the album tiles).
+- **Album**: a right click on the caption, the name or the time of an album opens the menu of its last image, which the caption goes with (D89).
+- **Kept**: the viewer keeps the browser menu (Copy image, D631), a phone number its own menu, a long press on touch the message menu (D634).
+- **Risk**: on macOS a right click inside a text selected beforehand shows the browser menu, not the message menu.
+
+## D654. Activity is a tab of the bottom bar, left of Chat (asked by Clément, 2026-11-10; updates D318, D650)
+
+Clément: the bell of Activity belongs in the bottom bar, at the left of Chat; it was the first action of the room list header since D318.
+
+- **Bottom bar**: Contacts, Activity, Chat, Settings. The bell carries the mentions count of every account of the browser, red as before (a red pill with the count, not « @ »; `AccountUnread` gains `mentionCount`, as the Chat badge sums `unreadCount`, D373); its tab is the current one on `/activity` and `/rooms/:id/activity`, shows the filled bell then (D615, `BellFilled` of `ds/icons`), and on a wide screen it keeps the open room in the centre (`tabBase`), as Contacts and Chat do.
+- **Room list header**: the moon of Do not disturb (D650) and the create pen stay; the moon is now the first action.
+- **Twake Space**: the frame of `/embed/` draws no bottom bar, hence still no bell there, as D318 had it.
+- **Risk**: the habits of the bell in the header (one click less from the list) are gone; the badge of the bell now shares the geometry of the Chat badge, which `bell-badge-position.e2e.ts` already requires.
+- `src/ds/BottomNav/BottomNav.tsx` (badge `alert`), `src/ui/AppFrame.tsx`, `src/ui/RoomList.tsx`.
+
+## D655. A file waits as a tile above the composer, no caption dialog (asked by Clément, 2026-11-11; reverses D136, D264, D342, D390; updates D89)
+
+Clément: no dialog when a file is added in Chat; the file shows above the text field as a square of fixed size with a cross, and a click opens it in the viewer.
+
+- **Waiting**: a file picked, dropped, pasted or taken from Drive stays in the composer as a 72 px tile (`ds/Composer/AttachmentStrip`): the picture, the first frame of a video, or an icon and the name of any other file. The cross takes it out (nothing was sent) and the focus goes back to the field; a picture or video opens alone in the viewer (`ImageViewer`).
+- **Sending**: the composer sends them with its text, which is the caption of the last file, so that images sent together stay one album (D89); the people picked after « @ » stay mentions of the caption (`confirm(caption, picked)`). Send is on while a file waits, even with an empty field. A reply in progress is answered by the first file and ends when they go. Room and thread alike.
+- **Gone**: `ds/AttachmentDialog` and its keys (`sendFileTitle`, `sendFilesTitle`, `caption`); the caption no longer has a field of its own, it is the field of the composer (the growth of D136 is the composer's).
+- **Risk**: a file is no longer sent by one gesture from the picker; a draft and a file now go out together, so a text typed for another purpose becomes the caption.
+- `src/ui/useAttachmentSender.tsx`, `src/ui/ConversationComposer.tsx`, `src/ds/Composer/`.
+
+## D656. A code block of a message expands into a windowed full screen (asked by Clément, 2026-11-11)
+
+Clément: a button on code blocks to open the message in a "windowed full screen".
+
+- **Button**: an expand icon (four diagonal arrows, `OpenInFull`) at the top right of a code block, shown while the pointer is over the block (`ds/RichText/CodeExpand`, prop `expandCode` of `RichText`; messages and album captions). Without the prop the DOM is unchanged.
+- **Window**: a `Dialog size="full"` of twake-mui holding the code in a scrollable area, titled « Code block », closed by its button, Esc or a click outside. It lives with the message, not with the hover, so moving the pointer does not close it.
+- **Risk**: hover only, so the button is out of reach of the keyboard and of a finger; the code stays selectable in the message itself.
+- `src/ds/RichText/CodeExpand.tsx`, `e2e/tests/formatting.e2e.ts`.
+
+## D657. The call moves to an iframe of Meet, end-to-end encryption kept (asked by Clément, 2026-11-11; updates D30, D430, D571, D618)
+
+Product meeting: the LiveKit client rewritten in Chat duplicates Meet. Chat shows Meet in an iframe instead, with the design kept, as it does for Drive and Mail. Clément wants a lasting, solid solution, with as many pull requests on `linto-ai/meet` as needed.
+
+- **Intent**: the platform answers « I want a video call » with the URL of Meet's companion app; Chat puts it in a frame through cozy-interapp (model: `adapters/mail/TwakeMailComposer`). No Meet URL in an env file or in the code: the platform names it.
+- **Flag**: a switch of the device, in the Development section of the Settings, shown after ten taps on the version line of the About page (D658). Without it the call is today's.
+- **Room**: first the room the side service already creates for the Matrix room (D387), so the two UIs meet in one call; later a room created by the intent.
+- **Encryption kept (reverses nothing of D430)**: Chat keeps the Matrix keys and relays to the frame the token of `/sfu/get` (identity `@user:server:device`) and, as a stream, the key of each participant; Meet gives them to the E2EE of LiveKit with the same key provider as Chat (one key per participant, no ratchet). A key shared by all would break Element Call and mixed calls. Meet has no E2EE today: the work is a series of pull requests on Meet (frame-ancestors, host bridge, external token, E2EE, server refusal of recording and transcription in an encrypted room).
+- **Signalling stays**: MatrixRTC members, ring, missed calls, badges (D577, D578).
+- **Headers (this step)**: `Permissions-Policy` was `camera=(self), microphone=(self)`, which no `allow=` can delegate; it is now `camera=*, microphone=*`: a frame gets them only when the page asks with `allow=`, and `frame-src` bounds which frames exist. The origin of Meet goes to `frame-src` by `CSP_FRAME_SRC`.
+- **Open**: end-to-end encryption in a cross-origin frame on Chrome, Firefox and Safari (a throwaway prototype first); accounts of another homeserver (no stack, no intent); the floating window and PiP (D571, D618); `allow=` in cozy-interapp.
+- **Risk**: the keys live in the JavaScript of Meet's origin, so the encryption no longer protects against the operator of Meet; until the open points are closed LiveKit stays for what the frame cannot do.
+
+## D658. A hidden Development section holds trial switches, shown after ten taps on the version line (asked by Clément, 2026-11-11; completes D657)
+
+Clément: the feature flag of the Meet iframe (D657) is turned on from a Development section of the Settings, which users see only after tapping ten times on « Version x.y.z » in the About page (first asked as ten clicks on the About entry of the list; changed the same day, because on a phone that entry hides the list and ten clicks meant ten returns).
+
+- **Reveal**: ten taps on the version line of the About page, less than 3 s apart, show the section; a longer pause, or another section chosen in the list, starts the count again. Choosing « About » in the list counts for nothing. The state is kept on the device (`twake-chat.dev.revealed`). The line stays plain text (no role, no focus): a hidden pointer gesture, like Android's build number.
+- **Switch**: « Meet call in a frame (trial) », off by default, kept on the device (`twake-chat.dev.meetIframe`), read through `useDevFlag('meetIframe')` so every screen follows it without a reload. With a blocked storage it lasts for the session only. Nothing reads it yet.
+- **Events**: `settings_opened` with `what: 'development'`, and `dev_flag_changed` at each switch.
+- **Risk**: the choice is per device and per origin: inside the frame of Twake Space the storage is partitioned, so a switch set in standalone Chat is not seen there; test standalone first. The translations de, es, it, ru, vi are not reviewed.
+- `src/ui/devFlags.ts`, `src/ui/DevelopmentSettings.tsx`, `src/ui/SettingsScreen.tsx`.
+
+## D659. The composer of Twake Mail inside Twake Space too, signing in as Drive (asked by Clément, 2026-11-11; updates D65)
+
+Clément: inside Twake Space, « Send an e-mail » opens the composer of Twake Mail as « Schedule a meeting » opens Calendar (linagora/twake-space-chat#1050), not a tab.
+
+- **What changes**: inside Twake Space (`/embed/`) the composer intent of Twake Mail shows in the dialog of Chat, on the overlay of Twake Space (D111), its messages relayed (D158), as the picker of Drive. Reverses « Inside Twake Space, the button keeps opening a new tab » of D65. `MailComposeHost` is mounted under `/embed/` too.
+- **Sign-in**: not signed in to the stack of the workplace (usual inside Twake Space before Drive or the Scribe), the button signs in as the Drive picker does (`MailComposer.signIn`, the hidden frame, then a popup), then shows the dialog. Already signed in, the dialog opens at once. On its own and inside Twake Space alike.
+- **Fallback**: sign-in refused, or still signed out after it → a toast with the link to Twake Mail (`offerMailLink`), never a tab opened out of the click, which the browser would block. Without a composer, Twake Mail in a tab inside the click; without Twake Mail, `mailto:` (unchanged). One `profile_email_opened` once the outcome is known, `isInWindow` true for the dialog.
+- `src/ui/MailCompose.tsx`, `src/adapters/mail/TwakeMailComposer.ts`, `src/ui/RoomsScreen.tsx`, `e2e/tests/mail-compose.e2e.ts`.
+
+## D660. The call can be drawn in a frame of Meet: the join through the host token (asked by Clément, 2026-11-11; completes D657, D658; updates D25)
+
+Clément chose how the frame enters the room: with the LiveKit token of `/sfu/get` that Chat already asks (identity `@user:server:device`, room still restricted), never a session of Meet and never a room opened to everyone (`trusted`). The pull requests on Meet for end-to-end encryption come after; this step is the application seam only.
+
+- **Port `CallFrame`** (`application/ports/CallFrame.ts`): `open(options, handlers)` with the room, the call server and the token, and the handlers `onJoined`, `onLeft`, `onError`; its `close` silences them. A fake and a contract suite (D446). No adapter yet: the intent of the platform comes with the pull requests of the platform.
+- **Frame path of `join`** (`useCases/callFrameJoin.ts`): taken only when asked (`inFrame`), a frame exists, and the room is neither encrypted (D430) nor a voice room (D61). Everything else is the call of today, untouched. The user is announced (`saveJoin`, ring, thread of D105) only when the frame says they are in, never before; the media of Chat is not connected.
+- **State**: `frameState()` is `none`, `opening` (asked, the user not yet in: the host of the frame shows it) or `in`; `frameRoomId()` names the room. Leaving, or joining another room, while it opens cancels it: the frame is closed and no `call_failed` is traced; if the user was already being announced, that announcement alone is withdrawn (`saveLeave` of that room), never the call that took over. No answer from the frame within 30 s: `frame_failed`. The frame leaving or failing once in hangs the call up.
+- **Risk**: until the host of the frame and the adapter exist, nothing passes `inFrame`; mixed calls (a native peer and a frame) show the frame's identity as the Matrix one only because the token keeps it. A `leave` during the decision awaits of `join` (room encryption, voice room) does not cancel the opening yet.
+- `src/application/useCases/calls.ts`, `src/application/useCases/callFrameJoin.ts`, `src/application/ports/CallFrame.ts`.
+
+## D661. The frame of Meet has a host above the routes, laid over a slot (asked by Clément, 2026-11-11; completes D660; updates D571, D594, D618)
+
+The part of the frame that the user sees. No adapter yet and nothing passes `inFrame`: nothing visible changes.
+
+- **Port**: `CallFrame.attach(container)` gives the adapter the element in which to draw. `open` without an element waits for `attach` up to 5 s, then answers `frame_unavailable`. `attach(null)` while a frame is open takes it away as if the user left from inside (`onLeft` once, then silence); `attach(other)` while open is ignored.
+- **Host** (`ui/calls/CallFrameHost`): mounted once beside `MailComposeHost`, shown while `frameState()` is not `none`. The iframe never changes parent in the DOM (a move reloads it, which leaves the call): the host is `position: fixed`, laid by an animation-frame loop over the empty `CallFrameSlot` that the room, the window of the call or Twake Space draws, writing a style only when it changed. With no slot (the band on a phone) it is hidden and stays mounted. Two slots at once: the window wins.
+- **Layers**: the slot says its layer. In the room the host is at `appBar + 1`, over the frame of Twake Space and under the thread windows (`drawer`); in the detached window it is at `drawer + 1`, under `CallWindow` (`drawer + 2`), whose body is clear and lets the pointer through (`clearBody`) while its bar, edges and menu keep theirs.
+- **Hooks**: `useCallRoomId` and `useIsInCall` count `frameRoomId()` while the frame opens; `useFrameState`, `useFrameRoomId`.
+- **No picture-in-picture in a frame** (D618): moving the iframe into another document reloads it; the pop-out action and the tab-switch handler are off while a frame lives. No frame in Twake Space (`/embed/`) for the first version (D594).
+- **Risk**: the floating info pane (D220, `zIndex: 2`) is under the room frame: to check in a browser. Layout, pointer pass-through, rounded corners and no flash of the frame cannot be seen by the unit tests; they come with the e2e written with the adapter.
+- `src/ui/calls/CallFrameHost.tsx`, `src/ds/CallFrame/CallFrame.tsx`, `src/ds/CallWindow/CallWindow.tsx`.
+
+## D662. Web platform guides before browser code; an Enter that confirms an IME candidate never submits (asked by Clément, 2026-11-11)
+
+Clément asked that the agents stop reinventing what the browser already does. The skill `modern-web-guidance` of Google Chrome ([GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)) is installed in `.claude/skills/modern-web-guidance/` and `AGENTS.md` ("Modern web platform") makes it the first step before HTML, CSS or browser-side JS. It never beats the rules of `AGENTS.md`: twake-mui components stay as they are, and a guide applies only inside the supported browsers.
+
+- **Audit** (`docs/research/modern-web-audit-2026-11-11.md`): the app already uses the platform; the scan found one rule broken in three places, and an inventory of every Enter found four more places.
+- **Fix**: `ds/imeEnter.ts` is the one place that decides whether an Enter acts: not while `isComposing`, and not on `keyCode` 229 with `key === 'Enter'`, which is what Safari reports on the confirming key (WebKit bug 165004, guide `ime-safe-enter-submit`). Used by `AddAccountDialog` (server and password fields), `StatusDialog`, the Composer (its `handleKey` guards the suggestion list too), `QuickSwitcher` and `PublicRoomsDialog`. `AGENTS.md` forbids a bare `event.key === 'Enter'`.
+- **Risk**: `keyCode` is deprecated; the one `oxlint-disable-next-line` that reads it says why. If a browser stops sending 229, the guide's timestamp strategy replaces it. The e2e tests dispatch a synthetic keydown: a real IME is not driven.
+- `src/ds/imeEnter.ts`, `src/ds/Composer/Composer.tsx`, `src/ui/AddAccountDialog.tsx`, `src/ui/StatusDialog.tsx`, `src/ui/QuickSwitcher.tsx`, `src/ui/PublicRoomsDialog.tsx`.
+
+## D663. Chat shows Meet in an iframe that Meet's address, given by the platform, opens (asked by Clément, 2026-11-11; completes D657, D660, D661; departs from « use cozy-interapp », Quentin)
+
+The adapter that fills the host of D661. The platform decides where the call goes: Chat takes the address of Meet from the well-known of the deployment (`app.twake.chat.meet`, D30), the same one Meet's actions use, so a customer with their own Meet changes only its well-known and its token service. No variable of Chat names Meet.
+
+- **Page**: `<origin of Meet>/embed/<room UUID>`; the UUID is the `video.room` claim of the LiveKit token (`meetRoomOf`). The address is cut to its origin and must pass the rule of D210 (https, or http on localhost / 127.0.0.1); an address with credentials, another scheme or none: no frame, the call of today.
+- **Channel**: protocol `twake-meet-embed` v1, `postMessage` between the two pages. Chat waits for `ready`, sends `join { token, audio, video }` to the exact origin of Meet (never `*`); Meet answers `joined`, `left { reason }`, `error { code }`. Chat checks origin, source window, tag and version of each message; the token never goes in a URL, a log or a storage. A second `ready` before `joined` sends `join` once more; after `joined` it ends the call. No `ready` in 15 s: `unreachable`.
+- **Token**: the LiveKit token of `/sfu/get` (D387), identity `@user:server:device`, room still restricted: no Meet session, no transit code. Encrypted rooms keep today's call (D430).
+- **The iframe**: `allow` camera, microphone, screen sharing, full screen (no picture-in-picture: D618); the Permissions-Policy of D657 already lets it through; the origin of Meet goes in `frame-src` through `CSP_FRAME_SRC`.
+- **Fills its host, blocked at once**: the iframe fills its element (100% by 100%, no border, a block); a `securitypolicyviolation` of `frame-src` or `child-src` on the origin of Meet before `ready` takes the frame out and says `unreachable` at once, without waiting 15 s.
+- **One instance** of the adapter is shared by the host and the call controls (`wireChatApp`), only where the well-known names Meet.
+- **Departure**: Quentin asked for cozy-interapp as the channel between Chat and Meet (2026-11-11). This path needs no stack, works for accounts of another homeserver and for a customer's own Meet; the intent path comes behind the same port when the platform side exists (option `allow` of cozy-interapp, Meet as an app). The page of Meet speaks both then.
+- **Risk**: it assumes the origin of the well-known also serves Meet's interface (to confirm on dev and ng); a Meet that serves its API elsewhere has no `/embed`. Nothing passes `inFrame` yet: the join sites come with the flag of D658.
+- `src/adapters/meet/MeetCallFrame.ts`, `src/app/wireChatApp.ts`, `src/app/createChatApp.ts`.
+
+## D664. Join sites under the flag; Chat draws Leave and Detach beside the frame of Meet; the host hides at an empty slot (asked by Clément, 2026-11-12; completes D657, D661, D663; number to choose again at merge)
+
+While the call is drawn by the page of Meet in a frame, the join sites pass `inFrame` under the flag of D658, and the surface of the call changes in two ways.
+
+- **Bar of Chat**: `CallSurface` in frame mode (`opening` included) is a column: `FrameCallBar` then the slot, siblings. Leave (`call.leave`, `leave-call`, `callControls.leave('pointer')`) and Detach (`call.detach`, `call-detach`, only where the screen has a window: the room, not the window nor Twake Space), the same names as the native view. Meet does not guarantee its own buttons in a small frame, and the room had none. The bar is outside the host and the slot: the host lies over the slot alone, never covers the bar, and never changes parent, so the bar showing does not reload the page of Meet. The phone band of the window (`CallBand`) gets Leave beside Expand in frame mode only; its click does not expand. The bar takes the clicks even in a detached window whose body lets them through to the frame (`pointer-events: auto` on the row, the slot stays `none`), and the screen « Before the call » closes as soon as the frame starts opening.
+- **Hidden host**: `CallFrameHost` sets `visibility: hidden` when the slot rectangle has no width or no height (a column of 0 px below 769 px), visible otherwise; the loop still writes only what changed. The frame stays mounted, so the call goes on.
+- **Risk**: a Leave that Meet's page also draws is a second way out, same effect. The e2e `call-frame.e2e.ts` is written, not run (nightly).
+- **Failure**: the failure of a frame that cannot open is told by one error toast, one per failed try, through `subscribeFrameFailures` of the call controls (nothing for a try that was ended, nor for the native call); `CallFailedNotice` is mounted in `RoomsScreen`.
+- `src/ui/calls/FrameCallBar.tsx`, `src/ui/calls/CallSurface.tsx`, `src/ui/calls/FloatingCall.tsx`, `src/ui/calls/CallFrameHost.tsx`, `src/ds/CallWindow/CallWindow.tsx`, `src/ui/calls/CallFailedNotice.tsx`, `src/application/useCases/callFrameFailures.ts`.
+
+## D665. The call token goes to Meet as `X-LiveKit-Token`, with one fall back to `Bearer` (asked by Clément, 2026-11-12)
+
+Chat sends the call token to Meet as `Authorization: X-LiveKit-Token <jwt>`, and falls back once to `Bearer <jwt>` (same request) on a 401 or 403, for a Meet before v1.27. The scheme that worked is remembered by instance of `MeetActions`; when both are refused nothing is remembered and the error is that of the last answer. A network failure or a timeout never triggers the fall back.
+
+- **Reason**: Meet v1.27 changed the scheme (commit 81876a10, `src/backend/core/authentication/livekit.py`); v1.25 (dev) and the e2e stack (v1.22+12) accept `Bearer` only.
+- **Risk**: one extra request on an old Meet at first use, remembered after. The token never goes in a URL or a log.
+- `src/adapters/meet/MeetActions.ts`.
+
+## D666. Unread chip no longer keeps the open room (asked by Clément, 2026-11-12; reverses part of D286)
+
+- The « Unread » chip lists unread rooms only: the open room leaves it once read. `isInView` (`src/domain/roomListView.ts`) lost its `selectedId` parameter.
+- Why: a read room under « Unread » looks like a wrong unread state.
+- Risk: the list can shorten under the cursor when a room is read.
+- The info panel shows no « Video » tile in a channel where the user cannot post and no call goes on (as the header button, D105): it did nothing there.
+
+## D667. Jump to the beginning asks the server for the first event (asked by Clément, 2026-11-12; updates D319, D605)
+
+« Jump to the beginning » (`?date=1970-01-01`, `BEGINNING_DATE`) used to page the whole room back, 30 events a page, one request after the other, until the history ended.
+
+- **Measured** on chat-ng, a real room: about 35 s, the view staying at the bottom the whole time (the user thought nothing happened), about 97 000 px of DOM and 1.5 GB of heap. A page that failed (`paginate` answers `{ ok: false }`) was ignored, and the loop asked it again for ever.
+- **Now**: when the beginning is not in memory, one request, `GET /_matrix/client/v3/rooms/{roomId}/messages?dir=f` without `from` (Matrix spec v1.3+: the server starts at the first event the user can see), filtered on the message types, like `fetchLastMessage`. The first displayable main-timeline event is taken (thread replies, edits and references skipped by `isListedMessage`), and the address becomes `?event=<id>`: the anchor jump of D605 does the rest (one `/context`, `loadNewerMessages` paging down), so the window stays bounded (D628). Port `Timelines.fetchFirstMessageId`, use case `app.messages.fetchFirstMessageId`, contract case in `Timelines.contract.ts` (D446).
+- **In memory already** (the view holds the start of the room): the instant path of today is kept.
+- **A failed older page** stops the jump of a date, « Go to a date » too: one error toast, `date` leaves the address. `useReadOlderPage` now throws when the page is refused; the scroll and the « Load earlier messages » button ignore it as before.
+- **Risk**: a member who joined late: `dir=f` from the start crosses history that is invisible to them on Synapse, so the request may be slower than one page, and the first event it returns is the first visible one, not the creation of the room. The first displayable event may also be hidden in the timeline (a state event the list does not show, nothing among the first 10 message events): the answer is null and the oldest message held is shown instead.
+- **Doc**: `AGENTS.md`, « 30 messages a page » was really 30 events a page; the sentence says so.
+- `src/ui/useTimelineJumps.ts`, `src/ui/useOlderPages.ts`, `src/ui/useTimelineHistory.ts`, `src/adapters/matrix/readMessages.ts`, `src/adapters/matrix/MatrixTimelines.ts`, `src/application/useCases/fetchFirstMessageId.ts`.
+
+## D668. Ownership dialog without dividers, and a message when nobody can take the room (asked by Clément, 2026-11-12)
+
+- « Transfer ownership » / « Add an owner » (`RoomOwnershipDialog`) no longer draws divider lines: with `ClosableDialogTitle` they cut the title.
+- A room with only its creator shows « No other members to choose from » (`permissions.noOtherMembers`) instead of an empty area; a search that finds nobody keeps « No match ».
+- Risk: none.
+- `src/ui/RoomOwnershipDialog.tsx`, `src/locales/*.json`.
+
+## D669. A room is moved to a space from its « Edit » panel (asked by Clément, 2026-11-12; updates D170, D187)
+- **Matrix**: nothing moves, links are written. `m.space.child` (state key = room, `via`) in the new space, `m.space.parent` (state key = space, `via`, `canonical: true`) in the room, then an empty `m.space.child` in the old space and an empty `m.space.parent` in the room (spec: spaces, https://spec.matrix.org/latest/client-server-api/#spaces). A room may have several parents on Matrix; the app keeps one, as the creation does. No new event type or account data.
+- **UI**: under « Edit » of a channel or group, a row « Move to a Space » (hint: the current space) opens a dialog with the spaces and sub-spaces the user may add to (`canAddChildren`), indented by depth, a check on the current parent, and « No space » to take the room out. One click moves and closes; an error is a toast, the dialog stays open. The row is hidden for a direct chat, a Broadcast (D90), a room managed by Twake Space, a space (no cycles), without the right to edit the room, and when there is nowhere to go and no parent.
+- **Access follows the room** (Clément, 2026-11-13): the rule of a room that is open to the members of a space (`restricted` or `knock_restricted`, what a room created in a space gets) is rewritten so that the entry naming the old space names the new one (other entries and no duplicate kept). Out of any space, with no entry left, the room becomes `invite` (`knock` for `knock_restricted`); its members stay. Other rules (invite, knock, public) are never changed. The rule is written after the new links and before the old ones are removed, so a refusal leaves the old links and a retry converges; it is skipped when the user may not change join rules.
+- **Order of the writes**: the old links are those the room declares (`m.space.parent`) and those the spaces still list (`m.space.child`), so a half-done move is finished by a retry. Before any write, a known space (old or new) where the user may not add children answers `forbidden` and nothing is written. Then the missing new links first, the old ones removed after: a failure between the two leaves the room in both spaces, never in none. The `via` of `m.space.child` is the room's servers, that of `m.space.parent` the space's.
+- **Limits**: a space the user has not joined (unknown, or left: the client keeps its frozen state) is left to the server. Its `m.space.parent` in the room is removed first, then its `m.space.child` best effort (a `M_FORBIDDEN` or `M_NOT_FOUND` is ignored). When the current parent is joined, lists the room and the user may not edit it, every move, « No space » included, answers `forbidden` (a toast); the dialog does not hide the rows in that case. The old links are read from the state the client has synced: a move started in the seconds after the link was written elsewhere (or by the creation of the room) can miss an `m.space.child` not yet synced and answers `ok`, nothing prompts a retry and the room is listed in both spaces until the next move.
+- **Analytics**: `room_moved_to_space`, `room_move_failed` (`docs/analytics.md`), recorded after the call.
+- **Tests**: unit specs, the contract of the port (D446, on the fake and on the real Synapse), an e2e (nightly, D616). Found in the real app and fixed: the indent was swallowed by `PickRowButton` (it dropped the caller's `sx`), and under React StrictMode (dev only) the focus of the tree was stolen by the dialog root.
+- `src/domain/spaceChoices.ts`, `src/application/useCases/moveToSpace.ts`, `src/adapters/matrix/MatrixRoomManagement.ts` (`saveRoomSpace`), `src/adapters/matrix/spaceLinks.ts`, `src/ui/MoveToSpaceDialog.tsx`, `src/ds/SpaceTree/`.
+
+## D670. A matrix.to link whose alias has no server is no link (asked by Clément, 2026-11-13)
+
+- A client sent `#2038](https://github.com` as a `matrix.to` room alias, which cut the GitHub address of the message in two: only its host was a link. A `matrix.to/#/#…` link whose alias, decoded, is not `#local:server[:port]` goes back to its text before addresses are linked (`unwrapFalseAliases`), so the address is linked whole.
+- Display only: the wrong `formatted_body` stays on the server; its sender is not identified (risk: other clients still show it as a link).
+- `src/ds/RichText/sanitizeMessageHtml.ts`.
+
+## D671. Larger unread badges in the airy room list (asked by Clément, 2026-11-13; updates D608, D615, D625)
+
+> Clément, 2026-11-13: « en mode airy, augmente un peu la taille des badges de notifications (messages non lus, mention @, identifiants etc.) dans la chat list ».
+
+- **Airy** (not compact) list: the count pill and the « @ » are 20 px high (min width 20 px), text 12 px; the dot of a room marked unread is 10 px. Before: 16 px, 10 px text, dot 8 px. The count beside the chevron of a folded space (D625) follows; its 72 px of room is unchanged; « 99+ » at 12 px is not measured in a browser.
+- **Compact** list and the other places of `UnreadBadge` (bottom bar, section titles, icon buttons, activity) are unchanged: `RoomRow` passes `isLarge={!isDense}`.
+- The kind badge on the avatar (20 px on 48 px, D601) is unchanged.
+- `src/ds/RoomRow/RoomRow.tsx`.

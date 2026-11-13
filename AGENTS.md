@@ -11,19 +11,19 @@ and the skills it lists. This file only adds what is specific to this app.
 
 Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
-messages on the right) (hover: the quick reactions over its top right, Reply and « … »; the menu of the « … », also opened by a right click at the pointer, holds the same reactions, the row of the hover hidden while it is open (D489), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), Delete last (D201, D234, D274); a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
+messages on the right) (hover, with a mouse only: the quick reactions over its top right, Reply and « … »; the menu of the « … », also opened by a right click at the pointer or a long press at the finger (D634), holds the same reactions, the row of the hover hidden while it is open (D489), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), Delete last (D201, D234, D274); a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
 info of the room, opened by its header beside the conversation (D192)
 (the header has a « … » menu of the room or of the person (Report, Room info, Delete chat, Leave room; for a direct message Contact info, Report, Block user, Delete chat), with Delete chat, which
 hides the history for the user alone in the account data
 `app.twake.chat.deleted_chats`, and Block user, D186; DECISION.md D75, on the « Contact info » template, D188: header with back arrow, title and
-« Edit »; avatar, name, member count or last activity, tiles Message (a generic bubble) / Video / Search (turns the panel into the search, advanced search hidden) /
+« Edit »; avatar, name, member count (for a direct message, the person card of the author profile: status and presence on two lines, bot and « verified by Twake » badges, `ui/PersonHero`, `ui/PersonCard`, D639), tiles Message (a generic bubble) / Video / Search (turns the panel into the search, advanced search hidden) /
 More (notification levels, date, links, e-mail, report; reverses D121; D162),
-description, « Edit », a view of the panel closed by « Done » (D236), to change picture, name and description, to turn encryption on for good, the per-room switches of the owner and the roles (« Assign roles » › « Permissions »: roles change nowhere else) (D104, D203; a direct message, in the clear by default, edits the name of the person when in the address book and gets the encryption switch), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Leave chat » and « Block user », which reverses D109 on leaving). Light and dark
+description, « Edit », a view of the panel closed by « Done » (D236), to change picture, name and description, to turn encryption on for good, the per-room switches of the owner and the roles (« Assign roles » › « Permissions »: roles change nowhere else) (D104, D203; a direct message, in the clear by default, edits the name of the person when in the address book and gets the encryption switch), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Share contact » and « Block user », which does not leave the room (reverses D109 on leaving; no « Leave chat » there, D225)). Light and dark
 themes. The info pane is a 360 px column beside the
 conversation from 769 px up, as wide as the list (`ds/ChatShell/layout.ts`); where
 the conversation would keep less than 360 px it floats over it (D220). Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
-apps, account menu) and the bottom bar under the list (Contacts, Chat, Activity, Settings, with
+apps, account menu) and the bottom bar under the list (Contacts, Activity, Chat, Settings, with
 the unread count on Chat and the mentions on Activity, D182), built in
 `src/ds/AppBar` and `src/ds/BottomNav`, wired
 in `src/ui/AppFrame.tsx`. A button without an action is shown disabled. With
@@ -38,7 +38,7 @@ has none): the room alone, without that frame or the room list; its info opens i
 the side pane, beside the conversation (D103). Its call asks for the
 page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47), which draws
 it in a call window on its other tabs, while on the Chat tab the frame
-stays in place (D593); below 769 px the call shows alone, and `?call=start`
+stays in place (D594); below 769 px the call shows alone, and `?call=start`
 opens the screen before the call (D91). While a call lasts, the frame
 shows the room of the call, under its name, its conversation beside it,
 whichever room it is (D195). It is a route,
@@ -50,8 +50,8 @@ Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`), and
 history and the overlay page (`/embed/overlay.html`) come
 from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43); the
 dialogs render on that overlay, over the whole page of Twake Space, through
-`SpaceOverlay` of twake-mui (D111), those of the cozy intents too, their
-messages passed on to cozy-interapp (`relayIntentMessages`, D158). The page
+`SpaceOverlay` of twake-mui (D111), those of the cozy intents too
+(cozy-interapp listens on the overlay's window, D158). The page
 is the `background.paper` of the theme alone, no card (D158). Voice
 messages need `allow="microphone"` on the frame of Twake Space (D54). The
 unread messages of each space go to its tab in Twake Space (`reportBadges`,
@@ -93,6 +93,10 @@ settled in silence (D620).
   conversation in Chat alone: its row opens a card with its channels (`ui/SpaceLanding`, D170, D542), and one created in Chat comes with « General ». `Room.isSpace` says it contains
   rooms, `Room.kind` (`discussion`, `broadcast`, `direct`) says who can post. A
   broadcast room is one where posting needs more than the default power level.
+  An existing room moves to another space (or out of any) from its « Edit »
+  panel, « Move to a Space » (D669, `saveRoomSpace`): the links are rewritten
+  and a room open to the members of its space follows it (a `restricted` rule
+  names the new space, or falls back to invite-only out of any space).
 - **Unread**: computed by the client, not by the server (Synapse sends none
   with sliding sync): one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`). « Mark as read » sends a receipt for
@@ -134,14 +138,16 @@ settled in silence (D620).
   itself) is for the identity of the user and the other Twake services.
 - **Call window** (D571): leaving the room of a call, or its « Detach », sends
   the call to `ui/calls/FloatingCall` (`ds/CallWindow`), over every screen of
-  the frame: dragged and resized freely up to the edges of the screen, its one
-  button a menu of the corners, the sizes and « Full screen », which goes back
+  the frame: dragged and resized freely up to the edges of the screen (the
+  DOM follows the pointer, the rect is state on release; edges of 24 px and
+  more on a coarse pointer, D629), its one
+  button a menu of the corners and « Full screen » (D645), which goes back
   to the call in its room. Over the thread windows. A band on a phone, none
   inside Twake Space. Changing account ends the call.
   Switching tab during a call pops it out into a window of the system
   (Document Picture-in-Picture, `ui/calls/PipCall`, D618), Chromium only and
-  never inside Twake Space; it shows nowhere else meanwhile, and Chrome closes
-  it on the return to the tab; « Pop out of the tab » of the window menu
+  never inside Twake Space; meanwhile the page shows only a band, « Bring back » and hang up (D646), and the return to the
+  tab closes it, whatever the browser (D646); « Pop out of the tab » of the window menu
   opens it by hand (Firefox 151, D619).
 - **Calls**: MatrixRTC with LiveKit, own UI. No Element Call. `MatrixCalls`
   (signalling, token service of the well-known) and `LiveKitCallMedia`
@@ -156,7 +162,11 @@ settled in silence (D620).
   lasts 60 s and « Decline » tells the caller (D579). The push worker reads the
   session while a call rings, for that alone (`public/call-watch.js`). With the
   browser closed nothing rings: a browser with no window gets no push.
-  The token service is ToM, with Meet behind it (D30): `adapters/meet/`
+  « Do not disturb » (D652) is the push rule `.m.rule.master` of the account,
+  nowhere else: the moon of the room list and the status preset write it; while
+  on, no push, notification or ring, but mentions and missed calls still count
+  (`pushActionsWithoutMaster`).
+  The token service is twake-chat-side-service, with Meet behind it (D387, D30): `adapters/meet/`
   asks Meet what it does in a call beyond the media (recording, captions,
   transcription, raised hands), with the LiveKit token of the call. A call
   is encrypted when its room is, never otherwise (D430, reverses D-c); an
@@ -284,13 +294,35 @@ The app never talks to PostHog (twake-react-app §12, DECISION.md D404):
 `HttpAnalytics` sends the events of `src/application/analytics/events.ts` to
 `POST {side service}/analytics/events` in batches, with an OpenID token; the
 side service publishes them to twake-user-activity, which records them in
-PostHog. Every click on a control (its static test id), every screen and its
-visible time, and the session are captured too (`ui/analyticsCapture.ts`).
+PostHog. Every click on a control (its static test id, and `checked` for a
+choice), every screen and its visible time, every dialog closed
+(`dialog_left`) and the session are captured too, on the overlay of Twake
+Space as well (`ui/analyticsCapture.ts`, `ui/watchDialogs.ts`, D651). Every
+control and every `<Dialog>` carries its own static `data-testid` (the shared
+dialogs by a required prop), built from enums only, never a name or an id.
 No `identify()`: the server knows the user by the token. The consent lives in
 the account data (`app.twake.chat.analytics_consent`) and is checked by the
 app: nothing is kept before it. Every event is documented in
 `docs/analytics.md` (a test fails when one is missing).
 No file may import `posthog-js` (ESLint).
+
+## Modern web platform
+
+Before writing HTML, CSS or browser-side JS (dialogs and menus, forms and
+inputs, animation, scroll, layout, dates and times, sanitizing, performance,
+clipboard, media), use the `modern-web-guidance` skill
+(`.claude/skills/modern-web-guidance/`, from
+[GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)):
+`npx -y modern-web-guidance@latest search "<2-5 word capability>"`, then
+`retrieve "<id>"`. Platform first, no new dependency for what the browser does.
+It never beats the rules of this file: twake-mui components are used as they
+are (no `Popover` or `Dialog` rebuilt on the `popover` attribute), and a guide
+applies only inside the supported browsers. Skip it for backend, tooling and
+tests. Before a PR, `npx -y modern-web-guidance@latest legacy-scan <file>` once per
+changed file (it reads one path only; never the whole tree): this rule of the
+project comes before step 3 of the skill, which says not to run it. State of the app: `docs/research/modern-web-audit-2026-11-11.md`.
+
+An Enter that submits or picks goes through `isSubmitEnter` / `isImeEnter` of `ds/imeEnter`, never a bare `event.key === 'Enter'`.
 
 ## Accessibility
 
@@ -337,7 +369,7 @@ subscription with the full state.
 
 ## History and recovery
 
-`loadOlderMessages` pages the main timeline back (30 messages a page) and the
+`loadOlderMessages` pages the main timeline back (30 events a page) and the
 screen learns about it through `subscribe`. A link to a message not loaded
 (`?event=`: a pin, a search result) never pages back to it: the view takes it
 as an anchor (`fetchChatView(roomId, anchorEventId)`, kept by `ChatPane`, never
@@ -345,7 +377,7 @@ in the shared worker) and the adapter jumps there with one `/context`
 (`timelineSupport: true`); `loadNewerMessages` pages down until the window
 joins live, `hasNewerMessages` says it has not, and no receipt is sent
 meanwhile (DECISION.md D605). Readers of the view read the chain of
-neighbouring timelines (`mainTimelineOf`), never the live one alone. `setUpRecovery` creates the
+neighbouring timelines (`mainTimelineOf`), never the live one alone. An open room mounts its latest 50 messages, reaching back to what it must show (the first unread, where the reader left, a linked message, a day), and widens from memory first as the reader goes up (`timelineWindowOf`, DECISION.md D628). `setUpRecovery` creates the
 cross-signing identity, the recovery key and the key backup of a new account,
 and refuses to replace an existing one (`already_set_up`). It needs the
 `reauthenticate` callback of `startMatrixChat`: a password in tests, the SSO

@@ -67,17 +67,23 @@ test('a user adds a person to the contacts from their profile, then removes them
     .click()
   const panel = screen.getByTestId('profile-panel')
   await expect(panel).toContainText(strangerId)
-  await panel.getByTestId('profile-more').click()
-  await screen.getByTestId('profile-contact').click()
+  // A row of the card, just above « Share contact », no « More » (D646)
+  await expect(panel.getByTestId('profile-more')).toHaveCount(0)
+  const contact = panel.getByTestId('profile-contact')
+  await expect(contact).toHaveText('Add to contacts', { timeout: 30_000 })
+  const contactBox = await contact.boundingBox()
+  const shareBox = await panel.getByTestId('share-contact').boundingBox()
+  expect(
+    Math.abs(
+      (contactBox?.y ?? 0) + (contactBox?.height ?? 0) - (shareBox?.y ?? 0)
+    )
+  ).toBeLessThan(2)
+  await contact.click()
   // A toast confirms it (#571)
   await expect(screen.getByTestId('contact-added')).toContainText(
     'added to your contacts'
   )
-  await panel.getByTestId('profile-more').click()
-  await expect(screen.getByTestId('profile-contact')).toHaveText(
-    'Remove from contacts'
-  )
-  await fixtures.browser.keyboard.press('Escape')
+  await expect(contact).toHaveText('Remove from contacts', { timeout: 30_000 })
 
   // The address book at ToM has them now
   await screen.getByTestId('nav-contacts').click()
@@ -94,13 +100,12 @@ test('a user adds a person to the contacts from their profile, then removes them
     .getByTestId('message-author')
     .first()
     .click()
-  await screen.getByTestId('profile-more').click()
-  await screen.getByTestId('profile-contact').click()
-  await screen.getByTestId('profile-more').click()
-  await expect(screen.getByTestId('profile-contact')).toHaveText(
-    'Add to contacts'
-  )
-  await fixtures.browser.keyboard.press('Escape')
+  const again = screen
+    .getByTestId('profile-panel')
+    .getByTestId('profile-contact')
+  await expect(again).toHaveText('Remove from contacts', { timeout: 30_000 })
+  await again.click()
+  await expect(again).toHaveText('Add to contacts', { timeout: 30_000 })
 })
 
 const MAILPIT = 'http://127.0.0.1:8025'
@@ -250,7 +255,7 @@ test('the tabs of the left column share the title, rows and avatars of the room 
       [actions, search] as [string[], string]
     )
   const chatsHeader = await header(
-    ['nav-activity', 'create-room'],
+    ['nav-dnd', 'create-room'],
     'room-list-search'
   )
 

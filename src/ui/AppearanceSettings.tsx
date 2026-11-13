@@ -26,7 +26,6 @@ import { PersonalizePreview } from './PersonalizePreview'
 import { useChatApp } from './chatAppContext'
 import {
   saveDisplayPreferences,
-  saveStatusPreset,
   useDisplayPreferences,
   useHighContrast,
   type BubbleAlign,
@@ -67,8 +66,8 @@ function PreferenceSwitch({
   preference,
   label
 }: {
-  setting: 'grayscale' | 'do_not_disturb' | 'high_contrast'
-  preference: 'grayscale' | 'doNotDisturb' | 'highContrast'
+  setting: 'grayscale' | 'high_contrast'
+  preference: 'grayscale' | 'highContrast'
   label: string
 }): ReactElement {
   const { app } = useChatApp()
@@ -91,16 +90,6 @@ function PreferenceSwitch({
               [preference]: checked
             }
             saveDisplayPreferences(change)
-            if (preference === 'doNotDisturb') {
-              // The status follows: Do not disturb, or back to available
-              const preset = checked
-                ? 'dnd'
-                : display.statusPreset === 'dnd'
-                  ? 'available'
-                  : display.statusPreset
-              saveStatusPreset(preset)
-              void app.profile.setPreset?.(preset, 'pointer')
-            }
             app.tracking.trackUiAction({
               name: 'display_setting_changed',
               setting,
@@ -115,6 +104,43 @@ function PreferenceSwitch({
   )
 }
 
+/**
+ * « Autoplay animated images »: off, an animated image shows its first frame
+ * until opened. Saved in the account data through
+ * `app.notifications.saveAutoplay`, then the autoplay query is read again.
+ */
+function AutoplaySwitch(): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  const isAutoplay = useAutoplay()
+  const size = useDense() ? 'small' : 'medium'
+  const saveAutoplay = useMutation({
+    mutationFn: (value: boolean) =>
+      app.notifications.saveAutoplay(value, 'pointer'),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: chatKeys.autoplay(accountKey) })
+  })
+  return (
+    <FormControlLabel
+      control={
+        <Switch
+          size={size}
+          checked={isAutoplay}
+          disabled={saveAutoplay.isPending}
+          slotProps={{
+            input: { 'data-testid': 'toggle-autoplay' } as object
+          }}
+          onChange={(_event, checked) => {
+            saveAutoplay.mutate(checked)
+          }}
+        />
+      }
+      label={t('display.autoplay')}
+    />
+  )
+}
+
 /** The link to the page of the common settings, where shared choices change. */
 function CommonSettingsLink(): ReactElement | null {
   const { t } = useI18n()
@@ -123,6 +149,7 @@ function CommonSettingsLink(): ReactElement | null {
   return (
     <Link
       href={app.settings.commonSettingsUrl}
+      data-testid="common-settings-link"
       underline="always"
       target="_blank"
       rel="noreferrer noopener"
@@ -140,21 +167,92 @@ function CommonSettingsLink(): ReactElement | null {
 
 export function AppearanceSettings(): ReactElement {
   const { t } = useI18n()
-  const { app, accountKey } = useChatApp()
-  const queryClient = useQueryClient()
-  const isAutoplay = useAutoplay()
-  const saveAutoplay = useMutation({
-    mutationFn: (value: boolean) =>
-      app.notifications.saveAutoplay(value, 'pointer'),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: chatKeys.autoplay(accountKey) })
-  })
+  const { app } = useChatApp()
   const themeMode = useThemeMode()
   const sharedLanguage = useSharedLanguage()
   const display = useDisplayPreferences()
   const size = useDense() ? 'small' : 'medium'
   return (
     <>
+      <SettingsSection title={t('display.language')}>
+        {/* The language of the common settings wins (D67): changed there only */}
+        {sharedLanguage && (
+          <SettingHelper data-testid="language-shared">
+            {t('display.languageShared')} <CommonSettingsLink />
+          </SettingHelper>
+        )}
+        {/* As wide as its choice, not the whole pane; its icon in blue at
+            the right, out of the field (D505) */}
+        <Stack align="start">
+          <Stack direction="row" gap={1} align="center">
+            <TextField
+              select
+              size={size}
+              value={display.language}
+              disabled={Boolean(sharedLanguage)}
+              slotProps={{
+                htmlInput: { 'data-testid': 'language' },
+                // The section title is the label: no second one in the field
+                select: {
+                  SelectDisplayProps: {
+                    'aria-label': t('display.language'),
+                    // The field the user presses; `language` is its hidden input
+                    'data-testid': 'language-select'
+                  } as object,
+                  // The name alone: the icon of the menu item stays out
+                  renderValue: value =>
+                    value === 'auto'
+                      ? t('display.languageAuto')
+                      : LANGUAGE_NAMES[
+                          SUPPORTED_LANGUAGES.find(lang => lang === value) ??
+                            'en'
+                        ]
+                }
+              }}
+              onChange={event => {
+                const value = event.target.value
+                const language =
+                  SUPPORTED_LANGUAGES.find(lang => lang === value) ?? 'auto'
+                saveDisplayPreferences({ language })
+                app.tracking.trackUiAction({
+                  name: 'display_setting_changed',
+                  setting: 'language',
+                  value: language,
+                  input: 'pointer'
+                })
+              }}
+            >
+              <MenuItem value="auto" data-testid="language-auto">
+                <ListItemIcon>
+                  <Icon icon={Laptop} />
+                </ListItemIcon>
+                {t('display.languageAuto')}
+              </MenuItem>
+              {SUPPORTED_LANGUAGES.map(lang => (
+                <MenuItem
+                  key={lang}
+                  value={lang}
+                  lang={lang}
+                  data-testid="language-option"
+                >
+                  <ListItemIcon>
+                    <Icon icon={Globe} />
+                  </ListItemIcon>
+                  {LANGUAGE_NAMES[lang]}
+                </MenuItem>
+              ))}
+            </TextField>
+            <Icon
+              icon={display.language === 'auto' ? Laptop : Globe}
+              color="primary"
+            />
+          </Stack>
+        </Stack>
+      </SettingsSection>
+      {/* Under the translation of messages, or alone without a Scribe */}
+      <AutoTranslateSetting>
+        <AutoplaySwitch />
+      </AutoTranslateSetting>
       <SettingsSection title={t('personalize.theme')}>
         {/* The theme of the common settings wins (D38): changed there only */}
         {themeMode.shared && (
@@ -183,73 +281,6 @@ export function AppearanceSettings(): ReactElement {
           }}
         />
       </SettingsSection>
-      <SettingsSection title={t('display.language')}>
-        {/* The language of the common settings wins (D67): changed there only */}
-        {sharedLanguage && (
-          <SettingHelper data-testid="language-shared">
-            {t('display.languageShared')} <CommonSettingsLink />
-          </SettingHelper>
-        )}
-        {/* As wide as its choice, not the whole pane; its icon in blue at
-            the right, out of the field (D505) */}
-        <Stack align="start">
-          <Stack direction="row" gap={1} align="center">
-            <TextField
-              select
-              size={size}
-              value={display.language}
-              disabled={Boolean(sharedLanguage)}
-              slotProps={{
-                htmlInput: { 'data-testid': 'language' },
-                // The section title is the label: no second one in the field
-                select: {
-                  SelectDisplayProps: { 'aria-label': t('display.language') },
-                  // The name alone: the icon of the menu item stays out
-                  renderValue: value =>
-                    value === 'auto'
-                      ? t('display.languageAuto')
-                      : LANGUAGE_NAMES[
-                          SUPPORTED_LANGUAGES.find(lang => lang === value) ??
-                            'en'
-                        ]
-                }
-              }}
-              onChange={event => {
-                const value = event.target.value
-                const language =
-                  SUPPORTED_LANGUAGES.find(lang => lang === value) ?? 'auto'
-                saveDisplayPreferences({ language })
-                app.tracking.trackUiAction({
-                  name: 'display_setting_changed',
-                  setting: 'language',
-                  value: language,
-                  input: 'pointer'
-                })
-              }}
-            >
-              <MenuItem value="auto">
-                <ListItemIcon>
-                  <Icon icon={Laptop} />
-                </ListItemIcon>
-                {t('display.languageAuto')}
-              </MenuItem>
-              {SUPPORTED_LANGUAGES.map(lang => (
-                <MenuItem key={lang} value={lang} lang={lang}>
-                  <ListItemIcon>
-                    <Icon icon={Globe} />
-                  </ListItemIcon>
-                  {LANGUAGE_NAMES[lang]}
-                </MenuItem>
-              ))}
-            </TextField>
-            <Icon
-              icon={display.language === 'auto' ? Laptop : Globe}
-              color="primary"
-            />
-          </Stack>
-        </Stack>
-      </SettingsSection>
-      <AutoTranslateSetting />
       <SettingsSection title={t('display.density')}>
         {/* The room list as each choice draws it, side by side */}
         <OptionCards
@@ -276,23 +307,6 @@ export function AppearanceSettings(): ReactElement {
               input: 'pointer'
             })
           }}
-        />
-        {/* Animated images: the first frame only, until opened */}
-        <FormControlLabel
-          control={
-            <Switch
-              size={size}
-              checked={isAutoplay}
-              disabled={saveAutoplay.isPending}
-              slotProps={{
-                input: { 'data-testid': 'toggle-autoplay' } as object
-              }}
-              onChange={(_event, checked) => {
-                saveAutoplay.mutate(checked)
-              }}
-            />
-          }
-          label={t('display.autoplay')}
         />
       </SettingsSection>
       {/* The room list: by kind under titles, or by last activity */}
@@ -402,14 +416,6 @@ export function AppearanceSettings(): ReactElement {
           setting="grayscale"
           preference="grayscale"
           label={t('display.grayscale')}
-        />
-      </SettingsSection>
-      <SettingsSection title={t('notifications.title')}>
-        {/* This device only: the calls still show in their room */}
-        <PreferenceSwitch
-          setting="do_not_disturb"
-          preference="doNotDisturb"
-          label={t('notifications.doNotDisturb')}
         />
       </SettingsSection>
       <SettingsSection title={t('display.align')}>

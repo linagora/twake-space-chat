@@ -1,17 +1,18 @@
 // Local design system: the formatted text of a message. The HTML comes from
 // other users, so it is sanitised here, with a short list of allowed tags,
 // before React inserts it. Candidate for twake-ui.
-import {
-  type MouseEvent,
-  type ReactElement,
-  useEffect,
-  useRef,
-  useState
-} from 'react'
+import { type MouseEvent, type ReactElement, useEffect, useState } from 'react'
 
 import { Copy, Icon, Telephone } from '@linagora/twake-icons'
 import { Box, ListItemIcon, Menu, MenuItem } from '@linagora/twake-mui'
 
+import { mentionLink, mentionPill } from '@/ds/mentionPill'
+
+import {
+  CodeExpandButton,
+  CodeExpandDialog,
+  useCodeExpandPre
+} from './CodeExpand'
 import { splitLinks } from './linkify'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
 import { Highlight } from '../Highlight/Highlight'
@@ -63,6 +64,17 @@ export interface RichTextProps {
     copyLabel: string
     onAction?: (action: 'call' | 'copy') => void
   }
+  /**
+   * The expand button of a code block, shown while the pointer is over it;
+   * it opens the code in a windowed full screen. Absent: no button.
+   */
+  expandCode?: {
+    /** The name of the button. */
+    buttonLabel: string
+    /** The title of the window it opens. */
+    title: string
+    closeLabel: string
+  }
 }
 
 /** A phone number: a tel: link, and a menu to call or copy it. */
@@ -82,6 +94,7 @@ function PhoneLink({
     <>
       <a
         href={href}
+        data-testid="message-phone"
         onClick={() => phone.onAction?.('call')}
         onContextMenu={event => {
           event.preventDefault()
@@ -94,6 +107,7 @@ function PhoneLink({
         <MenuItem
           component="a"
           href={href}
+          data-testid="message-phone-call"
           onClick={() => {
             phone.onAction?.('call')
             close()
@@ -105,6 +119,7 @@ function PhoneLink({
           {phone.callLabel(number)}
         </MenuItem>
         <MenuItem
+          data-testid="message-phone-copy"
           onClick={() => {
             void navigator.clipboard.writeText(number).catch(() => undefined)
             phone.onAction?.('copy')
@@ -121,29 +136,46 @@ function PhoneLink({
   )
 }
 
-/** The pills of the people the reader named, under those names. */
-function renamePills(
+type LinkTarget = ReturnType<NonNullable<RichTextProps['parseLink']>>
+
+/**
+ * A link that names a person or a room: a pill. Not one to a message, nor
+ * an address pasted as it is (its text is a link, as `mentionOfLink` of the
+ * send reads it).
+ */
+const isMention = (link: Element, target: LinkTarget): boolean =>
+  target !== null &&
+  (target.kind === 'user' || target.eventId === null) &&
+  !/^https?:\/\//.test(link.textContent)
+
+/** A link marked as a pill, a person the reader named under that name. */
+function markPill(
+  link: Element,
+  target: LinkTarget,
+  personName: RichTextProps['personName']
+): void {
+  // On the text the sender wrote, before a name of the reader replaces it
+  link.toggleAttribute('data-mention', isMention(link, target))
+  const name = target?.kind === 'user' ? personName?.(target.userId) : undefined
+  if (name) link.textContent = name
+}
+
+/** The links to people and rooms as pills, under the names of the reader. */
+function markPills(
   html: string,
   parseLink: RichTextProps['parseLink'],
   personName: RichTextProps['personName']
 ): string {
-  if (!parseLink || !personName || !html.includes('<a')) return html
+  if (!parseLink || !html.includes('<a')) return html
   // A template parses without running or loading anything
   const template = document.createElement('template')
   template.innerHTML = html
-  let isRenamed = false
   for (const link of template.content.querySelectorAll('a[href]')) {
-    const target = parseLink(link.getAttribute('href') ?? '')
-    const name = target?.kind === 'user' ? personName(target.userId) : undefined
-    if (name && link.textContent !== name) {
-      link.textContent = name
-      isRenamed = true
-    }
+    markPill(link, parseLink(link.getAttribute('href') ?? ''), personName)
   }
-  return isRenamed ? template.innerHTML : html
+  return template.innerHTML
 }
 
-const EVERYONE_PILL = { color: 'primary.dark', fontWeight: 600 }
 const EVERYONE_TEST = /(^|\s)@room(?![\p{L}\p{N}_])/u
 const EVERYONE = /(^|\s)(@room)(?![\p{L}\p{N}_])/gu
 
@@ -212,13 +244,17 @@ export function RichText({
   onRoomLinkClick,
   parseLink,
   onWebLinkClick,
-  phone
+  phone,
+  expandCode
 }: RichTextProps): ReactElement {
-  const formatted = useRef<HTMLDivElement>(null)
+  // A state, not a ref: the expand button of a code block is placed against
+  // it, and renders on mouse over, after the box is in the page
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
+  const codePre = useCodeExpandPre()
+  const [expandedCode, setExpandedCode] = useState<string | null>(null)
   // The sanitised HTML is React's own string: the marks go in its text nodes
   // once it is in the page, never into the HTML that gets sanitised
   useEffect(() => {
-    const root = formatted.current
     if (!root || !highlight) return undefined
     const marks: HTMLElement[] = []
     const nodes: Text[] = []
@@ -246,7 +282,7 @@ export function RichText({
       })
       root.normalize()
     }
-  }, [highlight, html])
+  }, [highlight, html, root])
   // A link to a person, a room or a message opens here, not matrix.to
   const onClick = (event: MouseEvent): void => {
     const spoiler = (event.target as Element).closest('[data-mx-spoiler]')
@@ -276,11 +312,11 @@ export function RichText({
     return (
       <Box
         component="span"
-        sx={{
+        sx={theme => ({
           whiteSpace: 'pre-wrap',
           overflowWrap: 'anywhere',
-          '& [data-mention-room]': EVERYONE_PILL
-        }}
+          '& [data-mention-room]': mentionPill(theme)
+        })}
         onClick={onClick}
       >
         {splitLinks(text).map((part, index) =>
@@ -312,6 +348,7 @@ export function RichText({
             <a
               key={index}
               href={part.href}
+              data-testid="message-link"
               target="_blank"
               rel="noreferrer noopener"
             >
@@ -322,12 +359,13 @@ export function RichText({
       </Box>
     )
   }
-  return (
+  const formatted = (
     <Box
-      ref={formatted}
+      // With the expand button the wrapper is the root (it holds the text)
+      ref={expandCode ? undefined : setRoot}
       dangerouslySetInnerHTML={{
         __html: (everyone ? pillEveryone : (h: string) => h)(
-          renamePills(sanitizeMessageHtml(html), parseLink, personName)
+          markPills(sanitizeMessageHtml(html), parseLink, personName)
         )
       }}
       onClick={onClick}
@@ -340,8 +378,11 @@ export function RichText({
             backgroundColor: theme.alpha(theme.vars.palette.warning.main, 0.15)
           }
         }),
-        // As a pill of a person (the colour of links), but nothing to open
-        '& [data-mention-room]': EVERYONE_PILL,
+        // A person or a room to open, its block stronger on hover; it wins
+        // over the colour of the links of the bubble
+        '& a[data-mention]': mentionLink(theme),
+        // As a pill of a person, but nothing to open
+        '& [data-mention-room]': mentionPill(theme),
         // A spoiler is a block of the colour of the text until revealed
         '& [data-mx-spoiler]:not([data-revealed]):not(:focus)': {
           color: 'transparent',
@@ -353,5 +394,37 @@ export function RichText({
         }
       })}
     />
+  )
+  if (!expandCode) return formatted
+  // The expand button floats over a code block of the message, placed
+  // against this wrapper; the window it opens is kept by the message,
+  // not by the hover (moving onto it does not unhover the block)
+  return (
+    <Box
+      ref={setRoot}
+      onMouseOver={codePre.onMouseOver}
+      onMouseLeave={codePre.onMouseLeave}
+      sx={{ position: 'relative' }}
+    >
+      {formatted}
+      {codePre.pre && root ? (
+        <CodeExpandButton
+          pre={codePre.pre}
+          host={root}
+          label={expandCode.buttonLabel}
+          onOpen={setExpandedCode}
+        />
+      ) : null}
+      {expandedCode !== null ? (
+        <CodeExpandDialog
+          code={expandedCode}
+          title={expandCode.title}
+          closeLabel={expandCode.closeLabel}
+          onClose={() => {
+            setExpandedCode(null)
+          }}
+        />
+      ) : null}
+    </Box>
   )
 }

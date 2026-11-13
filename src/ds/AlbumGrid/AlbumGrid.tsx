@@ -7,11 +7,16 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
+import { CAN_HOVER, CANNOT_HOVER } from '@/ds/hover'
+import { useMenuAtPointer } from '@/ds/menuAtPointer'
+
 /** The side of a square tile, in pixels: two make the width of an image. */
 const ALBUM_TILE = 158
 const GAP = 4
 /** The menu of a tile on hover, focus, or always on a touch screen. */
 const SHOWN = { opacity: 1, pointerEvents: 'auto' } as const
+/** The « … » of a tile, whose menu a right click opens. */
+export const TILE_MORE = '.album-tile-menu [aria-haspopup="menu"]'
 
 /** The size of the image of a tile. */
 export function albumTileSize(isWide: boolean): {
@@ -60,27 +65,16 @@ export function AlbumTile({
   /** Out of the flow: a dialog, as the viewer. */
   footer?: ReactNode
 }): ReactElement {
+  const menuAtPointer = useMenuAtPointer(tile =>
+    tile.querySelector<HTMLElement>(TILE_MORE)
+  )
   return (
     <Box
       id={anchorId}
       data-testid="album-tile"
       // A right click on the image opens the menu of its « … » under the
       // pointer, as on a message (D171): the album has no toolbar of its own
-      onContextMenu={event => {
-        if (event.defaultPrevented || getSelection()?.toString()) return
-        const more = event.currentTarget.querySelector<HTMLElement>(
-          '.album-tile-menu [aria-haspopup="menu"]'
-        )
-        if (!more) return
-        event.preventDefault()
-        more.dispatchEvent(
-          new MouseEvent('contextmenu', {
-            bubbles: true,
-            clientX: event.clientX,
-            clientY: event.clientY
-          })
-        )
-      }}
+      {...menuAtPointer}
       sx={{
         // The image and its menu share the one cell of the tile, the menu
         // not positioned: the tile is the box its hover row is placed
@@ -103,13 +97,13 @@ export function AlbumTile({
         '&:has(:focus-visible) .album-tile-menu': SHOWN,
         // Not on a touch screen: the first tap would only show it (iOS), and
         // Safari does not focus a tapped button: always shown there
-        '@media (hover: hover)': {
+        [CAN_HOVER]: {
           '&:hover .album-tile-menu': SHOWN,
           // Above the row of a neighbour with keyboard focus, which is at 1
           // among the tiles: on a tie the later tile would win
           '&:hover': { zIndex: 2 }
         },
-        '@media (hover: none)': { '& .album-tile-menu': SHOWN }
+        [CANNOT_HOVER]: { '& .album-tile-menu': SHOWN }
       }}
     >
       {image}

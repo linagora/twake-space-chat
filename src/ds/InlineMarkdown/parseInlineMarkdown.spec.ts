@@ -56,3 +56,30 @@ describe('toPlainText', () => {
     expect(toPlainText('**_bolditalic_**\nsecond')).toBe('bolditalic\nsecond')
   })
 })
+
+describe('a hostile message of unclosed openers', () => {
+  it.each(['**a ', '__a ', '~~a ', '<u>a '])(
+    'is parsed in a bounded time for %j repeated',
+    opener => {
+      const text = opener.repeat(16000)
+      const start = performance.now()
+      parseInlineMarkdown(text)
+      expect(performance.now() - start).toBeLessThan(200)
+    }
+  )
+
+  it('keeps the marks of a normal short text', () => {
+    expect(parseInlineMarkdown('a **b** ~~c~~ <u>d</u>')).toEqual([
+      { text: 'a ' },
+      { text: 'b', bold: true },
+      { text: ' ' },
+      { text: 'c', strike: true },
+      { text: ' ' },
+      { text: 'd', underline: true }
+    ])
+  })
+
+  it('keeps the plain text of a long message within 2000 characters', () => {
+    expect(toPlainText('word '.repeat(16000)).length).toBeLessThanOrEqual(2000)
+  })
+})

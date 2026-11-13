@@ -65,6 +65,7 @@ export function VerifyDeviceDialog({
 
   return (
     <Dialog
+      data-testid="verify-device-dialog"
       open={open}
       onClose={onClose}
       size="small"
@@ -125,6 +126,7 @@ export function VerifyDeviceDialog({
             type="submit"
             variant="contained"
             disabled={isBusy || key.trim() === ''}
+            data-testid="recovery-key-submit"
           >
             {t('security.submit')}
           </Button>

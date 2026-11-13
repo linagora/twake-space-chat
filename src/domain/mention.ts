@@ -75,6 +75,41 @@ export function keepPresentMentions(
   return [...kept.values()]
 }
 
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+const WORD = /[\p{L}\p{N}_]/u
+
+/**
+ * A name as a mention, never glued to a word: « Jean » is not in
+ * « Jeanne ». The rule of the send (the links of the formatted body) and of
+ * the marks of the composer.
+ */
+export function namePattern(name: string): string {
+  const before = WORD.test(name.charAt(0)) ? '(?<![\\p{L}\\p{N}_])' : ''
+  const after = WORD.test(name.charAt(name.length - 1))
+    ? '(?![\\p{L}\\p{N}_])'
+    : ''
+  return before + escapeRegExp(name) + after
+}
+
+/**
+ * The names picked while writing, as one pattern that finds each of them in
+ * the text, longest first (« Jean Lepierre » is not « Jean » and text); its
+ * one group is the name. Global: read it with `split`, `matchAll` or
+ * `replace`, which ignore `lastIndex`. Null without a name.
+ */
+export function mentionPattern(names: readonly string[]): RegExp | null {
+  const wanted = [...new Set(names)].filter(name => name !== '')
+  if (wanted.length === 0) return null
+  const alternatives = wanted
+    .sort((a, b) => b.length - a.length)
+    .map(namePattern)
+    .join('|')
+  return new RegExp(`(${alternatives})`, 'gu')
+}
+
 /** A room the user may link, as the composer offers it. */
 export interface LinkableRoom {
   id: string

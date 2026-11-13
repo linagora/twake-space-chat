@@ -392,7 +392,7 @@ test('the hover of a message offers reply then the menu; a right click and the f
   await expect(screen.getByTestId('message-forward')).toBeVisible()
   const quick = screen.getByTestId('message-menu-quick')
   await expect(quick.getByRole('button')).toHaveCount(7)
-  await expect(quick.getByRole('button').first()).toHaveAccessibleName(/❤️/)
+  await expect(quick.getByRole('button').first()).toHaveAccessibleName(/💜/)
   // Under the pointer
   expect(
     await browser.evaluate(() => {
@@ -1047,10 +1047,7 @@ test('the « … » menu of a message with a file offers Download, a text messag
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   await expect(screen.getByTestId('image-preview')).toBeVisible({
     timeout: 30_000
   })

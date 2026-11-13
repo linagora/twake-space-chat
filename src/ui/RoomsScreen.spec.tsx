@@ -169,12 +169,14 @@ jest.mock('./calls/IncomingCallBanner', () => ({
 jest.mock('./calls/CallDeclinedNotice', () => ({
   CallDeclinedNotice: () => null
 }))
+jest.mock('./calls/CallFailedNotice', () => ({ CallFailedNotice: () => null }))
 // The room of the call the user is in, null outside one: being in the call of
 // a room follows from it, as in the app
 let mockCallRoomId: string | null = null
 jest.mock('./calls/useCall', () => ({
   useIsInCall: (roomId: string) => mockCallRoomId === roomId,
-  useCallRoomId: () => mockCallRoomId
+  useCallRoomId: () => mockCallRoomId,
+  useFrameState: () => 'none'
 }))
 jest.mock('./AssistantQuestionHost', () => ({
   AssistantQuestionHost: () => null
@@ -187,7 +189,6 @@ jest.mock('./ChatPane', () => ({
     isAwayFromFrame,
     focusEventId,
     isListFolded,
-    mentionInsertion,
     onToggleInfo,
     onSearch,
     onShowPins,
@@ -199,9 +200,6 @@ jest.mock('./ChatPane', () => ({
     isAwayFromFrame: boolean
     focusEventId: string | null
     isListFolded: boolean
-    mentionInsertion: {
-      suggestion: { id: string; label: string; detail: string }
-    } | null
     onToggleInfo: () => void
     onSearch: () => void
     onShowPins: () => void
@@ -243,11 +241,6 @@ jest.mock('./ChatPane', () => ({
       >
         Open the thread
       </button>
-      {mentionInsertion ? (
-        <p data-testid="composer-mention">
-          {`${mentionInsertion.suggestion.id} ${mentionInsertion.suggestion.label} ${mentionInsertion.suggestion.detail}`}
-        </p>
-      ) : null}
     </div>
   )
 }))
@@ -303,27 +296,22 @@ jest.mock('./InfoPanel', () => ({
 jest.mock('./NotificationsWatcher', () => ({
   NotificationsWatcher: () => null
 }))
+// The composer of Twake Mail (D65), there to open over every screen
+jest.mock('./MailCompose', () => ({
+  ...jest.requireActual<object>('./MailCompose'),
+  MailComposeHost: () => <div data-testid="mail-compose-host" />
+}))
 jest.mock('./ProfilePanel', () => ({
   ProfilePanel: ({
     userId,
-    onClose,
-    onMention
+    onClose
   }: {
     userId: string
     onClose: () => void
-    onMention: (person: { userId: string; name: string }) => void
   }) => (
     <aside aria-label={`Profile of ${userId}`}>
       <button type="button" onClick={onClose}>
         Close the profile
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          onMention({ userId, name: 'Bob' })
-        }}
-      >
-        Mention
       </button>
     </aside>
   )
@@ -417,6 +405,22 @@ describe('RoomsScreen feedback button', () => {
     expect(screen.getByTestId('chat-pane')).not.toBe(null)
     expect(screen.queryByTestId('twake-feedback-button')).toBe(null)
     expect(screen.queryByTestId('quick-switcher')).toBe(null)
+  })
+})
+
+describe('RoomsScreen and the composer of Twake Mail', () => {
+  it('holds it in Chat on its own', () => {
+    renderAt('/rooms/!room:localhost')
+
+    expect(screen.queryByTestId('mail-compose-host')).not.toBe(null)
+  })
+
+  // « Send an e-mail » opens it in the dialog inside Twake Space too, on its
+  // overlay (D111), no longer a tab (reverses that part of D65)
+  it('holds it inside Twake Space too', () => {
+    renderAt('/embed/rooms/!room:localhost')
+
+    expect(screen.queryByTestId('mail-compose-host')).not.toBe(null)
   })
 })
 
@@ -662,16 +666,6 @@ describe('RoomsScreen in a room', () => {
       screen.getByRole('complementary', { name: 'Info of !a:localhost' })
     ).not.toBe(null)
     expect(mockInfoAskedFor).toEqual(['!a:localhost'])
-  })
-
-  it('puts the person mentioned from the profile in the composer', () => {
-    renderAt('/rooms/!a:localhost?user=@bob:localhost')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Mention' }))
-
-    expect(screen.getByTestId('composer-mention').textContent).toBe(
-      '@bob:localhost Bob @bob:localhost'
-    )
   })
 
   it('goes to the message of `?event=` in the conversation', () => {

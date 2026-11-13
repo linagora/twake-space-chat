@@ -282,6 +282,30 @@ test('an empty room does not invite a read-only member to write', async fixtures
   await expect(screen.getByTestId('composer-input')).toBeDisabled()
 })
 
+test('the info of a room where the user cannot post offers no Video tile, and offers it where they can', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const readOnly = `No video ${stamp}`
+  const writable = `Video ${stamp}`
+  await bobRoomAliceReadOnly(readOnly)
+  await bobRoomAliceJoined(writable)
+  await signIn(fixtures)
+
+  await openRoom(fixtures, readOnly)
+  await expect(screen.getByTestId('cannot-post')).toBeVisible({
+    timeout: 30_000
+  })
+  await showRoomInfo(fixtures)
+  await expect(screen.getByTestId('info-search')).toBeVisible()
+  await expect(screen.getByTestId('info-video')).toHaveCount(0)
+
+  await openRoom(fixtures, writable)
+  await expect(screen.getByTestId('cannot-post')).toHaveCount(0)
+  await expect(screen.getByTestId('info-video')).toBeVisible({
+    timeout: 30_000
+  })
+})
+
 test('« Admin » asks first, and says what it does in the room', async fixtures => {
   const { screen } = fixtures
   const name = `Make admin ${String(Date.now())}`
@@ -416,6 +440,21 @@ test('the owner of a room below v12 hands it over from « Edit » (D95, D346)', 
   await expect(
     panel.getByTestId('member').filter({ hasText: '@alice:localhost' })
   ).toContainText('Moderator', { timeout: 30_000 })
+})
+
+test('the ownership dialog of a room with only its creator says nobody else can take it', async fixtures => {
+  const { screen } = fixtures
+  const name = `Alone ${String(Date.now())}`
+  await createRoom(name, 'Hello', [])
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures)
+
+  await screen.getByTestId('edit-ownership').click()
+  await expect(screen.getByTestId('ownership-dialog')).toContainText(
+    'No other members to choose from'
+  )
 })
 
 test('the creator of a room v12 adds an owner from « Edit », as ownership cannot move there (D346)', async fixtures => {

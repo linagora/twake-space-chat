@@ -16,7 +16,9 @@ import { Box, Chip, useTheme } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { CANNOT_HOVER } from '@/ds/hover'
 import { ChevronLeft, ChevronRight, MoreVert } from '@/ds/icons'
+import { prefersReducedMotion } from '@/ds/motion'
 import { rem } from '@/ds/rem'
 
 export interface FilterChipOption<T extends string> {
@@ -26,6 +28,8 @@ export interface FilterChipOption<T extends string> {
   color?: string
   /** The press of the right button or the menu key on the chip. */
   onContextMenu?: (anchor: HTMLElement) => void
+  /** Its own test id, for a value that holds what the user typed. */
+  'data-testid'?: string
 }
 
 /** Pixels the mouse moves before a press becomes a drag of the row. */
@@ -48,6 +52,11 @@ function useDragScroll(): {
     },
     onPointerMove: event => {
       if (!start.current) return
+      // Let go outside the row, before any capture: its pointerup never came
+      if (event.buttons === 0) {
+        start.current = null
+        return
+      }
       const moved = event.clientX - start.current.x
       if (!isDragging.current && Math.abs(moved) < DRAG_PX) return
       if (!isDragging.current) {
@@ -140,7 +149,8 @@ export function FilterChips<T extends string>({
     const el: Partial<HTMLElement> | null = row.current
     el?.scrollBy?.({
       left: sign * (el.clientWidth ?? 0) * 0.7,
-      behavior: 'smooth'
+      // Asked from script, a smooth scroll ignores the CSS of the theme
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth'
     })
   }
   const arrow = (side: 'left' | 'right'): ReactElement | null =>
@@ -235,19 +245,32 @@ export function FilterChips<T extends string>({
               color: 'text.primary',
               borderColor: 'divider',
               '& .MuiChip-label': { px: 1.5 },
+              // The grey hover of an outlined chip stays after a tap: none on
+              // a touch screen (D634)
+              '&.MuiChip-clickable:hover': {
+                [CANNOT_HOVER]: { backgroundColor: 'transparent' }
+              },
               ...(option.value === value && {
                 color: 'primary.dark',
                 // The light blue of the dark scheme falls under AA on its tint
                 '[data-theme="dark"] &': { color: 'text.primary' },
                 backgroundColor: theme =>
                   theme.alpha(palette.primary.main, 0.16),
-                '&:hover': {
+                // Replaces the rule above: the chosen one keeps its tint
+                '&.MuiChip-clickable:hover': {
                   backgroundColor: theme =>
-                    theme.alpha(palette.primary.main, 0.24)
+                    theme.alpha(palette.primary.main, 0.24),
+                  // A tap leaves the tint of the chosen one (D634)
+                  [CANNOT_HOVER]: {
+                    backgroundColor: theme =>
+                      theme.alpha(palette.primary.main, 0.16)
+                  }
                 }
               })
             }}
-            data-testid={`${testId ?? 'filter'}-${option.value}`}
+            data-testid={
+              option['data-testid'] ?? `${testId ?? 'filter'}-${option.value}`
+            }
             onClick={() => {
               onChange(option.value)
             }}

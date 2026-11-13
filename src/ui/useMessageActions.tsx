@@ -6,16 +6,14 @@ import {
   useState,
   type ReactElement
 } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, type NavigateFunction } from 'react-router'
 
-import { Cross, Icon } from '@linagora/twake-icons'
 import {
   Button,
   Dialog,
   DialogActions,
   DialogContent,
-  DialogContentText,
-  Snackbar
+  DialogContentText
 } from '@linagora/twake-mui'
 
 import { isEmbedded } from '@/app/embedSignIn'
@@ -36,13 +34,18 @@ import {
   type ComposerContext,
   type ComposerSuggestion
 } from '@/ds/Composer/Composer'
-import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { ConfirmDialog } from './ConfirmDialog'
-import { MessageDialogs, type MessageDialog } from './MessageDialogs'
+import {
+  MessageDialogs,
+  notifyMessage,
+  notifyMessageFailed,
+  type MessageDialog
+} from './MessageDialogs'
 import { type AutoTranslateJob } from './autoTranslate'
 import { useChatApp } from './chatAppContext'
+import { savedMessagesPath } from './createPath'
 import { describeError } from './describeError'
 import { downloadAttachment } from './downloadAttachment'
 import {
@@ -62,7 +65,8 @@ import {
   roomListQuery,
   savedQuery
 } from './queries'
-import { useI18n } from './useI18n'
+import { showToast } from './toasts'
+import { useI18n, type Translate } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
 
 /** What a message lets the user do; an absent handler hides its button. */
@@ -135,6 +139,38 @@ function autoJobOf(
 }
 
 /**
+ * « Message saved », on the toast host, with « View » to Activity › Saved
+ * (`viewPath`, savedMessagesPath); without it inside Twake Space, which has
+ * no Activity. The action makes it stay until closed (D636).
+ */
+function notifySaved(
+  t: Translate,
+  viewPath: string | undefined,
+  navigate: NavigateFunction
+): void {
+  showToast({
+    message: t('chat.messageSaved'),
+    testId: 'message-notice',
+    action:
+      viewPath === undefined
+        ? undefined
+        : close => (
+            <Button
+              size="small"
+              color="inherit"
+              data-testid="message-notice-view"
+              onClick={() => {
+                close()
+                void navigate(viewPath)
+              }}
+            >
+              {t('chat.viewSaved')}
+            </Button>
+          )
+  })
+}
+
+/**
  * Reply, edit, delete and react, for one list of messages (a room or a
  * thread) and its composer. `send` posts a new message, `replyToId` set when
  * it answers one; null when the list has no replies (a thread). `draft`:
@@ -173,7 +209,6 @@ export function useMessageActions(
     /** `ordered`: the ids that can be ticked, in timeline order. */
     toggle: (id: string, isRange: boolean, ordered: readonly string[]) => void
     stop: () => void
-    notify: (text: string) => void
   }
   dialog: ReactElement
 } {
@@ -231,7 +266,6 @@ export function useMessageActions(
   const pinnedKey = (pins?.messages ?? []).map(pinned => pinned.id).join(' ')
   const [editing, setEditing] = useState<Message | null>(null)
   const [deleting, setDeleting] = useState<Message | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
   const [anchorId, setAnchorId] = useState<string | null>(null)
 
@@ -257,11 +291,8 @@ export function useMessageActions(
         'pointer'
       )
       // Refused clipboard (no https, no permission): the link to copy by hand
-      setNotice(
-        result.ok
-          ? t('chat.linkCopied')
-          : t('chat.linkToCopy', { link: result.link })
-      )
+      if (result.ok) notifyMessage(t('chat.linkCopied'))
+      else notifyMessageFailed(t('chat.linkToCopy', { link: result.link }))
     },
     [app, roomId, t]
   )
@@ -275,9 +306,9 @@ export function useMessageActions(
           roomId,
           input: 'pointer'
         })
-        setNotice(t('chat.messageCopied'))
+        notifyMessage(t('chat.messageCopied'))
       } catch {
-        setNotice(t('chat.copyRefused'))
+        notifyMessageFailed(t('chat.copyRefused'))
       }
     },
     [app, roomId, t]
@@ -323,6 +354,27 @@ export function useMessageActions(
       return scribe.rewrite(roomId, prompt, text)
     },
     [app, roomId, scribe]
+  )
+
+  // Saved messages live in the Activity (D59, D318), where nobody found them
+  // (Bob, 2026-11-09): a save says so. Read at the click, not from the
+  // router: the hook re-renders on no navigation for it
+  const toggleSaved = useCallback(
+    async (messageId: string, isSaved: boolean): Promise<void> => {
+      const result = await app.messages.setSaved(
+        roomId,
+        messageId,
+        isSaved,
+        'pointer'
+      )
+      reportFailure(result)
+      if (result.ok && isSaved)
+        notifySaved(t, savedMessagesPath(window.location.pathname), navigate)
+      await queryClient.invalidateQueries({
+        queryKey: chatKeys.saved(accountKey)
+      })
+    },
+    [accountKey, app, navigate, queryClient, reportFailure, roomId, t]
   )
 
   // One object per message, kept while the message is the same: the
@@ -461,19 +513,10 @@ export function useMessageActions(
         save: {
           isSaved: savedKey.split(' ').includes(message.id),
           onToggle: () => {
-            void app.messages
-              .setSaved(
-                roomId,
-                message.id,
-                !savedKey.split(' ').includes(message.id),
-                'pointer'
-              )
-              .then(result => {
-                reportFailure(result)
-                return queryClient.invalidateQueries({
-                  queryKey: chatKeys.saved(accountKey)
-                })
-              })
+            void toggleSaved(
+              message.id,
+              !savedKey.split(' ').includes(message.id)
+            )
           }
         },
         isPinned: pinnedKey.split(' ').includes(message.id),
@@ -515,6 +558,7 @@ export function useMessageActions(
     roomId,
     savedKey,
     scribe,
+    toggleSaved,
     translateText
   ])
 
@@ -557,7 +601,7 @@ export function useMessageActions(
       // Run here, never sent: the room only stops seeing the user type
       app.messages.notifyTyping(roomId, false)
       const result = await app.encryption.discardRoomSession(roomId, 'keyboard')
-      if (result.ok) setNotice(t('chat.sessionDiscarded'))
+      if (result.ok) notifyMessage(t('chat.sessionDiscarded'))
       else reportFailure(result)
     } else {
       const outcome = await send(text, answered?.id ?? null, mentions)
@@ -607,8 +651,7 @@ export function useMessageActions(
       stop: () => {
         setSelected(null)
         setAnchorId(null)
-      },
-      notify: setNotice
+      }
     },
     composer: {
       // A new key starts the composer from the text being corrected
@@ -658,30 +701,11 @@ export function useMessageActions(
           onClose={() => {
             setMessageDialog(null)
           }}
-          onDone={setNotice}
-        />
-        <Snackbar
-          open={notice !== null}
-          message={notice}
-          // Closed at will: it may hold an error or a link to copy by hand
-          // (WCAG 2.2.1)
-          action={
-            <IconAction
-              size="small"
-              label={t('common.close')}
-              onClick={() => {
-                setNotice(null)
-              }}
-            >
-              <Icon icon={Cross} size={16} />
-            </IconAction>
-          }
-          data-testid="message-notice"
-          onClose={() => {
-            setNotice(null)
-          }}
+          onDone={notifyMessage}
+          onFailed={notifyMessageFailed}
         />
         <ConfirmDialog
+          data-testid="delete-message-confirm"
           open={deleting !== null && !deleting.isOwn}
           title={t('chat.deleteOthersTitle')}
           text={t('chat.deleteOthersText')}
@@ -694,6 +718,7 @@ export function useMessageActions(
           }}
         />
         <Dialog
+          data-testid="delete-message-confirm"
           open={deleting?.isOwn === true}
           size="small"
           aria-labelledby="delete-title"

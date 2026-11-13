@@ -22,25 +22,20 @@ test('a .mov with a caption is sent as a video and plays in the viewer', async f
   await openRoom(fixtures, name)
 
   await screen.getByTestId('composer-file').setInputFiles(MOV)
-  // The dialog shows a frame of it before it goes
-  const frame = screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('attachment-video')
+  // The composer shows a frame of it before it goes
+  const frame = screen.getByTestId('composer-attachment').locator('video')
   await expect(frame).toBeVisible()
   await expect
     .poll(() =>
       fixtures.browser.evaluate(
         () =>
           document.querySelector<HTMLVideoElement>(
-            '[data-testid="attachment-dialog"] video'
+            '[data-testid="composer-attachment"] video'
           )?.videoWidth ?? 0
       )
     )
     .toBeGreaterThan(0)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
 
   const preview = screen.getByTestId('video-preview')
   await expect(preview.getByTestId('video-play')).toBeVisible({
@@ -82,10 +77,7 @@ test('a video folded to the corner stays when the chat changes, until closed', a
   await signIn(fixtures)
   await openRoom(fixtures, name)
   await screen.getByTestId('composer-file').setInputFiles(MOV)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   await expect(screen.getByTestId('video-preview')).toBeVisible({
     timeout: 30_000
   })
@@ -144,10 +136,7 @@ test('a video is downloaded when played, not when it scrolls by', async fixtures
   await signIn(fixtures)
   await openRoom(fixtures, name)
   await screen.getByTestId('composer-file').setInputFiles(MOV)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
 
   // Shown with its play button and duration; no <video>, so no file in
   // memory (the download runs in the shared worker, out of reach of the page)

@@ -6,6 +6,7 @@ import {
   PushRuleActionName,
   Room,
   type IContent,
+  type IPushRule,
   type IPushRules
 } from 'matrix-js-sdk'
 
@@ -352,5 +353,166 @@ describe('a missed call', () => {
         global: { override: [muted], underride: [ringRule] }
       } as IPushRules)
     ).toEqual([])
+  })
+})
+
+/*
+ * « Do not disturb » is the master push rule (Clément, 2026-11-10): the
+ * server pushes no ring while it is on, but a call nobody answered is still
+ * a missed call (the Activity, its line, its mention), read as if the master
+ * rule were off. A muted room stays silent, as without it.
+ */
+describe('a missed call, while « Do not disturb » is on', () => {
+  const master = (enabled: boolean): IPushRule => ({
+    rule_id: '.m.rule.master',
+    default: true,
+    enabled,
+    conditions: [],
+    actions: []
+  })
+  const ringRule: IPushRule = {
+    rule_id: 'app.twake.chat.call_ring',
+    default: false,
+    enabled: true,
+    actions: [PushRuleActionName.Notify],
+    conditions: [
+      {
+        kind: ConditionKind.EventMatch,
+        key: 'type',
+        pattern: EventType.RTCNotification
+      }
+    ]
+  }
+  const muted: IPushRule = {
+    rule_id: ROOM_ID,
+    default: false,
+    enabled: true,
+    actions: [],
+    conditions: [
+      { kind: ConditionKind.EventMatch, key: 'room_id', pattern: ROOM_ID }
+    ]
+  }
+  const rules = (override: IPushRule[]): IPushRules => ({
+    global: { override, underride: [ringRule] }
+  })
+
+  it('is one with the master rule off', async () => {
+    const ring = makeRing()
+    expect(
+      await missedIds([ring], AFTER_RING, {}, rules([master(false)]))
+    ).toEqual([ring.getId()])
+  })
+
+  it('is still one with the master rule on', async () => {
+    const ring = makeRing()
+    expect(
+      await missedIds([ring], AFTER_RING, {}, rules([master(true)]))
+    ).toEqual([ring.getId()])
+  })
+
+  it('stays silent in a muted room with the master rule on', async () => {
+    expect(
+      await missedIds(
+        [makeRing()],
+        AFTER_RING,
+        {},
+        rules([master(true), muted])
+      )
+    ).toEqual([])
+  })
+
+  it('is none when no push rule matches the ring at all, master rule on or off', async () => {
+    // The same ring, with the ring rule: missed (no default rule hides it)
+    const ring = makeRing()
+    expect(
+      await missedIds([ring], AFTER_RING, {}, rules([master(true)]))
+    ).toEqual([ring.getId()])
+    const none = (enabled: boolean): IPushRules => ({
+      global: { override: [master(enabled)], underride: [] }
+    })
+
+    expect(await missedIds([makeRing()], AFTER_RING, {}, none(true))).toEqual(
+      []
+    )
+    expect(await missedIds([makeRing()], AFTER_RING, {}, none(false))).toEqual(
+      []
+    )
+  })
+})
+
+/*
+ * Performance: while the master rule is off, the push actions are those the
+ * client already keeps for the event (`getPushActionsForEvent`), never
+ * evaluated again for each one; only while it is on are they evaluated
+ * without it.
+ */
+describe('the push actions of a ring, read for a missed call', () => {
+  const master = (enabled: boolean): IPushRule => ({
+    rule_id: '.m.rule.master',
+    default: true,
+    enabled,
+    conditions: [],
+    actions: []
+  })
+  /** No rule matches a ring: evaluated, it tells nobody. */
+  const quiet = (enabled: boolean): IPushRules => ({
+    global: { override: [master(enabled)], underride: [] }
+  })
+  const missedWith = async (
+    pushRules: IPushRules,
+    cached: { notify: boolean }
+  ): Promise<{ missed: (string | undefined)[]; asked: number }> => {
+    const ring = makeRing()
+    const room = await makeRoom([ring], {}, pushRules)
+    const read = jest
+      .spyOn(room.client, 'getPushActionsForEvent')
+      .mockReturnValue({ ...cached, tweaks: {} })
+    const missed = readMissedCalls(room, ME, AFTER_RING).map(found =>
+      found.event.getId()
+    )
+    return { missed, asked: read.mock.calls.length }
+  }
+
+  it('master rule off: takes what the client keeps for the ring', async () => {
+    const { missed, asked } = await missedWith(quiet(false), { notify: true })
+
+    expect(asked).toBeGreaterThan(0)
+    expect(missed).toHaveLength(1)
+  })
+
+  it('master rule on: evaluates the rules without it, not what the client keeps', async () => {
+    const { missed } = await missedWith(quiet(true), { notify: true })
+
+    expect(missed).toEqual([])
+  })
+
+  it('a ring read while the master rule was on is still missed once it is off', async () => {
+    const ringRule: IPushRule = {
+      rule_id: 'app.twake.chat.call_ring',
+      default: false,
+      enabled: true,
+      actions: [PushRuleActionName.Notify],
+      conditions: [
+        {
+          kind: ConditionKind.EventMatch,
+          key: 'type',
+          pattern: EventType.RTCNotification
+        }
+      ]
+    }
+    const withMaster = (enabled: boolean): IPushRules => ({
+      global: { override: [master(enabled)], underride: [ringRule] }
+    })
+    const ring = makeRing()
+    const room = await makeRoom([ring], {}, withMaster(true))
+    // Read once with the rule on: the client may keep these actions
+    room.client.getPushActionsForEvent(ring)
+    expect(readMissedCalls(room, ME, AFTER_RING)).toHaveLength(1)
+
+    room.client.setPushRules(withMaster(false))
+
+    expect(
+      readMissedCalls(room, ME, AFTER_RING).map(found => found.event.getId())
+    ).toEqual([ring.getId()])
   })
 })

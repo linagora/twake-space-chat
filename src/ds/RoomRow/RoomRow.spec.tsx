@@ -7,8 +7,21 @@
 import { cleanup, screen, type RenderResult } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
+import {
+  BLUE,
+  GREY,
+  ON_BLUE,
+  ON_RED,
+  RED,
+  drawnPills,
+  hasPageRing
+} from '@/test/badge'
+import { px } from '@/test/cssPx'
+import { isolatesText } from '@/test/isolatesText'
+import { transitionsOf } from '@/test/motion'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
+import { EASE_OUT } from '../motion'
 import { RoomRow, type RoomRowProps } from './RoomRow'
 
 const TIME = '10:34'
@@ -354,29 +367,12 @@ describe('RoomRow, the size of the kind badge', () => {
   })
 })
 
-// The colours of the theme, as jsdom reads them: CSS variables of the scheme
-const BLUE = 'var(--twake-palette-primary-main)'
-const ON_BLUE = 'var(--twake-palette-primary-contrastText)'
-const GREY = 'var(--twake-palette-action-disabledBackground)'
-
-/** What the badge draws: each of its pills, its colours with its text. */
-const drawnPills = (
-  badge: HTMLElement
-): { text: string; background: string; color: string }[] =>
-  [badge, ...badge.querySelectorAll('*')]
-    .filter(pill => pill.textContent && pill.children.length === 0)
-    .map(pill => {
-      const style = getComputedStyle(pill)
-      return {
-        text: pill.textContent,
-        background: style.backgroundColor,
-        color: style.color
-      }
-    })
-
-// Clément, 2026-11-09: the unread badges go back to blue, no more red (it
-// reverses « et passe le badge en rouge » of 2026-11-06)
-describe('RoomRow, the unread badge is blue', () => {
+// Clément, 2026-11-09 (after a preview; reverses the « all blue » of D615 for
+// alerts): a colour says what the badge means. Blue for an unread count, red
+// for a mention (it targets the user), grey for a muted room, even with a
+// mention (D187). No ring of the page on a room row (D601): the ring is for a
+// badge that sits on an icon.
+describe('RoomRow, the colour of the unread badge says what it means', () => {
   it('an unread count is white on blue', () => {
     renderRow({ kind: 'channel', unreadCount: 3 })
 
@@ -385,7 +381,7 @@ describe('RoomRow, the unread badge is blue', () => {
     ).toEqual([{ text: '3', background: BLUE, color: ON_BLUE }])
   })
 
-  it('a mention is « @ » on blue', () => {
+  it('a mention is « @ » on red, its text in the contrast colour of red', () => {
     renderRow({
       kind: 'channel',
       unreadCount: 2,
@@ -395,7 +391,56 @@ describe('RoomRow, the unread badge is blue', () => {
 
     expect(
       drawnPills(screen.getByRole('img', { name: 'You were mentioned' }))
-    ).toEqual([{ text: '@', background: BLUE, color: ON_BLUE }])
+    ).toEqual([{ text: '@', background: RED, color: ON_RED }])
+  })
+
+  it('a folded space with a mention shows « @ » on red', () => {
+    renderRow({
+      name: 'Engineering',
+      kind: 'space',
+      unreadCount: 4,
+      hasMention: true,
+      unreadLabel: 'You were mentioned',
+      expander: {
+        isOpen: false,
+        label: 'Show the rooms of Engineering',
+        onToggle: () => undefined
+      }
+    })
+
+    expect(
+      drawnPills(screen.getByRole('img', { name: 'You were mentioned' }))
+    ).toEqual([{ text: '@', background: RED, color: ON_RED }])
+  })
+
+  it('a muted room with a mention shows « @ » in grey, not red (D187)', () => {
+    renderRow({
+      kind: 'channel',
+      unreadCount: 2,
+      hasMention: true,
+      unreadLabel: 'You were mentioned',
+      mutedLabel: 'Muted'
+    })
+
+    const pills = drawnPills(
+      screen.getByRole('img', { name: 'You were mentioned' })
+    )
+    expect(pills.map(pill => [pill.text, pill.background])).toEqual([
+      ['@', GREY]
+    ])
+  })
+
+  it('the badge of a row has no ring of the page around it (D601)', () => {
+    renderRow({
+      kind: 'channel',
+      unreadCount: 2,
+      hasMention: true,
+      unreadLabel: 'You were mentioned'
+    })
+
+    expect(
+      hasPageRing(screen.getByRole('img', { name: 'You were mentioned' }))
+    ).toBe(false)
   })
 
   it('a muted room keeps its count in grey, not blue (D187)', () => {
@@ -677,6 +722,50 @@ describe('RoomRow, the kind badge is flat', () => {
   })
 })
 
+// The chevron of a space turns with the rooms that unfold under it: the same
+// 200 ms and the same curve as their Collapse (D34; Emil skills audit, D633)
+describe('RoomRow, the chevron of a space', () => {
+  it('turns in 200 ms, on the curve of the rooms that unfold', () => {
+    renderRow({
+      kind: 'space',
+      expander: {
+        isOpen: false,
+        label: 'Show the rooms',
+        onToggle: () => undefined
+      }
+    })
+
+    const chevron = screen
+      .getByRole('button', { name: 'Show the rooms' })
+      .querySelector('svg')
+    const turn = chevron
+      ? transitionsOf(chevron).find(({ property }) => property === 'transform')
+      : undefined
+    expect(turn).toMatchObject({ ms: 200, easing: EASE_OUT })
+  })
+})
+
+// Emil skills audit (break-ui, report E #5), asked by Clément, 2026-11-09:
+// a name in Arabic cut by the ellipsis loses its end, never its start, and
+// the « : » after the author stays after it (D632).
+describe('RoomRow, names written right to left', () => {
+  const ARABIC_ROOM = 'نور الهدى عبد الرحمن — فريق المبيعات الإقليمي'
+  const ARABIC_AUTHOR = 'نور الهدى'
+
+  it('a room named in Arabic takes its direction from its name', () => {
+    renderRow({ name: ARABIC_ROOM })
+
+    expect(screen.getByTestId('room-name').textContent).toBe(ARABIC_ROOM)
+    expect(isolatesText(ARABIC_ROOM)).toBe(true)
+  })
+
+  it('the author of the last message is set apart from the « : » that follows', () => {
+    renderRow({ sender: ARABIC_AUTHOR, preview: 'مرحبا', time: TIME })
+
+    expect(isolatesText(ARABIC_AUTHOR)).toBe(true)
+  })
+})
+
 // Bob, 2026-11-09: a folded space with unread rooms under it shows their
 // count right beside its chevron, one group « [25] ⌄ », the count first (the
 // look of the room badges, D615). Open, its rooms show their own: nothing
@@ -779,5 +868,41 @@ describe('RoomRow, the count of a folded space beside its chevron', () => {
     })
 
     expect(screen.queryByRole('img', { name: /unread/i })).toBeNull()
+  })
+})
+
+// Clément, 2026-11-13: in the airy list the unread badge is a little larger
+// (20 px, text 12 px; the « marked unread » dot 10 px); in compact, and in
+// every other place that shows one, it keeps 16 px / 10 px / 8 px.
+describe('RoomRow, the size of the unread badge follows the density', () => {
+  const sizeOf = (testId: string): { height: number; fontSize: number } => {
+    const { height, fontSize } = getComputedStyle(screen.getByTestId(testId))
+    return { height: px(height), fontSize: px(fontSize) }
+  }
+
+  it('an airy row draws its count 20 px high, its text at 12 px', () => {
+    renderRow({ unreadCount: 3 })
+    expect(sizeOf('unread-badge')).toEqual({ height: 20, fontSize: 12 })
+  })
+
+  it('a compact row keeps its count 16 px high, its text at 10 px', () => {
+    renderRow({ unreadCount: 3, isDense: true })
+    expect(sizeOf('unread-badge')).toEqual({ height: 16, fontSize: 10 })
+  })
+
+  it('an airy row draws the marked-unread dot at 10 px', () => {
+    renderRow({ isMarkedUnread: true, unreadLabel: 'Marked as unread' })
+    const dot = getComputedStyle(screen.getByTestId('unread-dot'))
+    expect([px(dot.width), px(dot.height)]).toEqual([10, 10])
+  })
+
+  it('a compact row keeps the marked-unread dot at 8 px', () => {
+    renderRow({
+      isMarkedUnread: true,
+      isDense: true,
+      unreadLabel: 'Marked as unread'
+    })
+    const dot = getComputedStyle(screen.getByTestId('unread-dot'))
+    expect([px(dot.width), px(dot.height)]).toEqual([8, 8])
   })
 })

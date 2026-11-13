@@ -11,8 +11,6 @@ import {
   type IconButtonProps
 } from '@linagora/twake-mui'
 
-import { UnreadBadge } from '../RoomRow/RoomRow'
-
 export type IconActionProps = Omit<IconButtonProps, 'title'> & {
   /** The name of the button, read by screen readers. */
   label: string
@@ -23,14 +21,11 @@ export type IconActionProps = Omit<IconButtonProps, 'title'> & {
   /** Where the link opens (`_blank` for another app). */
   target?: string
   rel?: string
-  /** A blue count on the corner (the mentions of the bell, D615); none at 0. */
-  badge?: { count: number; label: string }
 }
 
 export function IconAction({
   label,
   tooltip,
-  badge,
   ...props
 }: IconActionProps): ReactElement {
   return (
@@ -54,33 +49,8 @@ export function IconAction({
     >
       {/* Always in a box: a disabled button gets no pointer event, and a
           box added only then would make a new button and lose the focus */}
-      <Box
-        component="span"
-        // Positioned only for the badge: a caller placing the button in
-        // absolute through `sx` places it against its own box (#935, D507)
-        sx={{
-          display: 'inline-flex',
-          position: badge ? 'relative' : undefined
-        }}
-      >
+      <Box component="span" sx={{ display: 'inline-flex' }}>
         <IconButton aria-label={label} {...props} />
-        {badge && badge.count > 0 ? (
-          <Box
-            component="span"
-            sx={{
-              position: 'absolute',
-              top: -2,
-              left: 18,
-              pointerEvents: 'none'
-            }}
-          >
-            <UnreadBadge
-              count={badge.count}
-              hasMention={false}
-              label={badge.label}
-            />
-          </Box>
-        ) : null}
       </Box>
     </Tooltip>
   )

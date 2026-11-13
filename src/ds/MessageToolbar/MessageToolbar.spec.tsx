@@ -1,9 +1,16 @@
 /** @jest-environment jsdom */
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { useEffect, useState, type ReactElement } from 'react'
 
+import { fadesAndMovesOf, withAncestors } from '@/test/motion'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
-import { MessageToolbarMenu } from './MessageToolbar'
+import { EASE_OUT } from '../motion'
+import {
+  MessageHoverReactions,
+  MessageToolbar,
+  MessageToolbarMenu
+} from './MessageToolbar'
 
 describe('MessageToolbarMenu', () => {
   it('puts the keyboard on its first item when it has no toolbar', async () => {
@@ -148,6 +155,108 @@ describe('MessageToolbarMenu, closed', () => {
       )
     )
     expect(screen.getByRole('menuitem', { name: 'Leave' })).toBeTruthy()
+  })
+})
+
+// The menu of a message is opened tens of times a day (Emil skills audit,
+// D633): at a right click it is there at once, as a context menu; from its
+// « … » it opens in 150 ms on the curve of the app (EASE_OUT); it closes at
+// once, nothing waits for its exit, and the keyboard is in it as it opens.
+describe('MessageToolbarMenu, its motion', () => {
+  const items = [
+    { label: 'Copy', icon: null, onClick: jest.fn() },
+    { label: 'Delete', icon: null, onClick: jest.fn() }
+  ]
+  let anchor: HTMLElement
+  beforeEach(() => {
+    anchor = document.createElement('button')
+    document.body.append(anchor)
+    // jsdom lays nothing out: a menu as tall as a real one (about 10 rows)
+    jest
+      .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+      .mockReturnValue(300)
+  })
+  afterEach(() => {
+    jest.restoreAllMocks()
+    jest.useRealTimers()
+  })
+
+  const motionsOfMenu = (): ReturnType<typeof fadesAndMovesOf> =>
+    withAncestors(screen.getByRole('menuitem', { name: 'Copy' })).flatMap(
+      fadesAndMovesOf
+    )
+
+  it('opens at once at the pointer of a right click', () => {
+    renderWithTheme(
+      <MessageToolbarMenu
+        anchor={null}
+        point={{ top: 40, left: 40 }}
+        onClose={jest.fn()}
+        items={items}
+      />
+    )
+
+    expect(Math.max(0, ...motionsOfMenu().map(({ ms }) => ms))).toBe(0)
+  })
+
+  it('opens from its « … » in 150 ms, on the curve of the app', () => {
+    renderWithTheme(
+      <MessageToolbarMenu anchor={anchor} onClose={jest.fn()} items={items} />
+    )
+
+    const motions = motionsOfMenu()
+    expect(Math.max(0, ...motions.map(({ ms }) => ms))).toBe(150)
+    expect(motions.map(({ easing }) => easing)).toContain(EASE_OUT)
+    // What moves eases out: it starts fast, never slow
+    motions
+      .filter(({ property }) => property === 'transform')
+      .forEach(({ easing }) => {
+        expect(easing).toBe(EASE_OUT)
+      })
+  })
+
+  it('closes at once: nothing waits for its exit', () => {
+    jest.useFakeTimers()
+    const view = renderWithTheme(
+      <MessageToolbarMenu anchor={anchor} onClose={jest.fn()} items={items} />
+    )
+    act(() => {
+      jest.advanceTimersByTime(1000)
+    })
+
+    view.rerender(
+      themed(
+        <MessageToolbarMenu anchor={null} onClose={jest.fn()} items={items} />
+      )
+    )
+    act(() => {
+      jest.advanceTimersByTime(0)
+    })
+
+    // Gone from the page, not only from the screen reader: a menu still
+    // fading out keeps its backdrop, which takes the next click
+    expect(screen.queryByText('Copy')).toBeNull()
+  })
+
+  it('has the keyboard as it opens, not once it has entered', () => {
+    jest.useFakeTimers()
+    renderWithTheme(
+      <MessageToolbarMenu
+        anchor={anchor}
+        label="Message actions"
+        header={
+          <div role="toolbar" aria-label="Quick">
+            <button tabIndex={0}>Reply</button>
+          </div>
+        }
+        onClose={jest.fn()}
+        items={items}
+      />
+    )
+
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Reply' })
+    )
   })
 })
 
@@ -471,5 +580,140 @@ describe('MessageToolbarMenu, a submenu follows the pointer', () => {
     expect(items[0]?.onClick).not.toHaveBeenCalled()
     expect(onClose).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(copy)
+  })
+})
+
+const quickActions = (): {
+  label: string
+  icon: string
+  onClick: () => void
+}[] => [
+  { label: 'React with 👍', icon: '👍', onClick: jest.fn() },
+  { label: 'React with ❤️', icon: '❤️', onClick: jest.fn() },
+  { label: 'Reply', icon: '↩', onClick: jest.fn() }
+]
+
+describe('MessageHoverReactions, a screen that renders it again and again', () => {
+  const RENDERS = 60
+
+  // A timeline around the hovered message that renders it again and again,
+  // each render asking for the next one: receipts, reactions and counts
+  // arriving one after the other while the pointer stays on the message
+  function Restless(): ReactElement {
+    const [renders, setRenders] = useState(0)
+    useEffect(() => {
+      if (renders > 0 && renders < RENDERS) setRenders(renders + 1)
+    }, [renders])
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => {
+            setRenders(1)
+          }}
+        >
+          Start
+        </button>
+        <output aria-label="Renders">{renders}</output>
+        <div style={{ position: 'relative' }}>
+          <MessageHoverReactions
+            label="Quick reactions"
+            actions={quickActions()}
+          />
+        </div>
+      </>
+    )
+  }
+
+  it('the hover toolbar of a message survives a screen that renders it many times in a row', async () => {
+    renderWithTheme(<Restless />)
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Start' }).click()
+      await new Promise(resolve => {
+        setTimeout(resolve, 200)
+      })
+    })
+
+    // Still on screen, every render done, its buttons there
+    expect(screen.getByRole('status', { name: 'Renders' }).textContent).toBe(
+      String(RENDERS)
+    )
+    const toolbar = screen.getByRole('toolbar', { name: 'Quick reactions' })
+    expect(within(toolbar).getByRole('button', { name: 'Reply' })).toBeTruthy()
+  })
+})
+
+describe('MessageToolbar, its keyboard', () => {
+  const tabStops = (toolbar: HTMLElement): HTMLElement[] =>
+    within(toolbar)
+      .getAllByRole('button')
+      .filter(button => button.tabIndex === 0)
+
+  it('is one tab stop, on its first button', () => {
+    renderWithTheme(
+      <MessageToolbar label="Quick reactions" actions={quickActions()} />
+    )
+    const toolbar = screen.getByRole('toolbar', { name: 'Quick reactions' })
+
+    expect(tabStops(toolbar)).toEqual([
+      within(toolbar).getByRole('button', { name: 'React with 👍' })
+    ])
+  })
+
+  it('the arrows move the keyboard between its buttons, round from one end to the other, the tab stop following', () => {
+    renderWithTheme(
+      <MessageToolbar label="Quick reactions" actions={quickActions()} />
+    )
+    const toolbar = screen.getByRole('toolbar', { name: 'Quick reactions' })
+    const thumb = within(toolbar).getByRole('button', { name: 'React with 👍' })
+    const heart = within(toolbar).getByRole('button', { name: 'React with ❤️' })
+    const reply = within(toolbar).getByRole('button', { name: 'Reply' })
+    act(() => {
+      thumb.focus()
+    })
+
+    fireEvent.keyDown(thumb, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(heart)
+    expect(tabStops(toolbar)).toEqual([heart])
+
+    fireEvent.keyDown(heart, { key: 'ArrowRight' })
+    fireEvent.keyDown(reply, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(thumb)
+
+    fireEvent.keyDown(thumb, { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(reply)
+    expect(tabStops(toolbar)).toEqual([reply])
+  })
+
+  it('Home and End put the keyboard on its first and last buttons', () => {
+    renderWithTheme(
+      <MessageToolbar label="Quick reactions" actions={quickActions()} />
+    )
+    const toolbar = screen.getByRole('toolbar', { name: 'Quick reactions' })
+    const thumb = within(toolbar).getByRole('button', { name: 'React with 👍' })
+    const reply = within(toolbar).getByRole('button', { name: 'Reply' })
+    act(() => {
+      thumb.focus()
+    })
+
+    fireEvent.keyDown(thumb, { key: 'End' })
+    expect(document.activeElement).toBe(reply)
+    fireEvent.keyDown(reply, { key: 'Home' })
+    expect(document.activeElement).toBe(thumb)
+  })
+
+  it('keeps its arrows for itself: the timeline around it does not move', () => {
+    const timelineKeys = jest.fn()
+    renderWithTheme(
+      <div onKeyDown={timelineKeys}>
+        <MessageToolbar label="Quick reactions" actions={quickActions()} />
+      </div>
+    )
+    const thumb = screen.getByRole('button', { name: 'React with 👍' })
+
+    fireEvent.keyDown(thumb, { key: 'ArrowRight' })
+
+    expect(timelineKeys).not.toHaveBeenCalled()
   })
 })

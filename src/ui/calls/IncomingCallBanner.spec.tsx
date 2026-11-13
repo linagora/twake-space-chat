@@ -5,6 +5,7 @@ import { type ReactElement } from 'react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
+import { saveDisplayPreferences } from '../displayPreferences'
 import { chatKeys } from '../queries'
 import { IncomingCallBanner, useIsRinging } from './IncomingCallBanner'
 import { answerAsked, askToAnswer, cancelAnswerRequest } from './answerRequest'
@@ -26,7 +27,10 @@ let mockSyncState = 'ready'
 // The room of the call the user is in
 let mockCurrentRoom: string | null = null
 let mockHasCalls = true
+// « Do not disturb »: the master push rule of the account (Clément,
+// 2026-11-10), read and followed through the app, never kept on the device
 let mockDoNotDisturb = false
+const mockDoNotDisturbListeners = new Set<(isOn: boolean) => void>()
 // The address a crafted link would open: it must answer nothing
 let mockSearch = ''
 // How many times the rooms that ring were asked for
@@ -51,7 +55,14 @@ const mockApp = {
     }
   },
   notifications: {
-    tellIncomingCall: (...args: unknown[]) => mockTell(...args)
+    tellIncomingCall: (...args: unknown[]) => mockTell(...args),
+    fetchDoNotDisturb: () => Promise.resolve(mockDoNotDisturb),
+    subscribeDoNotDisturb: (listener: (isOn: boolean) => void) => {
+      mockDoNotDisturbListeners.add(listener)
+      return () => {
+        mockDoNotDisturbListeners.delete(listener)
+      }
+    }
   },
   rooms: {
     fetchRoomList: () => Promise.resolve(mockRooms),
@@ -71,9 +82,6 @@ jest.mock('react-router', () => ({
 }))
 jest.mock('../useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key })
-}))
-jest.mock('../displayPreferences', () => ({
-  useDisplayPreferences: () => ({ doNotDisturb: mockDoNotDisturb })
 }))
 jest.mock('../PersonAvatar', () => ({ PersonAvatar: () => null }))
 jest.mock('./useCall', () => ({
@@ -193,6 +201,9 @@ describe('the ring of a call', () => {
   })
 
   afterEach(() => {
+    mockDoNotDisturbListeners.clear()
+    // The version of D650 kept the choice on the device: back to off
+    saveDisplayPreferences({ ...({ doNotDisturb: false } as object) })
     cancelAnswerRequest()
     jest.restoreAllMocks()
     jest.useRealTimers()
@@ -314,6 +325,45 @@ describe('the ring of a call', () => {
     await act(() => Promise.resolve())
 
     expect(screen.queryByTestId('answer-call')).toBeNull()
+  })
+
+  it('rings although an earlier version kept « Do not disturb » on the device, the master rule off', async () => {
+    saveDisplayPreferences({ ...({ doNotDisturb: true } as object) })
+    show()
+
+    expect(await ringShown()).not.toBeNull()
+  })
+
+  it('goes silent when another device turns « Do not disturb » on while it rings', async () => {
+    show()
+    await ringShown()
+    await waitFor(() => {
+      expect(mockTell).toHaveBeenCalled()
+    })
+
+    act(() => {
+      mockDoNotDisturb = true
+      mockDoNotDisturbListeners.forEach(listener => {
+        listener(true)
+      })
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('answer-call')).toBeNull()
+    })
+    expect(mockStopRing).toHaveBeenCalled()
+  })
+
+  // D652: if the rule cannot be read, the app rings
+  it('rings when « Do not disturb » cannot be read', async () => {
+    const read = jest
+      .spyOn(mockApp.notifications, 'fetchDoNotDisturb')
+      .mockRejectedValue(new Error('offline'))
+    // As the app builds it (main.tsx): a failed read is not tried again
+    show(new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+
+    expect(await ringShown()).not.toBeNull()
+    expect(read).toHaveBeenCalled()
   })
 
   it('in « Do not disturb », without a click, stays silent', async () => {
@@ -969,5 +1019,103 @@ describe('the ring of a call', () => {
         expect.objectContaining({ roomId: '!a', isOnScreen: false })
       )
     })
+  })
+})
+
+/*
+ * Need of 2026-11-11 (Clément, D657, D658): answering a ring joins through
+ * the one decision of `useJoinCall`: in the frame of Meet only with the
+ * switch `meetIframe` on, never under `/embed/`; the click on the system
+ * notification (no click on the page) is the same answer, so the same
+ * decision.
+ */
+describe('answering a ring and the frame of Meet', () => {
+  const FLAG = 'twake-chat.dev.meetIframe'
+  const inFrameOfTheAnswer = (): unknown => mockJoin.mock.calls[0]?.[5]
+
+  beforeEach(() => {
+    localStorage.clear()
+    mockRinging = ['!a']
+    mockActive = null
+    mockRings = []
+    mockRooms = [direct('!a')]
+    mockMembers = []
+    mockSyncState = 'ready'
+    mockCurrentRoom = null
+    mockHasCalls = true
+    mockDoNotDisturb = false
+    mockSearch = ''
+    mockJoin.mockReset()
+    mockJoin.mockResolvedValue({ ok: true })
+    mockFetchCall.mockImplementation(() => callOf(['@pierre:t']))
+    mockTell.mockImplementation(() => mockStopRing)
+  })
+
+  afterEach(() => {
+    cancelAnswerRequest()
+    window.history.pushState({}, '', '/')
+    jest.restoreAllMocks()
+  })
+
+  const answerWithAClick = async (): Promise<void> => {
+    fireEvent.click(await answerButton())
+    await waitFor(() => {
+      expect(mockJoin).toHaveBeenCalledTimes(1)
+    })
+  }
+
+  it('switch off: the click answers as today, not in the frame', async () => {
+    show()
+
+    await answerWithAClick()
+
+    expect(mockJoin.mock.calls[0]?.slice(0, 4)).toEqual([
+      '!a',
+      { withMicrophone: false, withCamera: false },
+      true,
+      'pointer'
+    ])
+    expect(inFrameOfTheAnswer()).not.toBe(true)
+  })
+
+  it('switch on: the click answers in the frame', async () => {
+    localStorage.setItem(FLAG, 'true')
+    show()
+
+    await answerWithAClick()
+
+    expect(mockJoin.mock.calls[0]?.[0]).toBe('!a')
+    expect(inFrameOfTheAnswer()).toBe(true)
+  })
+
+  it('switch on, the answer of the system notification: in the frame too', async () => {
+    localStorage.setItem(FLAG, 'true')
+    askToAnswer('!a', ME)
+    show()
+
+    await waitFor(() => {
+      expect(mockJoin).toHaveBeenCalledTimes(1)
+    })
+    expect(inFrameOfTheAnswer()).toBe(true)
+  })
+
+  it('switch off, the answer of the system notification: not in the frame', async () => {
+    askToAnswer('!a', ME)
+    show()
+
+    await waitFor(() => {
+      expect(mockJoin).toHaveBeenCalledTimes(1)
+    })
+    expect(inFrameOfTheAnswer()).not.toBe(true)
+  })
+
+  it('switch on, in the frame of Twake Space (/embed/): not in the frame of Meet', async () => {
+    localStorage.setItem(FLAG, 'true')
+    window.history.pushState({}, '', '/embed/rooms/!a')
+    show(new QueryClient(), { isEmbedded: true })
+
+    await answerWithAClick()
+
+    expect(inFrameOfTheAnswer()).not.toBe(true)
   })
 })

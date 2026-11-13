@@ -24,6 +24,7 @@ import { AddRowContent } from '@/ds/AddRowContent/AddRowContent'
 import { useDense } from '@/ds/Density/Density'
 import { HoverRow, Reveal, RowButton } from '@/ds/HoverRow/HoverRow'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { MiddleCut } from '@/ds/MiddleCut/MiddleCut'
 import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { Stack } from '@/ds/Stack/Stack'
 import { capitalisedName } from '@/ds/capitalisedName'
@@ -73,7 +74,14 @@ function MemberIdentity({
       />
       <ListItemText
         primary={member.name}
-        secondary={member.userId}
+        // Cut in its middle, its server in view: `@alice:linagora.com` and
+        // `@alice:linagora.com.evil.example` never read the same (D632)
+        secondary={
+          <MiddleCut
+            start={member.userId.slice(0, member.userId.indexOf(':'))}
+            end={member.userId.slice(member.userId.indexOf(':'))}
+          />
+        }
         slotProps={{
           // Cut by an ellipsis, whole on hover
           primary: {
@@ -218,6 +226,7 @@ function BannedMembers({
               <Button
                 size="small"
                 aria-label={t('members.unbanName', { name: member.name })}
+                data-testid="member-unban"
                 onClick={() => {
                   onUnban(member)
                 }}
@@ -274,12 +283,14 @@ const CONFIRM_KEYS = {
   ban: {
     title: 'members.banTitle',
     text: 'members.banText',
-    confirm: 'members.ban'
+    confirm: 'members.ban',
+    testId: 'ban-member-confirm'
   },
   remove: {
     title: 'members.removeTitle',
     text: 'members.removeText',
-    confirm: 'members.removeConfirm'
+    confirm: 'members.removeConfirm',
+    testId: 'remove-member-confirm'
   }
 } as const
 
@@ -299,6 +310,7 @@ function ConfirmMember({
   const keys = CONFIRM_KEYS[action]
   return (
     <ConfirmDialog
+      data-testid={keys.testId}
       open={member !== null}
       title={t(keys.title, { name: member?.name ?? '' })}
       text={t(keys.text)}

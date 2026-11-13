@@ -82,7 +82,7 @@ test('the header of a conversation has no star: the options of its row do', asyn
   await expect(row).toBeVisible()
 })
 
-test('the Unread filter keeps the open room while it is read', async fixtures => {
+test('the Unread filter does not keep the open room once it is read (D666)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const read = `Read ${stamp}`
@@ -94,15 +94,13 @@ test('the Unread filter keeps the open room while it is read', async fixtures =>
   await expect(screen.getByTestId('timeline')).toContainText('already read')
 
   await screen.getByTestId('room-view-unread').click()
-  const readRow = screen.getByTestId('room-row').filter({ hasText: read })
-  await expect(readRow).toBeVisible()
+  // The open room is read: it is not in the filter, whether open or not
   await expect(
     screen.getByTestId('room-row').filter({ hasText: waiting })
   ).toBeVisible()
-
-  // Once another room is open, the read one leaves the filter
-  await openRoom(fixtures, waiting)
-  await expect(readRow).toHaveCount(0)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: read })
+  ).toHaveCount(0)
 })
 
 test('a user keeps a draft per conversation and sees it in the list', async fixtures => {

@@ -5,6 +5,7 @@ import { useMatch, useNavigate, useSearchParams } from 'react-router'
 import { SdkProvider, TwakeBar } from '@linagora/twake-bar'
 import {
   Account,
+  Bell,
   Comment,
   Discuss,
   Icon,
@@ -34,7 +35,12 @@ import { BottomNav } from '@/ds/BottomNav/BottomNav'
 import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
 import { Stack } from '@/ds/Stack/Stack'
 import { MiniPlayer } from '@/ds/VideoPreview/MiniPlayer'
-import { DiscussFilled, PeoplesFilled, SettingFilled } from '@/ds/icons'
+import {
+  BellFilled,
+  DiscussFilled,
+  PeoplesFilled,
+  SettingFilled
+} from '@/ds/icons'
 
 import { AccountMenuItems, SignOutAllItem } from './AccountsSettings'
 import { AddAccountDialog } from './AddAccountDialog'
@@ -46,7 +52,7 @@ import { PersonalizeDialog } from './PersonalizeDialog'
 import { QuickSwitcher } from './QuickSwitcher'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { StatusDialog } from './StatusDialog'
-import { useAccountsUnread } from './accounts'
+import { addOtherAccounts, useAccountsUnread } from './accounts'
 import { useCallRoomId } from './calls/useCall'
 import { useNotePlacement } from './calls/useNotePlacement'
 import { useChatApp } from './chatAppContext'
@@ -91,7 +97,14 @@ function PlatformBar({
   )
 }
 
-/** Contacts, Chat and Settings, with the unread count on Chat. */
+/** The Activity tab is on screen: in place of the list, or beside the open room. */
+function useIsActivity(): boolean {
+  const onActivity = useMatch('/activity') !== null
+  const onRoomActivity = useMatch('/rooms/:roomId/activity') !== null
+  return onActivity || onRoomActivity
+}
+
+/** Contacts, Activity, Chat and Settings: the mentions on Activity (D654), the unread count on Chat. */
 function FrameBottomNav(): ReactElement {
   const { t } = useI18n()
   const { app, userId, accountKey } = useChatApp()
@@ -106,13 +119,15 @@ function FrameBottomNav(): ReactElement {
   const onContacts = useMatch('/contacts') !== null
   const onRoomContacts = useMatch('/rooms/:roomId/contacts') !== null
   const isContacts = onContacts || onRoomContacts
+  const isActivity = useIsActivity()
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   // The badge counts every account of the browser (D373)
   const accountsUnread = useAccountsUnread()
-  const unread = computeTotalUnread(entries.map(entry => entry.unread))
-  for (const [other, waiting] of accountsUnread) {
-    if (other !== userId) unread.unreadCount += waiting.unreadCount
-  }
+  const unread = addOtherAccounts(
+    computeTotalUnread(entries.map(entry => entry.unread)),
+    accountsUnread,
+    userId
+  )
   return (
     <BottomNav
       items={[
@@ -134,11 +149,35 @@ function FrameBottomNav(): ReactElement {
           }
         },
         {
+          key: 'activity',
+          icon: <Icon icon={Bell} />,
+          selectedIcon: <Icon icon={BellFilled} />,
+          label: t('activity.title'),
+          isSelected: isActivity,
+          // Red: the mentions target the user, as the bell of the list did
+          badge: {
+            count: unread.mentionCount,
+            label: t('activity.mentionCount', {
+              smart_count: unread.mentionCount
+            }),
+            isAlert: true
+          },
+          'data-testid': 'nav-activity',
+          onClick: () => {
+            app.tracking.trackUiAction({
+              name: 'app_frame_used',
+              target: 'activity',
+              input: 'pointer'
+            })
+            void navigate(`${tabBase}/activity`)
+          }
+        },
+        {
           key: 'chat',
           icon: <Icon icon={Discuss} />,
           selectedIcon: <Icon icon={DiscussFilled} />,
           label: t('frame.chat'),
-          isSelected: !isSettings && !isContacts,
+          isSelected: !isSettings && !isContacts && !isActivity,
           badge: {
             count: unread.unreadCount,
             label: t('rooms.unread', { smart_count: unread.unreadCount })
@@ -240,6 +279,7 @@ function HelpMenu({
         />
       ) : null}
       <Dialog
+        data-testid="about-dialog"
         open={isAboutOpen}
         size="small"
         aria-labelledby="about-title"

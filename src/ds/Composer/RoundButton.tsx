@@ -7,6 +7,7 @@ import { useTheme } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
 import { IconAction, type IconActionProps } from '@/ds/IconAction/IconAction'
+import { CANNOT_HOVER } from '@/ds/hover'
 
 export function RoundButton(props: IconActionProps): ReactElement {
   const theme = useTheme()
@@ -25,7 +26,11 @@ export function RoundButton(props: IconActionProps): ReactElement {
         // White in both themes: the contrast text of the dark theme is black
         color: palette.common.white,
         backgroundColor: palette.primary.main,
-        '&:hover': { backgroundColor: palette.primary.dark },
+        '&:hover': {
+          backgroundColor: palette.primary.dark,
+          // A tap leaves no dark blue behind (D634)
+          [CANNOT_HOVER]: { backgroundColor: palette.primary.main }
+        },
         '&.Mui-disabled': {
           color: palette.common.white,
           backgroundColor: theme.alpha(palette.primary.main, 0.3)

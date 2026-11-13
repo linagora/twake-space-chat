@@ -8,7 +8,11 @@ import { type Message } from '@/domain/message'
 import { SelectionBar } from '@/ds/SelectionBar/SelectionBar'
 
 import { ConfirmDialog } from './ConfirmDialog'
-import { ForwardDialog } from './MessageDialogs'
+import {
+  ForwardDialog,
+  notifyMessage,
+  notifyMessageFailed
+} from './MessageDialogs'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useDisplayPreferences } from './displayPreferences'
@@ -29,15 +33,13 @@ export function MessageSelectionBar({
   roomId,
   messages,
   ids,
-  onDone,
-  notify
+  onDone
 }: {
   roomId: string
   /** Every message of the list, in timeline order. */
   messages: readonly Message[]
   ids: ReadonlySet<string>
   onDone: () => void
-  notify: (text: string) => void
 }): ReactElement {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -100,9 +102,9 @@ export function MessageSelectionBar({
       .join('\n\n')
     try {
       await navigator.clipboard.writeText(text)
-      notify(t('chat.copiedMessages'))
+      notifyMessage(t('chat.copiedMessages'))
     } catch {
-      notify(t('chat.copyRefused'))
+      notifyMessageFailed(t('chat.copyRefused'))
     }
     onDone()
   }
@@ -123,7 +125,9 @@ export function MessageSelectionBar({
       'pointer'
     )
     if (!result.ok) {
-      notify(t('chat.actionFailed', { reason: describeError(t, result.error) }))
+      notifyMessageFailed(
+        t('chat.actionFailed', { reason: describeError(t, result.error) })
+      )
     }
     onDone()
   }
@@ -138,7 +142,9 @@ export function MessageSelectionBar({
     )
     const failed = results.find(result => !result.ok)
     if (failed) {
-      notify(t('chat.actionFailed', { reason: describeError(t, failed.error) }))
+      notifyMessageFailed(
+        t('chat.actionFailed', { reason: describeError(t, failed.error) })
+      )
     }
     onDone()
   }
@@ -231,12 +237,18 @@ export function MessageSelectionBar({
           }}
           onDone={text => {
             track('forward')
-            notify(text)
+            notifyMessage(text)
+            onDone()
+          }}
+          onFailed={problem => {
+            track('forward')
+            notifyMessageFailed(problem)
             onDone()
           }}
         />
       ) : null}
       <ConfirmDialog
+        data-testid="delete-messages-confirm"
         open={dialog === 'delete'}
         title={t('chat.bulkDeleteTitle', { smart_count: deletable.length })}
         text={t(

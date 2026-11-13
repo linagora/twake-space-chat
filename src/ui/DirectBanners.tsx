@@ -7,7 +7,7 @@ import {
 import { useState, type ReactElement } from 'react'
 
 import { Hand, Icon, PersonAdd } from '@linagora/twake-icons'
-import { Button, Typography, Snackbar } from '@linagora/twake-mui'
+import { Button, Typography } from '@linagora/twake-mui'
 
 import { type Contact } from '@/domain/contact'
 import { MAX_NAME_LENGTH } from '@/domain/text'
@@ -18,6 +18,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { addressBookQuery, refreshAccount } from './queries'
+import { showActionFailed, showToast } from './toasts'
 import { useI18n } from './useI18n'
 
 /**
@@ -49,26 +50,24 @@ function isOffered({
 
 /**
  * The press that adds the person to the address book of ToM, and what came
- * of it: `problem` when it failed, `isAdded` for the toast once done. A
- * TanStack Query mutation; the book is read again after a success.
+ * of it: a toast once done; when it failed, `problem` for the banner, or on
+ * a phone (`isInMenu`, no banner) an error toast. A TanStack Query mutation;
+ * the book is read again after a success.
  * Used by useAddContactBanner.
  */
 function useAddContact(
   userId: string,
-  name: string
+  name: string,
+  isInMenu: boolean
 ): {
   addNow: () => void
   isPending: boolean
   problem: string | null
-  setProblem: (problem: string | null) => void
-  isAdded: boolean
-  setIsAdded: (isAdded: boolean) => void
 } {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const [problem, setProblem] = useState<string | null>(null)
-  const [isAdded, setIsAdded] = useState(false)
   const add = useMutation({
     mutationFn: () =>
       // Their Matrix name may be longer than a name typed here (D351)
@@ -78,11 +77,20 @@ function useAddContact(
       ) ?? Promise.resolve(null),
     onSuccess: result => {
       if (result?.ok === false) {
-        setProblem(
-          t('chat.actionFailed', { reason: describeError(t, result.error) })
-        )
+        // A menu item has no room for an error: a toast says it, until
+        // closed (WCAG 2.2.1)
+        if (isInMenu) showActionFailed(t, result.error, 'add-contact-problem')
+        else
+          setProblem(
+            t('chat.actionFailed', { reason: describeError(t, result.error) })
+          )
       } else {
-        if (result) setIsAdded(true)
+        // The banner goes once the person is in the book: a toast says so
+        if (result)
+          showToast({
+            message: t('profile.contactAdded', { name }),
+            testId: 'contact-added'
+          })
         void queryClient.invalidateQueries({
           queryKey: addressBookQuery(app, accountKey).queryKey
         })
@@ -93,14 +101,7 @@ function useAddContact(
     setProblem(null)
     add.mutate()
   }
-  return {
-    addNow,
-    isPending: add.isPending,
-    problem,
-    setProblem,
-    isAdded,
-    setIsAdded
-  }
+  return { addNow, isPending: add.isPending, problem }
 }
 
 /**
@@ -108,7 +109,8 @@ function useAddContact(
  * contacts of the user (ToM): a press adds them (D186). The last notice of
  * the bar under the header (D356); on a phone, where the bars would pile up,
  * an item of the « … » of the header instead (D586), never both. The toast
- * that says it is done, or on a phone that it failed, renders on its own.
+ * that says it is done, or on a phone that it failed, goes to the queue of
+ * toasts (`showToast`).
  * Used by ChatPane, which hands `menuAction` to RoomHeaderMenu.
  */
 export function useAddContactBanner({
@@ -126,48 +128,20 @@ export function useAddContactBanner({
 }): {
   item: BannerItem | null
   menuAction: { label: string; onClick: () => void } | null
-  toast: ReactElement
 } {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   // Read in a direct message only, as when the banner was its own component
   const book = useQuery({ ...addressBookQuery(app, accountKey), enabled: isOn })
   const [isClosed, setIsClosed] = useState(false)
-  const { addNow, isPending, problem, setProblem, isAdded, setIsAdded } =
-    useAddContact(userId, name)
-  // The banner goes once the person is in the book: a toast says so
-  const toast = (
-    <>
-      <Snackbar
-        open={isAdded}
-        autoHideDuration={4000}
-        message={t('profile.contactAdded', { name })}
-        data-testid="contact-added"
-        onClose={() => {
-          setIsAdded(false)
-        }}
-      />
-      {/* A menu item has no room for an error: a toast says it, until
-          closed (WCAG 2.2.1) */}
-      <Snackbar
-        open={isInMenu && problem !== null}
-        message={problem}
-        data-testid="add-contact-problem"
-        onClose={() => {
-          setProblem(null)
-        }}
-      />
-    </>
-  )
+  const { addNow, isPending, problem } = useAddContact(userId, name, isInMenu)
   const label = t('header.addToContacts', { name })
   const canAdd = app.contacts.addContact !== null
   if (!isOffered({ isOn, isClosed, canAdd, book, userId })) {
-    return { item: null, menuAction: null, toast }
+    return { item: null, menuAction: null }
   }
-  if (isInMenu)
-    return { item: null, menuAction: { label, onClick: addNow }, toast }
+  if (isInMenu) return { item: null, menuAction: { label, onClick: addNow } }
   return {
-    toast,
     menuAction: null,
     item: {
       key: 'add-contact',
@@ -229,6 +203,7 @@ export function UnblockBar({
         </Typography>
       ) : null}
       <ConfirmDialog
+        data-testid="unblock-user-confirm"
         open={isAsking}
         title={t('header.unblockTitle', { name })}
         text={t('header.unblockText')}

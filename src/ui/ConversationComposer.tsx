@@ -2,6 +2,7 @@ import { type ReactElement } from 'react'
 
 import { findCommandQuery } from '@/domain/botCommand'
 import { findEmojiQuery } from '@/domain/emojiShortcode'
+import { mentionPattern } from '@/domain/mention'
 import { type Message } from '@/domain/message'
 import {
   Composer,
@@ -58,7 +59,7 @@ export function ConversationComposer({
   onTextChange?: (text: string) => void
 } & Pick<
   ComposerProps,
-  'insertion' | 'focusKey' | 'autoFocus' | 'voice' | 'poll'
+  'focusKey' | 'autoFocus' | 'voice' | 'poll'
 >): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -122,8 +123,15 @@ export function ConversationComposer({
       initialText={composer.initialText}
       initialPicked={composer.initialPicked}
       onPickedChange={composer.onPickedChange}
-      onSend={composer.onSend}
+      attachments={uploads.attachments.composerAttachments}
+      // Files waiting: the text goes with them as their caption
+      onSend={
+        uploads.attachments.composerAttachments
+          ? uploads.attachments.confirm
+          : composer.onSend
+      }
       triggers={triggers}
+      mentionPattern={mentionPattern}
       formatting={composerFormatting(t, app, roomId)}
       scribe={hasScribe ? scribe : undefined}
       emoji={{

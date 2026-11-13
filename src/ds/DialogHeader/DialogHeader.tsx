@@ -64,7 +64,11 @@ export function DialogHeader({
           {subtitle}
         </Typography>
       </Box>
-      <IconAction label={closeLabel} onClick={onClose}>
+      <IconAction
+        label={closeLabel}
+        data-testid="dialog-close"
+        onClick={onClose}
+      >
         <Icon icon={Cross} />
       </IconAction>
     </Box>

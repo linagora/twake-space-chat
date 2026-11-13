@@ -31,6 +31,7 @@ import { eventsOf } from './mainTimeline'
 import { readersOf, toReader } from './messageReaders'
 import { readMessageVersions } from './messageVersions'
 import {
+  fetchFirstMessage,
   hasHistoryBeyond,
   readMessages,
   readRoomInfo,
@@ -159,6 +160,10 @@ export class MatrixTimelines implements Timelines {
     return room
       ? this.#chains.paginate(room, anchorEventId, backwards)
       : { ok: false, error: 'room_not_found' }
+  }
+
+  async fetchFirstMessageId(roomId: string): Promise<string | null> {
+    return (await fetchFirstMessage(this.#client, roomId))?.getId() ?? null
   }
 
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {

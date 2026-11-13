@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type ComponentProps,
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
@@ -28,6 +29,7 @@ import {
 
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ExpandMore } from '@/ds/icons'
+import { EASE_OUT, MENU_TIMEOUT } from '@/ds/motion'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
 
 export interface MessageToolbarAction {
@@ -54,6 +56,8 @@ export const KEY_STEPS: Record<
   End: (_index, count) => count - 1
 }
 
+export type HoverAlign = 'left' | 'right' | 'safe-right'
+
 /** The quick row floating above the top right of a message, on its hover:
  * on the edge of the hover box, never over a one-line bubble (D493). */
 export function MessageHoverReactions({
@@ -64,9 +68,22 @@ export function MessageHoverReactions({
   label: string
   actions: readonly MessageToolbarAction[]
   /** The edge of its box the row holds: the right one of a message, the
-   * inner one of an album tile, so that it grows over the album (D622). */
-  align?: 'left' | 'right'
+   * inner one of an album tile, so that it grows over the album (D622).
+   * `safe-right`, for a bubble on the left: the right edge, falling back to
+   * the left one when the bubble is narrower than the row, so that the row
+   * is not cut by the message row or the window. */
+  align?: HoverAlign
 }): ReactElement {
+  // `safe-right`: an absolute box between `left: 8` and `right: 8` aligned
+  // with `justify-self: safe end` sits on the right edge when it fits and on
+  // the left one when it is wider than the bubble (an auto margin would spill
+  // out on the left instead). The Paper stays the direct child of the toolbar,
+  // which gates the pointer of its children (MessageBubble): no wrapper that
+  // could catch it.
+  const edge =
+    align === 'safe-right'
+      ? { left: 8, right: 8, width: 'max-content', justifySelf: 'safe end' }
+      : { [align]: 8 }
   return (
     <Paper
       data-testid="message-hover-reactions"
@@ -75,7 +92,7 @@ export function MessageHoverReactions({
         position: 'absolute',
         // Touching the hover box: the pointer reaches it without a gap
         bottom: '100%',
-        [align]: 8,
+        ...edge,
         zIndex: 1,
         borderRadius: '20px'
       }}
@@ -598,6 +615,25 @@ function MenuCards({
 }
 
 /**
+ * Where the menu of a message stands against its « … »: above it at the foot
+ * of a message, below it elsewhere; at the pointer it grows from its left.
+ * Used by: MessageToolbarMenu.
+ */
+function menuOrigins(
+  isAbove: boolean,
+  align: 'left' | 'right',
+  isAtPointer: boolean
+): Pick<ComponentProps<typeof Popover>, 'anchorOrigin' | 'transformOrigin'> {
+  return {
+    anchorOrigin: { vertical: isAbove ? 'top' : 'bottom', horizontal: align },
+    transformOrigin: {
+      vertical: isAbove ? 'bottom' : 'top',
+      horizontal: isAtPointer ? 'left' : align
+    }
+  }
+}
+
+/**
  * The menu of the « … » of a message, with the toolbar at its head.
  */
 export function MessageToolbarMenu({
@@ -639,21 +675,18 @@ export function MessageToolbarMenu({
       anchorPosition={point ?? undefined}
       open={isOpen}
       onClose={onClose}
+      // At a right click (or the menu key) it is just there, as a context
+      // menu; from its « … » it opens quickly and closes at once (D633)
+      transitionDuration={point ? 0 : MENU_TIMEOUT}
       // Without a toolbar the keyboard starts on the first item, once the
       // popover has entered, as Menu of MUI does: a focus set on mount is
       // taken back by the focus trap in StrictMode
       disableAutoFocus={header === undefined}
-      anchorOrigin={{
-        vertical: isAbove ? 'top' : 'bottom',
-        horizontal: align
-      }}
-      transformOrigin={{
-        vertical: isAbove ? 'bottom' : 'top',
-        horizontal: point ? 'left' : align
-      }}
+      {...menuOrigins(isAbove, align, !!point)}
       slotProps={{
         paper: menuPaper(header !== undefined, isAbove),
         transition: {
+          easing: EASE_OUT,
           onEntering: (element: HTMLElement) => {
             // The first action: the toolbar at the head, else the first item
             element

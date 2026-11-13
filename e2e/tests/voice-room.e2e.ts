@@ -26,8 +26,7 @@ test(
   async fixtures => {
     const { app, screen } = fixtures
     const name = `Lounge ${String(Date.now())}`
-    // Its rings are under test: no « Do not disturb »
-    await signIn(fixtures, 'alice', { rings: true })
+    await signIn(fixtures)
 
     // No longer offered by the « New » menu (D107), its page stays
     await screen.getByTestId('create-room').click()

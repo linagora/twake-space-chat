@@ -18,6 +18,7 @@ import { type IndexedMessage } from '@/domain/search'
 import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { Spotlight, SpotlightSection } from '@/ds/Spotlight/Spotlight'
 import { Stack } from '@/ds/Stack/Stack'
+import { isSubmitEnter } from '@/ds/imeEnter'
 
 import { PersonAvatar } from './PersonAvatar'
 import { ShortcutsDialog } from './ShortcutsDialog'
@@ -51,7 +52,8 @@ type Option =
  */
 export function QuickSwitcher(): ReactElement | null {
   const { t, lang } = useI18n()
-  const { clock } = useDisplayPreferences()
+  const { clock, density } = useDisplayPreferences()
+  const isDense = density === 'compact'
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -240,6 +242,7 @@ export function QuickSwitcher(): ReactElement | null {
       optionId: optionId(index),
       isSelected: index === current,
       'data-testid': 'switcher-option',
+      isDense,
       onOpen: () => {
         void openRoom(option, 'pointer')
       }
@@ -274,7 +277,7 @@ export function QuickSwitcher(): ReactElement | null {
             <PersonAvatar
               name={contact.displayName}
               mxcUrl={contact.avatarUrl}
-              size={roomAvatarSize(0, false)}
+              size={roomAvatarSize(0, isDense)}
             />
           }
           unreadCount={0}
@@ -324,6 +327,7 @@ export function QuickSwitcher(): ReactElement | null {
 
   return (
     <Spotlight
+      data-testid="quick-switcher"
       label={t('switcher.title')}
       placeholder={t('switcher.placeholder')}
       value={query}
@@ -360,7 +364,7 @@ export function QuickSwitcher(): ReactElement | null {
           setActive((current + step + options.length) % options.length)
         }
         const chosen = options[current]
-        if (event.key === 'Enter' && chosen) {
+        if (isSubmitEnter(event) && chosen) {
           event.preventDefault()
           void openRoom(chosen, 'keyboard')
         }

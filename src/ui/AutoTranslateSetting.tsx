@@ -1,10 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type ReactElement } from 'react'
+import { type ReactElement, type ReactNode } from 'react'
 
 import {
   FormControlLabel,
   MenuItem,
-  Snackbar,
   Switch,
   TextField
 } from '@linagora/twake-mui'
@@ -19,6 +18,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
 import { autoTranslateQuery } from './queries'
+import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
 /** The translate prompt of the language of the screen, else English. */
@@ -33,16 +33,22 @@ function promptOfLanguage(lang: string): ScribePrompt {
 
 /**
  * The automatic translation of received messages by the Scribe (D617): a
- * switch, off by default, and the language, in the display settings. Shown
- * only where the workplace has a Scribe.
+ * switch, off by default, and, only while it is on, the language and its
+ * help, in the display settings. Shown only where the workplace has a Scribe.
  *
  * How it works: the choice lives in the account data, read with the same
  * TanStack Query as the panes (`autoTranslateQuery`) and written through
  * `app.notifications.saveAutoTranslate`; a refusal shows in a toast.
+ * `children` (the autoplay switch) end the section, and show alone without
+ * a Scribe.
  *
  * Used by: AppearanceSettings, under the language.
  */
-export function AutoTranslateSetting(): ReactElement | null {
+export function AutoTranslateSetting({
+  children
+}: {
+  children?: ReactNode
+}): ReactElement {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const size = useDense() ? 'small' : 'medium'
@@ -54,12 +60,16 @@ export function AutoTranslateSetting(): ReactElement | null {
   const save = useMutation({
     mutationFn: (prompt: ScribePrompt | null) =>
       app.notifications.saveAutoTranslate(prompt, 'pointer'),
+    onSuccess: result => {
+      if (!result.ok)
+        showToast({ message: t('autoTranslate.failed'), isError: true })
+    },
     onSettled: () =>
       queryClient.invalidateQueries({
         queryKey: autoTranslateQuery(app, accountKey).queryKey
       })
   })
-  if (app.scribe === null) return null
+  if (app.scribe === null) return <>{children}</>
   // Shown at once, before the account data echoes it
   const prompt = (save.isPending ? save.variables : current) ?? null
   return (
@@ -80,38 +90,38 @@ export function AutoTranslateSetting(): ReactElement | null {
           }
           label={t('autoTranslate.label')}
         />
-        <TextField
-          select
-          size={size}
-          label={t('autoTranslate.language')}
-          value={prompt ?? promptOfLanguage(lang)}
-          disabled={prompt === null}
-          slotProps={{
-            htmlInput: { 'data-testid': 'auto-translate-language' }
-          }}
-          onChange={event => {
-            const picked = TRANSLATE_PROMPTS.find(
-              name => name === event.target.value
-            )
-            if (picked) save.mutate(picked)
-          }}
-        >
-          {TRANSLATE_PROMPTS.map(name => (
-            <MenuItem key={name} value={name}>
-              {t(`scribe.option.${name}`)}
-            </MenuItem>
-          ))}
-        </TextField>
-        <SettingHelper>{t('autoTranslate.help')}</SettingHelper>
+        {prompt === null ? null : (
+          <>
+            <TextField
+              select
+              size={size}
+              label={t('autoTranslate.language')}
+              value={prompt}
+              slotProps={{
+                htmlInput: { 'data-testid': 'auto-translate-language' }
+              }}
+              onChange={event => {
+                const picked = TRANSLATE_PROMPTS.find(
+                  name => name === event.target.value
+                )
+                if (picked) save.mutate(picked)
+              }}
+            >
+              {TRANSLATE_PROMPTS.map(name => (
+                <MenuItem
+                  key={name}
+                  value={name}
+                  data-testid="auto-translate-option"
+                >
+                  {t(`scribe.option.${name}`)}
+                </MenuItem>
+              ))}
+            </TextField>
+            <SettingHelper>{t('autoTranslate.help')}</SettingHelper>
+          </>
+        )}
+        {children}
       </Stack>
-      <Snackbar
-        open={save.data?.ok === false}
-        message={t('autoTranslate.failed')}
-        autoHideDuration={6000}
-        onClose={() => {
-          save.reset()
-        }}
-      />
     </SettingsSection>
   )
 }

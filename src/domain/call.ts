@@ -19,6 +19,8 @@ export type CallError =
   | 'connection_failed'
   /** This device is in the call from another tab or frame. */
   | 'joined_elsewhere'
+  /** The call drawn in a frame could not open, or failed before the user was in. */
+  | 'frame_failed'
 
 export type CallMediaKind = 'microphone' | 'camera' | 'screen'
 

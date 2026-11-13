@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
+import { useId, useState, type ReactElement } from 'react'
 
 import {
   Button,
@@ -8,8 +8,6 @@ import {
   DialogContent,
   DialogContentText,
   List,
-  ListItem,
-  ListItemText,
   TextField
 } from '@linagora/twake-mui'
 
@@ -18,13 +16,13 @@ import { type Message } from '@/domain/message'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { ForwardRoomRow } from './ForwardRoomRow'
+import { MessageVersionsDialog } from './MessageVersionsDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
-import { useDisplayPreferences } from './displayPreferences'
-import { formatDay, formatTime } from './format'
 import { PollDialog } from './lazyPanels'
-import { chatKeys, roomListQuery } from './queries'
+import { roomListQuery } from './queries'
 import { forwardTargets, roomLabelWithSpace } from './rankRooms'
+import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
 /** What a message dialog is about; null: none open. */
@@ -37,20 +35,40 @@ export type MessageDialog = {
  * The dialogs a message opens from « More actions »: report it, forward it,
  * read its earlier versions, see who read it, correct its poll.
  */
+/**
+ * What came of an action on messages, as a toast of information (D636).
+ * Used by useMessageActions and MessageSelectionBar.
+ */
+export function notifyMessage(notice: string): void {
+  showToast({ message: notice, testId: 'message-notice' })
+}
+
+/**
+ * An action on messages that failed, or a link to copy by hand: an error
+ * toast, which stays until closed (D374, WCAG 2.2.1).
+ * Used by useMessageActions and MessageSelectionBar.
+ */
+export function notifyMessageFailed(problem: string): void {
+  showToast({ message: problem, isError: true, testId: 'message-notice' })
+}
+
 export function MessageDialogs({
   roomId,
   dialog,
   onClose,
-  onDone
+  onDone,
+  onFailed
 }: {
   roomId: string
   dialog: MessageDialog
   onClose: () => void
-  /** The notice to show once an action went through, or failed. */
+  /** The notice to show once an action went through. */
   onDone: (notice: string) => void
+  /** The error to show once an action failed. */
+  onFailed: (problem: string) => void
 }): ReactElement | null {
   if (!dialog) return null
-  const props = { roomId, message: dialog.message, onClose, onDone }
+  const props = { roomId, message: dialog.message, onClose, onDone, onFailed }
   switch (dialog.kind) {
     case 'report':
       return <ReportDialog {...props} />
@@ -61,17 +79,18 @@ export function MessageDialogs({
           messages={[dialog.message]}
           onClose={onClose}
           onDone={onDone}
+          onFailed={onFailed}
         />
       )
     case 'versions':
-      return <VersionsDialog {...props} />
+      return <MessageVersionsDialog {...props} />
     case 'poll':
       return dialog.message.poll ? (
         <PollDialog
           roomId={roomId}
           editing={{ pollId: dialog.message.id, poll: dialog.message.poll }}
           onClose={onClose}
-          onFailed={onDone}
+          onFailed={onFailed}
         />
       ) : null
   }
@@ -82,13 +101,15 @@ interface DialogProps {
   message: Message
   onClose: () => void
   onDone: (notice: string) => void
+  onFailed: (problem: string) => void
 }
 
 function ReportDialog({
   roomId,
   message,
   onClose,
-  onDone
+  onDone,
+  onFailed
 }: DialogProps): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -101,7 +122,7 @@ function ReportDialog({
     // again; the error goes out as a toast, never inside the dialog.
     onSuccess: result => {
       if (!result.ok) {
-        onDone(
+        onFailed(
           t('chat.actionFailed', { reason: describeError(t, result.error) })
         )
         return
@@ -111,7 +132,13 @@ function ReportDialog({
     }
   })
   return (
-    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
+    <Dialog
+      data-testid="report-message-dialog"
+      open
+      size="small"
+      aria-labelledby={titleId}
+      onClose={onClose}
+    >
       <ClosableDialogTitle id={titleId} onClose={onClose}>
         {t('chat.reportTitle')}
       </ClosableDialogTitle>
@@ -155,12 +182,14 @@ export function ForwardDialog({
   roomId,
   messages,
   onClose,
-  onDone
+  onDone,
+  onFailed
 }: {
   roomId: string
   messages: readonly Message[]
   onClose: () => void
   onDone: (notice: string) => void
+  onFailed: (problem: string) => void
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -174,15 +203,22 @@ export function ForwardDialog({
       forwardAll(app.messages.forwardMessage, roomId, messages, picked.keys()),
     onSuccess: result => {
       onClose()
-      onDone(
-        result.ok
-          ? t('chat.forwarded', { name: [...picked.values()].join(', ') })
-          : t('chat.actionFailed', { reason: describeError(t, result.error) })
-      )
+      if (result.ok)
+        onDone(t('chat.forwarded', { name: [...picked.values()].join(', ') }))
+      else
+        onFailed(
+          t('chat.actionFailed', { reason: describeError(t, result.error) })
+        )
     }
   })
   return (
-    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
+    <Dialog
+      data-testid="forward-dialog"
+      open
+      size="small"
+      aria-labelledby={titleId}
+      onClose={onClose}
+    >
       <ClosableDialogTitle id={titleId} onClose={onClose}>
         {t('chat.forwardTitle')}
       </ClosableDialogTitle>
@@ -258,69 +294,4 @@ async function forwardAll(
     }
   }
   return { ok: true }
-}
-
-/**
- * Calls `close` once, the first time `failed` is true.
- *
- * How it works: an Effect, since the failure is learnt from a query result
- * (TanStack Query v5 has no `onError` on `useQuery`); a ref remembers that it
- * ran, so that the double run of StrictMode or a later render never closes
- * twice. Used by: VersionsDialog.
- */
-function useCloseOnceFailed(failed: boolean, close: () => void): void {
-  const closed = useRef(false)
-  useEffect(() => {
-    if (!failed || closed.current) return
-    closed.current = true
-    close()
-  }, [failed, close])
-}
-
-/**
- * The « Edit history » of a message, newest first. It closes with a toast
- * when the history cannot be loaded, or comes back empty (the server no
- * longer knows the message). Used by: MessageDialogs.
- */
-function VersionsDialog({
-  roomId,
-  message,
-  onClose,
-  onDone
-}: DialogProps): ReactElement {
-  const { t, lang } = useI18n()
-  const { app, accountKey } = useChatApp()
-  const { clock } = useDisplayPreferences()
-  const titleId = useId()
-  const { data: versions, isError } = useQuery({
-    queryKey: chatKeys.messageVersions(accountKey, roomId, message.id),
-    queryFn: () =>
-      app.messages.fetchMessageVersions(roomId, message.id, 'pointer')
-  })
-  useCloseOnceFailed(isError || versions?.length === 0, () => {
-    onClose()
-    onDone(t('chat.versionsFailed'))
-  })
-  return (
-    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
-      <ClosableDialogTitle id={titleId} onClose={onClose}>
-        {t('chat.versionsTitle')}
-      </ClosableDialogTitle>
-      <DialogContent>
-        <List data-testid="message-versions">
-          {(versions ?? []).toReversed().map((version, index) => (
-            <ListItem key={`${String(version.sentAt)}-${String(index)}`}>
-              <ListItemText
-                primary={version.text}
-                secondary={`${formatDay(version.sentAt, Date.now(), lang)} ${formatTime(version.sentAt, lang, clock)}${
-                  index === 0 ? ` · ${t('chat.currentVersion')}` : ''
-                }`}
-              />
-            </ListItem>
-          ))}
-        </List>
-      </DialogContent>
-      <DialogActions></DialogActions>
-    </Dialog>
-  )
 }

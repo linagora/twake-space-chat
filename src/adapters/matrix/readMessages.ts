@@ -465,9 +465,27 @@ const BEYOND_SYNC_PAGE = 10
  * The last message the server holds, for a room whose sync window has none:
  * what the Flutter client asks too (`/messages` filtered on message types).
  */
-export async function fetchLastMessage(
+export const fetchLastMessage = (
   client: MatrixClient,
   roomId: string
+): Promise<MatrixEvent | undefined> =>
+  fetchEdgeMessage(client, roomId, Direction.Backward)
+
+/**
+ * The first message the user can see: one `/messages?dir=f` without `from`
+ * (Matrix spec v1.3+: the server starts at the first event visible to the
+ * user), asked once, never by paging the room back (D319).
+ */
+export const fetchFirstMessage = (
+  client: MatrixClient,
+  roomId: string
+): Promise<MatrixEvent | undefined> =>
+  fetchEdgeMessage(client, roomId, Direction.Forward)
+
+async function fetchEdgeMessage(
+  client: MatrixClient,
+  roomId: string,
+  direction: Direction
 ): Promise<MatrixEvent | undefined> {
   const filter = new Filter(client.getUserId())
   filter.setDefinition({ room: { timeline: { types: MESSAGE_TYPES } } })
@@ -475,7 +493,7 @@ export async function fetchLastMessage(
     roomId,
     null,
     BEYOND_SYNC_PAGE,
-    Direction.Backward,
+    direction,
     filter
   )
   return response.chunk.map(client.getEventMapper()).find(isListedMessage)
@@ -637,7 +655,22 @@ export function readRoomName(room: Room, fallback: string): string {
     ?.getContent().name
   if (typeof name === 'string' && name !== '') return fallback
   const former = readFormerMember(room)
-  return former ? stripBidi(former.name) : fallback
+  return former ? stripBidi(former.name) : withMemberNames(room, fallback)
+}
+
+/**
+ * A name built from heroes without a displayname holds Matrix ids: each one
+ * the room knows as a member is shown by the member's name instead.
+ */
+function withMemberNames(room: Room, name: string): string {
+  if (!name.includes('@')) return name
+  return name
+    .split(', ')
+    .map(part => {
+      const member = part.startsWith('@') ? room.getMember(part) : null
+      return member?.name ? stripBidi(member.name) : part
+    })
+    .join(', ')
 }
 
 /** The room that replaces this one (`m.room.tombstone`), null if it was not upgraded. */

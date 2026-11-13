@@ -20,6 +20,10 @@ describe('MeetActions', () => {
   const realFetch = global.fetch
   let fetchMock: jest.Mock
   let status = 200
+  /** What Meet answers, by the Authorization header it receives. */
+  let reply: (authorization: string) => number | Error = () => status
+  const authOf = (request: Sent): string =>
+    (request.headers as Record<string, string>).authorization ?? ''
   const sent = (): Sent[] =>
     fetchMock.mock.calls.map(([url, init]: [string, RequestInit]) => ({
       url,
@@ -33,7 +37,15 @@ describe('MeetActions', () => {
 
   beforeEach(() => {
     status = 200
-    fetchMock = jest.fn(() => Promise.resolve(new Response('{}', { status })))
+    reply = () => status
+    fetchMock = jest.fn((_url: string, init: RequestInit) => {
+      const answer = reply(
+        (init.headers as Record<string, string>).authorization ?? ''
+      )
+      return answer instanceof Error
+        ? Promise.reject(answer)
+        : Promise.resolve(new Response('{}', { status: answer }))
+    })
     global.fetch = fetchMock
   })
 
@@ -67,7 +79,7 @@ describe('MeetActions', () => {
     expect(actions.isSameCall({ token: 'x' }, { token: 'x' })).toBe(false)
   })
 
-  it('posts the action to the room of the token, with the token as bearer', async () => {
+  it('posts the action to the room of the token, with the token under the X-LiveKit-Token scheme', async () => {
     const actions = new MeetActions('http://127.0.0.1:8071/')
 
     const result = await actions.setHandRaised({ token: TOKEN }, true)
@@ -79,7 +91,7 @@ describe('MeetActions', () => {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          authorization: `Bearer ${TOKEN}`
+          authorization: `X-LiveKit-Token ${TOKEN}`
         },
         body: { raised: true }
       }
@@ -159,6 +171,199 @@ describe('MeetActions', () => {
     expect(await actions.startSubtitles({ token: 'nope' })).toEqual({
       ok: false,
       error: 'meet_failed'
+    })
+  })
+
+  describe('authorization scheme', () => {
+    const NEW = `X-LiveKit-Token ${TOKEN}`
+    const OLD = `Bearer ${TOKEN}`
+    const oldMeetOnly = (authorization: string): number =>
+      authorization === OLD ? 200 : 401
+
+    it('tries the X-LiveKit-Token scheme first, then Bearer once when Meet answers 401', async () => {
+      reply = oldMeetOnly
+      const actions = new MeetActions('http://meet.test')
+
+      const result = await actions.setHandRaised({ token: TOKEN }, true)
+
+      expect(result).toEqual({ ok: true })
+      const requests = sent()
+      expect(requests.map(authOf)).toEqual([NEW, OLD])
+      expect(requests[1]).toEqual({
+        ...requests[0],
+        headers: requests[1]?.headers
+      })
+    })
+
+    it('also falls back to Bearer on a 403', async () => {
+      reply = authorization => (authorization === OLD ? 200 : 403)
+      const actions = new MeetActions('http://meet.test')
+
+      expect(await actions.startSubtitles({ token: TOKEN })).toEqual({
+        ok: true
+      })
+      expect(sent().map(authOf)).toEqual([NEW, OLD])
+    })
+
+    it('remembers the scheme that worked: the next actions leave with it directly', async () => {
+      reply = oldMeetOnly
+      const actions = new MeetActions('http://meet.test')
+
+      await actions.startSubtitles({ token: TOKEN })
+      await actions.setHandRaised({ token: TOKEN }, false)
+      await actions.startRecording({ token: TOKEN })
+
+      expect(sent().map(authOf)).toEqual([NEW, OLD, OLD, OLD])
+    })
+
+    it('keeps the new scheme when it worked, with no second request', async () => {
+      const actions = new MeetActions('http://meet.test')
+
+      await actions.startSubtitles({ token: TOKEN })
+      await actions.setHandRaised({ token: TOKEN }, true)
+
+      expect(sent().map(authOf)).toEqual([NEW, NEW])
+    })
+
+    it('remembers per instance: another Meet starts again with the new scheme', async () => {
+      reply = oldMeetOnly
+      await new MeetActions('http://old.test').startSubtitles({ token: TOKEN })
+      fetchMock.mockClear()
+
+      await new MeetActions('http://new.test').startSubtitles({ token: TOKEN })
+
+      expect(sent().map(authOf)).toEqual([NEW, OLD])
+    })
+
+    it('stops after one retry when both schemes are refused, with the error of the last answer', async () => {
+      const actions = new MeetActions('http://meet.test')
+
+      reply = authorization => (authorization === OLD ? 403 : 401)
+      expect(await actions.startSubtitles({ token: TOKEN })).toEqual({
+        ok: false,
+        error: 'meet_forbidden'
+      })
+      expect(sent()).toHaveLength(2)
+
+      fetchMock.mockClear()
+      reply = authorization => (authorization === OLD ? 502 : 401)
+      expect(await actions.startSubtitles({ token: TOKEN })).toEqual({
+        ok: false,
+        error: 'meet_failed'
+      })
+      expect(sent()).toHaveLength(2)
+    })
+
+    it('remembers nothing from a refusal of both: the next action tries the new scheme first', async () => {
+      const actions = new MeetActions('http://meet.test')
+      reply = () => 401
+      await actions.startSubtitles({ token: TOKEN })
+      fetchMock.mockClear()
+
+      await actions.startSubtitles({ token: TOKEN })
+
+      expect(sent().map(authOf)).toEqual([NEW, OLD])
+    })
+
+    it('does not fall back on a network failure or a timeout', async () => {
+      const actions = new MeetActions('http://meet.test')
+
+      reply = () => new TypeError('fetch failed')
+      expect(await actions.startSubtitles({ token: TOKEN })).toEqual({
+        ok: false,
+        error: 'meet_failed'
+      })
+      reply = () => new DOMException('timeout', 'TimeoutError')
+      expect(await actions.startSubtitles({ token: TOKEN })).toEqual({
+        ok: false,
+        error: 'meet_failed'
+      })
+
+      expect(sent().map(authOf)).toEqual([NEW, NEW])
+    })
+
+    it('says meet_failed when the retry itself fails on the network', async () => {
+      reply = authorization =>
+        authorization === OLD ? new TypeError('fetch failed') : 401
+      const actions = new MeetActions('http://meet.test')
+
+      expect(await actions.startSubtitles({ token: TOKEN })).toEqual({
+        ok: false,
+        error: 'meet_failed'
+      })
+      expect(sent()).toHaveLength(2)
+    })
+
+    it('does not fall back on other statuses, "already done" ones included', async () => {
+      const actions = new MeetActions('http://meet.test')
+
+      status = 502
+      await actions.startSubtitles({ token: TOKEN })
+      status = 404
+      await actions.startTranscription({ token: TOKEN })
+      status = 409
+      expect(await actions.startRecording({ token: TOKEN })).toEqual({
+        ok: true
+      })
+      status = 404
+      expect(await actions.stopRecording({ token: TOKEN })).toEqual({
+        ok: true
+      })
+
+      expect(sent().map(authOf)).toEqual([NEW, NEW, NEW, NEW])
+    })
+
+    it('takes an "already done" status of the retry as done', async () => {
+      reply = authorization => (authorization === OLD ? 409 : 401)
+      const actions = new MeetActions('http://meet.test')
+
+      expect(await actions.startRecording({ token: TOKEN })).toEqual({
+        ok: true
+      })
+      expect(sent().map(authOf)).toEqual([NEW, OLD])
+    })
+
+    it('never puts the token in a URL', async () => {
+      reply = oldMeetOnly
+      const actions = new MeetActions('http://meet.test')
+
+      await actions.startSubtitles({ token: TOKEN })
+
+      for (const request of sent()) expect(request.url).not.toContain(TOKEN)
+    })
+  })
+
+  describe('a token near its expiry', () => {
+    const NOW = Date.UTC(2026, 10, 12, 12, 0, 0)
+    const MARGIN_S = 30
+    const nowS = NOW / 1000
+    const expiring = (exp: number): { token: string } => ({
+      token: jwt({ exp })
+    })
+
+    beforeEach(() => {
+      jest.useFakeTimers().setSystemTime(NOW)
+    })
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('is still taken by Meet exactly at the 30 s margin', () => {
+      const actions = new MeetActions('http://meet.test')
+
+      expect(actions.isExpired(expiring(nowS + MARGIN_S))).toBe(false)
+    })
+
+    it('is expired one second inside the margin', () => {
+      const actions = new MeetActions('http://meet.test')
+
+      expect(actions.isExpired(expiring(nowS + MARGIN_S - 1))).toBe(true)
+    })
+
+    it('is not expired one second outside the margin', () => {
+      const actions = new MeetActions('http://meet.test')
+
+      expect(actions.isExpired(expiring(nowS + MARGIN_S + 1))).toBe(false)
     })
   })
 })

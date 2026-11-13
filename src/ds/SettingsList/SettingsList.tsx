@@ -19,6 +19,7 @@ import {
 
 import { useDense } from '@/ds/Density/Density'
 import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
+import { CAN_HOVER } from '@/ds/hover'
 
 interface SettingsSection {
   id: string
@@ -105,7 +106,9 @@ export function SettingsList({
                 sx={{
                   ...row,
                   // Light blue, as the Twake Chat mockup selects a conversation
-                  '&:hover': { backgroundColor: palette.action.hover },
+                  [CAN_HOVER]: {
+                    '&:hover': { backgroundColor: palette.action.hover }
+                  },
                   '&.Mui-selected, &.Mui-selected:hover': {
                     backgroundColor: palette.action.selected,
                     color: palette.primary.main

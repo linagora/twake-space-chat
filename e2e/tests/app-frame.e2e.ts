@@ -175,14 +175,30 @@ test('with a Twake platform, the bar of the platform frames the chat and logs ou
   await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 30_000 })
 })
 
-// The bottom bar under the room list (D182): Contacts, Chat, Settings; Activity
-// is the bell of the chat list (D318)
+test('the bar of the platform shows on a reload where the Twake SSO answers after the account', async fixtures => {
+  const { browser, screen } = fixtures
+  const services = await routeTwakeServices(browser, '<!doctype html>')
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('twake-bar')).toBeVisible()
+
+  // Under the 3 s after which the page leaves for the SSO (D511)
+  services.ssoDelayMs = 2_000
+  await browser.reload()
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('twake-bar')).toBeVisible()
+  await expect(screen.getByTestId('app-bar-help')).toHaveCount(0)
+  await expectNoAxeViolations(browser)
+})
+
+// The bottom bar under the room list (D182): Contacts, Activity, Chat,
+// Settings; Activity is its bell, left of Chat (D654)
 test('the bottom bar moves between Contacts, Activity, Settings and Chat', async fixtures => {
   const { screen, browser } = fixtures
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   const bar = screen.getByRole('navigation', { name: 'Sections' })
-  await expect(bar.getByRole('button')).toHaveCount(3)
+  await expect(bar.getByRole('button')).toHaveCount(4)
   // The chips of Library Twake (D221): pills with a line around
   const chip = await browser.evaluate(() => {
     const all = document.querySelector('[data-testid="room-view-all"]')
@@ -198,10 +214,13 @@ test('the bottom bar moves between Contacts, Activity, Settings and Chat', async
     'aria-current',
     'page'
   )
-  // Activity is the bell of the chat list, no tab of the bottom bar
-  await screen.getByTestId('nav-chat').click()
+  // Activity is a tab of the bottom bar, left of Chat (D654)
   await screen.getByTestId('nav-activity').click()
   await expect(screen.getByTestId('activity')).toBeVisible()
+  await expect(screen.getByTestId('nav-activity')).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
   await screen.getByTestId('open-settings').click()
   await expect(screen.getByTestId('open-notifications')).toBeVisible()
   await screen.getByTestId('nav-chat').click()

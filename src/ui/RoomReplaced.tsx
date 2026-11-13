@@ -58,6 +58,7 @@ export function RoomReplaced({
         size="small"
         variant="contained"
         disabled={open.isPending}
+        data-testid="room-replaced-open"
         onClick={() => {
           open.mutate()
         }}

@@ -7,6 +7,7 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import {
   makeFetchActivity,
+  makeSaveDoNotDisturb,
   makeSaveNotificationDevice,
   makeTellIncomingCall,
   makeWatchNotifications
@@ -215,6 +216,66 @@ describe('watchNotifications', () => {
   })
 })
 
+/*
+ * « Do not disturb » is the master push rule of the account (Clément,
+ * 2026-11-10): while it is on, the tab tells nothing either, whatever the
+ * room, the mention or the device settings; the server pushes nothing.
+ */
+describe('watchNotifications in « Do not disturb »', () => {
+  const loud = { browser: true, sound: true, showText: true }
+
+  it('tells nothing of a message of a room not on screen: no notification, no sound', async () => {
+    const { chatRepository, notifier, watch } = setup()
+    notifier.preferences = loud
+    await chatRepository.saveDoNotDisturb(true)
+    watch()
+
+    chatRepository.emitIncoming(NOTICE)
+    await flush()
+
+    expect(notifier.shown).toEqual([])
+    expect(notifier.sounds).toBe(0)
+  })
+
+  it('tells nothing of a mention, nor of a request to bring an assistant in', async () => {
+    const { chatRepository, notifier, watch } = setup()
+    notifier.preferences = loud
+    await chatRepository.saveDoNotDisturb(true)
+    watch()
+
+    chatRepository.emitIncoming({ ...NOTICE, isMention: true })
+    chatRepository.emitIncoming({
+      ...NOTICE,
+      messageId: '$2',
+      isDirect: true,
+      isMention: true,
+      isAssistantRequest: true
+    })
+    await flush()
+
+    expect(notifier.shown).toEqual([])
+    expect(notifier.sounds).toBe(0)
+  })
+
+  it('goes quiet as soon as another device turns it on, and speaks again once off', async () => {
+    const { chatRepository, notifier, watch } = setup()
+    notifier.preferences = loud
+    watch()
+
+    chatRepository.changeDoNotDisturbElsewhere(true)
+    chatRepository.emitIncoming(NOTICE)
+    await flush()
+    expect(notifier.shown).toEqual([])
+    expect(notifier.sounds).toBe(0)
+
+    chatRepository.changeDoNotDisturbElsewhere(false)
+    chatRepository.emitIncoming({ ...NOTICE, messageId: '$2' })
+    await flush()
+    expect(notifier.shown.map(shown => shown.tag)).toEqual(['$2'])
+    expect(notifier.sounds).toBe(1)
+  })
+})
+
 describe('tellIncomingCall', () => {
   const CALL = {
     roomId: '!a',
@@ -227,9 +288,20 @@ describe('tellIncomingCall', () => {
     isInCall: false
   }
 
-  it('notifies and rings until the ring ends', () => {
+  /** The push rules of an account, « Do not disturb » off unless asked. */
+  const rulesOf = (doNotDisturb = false): InMemoryChatRepository => {
+    const rules = new InMemoryChatRepository({})
+    rules.changeDoNotDisturbElsewhere(doNotDisturb)
+    return rules
+  }
+
+  it('notifies and rings until the ring ends', async () => {
     const notifier = new InMemoryNotifier()
-    const stop = makeTellIncomingCall({ notifier })(CALL)
+    const stop = makeTellIncomingCall({
+      notifier,
+      notificationRules: rulesOf()
+    })(CALL)
+    await flush()
 
     expect(notifier.shown).toEqual([
       {
@@ -244,29 +316,42 @@ describe('tellIncomingCall', () => {
     expect(notifier.isRinging).toBe(true)
 
     stop()
+    await flush()
 
     expect(notifier.shown).toEqual([])
     expect(notifier.isRinging).toBe(false)
   })
 
-  it('only rings on screen, and only notifies during another call', () => {
+  it('only rings on screen, and only notifies during another call', async () => {
     const notifier = new InMemoryNotifier()
-    const tell = makeTellIncomingCall({ notifier })
+    const tell = makeTellIncomingCall({
+      notifier,
+      notificationRules: rulesOf()
+    })
 
     tell({ ...CALL, isOnScreen: true })
+    await flush()
     expect(notifier.shown).toEqual([])
     expect(notifier.isRinging).toBe(true)
 
     const other = new InMemoryNotifier()
-    makeTellIncomingCall({ notifier: other })({ ...CALL, isInCall: true })
+    makeTellIncomingCall({ notifier: other, notificationRules: rulesOf() })({
+      ...CALL,
+      isInCall: true
+    })
+    await flush()
     expect(other.shown).toHaveLength(1)
     expect(other.isRinging).toBe(false)
   })
 
-  it('says the space of the room, which Twake Space opens (D114)', () => {
+  it('says the space of the room, which Twake Space opens (D114)', async () => {
     const notifier = new InMemoryNotifier()
 
-    makeTellIncomingCall({ notifier })({ ...CALL, spaceId: '!space' })
+    makeTellIncomingCall({ notifier, notificationRules: rulesOf() })({
+      ...CALL,
+      spaceId: '!space'
+    })
+    await flush()
 
     expect(notifier.shown).toEqual([
       {
@@ -281,14 +366,96 @@ describe('tellIncomingCall', () => {
     ])
   })
 
-  it('does not notify when browser notifications are off', () => {
+  it('does not notify when browser notifications are off', async () => {
     const notifier = new InMemoryNotifier()
     notifier.preferences = { ...notifier.preferences, browser: false }
 
-    makeTellIncomingCall({ notifier })(CALL)
+    makeTellIncomingCall({ notifier, notificationRules: rulesOf() })(CALL)
+    await flush()
 
     expect(notifier.shown).toEqual([])
     expect(notifier.isRinging).toBe(true)
+  })
+
+  // « Do not disturb » is the master push rule (Clément, 2026-11-10)
+  it('in « Do not disturb », neither notifies nor rings', async () => {
+    const notifier = new InMemoryNotifier()
+
+    makeTellIncomingCall({ notifier, notificationRules: rulesOf(true) })(CALL)
+    await flush()
+
+    expect(notifier.shown).toEqual([])
+    expect(notifier.isRinging).toBe(false)
+  })
+
+  it('in « Do not disturb », stays silent on screen and during another call too', async () => {
+    const notifier = new InMemoryNotifier()
+    const tell = makeTellIncomingCall({
+      notifier,
+      notificationRules: rulesOf(true)
+    })
+
+    tell({ ...CALL, isOnScreen: true })
+    tell({ ...CALL, roomId: '!b', isInCall: true })
+    await flush()
+
+    expect(notifier.shown).toEqual([])
+    expect(notifier.isRinging).toBe(false)
+  })
+
+  // D652: a call is never lost to an error
+  it('rings and notifies when the rule cannot be read', async () => {
+    const notifier = new InMemoryNotifier()
+
+    makeTellIncomingCall({
+      notifier,
+      notificationRules: {
+        fetchDoNotDisturb: () => Promise.reject(new Error('offline'))
+      }
+    })(CALL)
+    await flush()
+
+    expect(notifier.shown).toHaveLength(1)
+    expect(notifier.isRinging).toBe(true)
+  })
+
+  it('stopped before it could ring, never rings', async () => {
+    const notifier = new InMemoryNotifier()
+
+    const stop = makeTellIncomingCall({
+      notifier,
+      notificationRules: rulesOf()
+    })(CALL)
+    stop()
+    await flush()
+
+    expect(notifier.shown).toEqual([])
+    expect(notifier.isRinging).toBe(false)
+  })
+})
+
+describe('saveDoNotDisturb', () => {
+  it('turns the master rule of the account on, then off', async () => {
+    const notificationRules = new InMemoryChatRepository({})
+    const save = makeSaveDoNotDisturb({ notificationRules })
+
+    expect(await save(true, 'pointer')).toEqual({ ok: true })
+    expect(await notificationRules.fetchDoNotDisturb()).toBe(true)
+
+    expect(await save(false, 'keyboard')).toEqual({ ok: true })
+    expect(await notificationRules.fetchDoNotDisturb()).toBe(false)
+  })
+
+  it('says why when the server refuses, the rule unchanged', async () => {
+    const notificationRules = new InMemoryChatRepository({})
+    notificationRules.failsDoNotDisturb = true
+    const save = makeSaveDoNotDisturb({ notificationRules })
+
+    expect(await save(true, 'pointer')).toEqual({
+      ok: false,
+      error: 'request_failed'
+    })
+    expect(await notificationRules.fetchDoNotDisturb()).toBe(false)
   })
 })
 

@@ -58,8 +58,23 @@ test('the inbox groups unread rooms; marking one read removes it', async fixture
   await expect(rowA).toHaveCount(0)
   await expect(rowB).toBeVisible()
 
-  // « Mark all as read » empties it, then has nothing left to do
+  // « Mark all read » is an icon alone, named in its tooltip: the title
+  // beside it is no longer cut (D646)
   const markAll = screen.getByTestId('inbox-mark-all-read')
+  await expect(markAll).toHaveAccessibleName('Mark all read')
+  await expect(markAll).toHaveText('')
+  await markAll.hover()
+  await expect(screen.getByRole('tooltip')).toHaveText('Mark all read')
+  const isTitleCut = (): Promise<boolean> =>
+    fixtures.browser.evaluate(() => {
+      const title = document.querySelector<HTMLElement>(
+        '[data-testid="activity"] h1, [data-testid="activity"] h2'
+      )
+      return title ? title.scrollWidth > title.clientWidth : true
+    })
+  expect(await isTitleCut()).toBe(false)
+
+  // It empties the inbox, then has nothing left to do
   await markAll.click()
   // Every unread room of the shared stack, not only these two
   await expect(screen.getByTestId('inbox-room')).toHaveCount(0, {

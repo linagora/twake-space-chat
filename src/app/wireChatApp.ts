@@ -12,6 +12,7 @@ import { lazyCallMedia } from '@/adapters/livekit/lazyCallMedia'
 import { TwakeMailComposer } from '@/adapters/mail/TwakeMailComposer'
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import { MeetActions } from '@/adapters/meet/MeetActions'
+import { MeetCallFrame } from '@/adapters/meet/MeetCallFrame'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { TwakeProxyGifs } from '@/adapters/proxy/TwakeProxyGifs'
 import { SideServiceAssistantSuggestions } from '@/adapters/sideService/SideServiceAssistantSuggestions'
@@ -191,6 +192,8 @@ export function wireChatApp(
       : undefined,
     meetFeatures: services.meet?.features ?? null,
     meetUrl: services.meet?.baseUrl ?? null,
+    // One frame, shared by its host and the controls of the call (D657)
+    callFrame: services.meet ? new MeetCallFrame() : undefined,
     supportContact: services.supportContact,
     bansEnabled: services.bansEnabled,
     presence: pausedWhileHidden(matrix.presence),

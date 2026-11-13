@@ -126,11 +126,7 @@ export function ThreadConversation({
     roomId,
     threadId,
     report: onProblem,
-    isReady: messages !== undefined,
-    draft: {
-      key: draftKey(roomId, threadId),
-      clear: messageActions.composer.clearDraft
-    }
+    isReady: messages !== undefined
   })
   const { attachments } = uploads
 
@@ -143,7 +139,6 @@ export function ThreadConversation({
             messages={messages ?? []}
             ids={messageActions.selection.ids}
             onDone={messageActions.selection.stop}
-            notify={messageActions.selection.notify}
           />
         ) : null}
         {/* A banner at the top, as in the room */}

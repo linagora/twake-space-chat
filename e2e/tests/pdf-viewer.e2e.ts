@@ -23,10 +23,7 @@ async function sendPdf(fixtures: Parameters<typeof signIn>[0], name: string) {
   await signIn(fixtures)
   await openRoom(fixtures, name)
   await screen.getByTestId('composer-file').setInputFiles(PDF)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   const file = screen
     .getByTestId('message')
     .getByRole('button', { name: /report\.pdf/ })
