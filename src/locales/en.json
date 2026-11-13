@@ -878,6 +878,7 @@
     "help": "Help",
     "apps": "Twake apps",
     "account": "My account",
+    "otherAccountsUnread": "Account · %{smart_count} unread message in another account |||| Account · %{smart_count} unread messages in another account",
     "myProfile": "My profile"
   },
   "analytics": {

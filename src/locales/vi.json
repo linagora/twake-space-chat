@@ -878,6 +878,7 @@
     "help": "Trợ giúp",
     "apps": "Ứng dụng Twake",
     "account": "Tài khoản của tôi",
+    "otherAccountsUnread": "Tài khoản · %{smart_count} tin nhắn chưa đọc ở tài khoản khác",
     "myProfile": "Hồ sơ của tôi"
   },
   "analytics": {

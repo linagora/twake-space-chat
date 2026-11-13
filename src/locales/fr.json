@@ -878,6 +878,7 @@
     "help": "Aide",
     "apps": "Applications Twake",
     "account": "Mon compte",
+    "otherAccountsUnread": "Compte · %{smart_count} non lu dans un autre compte |||| Compte · %{smart_count} non lus dans un autre compte",
     "myProfile": "Mon profil"
   },
   "analytics": {
