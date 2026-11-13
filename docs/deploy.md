@@ -122,12 +122,17 @@ Old clients left rooms of two people that are not direct messages
 (DECISION.md D676). Dry run first (nothing is written), then apply:
 
 ```bash
-SYNAPSE_URL=… ADMIN_TOKEN=… SERVER_NAME=… node synapse-module/migrate-direct.mjs [--users REGEX] [--only-a] [--csv]
-SYNAPSE_URL=… ADMIN_TOKEN=… SERVER_NAME=… node synapse-module/migrate-direct.mjs --apply --backup-dir DIR [--forget-empty] [--users REGEX] [--only-a]
+SYNAPSE_URL=… ADMIN_TOKEN=… SERVER_NAME=… LISTENER=@twake-assistant:… node synapse-module/migrate-direct.mjs [--users REGEX] [--only-a] [--csv]
+SYNAPSE_URL=… ADMIN_TOKEN=… SERVER_NAME=… LISTENER=@twake-assistant:… node synapse-module/migrate-direct.mjs --apply --backup-dir DIR [--forget-empty] [--users REGEX] [--only-a]
 ```
 
 Every `m.direct` is saved in `DIR` before the write; rerun it to fix a client
-that overwrote it. Do not use `--forget-empty` where
-`forgotten_room_retention_period` is set.
+that overwrote it. `LISTENER` is the suggestions listener (`suggestions_user_id`
+of the well-known): its rooms are never touched. The React client also reads a
+room as direct from its `is_direct` invitation, so an empty direct message it
+made stays visible beside the old room unless `--forget-empty` leaves it (only
+rooms with no event but state are left). Where `forgotten_room_retention_period`
+is set, Synapse purges a room every local member forgot: harmless for a room
+with no message, still check it first.
 
 The calls on a Kubernetes dev environment (ToM for the calls, LiveKit, Meet): `docs/deploy-calls.md`.

@@ -256,7 +256,8 @@ const common = {
   ...process.env,
   SYNAPSE_URL: HS,
   ADMIN_TOKEN: admin,
-  SERVER_NAME: 'localhost'
+  SERVER_NAME: 'localhost',
+  LISTENER: '@twake-assistant:localhost'
 }
 const dry = spawnSync('node', [SCRIPT, '--users', `^@prf${run}x`], {
   env: common,

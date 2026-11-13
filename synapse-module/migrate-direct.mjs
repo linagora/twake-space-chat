@@ -6,7 +6,7 @@
 // run by default.
 //
 //   SYNAPSE_URL=https://matrix.example.com ADMIN_TOKEN=… SERVER_NAME=example.com \
-//   [LISTENER=@twake-assistant:example.com] \
+//   LISTENER=@twake-assistant:example.com \
 //   node migrate-direct.mjs [--apply --backup-dir DIR] [--only-a] [--users REGEX] [--csv] [--forget-empty]
 //
 // Class A: the invitation that made the room carried `is_direct: true` (read
@@ -453,8 +453,15 @@ async function main() {
   const args = process.argv.slice(2)
   const flag = name => args.includes(name)
   const backupDir = args[args.indexOf('--backup-dir') + 1]
-  if (!SYNAPSE_URL || !ADMIN_TOKEN || !SERVER_NAME) {
-    console.error('SYNAPSE_URL, ADMIN_TOKEN and SERVER_NAME are required')
+  if (
+    !SYNAPSE_URL ||
+    !ADMIN_TOKEN ||
+    !SERVER_NAME ||
+    !LISTENER?.startsWith('@')
+  ) {
+    console.error(
+      'SYNAPSE_URL, ADMIN_TOKEN, SERVER_NAME and LISTENER are required'
+    )
     process.exit(2)
   }
   if (flag('--apply') && !(args.includes('--backup-dir') && backupDir)) {
