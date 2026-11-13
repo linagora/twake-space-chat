@@ -104,6 +104,7 @@
     "heading": "Чаты",
     "viewSpaces": "Пространства",
     "pinned": "Избранное",
+    "discussionWith": "Беседа с %{name}",
     "new": "Новые сообщения"
   },
   "chat": {

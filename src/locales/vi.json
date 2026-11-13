@@ -104,6 +104,7 @@
     "heading": "Trò chuyện",
     "viewSpaces": "Không gian",
     "pinned": "Yêu thích",
+    "discussionWith": "Cuộc trò chuyện với %{name}",
     "new": "Tin nhắn mới"
   },
   "chat": {

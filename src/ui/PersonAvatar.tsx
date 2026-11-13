@@ -40,7 +40,8 @@ export function PersonAvatar({
   size,
   inButton = false,
   isAssistant = false,
-  presenceOf
+  presenceOf,
+  isGone = false
 }: {
   name: string
   mxcUrl: string | null
@@ -54,6 +55,8 @@ export function PersonAvatar({
   isAssistant?: boolean
   /** The person whose presence dot shows on the avatar. */
   presenceOf?: string | null
+  /** The other person of a direct room left or was deactivated (D186): a ghost. */
+  isGone?: boolean
 }): ReactElement {
   const src = useMediaUrl(
     isAssistant ? null : mxcUrl,
@@ -67,9 +70,10 @@ export function PersonAvatar({
       size={size}
       src={src ?? undefined}
       inButton={inButton}
+      ghost={isGone}
     />
   )
-  return presenceOf && !isAssistant ? (
+  return presenceOf && !isAssistant && !isGone ? (
     <WithPresence userId={presenceOf} size={size}>
       {avatar}
     </WithPresence>

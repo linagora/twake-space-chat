@@ -9918,3 +9918,13 @@ Chat sends the call token to Meet as `Authorization: X-LiveKit-Token <jwt>`, and
 - **Compact** list and the other places of `UnreadBadge` (bottom bar, section titles, icon buttons, activity) are unchanged: `RoomRow` passes `isLarge={!isDense}`.
 - The kind badge on the avatar (20 px on 48 px, D601) is unchanged.
 - `src/ds/RoomRow/RoomRow.tsx`.
+
+## D672. Deactivated users shown as a ghost (asked by Clément, 2026-11-13; refines D186)
+
+> Colleagues, 2026-11-13 (LNG offboarding): deactivated users « cause a lot of problems »; the layouts replace their avatar with a ghost icon; in chat they should read « Discussion with (XXX) »; they must not stay in the Contacts list.
+
+- A direct room whose other person is gone (`Room.isPeerGone`) shows a **ghost avatar** (`NameAvatar ghost`, `PersonAvatar isGone`: no picture, no initials, no presence dot) and the title **« Discussion with {name} »** (`rooms.discussionWith`), in the room list row and in the conversation header. The notice in place of the composer (D186) is unchanged.
+- Matrix has no « deactivated » flag a client can read (D186): a person who left by choice reads the same, so gets the ghost too. Risk: a voluntary leaver is shown as deactivated.
+- Contacts come from ToM: `useRecentPeople` already skips a gone peer (spec added); a deactivated account is dropped from the address book by the offboarding, not by the client.
+- Not done: Spotchat (`QuickSwitcher`), and a gone person's messages in group rooms (not detectable the same way).
+- `src/ds/NameAvatar`, `src/ui/PersonAvatar.tsx`, `DeferredAvatar.tsx`, `RoomListRow.tsx`, `useConversationRoom.ts`, `ChatPaneHeader.tsx`.

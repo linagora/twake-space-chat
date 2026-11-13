@@ -18,6 +18,11 @@ export const icon =
  */
 const CAMERA_VIEW_BOX = '2 2 20 20'
 
+/** A ghost: the person of a deactivated account. */
+export const Ghost = icon(
+  'M12 2C7.58 2 4 5.58 4 10v12l2.67-2 2.66 2 2.67-2 2.67 2 2.66-2L20 22V10c0-4.42-3.58-8-8-8zM9 11a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm6 0a1.5 1.5 0 110-3 1.5 1.5 0 010 3z'
+)
+
 /** A camera with its lens on the side: a video call. */
 export const Videocam = icon(
   'M15 8v8H5V8h10m1-2H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4V7c0-.55-.45-1-1-1z',
