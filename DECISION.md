@@ -1772,6 +1772,8 @@ menu (direct message, group chat, feed, space, voice room), each entry
 `/new/<kind>` (`?parent=` a space, `?name=` from Spotchat; `/embed/new/`
 inside Twake Space). A feed is a broadcast room, a group chat a discussion.
 
+> Since D680 level 100 reads « Admin » in Members and Profile, « Owner » only for an owner (`isOwner`).
+
 ## D76. An archive of the rooms the user left, in the account data (decided by Clément, 2026-10-08; completes D17 and D32)
 
 Asked by Clément, for parity with the Flutter client (« Archive »): rejoin a
@@ -2079,6 +2081,8 @@ owner of a room whose `room_version` is below 12 sees it. From room v12
 cannot be demoted, so there is nothing to transfer: the action is absent
 there, not disabled. Rooms below v12 are those made by Flutter or by older
 servers. Only the new owner can give ownership back.
+
+> Since D680 the former owner is left at 80 (« Admin »), not 50.
 
 ## D96. « Oui » / « Non » under a yes/no question of the assistant (decided, 2026-10-08; completes D27 and D74)
 
@@ -6099,7 +6103,7 @@ and stays gone. Clément: « faut peut-être qu'on le mette dans Modifier ».
   « Administration », one ownership row for its owner, never for a direct
   conversation (`ownershipAction`).
 - Below room v12, for the sole owner: « Transfer ownership », as D95 (one
-  `m.room.power_levels` event, the member to 100, the owner to 50).
+  `m.room.power_levels` event, the member to 100, the owner to 50; since D680: 80).
 - From room v12 (MSC4289), where a creator stays owner for good and nothing
   can be handed over: « Add an owner », with that reason under it. It sets
   the member to 100 as « Admin » of the permissions does; the creator stays
@@ -9993,3 +9997,15 @@ A colleague had to send himself a matrix.to link to join a room of another serve
 - `synapse-module/migrate-direct.mjs`: dry run by default; `--apply` saves every `m.direct` to `--backup-dir` before writing, merges (union) and reads it back; idempotent; a user of another server is reported and left alone.
 - Risks: an archived room that has messages stays visible as a group of two. A write on one side can be overwritten by a client holding a stale `m.direct`: run the script again. On a big server it is slow: narrow it with `--users REGEX`.
 - Proof: `e2e/scripts/prove-migrate-direct-no-loss.mjs` (no message lost); unit test `synapse-module/migrate-direct.test.mjs`.
+
+## D680. After a transfer the former owner is « Admin », the new one « Owner » (bug relayed by Clément, 2026-11-13; updates D95, D346; follows D236)
+
+> A tester: « Alice is the first owner, she transfers ownership to Bob. Alice should become the admin, Bob the owner. Now Alice becomes the moderator, and on Bob's end nothing makes sense. »
+
+Below room v12 Matrix has no owner rank: the top level, 100, is both. D95 left the former owner at 50 (« Moderator »), and the new owner, at 100 like any « Admin » of D236, was shown « Admin » too.
+
+- The transfer sends the same single `m.room.power_levels` event, the new owner at 100 and the former one at 80 (`HANDED_OVER_OWNER_LEVEL`). `computeRole` reads 80 and above as « Admin »; 50 to 79 stay « Moderator ».
+- Below v12 the owner is the sole joined member at level 100 (`ownersOf`, so `isOwner`): « Owner » in « Permissions », fixed there as the creator of a v12 room is. `isCreator` stays v12-only (never banned, above every level) and `isOwner` carries the word, because the « make admin » confirmation of `RoomPermissions` promises the creator « the upper hand ». With two members at 100 (a room with two level-100 members) every screen shows Admin / Admin: no « Owner », no transfer, and neither can change the other.
+- Flutter: only read from the enum `DefaultPowerLevelMember` of twake-on-matrix (admin 80, owner 90). The levels of this app stay 100 / 50 (D236), but the former owner goes to 80, not 99.
+- **Risk**: an « Admin » given later (100, D236) ends the « sole member at 100 », so « Owner » and the transfer (D95) disappear until only one is left at 100. The former owner at 80 cannot change or ban the one at 100, which is the point. A member at 80 reads « Admin » but cannot do what needs 100 (`isRoomOwner`, power levels, encryption), which a D236 « Admin » at 100 can. « Permissions » offers no « Admin » (100) to someone already « Admin »: there is no one-step promotion to 100 from there. No state outside the power levels was added (D418). From v12 nothing changes: the creators stay owners (D346).
+- `src/adapters/matrix/roomPermissions.ts`, `src/domain/roomManagement.ts`; specs `roomPermissions.spec.ts`, `MatrixRoomManagement.spec.ts`, `roomManagement.spec.ts`.

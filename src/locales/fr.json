@@ -548,11 +548,6 @@
     "removeText": "Cette personne quitte la conversation et ne pourra revenir que si on l’invite à nouveau.",
     "removeConfirm": "Retirer",
     "failed": "L’action a échoué. %{reason}",
-    "role": {
-      "admin": "Propriétaire",
-      "moderator": "Modérateur",
-      "member": "Membre"
-    },
     "add": "Ajouter des membres",
     "searchContacts": "Rechercher des contacts",
     "addSubmit": "Ajouter",
@@ -572,7 +567,7 @@
     "unbanName": "Débannir %{name}",
     "transferOwnership": "Transférer la propriété",
     "transferTitle": "Faire de %{name} le propriétaire ?",
-    "transferText": "Vous devenez modérateur et %{name} devient propriétaire. Vous ne pourrez pas l'annuler vous-même : seul %{name} peut vous rendre la propriété.",
+    "transferText": "Vous devenez admin et %{name} devient propriétaire. Vous ne pourrez pas l'annuler vous-même : seul %{name} peut vous rendre la propriété.",
     "transferConfirm": "Transférer",
     "makeOwnerTitle": "Faire de %{name} un propriétaire ?",
     "makeOwnerText": "%{name} pourra gérer ce salon et ses membres. En tant que créateur, vous gardez la main et pouvez lui retirer ce rôle.",

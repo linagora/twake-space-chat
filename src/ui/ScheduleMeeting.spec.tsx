@@ -80,7 +80,8 @@ const member = (userId: string, isBot = false): RoomMemberDetail => ({
   isInvited: false,
   isBot,
   isReadOnly: false,
-  isCreator: false
+  isCreator: false,
+  isOwner: false
 })
 
 const info: RoomInfo = {

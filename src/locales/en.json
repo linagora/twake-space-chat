@@ -548,11 +548,6 @@
     "removeText": "They leave the conversation and can come back only if invited again.",
     "removeConfirm": "Remove",
     "failed": "The action failed. %{reason}",
-    "role": {
-      "admin": "Owner",
-      "moderator": "Moderator",
-      "member": "Member"
-    },
     "add": "Add members",
     "searchContacts": "Search contacts",
     "addSubmit": "Add",
@@ -572,7 +567,7 @@
     "unbanName": "Unban %{name}",
     "transferOwnership": "Transfer ownership",
     "transferTitle": "Make %{name} the owner?",
-    "transferText": "You become a moderator and %{name} becomes the owner. You cannot undo this yourself: only %{name} can give ownership back.",
+    "transferText": "You become an admin and %{name} becomes the owner. You cannot undo this yourself: only %{name} can give ownership back.",
     "transferConfirm": "Transfer",
     "makeOwnerTitle": "Make %{name} an owner?",
     "makeOwnerText": "%{name} will be able to manage this room and its members. As its creator, you keep the upper hand and can change their role back.",

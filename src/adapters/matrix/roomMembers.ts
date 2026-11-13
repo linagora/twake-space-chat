@@ -9,7 +9,12 @@ import {
 import { isBotMember } from './botCommands'
 import { toPerson } from './members'
 import { readPowerLevel } from './powerLevels'
-import { creatorsOf, powerLevelsOf, spaceBridgeOf } from './roomPermissions'
+import {
+  creatorsOf,
+  ownersOf,
+  powerLevelsOf,
+  spaceBridgeOf
+} from './roomPermissions'
 
 /** Sliding sync loads members lazily: the list needs the full one. */
 async function loadedRoom(
@@ -31,6 +36,7 @@ export async function readMembers(
   if (!room) return []
   const eventsDefault = readPowerLevel(powerLevelsOf(room), 'events_default')
   const creators = creatorsOf(room)
+  const owners = ownersOf(room)
   const bridge = spaceBridgeOf(room)
   return room
     .getMembers()
@@ -47,7 +53,8 @@ export async function readMembers(
       isInvited: member.membership === KnownMembership.Invite,
       isBot: isBotMember(room, member.userId),
       isReadOnly: member.powerLevel < eventsDefault,
-      isCreator: creators.has(member.userId)
+      isCreator: creators.has(member.userId),
+      isOwner: owners.has(member.userId)
     }))
     .sort((a, b) => b.powerLevel - a.powerLevel || a.name.localeCompare(b.name))
 }
@@ -60,6 +67,7 @@ export async function readBannedMembers(
   if (!room) return []
   const eventsDefault = readPowerLevel(powerLevelsOf(room), 'events_default')
   const creators = creatorsOf(room)
+  const owners = ownersOf(room)
   return room
     .getMembers()
     .filter(member => member.membership === KnownMembership.Ban)
@@ -70,7 +78,8 @@ export async function readBannedMembers(
       isInvited: false,
       isBot: false,
       isReadOnly: member.powerLevel < eventsDefault,
-      isCreator: creators.has(member.userId)
+      isCreator: creators.has(member.userId),
+      isOwner: owners.has(member.userId)
     }))
     .sort((a, b) => a.name.localeCompare(b.name))
 }
