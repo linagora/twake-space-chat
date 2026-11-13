@@ -213,4 +213,22 @@ describe('the line of a call, written by its caller', () => {
 
     expect(s.written()).toHaveLength(1)
   })
+
+  it('is never written for an old ring that never ended, once the user only joins another call', async () => {
+    const s = setup()
+    await startCall(s, true, 1_000)
+
+    s.now.mockReturnValue(100_000)
+    await s.calls.saveJoin(ROOM_ID, 'https://focus', {
+      isVideo: true,
+      isRinging: false,
+      isEncrypted: false
+    })
+    s.members.push(member(BOB, 90_000), member(ME, 100_000))
+    s.session.emit(MatrixRTCSessionEvent.MembershipsChanged)
+    s.now.mockReturnValue(130_000)
+    await s.calls.saveLeave(ROOM_ID)
+
+    expect(s.written()).toEqual([])
+  })
 })

@@ -254,6 +254,9 @@ export class MatrixCalls implements Calls {
     // The SDK keeps the session of a room for good: one listener, call after call
     session.off(MatrixRTCSessionEvent.MembershipsChanged, this.#notify)
     session.on(MatrixRTCSessionEvent.MembershipsChanged, this.#notify)
+    // Forget a call that never reached saveLeave (shared worker, closed tab):
+    // a stale entry would write a line for the old ring with a false duration.
+    this.#outgoing.end(roomId, Date.now())
     this.#watchAnswer(roomId, session, room, userId)
     const deviceId = this.#client.getDeviceId() ?? ''
     session.joinRTCSession(
