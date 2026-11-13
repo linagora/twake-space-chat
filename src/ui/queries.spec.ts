@@ -106,7 +106,10 @@ describe('the registry of keys and the sync', () => {
     'roomPreview',
     // Lives through subscribeDoNotDisturb: a refetch at each sync would
     // flicker between the PUT and its echo (D652)
-    'doNotDisturb'
+    'doNotDisturb',
+    // Read once per opening of « Schedule a meeting »: a refresh would reload
+    // the form of Calendar and count it opened twice
+    'meeting-attendees'
   ]
   const keys = Object.values(chatKeys).map(make =>
     (make as (...args: string[]) => readonly unknown[])(

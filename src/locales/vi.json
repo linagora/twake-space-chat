@@ -1097,6 +1097,12 @@
     "editTitle": "Sửa cuộc thăm dò",
     "save": "Lưu"
   },
+  "meeting": {
+    "schedule": "Lên lịch họp",
+    "unavailable": "Không thể mở Twake Calendar tại đây.",
+    "openCalendar": "Mở Twake Calendar",
+    "attendeesUnavailable": "Không thể thêm người tham dự"
+  },
   "status": {
     "set": "Đặt trạng thái của tôi",
     "title": "Trạng thái của tôi",

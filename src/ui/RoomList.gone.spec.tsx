@@ -132,7 +132,7 @@ function renderSearch(found: Contact[], entries: RoomListEntry[]): void {
   })
 }
 
-describe('RoomList, the people under the rooms for a search (D672)', () => {
+describe('RoomList, the people under the rooms for a search (D673)', () => {
   const ann = person('@zed-ann:x', 'Zed Ann')
   const gone = person('@zed-gone:x', 'Zed Gone')
 

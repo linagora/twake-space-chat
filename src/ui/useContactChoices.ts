@@ -11,7 +11,7 @@ import { chatKeys, addressBookQuery, roomListQuery } from './queries'
 export const contactSearchKey = chatKeys.contacts
 
 /**
- * D672: the people whose account is gone, never offered again. A person is in
+ * D673: the people whose account is gone, never offered again. A person is in
  * the set when she is the peer of a direct room flagged `isPeerGone` and of no
  * direct room without it (D357: a live room keeps her offered).
  *

@@ -59,13 +59,11 @@ export class TomDirectory implements Directory {
     }
   }
 
+  /** Fails rather than answers empty: an outage is not an empty book. */
   async fetchAddressBook(): Promise<readonly Contact[]> {
-    try {
-      const response = await this.#request('/_twake/addressbook')
-      return response.ok ? parseAddressBook(await response.json()) : []
-    } catch {
-      return []
-    }
+    const response = await this.#request('/_twake/addressbook')
+    if (!response.ok) throw new Error(`ToM answered ${String(response.status)}`)
+    return parseAddressBook(await response.json())
   }
 
   /** Fails rather than answers empty: the names kept stay when ToM is down. */

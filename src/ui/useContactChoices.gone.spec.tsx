@@ -68,7 +68,7 @@ function choicesFor(
   return () => result.current.map(({ userId }) => userId)
 }
 
-describe('useContactChoices, a person whose account is gone (D672)', () => {
+describe('useContactChoices, a person whose account is gone (D673)', () => {
   const ann = person('@ann:x', 'Ann')
   const gone = person('@gone-an:x', 'Gone An')
 

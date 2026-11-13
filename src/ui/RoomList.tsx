@@ -236,7 +236,7 @@ export function RoomList(): ReactElement {
     enabled: app.contacts.searchContacts !== null && contactQuery.length >= 2,
     queryFn: () => app.contacts.searchContacts?.(contactQuery, 'keyboard') ?? []
   })
-  // D672: nobody whose account is gone
+  // D673: nobody whose account is gone
   const gonePeers = useGonePeers()
   const contacts = found.filter(({ userId }) => !gonePeers.has(userId))
   // The messages this device has read that hold the words (local index, D21),
