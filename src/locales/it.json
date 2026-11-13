@@ -134,6 +134,14 @@
       "legacyCall": "Chiamata da un’app che Twake Chat non supporta",
       "missedCall": "Chiamata persa"
     },
+    "call": {
+      "incoming": "Chiamata in arrivo",
+      "incomingVideo": "Videochiamata in arrivo",
+      "outgoing": "Chiamata in uscita",
+      "outgoingVideo": "Videochiamata in uscita",
+      "missed": "Persa",
+      "canceled": "Annullata"
+    },
     "thread": "Thread",
     "messageCount": "%{smart_count} messaggio |||| %{smart_count} messaggi",
     "download": "Scarica %{name}",

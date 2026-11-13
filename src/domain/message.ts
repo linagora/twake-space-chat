@@ -1,6 +1,7 @@
 import { type AssistantConsent } from './assistantConsent'
 import { type AssistantQuestion } from './assistantQuestion'
 import { isGif, type Attachment } from './attachment'
+import { type CallLine } from './callLine'
 import { type UndecryptableReason } from './encryption'
 import { type Location } from './location'
 import { type NotificationLevel } from './notifications'
@@ -46,6 +47,8 @@ export interface Message {
   mentionsRoom?: true
   /** Opens the thread of a call in a channel (D105). Absent for any other message. */
   isCallThreadRoot?: true
+  /** A call drawn as one line (D577, D682): `text` is empty. Absent for any other message. */
+  call?: CallLine
   /** Epoch milliseconds. */
   sentAt: number
   /** Written by the signed-in user: shown on the right. */
@@ -153,7 +156,15 @@ const UNCOUNTED_NOTICES: ReadonlySet<MessageNotice | null> = new Set([
 
 /** What the count of a room holds: from others, a message it counts. */
 export const countsAsUnread = (message: Message): boolean =>
-  !message.isOwn && !UNCOUNTED_NOTICES.has(message.notice)
+  !message.isOwn &&
+  !UNCOUNTED_NOTICES.has(message.notice) &&
+  // Of a call line only a missed one counts (D682); so does the ring inferred as missed (D577)
+  !(
+    message.call &&
+    !(
+      message.call.direction === 'incoming' && message.call.outcome === 'missed'
+    )
+  )
 
 export function findFirstUnreadId(
   messages: readonly Message[],
@@ -194,7 +205,11 @@ export function isSameDay(a: number, b: number): boolean {
 
 /** A message on the server and not deleted can be ticked in selection mode. */
 export function isSelectable(message: Message): boolean {
-  return message.sendStatus === 'sent' && message.notice !== 'deleted'
+  return (
+    message.sendStatus === 'sent' &&
+    message.notice !== 'deleted' &&
+    !message.call
+  )
 }
 
 /** A new author, or this long a pause, starts a group of messages. */
@@ -207,6 +222,8 @@ export function startsGroup(
   const previous = messages[index - 1]
   const current = messages[index]
   if (!current || previous?.senderId !== current.senderId) return true
+  // A call line is a bubble of its own, and what follows it starts afresh
+  if (current.call || previous.call) return true
   return (
     current.sentAt - previous.sentAt > GROUP_GAP_MS ||
     startsDay(messages, index)

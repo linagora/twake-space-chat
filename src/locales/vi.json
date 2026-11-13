@@ -134,6 +134,14 @@
       "legacyCall": "Cuộc gọi từ một ứng dụng mà Twake Chat không hỗ trợ",
       "missedCall": "Cuộc gọi nhỡ"
     },
+    "call": {
+      "incoming": "Cuộc gọi đến",
+      "incomingVideo": "Cuộc gọi video đến",
+      "outgoing": "Cuộc gọi đi",
+      "outgoingVideo": "Cuộc gọi video đi",
+      "missed": "Nhỡ",
+      "canceled": "Đã hủy"
+    },
     "thread": "Chuỗi",
     "messageCount": "%{smart_count} tin nhắn",
     "download": "Tải xuống %{name}",

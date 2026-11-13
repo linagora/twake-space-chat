@@ -134,6 +134,14 @@
       "legacyCall": "Appel d’une application que Twake Chat ne prend pas en charge",
       "missedCall": "Appel manqué"
     },
+    "call": {
+      "incoming": "Appel entrant",
+      "incomingVideo": "Appel vidéo entrant",
+      "outgoing": "Appel sortant",
+      "outgoingVideo": "Appel vidéo sortant",
+      "missed": "Manqué",
+      "canceled": "Annulé"
+    },
     "thread": "Fil de discussion",
     "messageCount": "%{smart_count} message |||| %{smart_count} messages",
     "download": "Télécharger %{name}",

@@ -14,6 +14,7 @@ import {
 } from 'matrix-js-sdk'
 import {
   MatrixRTCSessionEvent,
+  type MatrixRTCSession,
   MatrixRTCSessionManagerEvents
 } from 'matrix-js-sdk/lib/matrixrtc'
 
@@ -41,6 +42,7 @@ import {
 import { chooseCallEncryption } from './callEncryption'
 import { CALL_THREAD_KEY } from './callThread'
 import { liveState } from './liveState'
+import { OutgoingCalls } from './outgoingCalls'
 
 /** How far back the timeline of a room in a call is read for its ring. */
 const RING_SCAN = 20
@@ -75,6 +77,10 @@ export class MatrixCalls implements Calls {
   readonly #rings = new Map<string, { eventId: string; until: number }>()
   /** The ring this user last sent, by room. */
   readonly #sentRings = new Map<string, string>()
+  /** The calls this user rings, until they leave (their call event). */
+  readonly #outgoing = new OutgoingCalls()
+  /** The listener that sees someone answer, by room. */
+  readonly #answerWatchers = new Map<string, () => void>()
   /** Rings the user declined, and rings of this user someone declined. */
   readonly #declined = new Set<string>()
   /** Wakes the screens when the nearest membership expires (nothing else says so). */
@@ -236,12 +242,22 @@ export class MatrixCalls implements Calls {
           content
         )
         this.#sentRings.set(roomId, sent.event_id)
+        const sentAt = content.sender_ts
+        this.#outgoing.start(roomId, {
+          ringId: sent.event_id,
+          intent: options.isVideo ? 'video' : 'audio',
+          startedAt: typeof sentAt === 'number' ? sentAt : Date.now()
+        })
         return sent
       }
     })
     // The SDK keeps the session of a room for good: one listener, call after call
     session.off(MatrixRTCSessionEvent.MembershipsChanged, this.#notify)
     session.on(MatrixRTCSessionEvent.MembershipsChanged, this.#notify)
+    // Forget a call that never reached saveLeave (shared worker, closed tab):
+    // a stale entry would write a line for the old ring with a false duration.
+    this.#outgoing.end(roomId, Date.now())
+    this.#watchAnswer(roomId, session, room, userId)
     const deviceId = this.#client.getDeviceId() ?? ''
     session.joinRTCSession(
       // The member id the token service gives LiveKit: `<user>:<device>`
@@ -262,6 +278,26 @@ export class MatrixCalls implements Calls {
       }
     )
     return Promise.resolve({ ok: true })
+  }
+
+  /** Someone else joining the call is its answer (the first one counts). */
+  #watchAnswer(
+    roomId: string,
+    session: MatrixRTCSession,
+    room: Room,
+    userId: string
+  ): void {
+    const known = this.#answerWatchers.get(roomId)
+    if (known) session.off(MatrixRTCSessionEvent.MembershipsChanged, known)
+    const watcher = (): void => {
+      if (!this.#outgoing.has(roomId)) return
+      const now = Date.now()
+      if (liveMemberEvents(room, now).some(m => m.userId !== userId)) {
+        this.#outgoing.answer(roomId, now)
+      }
+    }
+    this.#answerWatchers.set(roomId, watcher)
+    session.on(MatrixRTCSessionEvent.MembershipsChanged, watcher)
   }
 
   fetchCallEncryption(roomId: string): Promise<boolean> {
@@ -309,6 +345,13 @@ export class MatrixCalls implements Calls {
       .getRoomSession(room)
       .leaveRoomSession()
       .catch(() => undefined)
+    // The caller alone writes the line of the call, once (D108: in the clear)
+    const line = this.#outgoing.end(roomId, Date.now())
+    if (line) {
+      await this.#sendInClear(roomId, line.type, line.content)
+        // eslint-disable-next-line no-restricted-syntax -- expected: a line not written is a call with no line, nothing else
+        .catch(() => undefined)
+    }
   }
 
   async saveCallThreadRoot(roomId: string, text: string): Promise<void> {

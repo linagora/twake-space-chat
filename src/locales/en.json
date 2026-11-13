@@ -134,6 +134,14 @@
       "legacyCall": "Call from an app Twake Chat does not support",
       "missedCall": "Missed call"
     },
+    "call": {
+      "incoming": "Incoming Call",
+      "incomingVideo": "Incoming Video Call",
+      "outgoing": "Outgoing Call",
+      "outgoingVideo": "Outgoing Video Call",
+      "missed": "Missed",
+      "canceled": "Canceled"
+    },
     "thread": "Thread",
     "messageCount": "%{smart_count} message |||| %{smart_count} messages",
     "download": "Download %{name}",

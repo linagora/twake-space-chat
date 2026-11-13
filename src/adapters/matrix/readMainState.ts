@@ -6,8 +6,8 @@ import {
   ASSISTANT_REQUEST_TYPE,
   readAssistantConsent
 } from './assistantConsent'
+import { readCallCover } from './callLines'
 import { isMention, isMessage } from './isShownMessage'
-import { readMissedCalls } from './missedCalls'
 import { ownReadEventIds } from './ownReadReceipt'
 
 /**
@@ -47,11 +47,14 @@ export function readMainState(
         answer.at >= event.getTs()
     )
   // A missed call is read like a message and tells like a mention (D577)
-  const missedCalls = new Set(
-    readMissedCalls(room, userId).map(missed => missed.event)
-  )
+  const { lines, missed: missedCalls } = readCallCover(room, userId, events)
+  // A line is read with the room (a receipt may land on it); it counts only
+  // as the missed call it carries (D682)
   const isListed = (event: MatrixEvent): boolean =>
-    isMessage(event) || isPendingRequest(event) || missedCalls.has(event)
+    isMessage(event) ||
+    isPendingRequest(event) ||
+    missedCalls.has(event) ||
+    lines.has(event)
   const messages = events.filter(isListed)
   const lastOwnIndex = events.findLastIndex(
     event => isMessage(event) && event.getSender() === userId
@@ -73,6 +76,7 @@ export function readMainState(
     .filter(
       event =>
         isListed(event) &&
+        (missedCalls.has(event) || !lines.has(event)) &&
         event.getSender() !== userId &&
         !isIgnored(event.getSender() ?? '')
     )
