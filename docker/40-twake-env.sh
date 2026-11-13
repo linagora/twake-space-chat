@@ -13,7 +13,7 @@ js_string() {
   printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/</\\u003c/g')"
 }
 
-for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL TWAKE_DRIVE_URL TWAKE_PROXY_URL TWAKE_MAIL_URL PUBLIC_PAGES_URL SSO_URL SSO_CLIENT_ID SENTRY_DSN SENTRY_ENVIRONMENT SENTRY_FEEDBACK_ENABLED ASSISTANT_CREATOR_USER_ID; do
+for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL TWAKE_DRIVE_URL TWAKE_PROXY_URL TWAKE_MAIL_URL TWAKE_CALENDAR_URL PUBLIC_PAGES_URL SSO_URL SSO_CLIENT_ID SENTRY_DSN SENTRY_ENVIRONMENT SENTRY_FEEDBACK_ENABLED ASSISTANT_CREATOR_USER_ID; do
   eval "value=\${$name:-}"
   if [ -n "$value" ]; then
     printf 'window.%s = %s\n' "$name" "$(js_string "$value")" >>"$out"
@@ -59,6 +59,11 @@ fi
 # blob: the viewer of a PDF of a message, a frame of the decrypted file
 frame="'self' blob:"
 [ -n "$drive_origin" ] && frame="$frame $drive_origin"
+# Twake Calendar (D672): the stack sends the intent of « Schedule a meeting »
+# to the page of Calendar (`calendar.embedded-app-url` of the stack, on the
+# origin of TWAKE_CALENDAR_URL), framed on the main page and, inside Twake
+# Space, on its overlay (/embed/, D158)
+[ -n "${TWAKE_CALENDAR_URL:-}" ] && frame="$frame $(origin "$TWAKE_CALENDAR_URL")"
 # CSP_FRAME_SRC (space separated): where a frame goes through besides the
 # origins named here: the identity provider Synapse sends the user to, or the
 # OIDC callback of the stack, when the Drive picker lands on its sign-in

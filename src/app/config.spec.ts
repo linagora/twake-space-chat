@@ -107,6 +107,19 @@ describe('readConfig', () => {
     ).toBe(null)
   })
 
+  it('reads Twake Calendar as an http(s) URL only', () => {
+    expect(
+      readConfig({
+        TWAKE_CALENDAR_URL: 'https://calendar.twake.app/'
+      } as Window).twakeCalendarUrl
+    ).toBe('https://calendar.twake.app')
+    expect(readConfig({} as Window).twakeCalendarUrl).toBe(null)
+    expect(
+      readConfig({ TWAKE_CALENDAR_URL: 'javascript:alert(1)' } as Window)
+        .twakeCalendarUrl
+    ).toBe(null)
+  })
+
   it('turns Sentry on with a DSN, and the feedback only with the flag', () => {
     const dsn = 'https://abc123@sentry.test/7'
     expect(readConfig({} as Window).sentry).toBe(null)

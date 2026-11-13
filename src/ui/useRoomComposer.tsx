@@ -1,6 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement, useEffect, useRef, useState } from 'react'
 
+import {
+  type SendMessageOptions,
+  type SendMessageUseCaseResult
+} from '@/application/useCases/sendMessage'
+
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey, keepUnsentAsDraft } from './drafts'
@@ -13,6 +18,7 @@ import { type ConversationRoom } from './useConversationRoom'
 import { useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
 import { useMessageActions } from './useMessageActions'
+import { type ScheduleMeeting, useScheduleMeeting } from './useScheduleMeeting'
 import { useVoiceMessage } from './useVoiceMessage'
 
 /** The composer of a room as `useRoomComposer` gives it. */
@@ -24,6 +30,7 @@ export interface RoomComposer {
   uploads: ReturnType<typeof useConversationUploads>
   voice: ReturnType<typeof useVoiceMessage>
   poll: Poll
+  meeting: ScheduleMeeting
 }
 
 interface Poll {
@@ -35,7 +42,8 @@ interface Poll {
 /**
  * What the composer of a room works with: the commands of its bots, who is
  * typing, the actions on its messages (reply, edit, react…) and the sending
- * of a new one, the files going up, the voice message and the poll.
+ * of a new one, the files going up, the voice message, the poll and the
+ * meeting of Twake Calendar.
  *
  * How it works: composes the hooks of each (`useMessageActions`,
  * `useConversationUploads`, `useVoiceMessage`), wires sending to them, and
@@ -70,6 +78,23 @@ export function useRoomComposer({
   const botCommands = useCommandSuggestions(roomId)
   const typingLabel = useTypingLabel(roomId)
 
+  // Typed or made for the user (the meeting): sent, shown at once, its
+  // failure told
+  const send = async (
+    text: string,
+    options: SendMessageOptions
+  ): Promise<SendMessageUseCaseResult> => {
+    const sending = app.messages.sendMessage(roomId, text, options)
+    // The bubble at once: the client holds it before this read reaches it,
+    // without waiting for the refresh of the whole account (LiveUpdates)
+    void queryClient.invalidateQueries({
+      queryKey: chatKeys.chatView(accountKey, roomId)
+    })
+    const result = await sending
+    if (!result.ok) report(describe(result.error))
+    return result
+  }
+
   const messageActions = useMessageActions(
     roomId,
     report,
@@ -78,21 +103,15 @@ export function useRoomComposer({
       stickToBottom()
       app.messages.notifyTyping(roomId, false)
       markSendSubmitted()
-      const sending = app.messages.sendMessage(roomId, text, {
+      const result = await send(text, {
         input: 'keyboard',
         replyToId,
         mentions,
         commands: botCommands.commands
       })
-      // The bubble at once: the client holds it before this read reaches it,
-      // without waiting for the refresh of the whole account (LiveUpdates)
-      void queryClient.invalidateQueries({
-        queryKey: chatKeys.chatView(accountKey, roomId)
-      })
-      const result = await sending
-      if (result.ok) return undefined
-      report(describe(result.error))
-      return result.error === 'unknown_command' ? 'refused' : undefined
+      return !result.ok && result.error === 'unknown_command'
+        ? 'refused'
+        : undefined
     },
     // No reply, nor thread, where the user may not post
     room.mayPost,
@@ -108,7 +127,21 @@ export function useRoomComposer({
   })
   const voice = useVoiceMessage(roomId, report)
   const poll = usePoll(roomId, report)
-  return { botCommands, typingLabel, messageActions, uploads, voice, poll }
+  // Never a command of a bot: the text starts with its 📅, not the title
+  const meeting = useScheduleMeeting(roomId, text => {
+    report(null)
+    stickToBottom()
+    void send(text, { input: 'pointer' })
+  })
+  return {
+    botCommands,
+    typingLabel,
+    messageActions,
+    uploads,
+    voice,
+    poll,
+    meeting
+  }
 }
 
 /** An unsent text is kept as a draft when the page goes away. */

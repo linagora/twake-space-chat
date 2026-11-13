@@ -235,6 +235,7 @@ settled in silence (D620).
   Each user turns the suggestions off for themselves in the Settings (D139,
   `ui/AssistantSuggestionsSetting`): `GET` / `PUT` on
   `/assistants/me/suggestions` of the side service.
+- **Twake Calendar** (DECISION.md D672): « Schedule a meeting » in the « + » of the composer opens the form of Calendar for a new event, the other members as attendees by their address in the address book of ToM. With the stack of the workplace, signed in to the Twake SSO first as the Drive picker when needed, it is the cozy-stack intent `CREATE io.cozy.calendar.events` (`MeetingScheduler`, `adapters/calendar/TwakeCalendarScheduler`, `ui/MeetingDialog`) in an `IntentDialog`, as the composer of Twake Mail (D65), on the overlay inside Twake Space (D158); otherwise, or when that sign-in fails, `/newEvent` of `TWAKE_CALENDAR_URL` in a tab. The event created sends one plain message to the room (`meetingMessageText`); a failure, or no form in 30 s, opens `/newEvent` in a tab (a link when the tab is refused). The Meet link of an event stays a Meet link: nothing in Calendar leads to a room.
 - **Public rooms** (DECISION.md D543): a room with the join rule `public` allows
   its own server alone (`m.room.server_acl`, set by `synapse-module/twake_public_rooms.py`
   for every client, `close-public-rooms.mjs` for the older ones, proved between two
