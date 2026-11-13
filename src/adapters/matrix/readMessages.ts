@@ -343,7 +343,7 @@ export function toMessage(
   const poll =
     undecryptable || notice ? null : readPoll(event, room, userId, lookup)
   const location = undecryptable || notice ? null : readLocation(event)
-  const call = readCall(event, userId)
+  const call = readCall(event)
   const question = undecryptable || notice ? null : readAssistantQuestion(event)
   return {
     id: event.getId() ?? '',
@@ -608,7 +608,7 @@ export function readMessages(
       isIgnored,
       lookup
     )
-    const message = line ? { ...read, call: line } : read
+    const message = line ? { ...read, text: '', call: line } : read
     const readers = lastReaders.get(message.id)
     return readers
       ? { ...message, lastReadBy: readers.map(id => toReader(room, id)) }

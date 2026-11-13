@@ -14,7 +14,7 @@ import {
   type Room
 } from 'matrix-js-sdk'
 
-import { readMessages } from './readMessages'
+import { readMessages, toMessage } from './readMessages'
 import { makeEvent, makeRoom, ME, ROOM_ID } from './testing'
 
 const PIERRE = '@pierre:twake.app'
@@ -457,5 +457,33 @@ describe('readMessages, a line nobody answered, for the one who was rung', () =>
       callEvent('$c', PIERRE, about('$ring', MISSED_LINE))
     )
     expect(idsOf(room)).toEqual([])
+  })
+
+  it.each([
+    ['whose ring is not in the room', () => [] as MatrixEvent[]],
+    ['whose ring is of another sender', () => [ring('$ring', {}, BOB)]]
+  ])(
+    'never gives a call to a message read alone for a call event %s',
+    async (_name, rings) => {
+      const forged = callEvent(
+        '$forged',
+        PIERRE,
+        about('$ring', { ...MISSED_LINE, answered_ts: 5 })
+      )
+      const room = await roomWith(...rings(), forged)
+      expect(toMessage(forged, room, ME, null).call).toBeUndefined()
+    }
+  )
+
+  it('shows the line of a trusted ring with no text', async () => {
+    const trusted = callEvent(
+      '$c',
+      PIERRE,
+      about('$ring', { ...MISSED_LINE, answered_ts: 5 })
+    )
+    const room = await roomWith(ring('$ring'), trusted)
+    const message = readMessages(room, ME).find(({ id }) => id === '$c')
+    expect(message?.call).toBeTruthy()
+    expect(message?.text).toBe('')
   })
 })

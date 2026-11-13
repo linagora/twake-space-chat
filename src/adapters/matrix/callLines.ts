@@ -92,12 +92,12 @@ export function readCallCover(
   return { lines, missed }
 }
 
-/** The line of an event for the user: a call event, or a ring missed (D577). */
-export function readCall(event: MatrixEvent, userId: string): CallLine | null {
+/**
+ * The line of a ring missed (D577). A call event is not read here: it has no
+ * trust check, `readCallCover` alone vouches for it.
+ */
+export function readCall(event: MatrixEvent): CallLine | null {
   if (event.isRedacted()) return null
-  if (event.getType() === CALL_LINE_TYPE) {
-    return toCallLine(event.getContent(), event.getSender() === userId)
-  }
   if (!RING_EVENT_TYPES.has(event.getType())) return null
   return {
     direction: 'incoming',
