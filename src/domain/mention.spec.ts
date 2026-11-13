@@ -1,6 +1,7 @@
 import {
   keepPresentMentions,
   matchMembers,
+  matchRooms,
   offersEveryone,
   withEveryone
 } from './mention'
@@ -95,5 +96,21 @@ describe('withEveryone', () => {
     expect(withEveryone([], '@room', '', true)).toEqual([])
     expect(withEveryone(['bob'], '@room', 'bo', true)).toEqual(['bob'])
     expect(withEveryone(['bob'], '@room', 'ro', false)).toEqual(['bob'])
+  })
+})
+
+describe('matchRooms', () => {
+  const rooms = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      id: `!r${i}:x`,
+      name: `Room ${i}`
+    }))
+
+  it('offers up to 25 rooms after a bare « # »', () => {
+    expect(matchRooms(rooms(40), '')).toHaveLength(25)
+  })
+
+  it('offers every room when there are fewer than 25', () => {
+    expect(matchRooms(rooms(10), '')).toHaveLength(10)
   })
 })
