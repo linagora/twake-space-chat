@@ -9974,6 +9974,17 @@ Updated 2026-11-11: the reviewers of Calendar asked for a cozy-stack intent rath
 
 The row of D493 was placed against the hover box of the whole message, so it ended past the right edge of the bubble, beyond its Reply / « … » pill (about 75 px on a message of someone else). It is now drawn inside the bubble (`HoverReactionsHost`, a portal of `MessageHoverReactions`): its right edge is the right edge of the bubble, the row growing to the left for an own message on the right. For a bubble on the left, narrower than the row, it holds the left edge instead (`safe-bubble`, the rule of #1197), so that it never sticks out of the message row or the thread window. Still above the bubble, touching it: no overlap (D493) and no gap for the pointer. Album tiles keep D622. Proof: `e2e/tests/hover-reactions-align.e2e.ts` (nightly).
 
+## D678. Spotchat offers « Join » for a room of another server typed whole (asked by Clément, 2026-11-13; completes D581, keeps D42 and D543)
+
+A colleague had to send himself a matrix.to link to join a room of another server: the search finds none, since the directory is the one of the own server (D42, D543).
+
+- Typing one whole address in Spotchat (`#alias:server`, `!id:server`, or a matrix.to room link) shows a « Join » row first (`parseRoomAddress`), under the title « Room of another server », with no « Create » beside it. A room version 12 id (`!opaque`, no server) is offered only as a matrix.to link with a `?via=` naming at least one other server than ours; bare, or with no such via, it shows nothing. Enter or a click opens `/rooms/<id>?via=<servers>`: the preview of D581 (MSC3266) with its Join button. Never an automatic join.
+- Still no search of other servers' directories (D42): one room, named by the person. Nothing changes for others joining us: the `m.room.server_acl` of D543 and the closed directory stay.
+- No request from Spotchat; the preview asks the server of the address once the route opens. A room of the own server, a message link, a user link and plain words show no row.
+- Known limit: a room of another server already joined still shows « Join … » (it opens correctly; only the label is off).
+- Risk: a room of another server may be hostile (spam, phishing); the preview shows its name and members before the click.
+- `src/domain/permalink.ts`, `src/ui/QuickSwitcher.tsx`, event `quick_switcher_address_chosen`.
+
 ## D679. Old groups of two become direct messages (asked by Clément, 2026-11-13; refines D418)
 
 - Problem: old clients made rooms of two people without marking them direct, or lost `m.direct`. The React client creates real direct messages, so for such a pair the user now has an old group with the history and an empty direct message beside it.
