@@ -164,6 +164,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `profile_email_closed` | The composer of Twake Mail in Chat (D65) closed | `outcome`: `sent`, `draft` (kept in the drafts of Twake Mail) or `cancelled` (closed in Twake Mail: no `input`) |
 | `quick_switcher_opened` | Spotchat, the quick switcher (Ctrl/Cmd+K) | `input` |
 | `quick_switcher_create_chosen` | No conversation matched in Spotchat: the user chose to create a channel of that name | `input` |
+| `quick_switcher_address_chosen` | A room of another server typed whole in Spotchat: « Join » opens its preview (D581), nothing joined yet | `input` |
 | `room_list_message_opened` | A message found by the search of the room list, opened at its place with its words marked (D21) | `input` |
 | `quick_switcher_room_opened` | A conversation opened from Spotchat | `input`, `isFromDirectory`: a channel of the public directory, joined on the way (D42), `isMessage`: a message of the local index (D21), opened at its place |
 | `room_mention_inserted` | A room picked after « # » in the composer, linked in the text (`roomId`: the room being written in) | `roomId`, `input` |

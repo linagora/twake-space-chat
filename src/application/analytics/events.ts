@@ -343,6 +343,7 @@ export type UiActionEvent =
     }
   | { name: 'quick_switcher_opened'; input: InputMethod }
   | { name: 'quick_switcher_create_chosen'; input: InputMethod }
+  | { name: 'quick_switcher_address_chosen'; input: InputMethod }
   | {
       name: 'quick_switcher_room_opened'
       input: InputMethod

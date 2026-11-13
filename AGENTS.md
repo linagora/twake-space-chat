@@ -181,7 +181,7 @@ settled in silence (D620).
   `readMissedCalls`): no event says so, the client infers it from the ring,
   the memberships and the decline of MSC4075. It counts as a mention
   until read, and shows in the activity and as a line of the conversation.
-  Every call is a bubble of the conversation (D677): the caller writes
+  Every call is a bubble of the conversation (D680): the caller writes
   `app.twake.chat.call` on leaving (intent, answer, end); without it, the
   inferred missed line stays.
 - **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
@@ -396,7 +396,7 @@ across navigation, D3; its button expands it into the middle column, in place of
 conversation, D406) or
 `?user=` (the side pane shows the profile in place of the room info), and
 `?via=`: the servers of a matrix.to link, through which a room the user is not
-in is previewed (MSC3266 summary) and joined (D581). `TWAKE_SPACE_URL` (run time) is the
+in is previewed (MSC3266 summary) and joined (D581; Spotchat offers « Join » for one such address typed whole, D678). `TWAKE_SPACE_URL` (run time) is the
 origin that may frame `/embed/`; there is no arrow back to Space in the
 room list (Clément, 2026-10-07). The search of a room reads the local index (`SearchIndex`, D21),
 encrypted on the device with a key derived from the one of the crypto store
