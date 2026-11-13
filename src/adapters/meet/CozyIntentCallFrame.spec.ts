@@ -6,6 +6,10 @@ import {
   type CallFrameHandlers,
   type CallFrameOptions
 } from '@/application/ports/CallFrame'
+import {
+  MEET_ROOM,
+  MEET_TOKEN
+} from '@/application/ports/contracts/CallFrame.contract'
 
 import { CozyIntentCallFrame } from './CozyIntentCallFrame'
 
@@ -26,7 +30,7 @@ const READY_MS = 30_000
 
 const options: CallFrameOptions = {
   roomId: '!room:example.org',
-  server: { url: 'wss://livekit.example.org', token: 'lk-token' },
+  server: { url: 'wss://livekit.example.org', token: MEET_TOKEN },
   meetUrl: 'https://meet.example.org/api',
   withCamera: true,
   withMicrophone: false
@@ -134,7 +138,7 @@ afterEach(() => {
 })
 
 describe('CozyIntentCallFrame', () => {
-  it('asks the stack for an OPEN of io.cozy.visio.rooms with the token of the server and the devices, and no LiveKit token in any URL', async () => {
+  it('asks the stack for an OPEN of io.cozy.visio.rooms with the Meet room of the token, the token, the devices and no name, and no LiveKit token in any URL', async () => {
     const { result } = await opened()
 
     expect(result.ok).toBe(true)
@@ -142,11 +146,48 @@ describe('CozyIntentCallFrame', () => {
       [
         'OPEN',
         'io.cozy.visio.rooms',
-        { token: 'lk-token', audio: false, video: true }
+        { room: MEET_ROOM, token: MEET_TOKEN, audio: false, video: true }
       ]
     ])
+    expect(Object.keys((created[0]?.[2] ?? {}) as object)).not.toContain(
+      'displayName'
+    )
     expect(JSON.stringify(created)).not.toContain('http')
   })
+
+  it('gives the display name of the user to the service when there is one', async () => {
+    const { frame } = frameOf()
+    frame.attach(document.createElement('div'))
+
+    await frame.open({ ...options, displayName: 'Alice' }, handlers())
+
+    expect(created[0]?.[2]).toEqual({
+      room: MEET_ROOM,
+      token: MEET_TOKEN,
+      audio: false,
+      video: true,
+      displayName: 'Alice'
+    })
+  })
+
+  it.each([
+    ['garbage', 'garbage'],
+    ['a token with no room', `e30.${btoa(JSON.stringify({ video: {} }))}.sig`]
+  ])(
+    "answers 'frame_unavailable', as MeetCallFrame, when the token is %s",
+    async (_name, token) => {
+      const { frame } = frameOf()
+      frame.attach(document.createElement('div'))
+
+      await expect(
+        frame.open(
+          { ...options, server: { ...options.server, token } },
+          handlers()
+        )
+      ).resolves.toEqual({ ok: false, error: 'frame_unavailable' })
+      expect(created).toEqual([])
+    }
+  )
 
   it('starts the intent in the attached element', async () => {
     const { container } = await opened()

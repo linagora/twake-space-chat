@@ -15,6 +15,8 @@ import {
   type CallFrameResult
 } from '@/application/ports/CallFrame'
 
+import { meetRoomOf } from './MeetActions'
+
 const UNAVAILABLE: CallFrameResult = { ok: false, error: 'frame_unavailable' }
 
 interface Live {
@@ -29,6 +31,9 @@ interface Live {
  * The call of a room drawn by the Meet service of the workplace, a Cozy
  * intent (OPEN io.cozy.visio.rooms) as the composer of Twake Mail: the stack
  * creates the intent, the LiveKit token goes in its data, never in a URL.
+ * Data: `{ room, token, audio, video, displayName? }`, `room` being the Meet
+ * room of the token (`meetRoomOf`, as the iframe of `MeetCallFrame`), which
+ * the service page needs; `displayName` is left out when unknown.
  */
 export class CozyIntentCallFrame implements CallFrame {
   readonly #stack: WorkplaceStack
@@ -93,6 +98,8 @@ export class CozyIntentCallFrame implements CallFrame {
     options: CallFrameOptions,
     handlers: CallFrameHandlers
   ): Promise<CallFrameResult> {
+    const room = meetRoomOf(options.server.token)
+    if (!room) return UNAVAILABLE
     if (this.#live) this.#teardown(this.#live)
     this.#run += 1
     const run = this.#run
@@ -109,9 +116,13 @@ export class CozyIntentCallFrame implements CallFrame {
     // Left or closed during the sign-in: no frame
     if (run !== this.#run) return UNAVAILABLE
     const creation = intentsOf(sdk).create('OPEN', 'io.cozy.visio.rooms', {
+      room,
       token: options.server.token,
       audio: options.withMicrophone,
-      video: options.withCamera
+      video: options.withCamera,
+      ...(options.displayName === undefined
+        ? {}
+        : { displayName: options.displayName })
     })
     const live: Live = {
       started: creation.start(container, {
