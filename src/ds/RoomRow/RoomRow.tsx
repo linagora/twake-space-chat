@@ -211,11 +211,11 @@ const BADGE_SHAPES = {
 /** The airy list (not compact) draws its badges a little larger (Clément, 2026-11-13). */
 const LARGE_BADGE_SHAPES = {
   pill: {
-    minWidth: 20,
-    height: 20,
+    minWidth: rem(20),
+    height: rem(20),
     px: 0.75,
     borderRadius: 10,
-    fontSize: 12,
+    fontSize: rem(12),
     fontWeight: 500
   },
   dot: { width: 10, height: 10, borderRadius: '50%' }
