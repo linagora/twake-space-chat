@@ -40,6 +40,9 @@ export const chatKeys = {
     ['members', accountKey, roomId] as const,
   banned: (accountKey: string, roomId: string) =>
     ['members', accountKey, roomId, 'banned'] as const,
+  // Not under `members`: their invalidation would reload the form of Calendar
+  meetingAttendees: (accountKey: string, roomId: string, userId: string) =>
+    ['meeting-attendees', accountKey, roomId, userId] as const,
   person: (accountKey: string, userId: string) =>
     ['person', accountKey, userId] as const,
   ownProfile: (accountKey: string) => ['ownProfile', accountKey] as const,
@@ -204,6 +207,8 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   permissions: true,
   'room-access': false,
   members: true,
+  // Read once per opening of « Schedule a meeting »: a refetch reloads the form
+  'meeting-attendees': false,
   person: false,
   ownProfile: true,
   ownProfileEditable: false,
@@ -377,6 +382,51 @@ export const timelineUnreadQuery = (
     // and read what came since, unseen
     gcTime: 0
   })
+
+/**
+ * Who « Schedule a meeting » invites (D672), read once each time its dialog
+ * opens: the members of the room, by the addresses of the address book the
+ * app already holds (`addressBookQuery`, read at most once and kept). A
+ * failed read gives an empty form; `isBookUnreadable` says the book was the
+ * cause (ToM down), which a failed read leaves out of the cache: the next
+ * opening reads it again. Used by: MeetingDialog.
+ */
+export const meetingAttendeesQuery = (
+  app: ChatApp,
+  queryClient: QueryClient,
+  accountKey: string,
+  roomId: string,
+  userId: string
+) => {
+  // The cached book if any, never stale here: fetched the first time only.
+  // Of the account, which the key holds
+  const readAddressBook = () =>
+    queryClient.query({
+      ...addressBookQuery(app, accountKey),
+      staleTime: 'static'
+    })
+  return queryOptions({
+    queryKey: chatKeys.meetingAttendees(accountKey, roomId, userId),
+    queryFn: async () => {
+      const nobody = { emails: [], missingCount: 0, isBookUnreadable: false }
+      const book = await readAddressBook().catch(() => null)
+      if (book === null) return { ...nobody, isBookUnreadable: true }
+      try {
+        const attendees = await app.members.fetchMeetingAttendees(
+          roomId,
+          userId,
+          book
+        )
+        return { ...attendees, isBookUnreadable: false }
+      } catch {
+        return nobody
+      }
+    },
+    // Read once per opening: never again while the form is filled in
+    staleTime: Infinity,
+    gcTime: 0
+  })
+}
 
 export const roomListQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
@@ -612,7 +662,7 @@ export const bannedQuery = (app: ChatApp, accountKey: string, roomId: string) =>
     queryFn: () => app.members.fetchBannedMembers(roomId)
   })
 
-/** The address book at ToM; empty without ToM. */
+/** The address book at ToM; empty without ToM, an error while ToM is down. */
 export const addressBookQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.addressBook(accountKey),

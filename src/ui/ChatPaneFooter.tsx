@@ -139,6 +139,7 @@ function RoomComposerField({
       }}
       voice={composer.voice.button}
       poll={composer.poll.action}
+      meeting={composer.meeting.action}
     />
   )
 }

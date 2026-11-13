@@ -51,16 +51,21 @@ export function PanelLoadFailed({
         {retry}
       </Stack>
     )
+  // Never the click, nor MUI's (event, reason): a host reads its arguments as
+  // how its panel ended (the outcome of « Schedule a meeting »)
+  const close = (): void => {
+    onClose()
+  }
   return (
     <Dialog
       open
       aria-labelledby={titleId}
       data-testid="panel-load-failed"
-      onClose={onClose}
+      onClose={close}
     >
       <DialogTitle id={titleId}>{t('common.panelLoadFailed')}</DialogTitle>
       <DialogActions>
-        <Button size="small" data-testid="panel-load-close" onClick={onClose}>
+        <Button size="small" data-testid="panel-load-close" onClick={close}>
           {t('common.close')}
         </Button>
         {retry}

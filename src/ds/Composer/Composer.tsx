@@ -115,7 +115,7 @@ export interface ComposerProps {
    */
   onEditLast?: () => boolean
   /**
-   * A file of the computer. With Drive or a poll, the « + » opens a menu of
+   * A file of the computer. With Drive, a poll or a meeting, the « + » opens a menu of
    * them; alone, it picks the file at once. None of them: no « + ».
    */
   onAttach?: (file: File) => void
@@ -128,6 +128,8 @@ export interface ComposerProps {
   drive?: { label: string; onClick: () => void }
   /** A poll, in the menu of the « + » (D54); absent: none. */
   poll?: { label: string; onClick: () => void }
+  /** A meeting of Twake Calendar, in the menu of the « + » (D672); absent: none. */
+  meeting?: { label: string; onClick: (event: MouseEvent) => void }
   /**
    * Records a voice message (D54): the microphone, at the end of the row of
    * tools, takes the place of Send while there is nothing to send. `disabledReason`: why it cannot record here.
@@ -199,6 +201,7 @@ export function Composer({
   attachments,
   drive,
   poll,
+  meeting,
   voice,
   emoji,
   formatting,
@@ -727,7 +730,8 @@ export function Composer({
               disabled,
               onAttach,
               drive,
-              poll
+              poll,
+              meeting
             }}
             formatting={formatting}
             formats={formats}
