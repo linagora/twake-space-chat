@@ -107,3 +107,36 @@ test('on a phone the row of tools scrolls sideways instead of growing', async fi
     )
   ).toBe(true)
 })
+
+test('on a phone Send stays in view, glued to the right, with text and Scribe unfolded', async fixtures => {
+  const { browser, screen } = fixtures
+  await routeTwakeServices(browser)
+  const name = `Composer send ${String(Date.now())}`
+  await createRoom(name, 'Who comes tomorrow?')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await browser.setViewport({ width: 320, height: 700 })
+
+  await screen.getByTestId('composer-input').fill('helo')
+  await screen.getByTestId('scribe-toggle').click()
+  await expect(screen.getByTestId('scribe')).toBeVisible()
+
+  const send = (await screen.getByTestId('composer-send').boundingBox())!
+  expect(send.x).toBeGreaterThanOrEqual(0)
+  expect(send.x + send.width).toBeLessThanOrEqual(320)
+  // Send is not inside the part that scrolls
+  expect(
+    await browser.evaluate(() => {
+      for (
+        let node = document.querySelector(
+          '[data-testid="composer-send"]'
+        )?.parentElement;
+        node;
+        node = node.parentElement
+      )
+        if (['auto', 'scroll'].includes(getComputedStyle(node).overflowX))
+          return true
+      return false
+    })
+  ).toBe(false)
+})

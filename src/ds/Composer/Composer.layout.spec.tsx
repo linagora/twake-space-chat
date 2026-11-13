@@ -91,6 +91,13 @@ const field = (): HTMLElement =>
 const isBefore = (a: Node, b: Node): boolean =>
   Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
+/** The nearest ancestor that scrolls sideways, if any. */
+const scrollingAncestor = (node: HTMLElement): HTMLElement | null => {
+  for (let up = node.parentElement; up; up = up.parentElement)
+    if (['auto', 'scroll'].includes(getComputedStyle(up).overflowX)) return up
+  return null
+}
+
 const photo = {
   id: 'a',
   name: 'photo.png',
@@ -549,5 +556,31 @@ describe('Composer, on a phone', () => {
       getComputedStyle(row as Element).overflowX
     )
     expect(getComputedStyle(row as Element).flexWrap).not.toBe('wrap')
+  })
+
+  it('keeps Send and the microphone out of the scrolling part: only the tools scroll', () => {
+    renderComposer(everything())
+    const scroller = scrollingAncestor(button('Attach'))
+    expect(scroller).toBeTruthy()
+    for (const tool of ['Scribe', 'Formatting', 'Emoji'])
+      expect(scroller?.contains(button(tool))).toBe(true)
+    expect(scrollingAncestor(button('Record'))).toBeNull()
+    expect(scroller?.contains(button('Record'))).toBe(false)
+
+    typeInto('hello')
+
+    expect(scrollingAncestor(button('Send'))).toBeNull()
+    expect(scroller?.contains(button('Send'))).toBe(false)
+  })
+
+  it('keeps Send out of the scrolling part while Scribe is unfolded', () => {
+    renderComposer(everything())
+    typeInto('hello')
+    fireEvent.click(button('Scribe'))
+
+    expect(scrollingAncestor(button('Send'))).toBeNull()
+    expect(
+      scrollingAncestor(screen.getByRole('group', { name: 'Scribe options' }))
+    ).toBe(scrollingAncestor(button('Attach')))
   })
 })

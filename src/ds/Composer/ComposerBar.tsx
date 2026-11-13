@@ -6,8 +6,9 @@
 import { useState, type ReactElement } from 'react'
 
 import { Icon, Send } from '@linagora/twake-icons'
-import { Box, Popover } from '@linagora/twake-mui'
+import { Box, Popover, type SxProps, type Theme } from '@linagora/twake-mui'
 
+import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { Arriving } from '../Arriving/Arriving'
@@ -74,6 +75,36 @@ function FormatsToggle({
         Aa
       </Box>
     </IconAction>
+  )
+}
+
+/** « Aa » and, once unfolded, the toolbar of the formats right of it. */
+function FormatsSection({
+  labels,
+  formats,
+  disabled
+}: {
+  labels: FormattingLabels
+  formats: Formatting
+  disabled: boolean
+}): ReactElement {
+  return (
+    <>
+      <FormatsToggle
+        label={labels.label}
+        isOpen={formats.tool === 'formats'}
+        controls={formats.id}
+        disabled={disabled}
+        onToggle={formats.toggleFormats}
+      />
+      {formats.tool === 'formats' ? (
+        <FormatToolbar
+          labels={labels}
+          formatting={formats}
+          disabled={disabled}
+        />
+      ) : null}
+    </>
   )
 }
 
@@ -204,6 +235,18 @@ function Trailing({
   )
 }
 
+/** The frame of the row: tighter in the Compact mode. */
+function barSx(isDense: boolean): SxProps<Theme> {
+  return {
+    display: 'flex',
+    alignItems: 'center',
+    gap: isDense ? 0 : 0.25,
+    px: isDense ? 0.5 : 1,
+    pb: isDense ? 0.25 : 0.75,
+    pt: isDense ? 0 : 0.25
+  }
+}
+
 /**
  * The row of tools, in the field under the text. « Aa » and the Scribe open
  * their tools (`formats.tool`) in the row itself.
@@ -239,55 +282,45 @@ export function ComposerBar({
   }
 }): ReactElement {
   const { disabled } = attach
+  const isDense = useDense()
   return (
-    <Box
-      data-testid="composer-bar"
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 0.25,
-        flexWrap: 'nowrap',
-        // A narrow row scrolls sideways, never wraps nor grows taller
-        overflowX: 'auto',
-        scrollbarWidth: 'none',
-        px: 1,
-        pb: 0.75,
-        pt: 0.25
-      }}
-    >
-      <AttachMenu {...attach} />
-      {formatting && scribe ? (
-        <ScribeBar
-          {...scribe}
-          isOpen={formats.tool === 'scribe'}
-          onToggle={formats.toggleScribe}
-          disabled={disabled || isTextEmpty}
-          isBusy={formats.isScribeBusy}
-          onPick={formats.pickScribe}
-        />
-      ) : null}
-      {formatting ? (
-        <>
-          <FormatsToggle
-            label={formatting.label}
-            isOpen={formats.tool === 'formats'}
-            controls={formats.id}
-            disabled={disabled}
-            onToggle={formats.toggleFormats}
+    <Box data-testid="composer-bar" sx={barSx(isDense)}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 'inherit',
+          flex: 1,
+          minWidth: 0,
+          flexWrap: 'nowrap',
+          // A narrow row scrolls sideways, never wraps nor grows taller;
+          // Send and the microphone stay out of it, always in view
+          overflowX: 'auto',
+          scrollbarWidth: 'none'
+        }}
+      >
+        <AttachMenu {...attach} />
+        {formatting && scribe ? (
+          <ScribeBar
+            {...scribe}
+            isOpen={formats.tool === 'scribe'}
+            onToggle={formats.toggleScribe}
+            disabled={disabled || isTextEmpty}
+            isBusy={formats.isScribeBusy}
+            onPick={formats.pickScribe}
           />
-          {formats.tool === 'formats' ? (
-            <FormatToolbar
-              labels={formatting}
-              formatting={formats}
-              disabled={disabled}
-            />
-          ) : null}
-        </>
-      ) : null}
-      {emoji ? (
-        <EmojiButton emoji={emoji} disabled={disabled} onInsert={onEmoji} />
-      ) : null}
-      <Box sx={{ flex: 1 }} />
+        ) : null}
+        {formatting ? (
+          <FormatsSection
+            labels={formatting}
+            formats={formats}
+            disabled={disabled}
+          />
+        ) : null}
+        {emoji ? (
+          <EmojiButton emoji={emoji} disabled={disabled} onInsert={onEmoji} />
+        ) : null}
+      </Box>
       <Trailing
         voice={voice}
         sendLabel={send.label}
