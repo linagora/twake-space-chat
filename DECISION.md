@@ -9984,3 +9984,12 @@ A colleague had to send himself a matrix.to link to join a room of another serve
 - Known limit: a room of another server already joined still shows « Join … » (it opens correctly; only the label is off).
 - Risk: a room of another server may be hostile (spam, phishing); the preview shows its name and members before the click.
 - `src/domain/permalink.ts`, `src/ui/QuickSwitcher.tsx`, event `quick_switcher_address_chosen`.
+
+## D679. Old groups of two become direct messages (asked by Clément, 2026-11-13; refines D418)
+
+- Problem: old clients made rooms of two people without marking them direct, or lost `m.direct`. The React client creates real direct messages, so for such a pair the user now has an old group with the history and an empty direct message beside it.
+- Decision: migrate by adding the room to the `m.direct` account data of each local member (Matrix client-server spec, "Direct Messaging"). No event of the room is touched. Matrix cannot merge two rooms, so the canonical room of a pair is the one with the most messages (tie: the most recent); the others stay as an archive, out of `m.direct`, never deleted. `--forget-empty` leaves and forgets the truly empty ones only (no event but state). It is needed for the main case: the React client reads a room as direct from its `is_direct` invitation as well as from `m.direct` (`directRooms.ts`, `readDirectFromInvites`) and writes it back to `m.direct` (`#repairDirect`), so the empty direct message it made stays visible beside the old room unless it is left. Where `forgotten_room_retention_period` is set, Synapse purges a room every local member forgot: harmless for a room with no message, but check it first.
+- Two classes: A, the invitation carried `is_direct: true` (safe); B, a heuristic (exactly two people, no name, topic, avatar, space link, `app.twake.chat.*` marker, bot or listener, invite-only). `--only-a` keeps class A alone.
+- `synapse-module/migrate-direct.mjs`: dry run by default; `--apply` saves every `m.direct` to `--backup-dir` before writing, merges (union) and reads it back; idempotent; a user of another server is reported and left alone.
+- Risks: an archived room that has messages stays visible as a group of two. A write on one side can be overwritten by a client holding a stale `m.direct`: run the script again. On a big server it is slow: narrow it with `--users REGEX`.
+- Proof: `e2e/scripts/prove-migrate-direct-no-loss.mjs` (no message lost); unit test `synapse-module/migrate-direct.test.mjs`.
