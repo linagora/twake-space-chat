@@ -102,10 +102,10 @@ describe('withEveryone', () => {
 })
 
 describe('matchRooms', () => {
-  const rooms = (count: number) =>
+  const rooms = (count: number): { id: string; name: string }[] =>
     Array.from({ length: count }, (_, i) => ({
-      id: `!r${i}:x`,
-      name: `Room ${i}`
+      id: `!r${String(i)}:x`,
+      name: `Room ${String(i)}`
     }))
 
   it('offers up to 25 rooms after a bare « # »', () => {
