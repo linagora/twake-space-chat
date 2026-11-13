@@ -552,7 +552,7 @@ async function startAccountNow(
 
 /**
  * The start of the only account failed: a dead worker is replaced and the
- * page reloads ('redirected'); otherwise the error goes on (D674).
+ * page reloads ('redirected'); otherwise the error goes on (D676).
  */
 async function reloadOrThrow(
   credentials: MatrixCredentials,

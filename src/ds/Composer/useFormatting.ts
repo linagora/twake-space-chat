@@ -15,11 +15,19 @@ export const IS_MAC =
   typeof navigator !== 'undefined' &&
   /Mac|iPhone|iPad/.test(navigator.userAgent)
 
+// Every format at once, but the lists: they stay a Markdown habit, with no
+// button (need of 2026-11-13)
+const SHOWN_FORMATS = FORMATS.filter(
+  ({ format }) => format !== 'bullet_list' && format !== 'ordered_list'
+)
+
 export interface Formatting {
   id: string
-  isScribeOpen: boolean
+  /** The one tool unfolded in the row of the composer, if any. */
+  tool: 'scribe' | 'formats' | null
   isScribeBusy: boolean
   toggleScribe: () => void
+  toggleFormats: () => void
   pickScribe: (prompt: string) => void
   shownFormats: typeof FORMATS
   activeFormat: number
@@ -33,6 +41,81 @@ export interface Formatting {
   submitLink: (label: string, url: string) => void
   /** Closes the dialog, the focus back in the text. */
   closeLink: () => void
+}
+
+/**
+ * The Scribe's work in progress: `pickScribe` sends the message with the
+ * prompt and writes the answer back (`replaceText`) if there is one.
+ *
+ * Used by: useFormatting.
+ */
+function useScribePick(
+  scribe:
+    | { onPick: (prompt: string, text: string) => Promise<string | null> }
+    | undefined,
+  message: string,
+  replaceText: (next: string) => void
+): { isScribeBusy: boolean; pickScribe: (prompt: string) => void } {
+  const [isScribeBusy, setIsScribeBusy] = useState(false)
+  const pickScribe = (prompt: string): void => {
+    if (!scribe) return
+    setIsScribeBusy(true)
+    // ponytail: what the user types while the AI works is
+    // replaced too; compare the text if they complain
+    void scribe
+      .onPick(prompt, message)
+      .then(answer => {
+        if (answer !== null) replaceText(answer)
+        return answer
+      })
+      .catch(() => null)
+      .finally(() => {
+        setIsScribeBusy(false)
+      })
+  }
+  return { isScribeBusy, pickScribe }
+}
+
+/**
+ * The link dialog: the link being added or edited (null: closed), and what
+ * writing it or closing it does to the text and the focus.
+ *
+ * Used by: useFormatting.
+ */
+function useLinkDialog(
+  input: { readonly current: FieldHandle | null },
+  text: string,
+  changeText: (next: string, caret: number) => void
+): {
+  link: LinkTarget | null
+  setLink: (link: LinkTarget | null) => void
+  closeLink: () => void
+  submitLink: (label: string, url: string) => void
+} {
+  const [link, setLink] = useState<LinkTarget | null>(null)
+
+  const closeLink = (): void => {
+    setLink(null)
+    requestAnimationFrame(() => {
+      input.current?.focus()
+    })
+  }
+
+  const submitLink = (label: string, url: string): void => {
+    const element = input.current
+    if (!link || !element) return
+    const change = linkChange(link, label, url)
+    changeText(
+      text.slice(0, change.from) + change.insert + text.slice(change.to),
+      change.selection[1]
+    )
+    setLink(null)
+    requestAnimationFrame(() => {
+      element.focus()
+      element.setSelectionRange(...change.selection)
+    })
+  }
+  return { link, setLink, closeLink, submitLink }
 }
 
 /**
@@ -61,37 +144,24 @@ export function useFormatting({
   replaceText: (next: string) => void
 }): Formatting {
   const id = useId()
-  // Open, its options in place of the formats, folded away to the left
-  const [isScribeOpen, setIsScribeOpen] = useState(false)
-  const [isScribeBusy, setIsScribeBusy] = useState(false)
-  // Every format at once, no arrow to unfold them (D506)
-  const shownFormats = FORMATS
+  // Only one tool is unfolded at a time: opening one folds the other
+  const [tool, setTool] = useState<'scribe' | 'formats' | null>(null)
+  const toggleTool = (chosen: 'scribe' | 'formats'): void => {
+    setTool(tool === chosen ? null : chosen)
+  }
+  const { isScribeBusy, pickScribe } = useScribePick(
+    scribe,
+    message,
+    replaceText
+  )
   // The toolbar is one tab stop; the arrows move between its buttons
   const [activeFormat, setActiveFormat] = useState(0)
 
-  const [link, setLink] = useState<LinkTarget | null>(null)
-
-  const closeLink = (): void => {
-    setLink(null)
-    requestAnimationFrame(() => {
-      input.current?.focus()
-    })
-  }
-
-  const submitLink = (label: string, url: string): void => {
-    const element = input.current
-    if (!link || !element) return
-    const change = linkChange(link, label, url)
-    changeText(
-      text.slice(0, change.from) + change.insert + text.slice(change.to),
-      change.selection[1]
-    )
-    setLink(null)
-    requestAnimationFrame(() => {
-      element.focus()
-      element.setSelectionRange(...change.selection)
-    })
-  }
+  const { link, setLink, closeLink, submitLink } = useLinkDialog(
+    input,
+    text,
+    changeText
+  )
 
   const format = (chosen: TextFormat, method: 'pointer' | 'keyboard'): void => {
     const element = input.current
@@ -126,28 +196,16 @@ export function useFormatting({
 
   return {
     id,
-    isScribeOpen,
+    tool,
     isScribeBusy,
     toggleScribe: (): void => {
-      setIsScribeOpen(!isScribeOpen)
+      toggleTool('scribe')
     },
-    pickScribe: (prompt: string): void => {
-      if (!scribe) return
-      setIsScribeBusy(true)
-      // ponytail: what the user types while the AI works is
-      // replaced too; compare the text if they complain
-      void scribe
-        .onPick(prompt, message)
-        .then(answer => {
-          if (answer !== null) replaceText(answer)
-          return answer
-        })
-        .catch(() => null)
-        .finally(() => {
-          setIsScribeBusy(false)
-        })
+    toggleFormats: (): void => {
+      toggleTool('formats')
     },
-    shownFormats,
+    pickScribe,
+    shownFormats: SHOWN_FORMATS,
     activeFormat,
     setActiveFormat,
     format,

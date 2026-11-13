@@ -2,6 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
+import { unfoldFormats } from './composerTools'
 import { openRoom, openRoomEdit, showRoomInfo, signIn } from './flows'
 import {
   aliceMarksDirectWithBob,
@@ -28,10 +29,15 @@ test('a user corrects their message with the Scribe of Twake Assistant', async f
 
   const input = screen.getByTestId('composer-input')
   await input.fill('helo every one')
-  // The options of the Scribe take the place of the formats
+  // The Scribe is an icon beside « + »; its options unfold in the row under
+  // the text, and the formats, if unfolded, fold: one at a time
+  await unfoldFormats(screen)
+  const height = async (): Promise<number> =>
+    (await screen.getByTestId('composer-field').boundingBox())!.height
+  const withFormats = await height()
   await screen.getByTestId('scribe-toggle').click()
-  // On one line while the formats fold: the composer keeps its height and
-  // the page does not jump
+  // The composer keeps its height and the page does not jump
+  expect(await height()).toBe(withFormats)
   expect(
     await browser.evaluate(
       () =>
@@ -41,6 +47,11 @@ test('a user corrects their message with the Scribe of Twake Assistant', async f
     )
   ).toBeLessThan(40)
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
+  // « Aa » unfolds the formats again and folds the Scribe
+  await screen.getByTestId('composer-formatting-toggle').click()
+  await expect(screen.getByTestId('composer-formatting')).toBeVisible()
+  await expect(screen.getByTestId('scribe')).toBeHidden()
+  await screen.getByTestId('scribe-toggle').click()
   // Signed in to the Twake SSO with the page (D64): the text is rewritten
   // at once, without a dialog
   await screen.getByTestId('scribe-correct-grammar').click()
@@ -60,7 +71,7 @@ test('on a phone the composer has no formatting bar and the Scribe is an icon', 
   await openRoom(fixtures, name)
   await browser.setViewport({ width: 390, height: 800 })
 
-  await expect(screen.getByTestId('composer-formatting')).toHaveCount(0)
+  await expect(screen.getByTestId('composer-formatting')).toBeHidden()
   const toggle = screen.getByTestId('scribe-toggle')
   await expect(toggle).toHaveText('')
   await expect(screen.getByTestId('scribe-correct-grammar')).toHaveCount(0)
@@ -85,7 +96,7 @@ test('no Scribe in a private encrypted conversation', async fixtures => {
   await openRoom(fixtures, name)
 
   await screen.getByTestId('composer-input').fill('helo')
-  await expect(screen.getByTestId('composer-formatting')).toBeVisible()
+  await expect(screen.getByTestId('composer-formatting-toggle')).toBeVisible()
   await expect(screen.getByTestId('scribe-toggle')).toHaveCount(0)
 })
 
@@ -103,7 +114,7 @@ test('no Scribe in an encrypted channel until its owner turns it on', async fixt
 
   // Off: the draft stays under the encryption
   await screen.getByTestId('composer-input').fill('helo')
-  await expect(screen.getByTestId('composer-formatting')).toBeVisible()
+  await expect(screen.getByTestId('composer-formatting-toggle')).toBeVisible()
   await expect(screen.getByTestId('scribe-toggle')).toHaveCount(0)
 
   // The owner turns it on in the info of the channel

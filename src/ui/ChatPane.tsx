@@ -180,6 +180,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
       title={room.title}
       isDirect={room.isDirect}
       peerId={room.peerId}
+      isPeerGone={room.isPeerGone}
       peerStatus={room.peerStatus}
       peerPresence={room.peerPresence}
       typingLabel={composer.typingLabel}

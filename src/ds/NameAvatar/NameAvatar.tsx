@@ -1,15 +1,17 @@
 // Local design system: the avatar of a name, a picture or its initials.
 import { type ReactElement } from 'react'
 
-import { Avatar, Box, nameToColor } from '@linagora/twake-mui'
+import { Avatar, Box, nameToColor, useTheme } from '@linagora/twake-mui'
 
+import { Ghost } from '../icons'
 import { getInitials } from './initials'
 
 export function NameAvatar({
   name,
   size,
   src,
-  inButton = false
+  inButton = false,
+  ghost = false
 }: {
   name: string
   size: number
@@ -20,7 +22,10 @@ export function NameAvatar({
    * label-content-name-mismatch).
    */
   inButton?: boolean
+  /** The person of a deactivated account: a ghost, no picture, no initials. */
+  ghost?: boolean
 }): ReactElement {
+  if (ghost) return <GhostAvatar size={size} />
   const initials = getInitials(name)
   return (
     <Avatar
@@ -39,6 +44,27 @@ export function NameAvatar({
         // Letters are decoration: the name is on the control around
         <span aria-hidden>{initials}</span>
       )}
+    </Avatar>
+  )
+}
+
+/** Neutral grey disc with a ghost; colours come from the theme (dark scheme too). */
+function GhostAvatar({ size }: { size: number }): ReactElement {
+  const theme = useTheme()
+  const palette = theme.vars.palette
+  return (
+    <Avatar
+      size={size}
+      alt=""
+      data-testid="ghost-avatar"
+      sx={{ bgcolor: palette.action.hover, color: palette.text.secondary }}
+    >
+      <Ghost
+        aria-hidden
+        width={Math.round(size * 0.6)}
+        height={Math.round(size * 0.6)}
+        fill="currentColor"
+      />
     </Avatar>
   )
 }

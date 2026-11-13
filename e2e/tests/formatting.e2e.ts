@@ -2,6 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
+import { unfoldFormats } from './composerTools'
 import { type Fixtures, openRoom, signIn } from './flows'
 import { bobReadsLastContent, createRoom } from './rooms'
 
@@ -20,13 +21,25 @@ test('a user formats a message from the toolbar and sends a code block', async f
   // Opening a room puts the caret in its message field, as in Slack
   await expect(input).toBeFocused()
 
-  // Always shown, no tab to unfold it
-  await expect(screen.getByTestId('composer-formatting')).toBeVisible()
-  await expect(screen.getByTestId('composer-formatting-toggle')).toHaveCount(0)
-  // Every format at once, no arrow to unfold them (D506)
+  // Folded: no bar over the text, « Aa » in the row under it
+  await expect(screen.getByTestId('composer-formatting')).toBeHidden()
+  await expect(screen.getByTestId('composer-formatting-toggle')).toBeVisible()
+  // « Aa » unfolds every format at once, in that row, without the lists
+  await unfoldFormats(screen)
   await expect(screen.getByTestId('format-code_block')).toBeVisible()
   await expect(screen.getByTestId('format-quote')).toBeVisible()
+  await expect(screen.getByTestId('format-bullet_list')).toHaveCount(0)
+  await expect(screen.getByTestId('format-ordered_list')).toHaveCount(0)
   await expect(screen.getByTestId('composer-formatting-more')).toHaveCount(0)
+  // A second click folds them again, and the composer keeps its height
+  const height = (await screen.getByTestId('composer-field').boundingBox())!
+    .height
+  await screen.getByTestId('composer-formatting-toggle').click()
+  await expect(screen.getByTestId('composer-formatting')).toBeHidden()
+  expect(
+    (await screen.getByTestId('composer-field').boundingBox())!.height
+  ).toBe(height)
+  await unfoldFormats(screen)
   // Nothing selected: the marks go around the caret
   await input.click()
   await screen.getByTestId('format-bold').click()
@@ -63,6 +76,7 @@ test('a code block opens in a windowed full screen, from a button on its hover',
   await openRoom(fixtures, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
+  await unfoldFormats(screen)
   await screen.getByTestId('format-code_block').click()
   const code = screen.getByTestId('composer-code')
   await code.pressSequentially('def f():')
@@ -186,6 +200,7 @@ test('the code button opens an empty chip, the caret in it, no backtick shown', 
   await openRoom(fixtures, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
+  await unfoldFormats(screen)
   await screen.getByTestId('format-code').click()
   const chip = input.getByRole('code')
   await expect(chip).toBeVisible()
@@ -261,6 +276,7 @@ test('a chip does not make the line taller, and the code card has room around it
     (await input.boundingBox())?.height ?? 0
   const plain = await height()
   await input.press('Shift+Home')
+  await unfoldFormats(screen)
   await screen.getByTestId('format-code').click()
   await expect(input.getByRole('code')).toHaveText('qwqdqwdwq')
   expect(await height()).toBeLessThan(plain + 2)

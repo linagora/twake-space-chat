@@ -104,6 +104,7 @@
     "heading": "Chats",
     "viewSpaces": "Spaces",
     "pinned": "Favourite",
+    "discussionWith": "Discussion with %{name}",
     "new": "New messages"
   },
   "chat": {

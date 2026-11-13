@@ -36,22 +36,8 @@ const isChipText = (element: HTMLElement): void => {
 }
 
 describe('ScribeBar', () => {
-  it('writes « Scribe » as the chips of the app do', () => {
-    renderScribe(false)
-    isChipText(screen.getByRole('button', { name: 'Scribe' }))
-  })
-
   it('writes its options as the chips of the app do', () => {
     renderScribe(true)
     isChipText(screen.getByRole('button', { name: 'shorten' }))
-  })
-
-  it('draws the Assistant icon of the chip at 16 px', () => {
-    renderScribe(false)
-    const icon = screen
-      .getByRole('button', { name: 'Scribe' })
-      .querySelector('svg')
-    expect(icon?.getAttribute('width')).toBe('16')
-    expect(icon?.getAttribute('height')).toBe('16')
   })
 })
