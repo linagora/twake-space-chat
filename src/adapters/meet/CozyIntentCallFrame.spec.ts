@@ -42,6 +42,7 @@ interface Started {
   settle: (result?: unknown) => void
   fail: (error: unknown) => void
   stop: jest.Mock
+  sendData: jest.Mock
   container: HTMLElement
 }
 
@@ -66,14 +67,15 @@ async function fakeIntents(): Promise<void> {
         let settle: (result?: unknown) => void = () => undefined
         let fail: (error: unknown) => void = () => undefined
         const stop = jest.fn()
+        const sendData = jest.fn()
         const run = Object.assign(
           new Promise<unknown>((resolve, reject) => {
             settle = resolve
             fail = reject
           }),
-          { stop }
+          { stop, sendData }
         )
-        started.push({ ...callbacks, settle, fail, stop, container })
+        started.push({ ...callbacks, settle, fail, stop, sendData, container })
         return run
       }
     })
@@ -415,6 +417,137 @@ describe('CozyIntentCallFrame', () => {
       expect(started).toEqual([])
       expect(result).toEqual({ ok: false, error: 'frame_unavailable' })
       expect(h.onJoined).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('leaving gracefully (the service listens for { leave: true })', () => {
+    const order = (mock: jest.Mock): number =>
+      mock.mock.invocationCallOrder[0] ?? Number.NaN
+
+    it('close() sends { leave: true } to the service, then removes the frame', async () => {
+      const { result } = await opened()
+
+      if (result.ok) result.close()
+
+      expect(started[0]?.sendData).toHaveBeenCalledTimes(1)
+      expect(started[0]?.sendData).toHaveBeenCalledWith({ leave: true })
+      expect(started[0]?.stop).toHaveBeenCalled()
+      expect(order(started[0]?.sendData as jest.Mock)).toBeLessThan(
+        order(started[0]?.stop as jest.Mock)
+      )
+    })
+
+    it('attach(null) with a frame open sends { leave: true } too, then removes the frame, onLeft once', async () => {
+      const { frame, h } = await opened()
+
+      frame.attach(null)
+      started[0]?.settle(null)
+      await flush()
+
+      expect(started[0]?.sendData).toHaveBeenCalledWith({ leave: true })
+      expect(order(started[0]?.sendData as jest.Mock)).toBeLessThan(
+        order(started[0]?.stop as jest.Mock)
+      )
+      expect(h.onLeft).toHaveBeenCalledTimes(1)
+    })
+
+    it('says onLeft once only after a close, whatever the service answers', async () => {
+      const { h, result } = await opened()
+
+      if (result.ok) result.close()
+      started[0]?.onResult({ event: 'left' })
+      started[0]?.settle(null)
+      await flush()
+
+      expect(h.onLeft).not.toHaveBeenCalled()
+      expect(h.onError).not.toHaveBeenCalled()
+    })
+
+    it('closing twice sends one leave', async () => {
+      const { result } = await opened()
+
+      if (result.ok) {
+        result.close()
+        result.close()
+      }
+
+      expect(started[0]?.sendData).toHaveBeenCalledTimes(1)
+    })
+
+    it('still removes the frame when sendData throws', async () => {
+      const { result } = await opened()
+      started[0]?.sendData.mockImplementation(() => {
+        throw new Error('no service')
+      })
+
+      expect(() => {
+        if (result.ok) result.close()
+      }).not.toThrow()
+
+      expect(started[0]?.stop).toHaveBeenCalled()
+      expect(unrelay).toHaveBeenCalledTimes(1)
+    })
+
+    it('still removes the frame and says onLeft when sendData throws on attach(null)', async () => {
+      const { frame, h } = await opened()
+      started[0]?.sendData.mockImplementation(() => {
+        throw new Error('no service')
+      })
+
+      expect(() => {
+        frame.attach(null)
+      }).not.toThrow()
+
+      expect(started[0]?.stop).toHaveBeenCalled()
+      expect(h.onLeft).toHaveBeenCalledTimes(1)
+    })
+
+    it('sends no leave once the service ended the intent', async () => {
+      const { result } = await opened()
+      started[0]?.settle(null)
+      await flush()
+
+      if (result.ok) result.close()
+
+      expect(started[0]?.sendData).not.toHaveBeenCalled()
+    })
+
+    it('sends no leave once the service said it left', async () => {
+      const { result } = await opened()
+      started[0]?.onResult({ event: 'left' })
+
+      if (result.ok) result.close()
+
+      expect(started[0]?.sendData).not.toHaveBeenCalled()
+    })
+
+    it('sends no leave when the intent never started (lost during the sign-in)', async () => {
+      const { frame, stack } = frameOf()
+      let release: (sdk: never) => void = () => undefined
+      jest.spyOn(stack, 'sdk').mockImplementation(
+        () =>
+          new Promise(resolve => {
+            release = resolve
+          })
+      )
+      frame.attach(document.createElement('div'))
+      const opening = frame.open(options, handlers())
+      frame.attach(null)
+      release(undefined as never)
+      await opening
+      await flush()
+
+      expect(started).toEqual([])
+    })
+
+    it('sends no leave on attach(null) with no frame open', async () => {
+      const { frame, result } = await opened()
+      if (result.ok) result.close()
+      started[0]?.sendData.mockClear()
+
+      frame.attach(null)
+
+      expect(started[0]?.sendData).not.toHaveBeenCalled()
     })
   })
 })

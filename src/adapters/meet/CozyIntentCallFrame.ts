@@ -34,6 +34,8 @@ interface Live {
  * Data: `{ room, token, audio, video, displayName? }`, `room` being the Meet
  * room of the token (`meetRoomOf`, as the iframe of `MeetCallFrame`), which
  * the service page needs; `displayName` is left out when unknown.
+ * Closing asks the service to leave (`{ leave: true }`), then removes the
+ * frame at once; the page also leaves on pagehide.
  */
 export class CozyIntentCallFrame implements CallFrame {
   readonly #stack: WorkplaceStack
@@ -53,7 +55,7 @@ export class CozyIntentCallFrame implements CallFrame {
       this.#run += 1
       const live = this.#live
       if (live) {
-        this.#teardown(live)
+        this.#leave(live)
         live.handlers.onLeft()
       }
       return
@@ -61,6 +63,19 @@ export class CozyIntentCallFrame implements CallFrame {
     if (this.#live) return
     this.#container = container
     this.#wake?.()
+  }
+
+  /** Asks the service to leave, then removes the frame in the same tick. */
+  #leave(live: Live): void {
+    if (!live.isDone) {
+      try {
+        live.started.sendData?.({ leave: true })
+        // eslint-disable-next-line no-restricted-syntax -- closing never throws, the frame goes anyway
+      } catch {
+        // the service gets no word, the frame is removed all the same
+      }
+    }
+    this.#teardown(live)
   }
 
   #teardown(live: Live): void {
@@ -159,7 +174,7 @@ export class CozyIntentCallFrame implements CallFrame {
     return {
       ok: true,
       close: () => {
-        this.#teardown(live)
+        this.#leave(live)
       }
     }
   }

@@ -17,7 +17,11 @@ declare module 'cozy-interapp' {
     ) => StartedCozyIntent
   }
   /** Resolves with the document of the service, null when cancelled. */
-  export type StartedCozyIntent = Promise<unknown> & { stop: () => void }
+  export type StartedCozyIntent = Promise<unknown> & {
+    stop: () => void
+    /** Posts data to the running service page. */
+    sendData?: (data: unknown) => void
+  }
 
   // eslint-disable-next-line no-restricted-syntax -- the shape of the package
   export default class Intents {
