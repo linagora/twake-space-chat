@@ -2,8 +2,10 @@
 // 2026-11-13, D680; names in src/domain/callLine.spec.ts). A call of which a
 // line exists is not shown a second time by the inferred « missed call » of
 // D577. The event is written in the clear by anyone in the room, so a line
-// counts only when it answers a ring of the same person, and a reader who
-// was rung sees it missed only where D577 would have listed that ring.
+// counts only when it answers a ring of the same person. For a reader who is
+// not the caller (D680): where D577 lists the ring, the line is « Missed »
+// whatever answered_ts says and the ring stays hidden; where it does not, a
+// line with answered_ts is answered and one without is hidden.
 import {
   ConditionKind,
   EventType,
@@ -109,9 +111,9 @@ const idsOf = (room: Room): string[] =>
 const MISSED_LINE = { intent: 'audio', started_ts: 1, ended_ts: 30_000 }
 
 describe('readMessages, a call line', () => {
-  it('shows an answered call of someone else on the left, with its duration', async () => {
+  it('shows an answered call of someone else on the left, with its duration, when the user was not rung for it', async () => {
     const room = await roomWith(
-      ring('$ring'),
+      ring('$ring', { 'm.mentions': { user_ids: [BOB] } }),
       callEvent(
         '$c',
         PIERRE,
@@ -386,7 +388,7 @@ describe('readMessages, a line nobody answered, for the one who was rung', () =>
     expect(idsOf(room)).toEqual([])
   })
 
-  it('still shows an answered call, whatever the user did with the ring', async () => {
+  it('still shows an answered call when the user declined its ring', async () => {
     const room = await roomWith(
       ring('$ring', { 'm.mentions': { user_ids: [ME] } }),
       decline('$ring'),
@@ -404,5 +406,57 @@ describe('readMessages, a line nobody answered, for the one who was rung', () =>
     expect(lines(room)).toMatchObject([
       { id: '$c', call: { outcome: 'answered', durationMs: 8_995 } }
     ])
+  })
+  it('shows it answered, with its duration, when the user was in the call', async () => {
+    const room = await roomWith(
+      ring('$ring', { 'm.mentions': { user_ids: [ME] } }),
+      callEvent(
+        '$c',
+        PIERRE,
+        about('$ring', {
+          intent: 'audio',
+          started_ts: 1,
+          answered_ts: 5,
+          ended_ts: 9_000
+        })
+      )
+    )
+    await room.addLiveEvents([membership(ME, 500)], { addToState: true })
+    expect(lines(room)).toMatchObject([
+      { id: '$c', call: { outcome: 'answered', durationMs: 8_995 } }
+    ])
+  })
+
+  it('shows a call taken by someone else as missed, with no duration, and hides the ring', async () => {
+    const room = await roomWith(
+      ring('$ring'),
+      callEvent(
+        '$c',
+        PIERRE,
+        about('$ring', {
+          intent: 'video',
+          started_ts: 1,
+          answered_ts: 5,
+          ended_ts: 9_000
+        })
+      )
+    )
+    expect(idsOf(room)).toEqual(['$c'])
+    expect(lines(room)).toEqual([
+      {
+        id: '$c',
+        isOwn: false,
+        sentAt: 70_000,
+        call: { direction: 'incoming', isVideo: true, outcome: 'missed' }
+      }
+    ])
+  })
+
+  it('shows nothing for a line with no answer when the ring named another person', async () => {
+    const room = await roomWith(
+      ring('$ring', { 'm.mentions': { user_ids: [BOB] } }),
+      callEvent('$c', PIERRE, about('$ring', MISSED_LINE))
+    )
+    expect(idsOf(room)).toEqual([])
   })
 })

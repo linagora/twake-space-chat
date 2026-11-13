@@ -47,7 +47,7 @@ export interface Message {
   mentionsRoom?: true
   /** Opens the thread of a call in a channel (D105). Absent for any other message. */
   isCallThreadRoot?: true
-  /** A call drawn as one line (D577): `text` is empty. Absent for any other message. */
+  /** A call drawn as one line (D577, D680): `text` is empty. Absent for any other message. */
   call?: CallLine
   /** Epoch milliseconds. */
   sentAt: number
@@ -158,8 +158,13 @@ const UNCOUNTED_NOTICES: ReadonlySet<MessageNotice | null> = new Set([
 export const countsAsUnread = (message: Message): boolean =>
   !message.isOwn &&
   !UNCOUNTED_NOTICES.has(message.notice) &&
-  // A call line tells nothing new; the ring inferred as missed does (D577)
-  !(message.call && message.notice !== 'missedCall')
+  // Of a call line only a missed one counts (D680); so does the ring inferred as missed (D577)
+  !(
+    message.call &&
+    !(
+      message.call.direction === 'incoming' && message.call.outcome === 'missed'
+    )
+  )
 
 export function findFirstUnreadId(
   messages: readonly Message[],

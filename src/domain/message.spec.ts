@@ -278,7 +278,8 @@ describe('groupAlbums', () => {
   })
 })
 
-// A call is one bubble that tells nothing and has nothing to act on (D680)
+// A call is one bubble with nothing to act on; only a missed one of someone
+// else counts as unread (D680)
 describe('a message that is a call line', () => {
   const call: Message['call'] = {
     direction: 'incoming',
@@ -288,10 +289,33 @@ describe('a message that is a call line', () => {
   const line = (overrides: Partial<Message> = {}): Message =>
     makeMessage({ id: '$call', isOwn: false, call, ...overrides })
 
-  it('is no unread message of the room', () => {
-    expect(countsAsUnread(line())).toBe(false)
+  it('is an unread message of the room when it is a missed call of someone else', () => {
+    expect(countsAsUnread(line())).toBe(true)
     expect(
       findFirstUnreadId([makeMessage({ id: '$1', isOwn: false }), line()], 1)
+    ).toBe('$call')
+  })
+
+  it('is no unread message when answered, canceled or outgoing', () => {
+    const answered: Message['call'] = {
+      direction: 'incoming',
+      isVideo: false,
+      outcome: 'answered',
+      durationMs: 5_000
+    }
+    const canceled: Message['call'] = {
+      direction: 'outgoing',
+      isVideo: false,
+      outcome: 'canceled'
+    }
+    expect(countsAsUnread(line({ call: answered }))).toBe(false)
+    expect(countsAsUnread(line({ call: canceled }))).toBe(false)
+    expect(countsAsUnread(line({ call: canceled, isOwn: true }))).toBe(false)
+    expect(
+      findFirstUnreadId(
+        [makeMessage({ id: '$1', isOwn: false }), line({ call: answered })],
+        1
+      )
     ).toBe('$1')
   })
 

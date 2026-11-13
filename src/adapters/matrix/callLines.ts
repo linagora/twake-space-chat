@@ -4,7 +4,7 @@ import { toCallLine, type CallLine } from '@/domain/callLine'
 import { CALL_LINE_TYPE } from '@/domain/extensions'
 
 import { RING_EVENT_TYPES, readRing } from './callRing'
-import { readMissedCalls } from './missedCalls'
+import { readMissedCalls, type MissedCall } from './missedCalls'
 
 /** A call event of the caller (not deleted, with an intent and an end). */
 export function readCallEvent(event: MatrixEvent): CallLine | null {
@@ -21,10 +21,14 @@ function readCallRing(event: MatrixEvent): string | null {
 
 /** What the call events of a timeline change for the reader (D680). */
 export interface CallCover {
-  /** The call events drawn as a line. */
-  lines: ReadonlySet<MatrixEvent>
-  /** The rings missed as D577 infers, minus those a trusted line covers. */
-  missed: ReadonlySet<MatrixEvent>
+  /** The call events drawn as a line, as this reader reads each. */
+  lines: ReadonlyMap<MatrixEvent, CallLine>
+  /**
+   * The missed calls (D577) by the event that carries them: a trusted line
+   * (which hides its ring), else the ring itself. They count as unread and as
+   * a mention, and the Activity lists them.
+   */
+  missed: ReadonlyMap<MatrixEvent, MissedCall>
 }
 
 /** The ring a call event answers, when it is that of the same sender, in the room. */
@@ -39,37 +43,53 @@ function readTrustedRing(room: Room, event: MatrixEvent): string | null {
     : null
 }
 
+/** The line as this reader sees it (D680); null: hidden. */
+function readLineFor(
+  event: MatrixEvent,
+  line: CallLine,
+  isOwn: boolean,
+  call: MissedCall | undefined
+): CallLine | null {
+  if (isOwn) return toCallLine(event.getContent(), true)
+  if (call)
+    return { direction: 'incoming', isVideo: line.isVideo, outcome: 'missed' }
+  return event.getContent().answered_ts === undefined ? null : line
+}
+
 /**
  * Anyone in the room may send a call event, so it counts only as the line of
- * a ring of the same sender that is in the room. A trusted line covers its
- * ring (no second « missed »); drawn for a reader who was rung only where D577
- * lists that ring, else neither is shown.
+ * a ring of the same sender that is in the room. For its caller it is the
+ * call. For a reader who was rung where D577 lists the ring, it is « Missed »
+ * whatever answered_ts says, carries the ring (hidden) and its unread; where
+ * D577 does not list it, an answered line is drawn answered and any other is
+ * hidden.
  */
 export function readCallCover(
   room: Room,
   userId: string,
   events: readonly MatrixEvent[]
 ): CallCover {
-  const inferred = readMissedCalls(room, userId)
-  const inferredIds = new Set(inferred.map(missed => missed.event.getId()))
-  const lines = new Set<MatrixEvent>()
+  const inferred = new Map(
+    readMissedCalls(room, userId).map(call => [call.event.getId(), call])
+  )
+  const lines = new Map<MatrixEvent, CallLine>()
+  const missed = new Map<MatrixEvent, MissedCall>()
   const covered = new Set<string>()
   for (const event of events) {
     const ringId = readTrustedRing(room, event)
-    if (!ringId) continue
+    const line = readCallEvent(event)
+    if (!ringId || !line) continue
     covered.add(ringId)
-    const isHidden =
-      event.getSender() !== userId &&
-      event.getContent().answered_ts === undefined &&
-      !inferredIds.has(ringId)
-    if (!isHidden) lines.add(event)
+    const call = inferred.get(ringId)
+    const own = event.getSender() === userId
+    const shown = readLineFor(event, line, own, call)
+    if (shown) lines.set(event, shown)
+    if (call && !own) missed.set(event, call)
   }
-  return {
-    lines,
-    missed: new Set(
-      inferred.map(m => m.event).filter(e => !covered.has(e.getId() ?? ''))
-    )
+  for (const call of inferred.values()) {
+    if (!covered.has(call.event.getId() ?? '')) missed.set(call.event, call)
   }
+  return { lines, missed }
 }
 
 /** The line of an event for the user: a call event, or a ring missed (D577). */

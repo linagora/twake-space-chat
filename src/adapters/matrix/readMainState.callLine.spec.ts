@@ -1,6 +1,9 @@
-// A call that has its line (D680) is read in the conversation as a bubble
-// that tells nothing: it is no unread message and no mention, and a receipt
-// never goes to the ring it covers. A line nobody vouches for covers nothing.
+// A call that has its line (D680) is read in the conversation by the line:
+// where D577 lists its ring for the reader, the line is « Missed » whatever
+// answered_ts says and carries the unread and the mention of the ring, which
+// stays hidden (the receipt may land on the line, never on the ring). Where
+// D577 does not list the ring, a line tells nothing. A line nobody vouches for
+// covers nothing.
 import { EventType, MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { readMainState } from './readMainState'
@@ -9,7 +12,11 @@ import { makeEvent, makeRoom, ME, ROOM_ID } from './testing'
 const ALICE = '@alice:twake.app'
 const BOB = '@bob:twake.app'
 
-const ring = (id: string, sender = ALICE): MatrixEvent =>
+const ring = (
+  id: string,
+  sender = ALICE,
+  mentions: Record<string, unknown> = { room: true }
+): MatrixEvent =>
   new MatrixEvent({
     event_id: id,
     room_id: ROOM_ID,
@@ -20,11 +27,16 @@ const ring = (id: string, sender = ALICE): MatrixEvent =>
       notification_type: 'ring',
       sender_ts: 5,
       lifetime: 90_000,
-      'm.mentions': { room: true }
+      'm.mentions': mentions
     }
   })
 
-const line = (id: string, sender: string, ringId: string): MatrixEvent =>
+const line = (
+  id: string,
+  sender: string,
+  ringId: string,
+  extra: Record<string, unknown> = {}
+): MatrixEvent =>
   new MatrixEvent({
     event_id: id,
     room_id: ROOM_ID,
@@ -35,6 +47,7 @@ const line = (id: string, sender: string, ringId: string): MatrixEvent =>
       intent: 'audio',
       started_ts: 5,
       ended_ts: 30_000,
+      ...extra,
       'm.relates_to': { rel_type: 'm.reference', event_id: ringId }
     }
   })
@@ -55,22 +68,58 @@ describe('readMainState and the line of a call (D680)', () => {
     })
   })
 
-  it('counts neither the line of a call nor the ring it covers', async () => {
+  it('counts the line of a missed call as the one unread mention, as the ring did before it existed', async () => {
     const room = await roomWith(ring('$ring'), line('$c', ALICE, '$ring'))
+    expect(readMainState(room, ME)).toMatchObject({
+      unreadCount: 1,
+      mentionCount: 1,
+      latestEventId: '$c'
+    })
+  })
+
+  it('counts a call taken by someone else as missed for the one who was rung', async () => {
+    const room = await roomWith(
+      ring('$ring'),
+      line('$c', ALICE, '$ring', { answered_ts: 6, ended_ts: 9_000 })
+    )
+    expect(readMainState(room, ME)).toMatchObject({
+      unreadCount: 1,
+      mentionCount: 1,
+      latestEventId: '$c'
+    })
+  })
+
+  it('counts nothing for an answered line of a ring D577 does not list (aimed at another)', async () => {
+    const room = await roomWith(
+      ring('$ring', ALICE, { user_ids: [BOB] }),
+      line('$c', ALICE, '$ring', { answered_ts: 6, ended_ts: 9_000 })
+    )
     expect(readMainState(room, ME)).toMatchObject({
       unreadCount: 0,
       mentionCount: 0
     })
   })
 
-  it('never aims the receipt at a ring its line covers', async () => {
+  it('counts nothing for an unanswered line of a ring D577 does not list', async () => {
+    const room = await roomWith(
+      ring('$ring', ALICE, { user_ids: [BOB] }),
+      line('$c', ALICE, '$ring')
+    )
+    expect(readMainState(room, ME)).toMatchObject({
+      unreadCount: 0,
+      mentionCount: 0
+    })
+  })
+
+  it('aims the receipt at the line, never at the ring it covers', async () => {
     const room = await roomWith(
       makeEvent('$1', ALICE, 'hello'),
       ring('$ring'),
       line('$c', ALICE, '$ring')
     )
     const state = readMainState(room, ME)
-    expect(state.unreadCount).toBe(1)
+    expect(state.unreadCount).toBe(2)
+    expect(state.latestEventId).toBe('$c')
     expect(state.latestEventId).not.toBe('$ring')
   })
 

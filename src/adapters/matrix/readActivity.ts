@@ -14,9 +14,9 @@ import {
 import { type ThreadSummary } from '@/domain/thread'
 import { type ThreadPref } from '@/domain/threadFollow'
 
+import { readCallCover } from './callLines'
 import { isMention, isShownMessage } from './isShownMessage'
 import { displayNameOf } from './members'
-import { readMissedCalls } from './missedCalls'
 import { toMessage } from './readMessages'
 import { readThreadSummaries } from './readThreadSummaries'
 
@@ -98,13 +98,16 @@ export function readActivity(
           })
       )
   )
+  // A trusted call line carries the missed call: the row opens the line (D680)
   const missedCalls = rooms.flatMap(room =>
-    readMissedCalls(room, userId).map(({ event, canCallBack }) => {
+    [
+      ...readCallCover(room, userId, room.getLiveTimeline().getEvents()).missed
+    ].map(([target, { event, canCallBack }]) => {
       const sender = event.getSender() ?? ''
       return {
         roomId: room.roomId,
         roomName: room.name,
-        eventId: event.getId() ?? '',
+        eventId: target.getId() ?? '',
         callerId: sender,
         callerName: displayNameOf(room, sender),
         callerAvatarUrl: event.sender?.getMxcAvatarUrl() ?? null,

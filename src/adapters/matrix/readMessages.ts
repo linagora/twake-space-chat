@@ -600,7 +600,8 @@ export function readMessages(
   )
   const lookup = makeReadLookup(room, userId, timeline)
   return events.map(event => {
-    const message = toMessage(
+    const line = lines.get(event)
+    const read = toMessage(
       event,
       room,
       userId,
@@ -608,6 +609,7 @@ export function readMessages(
       isIgnored,
       lookup
     )
+    const message = line ? { ...read, call: line } : read
     const readers = lastReaders.get(message.id)
     return readers
       ? { ...message, lastReadBy: readers.map(id => toReader(room, id)) }

@@ -48,7 +48,8 @@ export function readMainState(
     )
   // A missed call is read like a message and tells like a mention (D577)
   const { lines, missed: missedCalls } = readCallCover(room, userId, events)
-  // A line is read with the room (a receipt may land on it), never unread (D680)
+  // A line is read with the room (a receipt may land on it); it counts only
+  // as the missed call it carries (D680)
   const isListed = (event: MatrixEvent): boolean =>
     isMessage(event) ||
     isPendingRequest(event) ||
@@ -75,7 +76,7 @@ export function readMainState(
     .filter(
       event =>
         isListed(event) &&
-        !lines.has(event) &&
+        (missedCalls.has(event) || !lines.has(event)) &&
         event.getSender() !== userId &&
         !isIgnored(event.getSender() ?? '')
     )
