@@ -776,6 +776,18 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
     expect(create).toHaveBeenCalled()
   })
 
+  it('opens the old room of a deactivated person: invite fails, profile 404 (D672)', async () => {
+    const { rooms, create, invite, profile } = directWithBob('leave', 1)
+    invite.mockRejectedValue(new Error('forbidden'))
+    profile.mockRejectedValue(new MatrixError({ errcode: 'M_NOT_FOUND' }, 404))
+
+    await expect(rooms.saveDirectRoom('@bob:t')).resolves.toEqual({
+      ok: true,
+      roomId: '!dm:t'
+    })
+    expect(create).not.toHaveBeenCalled()
+  })
+
   it.each([
     ['nobody holds the id', 404],
     ['its server cannot be reached', 502]

@@ -29,7 +29,17 @@ export function useContactChoices(query: string, isOn = true): Contact[] {
     enabled: app.contacts.searchContacts !== null && text.length >= 2,
     queryFn: () => app.contacts.searchContacts?.(text, 'keyboard') ?? []
   })
-  return pickChoices(book, found, text, userId)
+  const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
+  // D672: never offer someone whose account is gone (the peer of a direct
+  // room flagged `isPeerGone`), from the book or from the directory.
+  const gone = new Set(
+    entries.flatMap(({ room }) =>
+      room.isPeerGone === true && room.directUserId ? [room.directUserId] : []
+    )
+  )
+  return pickChoices(book, found, text, userId).filter(
+    ({ userId: id }) => !gone.has(id)
+  )
 }
 
 /**
