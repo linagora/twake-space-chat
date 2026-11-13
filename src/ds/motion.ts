@@ -65,10 +65,9 @@ export const arriving = (
  * height; with « reduce motion » it is simply there.
  */
 export const unfolding = {
-  overflow: 'hidden',
   whiteSpace: 'nowrap',
   flex: 'none',
-  animation: `${keyframes({ from: { opacity: 0, maxWidth: 0 }, to: { opacity: 1, maxWidth: '800px' } })} 280ms ${EASE_OUT} backwards`,
+  animation: `${keyframes({ from: { opacity: 0, maxWidth: 0, overflow: 'hidden' }, to: { opacity: 1, maxWidth: '800px', overflow: 'hidden' } })} 280ms ${EASE_OUT} backwards`,
   '@media (prefers-reduced-motion: reduce)': { animation: 'none' }
 } as const
 
