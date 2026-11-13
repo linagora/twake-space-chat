@@ -1011,6 +1011,7 @@
     "placeholder": "Cerca una conversazione, un canale o un messaggio",
     "joined": "Le tue conversazioni",
     "directory": "Gruppi a cui unirsi",
+    "addressSection": "Stanza di un altro server",
     "people": "Persone",
     "messages": "Messaggi",
     "join": "Unisciti · %{smart_count} membro |||| Unisciti · %{smart_count} membri",

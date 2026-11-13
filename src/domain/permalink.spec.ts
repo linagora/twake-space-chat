@@ -155,6 +155,12 @@ describe('parseRoomAddress (join a room of another server by its address)', () =
   it.each([
     ['a message link', 'https://matrix.to/#/!abc:other.org/$event:other.org'],
     ['a user link', 'https://matrix.to/#/@bob:other.org'],
+    ['a web page', 'https://example.com/page'],
+    ['a bare https scheme', 'https://'],
+    [
+      'an alias in the hash of another site',
+      'https://other.org/#room:other.org'
+    ],
     ['a user id', '@bob:other.org'],
     ['plain words', 'general chat'],
     ['an empty text', '   '],
@@ -165,5 +171,50 @@ describe('parseRoomAddress (join a room of another server by its address)', () =
     ['two addresses', '#a:other.org #b:other.org']
   ])('offers nothing for %s', (_name, text) => {
     expect(parseRoomAddress(text, OWN)).toBeNull()
+  })
+
+  describe('room version 12 ids, which name no server (D581)', () => {
+    it.each([
+      ['https://matrix.to/#/!opaqueid?via=matrix.org'],
+      ['https://matrix.to/#/%21opaqueid?via=matrix.org']
+    ])('reads %s through the servers it names', link => {
+      expect(parseRoomAddress(link, OWN)).toEqual({
+        roomId: '!opaqueid',
+        via: ['matrix.org']
+      })
+    })
+
+    it('keeps several servers once each', () => {
+      expect(
+        parseRoomAddress(
+          'https://matrix.to/#/!opaqueid?via=matrix.org&via=other.org&via=matrix.org',
+          OWN
+        )
+      ).toEqual({ roomId: '!opaqueid', via: ['matrix.org', 'other.org'] })
+    })
+
+    it('offers it when at least one server is another one, vias as given', () => {
+      expect(
+        parseRoomAddress(
+          'https://matrix.to/#/!opaqueid?via=twake.app&via=matrix.org',
+          OWN
+        )
+      ).toEqual({ roomId: '!opaqueid', via: ['twake.app', 'matrix.org'] })
+    })
+
+    it.each([
+      ['a link with no server', 'https://matrix.to/#/!opaqueid'],
+      ['a bare id', '!opaqueid'],
+      [
+        'a link through the own server alone',
+        'https://matrix.to/#/!opaqueid?via=twake.app'
+      ],
+      [
+        'a link through the own server twice',
+        'https://matrix.to/#/!opaqueid?via=twake.app&via=twake.app'
+      ]
+    ])('offers nothing for %s', (_name, text) => {
+      expect(parseRoomAddress(text, OWN)).toBeNull()
+    })
   })
 })

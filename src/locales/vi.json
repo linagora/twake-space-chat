@@ -1011,6 +1011,7 @@
     "placeholder": "Tìm cuộc trò chuyện, kênh hoặc tin nhắn",
     "joined": "Cuộc trò chuyện của bạn",
     "directory": "Nhóm có thể tham gia",
+    "addressSection": "Phòng của máy chủ khác",
     "people": "Mọi người",
     "messages": "Tin nhắn",
     "join": "Tham gia · %{smart_count} thành viên",

@@ -1011,6 +1011,7 @@
     "placeholder": "Unterhaltung, Kanal oder Nachricht suchen",
     "joined": "Ihre Unterhaltungen",
     "directory": "Gruppen zum Beitreten",
+    "addressSection": "Raum eines anderen Servers",
     "people": "Personen",
     "messages": "Nachrichten",
     "join": "Beitreten · %{smart_count} Mitglied |||| Beitreten · %{smart_count} Mitglieder",

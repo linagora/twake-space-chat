@@ -1011,6 +1011,7 @@
     "placeholder": "Chercher une conversation, un channel ou un message",
     "joined": "Vos conversations",
     "directory": "Groupes à rejoindre",
+    "addressSection": "Salon d'un autre serveur",
     "people": "Personnes",
     "messages": "Messages",
     "join": "Rejoindre · %{smart_count} membre |||| Rejoindre · %{smart_count} membres",

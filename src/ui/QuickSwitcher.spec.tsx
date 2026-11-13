@@ -381,6 +381,30 @@ describe('QuickSwitcher', () => {
       )
     })
 
+    it('navigates to a room version 12 id link with its servers', async () => {
+      await typeInSwitcher('https://matrix.to/#/!opaqueid?via=matrix.org')
+      fireEvent.click(await screen.findByText(/switcher\.joinAddress/))
+      expect(lastPath()).toBe('/rooms/%21opaqueid?via=matrix.org')
+    })
+
+    it('offers no Create beside the address', async () => {
+      await typeInSwitcher('#room:other.example')
+      await screen.findByText(/switcher\.joinAddress/)
+      expect(screen.queryByTestId('switcher-create')).toBeNull()
+    })
+
+    it('still offers Create for plain words', async () => {
+      await typeInSwitcher('general chat')
+      expect(await screen.findByTestId('switcher-create')).toBeTruthy()
+    })
+
+    it('titles the address section with its own title, not the directory one', async () => {
+      await typeInSwitcher('#room:other.example')
+      const section = await screen.findByTestId('switcher-address')
+      expect(section.textContent).toContain('switcher.addressSection')
+      expect(section.textContent).not.toContain('switcher.directory')
+    })
+
     it.each([
       ['a room of the own server', '#room:twake.app'],
       ['a message link', 'https://matrix.to/#/!abc:other.org/$e:other.org'],
