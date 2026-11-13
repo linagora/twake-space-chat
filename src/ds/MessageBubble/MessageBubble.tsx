@@ -1,7 +1,13 @@
 // Local design system: a chat bubble, as in the Twake Chat mockups: white on
 // the grey timeline for others, with their name on the first message of a
 // group and their avatar and the tail on the last, light blue for the user. Candidate for twake-ui.
-import { Children, useState, type ReactElement, type ReactNode } from 'react'
+import {
+  Children,
+  useRef,
+  type ReactElement,
+  type ReactNode,
+  type RefObject
+} from 'react'
 
 import { Check, Icon, Pin } from '@linagora/twake-icons'
 import {
@@ -29,6 +35,10 @@ const settling = keyframes({ from: { opacity: 1 }, to: { opacity: 0 } })
 
 /** A button of the toolbar whose menu is open. */
 const EXPANDED = '[data-message-toolbar] [aria-expanded="true"]'
+/** The same for the quick row of the hover, drawn in the bubble: its picker
+ * (a popover on the body) keeps it shown while the pointer is over it. The
+ * « … » of the toolbar is expanded too while that picker is open. */
+const ROW_EXPANDED = '[data-message-hover-reactions] [aria-expanded="true"]'
 /**
  * The « … » of the message, or else of the last image of an album, whose
  * bubble has no toolbar of its own: its caption goes with that image (D89).
@@ -186,10 +196,10 @@ export function BotBadge({ label }: { label: string }): ReactElement {
 /** The bubble of a message. It tells its box to the quick reactions of the
  * hover (`HoverReactionsHost`), which are drawn inside it (a portal). */
 export function MessageBubble(props: MessageBubbleProps): ReactElement {
-  const [bubble, setBubble] = useState<HTMLElement | null>(null)
+  const bubbleRef = useRef<HTMLElement | null>(null)
   return (
-    <HoverReactionsHost value={bubble}>
-      <MessageBubbleView {...props} setBubble={setBubble} />
+    <HoverReactionsHost value={bubbleRef}>
+      <MessageBubbleView {...props} bubbleRef={bubbleRef} />
     </HoverReactionsHost>
   )
 }
@@ -222,10 +232,10 @@ function MessageBubbleView({
   children,
   isDense = false,
   selection,
-  setBubble,
+  bubbleRef,
   'data-testid': testId
 }: MessageBubbleProps & {
-  setBubble: (box: HTMLElement | null) => void
+  bubbleRef: RefObject<HTMLElement | null>
 }): ReactElement {
   const theme = useTheme()
   const menuAtPointer = useMenuAtPointer(findMore)
@@ -360,7 +370,7 @@ function MessageBubbleView({
           opacity: 0,
           pointerEvents: 'none'
         },
-        [`&:focus-visible [data-message-hover-reactions], &:has(:focus-visible) [data-message-hover-reactions]`]:
+        [`&:focus-visible [data-message-hover-reactions], &:has(:focus-visible) [data-message-hover-reactions], &:has(${EXPANDED}) [data-message-hover-reactions], &:has(${ROW_EXPANDED}) [data-message-hover-reactions]`]:
           { opacity: 1, pointerEvents: 'auto' },
         [`&:focus-visible [data-message-toolbar], &:has(:focus-visible) [data-message-toolbar], &:has(${EXPANDED}) [data-message-toolbar]`]:
           { opacity: 1 },
@@ -476,7 +486,7 @@ function MessageBubbleView({
             )}
             <Box
               data-testid="message-bubble"
-              ref={setBubble}
+              ref={bubbleRef}
               sx={{
                 position: 'relative',
                 maxWidth: '100%',

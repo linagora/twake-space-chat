@@ -6,6 +6,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -61,11 +62,13 @@ export const KEY_STEPS: Record<
 
 export type HoverAlign = 'left' | 'right' | 'bubble' | 'safe-bubble'
 
-/** The box of the bubble of a message, which `MessageBubble` provides: the
- * quick row is drawn inside it (a portal), so that it is placed against the
- * bubble and not against the whole hover row, where the Reply / « … » pill
- * stands between the two. Null outside a bubble. */
-export const HoverReactionsHost = createContext<HTMLElement | null>(null)
+/** A ref to the box of the bubble of a message, which `MessageBubble`
+ * provides: the quick row is drawn inside it (a portal), so that it is placed
+ * against the bubble and not against the whole hover row, where the Reply /
+ * « … » pill stands between the two. A stable ref, not state: the bubble does
+ * not render again to tell its box. Null outside a bubble. */
+export const HoverReactionsHost =
+  createContext<RefObject<HTMLElement | null> | null>(null)
 
 /** The quick row floating above a message, on its hover: touching the top of
  * the hover box, never over a one-line bubble (D493).
@@ -87,8 +90,14 @@ export function MessageHoverReactions({
    * it grows over the album (D622). */
   align?: HoverAlign
 }): ReactElement | null {
-  const host = useContext(HoverReactionsHost)
+  const hostRef = useContext(HoverReactionsHost)
   const isOnBubble = align === 'bubble' || align === 'safe-bubble'
+  // The bubble box is read once, before the first paint (the bubble is
+  // committed before its toolbar): only this small component renders twice
+  const [host, setHost] = useState<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    setHost(hostRef?.current ?? null)
+  }, [hostRef])
   // Drawn once the bubble is there
   if (isOnBubble && !host) return null
   const row = (
