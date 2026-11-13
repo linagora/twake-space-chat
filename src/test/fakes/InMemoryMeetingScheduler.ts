@@ -13,7 +13,7 @@ import { type CreatedMeeting } from '@/domain/meeting'
 export type SignInOutcome = 'signsIn' | 'fails' | 'staysSignedOut'
 
 /**
- * The form of Twake Calendar as the port shows it (Dxxx): what Chat asked
+ * The form of Twake Calendar as the port shows it (D672): what Chat asked
  * for, and Calendar's side played by the test, which says when it is ready,
  * hides the close button of Chat, saves the event, cancels or fails.
  */

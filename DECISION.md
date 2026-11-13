@@ -9919,7 +9919,7 @@ Chat sends the call token to Meet as `Authorization: X-LiveKit-Token <jwt>`, and
 - The kind badge on the avatar (20 px on 48 px, D601) is unchanged.
 - `src/ds/RoomRow/RoomRow.tsx`.
 
-## Dxxx. A room schedules a meeting in Twake Calendar (asked by Clément, 2026-11-05; updated 2026-11-07, 2026-11-11)
+## D672. A room schedules a meeting in Twake Calendar (asked by Clément, 2026-11-05; updated 2026-11-07, 2026-11-11)
 
 Clément wants Chat to organise a team, with the meetings of Twake Calendar in its groups. He first proposed turning the Meet link of an event into a Chat link; his colleagues refused, so `X-OPENPAAS-VIDEOCONFERENCE` stays a Meet link. On 2026-11-07 he moved the item from the « … » of the room header to the « + » of the composer, beside « Create a poll », and asked for the form of Calendar itself in Chat, no copy of it, the room told of the meeting once saved.
 

@@ -351,7 +351,7 @@ export function createChatApp(deps: {
   scribe?: Scribe
   /** Absent without the stack of the workplace and the Twake SSO (D65). */
   mailComposer?: MailComposer
-  /** Absent without the stack of the workplace and the Twake SSO (Dxxx). */
+  /** Absent without the stack of the workplace and the Twake SSO (D672). */
   meetingScheduler?: MeetingScheduler
   /** Absent until an adapter draws the call of Meet in a frame (D657). */
   callFrame?: CallFrame
@@ -479,7 +479,7 @@ export function createChatApp(deps: {
      */
     mailComposer: mailComposer ?? null,
     /**
-     * Null without the stack of the workplace (Dxxx): « Schedule a meeting »
+     * Null without the stack of the workplace (D672): « Schedule a meeting »
      * opens Twake Calendar in a tab.
      */
     meetingScheduler: meetingScheduler ?? null,

@@ -17,7 +17,7 @@ import { type CreatedMeeting, readCreatedMeeting } from '@/domain/meeting'
 export const READY_TIMEOUT_MS = 30_000
 
 /**
- * The form of Twake Calendar for a new event (Dxxx), a Cozy intent (CREATE
+ * The form of Twake Calendar for a new event (D672), a Cozy intent (CREATE
  * io.cozy.calendar.events, data `{ attendees }`) that the stack of the
  * workplace sends to Calendar, as the composer of Twake Mail (D65).
  * Calendar gives back the event created, or null when the form was closed

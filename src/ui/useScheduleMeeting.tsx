@@ -26,7 +26,7 @@ export interface ScheduleMeeting {
 }
 
 /**
- * « Schedule a meeting » of a room (Dxxx), only with TWAKE_CALENDAR_URL: the
+ * « Schedule a meeting » of a room (D672), only with TWAKE_CALENDAR_URL: the
  * form of Twake Calendar in a dialog (`MeetingDialog`), a cozy-stack intent,
  * then, the event created, a message to the room through `send`, the
  * composer's. Not signed in to the Twake SSO in this page, the click signs

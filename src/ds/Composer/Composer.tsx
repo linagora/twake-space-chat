@@ -142,7 +142,7 @@ export interface ComposerProps {
   drive?: { label: string; onClick: () => void }
   /** A poll, in the menu of the « + » (D54); absent: none. */
   poll?: { label: string; onClick: () => void }
-  /** A meeting of Twake Calendar, in the menu of the « + » (Dxxx); absent: none. */
+  /** A meeting of Twake Calendar, in the menu of the « + » (D672); absent: none. */
   meeting?: { label: string; onClick: (event: MouseEvent) => void }
   /**
    * Records a voice message (D54): the microphone takes the place of Send

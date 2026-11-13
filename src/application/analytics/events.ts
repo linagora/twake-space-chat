@@ -308,7 +308,7 @@ export type UiActionEvent =
   | { name: 'room_date_jumped'; roomId: string; input: InputMethod }
   | { name: 'room_start_jumped'; roomId: string; input: InputMethod }
   | {
-      /** « Schedule a meeting » of a room: the form of Twake Calendar (Dxxx). */
+      /** « Schedule a meeting » of a room: the form of Twake Calendar (D672). */
       name: 'meeting_form_opened'
       input: InputMethod
     }

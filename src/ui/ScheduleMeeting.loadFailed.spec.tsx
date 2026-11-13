@@ -20,7 +20,7 @@ import { ChatAppProvider } from './chatAppContext'
 import { useScheduleMeeting } from './useScheduleMeeting'
 
 /*
- * « Schedule a meeting » (Dxxx) when the code of its dialog does not load (a
+ * « Schedule a meeting » (D672) when the code of its dialog does not load (a
  * tab older than the deployment): the notice of the failed panel, and the end
  * of the form tracked as cancelled, nobody invited (mutator on #1050,
  * 2026-11-07). Its own file: the chunk fails for the whole file.

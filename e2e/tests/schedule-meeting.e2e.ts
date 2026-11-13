@@ -1,4 +1,4 @@
-// « Schedule a meeting » in the « + » of the composer (Dxxx): the form of
+// « Schedule a meeting » in the « + » of the composer (D672): the form of
 // Twake Calendar for a new event, a cozy-stack intent (`CREATE
 // io.cozy.calendar.events`, data `{ attendees }`) shown in a dialog of Chat,
 // as the composer of Twake Mail (D65); the other members invited, and the

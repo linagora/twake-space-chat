@@ -59,7 +59,7 @@ fi
 # blob: the viewer of a PDF of a message, a frame of the decrypted file
 frame="'self' blob:"
 [ -n "$drive_origin" ] && frame="$frame $drive_origin"
-# Twake Calendar (Dxxx): the stack sends the intent of « Schedule a meeting »
+# Twake Calendar (D672): the stack sends the intent of « Schedule a meeting »
 # to the page of Calendar (`calendar.embedded-app-url` of the stack, on the
 # origin of TWAKE_CALENDAR_URL), framed on the main page and, inside Twake
 # Space, on its overlay (/embed/, D158)

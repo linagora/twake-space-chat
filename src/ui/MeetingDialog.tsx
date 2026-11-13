@@ -22,7 +22,7 @@ export type MeetingEnd =
 const NOBODY: MeetingAttendees = { emails: [], missingCount: 0 }
 
 /**
- * « Schedule a meeting » (Dxxx): the form of Twake Calendar for a new event,
+ * « Schedule a meeting » (D672): the form of Twake Calendar for a new event,
  * the cozy-stack intent `CREATE io.cozy.calendar.events`, in a dialog of
  * Chat, the other members of the room as attendees.
  *

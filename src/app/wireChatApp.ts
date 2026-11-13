@@ -205,7 +205,7 @@ export function wireChatApp(
     scribe: workplace ? new TwakeScribe(workplace) : undefined,
     // and sends the intent of the composer to Twake Mail (D65)
     mailComposer: workplace ? new TwakeMailComposer(workplace) : undefined,
-    // and the one of the form of a new event to Twake Calendar (Dxxx)
+    // and the one of the form of a new event to Twake Calendar (D672)
     meetingScheduler: workplace
       ? new TwakeCalendarScheduler(workplace)
       : undefined

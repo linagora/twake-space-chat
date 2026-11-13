@@ -1,6 +1,6 @@
 import { type CreatedMeeting } from '@/domain/meeting'
 
-/** A new event the form of Twake Calendar opens with (Dxxx). */
+/** A new event the form of Twake Calendar opens with (D672). */
 export interface MeetingDraft {
   attendees: readonly string[]
 }

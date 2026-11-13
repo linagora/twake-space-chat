@@ -10,7 +10,7 @@ import {
 } from './TwakeCalendarScheduler'
 
 /*
- * « Schedule a meeting » (Dxxx): the form of Twake Calendar for a new event,
+ * « Schedule a meeting » (D672): the form of Twake Calendar for a new event,
  * a cozy-stack intent (`CREATE io.cozy.calendar.events`, data
  * `{ attendees }`), that the stack of the workplace sends to Calendar, as the
  * composer of Twake Mail (D65). Calendar gives back the event created, or

@@ -5,7 +5,7 @@ import {
 } from './meeting'
 
 /*
- * « Schedule a meeting » of the composer (Dxxx): the event Twake Calendar
+ * « Schedule a meeting » of the composer (D672): the event Twake Calendar
  * gives back to the intent `CREATE io.cozy.calendar.events` (README of
  * twake-calendar-frontend, « Cozy-stack intents »), read, and the message the
  * room gets once it is created. What Calendar gives is read as untrusted: a

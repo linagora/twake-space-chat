@@ -41,7 +41,7 @@ export function newEventUrl(
   return `${calendarUrl}/newEvent${query ? `?${query}` : ''}`
 }
 
-/** The event Twake Calendar created, as its intent gives it back (Dxxx). */
+/** The event Twake Calendar created, as its intent gives it back (D672). */
 export interface CreatedMeeting {
   uid: string
   title: string

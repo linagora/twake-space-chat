@@ -150,7 +150,7 @@ export interface ShownIntentEvents {
 /**
  * One intent of the stack of the workplace at a time (CREATE `doctype`),
  * shown with cozy-interapp in a dialog of Chat: the composer of Twake Mail
- * (D65), the form of Twake Calendar (Dxxx). The stack sends it to the app
+ * (D65), the form of Twake Calendar (D672). The stack sends it to the app
  * that serves it, with the token the ID token of the Twake SSO is exchanged
  * for.
  *

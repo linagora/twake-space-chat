@@ -384,7 +384,7 @@ export const timelineUnreadQuery = (
   })
 
 /**
- * Who « Schedule a meeting » invites (Dxxx), read once each time its dialog
+ * Who « Schedule a meeting » invites (D672), read once each time its dialog
  * opens: the members of the room, by the addresses of the address book the
  * app already holds (`addressBookQuery`, read at most once and kept). A
  * failed read gives an empty form; `isBookUnreadable` says the book was the
