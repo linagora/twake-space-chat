@@ -9910,7 +9910,7 @@ Chat sends the call token to Meet as `Authorization: X-LiveKit-Token <jwt>`, and
 - Display only: the wrong `formatted_body` stays on the server; its sender is not identified (risk: other clients still show it as a link).
 - `src/ds/RichText/sanitizeMessageHtml.ts`.
 
-## Dxxx. Larger unread badges in the airy room list (asked by Clément, 2026-11-13; updates D608, D615, D625)
+## D671. Larger unread badges in the airy room list (asked by Clément, 2026-11-13; updates D608, D615, D625)
 
 > Clément, 2026-11-13: « en mode airy, augmente un peu la taille des badges de notifications (messages non lus, mention @, identifiants etc.) dans la chat list ».
 
