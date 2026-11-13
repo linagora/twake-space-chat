@@ -3,7 +3,10 @@
 // the head of the menu: one tab stop, the arrows move between its buttons
 // (WAI-ARIA toolbar pattern). Candidate for twake-ui.
 import {
+  createContext,
+  useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -13,6 +16,7 @@ import {
   type Ref,
   type RefObject
 } from 'react'
+import { createPortal } from 'react-dom'
 
 import {
   Divider,
@@ -56,10 +60,20 @@ export const KEY_STEPS: Record<
   End: (_index, count) => count - 1
 }
 
-export type HoverAlign = 'left' | 'right' | 'safe-right'
+export type HoverAlign = 'left' | 'right' | 'bubble' | 'safe-bubble'
 
-/** The quick row floating above the top right of a message, on its hover:
- * on the edge of the hover box, never over a one-line bubble (D493). */
+/** A ref to the box of the bubble of a message, which `MessageBubble`
+ * provides: the quick row is drawn inside it (a portal), so that it is placed
+ * against the bubble and not against the whole hover row, where the Reply /
+ * « … » pill stands between the two. A stable ref, not state: the bubble does
+ * not render again to tell its box. Null outside a bubble. */
+export const HoverReactionsHost =
+  createContext<RefObject<HTMLElement | null> | null>(null)
+
+/** The quick row floating above a message, on its hover: touching the top of
+ * the hover box, never over a one-line bubble (D493).
+ *
+ * Used by: MessageToolbarFor (a message, an album tile). */
 export function MessageHoverReactions({
   label,
   actions,
@@ -67,32 +81,44 @@ export function MessageHoverReactions({
 }: {
   label: string
   actions: readonly MessageToolbarAction[]
-  /** The edge of its box the row holds: the right one of a message, the
-   * inner one of an album tile, so that it grows over the album (D622).
-   * `safe-right`, for a bubble on the left: the right edge, falling back to
-   * the left one when the bubble is narrower than the row, so that the row
-   * is not cut by the message row or the window. */
+  /** The edge it holds: `bubble`, the right edge of the bubble of the
+   * message, the row growing to the left when it is the wider (D493);
+   * `safe-bubble`, for a bubble on the left: the same, falling back to the
+   * left edge of the bubble when the row is wider, so that the row is not cut
+   * by the message row or the window; `left`
+   * or `right` (the default), the edge of its box for an album tile, so that
+   * it grows over the album (D622). */
   align?: HoverAlign
-}): ReactElement {
-  // `safe-right`: an absolute box between `left: 8` and `right: 8` aligned
-  // with `justify-self: safe end` sits on the right edge when it fits and on
-  // the left one when it is wider than the bubble (an auto margin would spill
-  // out on the left instead). The Paper stays the direct child of the toolbar,
-  // which gates the pointer of its children (MessageBubble): no wrapper that
-  // could catch it.
-  const edge =
-    align === 'safe-right'
-      ? { left: 8, right: 8, width: 'max-content', justifySelf: 'safe end' }
-      : { [align]: 8 }
-  return (
+}): ReactElement | null {
+  const hostRef = useContext(HoverReactionsHost)
+  const isOnBubble = align === 'bubble' || align === 'safe-bubble'
+  // The bubble box is read once, before the first paint (the bubble is
+  // committed before its toolbar): only this small component renders twice
+  const [host, setHost] = useState<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    setHost(hostRef?.current ?? null)
+  }, [hostRef])
+  // Drawn once the bubble is there
+  if (isOnBubble && !host) return null
+  const row = (
     <Paper
       data-testid="message-hover-reactions"
+      // Shown by the hover of the message, as its toolbar (MessageBubble)
+      data-message-hover-reactions={isOnBubble || undefined}
       elevation={2}
       sx={{
         position: 'absolute',
         // Touching the hover box: the pointer reaches it without a gap
         bottom: '100%',
-        ...edge,
+        // `safe-bubble`: `justify-self: safe end` sits on the right edge when
+        // the row fits and on the left one when it is wider (an auto margin
+        // would spill out on the left). The Paper stays the direct child of
+        // the bubble, whose rules gate its pointer: no wrapper to catch it.
+        ...(align === 'safe-bubble'
+          ? { left: 0, right: 0, width: 'max-content', justifySelf: 'safe end' }
+          : isOnBubble
+            ? { right: 0, width: 'max-content' }
+            : { [align]: 8 }),
         zIndex: 1,
         borderRadius: '20px'
       }}
@@ -100,6 +126,7 @@ export function MessageHoverReactions({
       <MessageToolbar label={label} actions={actions} />
     </Paper>
   )
+  return isOnBubble && host ? createPortal(row, host) : row
 }
 
 export function MessageToolbar({
