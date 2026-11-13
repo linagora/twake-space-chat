@@ -7,6 +7,7 @@
  * "Read by" names the other repositories that depend on a format: ToM (public
  * pages D112, bots), Hermes (the assistant), `synapse-module/` (the listener).
  */
+import { type ComposerStyle } from './composerStyle'
 import { type ArchivedRoom } from './roomArchive'
 import { type SavedRef } from './savedMessages'
 import { type ScribePrompt } from './scribe'
@@ -32,6 +33,15 @@ export interface AutoTranslateContent {
   enabled: boolean
   /** Written with `enabled: true` only. */
   prompt?: ScribePrompt
+}
+
+/**
+ * Account data. The composer the user chose, on every device (D681). Absent
+ * or malformed: the new one.
+ */
+export const COMPOSER_STYLE_TYPE = 'app.twake.chat.composer_style'
+export interface ComposerStyleContent {
+  style: ComposerStyle
 }
 
 /** Account data. Whether the questions of the assistant float over the app (D193). */

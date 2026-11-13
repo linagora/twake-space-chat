@@ -859,6 +859,11 @@
       "names": "Namen",
       "ticks": "Nur Häkchen"
     },
+    "composerStyle": "Nachrichtenfeld",
+    "composerStyleChoice": {
+      "new": "Modern",
+      "classic": "Klassisch"
+    },
     "accessibility": "Barrierefreiheit",
     "grayscale": "Graustufen (Farbenblindheit)",
     "highContrast": "Hoher Kontrast"
@@ -1158,6 +1163,9 @@
     "language": "Sprache",
     "help": "Der Text der empfangenen Nachrichten geht an den Scribe Ihres Arbeitsbereichs, nie in verschlüsselten Räumen. Ihr erstes „Übersetzen“ einer Nachricht meldet Sie beim Scribe an.",
     "failed": "Die automatische Übersetzung konnte nicht gespeichert werden. Versuchen Sie es erneut."
+  },
+  "composerStyle": {
+    "failed": "Das Nachrichtenfeld konnte nicht gespeichert werden. Versuche es erneut."
   },
   "contacts": {
     "count": "%{smart_count} Kontakt |||| %{smart_count} Kontakte",

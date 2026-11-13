@@ -859,6 +859,11 @@
       "names": "Nombres",
       "ticks": "Solo marcas"
     },
+    "composerStyle": "Campo de mensaje",
+    "composerStyleChoice": {
+      "new": "Moderno",
+      "classic": "Clásico"
+    },
     "accessibility": "Accesibilidad",
     "grayscale": "Escala de grises (daltonismo)",
     "highContrast": "Alto contraste"
@@ -1158,6 +1163,9 @@
     "language": "Idioma",
     "help": "El texto de los mensajes recibidos va al Scribe de tu espacio de trabajo, nunca en las salas cifradas. Tu primer «Traducir» en un mensaje te conecta al Scribe.",
     "failed": "No se pudo guardar la traducción automática. Inténtalo de nuevo."
+  },
+  "composerStyle": {
+    "failed": "No se pudo guardar el campo de mensaje. Inténtalo de nuevo."
   },
   "contacts": {
     "count": "%{smart_count} contacto |||| %{smart_count} contactos",

@@ -859,6 +859,11 @@
       "names": "Names",
       "ticks": "Ticks only"
     },
+    "composerStyle": "Message field",
+    "composerStyleChoice": {
+      "new": "Modern",
+      "classic": "Classic"
+    },
     "accessibility": "Accessibility",
     "grayscale": "Shades of grey (colour blindness)",
     "highContrast": "High contrast"
@@ -1158,6 +1163,9 @@
     "language": "Language",
     "help": "The text of the messages you receive goes to the Scribe of your workplace, never in encrypted rooms. Your first “Translate” on a message signs you in to the Scribe.",
     "failed": "The automatic translation could not be saved. Try again."
+  },
+  "composerStyle": {
+    "failed": "The message field could not be saved. Try again."
   },
   "contacts": {
     "count": "%{smart_count} contact |||| %{smart_count} contacts",

@@ -103,6 +103,7 @@ export const chatKeys = {
     ['spotchatMessages', accountKey, term] as const,
   autoplay: (accountKey: string) => ['autoplay', accountKey] as const,
   autoTranslate: (accountKey: string) => ['autoTranslate', accountKey] as const,
+  composerStyle: (accountKey: string) => ['composerStyle', accountKey] as const,
   doNotDisturb: (accountKey: string) => ['doNotDisturb', accountKey] as const,
   typing: (accountKey: string, roomId: string) =>
     ['typing', accountKey, roomId] as const,
@@ -240,6 +241,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   spotchatMessages: true,
   autoplay: true,
   autoTranslate: true,
+  composerStyle: true,
   // The master push rule: set by its subscription (useDoNotDisturb); a read
   // at each sync could lag a save and turn the moon back for a moment
   doNotDisturb: false,
@@ -723,6 +725,16 @@ export const autoTranslateQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.autoTranslate(accountKey),
     queryFn: () => app.notifications.fetchAutoTranslate()
+  })
+
+/**
+ * The composer of the account (D681): read where a composer is drawn and by
+ * the settings; the new one while nothing is known.
+ */
+export const composerStyleQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.composerStyle(accountKey),
+    queryFn: () => app.notifications.fetchComposerStyle()
   })
 
 /**

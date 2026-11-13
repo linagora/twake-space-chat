@@ -8,6 +8,7 @@ import {
 
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
+import { readComposerStyle, type ComposerStyle } from '@/domain/composerStyle'
 import { readDeletedChats, type DeletedChats } from '@/domain/deletedChats'
 import {
   readDismissedQuestions,
@@ -16,6 +17,7 @@ import {
 } from '@/domain/dismissedQuestions'
 import {
   AUTO_TRANSLATE_TYPE,
+  COMPOSER_STYLE_TYPE,
   AUTOPLAY_TYPE,
   DELETED_CHATS_TYPE,
   DISMISSED_QUESTIONS_TYPE,
@@ -333,6 +335,32 @@ export class MatrixAccountPrefs implements AccountPrefs {
       return { ok: false, error: 'request_failed' }
     }
     this.#autoTranslateHere = prompt
+    this.#notify()
+    return { ok: true }
+  }
+
+  /** As `#autoplayHere`: what was just chosen here, before the sync echoes it. */
+  #composerStyleHere: ComposerStyle | undefined
+
+  fetchComposerStyle(): Promise<ComposerStyle> {
+    const synced = readComposerStyle(
+      this.#client.getAccountData(COMPOSER_STYLE_TYPE)?.getContent()
+    )
+    const { value, isEchoed } = localEcho(this.#composerStyleHere, synced)
+    if (isEchoed) this.#composerStyleHere = undefined
+    return Promise.resolve(value)
+  }
+
+  async saveComposerStyle(
+    style: ComposerStyle
+  ): Promise<Result<RoomRequestError>> {
+    try {
+      await this.#client.setAccountData(COMPOSER_STYLE_TYPE, { style })
+      // eslint-disable-next-line no-restricted-syntax -- expected: the result tells the user it was not saved
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    this.#composerStyleHere = style
     this.#notify()
     return { ok: true }
   }

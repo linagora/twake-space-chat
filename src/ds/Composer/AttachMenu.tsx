@@ -1,4 +1,5 @@
-// The « + » of the composer (first of its row of tools): alone it picks a file of the computer; with
+// The « + » of the composer (first of its row of tools, or, classic, left of
+// the field): alone it picks a file of the computer; with
 // Drive, a poll or a meeting beside it, it opens a menu of them.
 import {
   useId,
@@ -20,6 +21,7 @@ import {
 
 import { AddCircle, Poll } from '../icons'
 import { ROW_ICON, rowButtonSx } from './rowButton'
+import { type ComposerLayout } from './types'
 
 type Source =
   { label: string; onClick: (event: MouseEvent) => void } | undefined
@@ -70,8 +72,10 @@ export function AttachMenu({
   onAttach,
   drive,
   poll,
-  meeting
+  meeting,
+  layout = 'new'
 }: {
+  layout?: ComposerLayout
   attachLabel: string
   computerLabel?: string
   disabled: boolean
@@ -90,6 +94,7 @@ export function AttachMenu({
   ]
   // With another source, the « + » opens a menu; alone, it picks a file
   const hasMenu = dialogItems.length > 0
+  const isClassic = layout === 'classic'
   return (
     <>
       <input
@@ -110,7 +115,9 @@ export function AttachMenu({
           label={attachLabel}
           disabled={disabled}
           data-testid="composer-attach"
-          sx={{ ...rowButtonSx, color: 'text.secondary' }}
+          sx={
+            isClassic ? undefined : { ...rowButtonSx, color: 'text.secondary' }
+          }
           {...(hasMenu && {
             'aria-haspopup': 'menu',
             'aria-expanded': anchor !== null,
@@ -121,7 +128,7 @@ export function AttachMenu({
             else fileInput.current?.click()
           }}
         >
-          <Icon icon={AddCircle} size={ROW_ICON} />
+          <Icon icon={AddCircle} size={isClassic ? 24 : ROW_ICON} />
         </IconAction>
       ) : (
         <Box sx={{ width: 8 }} />
