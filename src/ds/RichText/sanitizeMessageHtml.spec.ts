@@ -60,6 +60,31 @@ describe('sanitizeMessageHtml, bare addresses', () => {
       sanitizeMessageHtml('<mx-reply>x</mx-reply>re: https://a.b')
     ).toContain('<a href="https://a.b"')
   })
+
+  it('does not link a matrix.to alias without a server, and links the full web address', () => {
+    const dom = document.createElement('div')
+    dom.innerHTML = sanitizeMessageHtml(
+      '<p>preprod ([PR <a href="https://matrix.to/#/#2038](https://github.com">#2038](https:&#47;&#47;github.com</a>/linagora/twake-calendar-frontend/pull/2038)). Could</p>'
+    )
+    const hrefs = [...dom.querySelectorAll('a[href]')].map(a =>
+      a.getAttribute('href')
+    )
+
+    expect(hrefs).toEqual([
+      'https://github.com/linagora/twake-calendar-frontend/pull/2038'
+    ])
+  })
+
+  it('keeps a real matrix.to room alias as a link', () => {
+    const dom = document.createElement('div')
+    dom.innerHTML = sanitizeMessageHtml(
+      '<a href="https://matrix.to/#/#general:linagora.com">#general:linagora.com</a>'
+    )
+
+    expect(dom.querySelector('a')?.getAttribute('href')).toBe(
+      'https://matrix.to/#/#general:linagora.com'
+    )
+  })
 })
 
 /*
