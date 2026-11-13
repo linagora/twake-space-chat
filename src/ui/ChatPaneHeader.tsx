@@ -27,6 +27,8 @@ interface ChatPaneHeaderProps {
   isDirect: boolean
   /** The other person of a direct message. */
   peerId: string | null
+  /** The other person's account is deactivated: a ghost avatar. */
+  isPeerGone: boolean
   /** Its status and presence, under the name (D54). */
   peerStatus: string | null
   peerPresence: string | null
@@ -90,6 +92,7 @@ export function ChatPaneHeader(props: ChatPaneHeaderProps): ReactElement {
             mxcUrl={info.avatarUrl}
             size={32}
             isAssistant={props.isAssistantRoom}
+            isGone={props.isPeerGone}
             presenceOf={props.isDirect ? props.peerId : null}
           />
         ) : null
