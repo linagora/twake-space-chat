@@ -9909,3 +9909,12 @@ Chat sends the call token to Meet as `Authorization: X-LiveKit-Token <jwt>`, and
 - A client sent `#2038](https://github.com` as a `matrix.to` room alias, which cut the GitHub address of the message in two: only its host was a link. A `matrix.to/#/#…` link whose alias, decoded, is not `#local:server[:port]` goes back to its text before addresses are linked (`unwrapFalseAliases`), so the address is linked whole.
 - Display only: the wrong `formatted_body` stays on the server; its sender is not identified (risk: other clients still show it as a link).
 - `src/ds/RichText/sanitizeMessageHtml.ts`.
+
+## Dxxx. Larger unread badges in the airy room list (asked by Clément, 2026-11-13; updates D608, D615, D625)
+
+> Clément, 2026-11-13: « en mode airy, augmente un peu la taille des badges de notifications (messages non lus, mention @, identifiants etc.) dans la chat list ».
+
+- **Airy** (not compact) list: the count pill and the « @ » are 20 px high (min width 20 px), text 12 px; the dot of a room marked unread is 10 px. Before: 16 px, 10 px text, dot 8 px. The count beside the chevron of a folded space (D625) follows; its 72 px of room holds « 99+ ».
+- **Compact** list and the other places of `UnreadBadge` (bottom bar, section titles, icon buttons, activity) are unchanged: `RoomRow` passes `isLarge={!isDense}`.
+- The kind badge on the avatar (20 px on 48 px, D601) is unchanged.
+- `src/ds/RoomRow/RoomRow.tsx`.
