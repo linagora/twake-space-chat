@@ -52,7 +52,8 @@ type Option =
  */
 export function QuickSwitcher(): ReactElement | null {
   const { t, lang } = useI18n()
-  const { clock } = useDisplayPreferences()
+  const { clock, density } = useDisplayPreferences()
+  const isDense = density === 'compact'
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -241,6 +242,7 @@ export function QuickSwitcher(): ReactElement | null {
       optionId: optionId(index),
       isSelected: index === current,
       'data-testid': 'switcher-option',
+      isDense,
       onOpen: () => {
         void openRoom(option, 'pointer')
       }
@@ -275,7 +277,7 @@ export function QuickSwitcher(): ReactElement | null {
             <PersonAvatar
               name={contact.displayName}
               mxcUrl={contact.avatarUrl}
-              size={roomAvatarSize(0, false)}
+              size={roomAvatarSize(0, isDense)}
             />
           }
           unreadCount={0}
