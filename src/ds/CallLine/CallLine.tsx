@@ -27,6 +27,10 @@ export interface CallLineProps {
   /** `error`: nobody answered (red); `success`: a duration (green). */
   tone: 'error' | 'success'
   time: string
+  /** `id` of the row, so that the timeline finds it (`message-<id>`). */
+  anchorId?: string
+  /** Set when a jump (a link, a search result) landed on this call. */
+  isHighlighted?: boolean
 }
 
 /**
@@ -43,12 +47,20 @@ export function CallLine({
   title,
   status,
   tone,
-  time
+  time,
+  anchorId,
+  isHighlighted
 }: CallLineProps): ReactElement {
   const palette = useTheme().vars.palette
 
   return (
     <Box
+      id={anchorId}
+      data-highlighted={isHighlighted || undefined}
+      // As MessageBubble: one message at a time for the arrows of the
+      // timeline, never a stop of the tab key
+      data-message
+      tabIndex={-1}
       sx={{
         display: 'flex',
         justifyContent: isOwn ? 'flex-end' : 'flex-start',

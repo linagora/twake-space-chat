@@ -35,7 +35,7 @@ import { isSpaceManaged, spaceBridgeOf } from './MatrixRoomManagement'
 import { readAssistantConsent } from './assistantConsent'
 import { readAssistantQuestion } from './assistantQuestion'
 import { isBotMember, peopleOfRoom } from './botCommands'
-import { readCall, readCallEvent, ringsWithLine } from './callLines'
+import { readCall, readCallCover, readCallEvent } from './callLines'
 import { RING_EVENT_TYPES } from './callRing'
 import { isCallThreadRoot } from './callThread'
 import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
@@ -581,17 +581,12 @@ export function readMessages(
     ])
   )
   // A call that has its line is not missed a second time
-  const lined = ringsWithLine(timeline)
-  const missedCalls = new Set(
-    readMissedCalls(room, userId)
-      .map(missed => missed.event)
-      .filter(event => !lined.has(event.getId() ?? ''))
-  )
+  const { lines, missed: missedCalls } = readCallCover(room, userId, timeline)
   const events = timeline.filter(
     event =>
       isMessage(event) ||
       missedCalls.has(event) ||
-      readCallEvent(event) !== null ||
+      lines.has(event) ||
       ((isDeletedMessage(event) || isUnsupportedMessage(event)) &&
         isInMainTimeline(event))
   )

@@ -24,7 +24,11 @@ jest.mock('./useI18n', () => ({
 const ROOM = '!r'
 const AT = Date.UTC(2026, 9, 5, 14, 32)
 
-function renderCall(call: NonNullable<Message['call']>, isOwn: boolean): void {
+function renderCall(
+  call: NonNullable<Message['call']>,
+  isOwn: boolean,
+  isHighlighted = false
+): void {
   const message = aMessage({ id: '$c', text: '', isOwn, sentAt: AT, call })
   renderInChatApp(
     <MessageItem
@@ -32,6 +36,7 @@ function renderCall(call: NonNullable<Message['call']>, isOwn: boolean): void {
       message={message}
       isFirstOfGroup
       isLastOfGroup
+      isHighlighted={isHighlighted}
     />,
     new InMemoryChatRepository({
       rooms: [aRoom({ id: ROOM })],
@@ -94,5 +99,45 @@ describe('MessageItem, a call', () => {
 
     expect(screen.getByTestId('call-line')).toBeTruthy()
     expect(screen.queryAllByRole('button')).toEqual([])
+  })
+
+  // The timeline finds a message by `message-<id>`: the read receipt (what
+  // is on screen), `?event=` (a jump to it), the arrows of the keyboard
+  describe('as a place of the timeline', () => {
+    const missed = {
+      direction: 'incoming',
+      isVideo: false,
+      outcome: 'missed'
+    } as const
+
+    it('is found by the id of its message', () => {
+      renderCall(missed, false)
+
+      expect(document.getElementById('message-$c')).toBeTruthy()
+    })
+
+    it('takes the focus of the arrows like any message, never of the tab key', () => {
+      renderCall(missed, false)
+
+      const row = document.getElementById('message-$c')
+      expect(row?.hasAttribute('data-message')).toBe(true)
+      expect(row?.getAttribute('tabindex')).toBe('-1')
+    })
+
+    it('shows it was jumped to when highlighted', () => {
+      renderCall(missed, false, true)
+
+      expect(
+        document.getElementById('message-$c')?.hasAttribute('data-highlighted')
+      ).toBe(true)
+    })
+
+    it('is not highlighted otherwise', () => {
+      renderCall(missed, false)
+
+      expect(
+        document.getElementById('message-$c')?.hasAttribute('data-highlighted')
+      ).toBe(false)
+    })
   })
 })

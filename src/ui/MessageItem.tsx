@@ -1192,7 +1192,13 @@ function MessageItemView({
  *
  * Used by: MessageItem.
  */
-function CallMessage({ message }: { message: Message }): ReactElement | null {
+function CallMessage({
+  message,
+  isHighlighted
+}: {
+  message: Message
+  isHighlighted?: boolean
+}): ReactElement | null {
   const { t, lang } = useI18n()
   const display = useDisplayPreferences()
   const { call } = message
@@ -1200,6 +1206,8 @@ function CallMessage({ message }: { message: Message }): ReactElement | null {
   const isMissed = call.outcome !== 'answered'
   return (
     <CallLine
+      anchorId={`message-${message.id}`}
+      isHighlighted={isHighlighted}
       isOwn={message.isOwn}
       isVideo={call.isVideo}
       title={t(`chat.call.${call.direction}${call.isVideo ? 'Video' : ''}`)}
@@ -1227,7 +1235,7 @@ export const MessageItem = memo(function MessageItem(
   props: ComponentProps<typeof MessageItemView>
 ): ReactElement {
   return props.message.call ? (
-    <CallMessage message={props.message} />
+    <CallMessage message={props.message} isHighlighted={props.isHighlighted} />
   ) : (
     <MessageItemView {...props} />
   )

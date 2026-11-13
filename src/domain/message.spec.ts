@@ -1,10 +1,12 @@
 import { aMessage } from '@/test/builders'
 
 import {
+  countsAsUnread,
   findFirstUnreadId,
   groupAlbums,
   isEditable,
   isSameDay,
+  isSelectable,
   startsDay,
   startsGroup,
   type Message
@@ -273,5 +275,43 @@ describe('groupAlbums', () => {
       ['gif'],
       ['b', 'c']
     ])
+  })
+})
+
+// A call is one bubble that tells nothing and has nothing to act on (D680)
+describe('a message that is a call line', () => {
+  const call: Message['call'] = {
+    direction: 'incoming',
+    isVideo: false,
+    outcome: 'missed'
+  }
+  const line = (overrides: Partial<Message> = {}): Message =>
+    makeMessage({ id: '$call', isOwn: false, call, ...overrides })
+
+  it('is no unread message of the room', () => {
+    expect(countsAsUnread(line())).toBe(false)
+    expect(
+      findFirstUnreadId([makeMessage({ id: '$1', isOwn: false }), line()], 1)
+    ).toBe('$1')
+  })
+
+  it('still counts the missed call inferred from a ring (D577)', () => {
+    expect(countsAsUnread(line({ notice: 'missedCall' }))).toBe(true)
+  })
+
+  it('cannot be ticked in selection mode', () => {
+    expect(isSelectable(line())).toBe(false)
+    expect(isSelectable(makeMessage({ id: '$m' }))).toBe(true)
+  })
+
+  it('starts a group, and so does the message after it from the same person', () => {
+    const at = Date.parse('2026-10-05T10:00:00')
+    const messages = [
+      makeMessage({ id: '$1', senderId: '@a:t', sentAt: at }),
+      line({ senderId: '@a:t', sentAt: at + 1_000 }),
+      makeMessage({ id: '$2', senderId: '@a:t', sentAt: at + 2_000 })
+    ]
+    expect(startsGroup(messages, 1)).toBe(true)
+    expect(startsGroup(messages, 2)).toBe(true)
   })
 })
