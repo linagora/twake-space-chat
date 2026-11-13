@@ -85,6 +85,38 @@ describe('sanitizeMessageHtml, bare addresses', () => {
       'https://matrix.to/#/#general:linagora.com'
     )
   })
+
+  it('keeps a matrix.to room alias whose colon is percent-encoded as a link', () => {
+    const dom = document.createElement('div')
+    dom.innerHTML = sanitizeMessageHtml(
+      '<a href="https://matrix.to/#/#general%3Alinagora.com">#general:linagora.com</a>'
+    )
+
+    expect(dom.querySelector('a')?.getAttribute('href')).toBe(
+      'https://matrix.to/#/#general%3Alinagora.com'
+    )
+  })
+
+  it('keeps a matrix.to room alias with a server port as a link', () => {
+    const dom = document.createElement('div')
+    dom.innerHTML = sanitizeMessageHtml(
+      '<a href="https://matrix.to/#/#room:localhost:8008">#room:localhost:8008</a>'
+    )
+
+    expect(dom.querySelector('a')?.getAttribute('href')).toBe(
+      'https://matrix.to/#/#room:localhost:8008'
+    )
+  })
+
+  it('turns a matrix.to alias without a server into plain text', () => {
+    const dom = document.createElement('div')
+    dom.innerHTML = sanitizeMessageHtml(
+      '<a href="https://matrix.to/#/#2038">#2038</a>'
+    )
+
+    expect(dom.querySelector('a')).toBeNull()
+    expect(dom.textContent).toBe('#2038')
+  })
 })
 
 /*

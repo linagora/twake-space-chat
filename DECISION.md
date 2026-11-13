@@ -9903,3 +9903,9 @@ Chat sends the call token to Meet as `Authorization: X-LiveKit-Token <jwt>`, and
 - **Analytics**: `room_moved_to_space`, `room_move_failed` (`docs/analytics.md`), recorded after the call.
 - **Tests**: unit specs, the contract of the port (D446, on the fake and on the real Synapse), an e2e (nightly, D616). Found in the real app and fixed: the indent was swallowed by `PickRowButton` (it dropped the caller's `sx`), and under React StrictMode (dev only) the focus of the tree was stolen by the dialog root.
 - `src/domain/spaceChoices.ts`, `src/application/useCases/moveToSpace.ts`, `src/adapters/matrix/MatrixRoomManagement.ts` (`saveRoomSpace`), `src/adapters/matrix/spaceLinks.ts`, `src/ui/MoveToSpaceDialog.tsx`, `src/ds/SpaceTree/`.
+
+## D670. A matrix.to link whose alias has no server is no link (asked by Clément, 2026-11-13)
+
+- A client sent `#2038](https://github.com` as a `matrix.to` room alias, which cut the GitHub address of the message in two: only its host was a link. A `matrix.to/#/#…` link whose alias, decoded, is not `#local:server[:port]` goes back to its text before addresses are linked (`unwrapFalseAliases`), so the address is linked whole.
+- Display only: the wrong `formatted_body` stays on the server; its sender is not identified (risk: other clients still show it as a link).
+- `src/ds/RichText/sanitizeMessageHtml.ts`.

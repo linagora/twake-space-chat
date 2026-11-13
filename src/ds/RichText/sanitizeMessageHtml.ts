@@ -50,6 +50,14 @@ DOMPurify.addHook('afterSanitizeAttributes', node => {
   }
 })
 
+const decodeAlias = (raw: string): string => {
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
+
 /**
  * A client that took `#2038](https://github.com` for a room alias: no
  * `:server`, no link. Its text goes back to the text around it, so that the
@@ -57,9 +65,11 @@ DOMPurify.addHook('afterSanitizeAttributes', node => {
  */
 function unwrapFalseAliases(root: DocumentFragment): void {
   for (const a of root.querySelectorAll('a')) {
-    const alias = /^https:\/\/matrix\.to\/#\/(#[^/?]*)/.exec(
+    const raw = /^https:\/\/matrix\.to\/#\/(#[^/?]*)/.exec(
       a.getAttribute('href') ?? ''
     )?.[1]
+    // `#general%3Alinagora.com` is the alias too
+    const alias = raw === undefined ? undefined : decodeAlias(raw)
     if (alias !== undefined && !/^#[^:\s]+:[^:\s]+(?::\d+)?$/.test(alias))
       a.replaceWith(a.textContent)
   }
