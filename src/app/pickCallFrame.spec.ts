@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 
-import { type WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
+import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import { CozyIntentCallFrame } from '@/adapters/meet/CozyIntentCallFrame'
 import { MeetCallFrame } from '@/adapters/meet/MeetCallFrame'
 
@@ -11,7 +11,17 @@ jest.mock('@/adapters/meet/CozyIntentCallFrame', () => ({
   CozyIntentCallFrame: jest.fn()
 }))
 
-const workplace = { id: 'workplace' } as unknown as WorkplaceStack
+const workplace = new WorkplaceStack(
+  'https://{workplaceFqdn}',
+  {
+    getIdToken: () => null,
+    getEmail: () => null,
+    getWorkplaceFqdn: () => null,
+    startLoginInPopup: () => Promise.resolve(),
+    startLoginSilently: () => Promise.resolve()
+  },
+  'alice'
+)
 
 beforeEach(() => jest.mocked(CozyIntentCallFrame).mockClear())
 
