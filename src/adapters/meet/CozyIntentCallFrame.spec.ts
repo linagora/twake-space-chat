@@ -149,9 +149,7 @@ describe('CozyIntentCallFrame', () => {
         { room: MEET_ROOM, token: MEET_TOKEN, audio: false, video: true }
       ]
     ])
-    expect(Object.keys((created[0]?.[2] ?? {}) as object)).not.toContain(
-      'displayName'
-    )
+    expect(Object.keys(created[0]?.[2] ?? {})).not.toContain('displayName')
     expect(JSON.stringify(created)).not.toContain('http')
   })
 
