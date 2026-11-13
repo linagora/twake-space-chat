@@ -203,7 +203,7 @@ export function MessageToolbarFor({
   /** Translates the bubble: only where `actions.translate` exists. */
   onTranslate?: (prompt: ScribePrompt) => void
   /** The edge the hover row holds: the inner one of an album tile, or
-   * `safe-right` for a bubble on the left (see `MessageHoverReactions`). */
+   * `bubble` or `safe-bubble` for a message (see `MessageHoverReactions`). */
   hoverAlign?: HoverAlign
 }): ReactElement {
   const { t, lang } = useI18n()
@@ -890,8 +890,8 @@ function MessageItemView({
             actions={actions}
             hoverAlign={
               isOnRight(message.isOwn, display.bubbleAlign)
-                ? 'right'
-                : 'safe-right'
+                ? 'bubble'
+                : 'safe-bubble'
             }
             onOpenProfile={onOpenProfile}
             onStartThread={
