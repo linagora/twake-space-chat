@@ -46,7 +46,6 @@
     "global": "Global",
     "signOut": "Cerrar sesión",
     "unread": "%{smart_count} mensaje sin leer |||| %{smart_count} mensajes sin leer",
-    "unreadOtherAccounts": "%{smart_count} en otra cuenta |||| %{smart_count} en otra cuenta",
     "markedUnread": "Marcado como no leído",
     "spaces": "Espacios",
     "account": "Sesión iniciada como %{name}",
@@ -879,6 +878,7 @@
     "help": "Ayuda",
     "apps": "Aplicaciones Twake",
     "account": "Mi cuenta",
+    "otherAccountsUnread": "Cuenta · %{smart_count} mensaje sin leer en otra cuenta |||| Cuenta · %{smart_count} mensajes sin leer en otra cuenta",
     "myProfile": "Mi perfil"
   },
   "analytics": {

@@ -46,7 +46,6 @@
     "global": "Global",
     "signOut": "Abmelden",
     "unread": "%{smart_count} ungelesene Nachricht |||| %{smart_count} ungelesene Nachrichten",
-    "unreadOtherAccounts": "davon %{smart_count} in einem anderen Konto |||| davon %{smart_count} in einem anderen Konto",
     "markedUnread": "Als ungelesen markiert",
     "spaces": "Bereiche",
     "account": "Angemeldet als %{name}",
@@ -879,6 +878,7 @@
     "help": "Hilfe",
     "apps": "Twake-Apps",
     "account": "Mein Konto",
+    "otherAccountsUnread": "Konto · %{smart_count} ungelesene Nachricht in einem anderen Konto |||| Konto · %{smart_count} ungelesene Nachrichten in einem anderen Konto",
     "myProfile": "Mein Profil"
   },
   "analytics": {

@@ -46,7 +46,6 @@
     "global": "Global",
     "signOut": "Se déconnecter",
     "unread": "%{smart_count} message non lu |||| %{smart_count} messages non lus",
-    "unreadOtherAccounts": "dont %{smart_count} dans un autre compte |||| dont %{smart_count} dans un autre compte",
     "markedUnread": "Marqué comme non lu",
     "spaces": "Espaces",
     "account": "Connecté en tant que %{name}",
@@ -879,6 +878,7 @@
     "help": "Aide",
     "apps": "Applications Twake",
     "account": "Mon compte",
+    "otherAccountsUnread": "Compte · %{smart_count} non lu dans un autre compte |||| Compte · %{smart_count} non lus dans un autre compte",
     "myProfile": "Mon profil"
   },
   "analytics": {

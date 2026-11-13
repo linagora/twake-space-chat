@@ -313,38 +313,43 @@ describe('the bottom bar', () => {
     expect(screen.getByTestId(tab).contains(filled[0] ?? null)).toBe(true)
   })
 
-  it('counts the other accounts of the browser, not this one twice', () => {
+  // Clément, 2026-11-13: the Chat badge counts the account on screen alone;
+  // what waits elsewhere shows on the avatar button of the app bar
+  it('counts the account on screen alone, whatever waits in another', () => {
     mockOtherAccounts = [
       ['@me:t', { unreadCount: 100, mentionCount: 0 }],
-      ['@other:t', { unreadCount: 3, mentionCount: 0 }]
+      ['@other:t', { unreadCount: 2, mentionCount: 0 }]
     ]
-    renderAt('/', [{ unread: 2 }, { unread: 5 }])
+    renderAt('/', [{ unread: 1 }, { unread: 2 }])
 
-    expect(screen.getByTestId('nav-chat').textContent).toContain('10')
+    const badge = screen.getByTestId('nav-chat').querySelector('[aria-label]')
+    expect(badge?.textContent).toBe('3')
+    expect(badge?.getAttribute('aria-label')).toBe('rooms.unread')
   })
 
-  // The report: « I switched to my personal account, 2 unread messages I
-  // cannot read ». D373 makes the badge count every account, so the 2 are
-  // those of another account: the badge must say so, as the user finds
-  // nothing to read on the account on screen
-  it('tells that what the Chat badge counts waits in another account, when nothing waits here', () => {
+  it('shows no badge on Chat when only another account has unread messages', () => {
     mockOtherAccounts = [
       ['@me:t', { unreadCount: 0, mentionCount: 0 }],
       ['@other:t', { unreadCount: 2, mentionCount: 0 }]
     ]
     renderAt('/', [{ unread: 0 }])
 
-    const badge = screen.getByTestId('nav-chat').querySelector('[aria-label]')
-    expect(badge?.textContent).toContain('2')
-    expect(badge?.getAttribute('aria-label')).toMatch(/account/i)
+    expect(screen.getByTestId('nav-chat').querySelector('[aria-label]')).toBe(
+      null
+    )
+    expect(screen.getByTestId('nav-chat').textContent).not.toMatch(/\d/)
   })
 
-  it('keeps the plain count when everything counted waits on this account', () => {
-    mockOtherAccounts = [['@other:t', { unreadCount: 0, mentionCount: 0 }]]
-    renderAt('/', [{ unread: 2 }])
+  it('shows no badge on Chat when nothing is unread anywhere', () => {
+    mockOtherAccounts = [
+      ['@me:t', { unreadCount: 0, mentionCount: 0 }],
+      ['@other:t', { unreadCount: 0, mentionCount: 0 }]
+    ]
+    renderAt('/', [{ unread: 0 }])
 
-    const badge = screen.getByTestId('nav-chat').querySelector('[aria-label]')
-    expect(badge?.getAttribute('aria-label')).toBe('rooms.unread')
+    expect(screen.getByTestId('nav-chat').querySelector('[aria-label]')).toBe(
+      null
+    )
   })
 
   it('counts the mentions of every account on the bell of Activity', () => {
@@ -357,6 +362,47 @@ describe('the bottom bar', () => {
     expect(screen.getByTestId('nav-activity').textContent).toMatch(
       /(^|\D)5(\D|$)/
     )
+  })
+})
+
+describe('the account button of the app bar', () => {
+  const PLAIN = 'frame.account'
+
+  it('shows an indicator and says so while another account has unread messages', () => {
+    mockOtherAccounts = [
+      ['@me:t', { unreadCount: 0, mentionCount: 0 }],
+      ['@other:t', { unreadCount: 1, mentionCount: 0 }]
+    ]
+    renderAt('/', [{ unread: 0 }])
+
+    const button = screen.getByTestId('app-bar-account')
+    expect(button.querySelector('[data-testid="account-unread"]')).not.toBe(
+      null
+    )
+    const name = button.getAttribute('aria-label') ?? ''
+    expect(name).toMatch(/account/i)
+    expect(name).not.toBe(PLAIN)
+  })
+
+  it('shows none when no other account has unread messages', () => {
+    mockOtherAccounts = [
+      ['@me:t', { unreadCount: 7, mentionCount: 0 }],
+      ['@other:t', { unreadCount: 0, mentionCount: 0 }]
+    ]
+    renderAt('/', [{ unread: 3 }])
+
+    const button = screen.getByTestId('app-bar-account')
+    expect(button.querySelector('[data-testid="account-unread"]')).toBe(null)
+    expect(button.getAttribute('aria-label')).toBe(PLAIN)
+  })
+
+  it('shows none with one account only', () => {
+    mockOtherAccounts = [['@me:t', { unreadCount: 4, mentionCount: 0 }]]
+    renderAt('/', [{ unread: 4 }])
+
+    const button = screen.getByTestId('app-bar-account')
+    expect(button.querySelector('[data-testid="account-unread"]')).toBe(null)
+    expect(button.getAttribute('aria-label')).toBe(PLAIN)
   })
 })
 

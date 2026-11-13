@@ -121,12 +121,15 @@ function FrameBottomNav(): ReactElement {
   const isContacts = onContacts || onRoomContacts
   const isActivity = useIsActivity()
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
-  // The badge counts every account of the browser (D373)
-  const accountsUnread = useAccountsUnread()
+  // Chat counts the account on screen alone; what waits in another account
+  // shows on the avatar button of the app bar. Activity counts every account
+  // (D373).
   const own = computeTotalUnread(entries.map(entry => entry.unread))
-  const unread = addOtherAccounts(own, accountsUnread, userId)
-  // The part of the count that waits in another account, said on the badge
-  const elsewhere = unread.unreadCount - own.unreadCount
+  const mentionCount = addOtherAccounts(
+    own,
+    useAccountsUnread(),
+    userId
+  ).mentionCount
   return (
     <BottomNav
       items={[
@@ -155,9 +158,9 @@ function FrameBottomNav(): ReactElement {
           isSelected: isActivity,
           // Red: the mentions target the user, as the bell of the list did
           badge: {
-            count: unread.mentionCount,
+            count: mentionCount,
             label: t('activity.mentionCount', {
-              smart_count: unread.mentionCount
+              smart_count: mentionCount
             }),
             isAlert: true
           },
@@ -178,14 +181,8 @@ function FrameBottomNav(): ReactElement {
           label: t('frame.chat'),
           isSelected: !isSettings && !isContacts && !isActivity,
           badge: {
-            count: unread.unreadCount,
-            label: [
-              t('rooms.unread', { smart_count: unread.unreadCount }),
-              elsewhere > 0 &&
-                t('rooms.unreadOtherAccounts', { smart_count: elsewhere })
-            ]
-              .filter(Boolean)
-              .join(', ')
+            count: own.unreadCount,
+            label: t('rooms.unread', { smart_count: own.unreadCount })
           },
           'data-testid': 'nav-chat',
           onClick: () => {
@@ -454,15 +451,24 @@ function useLocalBarMenus(): LocalBarMenus {
 /** The bar of the app without a platform. */
 function LocalAppBar({ menus }: { menus: LocalBarMenus }): ReactElement {
   const { t } = useI18n()
-  const { app } = useChatApp()
+  const { app, userId } = useChatApp()
   const { name, mxcUrl } = useOwnProfile()
+  // What waits in the other accounts, said on the avatar button
+  let elsewhere = 0
+  for (const [other, waiting] of useAccountsUnread()) {
+    if (other !== userId) elsewhere += waiting.unreadCount
+  }
   return (
     <AppBar
       labels={{
         help: t('frame.help'),
         apps: t('frame.apps'),
-        account: t('frame.account')
+        account:
+          elsewhere > 0
+            ? t('frame.otherAccountsUnread', { smart_count: elsewhere })
+            : t('frame.account')
       }}
+      hasUnreadElsewhere={elsewhere > 0}
       onHelp={event => {
         app.tracking.trackUiAction({
           name: 'help_menu_opened',
