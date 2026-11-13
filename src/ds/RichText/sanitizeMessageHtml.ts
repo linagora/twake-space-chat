@@ -50,10 +50,37 @@ DOMPurify.addHook('afterSanitizeAttributes', node => {
   }
 })
 
+const decodeAlias = (raw: string): string => {
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
+
+/**
+ * A client that took `#2038](https://github.com` for a room alias: no
+ * `:server`, no link. Its text goes back to the text around it, so that the
+ * address it cut is linked whole.
+ */
+function unwrapFalseAliases(root: DocumentFragment): void {
+  for (const a of root.querySelectorAll('a')) {
+    const raw = /^https:\/\/matrix\.to\/#\/(#[^/?]*)/.exec(
+      a.getAttribute('href') ?? ''
+    )?.[1]
+    // `#general%3Alinagora.com` is the alias too
+    const alias = raw === undefined ? undefined : decodeAlias(raw)
+    if (alias !== undefined && !/^#[^:\s]+:[^:\s]+(?::\d+)?$/.test(alias))
+      a.replaceWith(a.textContent)
+  }
+}
+
 /** Bare web addresses in the text of the HTML become links, as in plain text. */
 function linkifyText(html: string): string {
   const template = document.createElement('template')
   template.innerHTML = html
+  unwrapFalseAliases(template.content)
+  template.content.normalize()
   const walker = document.createTreeWalker(
     template.content,
     NodeFilter.SHOW_TEXT
