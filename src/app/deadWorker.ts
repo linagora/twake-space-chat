@@ -136,10 +136,11 @@ async function recoverDeadWorker(
   ])
   if (isAlive) clearRecovered()
   if (isAlive || !pageOk || alreadyRecovered()) return false
+  // Marked first: a tab that cannot remember would reload in a loop
+  if (!markRecovered()) return false
   // Local only: the old worker may linger until its tabs close, and must not
   // keep a second client on the same store
   await stopWithin(control)
-  if (!markRecovered()) return false
   bumpWorkerGeneration(localStorage)
   reloadPage()
   return true
@@ -160,12 +161,17 @@ export async function reloadIfWorkerDead(
   const live = running?.find(each =>
     accounts.some(account => account.userId === each.userId)
   )
-  // Answered and nothing of ours runs: nothing to check. No answer: dead
-  // unless the page cannot reach the server either.
+  // Answered and nothing of ours runs: nothing to check. No answer proves
+  // nothing (a start in flight takes long): the probe decides, which does not
+  // wait on starts. The page must reach the server too.
   const homeserverUrl = (live ?? (running ? undefined : accounts[0]))
     ?.homeserverUrl
   if (!homeserverUrl) return false
-  return await recoverDeadWorker(control, homeserverUrl, Boolean(live))
+  return await recoverDeadWorker(
+    control,
+    homeserverUrl,
+    Boolean(live) || !running
+  )
 }
 
 /**

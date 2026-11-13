@@ -36,6 +36,12 @@ let startDelayMs = 0
 const stopAll = jest.fn<Promise<void>, []>()
 // The reload of the page: one seam, `reloadPage` of `./reloadPage`
 const reload = jest.fn()
+// Every call of control.start, every credentials stored, every device signed out
+const startCalls = jest.fn()
+const storeCalls = jest.fn()
+const signOutCalls = jest.fn()
+// What the sign-in of a new account answers
+let signedIn: MatrixCredentials | null = null
 
 jest.mock('./sharedSession', () => ({
   connectSharedSession: () => ({
@@ -50,6 +56,7 @@ jest.mock('./sharedSession', () => ({
           : Promise.resolve(probeAnswer),
       stopAll: () => stopAll(),
       start: (each: MatrixCredentials) => {
+        startCalls(each)
         if (hangStart) return new Promise<MatrixCredentials>(() => undefined)
         if (failing.has(each.userId)) return Promise.reject(new Error('down'))
         if (startDelayMs > 0) {
@@ -105,13 +112,23 @@ jest.mock('@/adapters/matrix/persistentSession', () => ({
   readPersistentSessions: () =>
     Promise.resolve({ accounts: stored, active: stored[0]?.userId ?? null }),
   forgetPersistentSession: () => Promise.resolve(),
-  storePersistentSession: () => Promise.resolve(),
+  storePersistentSession: (...args: unknown[]) => {
+    storeCalls(...args)
+    return Promise.resolve()
+  },
   saveActiveSession: () => Promise.resolve()
 }))
 jest.mock('@/adapters/matrix/sessionStore', () => ({
   isSessionValid: () => Promise.resolve(true),
   readRetryAfterSeconds: () => null,
-  signOutCredentials: () => Promise.resolve()
+  signOutCredentials: (...args: unknown[]) => {
+    signOutCalls(...args)
+    return Promise.resolve()
+  }
+}))
+jest.mock('@/adapters/matrix/matrixLogin', () => ({
+  ...jest.requireActual<object>('@/adapters/matrix/matrixLogin'),
+  loginWithPassword: () => Promise.resolve(signedIn)
 }))
 
 const config = { homeserverUrl: HS } as AppConfig
@@ -215,6 +232,10 @@ describe('a shared worker that lost its network', () => {
     hangStart = false
     runningNever = false
     startDelayMs = 0
+    startCalls.mockClear()
+    storeCalls.mockClear()
+    signOutCalls.mockClear()
+    signedIn = null
     stopAll.mockResolvedValue(undefined)
     pageFetch = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>()
     pageFetch.mockResolvedValue({ ok: true, status: 200 } as Response)
@@ -227,7 +248,10 @@ describe('a shared worker that lost its network', () => {
   })
 
   // A fresh module each time: the page boots once per load
-  async function boot(): Promise<{ state: () => typeof current }> {
+  async function boot(): Promise<{
+    state: () => typeof current
+    api: () => ReturnType<typeof useSession>
+  }> {
     jest.resetModules()
     // Its auto cleanup registers hooks, which a running test cannot
     process.env.RTL_SKIP_AUTO_CLEANUP = 'true'
@@ -235,8 +259,10 @@ describe('a shared worker that lost its network', () => {
     const { SessionProvider: Provider, useSession: useFreshSession } =
       await import('./session')
     let latest: typeof current = { status: 'loading' }
+    let latestApi: ReturnType<typeof useSession> | null = null
     function Watch(): null {
-      latest = useFreshSession().state as typeof current
+      latestApi = useFreshSession()
+      latest = latestApi.state as typeof current
       return null
     }
     act(() => {
@@ -250,7 +276,13 @@ describe('a shared worker that lost its network', () => {
     await act(async () => {
       await jest.advanceTimersByTimeAsync(90_000)
     })
-    return { state: () => latest }
+    return {
+      state: () => latest,
+      api: () => {
+        if (!latestApi) throw new Error('not rendered')
+        return latestApi
+      }
+    }
   }
 
   it('stops the worker, starts a new one and reloads when the worker cannot reach the server but the page can', async () => {
@@ -349,9 +381,10 @@ describe('a shared worker that lost its network', () => {
     expect(state().status).toBe('signed-out')
   })
 
-  it('recovers like a dead worker when running() never answers and the page reaches the server', async () => {
+  it('recovers like a dead worker when running() never answers, its probe fails and the page reaches the server', async () => {
     jest.useFakeTimers()
     runningNever = true
+    probeAnswer = false
     await boot()
     expect(stopAll).toHaveBeenCalledTimes(1)
     expect(localStorage.getItem(GENERATION_KEY)).toBe('1')
@@ -361,6 +394,7 @@ describe('a shared worker that lost its network', () => {
   it('ends the boot in a terminal state when running() never answers and the page cannot reach the server', async () => {
     jest.useFakeTimers()
     runningNever = true
+    probeAnswer = false
     pageFetch.mockRejectedValue(new TypeError('Failed to fetch'))
     const { state } = await boot()
     expect(state().status).not.toBe('loading')
@@ -399,6 +433,91 @@ describe('a shared worker that lost its network', () => {
     startDelayMs = 25_000
     const { state } = await boot()
     expect(state().status).toBe('ready')
+  })
+
+  // A silent running() waits for every start in flight: it proves nothing
+  it('still opens the app when running() is silent, the probe answers and the start answers after 25 s', async () => {
+    jest.useFakeTimers()
+    runningNever = true
+    probeAnswer = true
+    startDelayMs = 25_000
+    const { state } = await boot()
+    expect(state().status).toBe('ready')
+    expect(stopAll).not.toHaveBeenCalled()
+    expect(localStorage.getItem(GENERATION_KEY)).toBeNull()
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('ends signed out with chat_start_failed, no recovery, when running() is silent, the probe answers and the start never does', async () => {
+    jest.useFakeTimers()
+    runningNever = true
+    probeAnswer = true
+    hangStart = true
+    const { state } = await boot()
+    expect(state()).toMatchObject({
+      status: 'signed-out',
+      error: 'chat_start_failed'
+    })
+    expect(stopAll).not.toHaveBeenCalled()
+    expect(localStorage.getItem(GENERATION_KEY)).toBeNull()
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('starts nothing after a recovery reload', async () => {
+    jest.useFakeTimers()
+    probeAnswer = false
+    await boot()
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(startCalls).not.toHaveBeenCalled()
+  })
+
+  it('stops nothing and does not reload when the tab refuses to remember the recovery', async () => {
+    jest.useFakeTimers()
+    probeAnswer = false
+    const refuse = jest
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new Error('QuotaExceededError')
+      })
+    try {
+      await boot()
+    } finally {
+      refuse.mockRestore()
+    }
+    expect(stopAll).not.toHaveBeenCalled()
+    expect(localStorage.getItem(GENERATION_KEY)).toBeNull()
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('refuses a new account with chat_start_failed, signing out its new device and storing and starting nothing, while running() is silent', async () => {
+    jest.useFakeTimers()
+    const { api } = await boot()
+    const C = credentials('c')
+    signedIn = C
+    runningNever = true
+    startCalls.mockClear()
+    storeCalls.mockClear()
+    signOutCalls.mockClear()
+    let failure: unknown = null
+    await act(async () => {
+      const added = api()
+        .addAccountWithPassword(
+          { homeserverUrl: HS, user: C.userId } as never,
+          C.userId,
+          'pw'
+        )
+        .catch((error: unknown) => {
+          failure = error
+        })
+      await jest.advanceTimersByTimeAsync(90_000)
+      await added
+    })
+    expect(failure).toMatchObject({ message: 'chat_start_failed' })
+    expect(startCalls).not.toHaveBeenCalled()
+    expect(storeCalls).not.toHaveBeenCalled()
+    // The sign-in just created a new device: only that one is signed out
+    expect(signOutCalls).toHaveBeenCalledTimes(1)
+    expect(signOutCalls).toHaveBeenCalledWith(C)
   })
 
   // A worker born dead: nothing runs, its fetches reject, so the start fails
