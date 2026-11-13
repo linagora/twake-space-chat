@@ -421,8 +421,8 @@ describe('CozyIntentCallFrame', () => {
   })
 
   describe('leaving gracefully (the service listens for { leave: true })', () => {
-    const order = (mock: jest.Mock): number =>
-      mock.mock.invocationCallOrder[0] ?? Number.NaN
+    const order = (mock: jest.Mock | undefined): number =>
+      mock?.mock.invocationCallOrder[0] ?? Number.NaN
 
     it('close() sends { leave: true } to the service, then removes the frame', async () => {
       const { result } = await opened()
@@ -432,9 +432,7 @@ describe('CozyIntentCallFrame', () => {
       expect(started[0]?.sendData).toHaveBeenCalledTimes(1)
       expect(started[0]?.sendData).toHaveBeenCalledWith({ leave: true })
       expect(started[0]?.stop).toHaveBeenCalled()
-      expect(order(started[0]?.sendData as jest.Mock)).toBeLessThan(
-        order(started[0]?.stop as jest.Mock)
-      )
+      expect(order(started[0]?.sendData)).toBeLessThan(order(started[0]?.stop))
     })
 
     it('attach(null) with a frame open sends { leave: true } too, then removes the frame, onLeft once', async () => {
@@ -445,9 +443,7 @@ describe('CozyIntentCallFrame', () => {
       await flush()
 
       expect(started[0]?.sendData).toHaveBeenCalledWith({ leave: true })
-      expect(order(started[0]?.sendData as jest.Mock)).toBeLessThan(
-        order(started[0]?.stop as jest.Mock)
-      )
+      expect(order(started[0]?.sendData)).toBeLessThan(order(started[0]?.stop))
       expect(h.onLeft).toHaveBeenCalledTimes(1)
     })
 
