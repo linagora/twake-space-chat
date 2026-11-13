@@ -739,6 +739,8 @@
     "resetKeepKey": "Ihre Identität wurde zurückgesetzt. Bewahren Sie diesen Wiederherstellungsschlüssel sicher auf: %{key}",
     "noEncryption": "Kann verschlüsselte Nachrichten nicht lesen",
     "unnamed": "Unbenanntes Gerät",
+    "notificationServices": "Benachrichtigungsdienste",
+    "notificationServicesHelp": "Hintergrunddienste für die Benachrichtigungen Ihres Telefons. Sie können nicht verifiziert werden.",
     "help": "Melden Sie die Geräte ab, die Sie nicht kennen.",
     "rename": "%{name} umbenennen",
     "renameTitle": "Dieses Gerät umbenennen",

@@ -739,6 +739,8 @@
     "resetKeepKey": "Votre identité a été réinitialisée. Conservez cette clé de récupération en lieu sûr : %{key}",
     "noEncryption": "Ne peut pas lire les messages chiffrés",
     "unnamed": "Appareil sans nom",
+    "notificationServices": "Services de notification",
+    "notificationServicesHelp": "Services en arrière-plan des notifications de votre téléphone. Ils ne peuvent pas être vérifiés.",
     "help": "Déconnectez les appareils que vous ne reconnaissez pas.",
     "rename": "Renommer %{name}",
     "renameTitle": "Renommer cet appareil",
