@@ -1,4 +1,6 @@
 /** @jest-environment jsdom */
+import { type IntentDocument } from 'cozy-interapp'
+
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import { sso, stackAnswer, TOKEN_EXCHANGE } from '@/adapters/drive/testing'
 
@@ -28,6 +30,12 @@ const EVENT = {
   url: 'https://calendar.twake.app/events/uid-1'
 }
 
+/** What the stack answers to create(): the scheduler reads none of it */
+const INTENT: IntentDocument = {
+  id: 'intent-1',
+  attributes: { action: 'CREATE', type: 'io.cozy.calendar.events' }
+}
+
 const DRAFT = { attendees: ['bob@twake.app', 'eve@twake.app'] }
 const quiet = { onReady: () => undefined, onHideCross: () => undefined }
 
@@ -53,9 +61,12 @@ async function serviceIs(
   const create = jest
     .spyOn(intents.default.prototype, 'create')
     .mockImplementation(() =>
-      Object.assign(Promise.resolve(), {
+      Object.assign(Promise.resolve(INTENT), {
         start: (_element: HTMLElement, options?: StartOptions) =>
-          Object.assign(service(options ?? {}), { stop })
+          Object.assign(service(options ?? {}), {
+            stop,
+            sendData: () => undefined
+          })
       })
     )
   return { create, stop }
@@ -72,7 +83,7 @@ async function formsOfCalendar(): Promise<ShownForm[]> {
   const intents = await import('cozy-interapp')
   const forms: ShownForm[] = []
   jest.spyOn(intents.default.prototype, 'create').mockImplementation(() =>
-    Object.assign(Promise.resolve(), {
+    Object.assign(Promise.resolve(INTENT), {
       start: () => {
         let close: (result: unknown) => void = () => undefined
         const shown = new Promise(resolve => {
@@ -80,7 +91,7 @@ async function formsOfCalendar(): Promise<ShownForm[]> {
         })
         const stop = jest.fn()
         forms.push({ stop, close })
-        return Object.assign(shown, { stop })
+        return Object.assign(shown, { stop, sendData: () => undefined })
       }
     })
   )
