@@ -73,3 +73,48 @@ export function parsePermalink(
     via: new URLSearchParams(query).getAll('via')
   }
 }
+
+const ROOM_ADDRESS = /^[#!][^\s:]+:[^\s:/?]+(?::\d+)?$/
+// Room version 12 ids have no server: `!opaque`
+const OPAQUE_ID = /^![^\s:/?#]+$/
+
+/** The alias or id a text stands for: itself, or the one of a room link. */
+function typedRoom(typed: string): ParsedPermalink | null {
+  if (!typed.startsWith('https://'))
+    return { kind: 'room', roomId: typed, eventId: null, via: [] }
+  const link = parsePermalink(typed, '')
+  return link?.kind === 'room' && link.eventId === null ? link : null
+}
+
+/** A v12 id from a link: joined through the link's servers, at least one not ours. */
+function opaqueRoom(
+  room: { roomId: string; via: readonly string[] },
+  ownServer: string
+): { roomId: string; via: readonly string[] } | null {
+  const via = [...new Set(room.via)]
+  return via.some(server => server !== ownServer)
+    ? { roomId: room.roomId, via }
+    : null
+}
+
+/**
+ * A room of another server typed whole: its alias or id, or a matrix.to room
+ * link (a room version 12 id has no server: only the link, with a `?via=`).
+ * The servers to join through: the one of the address, then those the
+ * link names. Null for anything else, and for the own server (its rooms are
+ * found by the directory). Used by: QuickSwitcher (Spotchat, « Join »).
+ */
+export function parseRoomAddress(
+  text: string,
+  ownServer: string
+): { roomId: string; via: readonly string[] } | null {
+  const typed = text.trim()
+  const room = typedRoom(typed)
+  if (room?.kind !== 'room') return null
+  if (OPAQUE_ID.test(room.roomId))
+    return typed.startsWith('https://') ? opaqueRoom(room, ownServer) : null
+  if (!ROOM_ADDRESS.test(room.roomId)) return null
+  const server = room.roomId.slice(room.roomId.indexOf(':') + 1)
+  if (server === ownServer) return null
+  return { roomId: room.roomId, via: [...new Set([server, ...room.via])] }
+}
