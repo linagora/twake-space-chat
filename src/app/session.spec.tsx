@@ -400,4 +400,59 @@ describe('a shared worker that lost its network', () => {
     const { state } = await boot()
     expect(state().status).toBe('ready')
   })
+
+  // A worker born dead: nothing runs, its fetches reject, so the start fails
+  // at once; a reload keeps it while another tab holds it
+  describe('when the start of the only account fails', () => {
+    const KEY = 'twake-chat-worker-recovered'
+    const expectSignedOutWithError = (s: { status: string }): void => {
+      expect(s).toMatchObject({
+        status: 'signed-out',
+        error: 'chat_start_failed'
+      })
+    }
+    beforeEach(() => {
+      jest.useFakeTimers()
+      runningNow = []
+      failing = new Set([A.userId])
+    })
+
+    it('recovers like a dead worker when its probe says it cannot reach the server but the page can', async () => {
+      probeAnswer = false
+      await boot()
+      expect(stopAll).toHaveBeenCalledTimes(1)
+      expect(localStorage.getItem(GENERATION_KEY)).toBe('1')
+      expect(sessionStorage.getItem(KEY)).not.toBeNull()
+      expect(reload).toHaveBeenCalledTimes(1)
+    })
+
+    it('only shows the error when the worker is healthy', async () => {
+      probeAnswer = true
+      const { state } = await boot()
+      expect(stopAll).not.toHaveBeenCalled()
+      expect(localStorage.getItem(GENERATION_KEY)).toBeNull()
+      expect(reload).not.toHaveBeenCalled()
+      expectSignedOutWithError(state())
+    })
+
+    it('only shows the error when the page cannot reach the server either', async () => {
+      probeAnswer = false
+      pageFetch.mockRejectedValue(new TypeError('Failed to fetch'))
+      const { state } = await boot()
+      expect(stopAll).not.toHaveBeenCalled()
+      expect(localStorage.getItem(GENERATION_KEY)).toBeNull()
+      expect(reload).not.toHaveBeenCalled()
+      expectSignedOutWithError(state())
+    })
+
+    it('only shows the error when this tab session already recovered once', async () => {
+      sessionStorage.setItem(KEY, '1')
+      probeAnswer = false
+      const { state } = await boot()
+      expect(stopAll).not.toHaveBeenCalled()
+      expect(localStorage.getItem(GENERATION_KEY)).toBeNull()
+      expect(reload).not.toHaveBeenCalled()
+      expectSignedOutWithError(state())
+    })
+  })
 })

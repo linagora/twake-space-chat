@@ -50,6 +50,7 @@ import { type AppConfig } from './config'
 import { type ChatApp } from './createChatApp'
 import { reportCspBlock } from './cspBlocked'
 import {
+  reloadIfStartFailed,
   reloadIfWorkerDead,
   runningWithin,
   START_TIMEOUT_MS,
@@ -550,6 +551,21 @@ async function startAccountNow(
 }
 
 /**
+ * The start of the only account failed: a dead worker is replaced and the
+ * page reloads ('redirected'); otherwise the error goes on (D674).
+ */
+async function reloadOrThrow(
+  credentials: MatrixCredentials,
+  error: unknown
+): Promise<'redirected'> {
+  const control = connectSharedSession()?.control
+  if (control && (await reloadIfStartFailed(control, credentials))) {
+    return 'redirected'
+  }
+  throw error
+}
+
+/**
  * Starts an account; an old keys store moved to a new device (D218) signs
  * in again at once when it is the only account, without a prompt while the
  * SSO session lives. Null when the account could not start: it is dropped.
@@ -569,7 +585,7 @@ async function startOwnedAccount(
       (error.message === STORE_KEY_UNREADABLE ||
         error.message === DEVICE_KEYS_DIVERGED)
     if (!isRekey && !isLost) {
-      if (isOnly) throw error
+      if (isOnly) return await reloadOrThrow(credentials, error)
       return null
     }
     // A key that cannot be opened, or a store the server does not know,

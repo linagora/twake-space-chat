@@ -108,11 +108,48 @@ function markRecovered(): boolean {
   }
 }
 
+/** Stops the worker's sessions, bounded; a worker that cannot stop is left behind by the new name. */
+async function stopWithin(control: SharedSessionControl): Promise<void> {
+  await withTimeout(
+    control.stopAll(),
+    PROBE_TIMEOUT_MS,
+    'stop_timeout'
+    // eslint-disable-next-line no-restricted-syntax -- expected: a worker that cannot stop is left behind by the new name
+  ).catch(() => undefined)
+}
+
+/**
+ * The recovery both entry points share: when the worker does not answer its
+ * probe (`hasSession` false skips it: nothing runs to probe) while the page
+ * reaches the server, stops its sessions, moves to a new worker name and
+ * reloads. Once per tab session. True when it reloads.
+ */
+async function recoverDeadWorker(
+  control: SharedSessionControl,
+  homeserverUrl: string,
+  hasSession: boolean
+): Promise<boolean> {
+  // Together: the two checks share one bound
+  const [isAlive, pageOk] = await Promise.all([
+    hasSession ? workerAlive(control, homeserverUrl) : false,
+    pageReaches(homeserverUrl)
+  ])
+  if (isAlive) clearRecovered()
+  if (isAlive || !pageOk || alreadyRecovered()) return false
+  // Local only: the old worker may linger until its tabs close, and must not
+  // keep a second client on the same store
+  await stopWithin(control)
+  if (!markRecovered()) return false
+  bumpWorkerGeneration(localStorage)
+  reloadPage()
+  return true
+}
+
 /**
  * Checks a worker that already runs a session of `accounts`: when the worker
- * cannot reach the server (or does not answer) while the page can, stops its
- * sessions, moves to a new worker name and reloads. True when it reloads.
- * Once per tab session: a second dead worker lets the boot go on (no loop).
+ * cannot reach the server (or does not answer) while the page can, recovers.
+ * True when it reloads. Once per tab session: a second dead worker lets the
+ * boot go on (no loop).
  * Used by: startAccounts of session.tsx.
  */
 export async function reloadIfWorkerDead(
@@ -128,24 +165,18 @@ export async function reloadIfWorkerDead(
   const homeserverUrl = (live ?? (running ? undefined : accounts[0]))
     ?.homeserverUrl
   if (!homeserverUrl) return false
-  // Together: the two checks share one bound
-  const [isAlive, pageOk] = await Promise.all([
-    live ? workerAlive(control, homeserverUrl) : false,
-    pageReaches(homeserverUrl)
-  ])
-  if (isAlive) clearRecovered()
-  if (isAlive || !pageOk) return false
-  if (alreadyRecovered()) return false
-  // Local only: the old worker may linger until its tabs close, and must not
-  // keep a second client on the same store
-  await withTimeout(
-    control.stopAll(),
-    PROBE_TIMEOUT_MS,
-    'stop_timeout'
-    // eslint-disable-next-line no-restricted-syntax -- expected: a worker that cannot stop is left behind by the new name
-  ).catch(() => undefined)
-  if (!markRecovered()) return false
-  bumpWorkerGeneration(localStorage)
-  reloadPage()
-  return true
+  return await recoverDeadWorker(control, homeserverUrl, Boolean(live))
+}
+
+/**
+ * Same recovery after the start of the only account failed or timed out: a
+ * worker born dead rejects every fetch, so nothing runs for the check above
+ * to find. The worker is probed; a healthy one keeps the error.
+ * Used by: startOwnedAccount of session.tsx.
+ */
+export async function reloadIfStartFailed(
+  control: SharedSessionControl,
+  credentials: MatrixCredentials
+): Promise<boolean> {
+  return await recoverDeadWorker(control, credentials.homeserverUrl, true)
 }
