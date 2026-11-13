@@ -31,3 +31,12 @@ export interface ComposerTrigger {
     input: 'keyboard' | 'pointer'
   ) => void
 }
+
+/**
+ * How the composer is drawn: `new`, one row of small tools under the field
+ * (the default, D675); `classic`, the formats bar above the text, the Scribe
+ * at its left and a round Send or microphone button outside the field (D564,
+ * D53, D181). The account setting names the same two (`ComposerStyle` of
+ * `@/domain/composerStyle`): the design system does not import the domain.
+ */
+export type ComposerLayout = 'new' | 'classic'

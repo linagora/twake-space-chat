@@ -10,13 +10,14 @@ import {
   formatOfKey,
   type TextFormat
 } from './applyFormat'
+import { type ComposerLayout } from './types'
 
 export const IS_MAC =
   typeof navigator !== 'undefined' &&
   /Mac|iPhone|iPad/.test(navigator.userAgent)
 
-// Every format at once, but the lists: they stay a Markdown habit, with no
-// button (need of 2026-11-13)
+// The row of the new composer: every format but the lists, a Markdown habit
+// with no button (need of 2026-11-13); the classic bar has them all (D506)
 const SHOWN_FORMATS = FORMATS.filter(
   ({ format }) => format !== 'bullet_list' && format !== 'ordered_list'
 )
@@ -125,6 +126,7 @@ function useLinkDialog(
  * the message (`replaceText`), if any.
  */
 export function useFormatting({
+  layout = 'new',
   onFormat,
   scribe,
   text,
@@ -134,6 +136,7 @@ export function useFormatting({
   openCard,
   replaceText
 }: {
+  layout?: ComposerLayout
   onFormat?: (format: TextFormat, input: 'pointer' | 'keyboard') => void
   scribe?: { onPick: (prompt: string, text: string) => Promise<string | null> }
   text: string
@@ -205,7 +208,7 @@ export function useFormatting({
       toggleTool('formats')
     },
     pickScribe,
-    shownFormats: SHOWN_FORMATS,
+    shownFormats: layout === 'classic' ? FORMATS : SHOWN_FORMATS,
     activeFormat,
     setActiveFormat,
     format,

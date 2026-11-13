@@ -1,0 +1,201 @@
+// The tools the two layouts of the composer share: the smiley with its
+// picker, and the microphone or Send, drawn small at the end of the row
+// (`new`) or as the round button beside the field (`classic`, D181).
+import { useState, type ReactElement } from 'react'
+
+import { Icon, Send } from '@linagora/twake-icons'
+import { Popover } from '@linagora/twake-mui'
+
+import { IconAction } from '@/ds/IconAction/IconAction'
+
+import { Arriving } from '../Arriving/Arriving'
+import { Mic, Smiley } from '../icons'
+import { EASE_OUT, MENU_TIMEOUT, useHasChanged } from '../motion'
+import { RoundButton } from './RoundButton'
+import { ROW_ICON, rowButtonSx } from './rowButton'
+import { type ComposerLayout } from './types'
+
+export interface EmojiProps {
+  buttonLabel: string
+  /** The picker, to drop in the popover; `onPick` inserts the emoji, `close` closes it. */
+  picker: (onPick: (emoji: string) => void, close: () => void) => ReactElement
+}
+
+/**
+ * The smiley and the popover of its picker (emojis and GIFs).
+ *
+ * Used by: ComposerBar, Composer (classic).
+ */
+export function EmojiButton({
+  emoji,
+  disabled,
+  layout = 'new',
+  onInsert
+}: {
+  layout?: ComposerLayout
+  emoji: EmojiProps
+  disabled: boolean
+  onInsert: (emoji: string) => void
+}): ReactElement {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const isClassic = layout === 'classic'
+  const side = isClassic ? 'right' : 'left'
+  const close = (): void => {
+    setAnchor(null)
+  }
+  return (
+    <>
+      <IconAction
+        size="small"
+        label={emoji.buttonLabel}
+        aria-haspopup="dialog"
+        data-testid="composer-emoji"
+        disabled={disabled}
+        sx={isClassic ? undefined : { ...rowButtonSx, color: 'text.secondary' }}
+        onClick={event => {
+          setAnchor(event.currentTarget)
+        }}
+      >
+        <Icon icon={Smiley} size={isClassic ? 24 : ROW_ICON} />
+      </IconAction>
+      <Popover
+        anchorEl={anchor}
+        open={anchor !== null}
+        anchorOrigin={{ vertical: 'top', horizontal: side }}
+        transformOrigin={{ vertical: 'bottom', horizontal: side }}
+        onClose={close}
+        // Opened tens of times a day: quick in, out at once (D633)
+        transitionDuration={MENU_TIMEOUT}
+        slotProps={{
+          transition: {
+            easing: EASE_OUT,
+            // The search field has the keyboard as soon as it opens: what is
+            // typed at once lands in it. A picker whose chunk comes later
+            // focuses it as it mounts
+            onEntering: (element: HTMLElement) => {
+              element.querySelector('input')?.focus()
+            }
+          }
+        }}
+      >
+        {emoji.picker(value => {
+          close()
+          onInsert(value)
+        }, close)}
+      </Popover>
+    </>
+  )
+}
+
+type Voice = NonNullable<Parameters<typeof Trailing>[0]['voice']>
+
+/**
+ * The glyph of the end of the row swaps between the microphone and Send with
+ * barely a motion (D34): returns how to wrap an icon, once it has swapped.
+ */
+function useSwap(showMic: boolean): (icon: ReactElement) => ReactElement {
+  const hasSwapped = useHasChanged(showMic)
+  return icon =>
+    hasSwapped ? (
+      // A new key at each swap: the glyph plays its small arrival again
+      <Arriving
+        key={showMic ? 'mic' : 'send'}
+        isInline
+        from="scale(0.8)"
+        ms={100}
+        data-testid="composer-round-icon"
+      >
+        {icon}
+      </Arriving>
+    ) : (
+      icon
+    )
+}
+
+/** The microphone: a small tool of the row, or the round button (classic). */
+function MicButton({
+  voice,
+  disabled,
+  isClassic,
+  swapped
+}: {
+  voice: Voice
+  disabled: boolean
+  isClassic: boolean
+  swapped: (icon: ReactElement) => ReactElement
+}): ReactElement {
+  const props = {
+    label: voice.label,
+    tooltip: voice.disabledReason ?? undefined,
+    disabled: disabled || Boolean(voice.disabledReason),
+    'data-testid': 'composer-voice',
+    onClick: voice.onClick
+  }
+  return isClassic ? (
+    <RoundButton {...props}>
+      {swapped(<Icon icon={Mic} size={24} />)}
+    </RoundButton>
+  ) : (
+    <IconAction
+      size="small"
+      {...props}
+      sx={{ ...rowButtonSx, color: 'text.secondary' }}
+    >
+      {swapped(<Icon icon={Mic} size={ROW_ICON} />)}
+    </IconAction>
+  )
+}
+
+/**
+ * The end of the row: the microphone while the composer holds nothing to
+ * send, the round blue Send once it does (D181 reversed: no big round button
+ * on an empty field). `classic`: the big round button beside the field, Send
+ * shown disabled while empty (D181).
+ *
+ * Used by: ComposerBar, Composer (classic).
+ */
+export function Trailing({
+  layout = 'new',
+  voice,
+  sendLabel,
+  disabled,
+  hasContent,
+  canSend,
+  onSend
+}: {
+  layout?: ComposerLayout
+  voice?: {
+    label: string
+    disabledReason?: string | null
+    onClick: () => void
+  }
+  sendLabel: string
+  disabled: boolean
+  hasContent: boolean
+  canSend: boolean
+  onSend: () => void
+}): ReactElement | null {
+  const isClassic = layout === 'classic'
+  const swapped = useSwap(!hasContent && Boolean(voice))
+  if (!hasContent && voice)
+    return (
+      <MicButton
+        voice={voice}
+        disabled={disabled}
+        isClassic={isClassic}
+        swapped={swapped}
+      />
+    )
+  if (!hasContent && !isClassic) return null
+  return (
+    <RoundButton
+      diameter={isClassic ? undefined : 28}
+      label={sendLabel}
+      disabled={!canSend}
+      data-testid="composer-send"
+      onClick={onSend}
+    >
+      {swapped(<Icon icon={Send} size={isClassic ? undefined : ROW_ICON} />)}
+    </RoundButton>
+  )
+}

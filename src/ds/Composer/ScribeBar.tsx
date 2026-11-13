@@ -48,7 +48,7 @@ export interface ScribeBarProps {
 
 // The options, a little taller than the 26 px buttons of the row; their
 // text that of the « chip » of Library Twake (ds/FilterChips): 12 px medium
-const item = {
+export const SCRIBE_ITEM = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: 0.5,
@@ -66,7 +66,7 @@ const item = {
 } as const
 
 // Keeps the selection of the text while clicking
-const keepFocus = (event: { preventDefault: () => void }): void => {
+export const keepFocus = (event: { preventDefault: () => void }): void => {
   event.preventDefault()
 }
 
@@ -131,8 +131,12 @@ export function ScribeBar({
   )
 }
 
-/** What the Scribe offers: on one line, a menu for an option that has some. */
-function ScribeOptions({
+/**
+ * What the Scribe offers: on one line, a menu for an option that has some.
+ *
+ * Used by: ScribeBar, ClassicScribe.
+ */
+export function ScribeOptions({
   id,
   options,
   optionsLabel,
@@ -153,7 +157,7 @@ function ScribeOptions({
   | 'isBusy'
   | 'onPick'
   | 'notice'
-> & { id: string; unfoldProps: object }): ReactElement {
+> & { id: string; unfoldProps?: object }): ReactElement {
   const [menu, setMenu] = useState<{
     anchor: HTMLElement
     options: readonly ScribeOption[]
@@ -193,7 +197,7 @@ function ScribeOptions({
               onPick(option.name)
             }
           }}
-          sx={item}
+          sx={SCRIBE_ITEM}
         >
           {labelFor(option.name)}
           {'options' in option ? <Icon icon={Bottom} size={14} /> : null}

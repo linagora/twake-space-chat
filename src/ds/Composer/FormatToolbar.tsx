@@ -1,13 +1,22 @@
-// The formats of the composer: the tools « Aa » unfolds to its right in the
-// row under the text (bold, italic, link, quote, code…).
+// The formats of the composer (bold, italic, link, quote, code…): the tools
+// « Aa » unfolds to its right in the row under the text, or, in the classic
+// composer, the bar over the text.
 import { type ReactElement } from 'react'
 
-import { Box, IconButton, Tooltip, useTheme } from '@linagora/twake-mui'
+import {
+  Box,
+  IconButton,
+  Tooltip,
+  useTheme,
+  type SxProps,
+  type Theme
+} from '@linagora/twake-mui'
 
 import { type ScribeBarProps } from './ScribeBar'
 import { type FormatShortcut, type TextFormat } from './applyFormat'
 import { FORMAT_ICONS } from './formatIcons'
 import { ROW_ICON, rowButtonSx } from './rowButton'
+import { type ComposerLayout } from './types'
 import { IS_MAC, type Formatting } from './useFormatting'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
 import { unfolding } from '../motion'
@@ -23,6 +32,19 @@ export type ScribeProps = Omit<
   ScribeBarProps,
   'isOpen' | 'onToggle' | 'disabled' | 'isBusy' | 'onPick'
 >
+
+// What each layout draws: the 26 px buttons of the row, the 32 px of the bar
+const LOOK = {
+  new: { button: rowButtonSx, icon: ROW_ICON, divider: 16 },
+  classic: { button: { width: 32, height: 32 }, icon: 20, divider: 20 }
+} as const
+
+const UNFOLDED_SX = {
+  ...unfolding,
+  display: 'flex',
+  alignItems: 'center',
+  gap: 0.25
+} as const
 
 const keyName = (code: string): string => code.replace(/^(Key|Digit)/, '')
 
@@ -46,20 +68,26 @@ const ariaShortcut = ({ code, shift, alt }: FormatShortcut): string =>
   ].join('+')
 
 /**
- * The formats, unfolded to the right of « Aa »: one tab stop, the arrows move
- * between the buttons. A button keeps the selection of the text while it is
- * clicked (`onMouseDown`), then applies its format to it.
+ * The formats, unfolded to the right of « Aa » (or, `classic`, in the bar over
+ * the text): one tab stop, the arrows move between the buttons. A button
+ * keeps the selection of the text while it is clicked (`onMouseDown`), then
+ * applies its format to it.
  *
- * Used by: ComposerBar.
+ * Used by: ComposerBar, ClassicToolbar.
  */
 export function FormatToolbar({
   labels,
   formatting,
   disabled,
-  unfoldProps
+  layout = 'new',
+  unfoldProps,
+  rootSx = UNFOLDED_SX
 }: {
   /** From `useUnfold`: marks the toolbar while it folds. */
-  unfoldProps: object
+  unfoldProps?: object
+  layout?: ComposerLayout
+  /** The frame of the toolbar; absent: unfolds in a row. */
+  rootSx?: SxProps<Theme>
   labels: FormattingLabels
   formatting: Formatting
   disabled: boolean
@@ -67,6 +95,7 @@ export function FormatToolbar({
   const theme = useTheme()
   const palette = theme.vars.palette
   const { shownFormats, activeFormat, setActiveFormat } = formatting
+  const look = LOOK[layout]
   return (
     <Box
       {...unfoldProps}
@@ -86,12 +115,7 @@ export function FormatToolbar({
         // composer ~50 times in a row threw « Maximum update depth »
         event.currentTarget.querySelectorAll('button')[next]?.focus()
       }}
-      sx={{
-        ...unfolding,
-        display: 'flex',
-        alignItems: 'center',
-        gap: 0.25
-      }}
+      sx={rootSx}
     >
       {shownFormats.map(({ format: each, group, shortcut }, index) => {
         const Glyph = FORMAT_ICONS[each]
@@ -105,7 +129,7 @@ export function FormatToolbar({
                 aria-hidden
                 sx={{
                   width: '1px',
-                  height: 16,
+                  height: look.divider,
                   flex: 'none',
                   mx: 0.5,
                   backgroundColor: palette.divider
@@ -156,12 +180,13 @@ export function FormatToolbar({
                 onClick={() => {
                   formatting.format(each, 'pointer')
                 }}
-                sx={{
-                  ...rowButtonSx,
-                  color: 'text.secondary'
-                }}
+                sx={{ ...look.button, color: 'text.secondary' }}
               >
-                <Glyph width={ROW_ICON} height={ROW_ICON} fill="currentColor" />
+                <Glyph
+                  width={look.icon}
+                  height={look.icon}
+                  fill="currentColor"
+                />
               </IconButton>
             </Tooltip>
           </Box>
