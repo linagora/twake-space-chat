@@ -19,6 +19,7 @@ import { composerFormatting } from './composerFormatting'
 import { emojiSuggestions } from './emojis'
 import { rememberEmoji } from './recentEmojis'
 import { type useCommandSuggestions } from './useCommandSuggestions'
+import { useComposerStyle } from './useComposerStyle'
 import { type useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
@@ -63,6 +64,7 @@ export function ConversationComposer({
 >): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
+  const composerStyle = useComposerStyle()
   const suggestMembers = useMemberSuggestions(roomId)
   const suggestRooms = useRoomSuggestions()
   const scribe = useScribe(roomId, report)
@@ -113,6 +115,7 @@ export function ConversationComposer({
   return (
     <Composer
       {...own}
+      layout={composerStyle}
       key={composer.key}
       focusRef={uploads.composerFocus}
       placeholder={placeholder}
