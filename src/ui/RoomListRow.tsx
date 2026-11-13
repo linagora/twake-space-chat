@@ -63,7 +63,10 @@ export const RoomListRow = memo(function RoomListRow({
   const { t, lang } = useI18n()
   const { room } = entry
   const id = room.id
-  const name = roomLabel(entry)
+  const isGone = room.isPeerGone === true
+  const name = isGone
+    ? t('rooms.discussionWith', { name: roomLabel(entry) })
+    : roomLabel(entry)
   // A voice room: its row joins and leaves the call, and shows who is in it
   const isVoice = room.isVoice === true
   const isSelecting = isChecked !== undefined
@@ -97,6 +100,7 @@ export const RoomListRow = memo(function RoomListRow({
       kind={isAssistant ? undefined : roomBadgeKind(room)}
       avatar={
         isAssistant ||
+        isGone ||
         room.avatarUrl ||
         (room.kind === 'direct' && room.directUserId) ? (
           <DeferredAvatar
@@ -104,6 +108,7 @@ export const RoomListRow = memo(function RoomListRow({
             mxcUrl={room.avatarUrl ?? null}
             size={roomAvatarSize(depth, isDense)}
             isAssistant={isAssistant}
+            isGone={isGone}
             presenceOf={room.kind === 'direct' ? room.directUserId : null}
           />
         ) : undefined

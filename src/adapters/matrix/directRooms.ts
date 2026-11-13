@@ -86,7 +86,12 @@ export async function createDirectRoom(
   // server that does not answer: ask for their profile first (bounded by
   // the server), and make no room for an account nobody holds
   const unknown = await findUnknownUser(client, userId)
-  if (unknown) return { ok: false, error: unknown }
+  if (unknown) {
+    // A deactivated person: their old room stays readable (D673)
+    return existing
+      ? { ok: true, roomId: existing.roomId }
+      : { ok: false, error: unknown }
+  }
   try {
     const { room_id: roomId } = await client.createRoom({
       is_direct: true,
