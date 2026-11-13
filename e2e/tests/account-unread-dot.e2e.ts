@@ -61,6 +61,8 @@ test('a message waiting in another account is a dot on the avatar, not on Chat; 
   await expect(
     screen.getByTestId('room-row').filter({ hasText: `Ghost ${stamp}` })
   ).toHaveCount(0, { timeout: 30_000 })
+  // The only other account is the fresh B, with nothing unread: whatever
+  // alice holds unread never shows as a dot on her own button
   await expect(screen.getByTestId('account-unread')).toHaveCount(0)
   const chatBefore = await chat.textContent()
 
@@ -86,11 +88,8 @@ test('a message waiting in another account is a dot on the avatar, not on Chat; 
     .filter({ hasText: second.userId })
     .click()
 
-  // The second account on screen: Chat counts its message, and the dot is
-  // gone, alice having nothing unread
+  // The second account on screen: Chat counts its message. Nothing is
+  // asserted on the dot here: alice, now the other account, may hold unread
+  // rooms of the shared seed.
   await expect(chat).toContainText('1', { timeout: 30_000 })
-  await expect(screen.getByTestId('account-unread')).toHaveCount(0, {
-    timeout: 30_000
-  })
-  await expect(avatar).not.toHaveAccessibleName(/another account/i)
 })
