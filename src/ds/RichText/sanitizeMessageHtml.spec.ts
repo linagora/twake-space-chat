@@ -180,3 +180,11 @@ describe('sanitizeMessageHtml, test ids of the sender (D651)', () => {
     ).toBe('<span data-mx-spoiler="plot" tabindex="0">Bruce dies</span>')
   })
 })
+
+describe('sanitizeMessageHtml, Matrix ids', () => {
+  it('links a Matrix user id written in a formatted message', () => {
+    expect(sanitizeMessageHtml('<p>ping @work:twake.app</p>')).toContain(
+      '<a href="https://matrix.to/#/@work:twake.app"'
+    )
+  })
+})
