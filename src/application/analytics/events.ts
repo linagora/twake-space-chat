@@ -1,6 +1,7 @@
 import { type AttachmentKind } from '@/domain/attachment'
 import { type AssistantTask } from '@/domain/bot'
 import { type CallDeviceKind, type CallMediaKind } from '@/domain/call'
+import { type ComposerStyle } from '@/domain/composerStyle'
 import { type InvitationMedium } from '@/domain/contact'
 import { type NotificationLevel } from '@/domain/notifications'
 import { type RoomTag } from '@/domain/readState'
@@ -798,6 +799,8 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | { name: 'auto_translate_failed'; errorCode: string }
+  | { name: 'composer_style_changed'; style: ComposerStyle; input: InputMethod }
+  | { name: 'composer_style_failed'; errorCode: string }
   | {
       name: 'notification_device_changed'
       browser: boolean

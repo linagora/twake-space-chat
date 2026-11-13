@@ -4,6 +4,7 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type RoomList } from '@/application/ports/RoomList'
+import { type ComposerStyle } from '@/domain/composerStyle'
 import { withHiddenBuiltins, type Folder } from '@/domain/folders'
 import {
   type NotificationLevel,
@@ -249,6 +250,35 @@ export function makeSaveAutoTranslate(deps: {
       { name: 'auto_translate_changed', prompt, input },
       () => accountPrefs.saveAutoTranslate(prompt),
       errorCode => ({ name: 'auto_translate_failed', errorCode })
+    )
+}
+
+export type FetchComposerStyle = () => Promise<ComposerStyle>
+
+/** The composer of the account: the new one until the user chose (D999). */
+export function makeFetchComposerStyle(deps: {
+  accountPrefs: Pick<AccountPrefs, 'fetchComposerStyle'>
+}): FetchComposerStyle {
+  return () => deps.accountPrefs.fetchComposerStyle()
+}
+
+export type SaveComposerStyle = (
+  style: ComposerStyle,
+  input: InputMethod
+) => Promise<Result<RoomRequestError>>
+
+/** Keeps the composer chosen in the account data (D999). */
+export function makeSaveComposerStyle(deps: {
+  accountPrefs: Pick<AccountPrefs, 'saveComposerStyle'>
+  analytics: Analytics
+}): SaveComposerStyle {
+  const { accountPrefs, analytics } = deps
+  return (style, input) =>
+    tracked(
+      analytics,
+      { name: 'composer_style_changed', style, input },
+      () => accountPrefs.saveComposerStyle(style),
+      errorCode => ({ name: 'composer_style_failed', errorCode })
     )
 }
 
