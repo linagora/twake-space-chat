@@ -53,6 +53,42 @@ describe('ContactsList', () => {
     expect(screen.getByRole('status').textContent).toBe('No contact matches.')
   })
 
+  // ToM down: the page keeps what it showed when an outage read as an empty
+  // book (#1050, Clément, 2026-11-08: only « Schedule a meeting » says it)
+  it('with ToM down, says there are no contacts, as with an empty book', async () => {
+    const directory = new InMemoryDirectory({})
+    jest
+      .spyOn(directory, 'fetchAddressBook')
+      .mockRejectedValue(new Error('ToM answered 500'))
+    const withTom = createChatApp({
+      ...chatPorts(new InMemoryChatRepository({})),
+      roomManagement: new InMemoryRoomManagement(),
+      directory,
+      encryption: new InMemoryEncryption({ validKey: 'k' }),
+      verification: new InMemoryEncryption({ validKey: 'k' }),
+      analytics: new InMemoryAnalytics()
+    })
+    renderWithTheme(
+      <I18nProvider lang="en">
+        {/* As main.tsx builds it: no retry */}
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <ChatAppProvider
+            value={{ app: withTom, accountKey: 'a', userId: '@me:x' }}
+          >
+            <ContactsList />
+          </ChatAppProvider>
+        </QueryClientProvider>
+      </I18nProvider>
+    )
+
+    expect(await screen.findByText('No contacts yet.')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('says nobody matches only once the directory answered', async () => {
     const client = new QueryClient()
     void client.query({

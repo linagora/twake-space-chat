@@ -1,5 +1,5 @@
 import { createSdk, type Sdk } from '@linagora/twake-sdk'
-import Intents from 'cozy-interapp'
+import Intents, { type StartedIntent } from 'cozy-interapp'
 
 /** What the stack of the workplace needs of the Twake SSO session. */
 export interface DriveSso {
@@ -137,4 +137,109 @@ export function intentsOf(sdk: Sdk): Intents {
         body: body === undefined ? undefined : JSON.stringify(body)
       })
   })
+}
+
+/** What the service of an intent shown in Chat says while it shows. */
+export interface ShownIntentEvents {
+  /** It draws its own close button: the dialog hides its own. */
+  onHideCross: () => void
+  /** It shows (`readyToUse`): no time limit from then on. */
+  onReady?: () => void
+}
+
+/**
+ * One intent of the stack of the workplace at a time (CREATE `doctype`),
+ * shown with cozy-interapp in a dialog of Chat: the composer of Twake Mail
+ * (D65), the form of Twake Calendar (D672). The stack sends it to the app
+ * that serves it, with the token the ID token of the Twake SSO is exchanged
+ * for.
+ *
+ * How it works: each start, and each stop, begins a new run, so a stopped
+ * one gives up. A start settles with what the service gives back, null once
+ * stopped, and rejects when the service fails or does not show in
+ * `readyTimeoutMs`; the frame is removed then, even when cozy-interapp
+ * makes it later.
+ */
+export class ShownIntent {
+  readonly #stack: WorkplaceStack
+  readonly #doctype: string
+  readonly #readyTimeoutMs: number
+  #started: StartedIntent | null = null
+  #run = 0
+  /** Settles the intent shown with null */
+  #cancel: (() => void) | null = null
+
+  constructor(stack: WorkplaceStack, doctype: string, readyTimeoutMs: number) {
+    this.#stack = stack
+    this.#doctype = doctype
+    this.#readyTimeoutMs = readyTimeoutMs
+  }
+
+  isSignedIn(): boolean {
+    return this.#stack.isSignedIn()
+  }
+
+  async start(
+    container: HTMLElement,
+    data: Record<string, unknown>,
+    events: ShownIntentEvents
+  ): Promise<unknown> {
+    this.#run += 1
+    const run = this.#run
+    const sdk = await this.#stack.sdk()
+    // Stopped during the sign-in: no frame
+    if (run !== this.#run) return null
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const notReady = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error('not_ready'))
+      }, this.#readyTimeoutMs)
+    })
+    const cancelled = new Promise<null>(resolve => {
+      this.#cancel = () => {
+        resolve(null)
+      }
+    })
+    let isAbandoned = false
+    const creation = intentsOf(sdk).create('CREATE', this.#doctype, data)
+    const started = creation.start(container, {
+      onHideCross: events.onHideCross,
+      onReadyToUse: () => {
+        clearTimeout(timer)
+        events.onReady?.()
+      }
+    })
+    // cozy-interapp makes the frame once the stack answered the intent, and
+    // its stop does nothing before: stopped or given up meanwhile, the frame
+    // goes as soon as it is made (this runs after cozy-interapp's own step)
+    creation
+      .then(() => {
+        if (isAbandoned || run !== this.#run) started.stop()
+        return null
+      })
+      // eslint-disable-next-line no-restricted-syntax -- expected: the failure of the intent rejects `started`, handled below
+      .catch(() => null)
+    this.#started = started
+    try {
+      return await Promise.race([started, notReady, cancelled])
+    } catch (error: unknown) {
+      isAbandoned = true
+      started.stop()
+      throw error
+    } finally {
+      clearTimeout(timer)
+      if (this.#started === started) {
+        this.#started = null
+        this.#cancel = null
+      }
+    }
+  }
+
+  stop(): void {
+    this.#run += 1
+    this.#started?.stop()
+    this.#started = null
+    this.#cancel?.()
+    this.#cancel = null
+  }
 }

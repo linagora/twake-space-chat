@@ -1096,6 +1096,12 @@
     "editTitle": "Editar la encuesta",
     "save": "Guardar"
   },
+  "meeting": {
+    "schedule": "Programar una reunión",
+    "unavailable": "Twake Calendar no se pudo abrir aquí.",
+    "openCalendar": "Abrir Twake Calendar",
+    "attendeesUnavailable": "No se pudieron añadir los participantes"
+  },
   "status": {
     "set": "Definir mi estado",
     "title": "Mi estado",

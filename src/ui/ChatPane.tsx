@@ -320,6 +320,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
       {messageActions.dialog}
       {uploads.dialogs}
       {composer.poll.dialog}
+      {composer.meeting.dialog}
     </DropZone>
   )
 }
