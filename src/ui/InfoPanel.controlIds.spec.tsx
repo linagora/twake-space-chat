@@ -62,7 +62,8 @@ const member = (userId: string, name: string, level = 0): RoomMemberDetail => ({
   isInvited: false,
   isBot: false,
   isReadOnly: false,
-  isCreator: level === ADMIN_LEVEL
+  isCreator: false,
+  isOwner: level === ADMIN_LEVEL
 })
 
 async function renderInfo(): Promise<void> {

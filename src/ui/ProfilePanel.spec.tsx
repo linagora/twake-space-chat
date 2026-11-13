@@ -65,6 +65,7 @@ const member = (
   isBot: false,
   isReadOnly: false,
   isCreator: false,
+  isOwner: false,
   ...overrides
 })
 
@@ -355,7 +356,32 @@ describe('Profile of an author in a group', () => {
 
     const panel = await shown()
     expect(within(panel).getByText('profile.role')).toBeTruthy()
-    expect(within(panel).getByText('members.role.moderator')).toBeTruthy()
+    expect(within(panel).getByText('permissions.moderator')).toBeTruthy()
+  })
+
+  it('shows the creator as Owner in the profile', async () => {
+    renderPanel({
+      shown: member(BOB, 'Bob', {
+        role: 'admin',
+        powerLevel: 100,
+        isCreator: true,
+        isOwner: true
+      })
+    })
+
+    const panel = await shown()
+    expect(within(panel).getByText('permissions.owner')).toBeTruthy()
+    expect(within(panel).queryByText('permissions.admin')).toBeNull()
+  })
+
+  it('shows an admin who is not the creator as Admin, never Owner', async () => {
+    renderPanel({
+      shown: member(BOB, 'Bob', { role: 'admin', powerLevel: 80 })
+    })
+
+    const panel = await shown()
+    expect(within(panel).getByText('permissions.admin')).toBeTruthy()
+    expect(within(panel).queryByText('permissions.owner')).toBeNull()
   })
 
   it('without the right to remove, no « Remove »', async () => {

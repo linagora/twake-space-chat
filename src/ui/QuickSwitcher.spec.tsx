@@ -12,7 +12,7 @@ import type * as DisplayPreferences from './displayPreferences'
 import { chatKeys } from './queries'
 
 // react-router 8 is ES modules only, which Jest cannot run as CommonJS
-const mockNavigate = jest.fn()
+const mockNavigate = jest.fn<unknown, [string, unknown?]>()
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/rooms/!other', search: '', state: null }),
   useNavigate: () => mockNavigate
@@ -38,7 +38,11 @@ const mockApp = {
   }
 }
 jest.mock('./chatAppContext', () => ({
-  useChatApp: () => ({ app: mockApp, accountKey: 'account' })
+  useChatApp: () => ({
+    app: mockApp,
+    accountKey: 'account',
+    userId: '@alice:twake.app'
+  })
 }))
 // The avatars tell their size: it is what the density changes
 jest.mock('./PersonAvatar', () => ({
@@ -329,6 +333,87 @@ describe('QuickSwitcher', () => {
       fireEvent.keyDown(box, { key: 'Enter' })
       await act(() => Promise.resolve())
       expect(mockNavigate).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('joining a room of another server by its address', () => {
+    async function typeInSwitcher(text: string): Promise<void> {
+      mockNavigate.mockClear()
+      renderWithTheme(
+        <QueryClientProvider client={new QueryClient()}>
+          <QuickSwitcher />
+        </QueryClientProvider>
+      )
+      act(() => {
+        fireEvent.keyDown(document, { key: 'k', metaKey: true })
+      })
+      await act(async () => {
+        fireEvent.change(screen.getByRole('combobox'), {
+          target: { value: text }
+        })
+        await new Promise(resolve => setTimeout(resolve, 400))
+      })
+    }
+    const lastPath = (): unknown => mockNavigate.mock.calls.at(-1)?.[0]
+
+    it('offers Join for an alias, and a press opens its preview without any request', async () => {
+      mockApp.rooms.fetchPublicRooms.mockClear()
+      await typeInSwitcher('#room:other.org')
+      fireEvent.click(await screen.findByText(/switcher\.joinAddress/))
+      expect(lastPath()).toBe('/rooms/%23room%3Aother.org?via=other.org')
+      expect(mockApp.rooms.startDirectChat).not.toHaveBeenCalled()
+    })
+
+    it('Enter on the Join row opens the preview of a room id', async () => {
+      await typeInSwitcher('!abc:other.org')
+      await screen.findByText(/switcher\.joinAddress/)
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
+      expect(lastPath()).toBe('/rooms/!abc%3Aother.org?via=other.org')
+    })
+
+    it('takes the servers of a matrix.to link along', async () => {
+      await typeInSwitcher(
+        'https://matrix.to/#/%23room:other.org?via=other.org&via=third.org'
+      )
+      fireEvent.click(await screen.findByText(/switcher\.joinAddress/))
+      expect(lastPath()).toBe(
+        '/rooms/%23room%3Aother.org?via=other.org&via=third.org'
+      )
+    })
+
+    it('navigates to a room version 12 id link with its servers', async () => {
+      await typeInSwitcher('https://matrix.to/#/!opaqueid?via=matrix.org')
+      fireEvent.click(await screen.findByText(/switcher\.joinAddress/))
+      expect(lastPath()).toBe('/rooms/!opaqueid?via=matrix.org')
+    })
+
+    it('offers no Create beside the address', async () => {
+      await typeInSwitcher('#room:other.example')
+      await screen.findByText(/switcher\.joinAddress/)
+      expect(screen.queryByTestId('switcher-create')).toBeNull()
+    })
+
+    it('still offers Create for plain words', async () => {
+      await typeInSwitcher('general chat')
+      expect(await screen.findByTestId('switcher-create')).toBeTruthy()
+    })
+
+    it('titles the address section with its own title, not the directory one', async () => {
+      await typeInSwitcher('#room:other.example')
+      const section = await screen.findByTestId('switcher-address')
+      expect(section.textContent).toContain('switcher.addressSection')
+      expect(section.textContent).not.toContain('switcher.directory')
+    })
+
+    it.each([
+      ['a room of the own server', '#room:twake.app'],
+      ['a message link', 'https://matrix.to/#/!abc:other.org/$e:other.org'],
+      ['a user link', 'https://matrix.to/#/@bob:other.org'],
+      ['plain words', 'general chat'],
+      ['a malformed address', '#room']
+    ])('offers no Join for %s', async (_name, text) => {
+      await typeInSwitcher(text)
+      expect(screen.queryByText(/switcher\.joinAddress/)).toBeNull()
     })
   })
 })
