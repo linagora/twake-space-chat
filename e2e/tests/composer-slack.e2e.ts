@@ -64,6 +64,15 @@ test('« Aa » and Scribe unfold in the row under the text, one at a time, the c
   await aa.click()
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
   expect(await height()).toBe(folded)
+
+  // The fold is a motion: the row keeps its height all along it (the exit
+  // lasts ~140 ms, too short to catch, the unit specs hold its states)
+  await aa.click()
+  await expect(screen.getByTestId('composer-formatting')).toBeVisible()
+  await aa.click()
+  expect(await height()).toBe(folded)
+  await expect(screen.getByTestId('composer-formatting')).toBeHidden()
+  expect(await height()).toBe(folded)
 })
 
 test('a file waiting shows Send at once, with no text, and the microphone goes', async fixtures => {

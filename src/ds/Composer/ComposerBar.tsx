@@ -13,7 +13,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { Arriving } from '../Arriving/Arriving'
 import { Mic, Smiley } from '../icons'
-import { EASE_OUT, MENU_TIMEOUT, useHasChanged } from '../motion'
+import { EASE_OUT, MENU_TIMEOUT, useHasChanged, useUnfold } from '../motion'
 import { AttachMenu } from './AttachMenu'
 import {
   FormatToolbar,
@@ -88,6 +88,7 @@ function FormatsSection({
   formats: Formatting
   disabled: boolean
 }): ReactElement {
+  const unfold = useUnfold(formats.tool === 'formats')
   return (
     <>
       <FormatsToggle
@@ -97,8 +98,9 @@ function FormatsSection({
         disabled={disabled}
         onToggle={formats.toggleFormats}
       />
-      {formats.tool === 'formats' ? (
+      {unfold.isMounted ? (
         <FormatToolbar
+          unfoldProps={unfold.props}
           labels={labels}
           formatting={formats}
           disabled={disabled}

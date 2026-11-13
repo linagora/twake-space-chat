@@ -2,7 +2,7 @@
 // shows up now and then (a side pane, a banner) arrives instead of popping
 // in; what is used all day stays instant. `transform` and `opacity` only,
 // under 300 ms. « Reduce motion » cuts all of it (src/app/theme.ts).
-import { useState } from 'react'
+import { useEffect, useState, type AnimationEvent } from 'react'
 
 import { keyframes } from '@linagora/twake-mui'
 
@@ -58,18 +58,89 @@ export const arriving = (
   animation: `${keyframes({ from: { opacity: 0, transform } })} ${String(ms)}ms ${ease} backwards`
 })
 
+/** A tool unfolds in 220 ms (`EASE_OUT`)... */
+export const UNFOLD_ENTER_MS = 220
+/** ...and folds in 140 ms: leaving is quicker than arriving. */
+export const UNFOLD_EXIT_MS = 140
+/** Margin after the exit before the timer unmounts (no `animationend` in jsdom). */
+const UNFOLD_EXIT_GRACE_MS = 50
+
+/** A pressed button sinks to 0.97 in 140 ms (`EASE_OUT`): `transform` only. */
+export const PRESS_MS = 140
+export const pressable = {
+  transition: `transform ${String(PRESS_MS)}ms ${EASE_OUT}, background-color 150ms`,
+  '&:active:not(.Mui-disabled)': { transform: 'scale(0.97)' }
+} as const
+
+const unfoldFrames = {
+  hidden: { opacity: 0, maxWidth: 0, overflow: 'hidden' },
+  shown: { opacity: 1, maxWidth: '800px', overflow: 'hidden' }
+} as const
+
 /**
  * Styles of a tool that unfolds sideways inside a row of icons (« Aa », the
  * Scribe): its width grows from 0 and it fades in, then it rests at its own
- * width. Only for what the user opens by hand in a row that must keep its
- * height; with « reduce motion » it is simply there.
+ * width. Closing (`data-closing="true"`, see `useUnfold`) runs the way back,
+ * quicker, and keeps its end. `overflow: hidden` lives in the keyframes only,
+ * so the focus rings are not clipped at rest. Only for what the user opens by
+ * hand in a row that must keep its height; with « reduce motion » it is
+ * simply there (and gone at once).
  */
 export const unfolding = {
   whiteSpace: 'nowrap',
   flex: 'none',
-  animation: `${keyframes({ from: { opacity: 0, maxWidth: 0, overflow: 'hidden' }, to: { opacity: 1, maxWidth: '800px', overflow: 'hidden' } })} 280ms ${EASE_OUT} backwards`,
+  animation: `${keyframes({ from: unfoldFrames.hidden, to: unfoldFrames.shown })} ${String(UNFOLD_ENTER_MS)}ms ${EASE_OUT} backwards`,
+  '&[data-closing="true"]': {
+    pointerEvents: 'none',
+    animation: `${keyframes({ from: unfoldFrames.shown, to: unfoldFrames.hidden })} ${String(UNFOLD_EXIT_MS)}ms ${EASE_OUT} forwards`
+  },
   '@media (prefers-reduced-motion: reduce)': { animation: 'none' }
 } as const
+
+/**
+ * Keeps a tool that unfolds mounted while it folds. `isMounted` says whether
+ * to render it; `props` go on its root: while it leaves, `data-closing`,
+ * `aria-hidden` and `inert` (nothing to focus or click), and it unmounts on
+ * `animationend`, or after the exit plus a grace when none comes. It leaves at
+ * once under « reduce motion ». Opening again during the exit cancels it: the
+ * same element enters again.
+ *
+ * Used by: FormatsSection, ScribeBar.
+ */
+export function useUnfold(isOpen: boolean): {
+  isMounted: boolean
+  props: object
+} {
+  const [isMounted, setMounted] = useState(isOpen)
+  // Adjusted while rendering, not in an Effect: it follows `isOpen` directly
+  if (isOpen && !isMounted) setMounted(true)
+  const isClosing = isMounted && !isOpen
+  const isInstant = isClosing && prefersReducedMotion()
+  if (isInstant) setMounted(false)
+  useEffect(() => {
+    if (!isClosing) return undefined
+    const timer = setTimeout(() => {
+      setMounted(false)
+    }, UNFOLD_EXIT_MS + UNFOLD_EXIT_GRACE_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [isClosing])
+  return {
+    isMounted: isMounted && !isInstant,
+    props: isClosing
+      ? {
+          'data-closing': 'true',
+          'aria-hidden': true,
+          inert: true,
+          onAnimationEnd: (event: AnimationEvent<HTMLElement>) => {
+            // Not the animation of a child that bubbles up
+            if (event.target === event.currentTarget) setMounted(false)
+          }
+        }
+      : {}
+  }
+}
 
 /**
  * Whether `value` changed since the element was drawn: a change of state
