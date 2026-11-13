@@ -1249,6 +1249,7 @@
   },
   "errors": {
     "unknown": "Qualcosa è andato storto.",
+    "chat_start_failed": "La chat non è partita. Ricarica la pagina.",
     "unknown_user": "Nessun account risponde a questo ID Matrix.",
     "request_failed": "Il server non ha accettato la richiesta.",
     "no_other_device": "Nessuno degli altri tuoi dispositivi può verificare questo: usa la chiave di recupero.",

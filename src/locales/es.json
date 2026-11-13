@@ -1249,6 +1249,7 @@
   },
   "errors": {
     "unknown": "Algo salió mal.",
+    "chat_start_failed": "El chat no pudo iniciarse. Recarga la página.",
     "unknown_user": "Ninguna cuenta responde a este ID de Matrix.",
     "request_failed": "El servidor no aceptó la solicitud.",
     "no_other_device": "Ninguno de tus otros dispositivos puede verificar este: usa tu clave de recuperación.",

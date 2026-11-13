@@ -208,11 +208,18 @@ describe('Composer, files waiting to be sent', () => {
     expect(onSend).toHaveBeenCalledWith('Our new office', expect.anything())
   })
 
-  it('keeps Send disabled for an empty field and no file', () => {
+  it('shows no Send for an empty field and no file', () => {
     renderComposer({ attachments: strip([]) })
+
+    expect(screen.queryByTestId('composer-send')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
+  })
+
+  it('shows Send, enabled, as soon as a file waits, with an empty field', () => {
+    renderComposer({ attachments: strip([photo]) })
 
     expect(
       screen.getByTestId<HTMLButtonElement>('composer-send').disabled
-    ).toBe(true)
+    ).toBe(false)
   })
 })

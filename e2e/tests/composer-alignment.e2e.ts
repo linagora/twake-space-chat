@@ -9,8 +9,8 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// One line of text, and its caret, sit on the middle of the round buttons
-test('the line typed sits on the middle of the composer buttons', async fixtures => {
+// The text is on top, the row of tools under it: « + » and Send share a line
+test('the row of tools sits under the text, « + » and Send on the same line', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Composer line ${stamp}`, 'Hello')
@@ -21,23 +21,30 @@ test('the line typed sits on the middle of the composer buttons', async fixtures
   await input.fill('dwdw')
   const field = await input.boundingBox()
   const attach = await screen.getByTestId('composer-attach').boundingBox()
+  const send = await screen.getByTestId('composer-send').boundingBox()
   const middle = (box: { y: number; height: number }) => box.y + box.height / 2
-  expect(Math.abs(middle(field!) - middle(attach!))).toBeLessThanOrEqual(1)
+  expect(attach!.y).toBeGreaterThanOrEqual(field!.y + field!.height - 1)
+  expect(Math.abs(middle(attach!) - middle(send!))).toBeLessThanOrEqual(1)
+  // Send is at the right end of the row
+  expect(send!.x).toBeGreaterThan(attach!.x)
 })
 
-// The round button is as tall as one line of the field, top and bottom
-test('the microphone and Send line up with the field', async fixtures => {
+// No round 48 px button any more: the microphone and Send are small, and
+// there is no Send while there is nothing to send
+test('the microphone and Send are small, and the one replaces the other', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Composer edge ${stamp}`, 'Hello')
   await signIn(fixtures)
   await openRoom(fixtures, `Composer edge ${stamp}`)
 
+  await expect(screen.getByTestId('composer-send')).toHaveCount(0)
+  const mic = await screen.getByTestId('composer-voice').boundingBox()
+  expect(mic!.height).toBeLessThanOrEqual(32)
   await screen.getByTestId('composer-input').fill('dwdw')
-  const field = await screen.getByTestId('composer-field').boundingBox()
+  await expect(screen.getByTestId('composer-voice')).toHaveCount(0)
   const send = await screen.getByTestId('composer-send').boundingBox()
-  expect(Math.abs(field!.y - send!.y)).toBeLessThanOrEqual(1)
-  expect(Math.abs(field!.height - send!.height)).toBeLessThanOrEqual(1)
+  expect(send!.height).toBeLessThanOrEqual(32)
 })
 
 // What is typed looks as it will be sent: the font of a bubble (Clément, 2026-10-28)

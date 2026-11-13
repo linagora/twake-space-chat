@@ -267,7 +267,7 @@ test('a user writes an emoji by its name after « : »', async fixtures => {
   ).toBeVisible()
 })
 
-test('the buttons of the message field keep the same distance to its edges', async fixtures => {
+test('the tools of the message field sit in one row under the text, in a fixed order', async fixtures => {
   const { browser, screen } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Field ${stamp}`, 'Hello')
@@ -275,76 +275,77 @@ test('the buttons of the message field keep the same distance to its edges', asy
   await openRoom(fixtures, `Field ${stamp}`)
   await expect(screen.getByTestId('composer-emoji')).toBeVisible()
 
-  // Left, top and bottom of « attach », then top, bottom and right of the
-  // last button of the field (the GIF and voice buttons follow the emoji)
-  const measure = (): Promise<{ gaps: number[]; heights: number[] }> =>
-    browser.evaluate(() => {
-      const emoji = document.querySelector('[data-testid="composer-emoji"]')
-      // Each icon button sits in the box of its tooltip
-      const field = emoji?.parentElement?.parentElement
-      const attach = field?.querySelector(':scope > span > button')
-      const send = document.querySelector(
-        '[data-testid="composer-send"], [data-testid="composer-voice"]'
-      )
-      const buttons = field?.querySelectorAll(':scope > span > button')
-      const last = buttons?.[buttons.length - 1]
-      if (!emoji || !field || !attach || !last || !send)
-        throw new Error('no composer')
-      const [f, a, e] = [field, attach, last].map(element =>
-        element.getBoundingClientRect()
-      )
-      return {
-        gaps: [
-          a.left - f.left,
-          a.top - f.top,
-          f.bottom - a.bottom,
-          e.top - f.top,
-          f.bottom - e.bottom,
-          f.right - e.right
-        ].map(Math.round),
-        heights: [f.height, send.getBoundingClientRect().height].map(Math.round)
-      }
-    })
-
-  const oneLine = await measure()
-  expect(oneLine.gaps).toEqual(oneLine.gaps.map(() => oneLine.gaps[0]))
-  // The typing bar of the Feed of Twake Space (D167): a pill, 16 px around
-  // it, 8 px before the round button (the microphone while empty, D181)
-  const bar = await browser.evaluate(() => {
-    const composer = document.querySelector('[data-testid="composer"]')
-    const send = document.querySelector(
-      '[data-testid="composer-send"], [data-testid="composer-voice"]'
+  // « + », Scribe, « Aa », the smiley, then the microphone while the field
+  // is empty, Send once there is text (Slack-like row, need of 2026-11-13)
+  const measure = (
+    last: 'composer-voice' | 'composer-send'
+  ): Promise<{
+    below: boolean
+    order: boolean
+    inside: boolean
+    middles: number[]
+    sizes: number[]
+    bottomGap: number
+    height: number
+  }> =>
+    browser.evaluate(
+      ids => {
+        const box = (id: string): DOMRect => {
+          const element = document.querySelector(`[data-testid="${id}"]`)
+          if (!element) throw new Error(`no ${id}`)
+          return element.getBoundingClientRect()
+        }
+        const input = box('composer-input')
+        const field = box('composer-field')
+        const tools = [
+          'composer-attach',
+          'scribe-toggle',
+          'composer-formatting-toggle',
+          'composer-emoji',
+          ids[0] as string
+        ].map(box)
+        const middle = (rect: DOMRect): number =>
+          Math.round(rect.top + rect.height / 2)
+        return {
+          // Every tool under the text, none over it
+          below: tools.every(rect => rect.top >= input.bottom - 1),
+          // From left to right, the last one at the right edge
+          order: tools.every(
+            (rect, index) => index === 0 || rect.left >= tools[index - 1]!.right
+          ),
+          inside: tools.every(
+            rect => rect.left >= field.left && rect.right <= field.right
+          ),
+          middles: tools.map(middle),
+          // Small icons: 26 px, never the round 48 px button
+          sizes: tools.map(rect => Math.round(rect.height)),
+          bottomGap: Math.round(field.bottom - tools[0]!.bottom),
+          height: Math.round(field.height)
+        }
+      },
+      [last]
     )
-    const pill = document.querySelector('[data-testid="composer-emoji"]')
-      ?.parentElement?.parentElement?.parentElement
-    if (!composer || !send || !pill) throw new Error('no composer')
-    return {
-      radius: getComputedStyle(pill).borderTopLeftRadius,
-      // The round button of the Feed, not the 12 px corners of the buttons
-      round: getComputedStyle(send).borderTopLeftRadius,
-      around: getComputedStyle(composer).paddingLeft,
-      beforeSend: Math.round(
-        send.getBoundingClientRect().left - pill.getBoundingClientRect().right
-      )
-    }
-  })
-  expect(bar).toEqual({
-    radius: '22px',
-    round: '50%',
-    around: '16px',
-    beforeSend: 8
-  })
-  // As tall as the send button next to it
-  expect(oneLine.heights[0]).toBe(oneLine.heights[1])
 
-  // A long message grows the field upwards: the buttons stay at the bottom
+  const empty = await measure('composer-voice')
+  expect(empty.below).toBe(true)
+  expect(empty.order).toBe(true)
+  expect(empty.inside).toBe(true)
+  expect(empty.middles).toEqual(empty.middles.map(() => empty.middles[0]))
+  expect(Math.max(...empty.sizes)).toBeLessThanOrEqual(32)
+
+  await screen.getByTestId('composer-input').fill('x')
+  await expect(screen.getByTestId('composer-voice')).toHaveCount(0)
+  const typed = await measure('composer-send')
+  expect(typed.below && typed.order && typed.inside).toBe(true)
+  expect(typed.middles).toEqual(typed.middles.map(() => typed.middles[0]))
+  // The same row, the same height: the swap moves nothing
+  expect(typed.height).toBe(empty.height)
+
+  // A long message grows the field upwards: the row stays at the bottom
   await screen.getByTestId('composer-input').fill('one\ntwo\nthree')
-  const threeLines = await measure()
-  expect(threeLines.heights[0]).toBeGreaterThan(oneLine.heights[0])
-  expect([threeLines.gaps[2], threeLines.gaps[4]]).toEqual([
-    oneLine.gaps[2],
-    oneLine.gaps[4]
-  ])
+  const threeLines = await measure('composer-send')
+  expect(threeLines.height).toBeGreaterThan(typed.height)
+  expect(threeLines.bottomGap).toBe(typed.bottomGap)
 })
 
 test('a long conversation opens at its last message, and a reader at the bottom stays there', async fixtures => {
