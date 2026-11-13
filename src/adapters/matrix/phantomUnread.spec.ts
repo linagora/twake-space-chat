@@ -172,7 +172,7 @@ describe('what the threads count as unread against what the thread lists', () =>
       makeEvent('$r1', ALICE, 'one', '$root'),
       makeEvent('$r2', ALICE, 'two', '$root')
     ]) {
-      await thread?.addEvent(reply, false)
+      thread?.addEvent(reply, false)
     }
     return room
   }
