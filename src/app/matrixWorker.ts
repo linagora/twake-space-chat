@@ -52,6 +52,14 @@ export interface SharedSessionControl {
    * the browser blocks a popup of a tab the user does not act in.
    */
   markActive(): Promise<void>
+  /**
+   * Whether this worker reaches the homeserver: a long-lived worker may lose
+   * its network and still answer everything else (issue #1210).
+   */
+  probe(homeserverUrl: string): Promise<boolean>
+  /** Stops every session here, locally, with no network; the page then
+   * moves to a new worker. */
+  stopAll(): Promise<void>
 }
 
 export interface StartOptions {
@@ -166,6 +174,26 @@ async function startRunning(
   return started
 }
 
+async function probeServer(homeserverUrl: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${homeserverUrl}/_matrix/client/versions`, {
+      signal: AbortSignal.timeout(5000)
+    })
+    return response.ok
+    // eslint-disable-next-line no-restricted-syntax -- expected: no answer is the answer, the worker is cut off
+  } catch {
+    return false
+  }
+}
+
+// No broadcast: the tabs of this worker reload on the new generation
+function stopAllSessions(): Promise<void> {
+  for (const each of running.values()) each.services.session.stop()
+  running.clear()
+  starting.clear()
+  return Promise.resolve()
+}
+
 /** The calls of a tab: what it joined is left when it closes. */
 function trackJoins(calls: Calls, joined: Set<string>): Calls {
   return new Proxy(calls, {
@@ -252,7 +280,9 @@ function serveTab(port: MessagePort): void {
     markActive: () => {
       lastTab = tab
       return Promise.resolve()
-    }
+    },
+    probe: probeServer,
+    stopAll: stopAllSessions
   }
   const rpc = connectRpc<{ tab: SharedSessionTab }>(port, target => {
     if (target === 'control') return control

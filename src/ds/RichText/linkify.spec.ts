@@ -74,8 +74,7 @@ describe('splitLinks, bare domains', () => {
     'node.js',
     'example.comment',
     'path/to/example.com',
-    'facebook.com.evil',
-    'ping @bob:linagora.com'
+    'facebook.com.evil'
   ])('leaves %s alone', text => {
     expect(splitLinks(text)).toEqual([text])
   })
@@ -142,5 +141,32 @@ describe('splitLinks, room addresses', () => {
     expect(splitLinks('#1: done, #tag and a#b:c.d')).toEqual([
       '#1: done, #tag and a#b:c.d'
     ])
+  })
+})
+
+describe('splitLinks, user ids', () => {
+  it.each([
+    ['@work:twake.app'],
+    ['@bob:linagora.com'],
+    ['@bob:localhost:8008']
+  ])('links the Matrix user id %s', id => {
+    expect(splitLinks(`ping ${id}`)).toEqual([
+      'ping ',
+      { href: `https://matrix.to/#/${id}`, text: id }
+    ])
+  })
+
+  it('keeps the end of the sentence out of the link', () => {
+    expect(splitLinks('see @work:twake.app. ok')).toEqual([
+      'see ',
+      { href: 'https://matrix.to/#/@work:twake.app', text: '@work:twake.app' },
+      '. ok'
+    ])
+  })
+
+  it('leaves an e-mail, or a word glued before the @, as it is', () => {
+    for (const text of ['bob@linagora.com', 'foo@bar:baz.com']) {
+      expect(splitLinks(text)).toEqual([text])
+    }
   })
 })

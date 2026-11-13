@@ -200,7 +200,7 @@ test('the emoji picker of the composer has the keyboard as it opens, in 150 ms',
   ).toBe('smi')
 })
 
-test('the format toolbar and the info pane play no entrance of their own', async fixtures => {
+test('the « Aa » button and the info pane play no entrance of their own', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   await createRoom(`First motion ${stamp}`, 'one')
@@ -209,10 +209,10 @@ test('the format toolbar and the info pane play no entrance of their own', async
   await openRoom(fixtures, `First motion ${stamp}`)
   await openRoom(fixtures, `Second motion ${stamp}`)
 
-  // Drawn again with the new room, the toolbar does not arrive again
-  await expect(screen.getByTestId('composer-formatting')).toBeVisible()
+  // Drawn again with the new room, the row of tools does not arrive again
+  await expect(screen.getByTestId('composer-formatting-toggle')).toBeVisible()
   expect(
-    await entrancesOf(fixtures, '[data-testid="composer-formatting"]')
+    await entrancesOf(fixtures, '[data-testid="composer-formatting-toggle"]')
   ).toEqual([])
 
   // The pane slides in with its page: the page adds no entrance

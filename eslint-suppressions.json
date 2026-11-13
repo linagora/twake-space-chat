@@ -453,11 +453,6 @@
       "count": 4
     }
   },
-  "src/ds/Composer/FormatToolbar.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/ds/Composer/MarkdownField.tsx": {
     "complexity": {
       "count": 1

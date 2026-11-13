@@ -2,6 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
+import { unfoldFormats } from './composerTools'
 import { openRoom, signIn } from './flows'
 import { createRoom } from './rooms'
 
@@ -48,6 +49,7 @@ test('the Link button asks for the text and the address, and edits a link', asyn
   await input.click()
   await input.pressSequentially('read the docs')
   for (let step = 0; step < 4; step += 1) await input.press('Shift+ArrowLeft')
+  await unfoldFormats(screen)
   await screen.getByTestId('format-link').click()
   // The selection is the text; a wrong address keeps « Add » disabled
   await expect(screen.getByTestId('link-text')).toHaveValue('docs')

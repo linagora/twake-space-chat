@@ -49,6 +49,13 @@ import { ownsWorkplaceBy, pickEmbeddedAccount } from './accountRules'
 import { type AppConfig } from './config'
 import { type ChatApp } from './createChatApp'
 import { reportCspBlock } from './cspBlocked'
+import {
+  reloadIfStartFailed,
+  reloadIfWorkerDead,
+  runningWithin,
+  START_TIMEOUT_MS,
+  withTimeout
+} from './deadWorker'
 import { deviceDisplayName } from './deviceName'
 import {
   isEmbedded,
@@ -447,11 +454,15 @@ async function startAccountNow(
   let matrix: MatrixServices
   let started = credentials
   if (shared) {
-    started = await shared.control.start(credentials, {
-      liveKitUrl: services.liveKitUrl,
-      openRoomId: roomIdOfPath(window.location.pathname),
-      ...(isEmbedded() && { waitMs: EMBED_LOCK_WAIT_MS })
-    })
+    started = await withTimeout(
+      shared.control.start(credentials, {
+        liveKitUrl: services.liveKitUrl,
+        openRoomId: roomIdOfPath(window.location.pathname),
+        ...(isEmbedded() && { waitMs: EMBED_LOCK_WAIT_MS })
+      }),
+      START_TIMEOUT_MS + (isEmbedded() ? EMBED_LOCK_WAIT_MS : 0),
+      'chat_start_failed'
+    )
     // The session another tab started, when one runs
     await storePersistentSession(sessionVault, started)
     // Its device, kept per account from now on (D373)
@@ -540,6 +551,21 @@ async function startAccountNow(
 }
 
 /**
+ * The start of the only account failed: a dead worker is replaced and the
+ * page reloads ('redirected'); otherwise the error goes on (D676).
+ */
+async function reloadOrThrow(
+  credentials: MatrixCredentials,
+  error: unknown
+): Promise<'redirected'> {
+  const control = connectSharedSession()?.control
+  if (control && (await reloadIfStartFailed(control, credentials))) {
+    return 'redirected'
+  }
+  throw error
+}
+
+/**
  * Starts an account; an old keys store moved to a new device (D218) signs
  * in again at once when it is the only account, without a prompt while the
  * SSO session lives. Null when the account could not start: it is dropped.
@@ -559,7 +585,7 @@ async function startOwnedAccount(
       (error.message === STORE_KEY_UNREADABLE ||
         error.message === DEVICE_KEYS_DIVERGED)
     if (!isRekey && !isLost) {
-      if (isOnly) throw error
+      if (isOnly) return await reloadOrThrow(credentials, error)
       return null
     }
     // A key that cannot be opened, or a store the server does not know,
@@ -590,6 +616,10 @@ async function startAccounts(
   )
     ? signInTwakeSso(config)
     : null
+  const control = connectSharedSession()?.control
+  if (control && (await reloadIfWorkerDead(control, accounts))) {
+    return { status: 'loading', homeserverUrl: config.homeserverUrl }
+  }
   let ready: ReadyAccount[] = []
   // An account that could not start: said like one the server signed out
   let failed: string | null = null
@@ -698,7 +728,8 @@ async function validOthers(
   accounts: readonly MatrixCredentials[],
   except: string
 ): Promise<MatrixCredentials[]> {
-  const running = (await connectSharedSession()?.control.running()) ?? []
+  const shared = connectSharedSession()
+  const running = (shared ? await runningWithin(shared.control) : null) ?? []
   const others = accounts.filter(account => account.userId !== except)
   // At once: each account would add a round trip before anything starts
   const checked = await Promise.all(
@@ -830,7 +861,13 @@ async function addAccount(
   }
   // Running in another tab: this tab joins that session, and the device of
   // this sign-in goes (one device per account in the browser)
-  const running = (await connectSharedSession()?.control.running()) ?? []
+  const shared = connectSharedSession()
+  // A start in flight in another tab takes up to START_TIMEOUT_MS: wait for it
+  const running = shared
+    ? await runningWithin(shared.control, START_TIMEOUT_MS)
+    : []
+  // Silent worker: the new account must not go on
+  if (!running) return refuse('chat_start_failed')
   const live = running.find(other => other.userId === credentials.userId)
   if (live) {
     await signOutCredentials(credentials).catch(() => undefined)
@@ -876,12 +913,16 @@ export function SessionProvider({
   useEffect(() => {
     setSessionState = setState
     let isCurrent = true
-    bootstrap(config)
+    void bootstrap(config)
+      // Said on the sign-in screen: never an endless splash (issue #1210)
+      .catch((): SessionState => ({
+        status: 'signed-out',
+        error: 'chat_start_failed'
+      }))
       .then(next => {
         if (isCurrent) setState(next)
         return next
       })
-      .catch(() => undefined)
     return () => {
       isCurrent = false
     }
