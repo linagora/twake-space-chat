@@ -29,7 +29,8 @@ const renderComposer = (): void => {
       isInvited: false,
       isBot: false,
       isReadOnly: false,
-      isCreator: false
+      isCreator: false,
+      isOwner: false
     }
   ])
   const messageActions = {

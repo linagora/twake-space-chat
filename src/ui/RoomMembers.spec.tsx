@@ -56,6 +56,7 @@ const aMember = (
   isBot: false,
   isReadOnly: false,
   isCreator: false,
+  isOwner: false,
   ...overrides
 })
 
@@ -152,8 +153,30 @@ describe('RoomMembers', () => {
       'members.readOnly'
     )
     expect((await memberRow('@admin:localhost')).textContent).toContain(
-      'members.role.admin'
+      'permissions.admin'
     )
+  })
+
+  it('shows the creator as Owner once, and an admin who is not the creator as Admin', async () => {
+    setup({
+      members: [
+        aMember('@alice:localhost', {
+          powerLevel: 100,
+          role: 'admin',
+          isCreator: true,
+          isOwner: true
+        }),
+        aMember('@bob:localhost', { powerLevel: 80, role: 'admin' })
+      ]
+    })
+
+    const alice = (await memberRow('@alice:localhost')).textContent
+    expect(alice).toContain('permissions.owner')
+    expect(alice.split('permissions.owner')).toHaveLength(2)
+    expect(alice).not.toContain('permissions.admin')
+    const bob = (await memberRow('@bob:localhost')).textContent
+    expect(bob).toContain('permissions.admin')
+    expect(bob).not.toContain('permissions.owner')
   })
 
   it('keeps a long name on one line, ending in an ellipsis', async () => {

@@ -20,6 +20,7 @@ import { PeopleSelect, type PickedPeople } from './PeopleSelect'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { chatKeys, membersQuery } from './queries'
+import { roleKey } from './roleKey'
 import { useI18n } from './useI18n'
 
 /**
@@ -71,7 +72,7 @@ export function RoomOwnershipDialog({
   const locked = new Map(
     candidates
       .filter(member => !canTakeOwnership(member, permissions, false))
-      .map(member => [member.userId, t(`members.role.${member.role}`)])
+      .map(member => [member.userId, t(roleKey(member))])
   )
   const [targetId, target] = [...picked][0] ?? []
   const name = target?.name ?? ''

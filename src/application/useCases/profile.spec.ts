@@ -24,7 +24,8 @@ describe('fetchIdentityWarnings', () => {
         isInvited: false,
         isBot: false,
         isReadOnly: false,
-        isCreator: false
+        isCreator: false,
+        isOwner: false
       },
       {
         userId: '@zoe:t',
@@ -35,7 +36,8 @@ describe('fetchIdentityWarnings', () => {
         isInvited: false,
         isBot: false,
         isReadOnly: false,
-        isCreator: false
+        isCreator: false,
+        isOwner: false
       }
     ])
 

@@ -27,7 +27,8 @@ const member = (userId: string, name: string): RoomMemberDetail => ({
   isInvited: false,
   isBot: false,
   isReadOnly: false,
-  isCreator: false
+  isCreator: false,
+  isOwner: false
 })
 
 function setup(members: RoomMemberDetail[]): void {
@@ -62,7 +63,9 @@ function setup(members: RoomMemberDetail[]): void {
 
 describe('RoomOwnershipDialog', () => {
   it('says there is nobody to choose from when the creator is alone', async () => {
-    setup([{ ...member(ME, 'Me'), isCreator: true, role: 'admin' }])
+    setup([
+      { ...member(ME, 'Me'), isCreator: true, isOwner: true, role: 'admin' }
+    ])
 
     expect(
       await screen.findByText('No other members to choose from')
@@ -86,6 +89,34 @@ describe('RoomOwnershipDialog', () => {
 
     expect(await screen.findByText('No contact matches.')).toBeTruthy()
     expect(screen.queryByText('No other members to choose from')).toBeNull()
+  })
+
+  // With no right to change levels, every member is greyed with their role
+  it('greys the creator as Owner', async () => {
+    setup([
+      member(ME, 'Me'),
+      {
+        ...member('@bob:test', 'Bob'),
+        isCreator: true,
+        isOwner: true,
+        role: 'admin'
+      }
+    ])
+    await screen.findByText('Bob')
+
+    expect(screen.getByText('Owner')).toBeTruthy()
+    expect(screen.queryByText('Admin')).toBeNull()
+  })
+
+  it('greys an admin who is not the creator as Admin, never Owner', async () => {
+    setup([
+      member(ME, 'Me'),
+      { ...member('@bob:test', 'Bob'), role: 'admin', powerLevel: 80 }
+    ])
+    await screen.findByText('Bob')
+
+    expect(screen.getByText('Admin')).toBeTruthy()
+    expect(screen.queryByText('Owner')).toBeNull()
   })
 
   // jsdom draws no layout: the divider that cut the title can only be seen

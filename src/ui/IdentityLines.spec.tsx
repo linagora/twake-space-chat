@@ -31,7 +31,8 @@ const member = (userId: string, name: string): RoomMemberDetail => ({
   isInvited: false,
   isBot: false,
   isReadOnly: false,
-  isCreator: false
+  isCreator: false,
+  isOwner: false
 })
 
 it('pins a changed identity, keeps its line, and leaves the assistant alone', async () => {
