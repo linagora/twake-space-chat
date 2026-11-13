@@ -1,5 +1,5 @@
 import { createSdk, type Sdk } from '@linagora/twake-sdk'
-import Intents, { type StartedCozyIntent } from 'cozy-interapp'
+import Intents, { type StartedIntent } from 'cozy-interapp'
 
 /** What the stack of the workplace needs of the Twake SSO session. */
 export interface DriveSso {
@@ -139,33 +139,6 @@ export function intentsOf(sdk: Sdk): Intents {
   })
 }
 
-/**
- * The service of an intent posts to the window its frame is in: the overlay
- * of Twake Space when its dialog shows there (D158). cozy-interapp listens on
- * the window of the app only: the messages of the frames in `container`, the
- * intent's own, are passed on to it, until the function returned is called.
- */
-export function relayIntentMessages(container: HTMLElement): () => void {
-  const host = container.ownerDocument.defaultView
-  if (host === null || host === window) return () => undefined
-  const relay = (event: MessageEvent<unknown>): void => {
-    const isFromIntent = Array.from(container.querySelectorAll('iframe')).some(
-      frame => frame.contentWindow === event.source
-    )
-    if (!isFromIntent) return
-    window.dispatchEvent(
-      new MessageEvent('message', {
-        data: event.data,
-        origin: event.origin,
-        source: event.source
-      })
-    )
-  }
-  host.addEventListener('message', relay)
-  return () => {
-    host.removeEventListener('message', relay)
-  }
-}
 
 /** What the service of an intent shown in Chat says while it shows. */
 export interface ShownIntentEvents {
@@ -192,7 +165,7 @@ export class ShownIntent {
   readonly #stack: WorkplaceStack
   readonly #doctype: string
   readonly #readyTimeoutMs: number
-  #started: StartedCozyIntent | null = null
+  #started: StartedIntent | null = null
   #run = 0
   /** Settles the intent shown with null */
   #cancel: (() => void) | null = null
@@ -248,7 +221,6 @@ export class ShownIntent {
       // eslint-disable-next-line no-restricted-syntax -- expected: the failure of the intent rejects `started`, handled below
       .catch(() => null)
     this.#started = started
-    const unrelay = relayIntentMessages(container)
     try {
       return await Promise.race([started, notReady, cancelled])
     } catch (error: unknown) {
@@ -257,7 +229,6 @@ export class ShownIntent {
       throw error
     } finally {
       clearTimeout(timer)
-      unrelay()
       if (this.#started === started) {
         this.#started = null
         this.#cancel = null

@@ -123,6 +123,7 @@ import {
 import { makeDiscardRoomSession } from '@/application/useCases/discardRoomSession'
 import { makeFetchChannelThreads } from '@/application/useCases/fetchChannelThreads'
 import { makeFetchChatView } from '@/application/useCases/fetchChatView'
+import { makeFetchFirstMessageId } from '@/application/useCases/fetchFirstMessageId'
 import { makeFetchRoomList } from '@/application/useCases/fetchRoomList'
 import { makeFetchSpaceRoomSummaries } from '@/application/useCases/fetchSpaceRoomSummaries'
 import { makeSendGif } from '@/application/useCases/gifs'
@@ -157,6 +158,7 @@ import {
   makeSetPinned,
   makeSetSaved
 } from '@/application/useCases/messageExtras'
+import { makeMoveToSpace } from '@/application/useCases/moveToSpace'
 import {
   makeFetchSyncState,
   makeFetchRoomListProgress,
@@ -491,6 +493,7 @@ export function createChatApp(deps: {
     rooms: {
       createRoom: makeCreateRoom({ ...manage, suggestionsUserId }),
       finishNewRoom: makeFinishNewRoom(manage),
+      moveToSpace: makeMoveToSpace(manage),
       /** Null without a listener in the well-known (D74): no section. */
       channelSuggestions: suggestionsUserId
         ? {
@@ -609,6 +612,7 @@ export function createChatApp(deps: {
       notifyTyping: makeNotifyTyping({ timelines, now: Date.now }),
       loadOlderMessages: makeLoadOlderMessages({ timelines, analytics }),
       loadNewerMessages: makeLoadNewerMessages({ timelines }),
+      fetchFirstMessageId: makeFetchFirstMessageId({ timelines }),
       reportMessage: makeReportMessage({ messageSender, analytics }),
       forwardMessage: makeForwardMessage({ messageSender, analytics }),
       fetchPins: named(makeFetchPins({ chatRepository }), (pins, names) => ({
@@ -719,7 +723,8 @@ export function createChatApp(deps: {
               analytics,
               meetingActions,
               meetFeatures,
-              callFrame: undefined
+              callFrame,
+              meetUrl
             })
           : null
     },

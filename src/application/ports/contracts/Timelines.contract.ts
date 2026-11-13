@@ -16,6 +16,11 @@ export interface TimelinesSubject {
   farId: string
   /** The latest message of the room. */
   latestId: string
+  /**
+   * A room whose first message comes after more than 30 events that are no
+   * message (states, joins, name changes): a page of the server holds none.
+   */
+  noisyRoom: { roomId: string; firstId: string }
 }
 
 /** More than enough pages to cross any room of the subjects. */
@@ -85,5 +90,20 @@ export function describeTimelinesContract(
     expect(after.length).toBeGreaterThan(before.length)
     expect(after.at(-1)).toBe(subject.latestId)
     expect(after.indexOf(subject.farId)).toBeGreaterThan(0)
+  })
+
+  it('names the first message of the room in one request, whatever the pages held', async () => {
+    const first = await port.fetchFirstMessageId(subject.roomId)
+
+    expect(first).not.toBeNull()
+    expect(first).not.toBe(subject.latestId)
+    // Out of the latest messages: older history lies above them
+    expect(await idsOf()).not.toContain(first)
+  })
+
+  it('names the first message even when more than 30 events that are no message come before it', async () => {
+    const { roomId, firstId } = subject.noisyRoom
+
+    expect(await port.fetchFirstMessageId(roomId)).toBe(firstId)
   })
 }

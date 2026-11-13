@@ -129,17 +129,6 @@
       "count": 5
     }
   },
-  "src/adapters/matrix/MatrixRoomManagement.ts": {
-    "complexity": {
-      "count": 3
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 12
-    }
-  },
   "src/adapters/matrix/MatrixTimelines.ts": {
     "complexity": {
       "count": 1
@@ -368,14 +357,6 @@
     }
   },
   "src/application/useCases/assistant.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "src/application/useCases/calls.ts": {
-    "complexity": {
-      "count": 1
-    },
     "max-lines": {
       "count": 1
     }
@@ -818,11 +799,6 @@
     }
   },
   "src/ui/ThreadPanel.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/ui/calls/CallEntry.tsx": {
     "complexity": {
       "count": 1
     }

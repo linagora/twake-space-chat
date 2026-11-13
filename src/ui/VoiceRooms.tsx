@@ -10,6 +10,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { PersonAvatar } from './PersonAvatar'
 import { joinChoice, useCallUpdates } from './calls/useCall'
+import { useJoinCall } from './calls/useJoinCall'
 import { useChatApp } from './chatAppContext'
 import { callQuery, membersQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -43,6 +44,7 @@ export function useToggleVoiceRoom(): {
   error: CallError | null
 } {
   const { app } = useChatApp()
+  const join = useJoinCall()
   const navigate = useNavigate()
   const [error, setError] = useState<CallError | null>(null)
   const toggle = (roomId: string, isJoined: boolean): void => {
@@ -62,8 +64,8 @@ export function useToggleVoiceRoom(): {
     // The call shows in the room: the user lands in it
     void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     void (async (): Promise<void> => {
-      const result = await controls.join(roomId, joinChoice(), false, 'pointer')
-      if (!result.ok) setError(result.error)
+      const result = await join(roomId, joinChoice(), false, 'pointer')
+      if (result?.ok === false) setError(result.error)
     })()
   }
   return { toggle, error }

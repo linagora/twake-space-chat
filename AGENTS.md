@@ -50,8 +50,8 @@ Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`), and
 history and the overlay page (`/embed/overlay.html`) come
 from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43); the
 dialogs render on that overlay, over the whole page of Twake Space, through
-`SpaceOverlay` of twake-mui (D111), those of the cozy intents too, their
-messages passed on to cozy-interapp (`relayIntentMessages`, D158). The page
+`SpaceOverlay` of twake-mui (D111), those of the cozy intents too
+(cozy-interapp listens on the overlay's window, D158). The page
 is the `background.paper` of the theme alone, no card (D158). Voice
 messages need `allow="microphone"` on the frame of Twake Space (D54). The
 unread messages of each space go to its tab in Twake Space (`reportBadges`,
@@ -93,6 +93,10 @@ settled in silence (D620).
   conversation in Chat alone: its row opens a card with its channels (`ui/SpaceLanding`, D170, D542), and one created in Chat comes with « General ». `Room.isSpace` says it contains
   rooms, `Room.kind` (`discussion`, `broadcast`, `direct`) says who can post. A
   broadcast room is one where posting needs more than the default power level.
+  An existing room moves to another space (or out of any) from its « Edit »
+  panel, « Move to a Space » (D669, `saveRoomSpace`): the links are rewritten
+  and a room open to the members of its space follows it (a `restricted` rule
+  names the new space, or falls back to invite-only out of any space).
 - **Unread**: computed by the client, not by the server (Synapse sends none
   with sliding sync): one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`). « Mark as read » sends a receipt for
@@ -366,7 +370,7 @@ subscription with the full state.
 
 ## History and recovery
 
-`loadOlderMessages` pages the main timeline back (30 messages a page) and the
+`loadOlderMessages` pages the main timeline back (30 events a page) and the
 screen learns about it through `subscribe`. A link to a message not loaded
 (`?event=`: a pin, a search result) never pages back to it: the view takes it
 as an anchor (`fetchChatView(roomId, anchorEventId)`, kept by `ChatPane`, never

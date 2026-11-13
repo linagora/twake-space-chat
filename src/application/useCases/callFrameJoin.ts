@@ -3,6 +3,15 @@ import { type Calls } from '@/application/ports/Calls'
 import { type CallChoice, type CallError } from '@/domain/call'
 import { type Result } from '@/domain/result'
 
+import {
+  type Attempt,
+  type Outcome,
+  cancelAttempt,
+  firstVerdict,
+  makeJoinGate,
+  newAttempt
+} from './callFrameAttempt'
+
 /** `none`: no frame; `opening`: asked, the user not yet in; `in`: in the call. */
 export type FrameState = 'none' | 'opening' | 'in'
 
@@ -18,58 +27,8 @@ export interface FrameAnnounce {
   closeFrame: () => void
   /** The try was cancelled: the announcement then undoes itself alone. */
   isCancelled: () => boolean
-}
-
-type Outcome = 'joined' | 'failed' | 'cancelled'
-
-/** One try to open the frame of a room, up to the user being in or not. */
-interface Attempt {
-  roomId: string
-  isCancelled: () => boolean
-  cancel: () => void
-  /** The frame said it left or failed: told to the try, whatever its step. */
-  markGone: () => void
-  isGone: () => boolean
-  /** Same function for the whole try; closes the frame once, even if early. */
-  close: () => void
-  /** The frame is there: closes it at once if it was asked to close. */
-  attach: (close: () => void) => void
-  /** The first outcome wins. */
-  settle: (outcome: Outcome) => void
-  outcome: Promise<Outcome>
-}
-
-const newAttempt = (roomId: string): Attempt => {
-  let real: (() => void) | null = null
-  let isClosing = false
-  let isCancelled = false
-  let isGone = false
-  let settle: (outcome: Outcome) => void = () => undefined
-  const outcome = new Promise<Outcome>(resolve => {
-    settle = resolve
-  })
-  return {
-    roomId,
-    isCancelled: () => isCancelled,
-    outcome,
-    settle,
-    cancel: () => {
-      isCancelled = true
-    },
-    markGone: () => {
-      isGone = true
-    },
-    isGone: () => isGone,
-    close: () => {
-      if (isClosing) return
-      isClosing = true
-      real?.()
-    },
-    attach: close => {
-      real = close
-      if (isClosing) close()
-    }
-  }
+  /** Cancelled, or the frame left: nothing may be announced any more. */
+  isStale: () => boolean
 }
 
 /** A try that someone cancelled: not a failure of the call, nothing tracked. */
@@ -101,13 +60,6 @@ const frameRoomId = (
   return session?.closeFrame ? session.roomId : null
 }
 
-/** Ends the try for good: the frame is closed, the waiting join is released. */
-const cancelAttempt = (attempt: Attempt): void => {
-  attempt.cancel()
-  attempt.settle('cancelled')
-  attempt.close()
-}
-
 type FrameJoinDeps = Parameters<typeof makeFrameJoin>[0]
 
 /** What a try needs beyond the deps: its own bookkeeping in `makeFrameJoin`. */
@@ -123,7 +75,7 @@ type ServerResult =
   | { ok: true; focusUrl: string; url: string; token: string }
   | { ok: false; error: CallError }
 
-const fetchServer = async (
+export const fetchServer = async (
   calls: FrameJoinDeps['calls'],
   roomId: string
 ): Promise<ServerResult> => {
@@ -200,10 +152,21 @@ const abort = (
   return ctx.deps.fail(attempt.roomId, error)
 }
 
+/** The first five arguments of `join` of the call controls (the input is unused). */
+type JoinArgs = readonly [
+  roomId: string,
+  choice: CallChoice,
+  isDirect: boolean,
+  input: unknown,
+  threadRoot?: string,
+  ...rest: unknown[]
+]
+
 interface JoinRequest {
   choice: CallChoice
   isDirect: boolean
   threadRoot?: string
+  meetUrl: string
 }
 
 /** The frame has the user in: announces them to the call. */
@@ -222,7 +185,8 @@ const announce = async (
     encrypted: false,
     threadRoot: request.threadRoot,
     closeFrame: attempt.close,
-    isCancelled: attempt.isCancelled
+    isCancelled: attempt.isCancelled,
+    isStale: () => attempt.isCancelled() || attempt.isGone()
   })
   if (!announced.ok) {
     // Cancelled: the announcement undid itself, the call on screen is not ours
@@ -257,6 +221,7 @@ const runJoin = async (
   const outcome = await waitForJoined(deps, frame, attempt, {
     roomId: attempt.roomId,
     server: { url: server.url, token: server.token },
+    meetUrl: request.meetUrl,
     withCamera: request.choice.withCamera,
     withMicrophone: request.choice.withMicrophone
   })
@@ -273,6 +238,11 @@ const runJoin = async (
  */
 export function makeFrameJoin(deps: {
   calls: Pick<Calls, 'fetchFocusUrl' | 'fetchCallServer'>
+  /**
+   * Asked in order by `tryJoin`: true for a room that keeps the native call
+   * (the room decides, D430: encrypted, voice room).
+   */
+  nativeRooms?: ((roomId: string) => Promise<boolean>)[]
   getSession: () => {
     roomId: string
     closeFrame: (() => void) | null
@@ -282,22 +252,41 @@ export function makeFrameJoin(deps: {
   announceJoin: (call: FrameAnnounce) => Promise<Result<CallError>>
   /** Hangs the call up, as the frame going away does. */
   leave: () => Promise<void>
+  /** The frame and where it goes; `join` is only called with both. */
+  frame?: CallFrame
+  meetUrl?: string
   timeoutMs: number
 }): {
   join: (
-    frame: CallFrame,
     roomId: string,
     choice: CallChoice,
     isDirect: boolean,
     threadRoot?: string
   ) => Promise<Result<CallError>>
-  /** Ends the try that is opening, if any; the frame is closed. */
-  cancel: () => void
+  /**
+   * The frame call when the room allows it, null when the call is native. A
+   * `cancel` during the decision ends it as `frame_failed`.
+   */
+  tryJoin: (args: JoinArgs) => Promise<Result<CallError> | null>
+  /**
+   * Runs `start` unless a join of the same room is in progress: that one's
+   * result is given instead (a double click opens one frame).
+   */
+  dedupe: (
+    roomId: string,
+    start: () => Promise<Result<CallError>>
+  ) => Promise<Result<CallError>>
+  /**
+   * Ends the try that is opening or deciding, if any; the frame is closed.
+   * `keepRoomId`: the join of that room is the one calling, it stays shared.
+   */
+  cancel: (keepRoomId?: string) => void
   state: () => FrameState
   roomId: () => string | null
 } {
   const { getSession, notify } = deps
   let current: Attempt | null = null
+  const gate = makeJoinGate()
 
   const ctx: JoinContext = {
     deps,
@@ -312,21 +301,45 @@ export function makeFrameJoin(deps: {
   }
 
   const join = (
-    frame: CallFrame,
     roomId: string,
     choice: CallChoice,
     isDirect: boolean,
     threadRoot?: string
   ): Promise<Result<CallError>> => {
+    const { frame, meetUrl } = deps
+    if (!frame || !meetUrl)
+      return Promise.resolve(deps.fail(roomId, 'frame_failed'))
     const attempt = newAttempt(roomId)
     current = attempt
     notify()
-    return runJoin(ctx, frame, attempt, { choice, isDirect, threadRoot })
+    return runJoin(ctx, frame, attempt, {
+      choice,
+      isDirect,
+      threadRoot,
+      meetUrl
+    })
+  }
+
+  const tryJoin = async (args: JoinArgs): Promise<Result<CallError> | null> => {
+    const [roomId, choice, isDirect, , threadRoot] = args
+    if (!deps.frame || !deps.meetUrl) return null
+    const stamp = gate.stamp()
+    const verdict = await firstVerdict(
+      deps.nativeRooms,
+      roomId,
+      () => gate.stamp() === stamp
+    )
+    if (verdict === 'stale') return CANCELLED
+    if (verdict === 'native') return null
+    return join(roomId, choice, isDirect, threadRoot)
   }
 
   return {
     join,
-    cancel: () => {
+    tryJoin,
+    dedupe: gate.dedupe,
+    cancel: keepRoomId => {
+      gate.bump(keepRoomId)
       const attempt = current
       if (!attempt) return
       current = null

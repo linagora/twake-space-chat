@@ -29,6 +29,7 @@ import { PanelAction, PanelCard, PanelSurface } from '@/ds/PanelCard/PanelCard'
 import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
 
+import { MoveToSpaceAction } from './MoveToSpaceDialog'
 import { PageStyleSettings } from './PageSettings'
 import { RoomAccessSettings } from './RoomAccessSettings'
 import { useGifsSection } from './RoomGifsSection'
@@ -404,6 +405,7 @@ export function RoomEditPanel({
             <PanelCard sections={sections} />
             {/* Under the switch of the public page: its cover and colour (D350) */}
             <PageStyleSettings roomId={info.roomId} />
+            {isSpace ? null : <MoveToSpaceAction roomId={info.roomId} />}
             {permissions?.canSetLevels ? (
               <div>
                 <GroupLabel>{t('info.administration')}</GroupLabel>

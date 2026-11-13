@@ -21,6 +21,8 @@ import { MessageRun } from './MessageRun'
 import { MessageSelectionBar } from './MessageSelectionBar'
 import { TimelineHead, useJumpToLatest } from './TimelineHead'
 import { useIsCallInRoom } from './calls/callPlacement'
+import { describeError } from './describeError'
+import { showToast } from './toasts'
 import { useAnnouncement } from './useAnnouncement'
 import { useConversationRoom } from './useConversationRoom'
 import { useI18n } from './useI18n'
@@ -121,6 +123,13 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
     anchorEventId: anchor,
     onAnchor: setAnchor,
     isJumping: room.isJumping,
+    onDateJumpFailed: () => {
+      showToast({
+        message: describeError(t, 'request_failed'),
+        isError: true,
+        testId: 'date-jump-failed'
+      })
+    },
     scroller,
     shown: room.shown
   })

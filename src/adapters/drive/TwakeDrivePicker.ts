@@ -1,4 +1,4 @@
-import { type StartedCozyIntent } from 'cozy-interapp'
+import { type StartedIntent } from 'cozy-interapp'
 
 import {
   type DrivePick,
@@ -6,11 +6,7 @@ import {
   type DrivePicker
 } from '@/application/ports/DrivePicker'
 
-import {
-  intentsOf,
-  relayIntentMessages,
-  type WorkplaceStack
-} from './WorkplaceStack'
+import { intentsOf, type WorkplaceStack } from './WorkplaceStack'
 
 /** One file the picker of Drive gives back (twake-drive file-picker-intent). */
 interface FilePickerEntry {
@@ -41,8 +37,7 @@ export function isShortcut(entry: FilePickerEntry): boolean {
  */
 export class TwakeDrivePicker implements DrivePicker {
   readonly #stack: WorkplaceStack
-  #started: StartedCozyIntent | null = null
-  #unrelay: (() => void) | null = null
+  #started: StartedIntent | null = null
   /** Each pick, and each stop, starts a new run: a stopped one gives up */
   #run = 0
 
@@ -65,7 +60,7 @@ export class TwakeDrivePicker implements DrivePicker {
     this.#run += 1
     const run = this.#run
     const sdk = await this.#stack.sdk()
-    // Stopped during the sign-in: no frame, no relay left behind
+    // Stopped during the sign-in: no frame left behind
     if (run !== this.#run) return null
     const intent = intentsOf(sdk).create(
       'PICK',
@@ -94,17 +89,11 @@ export class TwakeDrivePicker implements DrivePicker {
       }
     })
     this.#started = started
-    const unrelay = relayIntentMessages(container)
-    this.#unrelay = unrelay
     let result: unknown
     try {
       result = await started
     } finally {
-      unrelay()
-      if (this.#started === started) {
-        this.#started = null
-        this.#unrelay = null
-      }
+      if (this.#started === started) this.#started = null
     }
     if (!Array.isArray(result)) return null
     const entries = result as FilePickerEntry[]
@@ -138,8 +127,6 @@ export class TwakeDrivePicker implements DrivePicker {
 
   stop(): void {
     this.#run += 1
-    this.#unrelay?.()
-    this.#unrelay = null
     this.#started?.stop()
     this.#started = null
   }

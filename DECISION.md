@@ -5478,8 +5478,8 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   keeps the documented rule (on top, naming its space, and in its space).
 - A space is never a Broadcast: its posting power level made it look like one
   under that chip.
-- The open room stays in « Unread » as Slack keeps it, but a space is no
-  conversation (D170): it does not.
+- The open room stays in « Unread » as Slack keeps it (reversed by D666), but a
+  space is no conversation (D170): it does not.
 - The rule of the chips is `isInView` (`src/domain/roomListView.ts`).
 
 
@@ -9673,8 +9673,9 @@ In Arc the window of D618 vanished without `pagehide`: the call went on, microph
 
 - **Band**: while the call is out of the tab, the page shows a band where the window of D571 draws (any room, a phone too): « The call goes on out of the tab », « Bring back » (closes the window, the call shows in the page again) and hang up. This updates « Once » of D618: the call view still mounts once, the band is not the call.
 - **Lost window**: a window found closed when the page shows again or gets the focus brings the call back, as its `pagehide` does. One way back in, whatever ends the window.
-- **Back on the tab** (asked by Clément: « les users vont perdre les appels et pas les retrouver »): when the page is shown again, the call comes back into it and the window closes, even still open. Chrome does so by itself for its automatic window; it is now the rule, as Arc may hide the window without closing it. The focus alone (a click from the window into the page) leaves an open window out.
-- **Risk**: a call popped out by hand, then a tab switch and back, comes back into the page; the user pops it out again.
+- **Back on the tab** (asked by Clément: « les users vont perdre les appels et pas les retrouver »): when the page is shown again after a tab switch, the call comes back into it and the window closes, even still open. Chrome does so by itself for its automatic window; it is now the rule for that window, as Arc may hide it without closing it. The focus alone (a click from the window into the page) leaves an open window out.
+- **Window opened by hand** (updated 2026-11-12, after Clément's report in Arc: « la fenêtre détachée a encore disparu alors que j'étais toujours dans l'appel »; his log showed Arc hiding then showing the tab, and the window closing 128 ms after): the rule above covers the automatic window only. A window popped out from the menu stays open when the page is shown again, until the user closes it, brings it back with the band, or the call ends; a window that vanished without a word still brings the call back (above).
+- **Risk**: a window popped out by hand and then hidden behind the others stays out; the band of the page and « Bring back » are the way in.
 
 ## D647. A pinned message reads as a bubble (asked by Clément, 2026-11-09)
 
@@ -9835,6 +9836,89 @@ Clément asked that the agents stop reinventing what the browser already does. T
 - **Risk**: `keyCode` is deprecated; the one `oxlint-disable-next-line` that reads it says why. If a browser stops sending 229, the guide's timestamp strategy replaces it. The e2e tests dispatch a synthetic keydown: a real IME is not driven.
 - `src/ds/imeEnter.ts`, `src/ds/Composer/Composer.tsx`, `src/ui/AddAccountDialog.tsx`, `src/ui/StatusDialog.tsx`, `src/ui/QuickSwitcher.tsx`, `src/ui/PublicRoomsDialog.tsx`.
 
+## D663. Chat shows Meet in an iframe that Meet's address, given by the platform, opens (asked by Clément, 2026-11-11; completes D657, D660, D661; departs from « use cozy-interapp », Quentin)
+
+The adapter that fills the host of D661. The platform decides where the call goes: Chat takes the address of Meet from the well-known of the deployment (`app.twake.chat.meet`, D30), the same one Meet's actions use, so a customer with their own Meet changes only its well-known and its token service. No variable of Chat names Meet.
+
+- **Page**: `<origin of Meet>/embed/<room UUID>`; the UUID is the `video.room` claim of the LiveKit token (`meetRoomOf`). The address is cut to its origin and must pass the rule of D210 (https, or http on localhost / 127.0.0.1); an address with credentials, another scheme or none: no frame, the call of today.
+- **Channel**: protocol `twake-meet-embed` v1, `postMessage` between the two pages. Chat waits for `ready`, sends `join { token, audio, video }` to the exact origin of Meet (never `*`); Meet answers `joined`, `left { reason }`, `error { code }`. Chat checks origin, source window, tag and version of each message; the token never goes in a URL, a log or a storage. A second `ready` before `joined` sends `join` once more; after `joined` it ends the call. No `ready` in 15 s: `unreachable`.
+- **Token**: the LiveKit token of `/sfu/get` (D387), identity `@user:server:device`, room still restricted: no Meet session, no transit code. Encrypted rooms keep today's call (D430).
+- **The iframe**: `allow` camera, microphone, screen sharing, full screen (no picture-in-picture: D618); the Permissions-Policy of D657 already lets it through; the origin of Meet goes in `frame-src` through `CSP_FRAME_SRC`.
+- **Fills its host, blocked at once**: the iframe fills its element (100% by 100%, no border, a block); a `securitypolicyviolation` of `frame-src` or `child-src` on the origin of Meet before `ready` takes the frame out and says `unreachable` at once, without waiting 15 s.
+- **One instance** of the adapter is shared by the host and the call controls (`wireChatApp`), only where the well-known names Meet.
+- **Departure**: Quentin asked for cozy-interapp as the channel between Chat and Meet (2026-11-11). This path needs no stack, works for accounts of another homeserver and for a customer's own Meet; the intent path comes behind the same port when the platform side exists (option `allow` of cozy-interapp, Meet as an app). The page of Meet speaks both then.
+- **Risk**: it assumes the origin of the well-known also serves Meet's interface (to confirm on dev and ng); a Meet that serves its API elsewhere has no `/embed`. Nothing passes `inFrame` yet: the join sites come with the flag of D658.
+- `src/adapters/meet/MeetCallFrame.ts`, `src/app/wireChatApp.ts`, `src/app/createChatApp.ts`.
+
+## D664. Join sites under the flag; Chat draws Leave and Detach beside the frame of Meet; the host hides at an empty slot (asked by Clément, 2026-11-12; completes D657, D661, D663; number to choose again at merge)
+
+While the call is drawn by the page of Meet in a frame, the join sites pass `inFrame` under the flag of D658, and the surface of the call changes in two ways.
+
+- **Bar of Chat**: `CallSurface` in frame mode (`opening` included) is a column: `FrameCallBar` then the slot, siblings. Leave (`call.leave`, `leave-call`, `callControls.leave('pointer')`) and Detach (`call.detach`, `call-detach`, only where the screen has a window: the room, not the window nor Twake Space), the same names as the native view. Meet does not guarantee its own buttons in a small frame, and the room had none. The bar is outside the host and the slot: the host lies over the slot alone, never covers the bar, and never changes parent, so the bar showing does not reload the page of Meet. The phone band of the window (`CallBand`) gets Leave beside Expand in frame mode only; its click does not expand. The bar takes the clicks even in a detached window whose body lets them through to the frame (`pointer-events: auto` on the row, the slot stays `none`), and the screen « Before the call » closes as soon as the frame starts opening.
+- **Hidden host**: `CallFrameHost` sets `visibility: hidden` when the slot rectangle has no width or no height (a column of 0 px below 769 px), visible otherwise; the loop still writes only what changed. The frame stays mounted, so the call goes on.
+- **Risk**: a Leave that Meet's page also draws is a second way out, same effect. The e2e `call-frame.e2e.ts` is written, not run (nightly).
+- **Failure**: the failure of a frame that cannot open is told by one error toast, one per failed try, through `subscribeFrameFailures` of the call controls (nothing for a try that was ended, nor for the native call); `CallFailedNotice` is mounted in `RoomsScreen`.
+- `src/ui/calls/FrameCallBar.tsx`, `src/ui/calls/CallSurface.tsx`, `src/ui/calls/FloatingCall.tsx`, `src/ui/calls/CallFrameHost.tsx`, `src/ds/CallWindow/CallWindow.tsx`, `src/ui/calls/CallFailedNotice.tsx`, `src/application/useCases/callFrameFailures.ts`.
+
+## D665. The call token goes to Meet as `X-LiveKit-Token`, with one fall back to `Bearer` (asked by Clément, 2026-11-12)
+
+Chat sends the call token to Meet as `Authorization: X-LiveKit-Token <jwt>`, and falls back once to `Bearer <jwt>` (same request) on a 401 or 403, for a Meet before v1.27. The scheme that worked is remembered by instance of `MeetActions`; when both are refused nothing is remembered and the error is that of the last answer. A network failure or a timeout never triggers the fall back.
+
+- **Reason**: Meet v1.27 changed the scheme (commit 81876a10, `src/backend/core/authentication/livekit.py`); v1.25 (dev) and the e2e stack (v1.22+12) accept `Bearer` only.
+- **Risk**: one extra request on an old Meet at first use, remembered after. The token never goes in a URL or a log.
+- `src/adapters/meet/MeetActions.ts`.
+
+## D666. Unread chip no longer keeps the open room (asked by Clément, 2026-11-12; reverses part of D286)
+
+- The « Unread » chip lists unread rooms only: the open room leaves it once read. `isInView` (`src/domain/roomListView.ts`) lost its `selectedId` parameter.
+- Why: a read room under « Unread » looks like a wrong unread state.
+- Risk: the list can shorten under the cursor when a room is read.
+- The info panel shows no « Video » tile in a channel where the user cannot post and no call goes on (as the header button, D105): it did nothing there.
+
+## D667. Jump to the beginning asks the server for the first event (asked by Clément, 2026-11-12; updates D319, D605)
+
+« Jump to the beginning » (`?date=1970-01-01`, `BEGINNING_DATE`) used to page the whole room back, 30 events a page, one request after the other, until the history ended.
+
+- **Measured** on chat-ng, a real room: about 35 s, the view staying at the bottom the whole time (the user thought nothing happened), about 97 000 px of DOM and 1.5 GB of heap. A page that failed (`paginate` answers `{ ok: false }`) was ignored, and the loop asked it again for ever.
+- **Now**: when the beginning is not in memory, one request, `GET /_matrix/client/v3/rooms/{roomId}/messages?dir=f` without `from` (Matrix spec v1.3+: the server starts at the first event the user can see), filtered on the message types, like `fetchLastMessage`. The first displayable main-timeline event is taken (thread replies, edits and references skipped by `isListedMessage`), and the address becomes `?event=<id>`: the anchor jump of D605 does the rest (one `/context`, `loadNewerMessages` paging down), so the window stays bounded (D628). Port `Timelines.fetchFirstMessageId`, use case `app.messages.fetchFirstMessageId`, contract case in `Timelines.contract.ts` (D446).
+- **In memory already** (the view holds the start of the room): the instant path of today is kept.
+- **A failed older page** stops the jump of a date, « Go to a date » too: one error toast, `date` leaves the address. `useReadOlderPage` now throws when the page is refused; the scroll and the « Load earlier messages » button ignore it as before.
+- **Risk**: a member who joined late: `dir=f` from the start crosses history that is invisible to them on Synapse, so the request may be slower than one page, and the first event it returns is the first visible one, not the creation of the room. The first displayable event may also be hidden in the timeline (a state event the list does not show, nothing among the first 10 message events): the answer is null and the oldest message held is shown instead.
+- **Doc**: `AGENTS.md`, « 30 messages a page » was really 30 events a page; the sentence says so.
+- `src/ui/useTimelineJumps.ts`, `src/ui/useOlderPages.ts`, `src/ui/useTimelineHistory.ts`, `src/adapters/matrix/readMessages.ts`, `src/adapters/matrix/MatrixTimelines.ts`, `src/application/useCases/fetchFirstMessageId.ts`.
+
+## D668. Ownership dialog without dividers, and a message when nobody can take the room (asked by Clément, 2026-11-12)
+
+- « Transfer ownership » / « Add an owner » (`RoomOwnershipDialog`) no longer draws divider lines: with `ClosableDialogTitle` they cut the title.
+- A room with only its creator shows « No other members to choose from » (`permissions.noOtherMembers`) instead of an empty area; a search that finds nobody keeps « No match ».
+- Risk: none.
+- `src/ui/RoomOwnershipDialog.tsx`, `src/locales/*.json`.
+
+## D669. A room is moved to a space from its « Edit » panel (asked by Clément, 2026-11-12; updates D170, D187)
+- **Matrix**: nothing moves, links are written. `m.space.child` (state key = room, `via`) in the new space, `m.space.parent` (state key = space, `via`, `canonical: true`) in the room, then an empty `m.space.child` in the old space and an empty `m.space.parent` in the room (spec: spaces, https://spec.matrix.org/latest/client-server-api/#spaces). A room may have several parents on Matrix; the app keeps one, as the creation does. No new event type or account data.
+- **UI**: under « Edit » of a channel or group, a row « Move to a Space » (hint: the current space) opens a dialog with the spaces and sub-spaces the user may add to (`canAddChildren`), indented by depth, a check on the current parent, and « No space » to take the room out. One click moves and closes; an error is a toast, the dialog stays open. The row is hidden for a direct chat, a Broadcast (D90), a room managed by Twake Space, a space (no cycles), without the right to edit the room, and when there is nowhere to go and no parent.
+- **Access follows the room** (Clément, 2026-11-13): the rule of a room that is open to the members of a space (`restricted` or `knock_restricted`, what a room created in a space gets) is rewritten so that the entry naming the old space names the new one (other entries and no duplicate kept). Out of any space, with no entry left, the room becomes `invite` (`knock` for `knock_restricted`); its members stay. Other rules (invite, knock, public) are never changed. The rule is written after the new links and before the old ones are removed, so a refusal leaves the old links and a retry converges; it is skipped when the user may not change join rules.
+- **Order of the writes**: the old links are those the room declares (`m.space.parent`) and those the spaces still list (`m.space.child`), so a half-done move is finished by a retry. Before any write, a known space (old or new) where the user may not add children answers `forbidden` and nothing is written. Then the missing new links first, the old ones removed after: a failure between the two leaves the room in both spaces, never in none. The `via` of `m.space.child` is the room's servers, that of `m.space.parent` the space's.
+- **Limits**: a space the user has not joined (unknown, or left: the client keeps its frozen state) is left to the server. Its `m.space.parent` in the room is removed first, then its `m.space.child` best effort (a `M_FORBIDDEN` or `M_NOT_FOUND` is ignored). When the current parent is joined, lists the room and the user may not edit it, every move, « No space » included, answers `forbidden` (a toast); the dialog does not hide the rows in that case. The old links are read from the state the client has synced: a move started in the seconds after the link was written elsewhere (or by the creation of the room) can miss an `m.space.child` not yet synced and answers `ok`, nothing prompts a retry and the room is listed in both spaces until the next move.
+- **Analytics**: `room_moved_to_space`, `room_move_failed` (`docs/analytics.md`), recorded after the call.
+- **Tests**: unit specs, the contract of the port (D446, on the fake and on the real Synapse), an e2e (nightly, D616). Found in the real app and fixed: the indent was swallowed by `PickRowButton` (it dropped the caller's `sx`), and under React StrictMode (dev only) the focus of the tree was stolen by the dialog root.
+- `src/domain/spaceChoices.ts`, `src/application/useCases/moveToSpace.ts`, `src/adapters/matrix/MatrixRoomManagement.ts` (`saveRoomSpace`), `src/adapters/matrix/spaceLinks.ts`, `src/ui/MoveToSpaceDialog.tsx`, `src/ds/SpaceTree/`.
+
+## D670. A matrix.to link whose alias has no server is no link (asked by Clément, 2026-11-13)
+
+- A client sent `#2038](https://github.com` as a `matrix.to` room alias, which cut the GitHub address of the message in two: only its host was a link. A `matrix.to/#/#…` link whose alias, decoded, is not `#local:server[:port]` goes back to its text before addresses are linked (`unwrapFalseAliases`), so the address is linked whole.
+- Display only: the wrong `formatted_body` stays on the server; its sender is not identified (risk: other clients still show it as a link).
+- `src/ds/RichText/sanitizeMessageHtml.ts`.
+
+## D671. Larger unread badges in the airy room list (asked by Clément, 2026-11-13; updates D608, D615, D625)
+
+> Clément, 2026-11-13: « en mode airy, augmente un peu la taille des badges de notifications (messages non lus, mention @, identifiants etc.) dans la chat list ».
+
+- **Airy** (not compact) list: the count pill and the « @ » are 20 px high (min width 20 px), text 12 px; the dot of a room marked unread is 10 px. Before: 16 px, 10 px text, dot 8 px. The count beside the chevron of a folded space (D625) follows; its 72 px of room is unchanged; « 99+ » at 12 px is not measured in a browser.
+- **Compact** list and the other places of `UnreadBadge` (bottom bar, section titles, icon buttons, activity) are unchanged: `RoomRow` passes `isLarge={!isDense}`.
+- The kind badge on the avatar (20 px on 48 px, D601) is unchanged.
+- `src/ds/RoomRow/RoomRow.tsx`.
+
 ## Dxxx. A room schedules a meeting in Twake Calendar (asked by Clément, 2026-11-05; updated 2026-11-07, 2026-11-11)
 
 Clément wants Chat to organise a team, with the meetings of Twake Calendar in its groups. He first proposed turning the Meet link of an event into a Chat link; his colleagues refused, so `X-OPENPAAS-VIDEOCONFERENCE` stays a Meet link. On 2026-11-07 he moved the item from the « … » of the room header to the « + » of the composer, beside « Create a poll », and asked for the form of Calendar itself in Chat, no copy of it, the room told of the meeting once saved.
@@ -9843,7 +9927,7 @@ Updated 2026-11-11: the reviewers of Calendar asked for a cozy-stack intent rath
 
 - « Schedule a meeting », in the « + » of the composer of a room or a direct message, opens the form of Calendar for a new event. Without `TWAKE_CALENDAR_URL`, no item.
 - **The intent**: with the stack of the workplace (`TWAKE_DRIVE_URL`, `SSO_URL`, `SSO_CLIENT_ID`) and the Twake SSO in the page, the form is the intent `CREATE io.cozy.calendar.events`, data `{ attendees }`, in a dialog of Chat (`IntentDialog`), exactly as the composer of Twake Mail (D65): the ID token of the SSO exchanged for a token of the stack, which sends the intent to the page of Calendar it knows (`calendar.embedded-app-url`), shown with cozy-interapp (`TwakeCalendarScheduler`, port `MeetingScheduler`). Calendar gives back the event created (`uid`, `title`, `start`, `end`, `allDay`, `timeZone`, `videoConferenceUrl`, `url`), null when the form was closed without saving, and throws when it cannot serve it (its session ended, the token or the intent refused). Chat reads that result as untrusted (`readCreatedMeeting`): anything of another shape is no meeting, and a link is kept only as a web link, one line.
-- **The dialog**: a progress bar while the attendees are read, then the form. Until Calendar shows it (`readyToUse`), its close button, Escape and a click beside it close the dialog; once shown, only its own close ends it, so a stray key or click never loses what is being written. Calendar hides the close button of Chat when it draws its own (`hideCross`). Inside Twake Space the dialog is on the overlay, as every intent (D111), its messages passed on to cozy-interapp (`relayIntentMessages`, D158): the former exception to D111, made for the greeting of the embed, no longer applies.
+- **The dialog**: a progress bar while the attendees are read, then the form. Until Calendar shows it (`readyToUse`), its close button, Escape and a click beside it close the dialog; once shown, only its own close ends it, so a stray key or click never loses what is being written. Calendar hides the close button of Chat when it draws its own (`hideCross`). Inside Twake Space the dialog is on the overlay, as every intent (D111), cozy-interapp listening on the window of the overlay (D158): the former exception to D111, made for the greeting of the embed, no longer applies.
 - **Sign-in, as Drive** (Clément, 2026-11-11, « Se connecter comme Drive »): with the stack of the workplace but the Twake SSO not in the page (usual inside Twake Space, before Drive or the Scribe signed the frame in), the click signs in as the Drive picker does (`MeetingScheduler.signIn`, `WorkplaceStack.signIn`: the hidden frame, then a popup), asked within the click, before any await, so that the browser lets the popup open; the click after a refused hidden frame opens the popup at once. Signed in, the form opens in the dialog; the sign-in refused (popup blocked or closed) or the page still signed out, the tab below opens instead, a link when the browser refuses it. `meeting_form_opened` is tracked at the click either way. « Send an e-mail » signs in the same way since D659.
 - **Without the intent** (no stack of the workplace, or the sign-in above failed), the item opens `/newEvent?attendee=…` of Calendar in a tab, as « Send an e-mail » does without it: the tab opens during the click, then goes to Calendar once the attendees are read, since a tab opened after a request is blocked; a refused tab gets a link in a snackbar. Only `meeting_form_opened` is tracked there: nothing of the tab comes back.
 - The attendees: the other members, by their address in the address book of ToM (`/_twake/addressbook`), one request, read before the form shows. `/_twake/v1/user_info` is not used: it hides the address of a person who keeps it private (D78). The bots and the user are left out, and so is a member the address book does not know (another server, outside the organisation): `missingCount` counts them. Past 50 addresses, nobody is prefilled: a long link can be refused. A failed read opens the empty form; ToM down says so in a toast, and the next opening reads the book again.

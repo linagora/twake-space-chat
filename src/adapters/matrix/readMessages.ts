@@ -465,9 +465,27 @@ const BEYOND_SYNC_PAGE = 10
  * The last message the server holds, for a room whose sync window has none:
  * what the Flutter client asks too (`/messages` filtered on message types).
  */
-export async function fetchLastMessage(
+export const fetchLastMessage = (
   client: MatrixClient,
   roomId: string
+): Promise<MatrixEvent | undefined> =>
+  fetchEdgeMessage(client, roomId, Direction.Backward)
+
+/**
+ * The first message the user can see: one `/messages?dir=f` without `from`
+ * (Matrix spec v1.3+: the server starts at the first event visible to the
+ * user), asked once, never by paging the room back (D319).
+ */
+export const fetchFirstMessage = (
+  client: MatrixClient,
+  roomId: string
+): Promise<MatrixEvent | undefined> =>
+  fetchEdgeMessage(client, roomId, Direction.Forward)
+
+async function fetchEdgeMessage(
+  client: MatrixClient,
+  roomId: string,
+  direction: Direction
 ): Promise<MatrixEvent | undefined> {
   const filter = new Filter(client.getUserId())
   filter.setDefinition({ room: { timeline: { types: MESSAGE_TYPES } } })
@@ -475,7 +493,7 @@ export async function fetchLastMessage(
     roomId,
     null,
     BEYOND_SYNC_PAGE,
-    Direction.Backward,
+    direction,
     filter
   )
   return response.chunk.map(client.getEventMapper()).find(isListedMessage)

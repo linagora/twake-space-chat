@@ -175,6 +175,22 @@ test('with a Twake platform, the bar of the platform frames the chat and logs ou
   await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 30_000 })
 })
 
+test('the bar of the platform shows on a reload where the Twake SSO answers after the account', async fixtures => {
+  const { browser, screen } = fixtures
+  const services = await routeTwakeServices(browser, '<!doctype html>')
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('twake-bar')).toBeVisible()
+
+  // Under the 3 s after which the page leaves for the SSO (D511)
+  services.ssoDelayMs = 2_000
+  await browser.reload()
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('twake-bar')).toBeVisible()
+  await expect(screen.getByTestId('app-bar-help')).toHaveCount(0)
+  await expectNoAxeViolations(browser)
+})
+
 // The bottom bar under the room list (D182): Contacts, Activity, Chat,
 // Settings; Activity is its bell, left of Chat (D654)
 test('the bottom bar moves between Contacts, Activity, Settings and Chat', async fixtures => {

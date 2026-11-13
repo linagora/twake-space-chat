@@ -10,7 +10,7 @@ import { type Result } from '@/domain/result'
 /** The claims of a JWT, read without checking it: the token comes from ToM. */
 function decodeJwtPayload(token: string): Record<string, unknown> {
   try {
-    const payload = token.split('.')[1] ?? ''
+    const [, payload = ''] = token.split('.')
     const parsed: unknown = JSON.parse(
       atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
     )
@@ -26,14 +26,22 @@ export function meetRoomOf(token: string): string | null {
   return isRecord(video) ? readText(video, 'room') : null
 }
 
+/** Meet from v1.27 reads the token under this scheme; before, as a bearer. */
+const LIVEKIT_SCHEME = 'X-LiveKit-Token'
+const BEARER_SCHEME = 'Bearer'
+
+const isRefusal = (status: number): boolean => status === 401 || status === 403
+
 /**
  * The actions of Meet in a call, through its API (D30): the routes of Meet
- * that take the LiveKit token of the call as a bearer token. Meet knows the
+ * that take the LiveKit token of the call (D665: `X-LiveKit-Token`, then
+ * `Bearer` for a Meet before v1.27, remembered). Meet knows the
  * participant by it, so recording, transcription and moderation follow its
  * rules without a Meet session.
  */
 export class MeetActions implements MeetingActions {
   readonly #baseUrl: string
+  #scheme = LIVEKIT_SCHEME
 
   constructor(baseUrl: string) {
     this.#baseUrl = baseUrl.replace(/\/+$/, '')
@@ -105,28 +113,31 @@ export class MeetActions implements MeetingActions {
   ): Promise<Result<MeetActionError>> {
     const roomId = meetRoomOf(call.token)
     if (!roomId) return { ok: false, error: 'meet_failed' }
+    const url = `${this.#baseUrl}/api/v1.0/rooms/${encodeURIComponent(roomId)}/${action}/`
+    const send = (scheme: string): Promise<Response> =>
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `${scheme} ${call.token}`
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+      })
     try {
-      const response = await fetch(
-        `${this.#baseUrl}/api/v1.0/rooms/${encodeURIComponent(roomId)}/${action}/`,
-        {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            authorization: `Bearer ${call.token}`
-          },
-          body: JSON.stringify(body),
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-        }
-      )
+      let scheme = this.#scheme
+      let response = await send(scheme)
+      if (scheme === LIVEKIT_SCHEME && isRefusal(response.status)) {
+        scheme = BEARER_SCHEME
+        response = await send(scheme)
+      }
       if (response.ok || alreadyDone.includes(response.status)) {
+        this.#scheme = scheme
         return { ok: true }
       }
       return {
         ok: false,
-        error:
-          response.status === 401 || response.status === 403
-            ? 'meet_forbidden'
-            : 'meet_failed'
+        error: isRefusal(response.status) ? 'meet_forbidden' : 'meet_failed'
       }
     } catch {
       return { ok: false, error: 'meet_failed' }

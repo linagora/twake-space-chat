@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router'
 import { type ChatView } from '@/application/useCases/fetchChatView'
 import { type Message } from '@/domain/message'
 
+import { useChatApp } from './chatAppContext'
 import { type PlacedMessage } from './scrollMemory'
 import { useFarBack } from './useFarBack'
 import { useOlderPages, useReadOlderPage } from './useOlderPages'
@@ -49,6 +50,7 @@ export function useTimelineHistory({
   anchorEventId,
   onAnchor = ignoreAnchor,
   isJumping,
+  onDateJumpFailed: onFailed,
   scroller,
   shown: listed
 }: {
@@ -68,6 +70,8 @@ export function useTimelineHistory({
   onAnchor?: (anchorEventId: string | null) => void
   /** The view of a new anchor is on its way: the previous one shows. */
   isJumping?: boolean
+  /** A page or the first message the date jump asked for failed: tell the reader. */
+  onDateJumpFailed?: () => void
   scroller: RefObject<HTMLDivElement | null>
   /** What the timeline lists, before the window: the messages of the view by default. */
   shown?: ShownTimeline
@@ -136,7 +140,14 @@ export function useTimelineHistory({
     onDrop: dropLink
   })
   const readOlderPage = useReadOlderPage(roomId, anchorEventId)
-  useDateJump({ focusDate, view, readOlderPage })
+  const { app } = useChatApp()
+  useDateJump({
+    focusDate,
+    view,
+    readOlderPage,
+    readFirstMessageId: () => app.messages.fetchFirstMessageId(roomId),
+    onFailed
+  })
   const { loadOlder, canLoadOlder } = useOlderPages({
     hasOlderMessages: Boolean(view?.hasOlderMessages),
     hiddenAbove,

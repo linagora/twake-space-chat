@@ -319,7 +319,10 @@ const answerMedia = async (request, origin) => {
     const hit = await (await caches.open(known)).match(key)
     if (hit) return hit
   }
-  const response = await answerWithToken(request, origin)
+  // A failed network answers an error response, not a rejection of respondWith
+  const response = await answerWithToken(request, origin).catch(() =>
+    Response.error()
+  )
   const store = self.thumbnailStoreName(mediaAccounts.get(origin))
   if (key && store) {
     // Not awaited: the page gets its answer first; a failed put is no error
