@@ -55,8 +55,11 @@ const ariaShortcut = ({ code, shift, alt }: FormatShortcut): string =>
 export function FormatToolbar({
   labels,
   formatting,
-  disabled
+  disabled,
+  unfoldProps
 }: {
+  /** From `useUnfold`: marks the toolbar while it folds. */
+  unfoldProps: object
   labels: FormattingLabels
   formatting: Formatting
   disabled: boolean
@@ -66,6 +69,7 @@ export function FormatToolbar({
   const { shownFormats, activeFormat, setActiveFormat } = formatting
   return (
     <Box
+      {...unfoldProps}
       id={formatting.id}
       role="toolbar"
       aria-label={labels.label}

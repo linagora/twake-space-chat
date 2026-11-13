@@ -17,7 +17,7 @@ import {
 import { CAN_HOVER } from '@/ds/hover'
 
 import { IconAction } from '../IconAction/IconAction'
-import { unfolding } from '../motion'
+import { unfolding, useUnfold } from '../motion'
 import { rem } from '../rem'
 import { ROW_ICON, rowButtonSx } from './rowButton'
 
@@ -89,6 +89,7 @@ export function ScribeBar({
   notice
 }: ScribeBarProps): ReactElement {
   const optionsId = useId()
+  const unfold = useUnfold(isOpen)
   return (
     <>
       <IconAction
@@ -112,8 +113,9 @@ export function ScribeBar({
           <Icon icon={Assistant} size={ROW_ICON} />
         )}
       </IconAction>
-      {isOpen ? (
+      {unfold.isMounted ? (
         <ScribeOptions
+          unfoldProps={unfold.props}
           id={optionsId}
           options={options}
           optionsLabel={optionsLabel}
@@ -139,7 +141,8 @@ function ScribeOptions({
   disabled,
   isBusy,
   onPick,
-  notice
+  notice,
+  unfoldProps
 }: Pick<
   ScribeBarProps,
   | 'options'
@@ -150,7 +153,7 @@ function ScribeOptions({
   | 'isBusy'
   | 'onPick'
   | 'notice'
-> & { id: string }): ReactElement {
+> & { id: string; unfoldProps: object }): ReactElement {
   const [menu, setMenu] = useState<{
     anchor: HTMLElement
     options: readonly ScribeOption[]
@@ -158,6 +161,7 @@ function ScribeOptions({
 
   return (
     <Box
+      {...unfoldProps}
       id={id}
       role="group"
       aria-label={optionsLabel}
