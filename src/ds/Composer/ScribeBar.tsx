@@ -1,7 +1,7 @@
-// Local design system: the Scribe of Twake Assistant at the left of the
-// formatting toolbar (D53). A chip « Scribe »; a click folds the formats
-// away and unfolds its options in their place; an option rewrites the text
-// at once, the chip turning while the AI works. Candidate for twake-ui.
+// Local design system: the Scribe of Twake Assistant in the row under the
+// text of the composer. A blue icon beside « + »; a click unfolds its options
+// to its right (before « Aa »); an option rewrites the text at once, the icon
+// turning while the AI works. Candidate for twake-ui.
 import { useId, useState, type ReactElement, type ReactNode } from 'react'
 
 import { Assistant, Bottom, Icon } from '@linagora/twake-icons'
@@ -11,15 +11,15 @@ import {
   CircularProgress,
   ListItemIcon,
   Menu,
-  MenuItem,
-  useTheme
+  MenuItem
 } from '@linagora/twake-mui'
 
 import { CAN_HOVER } from '@/ds/hover'
 
 import { IconAction } from '../IconAction/IconAction'
-import { arriving } from '../motion'
+import { unfolding } from '../motion'
 import { rem } from '../rem'
+import { ROW_ICON, rowButtonSx } from './rowButton'
 
 /** An option of the scribe: a prompt, or a menu of prompts. */
 type ScribeOption =
@@ -46,13 +46,14 @@ export interface ScribeBarProps {
   notice?: string
 }
 
-// The chip and its options, as tall as the format buttons (32 px); their
+// The options, a little taller than the 26 px buttons of the row; their
 // text that of the « chip » of Library Twake (ds/FilterChips): 12 px medium
 const item = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: 0.5,
-  height: 28,
+  height: 24,
+  flex: 'none',
   px: 1,
   borderRadius: '14px',
   fontSize: rem(12),
@@ -69,6 +70,11 @@ const keepFocus = (event: { preventDefault: () => void }): void => {
   event.preventDefault()
 }
 
+/**
+ * The Scribe of the row: its icon, then, once opened, its options.
+ *
+ * Used by: ComposerBar.
+ */
 export function ScribeBar({
   options,
   label,
@@ -82,56 +88,30 @@ export function ScribeBar({
   onPick,
   notice
 }: ScribeBarProps): ReactElement {
-  const theme = useTheme()
   const optionsId = useId()
-
   return (
-    <Box
-      data-testid="scribe"
-      aria-busy={isBusy}
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        // One line, always: wrapped while the formats fold, the options made
-        // the composer taller for a moment and the whole page jumped
-        flexWrap: 'nowrap',
-        minWidth: 0,
-        // Closed, the chip keeps its width and the formats wrap beside it:
-        // shrunk, it overflowed over them in a narrow column
-        flexShrink: isOpen ? 1 : 0,
-        gap: 0.25,
-        borderRadius: '16px',
-        p: '2px',
-        backgroundColor: isOpen
-          ? theme.alpha(theme.vars.palette.primary.main, 0.08)
-          : undefined
-      }}
-    >
-      <ButtonBase
+    <>
+      <IconAction
+        size="small"
+        label={label}
         aria-expanded={isOpen}
         aria-controls={isOpen ? optionsId : undefined}
         data-testid="scribe-toggle"
+        // Keeps the selection and the focus of the text while clicking
         onMouseDown={keepFocus}
         onClick={onToggle}
         sx={{
-          ...item,
-          border: 1,
-          borderColor: 'divider',
-          color: 'primary.main'
+          ...rowButtonSx,
+          color: 'primary.main',
+          ...(isOpen && { backgroundColor: 'action.selected' })
         }}
       >
         {isBusy ? (
-          <CircularProgress
-            size={14}
-            // As wide as the icon (16 px): the chip keeps its width
-            sx={{ m: '1px' }}
-            data-testid="scribe-busy"
-          />
+          <CircularProgress size={ROW_ICON} data-testid="scribe-busy" />
         ) : (
-          <Icon icon={Assistant} size={16} />
+          <Icon icon={Assistant} size={ROW_ICON} />
         )}
-        {label}
-      </ButtonBase>
+      </IconAction>
       {isOpen ? (
         <ScribeOptions
           id={optionsId}
@@ -145,42 +125,12 @@ export function ScribeBar({
           notice={notice}
         />
       ) : null}
-    </Box>
-  )
-}
-
-/** The Scribe on a phone: an icon beside the text (D564). */
-export function ScribeIcon({
-  label,
-  isOpen,
-  isBusy,
-  onToggle,
-  optionsId
-}: Pick<ScribeBarProps, 'label' | 'isOpen' | 'isBusy' | 'onToggle'> & {
-  optionsId: string
-}): ReactElement {
-  return (
-    <IconAction
-      size="small"
-      label={label}
-      aria-expanded={isOpen}
-      aria-controls={isOpen ? optionsId : undefined}
-      data-testid="scribe-toggle"
-      onMouseDown={keepFocus}
-      onClick={onToggle}
-      sx={{ color: 'primary.main' }}
-    >
-      {isBusy ? (
-        <CircularProgress size={20} data-testid="scribe-busy" />
-      ) : (
-        <Icon icon={Assistant} size={24} />
-      )}
-    </IconAction>
+    </>
   )
 }
 
 /** What the Scribe offers: on one line, a menu for an option that has some. */
-export function ScribeOptions({
+function ScribeOptions({
   id,
   options,
   optionsLabel,
@@ -211,18 +161,15 @@ export function ScribeOptions({
       id={id}
       role="group"
       aria-label={optionsLabel}
-      // Unfolds from the chip
+      aria-busy={isBusy}
+      data-testid="scribe"
+      // Unfolds from the icon; a narrow composer scrolls the row sideways
+      // rather than growing taller
       sx={{
-        ...arriving('translateX(-16px)', 200),
+        ...unfolding,
         display: 'flex',
-        flexWrap: 'nowrap',
         alignItems: 'center',
-        gap: 0.25,
-        // A narrow composer scrolls them sideways (the focus brings each
-        // into view) rather than growing taller
-        minWidth: 0,
-        overflowX: 'auto',
-        scrollbarWidth: 'none'
+        gap: 0.25
       }}
     >
       {options.map(option => (

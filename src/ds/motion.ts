@@ -59,6 +59,19 @@ export const arriving = (
 })
 
 /**
+ * Styles of a tool that unfolds sideways inside a row of icons (« Aa », the
+ * Scribe): its width grows from 0 and it fades in, then it rests at its own
+ * width. Only for what the user opens by hand in a row that must keep its
+ * height; with « reduce motion » it is simply there.
+ */
+export const unfolding = {
+  whiteSpace: 'nowrap',
+  flex: 'none',
+  animation: `${keyframes({ from: { opacity: 0, maxWidth: 0, overflow: 'hidden' }, to: { opacity: 1, maxWidth: '800px', overflow: 'hidden' } })} 280ms ${EASE_OUT} backwards`,
+  '@media (prefers-reduced-motion: reduce)': { animation: 'none' }
+} as const
+
+/**
  * Whether `value` changed since the element was drawn: a change of state
  * arrives, the element drawn with its room (or scrolled back into view)
  * does not move.

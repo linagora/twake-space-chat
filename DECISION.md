@@ -9953,3 +9953,10 @@ Updated 2026-11-11: the reviewers of Calendar asked for a cozy-stack intent rath
 - `@work:twake.app` written in a message (plain or formatted text) is drawn as a link to `https://matrix.to/#/@work:twake.app`, as a room alias `#room:server` already is; the click opens the person in the app (`parseLink`). `splitLinks` of `ds/RichText/linkify.ts`.
 - Not a link: an e-mail (`bob@linagora.com`), a word glued before the `@`. The trailing dot of a sentence stays out.
 - Like room aliases, user ids are not listed in the Links tab (`domain/webLinks.ts` unchanged).
+
+## D675. A compact composer: one row of small tools under the field (asked by Clément from a Slack mockup, with a remark of the designer Swann, 2026-11-13; updates D53, D167, D181, D204, D251, D34, D490, D506, D564)
+
+- The field is a rounded rectangle (14 px): reply banner and file tiles, then the text, then one row of small tools (26 px buttons, 16 px icons) that scrolls sideways on a narrow screen. Left to right: « + » (menu), Scribe (blue icon), « Aa », emoji (and GIFs), then on the right the microphone while there is nothing to send, Send once there is text or a file. The big round blue button is gone while empty (reverses D181 for the microphone, narrows D34 to the glyph).
+- No toolbar above the text: « Aa » unfolds the formats (bold, italic, underline, strike, link, quote, code, code block) and Scribe its actions to the right, in the same row; one at a time, so the composer keeps its height (the designer asked for a compact composer). No bulleted or numbered list button (the Markdown and the shortcuts stay). Scribe leaves the formatting bar (updates D53); « Aa » and Scribe are on a phone too (narrows D564): my default, to confirm with Clément, who asked for no bar on a phone (D564) before this row existed. The microphone and Send stay in view while the tools scroll.
+- Only the opening is animated (width and opacity, 280 ms, none under reduced motion); the closing is immediate (risk: the mockup animated both).
+- `src/ds/Composer/ComposerBar.tsx`; specs `Composer.layout.spec.tsx`; e2e `composer-slack.e2e.ts` (written, not run, D616).
