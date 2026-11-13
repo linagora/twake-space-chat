@@ -34,6 +34,14 @@ jest.mock('@/app/embedSignIn', () => ({ isEmbedded: () => false }))
 const ACCOUNT = '@me:twake.app'
 const ROOM = '!room:localhost'
 
+beforeEach(() => {
+  localStorage.clear()
+})
+
+afterEach(() => {
+  localStorage.clear()
+})
+
 beforeAll(() => {
   // jsdom has no media queries: none matches
   Object.assign(window, {

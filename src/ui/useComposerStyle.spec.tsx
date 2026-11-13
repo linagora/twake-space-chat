@@ -35,6 +35,14 @@ const ME = '@me:twake.app'
 const OTHER = '@other:twake.app'
 const ROOM = '!room:localhost'
 
+beforeEach(() => {
+  localStorage.clear()
+})
+
+afterEach(() => {
+  localStorage.clear()
+})
+
 beforeAll(() => {
   Object.assign(window, {
     matchMedia: (query: string) => ({
