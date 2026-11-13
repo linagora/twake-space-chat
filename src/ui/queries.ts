@@ -728,7 +728,7 @@ export const autoTranslateQuery = (app: ChatApp, accountKey: string) =>
   })
 
 /**
- * The composer of the account (D999): read where a composer is drawn and by
+ * The composer of the account (D680): read where a composer is drawn and by
  * the settings; the new one while nothing is known.
  */
 export const composerStyleQuery = (app: ChatApp, accountKey: string) =>

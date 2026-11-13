@@ -43,7 +43,7 @@ export interface AccountPrefs {
   saveAutoTranslate(
     prompt: ScribePrompt | null
   ): Promise<Result<RoomRequestError>>
-  /** The composer of the account, on every device; the new one by default (D999). */
+  /** The composer of the account, on every device; the new one by default (D680). */
   fetchComposerStyle(): Promise<ComposerStyle>
   saveComposerStyle(style: ComposerStyle): Promise<Result<RoomRequestError>>
   /** The questions of the assistant closed on their card, by id (D193). */

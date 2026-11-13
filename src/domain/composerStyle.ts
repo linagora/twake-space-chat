@@ -1,5 +1,5 @@
 /**
- * The composer the user chose (D999): `new`, one row of small tools under the
+ * The composer the user chose (D680): `new`, one row of small tools under the
  * field, the default; or `classic`, the formats bar over the text and the
  * round Send button beside the field. The composer of the design system names
  * the same two as its `layout`.
