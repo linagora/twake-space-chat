@@ -76,6 +76,7 @@ const member = (
   isBot: false,
   isReadOnly: false,
   isCreator: false,
+  isOwner: false,
   ...overrides
 })
 

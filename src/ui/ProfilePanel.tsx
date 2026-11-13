@@ -27,6 +27,7 @@ import {
   refreshAccount,
   roomListQuery
 } from './queries'
+import { roleKey } from './roleKey'
 import { useI18n } from './useI18n'
 import { useOwnProfileEdit } from './useOwnProfileEdit'
 import { useSidePaneLevel } from './useSidePaneLevel'
@@ -264,7 +265,7 @@ export function ProfilePanel({
             ? [
                 {
                   title: t('profile.role'),
-                  content: t(`members.role.${member.role}`)
+                  content: t(roleKey(member))
                 }
               ]
             : []

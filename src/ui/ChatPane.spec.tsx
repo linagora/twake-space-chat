@@ -152,7 +152,8 @@ const member = (userId: string): RoomMemberDetail => ({
   isInvited: false,
   isBot: false,
   isReadOnly: false,
-  isCreator: false
+  isCreator: false,
+  isOwner: false
 })
 
 const OWNER: RoomPermissions = {

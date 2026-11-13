@@ -1,6 +1,8 @@
 import {
   type ICreateRoomStateEvent,
+  EventTimeline,
   MatrixError,
+  MatrixEvent,
   type Room,
   RoomEvent,
   createClient
@@ -308,7 +310,7 @@ describe('MatrixRoomManagement.saveRoom in a space', () => {
   })
 })
 
-describe('transfer of ownership (D95)', () => {
+describe('transfer of ownership (D95, D680)', () => {
   it('is offered below room v12 only', () => {
     expect(hasCreators('10')).toBe(false)
     expect(hasCreators('11')).toBe(false)
@@ -316,7 +318,7 @@ describe('transfer of ownership (D95)', () => {
     expect(hasCreators('org.matrix.hydra.11')).toBe(true)
   })
 
-  it('moves the target to 100 and the owner to 50 in one content, the rest kept', () => {
+  it('moves the target to 100 and the owner to 80 (Admin) in one content, the rest kept', () => {
     expect(
       ownershipTransferContent(
         {
@@ -328,7 +330,19 @@ describe('transfer of ownership (D95)', () => {
       )
     ).toEqual({
       ban: 50,
-      users: { '@alice:t': 50, '@bob:t': 100, '@carl:t': 50 }
+      users: { '@alice:t': 80, '@bob:t': 100, '@carl:t': 50 }
+    })
+  })
+
+  it('hands the room back: applied twice, Alice is at 100 and Bob at 80, the rest kept', () => {
+    const there = ownershipTransferContent(
+      { ban: 50, users: { '@alice:t': 100, '@carl:t': 50 } },
+      '@alice:t',
+      '@bob:t'
+    )
+    expect(ownershipTransferContent(there, '@bob:t', '@alice:t')).toEqual({
+      ban: 50,
+      users: { '@alice:t': 100, '@bob:t': 80, '@carl:t': 50 }
     })
   })
 
@@ -356,7 +370,7 @@ describe('transfer of ownership (D95)', () => {
     expect(send).toHaveBeenCalledWith(
       '!r',
       'm.room.power_levels',
-      { users: { '@bob:t': 100, '@alice:t': 50 } },
+      { users: { '@bob:t': 100, '@alice:t': 80 } },
       ''
     )
   })
@@ -964,6 +978,93 @@ describe('fetchMembers', () => {
     await expect(namesIn(room)).resolves.toEqual(
       expect.arrayContaining(['@owner:t', '@alice:t'])
     )
+  })
+
+  describe('owner below room v12 (D680)', () => {
+    const ownersIn = async (
+      levels: Record<string, number>
+    ): Promise<Record<string, { isOwner: boolean; isCreator: boolean }>> => {
+      const room = makeSpaceRoom('@matrixadmin:t', ['@alice:t', '@bob:t'])
+      jest.spyOn(room, 'getCanonicalAlias').mockReturnValue('#design:t')
+      room
+        .getLiveTimeline()
+        .getState(EventTimeline.FORWARDS)
+        ?.setStateEvents([
+          new MatrixEvent({
+            type: 'm.room.power_levels',
+            state_key: '',
+            sender: '@alice:t',
+            event_id: '$pl',
+            room_id: room.roomId,
+            content: { users: levels }
+          })
+        ])
+      const fake = createClient({ baseUrl: 'https://matrix.test' })
+      jest.spyOn(fake, 'getRoom').mockReturnValue(room)
+      jest.spyOn(room, 'loadMembersIfNeeded').mockResolvedValue(true)
+      const members = await new MatrixRoomManagement(fake).fetchMembers(
+        room.roomId
+      )
+      return Object.fromEntries(
+        members.map(m => [
+          m.userId,
+          { isOwner: m.isOwner, isCreator: m.isCreator }
+        ])
+      )
+    }
+
+    it('marks the sole member at level 100 as the owner, not the creator', async () => {
+      const flags = await ownersIn({ '@alice:t': 100, '@bob:t': 0 })
+      expect(flags['@alice:t']).toEqual({
+        isOwner: true,
+        isCreator: false
+      })
+      expect(flags['@bob:t']).toEqual({
+        isOwner: false,
+        isCreator: false
+      })
+    })
+
+    it('marks nobody when two members are at level 100', async () => {
+      const flags = await ownersIn({ '@alice:t': 100, '@bob:t': 100 })
+      expect(flags['@alice:t']?.isOwner).toBe(false)
+      expect(flags['@bob:t']?.isOwner).toBe(false)
+    })
+
+    it('shows the old owner at 80 as Admin and the new one as Owner', async () => {
+      const flags = await ownersIn({ '@alice:t': 80, '@bob:t': 100 })
+      expect(flags['@alice:t']?.isOwner).toBe(false)
+      expect(flags['@bob:t']).toEqual({
+        isOwner: true,
+        isCreator: false
+      })
+    })
+
+    it('marks the creator of a room v12 as creator and owner', async () => {
+      const room = makeSpaceRoom('@matrixadmin:t', ['@alice:t'])
+      jest.spyOn(room, 'getCanonicalAlias').mockReturnValue('#design:t')
+      room
+        .getLiveTimeline()
+        .getState(EventTimeline.FORWARDS)
+        ?.setStateEvents([
+          new MatrixEvent({
+            type: 'm.room.create',
+            state_key: '',
+            sender: '@alice:t',
+            event_id: '$create12',
+            room_id: room.roomId,
+            content: { room_version: '12' }
+          })
+        ])
+      const fake = createClient({ baseUrl: 'https://matrix.test' })
+      jest.spyOn(fake, 'getRoom').mockReturnValue(room)
+      jest.spyOn(room, 'loadMembersIfNeeded').mockResolvedValue(true)
+      const members = await new MatrixRoomManagement(fake).fetchMembers(
+        room.roomId
+      )
+      const alice = members.find(m => m.userId === '@alice:t')
+      expect(alice).toMatchObject({ isCreator: true, isOwner: true })
+    })
   })
 })
 

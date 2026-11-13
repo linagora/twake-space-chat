@@ -174,7 +174,8 @@ describe('fetchMeetingAttendees', () => {
           isInvited: false,
           isBot: false,
           isReadOnly: false,
-          isCreator: false
+          isCreator: false,
+          isOwner: false
         }
       ])
   }

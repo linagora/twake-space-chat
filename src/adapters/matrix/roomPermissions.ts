@@ -10,7 +10,7 @@ import { CALL_MEMBER_TYPE } from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 import {
   ADMIN_LEVEL,
-  MODERATOR_LEVEL,
+  HANDED_OVER_OWNER_LEVEL,
   NO_ACTION_LEVELS,
   NO_PERMISSIONS,
   type ActionLevels,
@@ -66,7 +66,7 @@ export function hasCreators(version: string): boolean {
 
 /**
  * The levels after a transfer of ownership (D95): one `m.room.power_levels`
- * content that gives the target 100 and the owner 50, so the room never has
+ * content that gives the target 100 and the owner 80 (still an admin), so the room never has
  * two owners nor none.
  */
 export function ownershipTransferContent(
@@ -80,7 +80,7 @@ export function ownershipTransferContent(
     users: {
       ...(typeof users === 'object' && users !== null ? users : {}),
       [targetId]: ADMIN_LEVEL,
-      [ownerId]: MODERATOR_LEVEL
+      [ownerId]: HANDED_OVER_OWNER_LEVEL
     }
   }
 }
@@ -102,6 +102,21 @@ export function creatorsOf(room: Room): Set<string> {
         ]
       : []
   )
+}
+
+/**
+ * Who reads « Owner » (D680): the creators of a room v12; below v12 the sole
+ * joined member at level 100, none when there are none or several.
+ */
+export function ownersOf(room: Room): Set<string> {
+  if (hasCreators(roomVersionOf(room))) return creatorsOf(room)
+  const admins = room
+    .getMembers()
+    .filter(
+      m => m.membership === KnownMembership.Join && m.powerLevel >= ADMIN_LEVEL
+    )
+    .map(m => m.userId)
+  return new Set(admins.length === 1 ? admins : [])
 }
 
 export function readActionLevels(room: Room | null): ActionLevels {

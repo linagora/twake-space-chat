@@ -48,6 +48,12 @@ describe('computeRole', () => {
     expect(computeRole(50)).toBe('moderator')
     expect(computeRole(0)).toBe('member')
   })
+
+  it('shows the owner handed over (80, the admin of Flutter) as admin, 79 still a moderator', () => {
+    expect(computeRole(80)).toBe('admin')
+    expect(computeRole(79)).toBe('moderator')
+    expect(computeRole(51)).toBe('moderator')
+  })
 })
 
 describe('isRoomOwner', () => {
@@ -87,7 +93,8 @@ describe('canManageMember', () => {
     isInvited: false,
     isBot: false,
     isReadOnly: false,
-    isCreator: false
+    isCreator: false,
+    isOwner: false
   })
   const moderator = { ...NO_PERMISSIONS, canRemove: true, ownPowerLevel: 50 }
 
@@ -113,7 +120,8 @@ describe('canChangeRole', () => {
     isInvited: false,
     isBot: false,
     isReadOnly: false,
-    isCreator: false
+    isCreator: false,
+    isOwner: false
   }
   const admin = { ...NO_PERMISSIONS, canSetLevels: true, ownPowerLevel: 100 }
 
@@ -134,9 +142,9 @@ describe('canChangeRole', () => {
 
   it('is refused on oneself, a creator, an invitee, an equal level or without the right', () => {
     expect(canChangeRole(member, admin, true)).toBe(false)
-    expect(canChangeRole({ ...member, isCreator: true }, admin, false)).toBe(
-      false
-    )
+    expect(
+      canChangeRole({ ...member, isCreator: true, isOwner: true }, admin, false)
+    ).toBe(false)
     expect(canChangeRole({ ...member, isInvited: true }, admin, false)).toBe(
       false
     )
@@ -170,7 +178,8 @@ describe('canSetReadOnly', () => {
     isInvited: false,
     isBot: false,
     isReadOnly: false,
-    isCreator: false
+    isCreator: false,
+    isOwner: false
   }
   const admin = { ...NO_PERMISSIONS, canSetLevels: true, ownPowerLevel: 100 }
 
@@ -256,7 +265,8 @@ describe('the roles of the Permissions view', () => {
     isInvited: false,
     isBot: false,
     isReadOnly,
-    isCreator: false
+    isCreator: false,
+    isOwner: false
   })
 
   it('shows a member below the level that posts as read only', () => {
@@ -269,7 +279,9 @@ describe('the roles of the Permissions view', () => {
     expect(hasStaffRole(member(true))).toBe(false)
     expect(hasStaffRole({ ...member(false), role: 'moderator' })).toBe(true)
     expect(hasStaffRole({ ...member(false), role: 'admin' })).toBe(true)
-    expect(hasStaffRole({ ...member(false), isCreator: true })).toBe(true)
+    expect(
+      hasStaffRole({ ...member(false), isCreator: true, isOwner: true })
+    ).toBe(true)
   })
 
   it('offers read only only where members post', () => {
@@ -304,6 +316,7 @@ describe('ownershipAction (D95, D346)', () => {
     isBot: false,
     isReadOnly: false,
     isCreator: false,
+    isOwner: false,
     ...more
   })
 
@@ -322,11 +335,19 @@ describe('ownershipAction (D95, D346)', () => {
     ).toBe(false)
   })
 
+  it('hands the room back to the former owner, now at 80 (D95, D680)', () => {
+    expect(canTakeOwnership(member(80), below12, false)).toBe(true)
+  })
+
   it('adds as owner a member who is not one yet', () => {
     expect(canTakeOwnership(member(50), v12, false)).toBe(true)
     expect(canTakeOwnership(member(100), v12, false)).toBe(false)
     expect(
-      canTakeOwnership(member(Infinity, { isCreator: true }), v12, false)
+      canTakeOwnership(
+        member(Infinity, { isCreator: true, isOwner: true }),
+        v12,
+        false
+      )
     ).toBe(false)
     expect(canTakeOwnership(member(0), v12, true)).toBe(false)
   })

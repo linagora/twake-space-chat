@@ -5,6 +5,7 @@ import { NO_ACTION_LEVELS, NO_PERMISSIONS } from '@/domain/roomManagement'
 
 import {
   creatorsOf,
+  ownersOf,
   readActionLevels,
   readPermissions
 } from './roomPermissions'
@@ -324,5 +325,78 @@ describe('readActionLevels', () => {
       removeMember: 50,
       changeName: 50
     })
+  })
+})
+
+describe('ownersOf', () => {
+  describe('before room v12', () => {
+    const v10 = (users: object, ...members: StateSpec[]): Room =>
+      makeStateRoom([
+        create({ room_version: '10' }),
+        levels({ users }),
+        ...members
+      ])
+    const left = (id: string): StateSpec => ({
+      type: EventType.RoomMember,
+      stateKey: id,
+      content: { membership: 'leave' },
+      sender: id
+    })
+    const invited = (id: string): StateSpec => ({
+      type: EventType.RoomMember,
+      stateKey: id,
+      content: { membership: 'invite' },
+      sender: ME
+    })
+
+    it('names the sole joined member at 100 as the owner', () => {
+      expect(ownersOf(ownerRoom())).toEqual(new Set([ME]))
+    })
+
+    it('names nobody when two members are at 100', () => {
+      const room = v10({ [ME]: 100, [OTHER]: 100 }, ...joined(ME, OTHER))
+
+      expect(ownersOf(room)).toEqual(new Set())
+    })
+
+    it('names nobody when no member is at 100', () => {
+      const room = v10({ [ME]: 50 }, ...joined(ME, OTHER))
+
+      expect(ownersOf(room)).toEqual(new Set())
+    })
+
+    it('ignores a member who left at 100', () => {
+      const room = v10({ [ME]: 100, [OTHER]: 100 }, ...joined(ME), left(OTHER))
+
+      expect(ownersOf(room)).toEqual(new Set([ME]))
+    })
+
+    it('ignores a member only invited at 100', () => {
+      const room = v10(
+        { [ME]: 100, [OTHER]: 100 },
+        ...joined(ME),
+        invited(OTHER)
+      )
+
+      expect(ownersOf(room)).toEqual(new Set([ME]))
+    })
+
+    it('names nobody when the only one at 100 has left', () => {
+      const room = v10({ [OTHER]: 100 }, ...joined(ME), left(OTHER))
+
+      expect(ownersOf(room)).toEqual(new Set())
+    })
+  })
+
+  it('names the creators of a room v12, whatever their level', () => {
+    const room = makeStateRoom([
+      create({ room_version: '12', additional_creators: [OTHER] }, ME)
+    ])
+
+    expect(ownersOf(room)).toEqual(new Set([ME, OTHER]))
+  })
+
+  it('names nobody in a room without creation event', () => {
+    expect(ownersOf(makeStateRoom([]))).toEqual(new Set())
   })
 })

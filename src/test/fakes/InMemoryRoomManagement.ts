@@ -71,7 +71,8 @@ export class InMemoryRoomManagement implements RoomManagement {
       isInvited,
       isBot: false,
       isReadOnly: false,
-      isCreator: false
+      isCreator: false,
+      isOwner: false
     }
   }
 
