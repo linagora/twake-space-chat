@@ -223,7 +223,7 @@ export function startsGroup(
   const current = messages[index]
   if (!current || previous?.senderId !== current.senderId) return true
   // A call line is a bubble of its own, and what follows it starts afresh
-  if (current.call || previous?.call) return true
+  if (current.call || previous.call) return true
   return (
     current.sentAt - previous.sentAt > GROUP_GAP_MS ||
     startsDay(messages, index)

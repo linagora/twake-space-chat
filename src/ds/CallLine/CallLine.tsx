@@ -56,7 +56,7 @@ export function CallLine({
   return (
     <Box
       id={anchorId}
-      data-highlighted={isHighlighted || undefined}
+      data-highlighted={isHighlighted ? true : undefined}
       // As MessageBubble: one message at a time for the arrows of the
       // timeline, never a stop of the tab key
       data-message

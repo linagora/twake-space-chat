@@ -82,7 +82,9 @@ function setup(): {
   }
 }
 
-const options = (isVideo: boolean) => ({
+const options = (
+  isVideo: boolean
+): { isVideo: boolean; isRinging: boolean; isEncrypted: boolean } => ({
   isVideo,
   isRinging: true,
   isEncrypted: false

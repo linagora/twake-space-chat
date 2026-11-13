@@ -317,7 +317,6 @@ describe('MatrixChatRepository local echo', () => {
     expect(discarded).toEqual({ ok: true })
     expect(after).toEqual([])
   })
-
 })
 
 /** A photo sent with a caption that names Khaled, picked in the composer. */

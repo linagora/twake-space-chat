@@ -11,7 +11,6 @@ import {
   EventType,
   MatrixEvent,
   PushRuleActionName,
-  type IPushRules,
   type Room
 } from 'matrix-js-sdk'
 
@@ -378,7 +377,7 @@ describe('readMessages, a line nobody answered, for the one who was rung', () =>
           }
         ]
       }
-    } as IPushRules)
+    })
     expect(idsOf(room)).toEqual([])
   })
 
