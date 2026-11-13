@@ -862,8 +862,11 @@ async function addAccount(
   // Running in another tab: this tab joins that session, and the device of
   // this sign-in goes (one device per account in the browser)
   const shared = connectSharedSession()
-  const running = shared ? await runningWithin(shared.control) : []
-  // Silent worker: a start may be in flight, the new account must not go on
+  // A start in flight in another tab takes up to START_TIMEOUT_MS: wait for it
+  const running = shared
+    ? await runningWithin(shared.control, START_TIMEOUT_MS)
+    : []
+  // Silent worker: the new account must not go on
   if (!running) return refuse('chat_start_failed')
   const live = running.find(other => other.userId === credentials.userId)
   if (live) {

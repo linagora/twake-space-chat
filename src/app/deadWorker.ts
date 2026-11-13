@@ -60,15 +60,16 @@ function clearRecovered(): void {
 }
 
 /**
- * The sessions the worker runs, or null when it does not answer in time (a
- * worker stuck mid-start never does).
+ * The sessions the worker runs, or null when it does not answer within `ms`
+ * (a worker stuck mid-start never does).
  */
 export async function runningWithin(
-  control: SharedSessionControl
+  control: SharedSessionControl,
+  ms = PROBE_TIMEOUT_MS
 ): Promise<MatrixCredentials[] | null> {
   return await withTimeout(
     control.running(),
-    PROBE_TIMEOUT_MS,
+    ms,
     'running_timeout'
     // eslint-disable-next-line no-restricted-syntax -- expected: no answer is reported as null
   ).catch(() => null)

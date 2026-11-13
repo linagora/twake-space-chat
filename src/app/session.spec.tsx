@@ -31,6 +31,8 @@ let hangStart = false
 let probeAnswer: boolean | 'never' = true
 // The worker's running() waits for every start in flight: stuck mid-start
 let runningNever = false
+// running() answers after this many ms of fake time (0 = at once)
+let runningDelayMs = 0
 // A cold start that answers after this many ms of fake time (0 = at once)
 let startDelayMs = 0
 const stopAll = jest.fn<Promise<void>, []>()
@@ -49,7 +51,13 @@ jest.mock('./sharedSession', () => ({
       running: () =>
         runningNever
           ? new Promise<MatrixCredentials[]>(() => undefined)
-          : Promise.resolve(runningNow),
+          : runningDelayMs > 0
+            ? new Promise<MatrixCredentials[]>(resolve =>
+                setTimeout(() => {
+                  resolve(runningNow)
+                }, runningDelayMs)
+              )
+            : Promise.resolve(runningNow),
       probe: () =>
         probeAnswer === 'never'
           ? new Promise<boolean>(() => undefined)
@@ -231,6 +239,7 @@ describe('a shared worker that lost its network', () => {
     probeAnswer = true
     hangStart = false
     runningNever = false
+    runningDelayMs = 0
     startDelayMs = 0
     startCalls.mockClear()
     storeCalls.mockClear()
@@ -509,13 +518,51 @@ describe('a shared worker that lost its network', () => {
         .catch((error: unknown) => {
           failure = error
         })
-      await jest.advanceTimersByTimeAsync(90_000)
+      // A sign-in during another tab's slow start waits for it: not refused yet
+      await jest.advanceTimersByTimeAsync(30_000)
+      expect(signOutCalls).not.toHaveBeenCalled()
+      await jest.advanceTimersByTimeAsync(60_000)
       await added
     })
     expect(failure).toMatchObject({ message: 'chat_start_failed' })
     expect(startCalls).not.toHaveBeenCalled()
     expect(storeCalls).not.toHaveBeenCalled()
     // The sign-in just created a new device: only that one is signed out
+    expect(signOutCalls).toHaveBeenCalledTimes(1)
+    expect(signOutCalls).toHaveBeenCalledWith(C)
+  })
+
+  it('joins the session of another tab whose running() answers after 25 s, signing out its new device once and never storing the new credentials', async () => {
+    jest.useFakeTimers()
+    const { api } = await boot()
+    const C = credentials('c')
+    signedIn = C
+    // The other tab holds the same account under another device
+    const LIVE = { ...C, deviceId: 'Dlive', accessToken: 'tlive' }
+    runningNow = [LIVE]
+    runningDelayMs = 25_000
+    startCalls.mockClear()
+    storeCalls.mockClear()
+    signOutCalls.mockClear()
+    let failure: unknown = null
+    await act(async () => {
+      const added = api()
+        .addAccountWithPassword(
+          { homeserverUrl: HS, user: C.userId } as never,
+          C.userId,
+          'pw'
+        )
+        .catch((error: unknown) => {
+          failure = error
+        })
+      await jest.advanceTimersByTimeAsync(25_000)
+      await added
+    })
+    expect(failure).toBeNull()
+    expect(startCalls).toHaveBeenCalledWith(LIVE)
+    // Joining may rewrite the live session, never the credentials of the sign-in
+    expect(storeCalls).not.toHaveBeenCalledWith(expect.objectContaining(C))
+    expect(storeCalls.mock.calls.flat()).not.toContainEqual(C)
     expect(signOutCalls).toHaveBeenCalledTimes(1)
     expect(signOutCalls).toHaveBeenCalledWith(C)
   })
