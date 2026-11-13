@@ -9919,7 +9919,7 @@ Chat sends the call token to Meet as `Authorization: X-LiveKit-Token <jwt>`, and
 - The kind badge on the avatar (20 px on 48 px, D601) is unchanged.
 - `src/ds/RoomRow/RoomRow.tsx`.
 
-## D673. Spotchat offers « Join » for a room of another server typed whole (asked by Clément, 2026-11-13; completes D581, keeps D42 and D543)
+## D678. Spotchat offers « Join » for a room of another server typed whole (asked by Clément, 2026-11-13; completes D581, keeps D42 and D543)
 
 A colleague had to send himself a matrix.to link to join a room of another server: the search finds none, since the directory is the one of the own server (D42, D543).
 
