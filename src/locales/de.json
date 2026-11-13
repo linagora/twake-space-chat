@@ -134,6 +134,14 @@
       "legacyCall": "Anruf einer App, die Twake Chat nicht unterstützt",
       "missedCall": "Verpasster Anruf"
     },
+    "call": {
+      "incoming": "Eingehender Anruf",
+      "incomingVideo": "Eingehender Videoanruf",
+      "outgoing": "Ausgehender Anruf",
+      "outgoingVideo": "Ausgehender Videoanruf",
+      "missed": "Verpasst",
+      "canceled": "Abgebrochen"
+    },
     "thread": "Thread",
     "messageCount": "%{smart_count} Nachricht |||| %{smart_count} Nachrichten",
     "download": "%{name} herunterladen",
@@ -1052,6 +1060,7 @@
     "noMicrophone": "Kein Mikrofon gefunden: Schließen Sie eines an, um aufzunehmen.",
     "recording": "Aufnahme %{time}",
     "cancel": "Aufnahme abbrechen",
+    "cancelSending": "Senden abbrechen",
     "send": "Sprachnachricht senden",
     "fileName": "Sprachnachricht",
     "play": "Sprachnachricht abspielen",

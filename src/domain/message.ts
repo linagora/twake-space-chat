@@ -1,6 +1,7 @@
 import { type AssistantConsent } from './assistantConsent'
 import { type AssistantQuestion } from './assistantQuestion'
 import { isGif, type Attachment } from './attachment'
+import { type CallLine } from './callLine'
 import { type UndecryptableReason } from './encryption'
 import { type Location } from './location'
 import { type NotificationLevel } from './notifications'
@@ -46,6 +47,8 @@ export interface Message {
   mentionsRoom?: true
   /** Opens the thread of a call in a channel (D105). Absent for any other message. */
   isCallThreadRoot?: true
+  /** A call drawn as one line (D577): `text` is empty. Absent for any other message. */
+  call?: CallLine
   /** Epoch milliseconds. */
   sentAt: number
   /** Written by the signed-in user: shown on the right. */
@@ -67,6 +70,11 @@ export interface Message {
   reactions: readonly Reaction[]
   /** A message of the user on its way: shown at once, then sent or failed. */
   sendStatus: SendStatus
+  /**
+   * Sending, and the request is already on its way: it can no longer be
+   * cancelled (the SDK only drops a queued or encrypting event).
+   */
+  isInFlight?: boolean
 }
 
 /** An action of the sender, as it is drawn: « * alice waves ». */

@@ -73,6 +73,10 @@
     "status": "no-figma",
     "note": "Layout of a call beside a conversation"
   },
+  "CallLine": {
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
+  },
   "CallStage": {
     "status": "todo",
     "note": "Its controls could be Button-visio"

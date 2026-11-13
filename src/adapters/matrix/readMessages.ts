@@ -35,6 +35,7 @@ import { isSpaceManaged, spaceBridgeOf } from './MatrixRoomManagement'
 import { readAssistantConsent } from './assistantConsent'
 import { readAssistantQuestion } from './assistantQuestion'
 import { isBotMember, peopleOfRoom } from './botCommands'
+import { readCall, readCallEvent, ringsWithLine } from './callLines'
 import { RING_EVENT_TYPES } from './callRing'
 import { isCallThreadRoot } from './callThread'
 import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
@@ -297,6 +298,8 @@ function readNotice(
   if (event.getType() === LEGACY_CALL_INVITE) return 'legacyCall'
   // Only the rings of a missed call are listed (D577)
   if (RING_EVENT_TYPES.has(event.getType())) return 'missedCall'
+  // The call event of the caller is a line, not a notice
+  if (readCallEvent(event)) return null
   // A poll is drawn, unless its content is not one (D54)
   if (isPollStart(event))
     return readPollStart(event.getContent()) ? null : 'unsupported'
@@ -341,6 +344,7 @@ export function toMessage(
   const poll =
     undecryptable || notice ? null : readPoll(event, room, userId, lookup)
   const location = undecryptable || notice ? null : readLocation(event)
+  const call = readCall(event, userId)
   const question = undecryptable || notice ? null : readAssistantQuestion(event)
   return {
     id: event.getId() ?? '',
@@ -350,7 +354,7 @@ export function toMessage(
     isFromBot: isBotMember(room, senderId),
     // The SDK puts its own error message in the body of such an event
     text:
-      undecryptable || notice
+      undecryptable || notice || call
         ? ''
         : poll
           ? poll.question
@@ -359,6 +363,7 @@ export function toMessage(
             : readText(event),
     ...(poll ? { poll } : {}),
     ...(location ? { location } : {}),
+    ...(call ? { call } : {}),
     ...(question ? { question } : {}),
     ...(!undecryptable && !notice && event.getContent().msgtype === 'm.emote'
       ? { isEmote: true }
@@ -388,7 +393,8 @@ export function toMessage(
     replyTo: readQuote(event, room, lookup),
     isEdited: event.replacingEventId() !== undefined,
     reactions: readReactions(event, room, userId, isIgnored),
-    sendStatus: readSendStatus(event)
+    sendStatus: readSendStatus(event),
+    ...(event.status === EventStatus.SENDING ? { isInFlight: true } : {})
   }
 }
 
@@ -575,13 +581,18 @@ export function readMessages(
       thread
     ])
   )
+  // A call that has its line is not missed a second time
+  const lined = ringsWithLine(timeline)
   const missedCalls = new Set(
-    readMissedCalls(room, userId).map(missed => missed.event)
+    readMissedCalls(room, userId)
+      .map(missed => missed.event)
+      .filter(event => !lined.has(event.getId() ?? ''))
   )
   const events = timeline.filter(
     event =>
       isMessage(event) ||
       missedCalls.has(event) ||
+      readCallEvent(event) !== null ||
       ((isDeletedMessage(event) || isUnsupportedMessage(event)) &&
         isInMainTimeline(event))
   )

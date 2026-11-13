@@ -224,16 +224,24 @@ export class MatrixMessageSender implements MessageSender {
     return this.#client.getRoom(roomId)?.findEventById(eventId)?.getSender()
   }
 
-  /** A message of this session that the server refused or never got. */
+  /**
+   * A message of this session that the server refused or never got; with
+   * `cancellable`, also one still waiting to go out (queued or encrypting),
+   * the only pending states `cancelPendingEvent` accepts.
+   */
   #failedEvent(
     roomId: string,
-    messageId: string
+    messageId: string,
+    cancellable = false
   ): { room: ClientRoom; event: MatrixEvent } | null {
     const room = this.#client.getRoom(roomId)
     const event = room?.findEventById(messageId)
-    return room && event?.status === EventStatus.NOT_SENT
-      ? { room, event }
-      : null
+    const status = event?.status
+    const found =
+      status === EventStatus.NOT_SENT ||
+      (cancellable &&
+        (status === EventStatus.QUEUED || status === EventStatus.ENCRYPTING))
+    return room && event && found ? { room, event } : null
   }
 
   async saveResend(
@@ -254,7 +262,7 @@ export class MatrixMessageSender implements MessageSender {
     roomId: string,
     messageId: string
   ): Promise<Result<SendMessageError>> {
-    const failed = this.#failedEvent(roomId, messageId)
+    const failed = this.#failedEvent(roomId, messageId, true)
     if (!failed) return Promise.resolve({ ok: false, error: 'room_not_found' })
     this.#client.cancelPendingEvent(failed.event)
     this.#notify()

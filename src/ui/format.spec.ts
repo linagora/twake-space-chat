@@ -1,5 +1,6 @@
 import {
   formatAge,
+  formatCallDuration,
   formatFileSize,
   formatDay,
   formatListTime,
@@ -72,5 +73,29 @@ describe('formatListTime', () => {
     expect(formatListTime(at('2026-09-28T08:05:00'), NOW, 'en')).toBe('Sep 28')
     expect(formatListTime(at('2026-07-28T08:05:00'), NOW, 'en')).toBe('Jul 28')
     expect(formatListTime(at('2025-07-28T08:05:00'), NOW, 'en')).toContain('25')
+  })
+})
+
+describe('formatCallDuration', () => {
+  // « 16 min 48 sec » under a call line (Clément, 2026-11-13): short units
+  // of the language, the zero parts left out
+  const plain = (text: string): string => text.replace(/\s/g, ' ')
+
+  it('gives minutes and seconds, seconds alone under a minute', () => {
+    expect(formatCallDuration(1_008_000, 'en')).toBe('16 min 48 sec')
+    expect(formatCallDuration(56_000, 'en')).toBe('56 sec')
+  })
+
+  it('adds the hours, and drops a zero part', () => {
+    expect(formatCallDuration(3_723_000, 'en')).toBe('1 hr 2 min 3 sec')
+    expect(formatCallDuration(60_000, 'en')).toBe('1 min')
+  })
+
+  it('is « 0 sec » for a call of no length', () => {
+    expect(formatCallDuration(0, 'en')).toBe('0 sec')
+  })
+
+  it('speaks the language of the interface', () => {
+    expect(plain(formatCallDuration(1_008_000, 'fr'))).toBe('16 min 48 s')
   })
 })

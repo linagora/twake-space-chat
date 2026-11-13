@@ -134,6 +134,14 @@
       "legacyCall": "Llamada de una aplicación que Twake Chat no admite",
       "missedCall": "Llamada perdida"
     },
+    "call": {
+      "incoming": "Llamada entrante",
+      "incomingVideo": "Videollamada entrante",
+      "outgoing": "Llamada saliente",
+      "outgoingVideo": "Videollamada saliente",
+      "missed": "Perdida",
+      "canceled": "Cancelada"
+    },
     "thread": "Hilo",
     "messageCount": "%{smart_count} mensaje |||| %{smart_count} mensajes",
     "download": "Descargar %{name}",
@@ -1052,6 +1060,7 @@
     "noMicrophone": "No se encontró ningún micrófono: conecte uno para grabar.",
     "recording": "Grabando %{time}",
     "cancel": "Cancelar la grabación",
+    "cancelSending": "Cancelar el envío",
     "send": "Enviar el mensaje de voz",
     "fileName": "Mensaje de voz",
     "play": "Reproducir el mensaje de voz",

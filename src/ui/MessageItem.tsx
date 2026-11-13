@@ -3,7 +3,13 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query'
-import { memo, useRef, useState, type ReactElement } from 'react'
+import {
+  memo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactElement
+} from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
 import {
@@ -54,6 +60,7 @@ import { TRANSLATE_PROMPTS, type ScribePrompt } from '@/domain/scribe'
 import { extractLinks } from '@/domain/sharedContent'
 import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
+import { CallLine } from '@/ds/CallLine/CallLine'
 import { FileChip } from '@/ds/FileChip/FileChip'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
@@ -89,7 +96,12 @@ import { QuestionAnswers } from './QuestionAnswers'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
-import { formatAge, formatFileSize, formatTime } from './format'
+import {
+  formatAge,
+  formatCallDuration,
+  formatFileSize,
+  formatTime
+} from './format'
 import { EmojiPickerPanel, RoomImageViewer, RoomPdfViewer } from './lazyPanels'
 import { messageLabel, shortQuote } from './messageLabel'
 import {
@@ -118,6 +130,12 @@ const QUICK_REACTIONS = ['💜', '👍', '👎', '😂', '😮', '😢']
 
 /** The bars of a voice message: 40, flat when the sender gave none. */
 const VOICE_BARS = 40
+/** « 00:05 »: the clock of a voice bubble (the audio player keeps formatDuration). */
+const voiceClock = (milliseconds: number): string => {
+  const total = Math.max(0, Math.round(milliseconds / 1000))
+  const pad = (n: number): string => String(n).padStart(2, '0')
+  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`
+}
 const voiceBars = (waveform: readonly number[]): number[] =>
   waveform.length === 0
     ? new Array<number>(VOICE_BARS).fill(0)
@@ -1050,7 +1068,13 @@ function MessageItemView({
           playLabel={t('voice.play')}
           pauseLabel={t('voice.pause')}
           positionLabel={t('voice.position')}
-          formatTime={formatDuration}
+          formatTime={voiceClock}
+          // The X only while the SDK can still drop the event (not in flight)
+          isSending={message.sendStatus === 'sending' && !message.isInFlight}
+          cancelLabel={t('voice.cancelSending')}
+          onCancel={() => {
+            void app.messages.discardMessage(roomId, message.id, 'pointer')
+          }}
           onPlay={() => {
             app.tracking.trackUiAction({
               name: 'voice_message_played',
@@ -1169,8 +1193,48 @@ function MessageItemView({
 }
 
 /**
+ * A call is one bubble with nothing to act on (Clément, 2026-11-13): no
+ * author, no menu, no reactions, so it skips the rest of `MessageItemView`.
+ *
+ * Used by: MessageItem.
+ */
+function CallMessage({ message }: { message: Message }): ReactElement | null {
+  const { t, lang } = useI18n()
+  const display = useDisplayPreferences()
+  const { call } = message
+  if (!call) return null
+  const isMissed = call.outcome !== 'answered'
+  return (
+    <CallLine
+      isOwn={message.isOwn}
+      isVideo={call.isVideo}
+      title={t(`chat.call.${call.direction}${call.isVideo ? 'Video' : ''}`)}
+      status={
+        isMissed
+          ? t(
+              call.outcome === 'canceled'
+                ? 'chat.call.canceled'
+                : 'chat.call.missed'
+            )
+          : formatCallDuration(call.durationMs ?? 0, lang)
+      }
+      tone={isMissed ? 'error' : 'success'}
+      time={formatTime(message.sentAt, lang, display.clock)}
+    />
+  )
+}
+
+/**
  * Memoised: a page of history adds thirty messages, the hundreds already
  * there must not render again. The query keeps the identity of an unchanged
  * message (structural sharing), and `actions` is cached per message.
  */
-export const MessageItem = memo(MessageItemView)
+export const MessageItem = memo(function MessageItem(
+  props: ComponentProps<typeof MessageItemView>
+): ReactElement {
+  return props.message.call ? (
+    <CallMessage message={props.message} />
+  ) : (
+    <MessageItemView {...props} />
+  )
+})

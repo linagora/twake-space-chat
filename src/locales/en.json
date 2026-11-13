@@ -134,6 +134,14 @@
       "legacyCall": "Call from an app Twake Chat does not support",
       "missedCall": "Missed call"
     },
+    "call": {
+      "incoming": "Incoming Call",
+      "incomingVideo": "Incoming Video Call",
+      "outgoing": "Outgoing Call",
+      "outgoingVideo": "Outgoing Video Call",
+      "missed": "Missed",
+      "canceled": "Canceled"
+    },
     "thread": "Thread",
     "messageCount": "%{smart_count} message |||| %{smart_count} messages",
     "download": "Download %{name}",
@@ -1052,6 +1060,7 @@
     "noMicrophone": "No microphone was found: plug one in to record.",
     "recording": "Recording %{time}",
     "cancel": "Cancel the recording",
+    "cancelSending": "Cancel sending",
     "send": "Send the voice message",
     "fileName": "Voice message",
     "play": "Play the voice message",

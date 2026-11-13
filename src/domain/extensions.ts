@@ -128,6 +128,9 @@ export interface ThreadResolvedContent {
 /** State (MatrixRTC). Who is in the call of the room; the SDK types it. */
 export const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
 
+/** Event (D418, D108: in the clear). The call its caller ends: one line of the conversation. Read by: readMessages. */
+export const CALL_LINE_TYPE = 'app.twake.chat.call'
+
 /** State (MSC4332). The commands a bot announces. Read by: bots, Hermes. */
 export const BOT_COMMANDS_TYPE = 'org.matrix.msc4332.commands'
 
