@@ -9914,7 +9914,7 @@ Chat sends the call token to Meet as `Authorization: X-LiveKit-Token <jwt>`, and
 
 > Clément, 2026-11-13: « en mode airy, augmente un peu la taille des badges de notifications (messages non lus, mention @, identifiants etc.) dans la chat list ».
 
-- **Airy** (not compact) list: the count pill and the « @ » are 20 px high (min width 20 px), text 12 px; the dot of a room marked unread is 10 px. Before: 16 px, 10 px text, dot 8 px. The count beside the chevron of a folded space (D625) follows; its 72 px of room holds « 99+ ».
+- **Airy** (not compact) list: the count pill and the « @ » are 20 px high (min width 20 px), text 12 px; the dot of a room marked unread is 10 px. Before: 16 px, 10 px text, dot 8 px. The count beside the chevron of a folded space (D625) follows; its 72 px of room is unchanged; « 99+ » at 12 px is not measured in a browser.
 - **Compact** list and the other places of `UnreadBadge` (bottom bar, section titles, icon buttons, activity) are unchanged: `RoomRow` passes `isLarge={!isDense}`.
 - The kind badge on the avatar (20 px on 48 px, D601) is unchanged.
 - `src/ds/RoomRow/RoomRow.tsx`.

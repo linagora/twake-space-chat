@@ -2,6 +2,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { hasPageRing, RED } from '@/test/badge'
+import { px } from '@/test/cssPx'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { BottomNav, type BottomNavItem } from './BottomNav'
@@ -146,5 +147,18 @@ describe('BottomNav, the current item', () => {
     expect(hasPageRing(screen.getByRole('img', { name: '3 unread' }))).toBe(
       true
     )
+  })
+
+  it('a badge stays 16 px high, its text at 10 px', () => {
+    renderWithTheme(
+      <BottomNav
+        items={[item('chat', { badge: { count: 3, label: '3 unread' } })]}
+      />
+    )
+
+    const style = getComputedStyle(
+      screen.getByRole('img', { name: '3 unread' })
+    )
+    expect([px(style.height), px(style.fontSize)]).toEqual([16, 10])
   })
 })
