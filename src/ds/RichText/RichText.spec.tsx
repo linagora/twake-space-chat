@@ -336,4 +336,11 @@ describe('RichText mention pills', () => {
     ).toEqual(['@room'])
     expect(pills()).toEqual(['bob'])
   })
+
+  it('renders a Matrix user id of a plain text as a link', () => {
+    render(<RichText html={null} text="ping @work:twake.app" />)
+    expect(
+      screen.getByRole('link', { name: '@work:twake.app' }).getAttribute('href')
+    ).toBe('https://matrix.to/#/@work:twake.app')
+  })
 })

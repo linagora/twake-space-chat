@@ -11,7 +11,7 @@ and the skills it lists. This file only adds what is specific to this app.
 
 Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
-messages on the right) (hover, with a mouse only: the quick reactions over its top right, Reply and « … »; the menu of the « … », also opened by a right click at the pointer or a long press at the finger (D634), holds the same reactions, the row of the hover hidden while it is open (D489), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), Delete last (D201, D234, D274); a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
+messages on the right) (hover, with a mouse only: the quick reactions over its top right, Reply and « … »; the menu of the « … », also opened by a right click at the pointer or a long press at the finger (D634), holds the same reactions, the row of the hover hidden while it is open (D489), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), Delete last (D201, D234, D274); a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (the text on top, the reply and the files above it, and under it one row of small tools (D675): « + », Scribe, « Aa », the smiley, then the microphone while there is nothing to send, the blue Send once there is; « Aa » unfolds the formats, no lists, and the Scribe its options, to their right in the same row, one at a time, the row scrolling sideways when narrow, `ds/Composer/ComposerBar`) and the
 info of the room, opened by its header beside the conversation (D192)
 (the header has a « … » menu of the room or of the person (Report, Room info, Delete chat, Leave room; for a direct message Contact info, Report, Block user, Delete chat), with Delete chat, which
 hides the history for the user alone in the account data
@@ -235,6 +235,7 @@ settled in silence (D620).
   Each user turns the suggestions off for themselves in the Settings (D139,
   `ui/AssistantSuggestionsSetting`): `GET` / `PUT` on
   `/assistants/me/suggestions` of the side service.
+- **Twake Calendar** (DECISION.md D672): « Schedule a meeting » in the « + » of the composer opens the form of Calendar for a new event, the other members as attendees by their address in the address book of ToM. With the stack of the workplace, signed in to the Twake SSO first as the Drive picker when needed, it is the cozy-stack intent `CREATE io.cozy.calendar.events` (`MeetingScheduler`, `adapters/calendar/TwakeCalendarScheduler`, `ui/MeetingDialog`) in an `IntentDialog`, as the composer of Twake Mail (D65), on the overlay inside Twake Space (D158); otherwise, or when that sign-in fails, `/newEvent` of `TWAKE_CALENDAR_URL` in a tab. The event created sends one plain message to the room (`meetingMessageText`); a failure, or no form in 30 s, opens `/newEvent` in a tab (a link when the tab is refused). The Meet link of an event stays a Meet link: nothing in Calendar leads to a room.
 - **Public rooms** (DECISION.md D543): a room with the join rule `public` allows
   its own server alone (`m.room.server_acl`, set by `synapse-module/twake_public_rooms.py`
   for every client, `close-public-rooms.mjs` for the older ones, proved between two
@@ -351,6 +352,7 @@ The Matrix clients run in a shared worker, one for every tab
 and account (`accountTarget`). A port method answers a promise, or is a `subscribe…`
 answering its unsubscribe; nothing in `adapters/matrix/` may touch
 `window` or `document`. Without a shared worker the page runs the client.
+A worker that lost its network while it lists a running session is replaced at boot: `reloadIfWorkerDead` (`running()` bounded at 10 s, probe and page fetch together, `start` bounded at 60 s) probes it, then `stopAll`, a new worker name (`workerGeneration`) and a reload, once per tab session (the mark is cleared on a healthy boot), also after the start of the only account failed (`reloadIfStartFailed`); a boot that fails ends on the sign-in screen, never the splash (D676, issue #1210). A silent `running()` is inconclusive and probed (recovery only if the probe fails while the page reaches the server; adding an account waits up to 60 s for `running()`, then fails with `chat_start_failed`); the recovery mark is written before `stopAll` and stays set after a recovery; two tabs may each recover once; the check is awaited before the start of every tab joining a running session (D674).
 
 `startMatrixChat` starts the Rust crypto: the keys live in IndexedDB
 (`useIndexedDB: false` only in tests), encrypted with a key kept beside the

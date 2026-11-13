@@ -127,7 +127,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_translated` | A language of « Translate » in the menu of a message of someone else: the Scribe shows it translated in its bubble, for the reader alone, nothing sent to the room (the first time in a page, it goes through the Twake SSO) | `roomId`, `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `input` |
 | `search_result_opened` | A message found by the search of a room, opened from the list of results | `roomId`, `input` |
 | `search_match_moved` | ↑ or ↓ of the bar of a search, to an older or newer message found | `roomId`, `direction`: `older`, `newer`, `input` |
-| `text_formatted` | A format of the composer toolbar, by its button or its shortcut | `roomId`, `format`: `bold`, `italic`, `underline`, `strike`, `link`, `ordered_list`, `bullet_list`, `quote`, `code`, `code_block`, `input` |
+| `text_formatted` | A format of the composer (the tools « Aa » unfolds, no lists, or a shortcut) | `roomId`, `format`: `bold`, `italic`, `underline`, `strike`, `link`, `ordered_list`, `bullet_list`, `quote`, `code`, `code_block`, `input` |
 | `room_list_bulk_action` | An action of the bar of the selection mode of the room list, for all the rooms ticked: mark as read, mute, favourite, leave | `action`: `mark_read`, `mute`, `favourite`, `leave`, `count`: number, `input` |
 | `message_bulk_action` | An action of the bar of the message selection mode, for all the messages ticked: copy, forward, download, delete | `roomId`, `action`: `copy`, `forward`, `download`, `delete`, `count`: number, `input` |
 | `room_list_view_chosen` | A quick filter of the room list: all, unread, favourites, spaces (a space and the rooms in a space, D187), direct messages, Broadcasts (D109) | `view`: `all`, `unread`, `favourites`, `spaces`, `directs`, `broadcasts`, `input` |
@@ -159,6 +159,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
 | `room_start_jumped` | « Jump to the beginning » in a conversation | `roomId`, `input` |
 | `profile_email_opened` | « Send an e-mail » on a profile: a new message to that person | `hasTwakeMail`: in Twake Mail (`TWAKE_MAIL_URL`) rather than the mail app of the device, `isInWindow`: in the composer of Twake Mail in a dialog of Chat (D65) rather than a tab, `input` |
+| `meeting_form_opened` | « Schedule a meeting » in the « + » of the composer: the form of Twake Calendar, in a dialog of Chat or, without the stack of the workplace, in a tab (D672), tracked at the click | `input` |
+| `meeting_form_closed` | That dialog closed | `outcome`: `created` (the room got the meeting), `cancelled`, or `unavailable` (Calendar failed, or did not show its form in 30 s: it opens in a tab); `attendeeCount`: members prefilled; `missingCount`: members left out, without an address or past the limit (both 0 when it closed before the members were read) |
 | `profile_email_closed` | The composer of Twake Mail in Chat (D65) closed | `outcome`: `sent`, `draft` (kept in the drafts of Twake Mail) or `cancelled` (closed in Twake Mail: no `input`) |
 | `quick_switcher_opened` | Spotchat, the quick switcher (Ctrl/Cmd+K) | `input` |
 | `quick_switcher_create_chosen` | No conversation matched in Spotchat: the user chose to create a channel of that name | `input` |

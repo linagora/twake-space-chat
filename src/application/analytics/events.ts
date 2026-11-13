@@ -308,6 +308,26 @@ export type UiActionEvent =
   | { name: 'room_date_jumped'; roomId: string; input: InputMethod }
   | { name: 'room_start_jumped'; roomId: string; input: InputMethod }
   | {
+      /** « Schedule a meeting » of a room: the form of Twake Calendar (D672). */
+      name: 'meeting_form_opened'
+      input: InputMethod
+    }
+  | {
+      // Closed by Calendar or by Chat, not always by an input
+      name: 'meeting_form_closed'
+      /**
+       * Created, or left; `unavailable`: Calendar could not show its form
+       * in Chat (failed, or not shown in 30 s), which opens in a tab.
+       */
+      outcome: 'created' | 'cancelled' | 'unavailable'
+      /**
+       * The members prefilled, and those without an address to prefill; both
+       * 0 when it closed before the members were read.
+       */
+      attendeeCount: number
+      missingCount: number
+    }
+  | {
       name: 'profile_email_opened'
       /** In Twake Mail; otherwise the mail app of the device (`mailto:`). */
       hasTwakeMail: boolean

@@ -5,11 +5,13 @@ import {
   type SaveContactError,
   type SaveInvitationError
 } from '@/application/ports/Directory'
+import { type RoomManagement } from '@/application/ports/RoomManagement'
 import {
   parseInvitationTarget,
   type Contact,
   type SentInvitation
 } from '@/domain/contact'
+import { pickAttendees, type MeetingAttendees } from '@/domain/meeting'
 import { type Result } from '@/domain/result'
 import { isNameTooLong } from '@/domain/text'
 
@@ -90,6 +92,30 @@ export type FetchPerson = (userId: string) => Promise<Contact | null>
 /** What ToM knows of a person (e-mail, phone), for their card. */
 export function makeFetchPerson(deps: { directory: Directory }): FetchPerson {
   return userId => deps.directory.fetchContact(userId)
+}
+
+export type FetchMeetingAttendees = (
+  roomId: string,
+  ownUserId: string,
+  /** The address book the caller already holds; absent: read from ToM. */
+  addressBook?: readonly Contact[]
+) => Promise<MeetingAttendees>
+
+/**
+ * Who a meeting of a room invites. The address book gives the addresses of the
+ * organisation, where `/user_info` hides those a person keeps private (D672).
+ */
+export function makeFetchMeetingAttendees(deps: {
+  roomManagement: Pick<RoomManagement, 'fetchMembers'>
+  directory: Directory | null
+}): FetchMeetingAttendees {
+  return async (roomId, ownUserId, book) => {
+    const [members, addressBook] = await Promise.all([
+      deps.roomManagement.fetchMembers(roomId),
+      book ?? deps.directory?.fetchAddressBook() ?? []
+    ])
+    return pickAttendees(members, addressBook, ownUserId)
+  }
 }
 
 /** `name_too_long`: past `MAX_NAME_LENGTH` (D351). */

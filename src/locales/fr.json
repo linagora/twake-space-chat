@@ -104,6 +104,7 @@
     "heading": "Discussions",
     "viewSpaces": "Espaces",
     "pinned": "Favori",
+    "discussionWith": "Discussion avec %{name}",
     "new": "Nouveaux messages"
   },
   "chat": {
@@ -1098,6 +1099,12 @@
     "editTitle": "Modifier le sondage",
     "save": "Enregistrer"
   },
+  "meeting": {
+    "schedule": "Planifier une réunion",
+    "unavailable": "Twake Calendar n'a pas pu s'ouvrir ici.",
+    "openCalendar": "Ouvrir Twake Calendar",
+    "attendeesUnavailable": "Les participants n'ont pas pu être ajoutés"
+  },
   "status": {
     "set": "Définir mon statut",
     "title": "Mon statut",
@@ -1243,6 +1250,7 @@
   },
   "errors": {
     "unknown": "Une erreur est survenue.",
+    "chat_start_failed": "Le chat n'a pas pu démarrer. Rechargez la page.",
     "unknown_user": "Aucun compte ne répond à cet identifiant Matrix.",
     "request_failed": "Le serveur n’a pas accepté la demande.",
     "no_other_device": "Aucun de vos autres appareils ne peut vérifier celui-ci : utilisez votre clé de récupération.",

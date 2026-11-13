@@ -32,7 +32,7 @@ export function DetailPage({
         // In a scroller, at least its height: the paper at the end fills
         // what a short list leaves (D261); less the bottom padding of the pane
         ...(isInScroller
-          ? { minHeight: 'calc(100% - 16px)' }
+          ? { flex: '1 0 auto', minHeight: 'calc(100% - 16px)' }
           : { flex: 1, minHeight: 0 }),
         display: 'flex',
         // No entrance of its own: the pane that opens carries it, and a page
@@ -155,7 +155,14 @@ export function DetailSurface({
     // Down to the end of the page: no grey under a short list
     <Box
       data-testid={testId}
-      sx={{ flexGrow: 1, backgroundColor: 'background.paper' }}
+      sx={{
+        flexGrow: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        backgroundColor: 'background.paper',
+        // The tab panel grows too: an empty tab still fills the pane
+        '& > [role="tabpanel"]': { flex: 1 }
+      }}
     >
       {children}
     </Box>

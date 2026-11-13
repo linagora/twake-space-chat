@@ -1,14 +1,67 @@
-// The « + » of the composer: alone it picks a file of the computer; with
-// Drive or a poll beside it, it opens a menu of them.
-import { useId, useRef, useState, type ReactElement } from 'react'
+// The « + » of the composer (first of its row of tools): alone it picks a file of the computer; with
+// Drive, a poll or a meeting beside it, it opens a menu of them.
+import {
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactElement,
+  type RefObject
+} from 'react'
 
-import { Drive, Icon, Laptop } from '@linagora/twake-icons'
+import { Calendar, Drive, Icon, Laptop } from '@linagora/twake-icons'
 import { Box } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { MessageToolbarMenu } from '@/ds/MessageToolbar/MessageToolbar'
+import {
+  MessageToolbarMenu,
+  type MessageToolbarMenuItem
+} from '@/ds/MessageToolbar/MessageToolbar'
 
 import { AddCircle, Poll } from '../icons'
+import { ROW_ICON, rowButtonSx } from './rowButton'
+
+type Source =
+  { label: string; onClick: (event: MouseEvent) => void } | undefined
+
+/** The item of a source that opens a dialog; none without the source. */
+function dialogItem(
+  source: Source,
+  icon: ComponentProps<typeof Icon>['icon'],
+  testId: string
+): MessageToolbarMenuItem[] {
+  if (!source) return []
+  return [
+    {
+      label: source.label,
+      icon: <Icon icon={icon} size={16} />,
+      'aria-haspopup': 'dialog',
+      'data-testid': testId,
+      onClick: source.onClick
+    }
+  ]
+}
+
+/** A file of the computer: the browser's picker. */
+function computerItem(
+  label: string,
+  fileInput: RefObject<HTMLInputElement | null>
+): MessageToolbarMenuItem {
+  return {
+    label,
+    icon: <Icon icon={Laptop} size={16} />,
+    'data-testid': 'composer-computer',
+    onClick: () => fileInput.current?.click()
+  }
+}
+
+/** The files picked, each to `onAttach`. */
+function attachEach(
+  files: FileList | null,
+  onAttach: ((file: File) => void) | undefined
+): void {
+  for (const file of files ?? []) onAttach?.(file)
+}
 
 export function AttachMenu({
   attachLabel,
@@ -16,20 +69,27 @@ export function AttachMenu({
   disabled,
   onAttach,
   drive,
-  poll
+  poll,
+  meeting
 }: {
   attachLabel: string
   computerLabel?: string
   disabled: boolean
   onAttach?: (file: File) => void
-  drive?: { label: string; onClick: () => void }
-  poll?: { label: string; onClick: () => void }
+  drive?: Source
+  poll?: Source
+  meeting?: Source
 }): ReactElement {
   const fileInput = useRef<HTMLInputElement>(null)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const menuId = useId()
+  const dialogItems = [
+    ...dialogItem(drive, Drive, 'composer-drive'),
+    ...dialogItem(poll, Poll, 'composer-poll'),
+    ...dialogItem(meeting, Calendar, 'composer-meeting')
+  ]
   // With another source, the « + » opens a menu; alone, it picks a file
-  const hasMenu = Boolean(drive ?? poll)
+  const hasMenu = dialogItems.length > 0
   return (
     <>
       <input
@@ -40,7 +100,7 @@ export function AttachMenu({
         multiple
         data-testid="composer-file"
         onChange={event => {
-          for (const file of event.target.files ?? []) onAttach?.(file)
+          attachEach(event.target.files, onAttach)
           event.target.value = ''
         }}
       />
@@ -50,6 +110,7 @@ export function AttachMenu({
           label={attachLabel}
           disabled={disabled}
           data-testid="composer-attach"
+          sx={{ ...rowButtonSx, color: 'text.secondary' }}
           {...(hasMenu && {
             'aria-haspopup': 'menu',
             'aria-expanded': anchor !== null,
@@ -60,7 +121,7 @@ export function AttachMenu({
             else fileInput.current?.click()
           }}
         >
-          <Icon icon={AddCircle} size={24} />
+          <Icon icon={AddCircle} size={ROW_ICON} />
         </IconAction>
       ) : (
         <Box sx={{ width: 8 }} />
@@ -74,39 +135,11 @@ export function AttachMenu({
           setAnchor(null)
         }}
         items={[
+          // In the same click: the browser opens its picker
           ...(onAttach
-            ? [
-                {
-                  label: computerLabel ?? attachLabel,
-                  icon: <Icon icon={Laptop} size={16} />,
-                  'data-testid': 'composer-computer',
-                  // In the same click: the browser opens its picker
-                  onClick: () => fileInput.current?.click()
-                }
-              ]
+            ? [computerItem(computerLabel ?? attachLabel, fileInput)]
             : []),
-          ...(drive
-            ? [
-                {
-                  label: drive.label,
-                  icon: <Icon icon={Drive} size={16} />,
-                  'aria-haspopup': 'dialog' as const,
-                  'data-testid': 'composer-drive',
-                  onClick: drive.onClick
-                }
-              ]
-            : []),
-          ...(poll
-            ? [
-                {
-                  label: poll.label,
-                  icon: <Icon icon={Poll} size={16} />,
-                  'aria-haspopup': 'dialog' as const,
-                  'data-testid': 'composer-poll',
-                  onClick: poll.onClick
-                }
-              ]
-            : [])
+          ...dialogItems
         ]}
       />
     </>

@@ -15,7 +15,10 @@ export type SaveInvitationError = 'invitations_disabled' | 'request_failed'
  */
 export interface Directory {
   fetchContacts(query: string): Promise<readonly Contact[]>
-  /** The address book of the user: their contacts and their organisation. */
+  /**
+   * The address book of the user: their contacts and their organisation.
+   * Fails when ToM cannot be read: an outage is not an empty book.
+   */
   fetchAddressBook(): Promise<readonly Contact[]>
   /** Their contacts alone, without reading the organisation. */
   fetchOwnContacts(): Promise<readonly Contact[]>

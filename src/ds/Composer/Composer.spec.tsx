@@ -182,10 +182,10 @@ describe('Composer', () => {
     const input = screen.getByRole('textbox', {
       name: 'Message'
     })
-    // Always shown, no tab to unfold it
-    expect(screen.queryByRole('button', { name: 'Formatting' })).toBeNull()
+    // Folded until « Aa » is pressed, then every format at once
+    expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
     expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy()
-    // Every format at once, no arrow to unfold them
     expect(screen.getByRole('button', { name: 'quote' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'More formats' })).toBeNull()
 
@@ -239,6 +239,7 @@ describe('Composer', () => {
     })
     typeInto(input, 'see docs')
     selectIn(input, 4, 8)
+    fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
     fireEvent.click(screen.getByRole('button', { name: 'link' }))
     expect(screen.getByLabelText<HTMLInputElement>('Text').value).toBe('docs')
     const add = screen.getByRole('button', { name: 'Add' })
@@ -333,6 +334,7 @@ describe('Composer', () => {
     const openCardFromToolbar = (): void => {
       message().focus()
       selectIn(message(), 0, 0)
+      fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
       fireEvent.click(screen.getByRole('button', { name: 'code_block' }))
     }
     const frame = (): Promise<void> =>
@@ -1423,7 +1425,7 @@ describe('Composer', () => {
     )
   })
 
-  it('unfolds the Scribe in place of the formats, and replaces the text with its answer', async () => {
+  it('unfolds the Scribe from its icon, and replaces the text with its answer', async () => {
     const onPick = jest.fn<Promise<string | null>, [string, string]>(() =>
       Promise.resolve('Bonjour le monde\n')
     )
@@ -1460,7 +1462,6 @@ describe('Composer', () => {
     const toggle = screen.getByRole('button', { name: 'Scribe' })
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
     // Nothing to work on yet
     const correct = screen.getByRole<HTMLButtonElement>('button', {
       name: 'correct-grammar'
@@ -1476,7 +1477,7 @@ describe('Composer', () => {
     expect(input.textContent).toBe('Bonjour le monde')
 
     fireEvent.click(toggle)
-    expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'Scribe options' })).toBeNull()
   })
 
   describe('on a phone', () => {

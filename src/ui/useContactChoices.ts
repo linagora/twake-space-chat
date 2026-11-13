@@ -11,6 +11,26 @@ import { chatKeys, addressBookQuery, roomListQuery } from './queries'
 export const contactSearchKey = chatKeys.contacts
 
 /**
+ * D673: the people whose account is gone, never offered again. A person is in
+ * the set when she is the peer of a direct room flagged `isPeerGone` and of no
+ * direct room without it (D357: a live room keeps her offered).
+ *
+ * Used by: useContactChoices, RoomList (the people under the rooms).
+ */
+export function useGonePeers(): Set<string> {
+  const { app, accountKey } = useChatApp()
+  const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
+  const gone = new Set<string>()
+  const live = new Set<string>()
+  for (const { room } of entries) {
+    if (!room.directUserId) continue
+    ;(room.isPeerGone === true ? gone : live).add(room.directUserId)
+  }
+  for (const id of live) gone.delete(id)
+  return gone
+}
+
+/**
  * The people a search of the Create flow offers (D187): the address book of
  * ToM filtered by what is typed, then the directory for who it does not hold.
  * Off (`isOn`), for a component always mounted, the book is not read: it is
@@ -29,7 +49,10 @@ export function useContactChoices(query: string, isOn = true): Contact[] {
     enabled: app.contacts.searchContacts !== null && text.length >= 2,
     queryFn: () => app.contacts.searchContacts?.(text, 'keyboard') ?? []
   })
-  return pickChoices(book, found, text, userId)
+  const gone = useGonePeers()
+  return pickChoices(book, found, text, userId).filter(
+    ({ userId: id }) => !gone.has(id)
+  )
 }
 
 /**
