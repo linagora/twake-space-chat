@@ -8,6 +8,7 @@ import { useTheme } from '@linagora/twake-mui'
 import { useDense } from '@/ds/Density/Density'
 import { IconAction, type IconActionProps } from '@/ds/IconAction/IconAction'
 import { CANNOT_HOVER } from '@/ds/hover'
+import { pressable } from '@/ds/motion'
 
 export function RoundButton({
   diameter,
@@ -25,6 +26,7 @@ export function RoundButton({
     <IconAction
       {...props}
       sx={{
+        ...pressable,
         width: size,
         height: size,
         // Round, as the send button of the Feed: the theme rounds every

@@ -1248,6 +1248,7 @@
   },
   "errors": {
     "unknown": "Something went wrong.",
+    "chat_start_failed": "The chat could not start. Reload the page.",
     "unknown_user": "No account answers to this Matrix ID.",
     "request_failed": "The server did not accept the request.",
     "no_other_device": "None of your other devices can verify this one: use your recovery key.",

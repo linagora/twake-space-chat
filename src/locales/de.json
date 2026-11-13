@@ -1248,6 +1248,7 @@
   },
   "errors": {
     "unknown": "Etwas ist schiefgelaufen.",
+    "chat_start_failed": "Der Chat konnte nicht gestartet werden. Laden Sie die Seite neu.",
     "unknown_user": "Kein Konto antwortet auf diese Matrix-ID.",
     "request_failed": "Der Server hat die Anfrage nicht angenommen.",
     "no_other_device": "Keines Ihrer anderen Geräte kann dieses verifizieren: Verwenden Sie Ihren Wiederherstellungsschlüssel.",
