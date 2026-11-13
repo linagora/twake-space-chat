@@ -75,20 +75,50 @@ describe('useContactChoices, a person whose account is gone (D672)', () => {
   it('does not offer her from the address book', async () => {
     const ids = choicesFor([ann, gone], [], [dm('@gone-an:x', true)])
 
-    await waitFor(() => expect(ids()).toContain('@ann:x'))
+    await waitFor(() => {
+      expect(ids()).toContain('@ann:x')
+    })
     expect(ids()).toEqual(['@ann:x'])
   })
 
   it('does not offer her from the directory search', async () => {
     const ids = choicesFor([], [ann, gone], [dm('@gone-an:x', true)])
 
-    await waitFor(() => expect(ids()).toContain('@ann:x'))
+    await waitFor(() => {
+      expect(ids()).toContain('@ann:x')
+    })
     expect(ids()).toEqual(['@ann:x'])
   })
 
   it('still offers a person with a live direct room, or none', async () => {
     const ids = choicesFor([ann], [gone], [dm('@gone-an:x', false)])
 
-    await waitFor(() => expect(ids()).toEqual(['@ann:x', '@gone-an:x']))
+    await waitFor(() => {
+      expect(ids()).toEqual(['@ann:x', '@gone-an:x'])
+    })
+  })
+
+  it('still offers her when she also has a live direct room (D357)', async () => {
+    const ids = choicesFor(
+      [ann, gone],
+      [],
+      [
+        dm('@gone-an:x', true),
+        {
+          ...dm('@gone-an:x', false),
+          room: aRoom({
+            id: '!live',
+            name: 'Gone An',
+            kind: 'direct',
+            directUserId: '@gone-an:x',
+            isPeerGone: false
+          })
+        }
+      ]
+    )
+
+    await waitFor(() => {
+      expect(ids()).toEqual(['@ann:x', '@gone-an:x'])
+    })
   })
 })
