@@ -38,6 +38,20 @@ describe('InMemoryRoomManagement', () => {
         ])
         return Promise.resolve()
       },
+      seenListed: () => Promise.resolve(),
+      // The fake keeps no allow list: a restricted room allows the spaces that list it
+      joinRulesOf: roomId => {
+        const { joinRule } = fake.access.get(roomId) ?? { joinRule: 'invite' }
+        const restricted = joinRule === 'other'
+        return Promise.resolve({
+          joinRule: restricted ? 'restricted' : joinRule,
+          allowedSpaces: restricted
+            ? [...fake.spaceChildren]
+                .filter(([, kids]) => kids.some(k => k.roomId === roomId))
+                .map(([id]) => id)
+            : []
+        })
+      },
       setDefaultLevels: (roomId, { usersDefault }) => {
         fake.permissions.set(roomId, {
           ...(fake.permissions.get(roomId) ?? NO_PERMISSIONS),

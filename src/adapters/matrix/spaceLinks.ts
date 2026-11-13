@@ -104,6 +104,76 @@ function removals(
   return blind ? [...own, ...clears] : [...clears, ...own]
 }
 
+interface Allow {
+  type: string
+  room_id?: string
+}
+
+interface JoinRules {
+  join_rule?: string
+  allow?: Allow[]
+}
+
+const MEMBERSHIP = 'm.room_membership'
+const RESTRICTED = ['restricted', 'knock_restricted']
+
+const names = (a: Allow, id: string): boolean =>
+  a.type === MEMBERSHIP && a.room_id === id
+
+/** The rule once the former spaces give way to the target: invite-only (or knock) when no entry is left. */
+function followed(
+  rules: JoinRules,
+  spaceId: string | null,
+  formerIds: string[]
+): Record<string, unknown> {
+  const { allow = [], ...rest } = rules
+  const kept = allow.filter(a => !formerIds.some(id => names(a, id)))
+  const target =
+    spaceId === null || allow.some(a => names(a, spaceId))
+      ? []
+      : [{ type: MEMBERSHIP, room_id: spaceId }]
+  const next = [...kept, ...target]
+  if (next.length > 0) return { ...rest, allow: next }
+  return {
+    ...rest,
+    join_rule: rest.join_rule === 'knock_restricted' ? 'knock' : 'invite'
+  }
+}
+
+const namesFormer = (rules: JoinRules, formerIds: string[]): boolean =>
+  RESTRICTED.includes(String(rules.join_rule)) &&
+  (rules.allow ?? []).some(a => formerIds.some(id => names(a, id)))
+
+/**
+ * A restricted room follows its space: the entries naming a former space
+ * give way to the target. Skipped when the user may not change the rule.
+ */
+function restrictionWrites(
+  client: MatrixClient,
+  roomId: string,
+  spaceId: string | null,
+  formerIds: string[]
+): Step[] {
+  const room = client.getRoom(roomId)
+  const state = liveState(room)
+  const rules: JoinRules | undefined = state
+    ?.getStateEvents(EventType.RoomJoinRules, '')
+    ?.getContent()
+  const mayEdit = state?.maySendStateEvent(
+    EventType.RoomJoinRules,
+    room?.myUserId ?? ''
+  )
+  if (!rules || !mayEdit || !namesFormer(rules, formerIds)) return []
+  return [
+    hard([
+      roomId,
+      EventType.RoomJoinRules,
+      followed(rules, spaceId, formerIds),
+      ''
+    ])
+  ]
+}
+
 async function send(
   client: MatrixClient,
   { write, soft }: Step
@@ -141,6 +211,12 @@ export async function moveRoomToSpace(
   }
   const steps = [
     ...missingWrites(roomId, spaceId, here, via).map(hard),
+    ...restrictionWrites(
+      client,
+      roomId,
+      spaceId,
+      old.map(l => l.space)
+    ),
     ...old.flatMap(link => removals(client, roomId, link))
   ]
   for (const step of steps) await send(client, step)

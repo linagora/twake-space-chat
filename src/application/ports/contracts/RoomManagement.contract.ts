@@ -35,6 +35,20 @@ export interface RoomManagementSubject {
    */
   linkChildOnly(spaceId: string, roomId: string): Promise<void>
   /**
+   * Polls until the client of the user has synced the `m.space.child` of the
+   * room in the space: `moveRoomToSpace` reads its old links there, not from
+   * the server. The fake answers at once.
+   */
+  seenListed(spaceId: string, roomId: string): Promise<void>
+  /**
+   * The RAW `m.room.join_rules` of the room, asked of the server: the rule
+   * (`restricted`, `invite`, `knock`, `public`) and the ids of the spaces its
+   * `allow` list names with `m.room_membership` (none for another rule).
+   */
+  joinRulesOf(
+    roomId: string
+  ): Promise<{ joinRule: string; allowedSpaces: string[] }>
+  /**
    * Polls until `read` gives a value: the real client learns by its sync, the
    * fake answers at once.
    */
@@ -381,10 +395,15 @@ export function describeRoomManagementContract(
   describe('saveRoomSpace', () => {
     const idsOf = async (spaceId: string): Promise<string[]> =>
       (await port.fetchSpaceChildren(spaceId)).map(child => child.roomId)
-    const listed = (spaceId: string, roomId: string): Promise<true> =>
-      subject.settle(async () =>
+    // Listed for the server, then synced by the client: the move reads the
+    // old links of the client, so it must not start before the second.
+    const listed = async (spaceId: string, roomId: string): Promise<true> => {
+      await subject.settle(async () =>
         (await idsOf(spaceId)).includes(roomId) ? (true as const) : null
       )
+      await subject.seenListed(spaceId, roomId)
+      return true
+    }
     const unlisted = (spaceId: string, roomId: string): Promise<true> =>
       subject.settle(async () =>
         (await idsOf(spaceId)).includes(roomId) ? null : (true as const)
@@ -472,6 +491,54 @@ export function describeRoomManagementContract(
 
       expect(await idsOf(spaceId)).toContain(roomId)
       expect(await idsOf(foreign)).not.toContain(roomId)
+    })
+
+    describe('the restricted join rule of a room made in a space', () => {
+      const joinRuleOf = (roomId: string): Promise<string> =>
+        subject.settle(async () => {
+          const { joinRule } = await port.fetchRoomAccess(roomId)
+          return joinRule
+        })
+
+      it('lets the members of the space join, and follows the room to another space', async () => {
+        const first = await makeRoom({ kind: 'space' })
+        const second = await makeRoom({ kind: 'space' })
+        const roomId = await makeRoom({ parentSpaceId: first })
+        await listed(first, roomId)
+        expect(await joinRuleOf(roomId)).toBe('other')
+
+        expect(await port.saveRoomSpace(roomId, second)).toEqual({ ok: true })
+        await listed(second, roomId)
+
+        const rules = await subject.settle(async () => {
+          const raw = await subject.joinRulesOf(roomId)
+          return raw.allowedSpaces.includes(second) ? raw : null
+        })
+        expect(rules).toEqual({
+          joinRule: 'restricted',
+          allowedSpaces: [second]
+        })
+      })
+
+      it('becomes invite-only when the room leaves its space', async () => {
+        const spaceId = await makeRoom({ kind: 'space' })
+        const roomId = await makeRoom({ parentSpaceId: spaceId })
+        await listed(spaceId, roomId)
+        expect(await joinRuleOf(roomId)).toBe('other')
+
+        expect(await port.saveRoomSpace(roomId, null)).toEqual({ ok: true })
+        await unlisted(spaceId, roomId)
+
+        await subject.settle(async () =>
+          (await port.fetchRoomAccess(roomId)).joinRule === 'invite'
+            ? true
+            : null
+        )
+        expect(await subject.joinRulesOf(roomId)).toEqual({
+          joinRule: 'invite',
+          allowedSpaces: []
+        })
+      })
     })
 
     it('leaves who can join the room as it was', async () => {
