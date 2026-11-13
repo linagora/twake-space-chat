@@ -1062,7 +1062,6 @@
     "noMicrophone": "No se encontró ningún micrófono: conecte uno para grabar.",
     "recording": "Grabando %{time}",
     "cancel": "Cancelar la grabación",
-    "cancelSending": "Cancelar el envío",
     "send": "Enviar el mensaje de voz",
     "fileName": "Mensaje de voz",
     "play": "Reproducir el mensaje de voz",

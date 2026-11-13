@@ -1062,7 +1062,6 @@
     "noMicrophone": "No microphone was found: plug one in to record.",
     "recording": "Recording %{time}",
     "cancel": "Cancel the recording",
-    "cancelSending": "Cancel sending",
     "send": "Send the voice message",
     "fileName": "Voice message",
     "play": "Play the voice message",

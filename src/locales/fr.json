@@ -1062,7 +1062,6 @@
     "noMicrophone": "Aucun micro trouvé : branchez-en un pour enregistrer.",
     "recording": "Enregistrement %{time}",
     "cancel": "Annuler l'enregistrement",
-    "cancelSending": "Annuler l'envoi",
     "send": "Envoyer le message vocal",
     "fileName": "Message vocal",
     "play": "Écouter le message vocal",

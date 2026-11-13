@@ -34,8 +34,6 @@ const startFakeHomeserver = async (status: number): Promise<FakeHomeserver> => {
       body += chunk.toString()
     })
     request.on('end', () => {
-      // Status 0: the request stays pending, the message is in flight
-      if (status === 0) return
       response.statusCode = status
       response.setHeader('Content-Type', 'application/json')
       if (request.method === 'PUT') {
@@ -64,7 +62,6 @@ const startFakeHomeserver = async (status: number): Promise<FakeHomeserver> => {
         server.close(() => {
           resolve()
         })
-        server.closeAllConnections()
       })
   }
 }
@@ -321,26 +318,6 @@ describe('MatrixChatRepository local echo', () => {
     expect(after).toEqual([])
   })
 
-  it('cancels a message still queued, not the one already in flight', async () => {
-    homeserver = await startFakeHomeserver(0)
-    const { messageSender, timelines } = makeRepository(homeserver)
-
-    void messageSender.saveMessage(ROOM_ID, 'in flight')
-    void messageSender.saveMessage(ROOM_ID, 'queued')
-    // The SDK marks the second one queued once it sits behind the first
-    await new Promise(resolve => setTimeout(resolve, 100))
-    const pending = await timelines.fetchRoomMessages(ROOM_ID)
-    const [flying, queued] = pending
-    const refused = await messageSender.saveDiscard(ROOM_ID, flying?.id ?? '')
-    const dropped = await messageSender.saveDiscard(ROOM_ID, queued?.id ?? '')
-
-    expect(pending.map(m => [m.text, m.isInFlight])).toEqual([
-      ['in flight', true],
-      ['queued', undefined]
-    ])
-    expect(refused).toEqual({ ok: false, error: 'room_not_found' })
-    expect(dropped).toEqual({ ok: true })
-  })
 })
 
 /** A photo sent with a caption that names Khaled, picked in the composer. */

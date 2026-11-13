@@ -14,7 +14,7 @@ import { Icon } from '@linagora/twake-icons'
 import { Box, Typography, useTheme } from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
-import { Close, Pause, PlayArrow } from '../icons'
+import { Pause, PlayArrow } from '../icons'
 import { playAlone } from '../playAlone'
 import { tabularNums } from '../text'
 
@@ -32,11 +32,6 @@ export interface VoicePlayerProps {
   /** « 0:12 » for a number of milliseconds. */
   formatTime: (milliseconds: number) => string
   onPlay?: () => void
-  /** The message is still being sent: the disc becomes a cancel button. */
-  isSending?: boolean
-  /** Names the cancel button, « Cancel sending ». */
-  cancelLabel?: string
-  onCancel?: () => void
 }
 
 /** What an arrow key moves, in milliseconds. */
@@ -50,10 +45,7 @@ export function VoicePlayer({
   pauseLabel,
   positionLabel,
   formatTime,
-  onPlay,
-  isSending = false,
-  cancelLabel = '',
-  onCancel
+  onPlay
 }: VoicePlayerProps): ReactElement {
   const palette = useTheme().vars.palette
   const audio = useRef<HTMLAudioElement | null>(null)
@@ -146,11 +138,10 @@ export function VoicePlayer({
       sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}
     >
       <Disc
-        isSending={isSending}
         isPlaying={isPlaying}
         hasSound={src !== null}
-        label={{ play: playLabel, pause: pauseLabel, cancel: cancelLabel }}
-        onClick={isSending ? onCancel : toggle}
+        label={{ play: playLabel, pause: pauseLabel }}
+        onClick={toggle}
       />
       <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <Box
@@ -209,35 +200,30 @@ export function VoicePlayer({
 }
 
 /**
- * The round blue button of the bubble: play, pause, or (while the message is
- * sent) a cancel X that stays pressable.
+ * The round blue button of the bubble: play or pause.
  *
  * Used by: VoicePlayer.
  */
 function Disc({
-  isSending,
   isPlaying,
   hasSound,
   label,
   onClick
 }: {
-  isSending: boolean
   isPlaying: boolean
   hasSound: boolean
-  label: { play: string; pause: string; cancel: string }
+  label: { play: string; pause: string }
   onClick?: () => void
 }): ReactElement {
   const palette = useTheme().vars.palette
-  const [name, icon, testId] = isSending
-    ? [label.cancel, Close, 'voice-cancel']
-    : isPlaying
-      ? [label.pause, Pause, 'voice-play']
-      : [label.play, PlayArrow, 'voice-play']
+  const [name, icon] = isPlaying
+    ? [label.pause, Pause]
+    : [label.play, PlayArrow]
   return (
     <IconAction
       label={name}
-      disabled={!isSending && !hasSound}
-      data-testid={testId}
+      disabled={!hasSound}
+      data-testid="voice-play"
       onClick={onClick}
       sx={{
         flexShrink: 0,

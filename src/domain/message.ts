@@ -70,11 +70,6 @@ export interface Message {
   reactions: readonly Reaction[]
   /** A message of the user on its way: shown at once, then sent or failed. */
   sendStatus: SendStatus
-  /**
-   * Sending, and the request is already on its way: it can no longer be
-   * cancelled (the SDK only drops a queued or encrypting event).
-   */
-  isInFlight?: boolean
 }
 
 /** An action of the sender, as it is drawn: « * alice waves ». */

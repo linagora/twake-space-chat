@@ -393,8 +393,7 @@ export function toMessage(
     replyTo: readQuote(event, room, lookup),
     isEdited: event.replacingEventId() !== undefined,
     reactions: readReactions(event, room, userId, isIgnored),
-    sendStatus: readSendStatus(event),
-    ...(event.status === EventStatus.SENDING ? { isInFlight: true } : {})
+    sendStatus: readSendStatus(event)
   }
 }
 

@@ -1069,12 +1069,6 @@ function MessageItemView({
           pauseLabel={t('voice.pause')}
           positionLabel={t('voice.position')}
           formatTime={voiceClock}
-          // The X only while the SDK can still drop the event (not in flight)
-          isSending={message.sendStatus === 'sending' && !message.isInFlight}
-          cancelLabel={t('voice.cancelSending')}
-          onCancel={() => {
-            void app.messages.discardMessage(roomId, message.id, 'pointer')
-          }}
           onPlay={() => {
             app.tracking.trackUiAction({
               name: 'voice_message_played',

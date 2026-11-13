@@ -1,10 +1,8 @@
 /** @jest-environment jsdom */
-// A voice message on its way (Clément, 2026-11-13): its play button shows a
-// white X and pressing it cancels the send (`discardMessage`, the use case of
-// « Discard »); the time and the clock of the bubble stay; sent, it plays.
-// Key to provide in the 7 locales: voice.cancelSending (en « Cancel sending »);
-// voice.cancel stays the recording's. The duration reads 00:05.
-import { fireEvent, screen } from '@testing-library/react'
+// A voice message in the timeline (Clément, 2026-11-13): the time and the
+// clock of the bubble stay; sent, it plays; failed, Retry and Discard stay.
+// The duration reads 00:05.
+import { screen } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
@@ -72,38 +70,11 @@ function renderVoice(overrides: Partial<Message>): InMemoryChatRepository {
 }
 
 describe('a voice message in the timeline', () => {
-  it('while it is sent, its disc is a cancel X that discards the send', async () => {
-    const repository = renderVoice({ sendStatus: 'sending' })
-
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'voice.cancelSending' })
-    )
-
-    expect(repository.discarded).toEqual(['$v'])
-    expect(screen.queryByRole('button', { name: 'voice.play' })).toBeNull()
-    // The clock of the footer stays
-    expect(screen.getByTestId('message-sending')).not.toBeNull()
-  })
-
-  it('once sent, the disc plays and there is no X', async () => {
-    renderVoice({ sendStatus: 'sent' })
-
-    expect(
-      await screen.findByRole('button', { name: 'voice.play' })
-    ).not.toBeNull()
-    expect(
-      screen.queryByRole('button', { name: 'voice.cancelSending' })
-    ).toBeNull()
-  })
-
   it('a failed send keeps its Retry and Discard, the disc plays', async () => {
     renderVoice({ sendStatus: 'failed' })
 
     expect(await screen.findByTestId('message-discard')).not.toBeNull()
     expect(screen.getByTestId('message-retry')).not.toBeNull()
-    expect(
-      screen.queryByRole('button', { name: 'voice.cancelSending' })
-    ).toBeNull()
   })
 
   it('reads its duration as 00:05', async () => {

@@ -1062,7 +1062,6 @@
     "noMicrophone": "Không tìm thấy micrô: hãy cắm một micrô để ghi âm.",
     "recording": "Đang ghi âm %{time}",
     "cancel": "Hủy ghi âm",
-    "cancelSending": "Hủy gửi",
     "send": "Gửi tin nhắn thoại",
     "fileName": "Tin nhắn thoại",
     "play": "Phát tin nhắn thoại",

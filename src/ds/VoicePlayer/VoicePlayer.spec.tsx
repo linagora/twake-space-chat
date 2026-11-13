@@ -1,11 +1,9 @@
 /** @jest-environment jsdom */
 // The voice message bubble as Clément designed it (2026-11-13): the play
-// button is a round blue disc with a white icon, and a white X while the
-// message is being sent (pressing it cancels the send); the bars are blue
+// button is a round blue disc with a white icon; the bars are blue
 // where played and pale blue for the rest; the duration reads « 00:00 »
-// under the waveform. Props to provide: `isSending?`, `cancelLabel?`,
-// `onCancel?`; test ids: `voice-play` (the disc), `voice-cancel` (the disc
-// while sending), `voice-bar` (each bar), `voice-waveform`, `voice-time`.
+// under the waveform. Test ids: `voice-play` (the disc), `voice-bar` (each
+// bar), `voice-waveform`, `voice-time`.
 import { fireEvent, screen } from '@testing-library/react'
 
 import { BLUE, ON_BLUE } from '@/test/badge'
@@ -47,35 +45,6 @@ describe('VoicePlayer', () => {
     expect(style.color).toBe(ON_BLUE)
     expect(style.borderRadius).toBe('50%')
     expect(disc.querySelector('svg')).not.toBeNull()
-  })
-
-  it('shows a white X on the same disc while the message is being sent, and cancels on press', () => {
-    const onCancel = jest.fn()
-    renderPlayer({
-      src: null,
-      isSending: true,
-      cancelLabel: 'Cancel sending',
-      onCancel
-    })
-
-    const x = screen.getByRole('button', { name: 'Cancel sending' })
-    const style = getComputedStyle(x)
-    expect(x.dataset.testid).toBe('voice-cancel')
-    expect(x.hasAttribute('disabled')).toBe(false)
-    expect(style.backgroundColor).toBe(BLUE)
-    expect(style.color).toBe(ON_BLUE)
-    expect(style.borderRadius).toBe('50%')
-    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
-
-    fireEvent.click(x)
-    expect(onCancel).toHaveBeenCalledTimes(1)
-  })
-
-  it('shows play, no X, once the message is sent', () => {
-    renderPlayer({ isSending: false, cancelLabel: 'Cancel sending' })
-
-    expect(screen.getByRole('button', { name: 'Play' })).not.toBeNull()
-    expect(screen.queryByTestId('voice-cancel')).toBeNull()
   })
 
   it('the bars are blue where played and pale blue for the rest', () => {

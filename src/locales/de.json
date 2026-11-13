@@ -1062,7 +1062,6 @@
     "noMicrophone": "Kein Mikrofon gefunden: Schließen Sie eines an, um aufzunehmen.",
     "recording": "Aufnahme %{time}",
     "cancel": "Aufnahme abbrechen",
-    "cancelSending": "Senden abbrechen",
     "send": "Sprachnachricht senden",
     "fileName": "Sprachnachricht",
     "play": "Sprachnachricht abspielen",
