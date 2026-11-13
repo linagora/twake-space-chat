@@ -7,6 +7,7 @@
 import { screen } from '@testing-library/react'
 
 import { BLUE, ON_RED, RED, drawnPills } from '@/test/badge'
+import { px } from '@/test/cssPx'
 import { transitionsOf } from '@/test/motion'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -79,5 +80,16 @@ describe('SectionTitle, its chevron', () => {
       ? transitionsOf(chevron).find(({ property }) => property === 'transform')
       : undefined
     expect(turn).toMatchObject({ ms: 200, easing: EASE_OUT })
+  })
+})
+
+describe('SectionTitle, the badge keeps the small size', () => {
+  it('a folded section badge stays 16 px high, its text at 10 px', () => {
+    renderFolded({ count: 3, hasMention: false, label: '3 unread' })
+
+    const style = getComputedStyle(
+      screen.getByRole('img', { name: '3 unread' })
+    )
+    expect([px(style.height), px(style.fontSize)]).toEqual([16, 10])
   })
 })
