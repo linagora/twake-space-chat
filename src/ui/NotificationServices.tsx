@@ -28,6 +28,7 @@ export function NotificationServices({
     <Stack>
       <Button
         size="small"
+        data-testid="notification-services-toggle"
         aria-expanded={isOpen}
         onClick={() => {
           setIsOpen(open => !open)
