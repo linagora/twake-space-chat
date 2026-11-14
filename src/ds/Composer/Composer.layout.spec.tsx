@@ -533,14 +533,17 @@ describe('Composer, the size of the icons of its row', () => {
 
   it('draws every icon of the row and of the formats at one size, 20 px', () => {
     renderComposer(everything())
-    typeInto('hello')
     fireEvent.click(button('Formatting'))
 
     const toolbar = screen.getByRole('toolbar', { name: 'Formatting' })
+    // empty: the microphone; once text is typed, Send takes its place
+    const empty = ['Attach', 'Scribe', 'Emoji', 'Record'].map(name =>
+      glyphOf(button(name))
+    )
+    typeInto('hello')
     const sizes = [
-      ...['Attach', 'Scribe', 'Emoji', 'Record', 'Send'].map(name =>
-        glyphOf(button(name))
-      ),
+      ...empty,
+      glyphOf(button('Send')),
       ...FORMATS.map(format =>
         glyphOf(within(toolbar).getByRole('button', { name: format }))
       )
