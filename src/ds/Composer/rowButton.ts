@@ -4,6 +4,8 @@ import { pressable } from '../motion'
 
 export const ROW_BUTTON = 32
 export const ROW_ICON = 20
+// Optical size: the Scribe sparkle looks bigger than the other glyphs at 20 (Clément, 2026-11-14).
+export const SCRIBE_ICON = 19
 export const rowButtonSx = {
   width: ROW_BUTTON,
   height: ROW_BUTTON,

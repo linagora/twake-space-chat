@@ -494,13 +494,22 @@ const FORMATS = [
 ]
 
 describe('Composer, the size of the icons of its row', () => {
-  it('draws « + », Scribe, the smiley and the microphone as 20 px icons in 32 px buttons', () => {
+  it('draws « + », the smiley and the microphone as 20 px icons in 32 px buttons', () => {
     renderComposer(everything())
 
-    for (const name of ['Attach', 'Scribe', 'Emoji', 'Record']) {
+    for (const name of ['Attach', 'Emoji', 'Record']) {
       expect(glyphOf(button(name))).toEqual({ width: 20, height: 20 })
       expect(sizeOf(button(name))).toEqual({ width: 32, height: 32 })
     }
+  })
+
+  // Optical size (Clément, 2026-11-14): the sparkle fills its box, the other
+  // glyphs do not, so it looks bigger; it is 19 px, its button stays 32 px.
+  it('draws Scribe as a 19 px icon in a 32 px button', () => {
+    renderComposer(everything())
+
+    expect(glyphOf(button('Scribe'))).toEqual({ width: 19, height: 19 })
+    expect(sizeOf(button('Scribe'))).toEqual({ width: 32, height: 32 })
   })
 
   it('draws Send as a 20 px icon in a 32 px button', () => {
@@ -531,13 +540,13 @@ describe('Composer, the size of the icons of its row', () => {
     }
   })
 
-  it('draws every icon of the row and of the formats at one size, 20 px', () => {
+  it('draws every icon of the row and of the formats at 20 px', () => {
     renderComposer(everything())
     fireEvent.click(button('Formatting'))
 
     const toolbar = screen.getByRole('toolbar', { name: 'Formatting' })
     // empty: the microphone; once text is typed, Send takes its place
-    const empty = ['Attach', 'Scribe', 'Emoji', 'Record'].map(name =>
+    const empty = ['Attach', 'Emoji', 'Record'].map(name =>
       glyphOf(button(name))
     )
     typeInto('hello')

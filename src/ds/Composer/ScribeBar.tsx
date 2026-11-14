@@ -19,7 +19,7 @@ import { CAN_HOVER } from '@/ds/hover'
 import { IconAction } from '../IconAction/IconAction'
 import { unfolding, useUnfold } from '../motion'
 import { rem } from '../rem'
-import { ROW_ICON, rowButtonSx } from './rowButton'
+import { SCRIBE_ICON, rowButtonSx } from './rowButton'
 
 /** An option of the scribe: a prompt, or a menu of prompts. */
 type ScribeOption =
@@ -108,9 +108,9 @@ export function ScribeBar({
         }}
       >
         {isBusy ? (
-          <CircularProgress size={ROW_ICON} data-testid="scribe-busy" />
+          <CircularProgress size={SCRIBE_ICON} data-testid="scribe-busy" />
         ) : (
-          <Icon icon={Assistant} size={ROW_ICON} />
+          <Icon icon={Assistant} size={SCRIBE_ICON} />
         )}
       </IconAction>
       {unfold.isMounted ? (
