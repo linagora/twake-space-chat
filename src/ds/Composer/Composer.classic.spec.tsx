@@ -438,8 +438,8 @@ describe('Composer, the layout it is given', () => {
 describe('classic Composer, its text field keeps the size of before', () => {
   // The compact composer trims the field (10 px above, 6 below, 36 px high);
   // First non-empty value: jsdom gives '' where the shorthand holds the number.
-  const firstSet = (...values: string[]): string | undefined =>
-    values.find(Boolean)
+  const firstSet = (...values: (string | undefined)[]): string =>
+    values.find(Boolean) ?? ''
 
   // the classic one was not asked to change: 10 px above and below, 40 px high.
   it('has 10 px above and below the text and is 40 px high at least', () => {

@@ -703,8 +703,8 @@ describe('Composer, on a phone', () => {
 })
 
 // First non-empty value: jsdom gives '' where the shorthand holds the number.
-const firstSet = (...values: string[]): string | undefined =>
-  values.find(Boolean)
+const firstSet = (...values: (string | undefined)[]): string =>
+  values.find(Boolean) ?? ''
 
 describe('Composer, the text field of the compact layout', () => {
   it('has 10 px above the text, 6 below, and is 36 px high at least', () => {
