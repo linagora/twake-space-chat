@@ -915,12 +915,12 @@ export async function aliceIgnores(userId: string): Promise<void> {
 }
 
 /** Signs alice in on one more device, as another client would; its id. */
-export async function newAliceDevice(): Promise<string> {
+export async function newAliceDevice(name = 'E2E phone'): Promise<string> {
   const json = await call('POST', '/_matrix/client/v3/login', null, {
     type: 'm.login.password',
     identifier: { type: 'm.id.user', user: 'alice' },
     password: 'password',
-    initial_device_display_name: 'E2E phone'
+    initial_device_display_name: name
   })
   return json.device_id as string
 }

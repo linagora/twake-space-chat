@@ -739,6 +739,8 @@
     "resetKeepKey": "Tu identidad se ha restablecido. Guarda esta clave de recuperación en un lugar seguro: %{key}",
     "noEncryption": "No puede leer mensajes cifrados",
     "unnamed": "Dispositivo sin nombre",
+    "notificationServices": "Servicios de notificación",
+    "notificationServicesHelp": "Servicios en segundo plano de las notificaciones de su teléfono. No se pueden verificar.",
     "help": "Cierra la sesión de los dispositivos que no reconozcas.",
     "rename": "Renombrar %{name}",
     "renameTitle": "Renombrar este dispositivo",

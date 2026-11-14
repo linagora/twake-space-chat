@@ -9988,6 +9988,8 @@ Updated 2026-11-11: the reviewers of Calendar asked for a cozy-stack intent rath
 
 The row of D493 was placed against the hover box of the whole message, so it ended past the right edge of the bubble, beyond its Reply / « … » pill (about 75 px on a message of someone else). It is now drawn inside the bubble (`HoverReactionsHost`, a portal of `MessageHoverReactions`): its right edge is the right edge of the bubble, the row growing to the left for an own message on the right. For a bubble on the left, narrower than the row, it holds the left edge instead (`safe-bubble`, the rule of #1197), so that it never sticks out of the message row or the thread window. Still above the bubble, touching it: no overlap (D493) and no gap for the pointer. Album tiles keep D622. Proof: `e2e/tests/hover-reactions-align.e2e.ts` (nightly).
 
+Updated 2026-11-14 on a remark of Clément: the row of the bubble of someone else is offset by 8 px, it starts 8 px to the right of the left edge of the bubble instead of flush with it (the right edge of an own bubble is unchanged).
+
 ## D678. Spotchat offers « Join » for a room of another server typed whole (asked by Clément, 2026-11-13; completes D581, keeps D42 and D543)
 
 A colleague had to send himself a matrix.to link to join a room of another server: the search finds none, since the directory is the one of the own server (D42, D543).
@@ -10036,3 +10038,13 @@ Below room v12 Matrix has no owner rank: the top level, 100, is both. D95 left t
 ## D681. The Chat badge counts the account on screen alone; the avatar shows the others (reported by Bpodvalnyi, 2026-11-13; updates D373, D182)
 
 A user with two accounts open (Settings › Accounts listed both, the other one with « 1 unread message ») switched to the account whose rooms were all read and saw « 2 unread messages I can't read » on the Chat badge of the bottom bar: the badge added the unread of every other account (D373), which nothing on screen showed. Now the badge counts the account on screen only. What waits in the other accounts stays reachable: a dot on the avatar button of the app bar (`ds/AppBar`, `hasUnreadElsewhere`, blue as every unread, D642), whose name says so (`frame.otherAccountsUnread`); the account menu and Settings › Accounts list each account's count as before. The tab title, the favicon and the system notifications still add every account (`NotificationsWatcher`), and so does the bell of Activity for mentions (the same confusion may exist there: left as it was, to decide). Inside the bar of the Twake platform (`TwakeBar`) the dot cannot show: the badge alone then says nothing of the other accounts.
+
+## D683. The notification services of the phone are folded in their own group of the devices (asked by Clément 2026-11-14)
+
+In Settings › Security, « NSE », the session of the iOS Notification Service Extension of the Twake phone app, sat among the devices with a « Verify » button that did nothing: a background process can neither show nor answer a verification. A device is a notification service when its name has the whole word `nse` or reads « Notification Service Extension » (`isNotificationService`, `domain/encryption.ts`; « Defense », « Licensed » are not).
+
+- It leaves the list of the devices for a folded group « Notification services » (`ui/NotificationServices`, closed until asked, with a line saying they cannot be verified). Rename, Block and Sign out stay there; Verify never shows.
+- « Sign out all other devices » does not include them: signing one out may cut the notifications of the phone. They stay removable one by one.
+- `NewDeviceNotice` still announces a new device named like that: a stolen session can pick any name, so the name never hides a login.
+- **Risk**: the name is the device's own word, so a session can call itself « NSE » to avoid « Verify » and the sign-out of all; it stays listed, blockable and removable, and announced when new. `askVerification(null)` (this device asks another one) is unchanged.
+- `src/ui/DeviceRow.tsx`, `src/ui/NotificationServices.tsx`; specs `encryption.spec.ts`, `SecuritySettings.notificationServices.spec.tsx`, `e2e/tests/nse-device.e2e.ts`.

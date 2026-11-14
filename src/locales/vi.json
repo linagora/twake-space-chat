@@ -739,6 +739,8 @@
     "resetKeepKey": "Danh tính của bạn đã được đặt lại. Hãy cất giữ khóa khôi phục này ở nơi an toàn: %{key}",
     "noEncryption": "Không thể đọc tin nhắn được mã hóa",
     "unnamed": "Thiết bị chưa đặt tên",
+    "notificationServices": "Dịch vụ thông báo",
+    "notificationServicesHelp": "Các dịch vụ nền của thông báo trên điện thoại của bạn. Không thể xác minh chúng.",
     "help": "Đăng xuất các thiết bị bạn không nhận ra.",
     "rename": "Đổi tên %{name}",
     "renameTitle": "Đổi tên thiết bị này",

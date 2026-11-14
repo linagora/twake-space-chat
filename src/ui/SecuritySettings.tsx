@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type ReactElement } from 'react'
 
-import { Check, Copy, Icon, Pen } from '@linagora/twake-icons'
+import { Check, Copy, Icon } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
-  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -19,7 +18,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { withSsoFallbackWindow } from '@/app/ssoFallbackWindow'
-import { type Device } from '@/domain/encryption'
+import { isNotificationService, type Device } from '@/domain/encryption'
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
@@ -31,16 +30,17 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { ConfirmDialog } from './ConfirmDialog'
+import { DeviceRow } from './DeviceRow'
+import { NotificationServices } from './NotificationServices'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
-import { formatAge } from './format'
 import { chatKeys, ignoredUsersQuery, refreshAccount } from './queries'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 
 /** The devices of the user, their trust, and the reset of the identity. */
 export function SecuritySettings(): ReactElement {
-  const { t, lang } = useI18n()
+  const { t } = useI18n()
   const size = useDense() ? 'small' : 'medium'
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -114,7 +114,11 @@ export function SecuritySettings(): ReactElement {
         )
     }
   })
-  const others = devices.filter(device => !device.isCurrent)
+  // The notification services leave the list: no verification can reach them
+  const listed = devices.filter(device => !isNotificationService(device))
+  // « Sign out all others » spares them: it could cut the notifications of
+  // the phone (they stay removable one by one, in their group)
+  const others = listed.filter(device => !device.isCurrent)
   const reset = useMutation({
     mutationFn: () =>
       withSsoFallbackWindow(() => app.encryption.resetIdentity('pointer')),
@@ -142,6 +146,18 @@ export function SecuritySettings(): ReactElement {
       setProblem(
         t('devices.failed', { reason: describeError(t, result.error) })
       )
+  }
+
+  const deviceActions = {
+    onRename: setRenaming,
+    onVerify: (deviceId: string | null) => void askVerification(deviceId),
+    onBlock: setBlocking,
+    onSignOut: (device: Device) => {
+      setRemoving({
+        ids: [device.id],
+        title: t('devices.signOutTitle', { name: label(device) })
+      })
+    }
   }
 
   return (
@@ -178,122 +194,8 @@ export function SecuritySettings(): ReactElement {
       {/* The button acts on the devices: it sits right under them */}
       <Stack>
         <List disablePadding data-testid="device-list">
-          {devices.map(device => (
-            <ListItem key={device.id} data-testid="device" gutters="disabled">
-              {/* Not a secondaryAction: absolute, it covered the name on a phone */}
-              <Stack
-                direction="row"
-                wrap
-                grow
-                gap={1}
-                align="center"
-                justify="space-between"
-              >
-                <ListItemText
-                  primary={
-                    <Stack direction="row" wrap gap={1} align="center">
-                      <span>{label(device)}</span>
-                      <IconAction
-                        size="small"
-                        label={t('devices.rename', { name: label(device) })}
-                        data-testid="device-rename"
-                        onClick={() => {
-                          setRenaming(device)
-                        }}
-                      >
-                        <Icon icon={Pen} />
-                      </IconAction>
-                      {device.isCurrent ? (
-                        <Chip size="small" label={t('devices.current')} />
-                      ) : null}
-                      {device.isBlocked ? (
-                        <Chip
-                          size="small"
-                          color="error"
-                          variant="outlined"
-                          label={t('devices.blocked')}
-                        />
-                      ) : null}
-                      <Chip
-                        size="small"
-                        color={device.isVerified ? 'success' : 'warning'}
-                        variant="outlined"
-                        label={
-                          device.isVerified
-                            ? t('devices.verified')
-                            : device.hasEncryption
-                              ? t('devices.unverified')
-                              : t('devices.noEncryption')
-                        }
-                      />
-                    </Stack>
-                  }
-                  secondary={
-                    // The id stays for support, small and grey under the name
-                    device.lastSeenAt
-                      ? `${t('devices.lastSeen', {
-                          when: formatAge(device.lastSeenAt, Date.now(), lang)
-                        })} · ${device.id}`
-                      : device.id
-                  }
-                />
-                {device.isCurrent ? (
-                  device.isVerified ? null : (
-                    <Button
-                      size="small"
-                      data-testid="device-use-other"
-                      onClick={() => {
-                        void askVerification(null)
-                      }}
-                    >
-                      {t('security.useOtherDevice')}
-                    </Button>
-                  )
-                ) : (
-                  <Stack direction="row" gap={1}>
-                    {device.isVerified || !device.hasEncryption ? null : (
-                      <Button
-                        size="small"
-                        data-testid="device-verify"
-                        onClick={() => {
-                          void askVerification(device.id)
-                        }}
-                      >
-                        {t('devices.verify')}
-                      </Button>
-                    )}
-                    {device.hasEncryption ? (
-                      <Button
-                        size="small"
-                        data-testid="device-block"
-                        onClick={() => {
-                          setBlocking(device)
-                        }}
-                      >
-                        {device.isBlocked
-                          ? t('devices.unblock')
-                          : t('devices.block')}
-                      </Button>
-                    ) : null}
-                    <Button
-                      size="small"
-                      color="error"
-                      data-testid="device-sign-out"
-                      onClick={() => {
-                        setRemoving({
-                          ids: [device.id],
-                          title: t('devices.signOutTitle', {
-                            name: label(device)
-                          })
-                        })
-                      }}
-                    >
-                      {t('devices.signOut')}
-                    </Button>
-                  </Stack>
-                )}
-              </Stack>
-            </ListItem>
+          {listed.map(device => (
+            <DeviceRow key={device.id} device={device} {...deviceActions} />
           ))}
         </List>
         {others.length > 1 ? (
@@ -314,6 +216,10 @@ export function SecuritySettings(): ReactElement {
             </Button>
           </Stack>
         ) : null}
+        <NotificationServices
+          devices={devices.filter(isNotificationService)}
+          {...deviceActions}
+        />
       </Stack>
       <OwnDeviceKey />
       <IgnoredPeople onProblem={setProblem} />
