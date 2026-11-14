@@ -701,3 +701,15 @@ describe('Composer, on a phone', () => {
     ).toBe(scrollingAncestor(button('Attach')))
   })
 })
+
+describe('Composer, the text field of the compact layout', () => {
+  it('has 10 px above the text, 6 below, and is 36 px high at least', () => {
+    renderComposer(everything())
+    const style = getComputedStyle(field())
+    const [top, , bottom] = style.padding.split(' ')
+
+    expect(style.paddingTop || top).toBe('10px')
+    expect(style.paddingBottom || bottom || top).toBe('6px')
+    expect(style.minHeight).toBe('36px')
+  })
+})

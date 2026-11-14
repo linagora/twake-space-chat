@@ -434,3 +434,18 @@ describe('Composer, the layout it is given', () => {
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
   })
 })
+
+describe('classic Composer, its text field keeps the size of before', () => {
+  // The compact composer trims the field (10 px above, 6 below, 36 px high);
+  // the classic one was not asked to change: 10 px above and below, 40 px high.
+  it('has 10 px above and below the text and is 40 px high at least', () => {
+    renderComposer(everything())
+    const style = getComputedStyle(field())
+    // jsdom may keep only the shorthand: « top right bottom left »
+    const [top, , bottom] = style.padding.split(' ')
+
+    expect(style.paddingTop || top).toBe('10px')
+    expect(style.paddingBottom || bottom || top).toBe('10px')
+    expect(style.minHeight).toBe('40px')
+  })
+})
