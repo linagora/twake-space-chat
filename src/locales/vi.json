@@ -1511,11 +1511,5 @@
     "changes": "%{count} thay đổi",
     "showMore": "Xem thêm",
     "showLess": "Thu gọn"
-  },
-  "newVersion": {
-    "title": "Đã có phiên bản mới",
-    "body": "Tải lại trang để dùng phiên bản mới nhất của Twake Chat.",
-    "reload": "Tải lại",
-    "later": "Để sau"
   }
 }

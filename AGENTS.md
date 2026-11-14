@@ -460,4 +460,4 @@ by hand nor from the GitHub interface.
 
 Each build has its own id (`BUILD_ID`, the commit in CI) in the bundle and in
 `/version.json`: a tab that reads another id there offers a reload
-(`ui/NewVersionDialog`, D594).
+(`@linagora/twake-react-new-version`, D594, D684).

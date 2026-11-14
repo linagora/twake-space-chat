@@ -7,6 +7,7 @@ const ESM_PACKAGES = [
   '@linagora/twake-icons',
   '@linagora/twake-sdk',
   '@linagora/twake-bar',
+  '@linagora/twake-react-new-version',
   'matrix-js-sdk',
   'p-retry',
   'is-network-error',

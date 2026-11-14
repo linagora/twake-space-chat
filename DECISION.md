@@ -10048,3 +10048,7 @@ In Settings › Security, « NSE », the session of the iOS Notification Service
 - `NewDeviceNotice` still announces a new device named like that: a stolen session can pick any name, so the name never hides a login.
 - **Risk**: the name is the device's own word, so a session can call itself « NSE » to avoid « Verify » and the sign-out of all; it stays listed, blockable and removable, and announced when new. `askVerification(null)` (this device asks another one) is unchanged.
 - `src/ui/DeviceRow.tsx`, `src/ui/NotificationServices.tsx`; specs `encryption.spec.ts`, `SecuritySettings.notificationServices.spec.tsx`, `e2e/tests/nse-device.e2e.ts`.
+
+## D684. The new version dialog comes from twake-libs (asked by Quentin, 2026-11-13; updates D595)
+
+The dialog of D595 moved to `@linagora/twake-react-new-version`, shared with Twake Mail and Twake Space. Detection is the same (`/version.json`, the same moments, a lazy chunk that fails asks at once through `requestVersionCheck`), the window event is now `twake:check-version`. One change: « Later » becomes « Not now », and it declines the build offered for the life of the tab instead of hiding the dialog for 30 min. The dialog comes back only for a build not declined yet. Checks are at most one in flight and one every 30 s (focus, visibility, online), so that a frame which gets the focus at each click of Twake Space does not ask each time.
