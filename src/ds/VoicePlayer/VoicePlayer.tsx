@@ -137,63 +137,103 @@ export function VoicePlayer({
       data-testid="voice-message"
       sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}
     >
-      <IconAction
-        label={isPlaying ? pauseLabel : playLabel}
-        disabled={!src}
-        data-testid="voice-play"
+      <Disc
+        isPlaying={isPlaying}
+        hasSound={src !== null}
+        label={{ play: playLabel, pause: pauseLabel }}
         onClick={toggle}
-      >
-        <Icon icon={isPlaying ? Pause : PlayArrow} />
-      </IconAction>
-      <Box
-        role="slider"
-        tabIndex={0}
-        aria-label={positionLabel}
-        aria-valuemin={0}
-        aria-valuemax={Math.round(total / 1000)}
-        aria-valuenow={Math.round(position / 1000)}
-        aria-valuetext={`${formatTime(position)} / ${formatTime(total)}`}
-        data-testid="voice-waveform"
-        onKeyDown={moveWithKey}
-        onClick={seekWithPointer}
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '2px',
-          height: 32,
-          minWidth: 120,
-          cursor: 'pointer',
-          borderRadius: 1,
-          '&:focus-visible': {
-            outline: `2px solid ${palette.primary.main}`,
-            outlineOffset: 2
-          }
-        }}
-      >
-        {placed.map(bar => (
-          <Box
-            key={bar.key}
-            sx={{
-              width: 3,
-              borderRadius: 1,
-              height: `${String(Math.max(10, Math.round(bar.height * 100)))}%`,
-              backgroundColor:
-                bar.start < progress
-                  ? palette.primary.main
-                  : palette.text.secondary
-            }}
-          />
-        ))}
+      />
+      <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <Box
+          role="slider"
+          tabIndex={0}
+          aria-label={positionLabel}
+          aria-valuemin={0}
+          aria-valuemax={Math.round(total / 1000)}
+          aria-valuenow={Math.round(position / 1000)}
+          aria-valuetext={`${formatTime(position)} / ${formatTime(total)}`}
+          data-testid="voice-waveform"
+          onKeyDown={moveWithKey}
+          onClick={seekWithPointer}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '2px',
+            height: 32,
+            minWidth: 120,
+            cursor: 'pointer',
+            borderRadius: 1,
+            '&:focus-visible': {
+              outline: `2px solid ${palette.primary.main}`,
+              outlineOffset: 2
+            }
+          }}
+        >
+          {placed.map(bar => (
+            <Box
+              key={bar.key}
+              data-testid="voice-bar"
+              sx={{
+                width: 3,
+                borderRadius: 1,
+                height: `${String(Math.max(10, Math.round(bar.height * 100)))}%`,
+                backgroundColor:
+                  bar.start < progress
+                    ? palette.primary.main
+                    : palette.primary.light
+              }}
+            />
+          ))}
+        </Box>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          data-testid="voice-time"
+          // Ticks while it plays: the edge of the bubble stays
+          sx={tabularNums}
+        >
+          {formatTime(isPlaying || position > 0 ? position : total)}
+        </Typography>
       </Box>
-      <Typography
-        variant="caption"
-        color="text.secondary"
-        data-testid="voice-time"
-        // Ticks while it plays: the edge of the bubble stays
-        sx={tabularNums}
-      >
-        {formatTime(isPlaying || position > 0 ? position : total)}
-      </Typography>
     </Box>
+  )
+}
+
+/**
+ * The round blue button of the bubble: play or pause.
+ *
+ * Used by: VoicePlayer.
+ */
+function Disc({
+  isPlaying,
+  hasSound,
+  label,
+  onClick
+}: {
+  isPlaying: boolean
+  hasSound: boolean
+  label: { play: string; pause: string }
+  onClick?: () => void
+}): ReactElement {
+  const palette = useTheme().vars.palette
+  const [name, icon] = isPlaying
+    ? [label.pause, Pause]
+    : [label.play, PlayArrow]
+  return (
+    <IconAction
+      label={name}
+      disabled={!hasSound}
+      data-testid="voice-play"
+      onClick={onClick}
+      sx={{
+        flexShrink: 0,
+        borderRadius: '50%',
+        backgroundColor: palette.primary.main,
+        color: palette.primary.contrastText,
+        '&:hover': { backgroundColor: palette.primary.dark }
+      }}
+    >
+      <Icon icon={icon} />
+    </IconAction>
   )
 }

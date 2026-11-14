@@ -181,6 +181,9 @@ settled in silence (D620).
   `readMissedCalls`): no event says so, the client infers it from the ring,
   the memberships and the decline of MSC4075. It counts as a mention
   until read, and shows in the activity and as a line of the conversation.
+  Every call is a bubble of the conversation (D682): the caller writes
+  `app.twake.chat.call` on leaving (intent, answer, end); without it, the
+  inferred missed line stays.
 - **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
   commands in the room (`org.matrix.msc4332.commands`, read by
   `adapters/matrix/botCommands.ts`) or whose id starts with `@bot_` /
@@ -457,4 +460,4 @@ by hand nor from the GitHub interface.
 
 Each build has its own id (`BUILD_ID`, the commit in CI) in the bundle and in
 `/version.json`: a tab that reads another id there offers a reload
-(`ui/NewVersionDialog`, D594).
+(`@linagora/twake-react-new-version`, D594, D684).

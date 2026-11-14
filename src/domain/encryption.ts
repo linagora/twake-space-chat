@@ -129,3 +129,13 @@ export interface Device {
   /** Blocked on this browser: it gets no message keys from here (D87). */
   isBlocked: boolean
 }
+
+/**
+ * The session of the notification service extension of the Twake phone app
+ * (iOS « NSE »): a background process that can neither show nor answer a
+ * verification. Told by the name it gave itself: the whole word `nse`, or the
+ * spelled-out name.
+ */
+export function isNotificationService(device: Pick<Device, 'name'>): boolean {
+  return /\bnse\b|notification service extension/i.test(device.name ?? '')
+}

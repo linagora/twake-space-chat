@@ -35,6 +35,7 @@ import { isSpaceManaged, spaceBridgeOf } from './MatrixRoomManagement'
 import { readAssistantConsent } from './assistantConsent'
 import { readAssistantQuestion } from './assistantQuestion'
 import { isBotMember, peopleOfRoom } from './botCommands'
+import { readCall, readCallCover, readCallEvent } from './callLines'
 import { RING_EVENT_TYPES } from './callRing'
 import { isCallThreadRoot } from './callThread'
 import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
@@ -43,7 +44,6 @@ import { mainEventsOf } from './mainTimeline'
 import { hasMediaFile, readAttachment, readCaption } from './matrixAttachments'
 import { authorOf, displayNameOf } from './members'
 import { lastReadersOf, readersOf, toReader } from './messageReaders'
-import { readMissedCalls } from './missedCalls'
 import { START_TYPES, isPollStart, readPoll, readPollStart } from './polls'
 import { readBody } from './readBody'
 import { makeReadLookup, type ReadLookup } from './readLookup'
@@ -297,6 +297,8 @@ function readNotice(
   if (event.getType() === LEGACY_CALL_INVITE) return 'legacyCall'
   // Only the rings of a missed call are listed (D577)
   if (RING_EVENT_TYPES.has(event.getType())) return 'missedCall'
+  // The call event of the caller is a line, not a notice
+  if (readCallEvent(event)) return null
   // A poll is drawn, unless its content is not one (D54)
   if (isPollStart(event))
     return readPollStart(event.getContent()) ? null : 'unsupported'
@@ -341,6 +343,7 @@ export function toMessage(
   const poll =
     undecryptable || notice ? null : readPoll(event, room, userId, lookup)
   const location = undecryptable || notice ? null : readLocation(event)
+  const call = readCall(event)
   const question = undecryptable || notice ? null : readAssistantQuestion(event)
   return {
     id: event.getId() ?? '',
@@ -350,7 +353,7 @@ export function toMessage(
     isFromBot: isBotMember(room, senderId),
     // The SDK puts its own error message in the body of such an event
     text:
-      undecryptable || notice
+      undecryptable || notice || call
         ? ''
         : poll
           ? poll.question
@@ -359,6 +362,7 @@ export function toMessage(
             : readText(event),
     ...(poll ? { poll } : {}),
     ...(location ? { location } : {}),
+    ...(call ? { call } : {}),
     ...(question ? { question } : {}),
     ...(!undecryptable && !notice && event.getContent().msgtype === 'm.emote'
       ? { isEmote: true }
@@ -575,13 +579,13 @@ export function readMessages(
       thread
     ])
   )
-  const missedCalls = new Set(
-    readMissedCalls(room, userId).map(missed => missed.event)
-  )
+  // A call that has its line is not missed a second time
+  const { lines, missed: missedCalls } = readCallCover(room, userId, timeline)
   const events = timeline.filter(
     event =>
       isMessage(event) ||
       missedCalls.has(event) ||
+      lines.has(event) ||
       ((isDeletedMessage(event) || isUnsupportedMessage(event)) &&
         isInMainTimeline(event))
   )
@@ -595,7 +599,8 @@ export function readMessages(
   )
   const lookup = makeReadLookup(room, userId, timeline)
   return events.map(event => {
-    const message = toMessage(
+    const line = lines.get(event)
+    const read = toMessage(
       event,
       room,
       userId,
@@ -603,6 +608,7 @@ export function readMessages(
       isIgnored,
       lookup
     )
+    const message = line ? { ...read, text: '', call: line } : read
     const readers = lastReaders.get(message.id)
     return readers
       ? { ...message, lastReadBy: readers.map(id => toReader(room, id)) }

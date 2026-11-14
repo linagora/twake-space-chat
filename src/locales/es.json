@@ -134,6 +134,14 @@
       "legacyCall": "Llamada de una aplicación que Twake Chat no admite",
       "missedCall": "Llamada perdida"
     },
+    "call": {
+      "incoming": "Llamada entrante",
+      "incomingVideo": "Videollamada entrante",
+      "outgoing": "Llamada saliente",
+      "outgoingVideo": "Videollamada saliente",
+      "missed": "Perdida",
+      "canceled": "Cancelada"
+    },
     "thread": "Hilo",
     "messageCount": "%{smart_count} mensaje |||| %{smart_count} mensajes",
     "download": "Descargar %{name}",
@@ -731,6 +739,8 @@
     "resetKeepKey": "Tu identidad se ha restablecido. Guarda esta clave de recuperación en un lugar seguro: %{key}",
     "noEncryption": "No puede leer mensajes cifrados",
     "unnamed": "Dispositivo sin nombre",
+    "notificationServices": "Servicios de notificación",
+    "notificationServicesHelp": "Servicios en segundo plano de las notificaciones de su teléfono. No se pueden verificar.",
     "help": "Cierra la sesión de los dispositivos que no reconozcas.",
     "rename": "Renombrar %{name}",
     "renameTitle": "Renombrar este dispositivo",
@@ -1501,11 +1511,5 @@
     "changes": "%{count} cambios",
     "showMore": "Mostrar más",
     "showLess": "Mostrar menos"
-  },
-  "newVersion": {
-    "title": "Nueva versión disponible",
-    "body": "Recarga la página para usar la última versión de Twake Chat.",
-    "reload": "Recargar",
-    "later": "Más tarde"
   }
 }

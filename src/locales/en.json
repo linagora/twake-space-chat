@@ -134,6 +134,14 @@
       "legacyCall": "Call from an app Twake Chat does not support",
       "missedCall": "Missed call"
     },
+    "call": {
+      "incoming": "Incoming Call",
+      "incomingVideo": "Incoming Video Call",
+      "outgoing": "Outgoing Call",
+      "outgoingVideo": "Outgoing Video Call",
+      "missed": "Missed",
+      "canceled": "Canceled"
+    },
     "thread": "Thread",
     "messageCount": "%{smart_count} message |||| %{smart_count} messages",
     "download": "Download %{name}",
@@ -731,6 +739,8 @@
     "resetKeepKey": "Your identity was reset. Keep this recovery key somewhere safe: %{key}",
     "noEncryption": "Can't read encrypted messages",
     "unnamed": "Unnamed device",
+    "notificationServices": "Notification services",
+    "notificationServicesHelp": "Background services of your phone's notifications. They cannot be verified.",
     "help": "Sign out the devices you do not recognise.",
     "rename": "Rename %{name}",
     "renameTitle": "Rename this device",
@@ -1501,11 +1511,5 @@
     "changes": "%{count} changes",
     "showMore": "Show more",
     "showLess": "Show less"
-  },
-  "newVersion": {
-    "title": "New version available",
-    "body": "Reload the page to use the latest version of Twake Chat.",
-    "reload": "Reload",
-    "later": "Later"
   }
 }

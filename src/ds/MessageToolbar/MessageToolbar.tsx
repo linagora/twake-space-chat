@@ -84,7 +84,7 @@ export function MessageHoverReactions({
   /** The edge it holds: `bubble`, the right edge of the bubble of the
    * message, the row growing to the left when it is the wider (D493);
    * `safe-bubble`, for a bubble on the left: the same, falling back to the
-   * left edge of the bubble when the row is wider, so that the row is not cut
+   * left edge of the bubble (+ 8 px) when the row is wider, so that the row is not cut
    * by the message row or the window; `left`
    * or `right` (the default), the edge of its box for an album tile, so that
    * it grows over the album (D622). */
@@ -115,7 +115,8 @@ export function MessageHoverReactions({
         // would spill out on the left). The Paper stays the direct child of
         // the bubble, whose rules gate its pointer: no wrapper to catch it.
         ...(align === 'safe-bubble'
-          ? { left: 0, right: 0, width: 'max-content', justifySelf: 'safe end' }
+          ? // left 8: the row starts 8 px right of the bubble edge (D677)
+            { left: 8, right: 0, width: 'max-content', justifySelf: 'safe end' }
           : isOnBubble
             ? { right: 0, width: 'max-content' }
             : { [align]: 8 }),

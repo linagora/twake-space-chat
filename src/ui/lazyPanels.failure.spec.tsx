@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
 import { createTheme, ThemeProvider } from '@linagora/twake-mui'
+import { CHECK_VERSION_EVENT } from '@linagora/twake-react-new-version'
 import { I18n } from 'twake-i18n'
 
 import { CreatePage, orLoadFailed, PollDialog } from './lazyPanels'
@@ -90,12 +91,11 @@ test('a part of the app that does not load is reported', async () => {
 })
 
 // A chunk that is gone is the sign of a tab older than the deployment: the
-// app checks at once whether the server serves a new build (CHECK_VERSION_EVENT
-// of `app/newVersion`, written here as is so that this file needs no module).
+// app checks at once whether the server serves a new build (CHECK_VERSION_EVENT)
 // A lazy part loads once per page: the panels above are loaded already
 test('a part that does not load asks for a check of the version', async () => {
   const asked = jest.fn()
-  window.addEventListener('twake-chat:check-version', asked)
+  window.addEventListener(CHECK_VERSION_EVENT, asked)
   try {
     const load = orLoadFailed<object>(() =>
       Promise.reject(new Error('Loading chunk failed'))
@@ -106,6 +106,6 @@ test('a part that does not load asks for a check of the version', async () => {
     expect(asked).toHaveBeenCalledTimes(1)
     expect(reported).toHaveBeenCalledWith(expect.any(Error))
   } finally {
-    window.removeEventListener('twake-chat:check-version', asked)
+    window.removeEventListener(CHECK_VERSION_EVENT, asked)
   }
 })

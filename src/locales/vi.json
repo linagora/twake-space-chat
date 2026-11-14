@@ -134,6 +134,14 @@
       "legacyCall": "Cuộc gọi từ một ứng dụng mà Twake Chat không hỗ trợ",
       "missedCall": "Cuộc gọi nhỡ"
     },
+    "call": {
+      "incoming": "Cuộc gọi đến",
+      "incomingVideo": "Cuộc gọi video đến",
+      "outgoing": "Cuộc gọi đi",
+      "outgoingVideo": "Cuộc gọi video đi",
+      "missed": "Nhỡ",
+      "canceled": "Đã hủy"
+    },
     "thread": "Chuỗi",
     "messageCount": "%{smart_count} tin nhắn",
     "download": "Tải xuống %{name}",
@@ -731,6 +739,8 @@
     "resetKeepKey": "Danh tính của bạn đã được đặt lại. Hãy cất giữ khóa khôi phục này ở nơi an toàn: %{key}",
     "noEncryption": "Không thể đọc tin nhắn được mã hóa",
     "unnamed": "Thiết bị chưa đặt tên",
+    "notificationServices": "Dịch vụ thông báo",
+    "notificationServicesHelp": "Các dịch vụ nền của thông báo trên điện thoại của bạn. Không thể xác minh chúng.",
     "help": "Đăng xuất các thiết bị bạn không nhận ra.",
     "rename": "Đổi tên %{name}",
     "renameTitle": "Đổi tên thiết bị này",
@@ -1501,11 +1511,5 @@
     "changes": "%{count} thay đổi",
     "showMore": "Xem thêm",
     "showLess": "Thu gọn"
-  },
-  "newVersion": {
-    "title": "Đã có phiên bản mới",
-    "body": "Tải lại trang để dùng phiên bản mới nhất của Twake Chat.",
-    "reload": "Tải lại",
-    "later": "Để sau"
   }
 }

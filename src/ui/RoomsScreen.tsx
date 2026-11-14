@@ -20,6 +20,9 @@ import {
   type SetURLSearchParams
 } from 'react-router'
 
+import { NewVersionDialog } from '@linagora/twake-react-new-version'
+
+import { BUILD_ID } from '@/app/config'
 import { isEmbedded } from '@/app/embedSignIn'
 import { findSpaceGeneral } from '@/domain/room'
 import { roomIdOfRoute } from '@/domain/roomRoute'
@@ -43,7 +46,6 @@ import { EmbedNotifications } from './EmbedNotifications'
 import { FolderPage } from './FolderPage'
 import { InfoPanel } from './InfoPanel'
 import { MailComposeHost } from './MailCompose'
-import { NewVersionDialog } from './NewVersionDialog'
 import { NotificationsWatcher } from './NotificationsWatcher'
 import { ProfilePanel } from './ProfilePanel'
 import { RoomList } from './RoomList'
@@ -902,7 +904,7 @@ export function RoomsScreen(): ReactElement {
         </>
       )}
       <PageViews />
-      <NewVersionDialog />
+      <NewVersionDialog running={BUILD_ID} appName="Twake Chat" />
       <DeletedChatNotice />
       <AnalyticsConsentBar />
       {/* On every page, even on a verified device: others may ask it to

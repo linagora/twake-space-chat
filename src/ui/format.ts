@@ -32,6 +32,26 @@ export function formatFileSize(bytes: number, locale: string): string {
   }).format(bytes / 1000 ** power)
 }
 
+/** « 16 min 48 sec »: short units of the language, zero parts left out. */
+export function formatCallDuration(ms: number, locale: string): string {
+  const total = Math.floor(ms / 1000)
+  const parts = [
+    ['hour', Math.floor(total / 3600)],
+    ['minute', Math.floor(total / 60) % 60],
+    ['second', total % 60]
+  ] as const
+  const shown = parts.filter(([, value]) => value > 0)
+  return (shown.length > 0 ? shown : [parts[2]])
+    .map(([unit, value]) =>
+      new Intl.NumberFormat(locale, {
+        style: 'unit',
+        unit,
+        unitDisplay: 'short'
+      }).format(value)
+    )
+    .join(' ')
+}
+
 /** « 08/10/26 »: day, month, year, whatever the language (as asked). */
 export function formatShortDate(epochMs: number): string {
   return new Intl.DateTimeFormat('en-GB', {
