@@ -46,6 +46,9 @@ export interface AccountPrefs {
   /** The composer of the account, on every device; the new one by default (D681). */
   fetchComposerStyle(): Promise<ComposerStyle>
   saveComposerStyle(style: ComposerStyle): Promise<Result<RoomRequestError>>
+  /** The steps of the first-run dialog seen on any browser, by id; none until one is. */
+  fetchPersonalizedSteps(): Promise<string[]>
+  savePersonalizedSteps(seen: string[]): Promise<Result<RoomRequestError>>
   /** The questions of the assistant closed on their card, by id (D193). */
   fetchDismissedQuestions(): Promise<DismissedQuestions>
   saveDismissedQuestion(

@@ -131,7 +131,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_list_bulk_action` | An action of the bar of the selection mode of the room list, for all the rooms ticked: mark as read, mute, favourite, leave | `action`: `mark_read`, `mute`, `favourite`, `leave`, `count`: number, `input` |
 | `message_bulk_action` | An action of the bar of the message selection mode, for all the messages ticked: copy, forward, download, delete | `roomId`, `action`: `copy`, `forward`, `download`, `delete`, `count`: number, `input` |
 | `room_list_view_chosen` | A quick filter of the room list: all, unread, favourites, spaces (a space and the rooms in a space, D187), direct messages, Broadcasts (D109) | `view`: `all`, `unread`, `favourites`, `spaces`, `directs`, `broadcasts`, `input` |
-| `personalize_dialog_closed` | The dialog of the first visit of the web app, which asks for the layout, the order of the room list and the theme, is closed | `action`: `done`, `more_options` (opens the Personalization settings), `input` |
+| `personalize_dialog_closed` | The dialog of the first visit of the web app, which asks for the layout, the order of the room list, the theme, the read receipts, the message field and the messages (only the steps not seen yet), is closed | `action`: `done`, `more_options` (opens the Personalization settings), `input` |
 | `theme_changed` | A theme is chosen | `mode`: `light`, `dark`, `system`, `input` |
 | `help_opened` | The help page of the deployment (`support_url`), from About | `input` |
 | `help_menu_opened` | The Help button of the app bar is opened (D379) | `input` |

@@ -1448,7 +1448,10 @@
     "step": "Step %{current} of %{total}",
     "back": "Back",
     "next": "Next",
-    "preview": "Preview"
+    "preview": "Preview",
+    "helpSeenStyle": "Choose what is shown under your messages once they are read.",
+    "helpComposer": "Choose how the field you type your messages in looks.",
+    "helpAlign": "Choose on which side your messages stand."
   },
   "accounts": {
     "title": "Accounts",

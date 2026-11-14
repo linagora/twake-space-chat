@@ -1448,7 +1448,10 @@
     "step": "Schritt %{current} von %{total}",
     "back": "Zurück",
     "next": "Weiter",
-    "preview": "Vorschau"
+    "preview": "Vorschau",
+    "helpSeenStyle": "Wählen Sie, was unter Ihren Nachrichten steht, sobald sie gelesen wurden.",
+    "helpComposer": "Wählen Sie, wie das Feld aussieht, in dem Sie Ihre Nachrichten schreiben.",
+    "helpAlign": "Wählen Sie, auf welcher Seite Ihre Nachrichten stehen."
   },
   "accounts": {
     "title": "Konten",

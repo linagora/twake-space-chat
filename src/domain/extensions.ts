@@ -44,6 +44,16 @@ export interface ComposerStyleContent {
   style: ComposerStyle
 }
 
+/**
+ * Account data. The steps of the first-run dialog the user has seen, by id,
+ * on every browser: `{ seen: string[] }`. Absent or malformed: none. ToM has
+ * no write endpoint, so the Matrix account data carries it (D418).
+ */
+export const PERSONALIZED_TYPE = 'app.twake.chat.personalized'
+export interface PersonalizedContent {
+  seen: string[]
+}
+
 /** Account data. Whether the questions of the assistant float over the app (D193). */
 export const QUESTION_POPUPS_TYPE = 'app.twake.chat.question_popups'
 
