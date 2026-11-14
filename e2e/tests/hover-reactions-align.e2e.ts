@@ -3,7 +3,9 @@
 // ~75 px past it). Own bubble (right): right edges equal, the row grows to the
 // left. Bubble of someone else (left): right edges equal when the row fits in
 // the bubble width; for a bubble narrower than the row (~240 px) the row never
-// sticks out to the left of the bubble, so the left edges are equal (#1197).
+// sticks out to the left of the bubble, so the row starts 8 px to the right of
+// the left edge of the bubble, not flush with it (#1197, offset asked on
+// 2026-11-14), and is never cut by the message row.
 // The row stays above the bubble (D493) and the pointer reaches it without
 // leaving the hover. Album tiles keep D622 (album-tile-hover).
 import { afterEach, test } from '@e2e-dev/web'
@@ -52,11 +54,17 @@ test('the quick reactions hold the edge of the bubble they belong to, above it, 
     const [rowEdge, bubbleEdge] =
       edge === 'right'
         ? [rowBox.x + rowBox.width, bubbleBox.x + bubbleBox.width]
-        : [rowBox.x, bubbleBox.x]
+        : [rowBox.x, bubbleBox.x + 8]
     expect(
       Math.abs(rowEdge - bubbleEdge),
       `${edge} edge of the row vs the bubble of "${text}"`
     ).toBeLessThanOrEqual(1)
+    // Never cut: inside the message row on its right
+    const messageBox = await message.boundingBox()
+    if (!messageBox) throw new Error(`no box for the row of ${text}`)
+    expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(
+      messageBox.x + messageBox.width + 1
+    )
     // Of someone else (left): the row never sticks out to the left of the bubble
     if (text.startsWith('other'))
       expect(
