@@ -24,7 +24,11 @@ jest.mock('./useI18n', () => ({
 // answer a verification. It goes to a folded group of its own.
 const GROUP = /^devices\.notificationServices/
 
-const device = (id: string, name: string | null, rest: Partial<Device> = {}) =>
+const device = (
+  id: string,
+  name: string | null,
+  rest: Partial<Device> = {}
+): Device =>
   ({
     id,
     name,
