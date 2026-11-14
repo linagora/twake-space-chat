@@ -214,7 +214,7 @@ export function MarkdownField({
   /** Kept in the page but not shown (an empty line beside a card). */
   isHidden?: boolean
   /** The compact composer (D675) puts its tools under the text: less room below. */
-  isCompact: boolean
+  isCompact?: boolean
   /** The names to mark as mentions (global, one group); absent: none. */
   mentionPattern?: RegExp | null
   aria: AriaAttributes & { 'aria-label': string }
@@ -435,7 +435,7 @@ export function MarkdownField({
         typography: 'body1',
         ...typedTextSize(15),
         lineHeight: rem(20),
-        ...fieldPadding(isCompact),
+        ...fieldPadding(isCompact !== false),
         ...(isHidden && { display: 'none' })
       }}
     />
