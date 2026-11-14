@@ -188,6 +188,7 @@ export function MarkdownField({
   onPaste,
   onFocus,
   isHidden = false,
+  isCompact = true,
   mentionPattern,
   aria,
   testId
@@ -205,6 +206,8 @@ export function MarkdownField({
   onFocus?: () => void
   /** Kept in the page but not shown (an empty line beside a card). */
   isHidden?: boolean
+  /** The compact composer (D675) puts its tools under the text: less room below. */
+  isCompact?: boolean
   /** The names to mark as mentions (global, one group); absent: none. */
   mentionPattern?: RegExp | null
   aria: AriaAttributes & { 'aria-label': string }
@@ -425,10 +428,11 @@ export function MarkdownField({
         typography: 'body1',
         ...typedTextSize(15),
         lineHeight: rem(20),
-        // One line of 20 px: 10 px above, 6 below; with the 2 px of the row, 8 px to the tools
-        pt: '10px',
-        pb: '6px',
-        minHeight: 36,
+        // Compact: one line of 20 px, 10 px above, 6 below; with the 2 px of the row, 8 px to the tools
+        // Classic: 10 px on both sides, as before D675
+        ...(isCompact
+          ? { pt: '10px', pb: '6px', minHeight: 36 }
+          : { py: '10px', minHeight: 40 }),
         ...(isHidden && { display: 'none' })
       }}
     />

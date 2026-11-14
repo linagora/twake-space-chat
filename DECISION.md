@@ -9965,6 +9965,7 @@ Updated 2026-11-11: the reviewers of Calendar asked for a cozy-stack intent rath
 - Motion of the tools (Emil Kowalski's rules): width and opacity, never scale(0); in 220 ms and out in 140 ms, both on `EASE_OUT` (leaving is quicker than arriving); one tool opening while the other is open: the old one folds as the new one enters, the row never changes height; the folding tool stays mounted (`data-closing`, `aria-hidden`, `inert`, no pointer) and unmounts on `animationend`, or after 190 ms; opening it again during the fold cancels it; under reduced motion it leaves at once, without animation. A press sinks the row buttons and Send to `scale(0.97)` in 140 ms (`transform` only).
 - Updated 2026-11-14 on a remark of Clément: the icons of the row and of the unfolded formats were too small (were 26 px buttons, 16 px icons; « Aa » 13 px), and the gap between the text and the row a little too big (was 12 px).
 - `src/ds/Composer/ComposerBar.tsx`; specs `Composer.layout.spec.tsx`; e2e `composer-slack.e2e.ts` (written, not run, D616).
+- The padding of the text field is the compact one only (10 px above, 6 below, 36 px minimum); the classic composer keeps its 10 px on both sides and 40 px minimum (`isCompact` of `MarkdownField`).
 
 ## D681. The user chooses the composer: the compact row (default) or the classic one (asked by Clément, 2026-11-13; updates D675; keeps D564, D53, D181, D34, D167, D506 for the classic one)
 
