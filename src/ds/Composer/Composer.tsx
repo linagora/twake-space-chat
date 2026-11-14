@@ -691,6 +691,7 @@ export function Composer({
                   <MarkdownField
                     key={`text-${String(index)}`}
                     maxRows={8}
+                    isCompact={!isClassic}
                     placeholder={
                       segments.length === 1 ? placeholder : undefined
                     }
