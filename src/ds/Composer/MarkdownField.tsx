@@ -166,6 +166,13 @@ function select(root: HTMLElement, start: number, end: number): void {
   selection.setBaseAndExtent(startNode, startOffset, endNode, endOffset)
 }
 
+// Compact: one line of 20 px, 10 px above, 6 below; with the 2 px of the row, 8 px to the tools
+// Classic: 10 px on both sides, as before D675
+const fieldPadding = (isCompact: boolean) =>
+  isCompact
+    ? { pt: '10px', pb: '6px', minHeight: 36 }
+    : { py: '10px', minHeight: 40 }
+
 /**
  * A field of plain Markdown text, inline code drawn as a chip. `onChange`
  * hears each change with the caret after it; `onSelect` each move of the
@@ -188,7 +195,7 @@ export function MarkdownField({
   onPaste,
   onFocus,
   isHidden = false,
-  isCompact = true,
+  isCompact,
   mentionPattern,
   aria,
   testId
@@ -207,7 +214,7 @@ export function MarkdownField({
   /** Kept in the page but not shown (an empty line beside a card). */
   isHidden?: boolean
   /** The compact composer (D675) puts its tools under the text: less room below. */
-  isCompact?: boolean
+  isCompact: boolean
   /** The names to mark as mentions (global, one group); absent: none. */
   mentionPattern?: RegExp | null
   aria: AriaAttributes & { 'aria-label': string }
@@ -428,11 +435,7 @@ export function MarkdownField({
         typography: 'body1',
         ...typedTextSize(15),
         lineHeight: rem(20),
-        // Compact: one line of 20 px, 10 px above, 6 below; with the 2 px of the row, 8 px to the tools
-        // Classic: 10 px on both sides, as before D675
-        ...(isCompact
-          ? { pt: '10px', pb: '6px', minHeight: 36 }
-          : { py: '10px', minHeight: 40 }),
+        ...fieldPadding(isCompact),
         ...(isHidden && { display: 'none' })
       }}
     />
