@@ -494,32 +494,32 @@ const FORMATS = [
 ]
 
 describe('Composer, the size of the icons of its row', () => {
-  it('draws « + », Scribe, the smiley and the microphone as 20 px icons in 28 px buttons', () => {
+  it('draws « + », Scribe, the smiley and the microphone as 20 px icons in 32 px buttons', () => {
     renderComposer(everything())
 
     for (const name of ['Attach', 'Scribe', 'Emoji', 'Record']) {
       expect(glyphOf(button(name))).toEqual({ width: 20, height: 20 })
-      expect(sizeOf(button(name))).toEqual({ width: 28, height: 28 })
+      expect(sizeOf(button(name))).toEqual({ width: 32, height: 32 })
     }
   })
 
-  it('draws Send as a 20 px icon in a 28 px button', () => {
+  it('draws Send as a 20 px icon in a 32 px button', () => {
     renderComposer(everything())
     typeInto('hello')
 
     expect(glyphOf(button('Send'))).toEqual({ width: 20, height: 20 })
-    expect(sizeOf(button('Send'))).toEqual({ width: 28, height: 28 })
+    expect(sizeOf(button('Send'))).toEqual({ width: 32, height: 32 })
   })
 
-  it('draws « Aa » in a 28 px button, its letters at 14 px', () => {
+  it('draws « Aa » in a 32 px button, its letters at 16 px', () => {
     renderComposer(everything())
 
-    expect(sizeOf(button('Formatting'))).toEqual({ width: 28, height: 28 })
+    expect(sizeOf(button('Formatting'))).toEqual({ width: 32, height: 32 })
     const letters = within(button('Formatting')).getByText('Aa')
-    expect(px(getComputedStyle(letters).fontSize)).toBe(14)
+    expect(px(getComputedStyle(letters).fontSize)).toBe(16)
   })
 
-  it('draws the unfolded formats as 20 px icons in 28 px buttons', () => {
+  it('draws the unfolded formats as 20 px icons in 32 px buttons', () => {
     renderComposer(everything())
     fireEvent.click(button('Formatting'))
 
@@ -527,11 +527,30 @@ describe('Composer, the size of the icons of its row', () => {
     for (const format of FORMATS) {
       const tool = within(toolbar).getByRole('button', { name: format })
       expect(glyphOf(tool)).toEqual({ width: 20, height: 20 })
-      expect(sizeOf(tool)).toEqual({ width: 28, height: 28 })
+      expect(sizeOf(tool)).toEqual({ width: 32, height: 32 })
     }
   })
 
-  it('draws the divider of the unfolded formats 16 px high', () => {
+  it('draws every icon of the row and of the formats at one size, 20 px', () => {
+    renderComposer(everything())
+    typeInto('hello')
+    fireEvent.click(button('Formatting'))
+
+    const toolbar = screen.getByRole('toolbar', { name: 'Formatting' })
+    const sizes = [
+      ...['Attach', 'Scribe', 'Emoji', 'Record', 'Send'].map(name =>
+        glyphOf(button(name))
+      ),
+      ...FORMATS.map(format =>
+        glyphOf(within(toolbar).getByRole('button', { name: format }))
+      )
+    ]
+    expect(new Set(sizes.map(size => `${size.width}x${size.height}`))).toEqual(
+      new Set(['20x20'])
+    )
+  })
+
+  it('draws the divider of the unfolded formats 20 px high', () => {
     renderComposer(everything())
     fireEvent.click(button('Formatting'))
 
@@ -541,7 +560,7 @@ describe('Composer, the size of the icons of its row', () => {
     ).filter(node => getComputedStyle(node).width === '1px')
     expect(dividers.length).toBeGreaterThan(0)
     for (const divider of dividers)
-      expect(px(getComputedStyle(divider).height)).toBe(16)
+      expect(px(getComputedStyle(divider).height)).toBe(20)
   })
 
   it('keeps the options of Scribe at their own 24 px height', () => {

@@ -41,10 +41,10 @@ test('« Aa » and Scribe unfold in the row under the text, one at a time, the c
   const formats = (await screen.getByTestId('format-bold').boundingBox())!
   const aaBox = (await aa.boundingBox())!
   const emoji = (await screen.getByTestId('composer-emoji').boundingBox())!
-  // Buttons of 28 px (icons of 20 px), « Aa » and the formats alike (2026-11-14)
+  // Buttons of 32 px (icons of 20 px), « Aa » and the formats alike (2026-11-14)
   for (const box of [aaBox, emoji, formats]) {
-    expect(box.width).toBe(28)
-    expect(box.height).toBe(28)
+    expect(box.width).toBe(32)
+    expect(box.height).toBe(32)
   }
   expect(formats.x).toBeGreaterThan(aaBox.x)
   expect(formats.x).toBeLessThan(emoji.x)
