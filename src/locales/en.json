@@ -739,6 +739,8 @@
     "resetKeepKey": "Your identity was reset. Keep this recovery key somewhere safe: %{key}",
     "noEncryption": "Can't read encrypted messages",
     "unnamed": "Unnamed device",
+    "notificationServices": "Notification services",
+    "notificationServicesHelp": "Background services of your phone's notifications. They cannot be verified.",
     "help": "Sign out the devices you do not recognise.",
     "rename": "Rename %{name}",
     "renameTitle": "Rename this device",
