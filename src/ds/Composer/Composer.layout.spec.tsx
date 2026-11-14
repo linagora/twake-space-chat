@@ -466,10 +466,10 @@ describe('Composer, its row of tools under the text', () => {
   })
 })
 
-// Need of 2026-11-14 (Clément, two screenshots): the icons of the row were too
-// small. They are the size of the other icons of the app, 24 px as the smiley
-// and the microphone of the classic composer, in buttons of 32 px (the icon
-// and 4 px around it); « Aa » grows with them. Less air between the text and
+// Need of 2026-11-14 (Clément, a screenshot, « tu as abusé sur la taille des
+// icons »): 20 px icons in 28 px buttons were too big. The row draws 20 px
+// icons in 28 px buttons (the icon and 4 px around it), « Aa » letters at
+// 14 px, the divider of the formats at 16 px. Less air between the text and
 // the row, without the row changing height when a tool unfolds.
 const sizeOf = (control: HTMLElement): { width: number; height: number } => {
   const style = getComputedStyle(control)
@@ -494,20 +494,20 @@ const FORMATS = [
 ]
 
 describe('Composer, the size of the icons of its row', () => {
-  it('draws « + », Scribe, the smiley and the microphone as 24 px icons in 32 px buttons', () => {
+  it('draws « + », Scribe, the smiley and the microphone as 20 px icons in 32 px buttons', () => {
     renderComposer(everything())
 
     for (const name of ['Attach', 'Scribe', 'Emoji', 'Record']) {
-      expect(glyphOf(button(name))).toEqual({ width: 24, height: 24 })
+      expect(glyphOf(button(name))).toEqual({ width: 20, height: 20 })
       expect(sizeOf(button(name))).toEqual({ width: 32, height: 32 })
     }
   })
 
-  it('draws Send as a 24 px icon in a 32 px button', () => {
+  it('draws Send as a 20 px icon in a 32 px button', () => {
     renderComposer(everything())
     typeInto('hello')
 
-    expect(glyphOf(button('Send'))).toEqual({ width: 24, height: 24 })
+    expect(glyphOf(button('Send'))).toEqual({ width: 20, height: 20 })
     expect(sizeOf(button('Send'))).toEqual({ width: 32, height: 32 })
   })
 
@@ -519,16 +519,51 @@ describe('Composer, the size of the icons of its row', () => {
     expect(px(getComputedStyle(letters).fontSize)).toBe(16)
   })
 
-  it('draws the unfolded formats as 24 px icons in 32 px buttons', () => {
+  it('draws the unfolded formats as 20 px icons in 32 px buttons', () => {
     renderComposer(everything())
     fireEvent.click(button('Formatting'))
 
     const toolbar = screen.getByRole('toolbar', { name: 'Formatting' })
     for (const format of FORMATS) {
       const tool = within(toolbar).getByRole('button', { name: format })
-      expect(glyphOf(tool)).toEqual({ width: 24, height: 24 })
+      expect(glyphOf(tool)).toEqual({ width: 20, height: 20 })
       expect(sizeOf(tool)).toEqual({ width: 32, height: 32 })
     }
+  })
+
+  it('draws every icon of the row and of the formats at one size, 20 px', () => {
+    renderComposer(everything())
+    fireEvent.click(button('Formatting'))
+
+    const toolbar = screen.getByRole('toolbar', { name: 'Formatting' })
+    // empty: the microphone; once text is typed, Send takes its place
+    const empty = ['Attach', 'Scribe', 'Emoji', 'Record'].map(name =>
+      glyphOf(button(name))
+    )
+    typeInto('hello')
+    const sizes = [
+      ...empty,
+      glyphOf(button('Send')),
+      ...FORMATS.map(format =>
+        glyphOf(within(toolbar).getByRole('button', { name: format }))
+      )
+    ]
+    expect(new Set(sizes.map(size => JSON.stringify(size)))).toEqual(
+      new Set([JSON.stringify({ width: 20, height: 20 })])
+    )
+  })
+
+  it('draws the divider of the unfolded formats 20 px high', () => {
+    renderComposer(everything())
+    fireEvent.click(button('Formatting'))
+
+    const toolbar = screen.getByRole('toolbar', { name: 'Formatting' })
+    const dividers = Array.from(
+      toolbar.querySelectorAll<HTMLElement>('[aria-hidden]')
+    ).filter(node => getComputedStyle(node).width === '1px')
+    expect(dividers.length).toBeGreaterThan(0)
+    for (const divider of dividers)
+      expect(px(getComputedStyle(divider).height)).toBe(20)
   })
 
   it('keeps the options of Scribe at their own 24 px height', () => {

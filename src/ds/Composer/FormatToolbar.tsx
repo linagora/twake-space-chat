@@ -33,7 +33,7 @@ export type ScribeProps = Omit<
   'isOpen' | 'onToggle' | 'disabled' | 'isBusy' | 'onPick'
 >
 
-// What each layout draws: the 32 px buttons of the row, 24 px icons, the 32 px of the bar
+// What each layout draws: the 32 px buttons of the row, 20 px icons, the 32 px of the bar
 const LOOK = {
   new: { button: rowButtonSx, icon: ROW_ICON, divider: 20 },
   classic: { button: { width: 32, height: 32 }, icon: 20, divider: 20 }
