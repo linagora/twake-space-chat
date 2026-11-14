@@ -545,8 +545,8 @@ describe('Composer, the size of the icons of its row', () => {
         glyphOf(within(toolbar).getByRole('button', { name: format }))
       )
     ]
-    expect(new Set(sizes.map(size => `${size.width}x${size.height}`))).toEqual(
-      new Set(['20x20'])
+    expect(new Set(sizes.map(size => JSON.stringify(size)))).toEqual(
+      new Set([JSON.stringify({ width: 20, height: 20 })])
     )
   })
 
