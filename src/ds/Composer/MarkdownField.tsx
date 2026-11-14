@@ -168,7 +168,7 @@ function select(root: HTMLElement, start: number, end: number): void {
 
 // Compact: one line of 20 px, 10 px above, 6 below; with the 2 px of the row, 8 px to the tools
 // Classic: 10 px on both sides, as before D675
-const fieldPadding = (isCompact: boolean) =>
+const fieldPadding = (isCompact: boolean): Record<string, string | number> =>
   isCompact
     ? { pt: '10px', pb: '6px', minHeight: 36 }
     : { py: '10px', minHeight: 40 }

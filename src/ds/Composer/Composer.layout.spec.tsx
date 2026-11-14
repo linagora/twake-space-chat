@@ -702,6 +702,10 @@ describe('Composer, on a phone', () => {
   })
 })
 
+// First non-empty value: jsdom gives '' where the shorthand holds the number.
+const firstSet = (...values: string[]): string | undefined =>
+  values.find(Boolean)
+
 describe('Composer, the text field of the compact layout', () => {
   it('has 10 px above the text, 6 below, and is 36 px high at least', () => {
     renderComposer(everything())
@@ -709,7 +713,7 @@ describe('Composer, the text field of the compact layout', () => {
     const [top, , bottom] = style.padding.split(' ')
 
     expect(style.paddingTop || top).toBe('10px')
-    expect(style.paddingBottom || bottom || top).toBe('6px')
+    expect(firstSet(style.paddingBottom, bottom, top)).toBe('6px')
     expect(style.minHeight).toBe('36px')
   })
 })
