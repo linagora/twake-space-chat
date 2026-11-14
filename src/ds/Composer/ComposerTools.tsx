@@ -12,7 +12,7 @@ import { Arriving } from '../Arriving/Arriving'
 import { Mic, Smiley } from '../icons'
 import { EASE_OUT, MENU_TIMEOUT, useHasChanged } from '../motion'
 import { RoundButton } from './RoundButton'
-import { ROW_ICON, rowButtonSx } from './rowButton'
+import { ROW_BUTTON, ROW_ICON, rowButtonSx } from './rowButton'
 import { type ComposerLayout } from './types'
 
 export interface EmojiProps {
@@ -189,7 +189,7 @@ export function Trailing({
   if (!hasContent && !isClassic) return null
   return (
     <RoundButton
-      diameter={isClassic ? undefined : 28}
+      diameter={isClassic ? undefined : ROW_BUTTON}
       label={sendLabel}
       disabled={!canSend}
       data-testid="composer-send"

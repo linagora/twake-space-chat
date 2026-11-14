@@ -61,7 +61,7 @@ function FormatsToggle({
     >
       <Box
         component="span"
-        sx={{ fontSize: 13, fontWeight: 600, letterSpacing: '-0.5px' }}
+        sx={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.5px' }}
       >
         Aa
       </Box>

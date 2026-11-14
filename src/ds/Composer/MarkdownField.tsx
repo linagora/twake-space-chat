@@ -425,9 +425,10 @@ export function MarkdownField({
         typography: 'body1',
         ...typedTextSize(15),
         lineHeight: rem(20),
-        // As tall as the icons beside it (40 px): one line sits on their middle
-        py: '10px',
-        minHeight: 40,
+        // One line of 20 px: 10 px above, 6 below; with the 2 px of the row, 8 px to the tools
+        pt: '10px',
+        pb: '6px',
+        minHeight: 36,
         ...(isHidden && { display: 'none' })
       }}
     />

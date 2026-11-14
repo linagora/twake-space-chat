@@ -46,7 +46,7 @@ export interface ScribeBarProps {
   notice?: string
 }
 
-// The options, a little taller than the 26 px buttons of the row; their
+// The options, a little smaller than the 32 px buttons of the row; their
 // text that of the « chip » of Library Twake (ds/FilterChips): 12 px medium
 export const SCRIBE_ITEM = {
   display: 'inline-flex',
