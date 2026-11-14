@@ -13,7 +13,6 @@ import { lazyCallMedia } from '@/adapters/livekit/lazyCallMedia'
 import { TwakeMailComposer } from '@/adapters/mail/TwakeMailComposer'
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import { MeetActions } from '@/adapters/meet/MeetActions'
-import { MeetCallFrame } from '@/adapters/meet/MeetCallFrame'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { TwakeProxyGifs } from '@/adapters/proxy/TwakeProxyGifs'
 import { SideServiceAssistantSuggestions } from '@/adapters/sideService/SideServiceAssistantSuggestions'
@@ -32,6 +31,7 @@ import { SpaceNotifier } from './SpaceNotifier'
 import { APP_VERSION, type AppConfig } from './config'
 import { createChatApp, type ChatApp } from './createChatApp'
 import { type MatrixServices } from './matrixSession'
+import { pickCallFrame } from './pickCallFrame'
 
 export interface WireOptions {
   /** The stack of the workplace (Drive, scribe, Mail); null without it. */
@@ -194,7 +194,13 @@ export function wireChatApp(
     meetFeatures: services.meet?.features ?? null,
     meetUrl: services.meet?.baseUrl ?? null,
     // One frame, shared by its host and the controls of the call (D657)
-    callFrame: services.meet ? new MeetCallFrame() : undefined,
+    // Trial switch of this device, read at start: a reload applies it
+    callFrame: pickCallFrame({
+      meet: Boolean(services.meet),
+      workplace,
+      isIntentOn: () =>
+        localStorage.getItem('twake-chat.dev.meetIntent') === 'true'
+    }),
     supportContact: services.supportContact,
     bansEnabled: services.bansEnabled,
     presence: pausedWhileHidden(matrix.presence),

@@ -10052,3 +10052,11 @@ In Settings › Security, « NSE », the session of the iOS Notification Service
 ## D684. The new version dialog comes from twake-libs (asked by Quentin, 2026-11-13; updates D595)
 
 The dialog of D595 moved to `@linagora/twake-react-new-version`, shared with Twake Mail and Twake Space. Detection is the same (`/version.json`, the same moments, a lazy chunk that fails asks at once through `requestVersionCheck`), the window event is now `twake:check-version`. One change: « Later » becomes « Not now », and it declines the build offered for the life of the tab instead of hiding the dialog for 30 min. The dialog comes back only for a build not declined yet. Checks are at most one in flight and one every 30 s (focus, visibility, online), so that a frame which gets the focus at each click of Twake Space does not ask each time.
+
+## D685. The call frame of Meet can be a Cozy intent, behind a device switch (asked by Quentin, 2026-11-12; Clément, 2026-11-13)
+
+Quentin refuses a direct iframe to Meet ("embed") and wants the call opened as a Cozy intent, as the Drive picker and the Mail composer. `CozyIntentCallFrame` (`src/adapters/meet/`) implements the `CallFrame` port of D657: it creates the intent `OPEN io.cozy.visio.rooms` through cozy-interapp, with `{ room, token, audio, video, displayName? }` as data (the LiveKit token goes in the data, never in a URL), and gets `{ event: 'joined' | 'left' | 'error' }` back. Closing sends `{ leave: true }`, then removes the frame. `pickCallFrame` (`src/app/`) chooses it over `MeetCallFrame` only with Meet, a workplace and `localStorage['twake-chat.dev.meetIntent'] === 'true'`, read at start (a reload applies it); there is no switch in the Settings yet.
+
+- **Reason**: Quentin's call (the intent is the platform's, the stack redirects to the service); the port of D657 already isolates the transport.
+- **Risk**: the service page of Meet, the `service_url_flag` of the Visio manifest, the exchange of the Meet id token for a stack token and the framing of the page at Meet's ingress are not deployed: the switch only works once they are. Off, nothing changes.
+- `src/adapters/meet/CozyIntentCallFrame.ts`, `src/app/pickCallFrame.ts`, `src/app/wireChatApp.ts`.
