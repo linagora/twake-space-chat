@@ -10071,3 +10071,11 @@ Quentin refuses a direct iframe to Meet ("embed") and wants the call opened as a
 - **Reason**: ToM has no write endpoint, so a preference store there is not possible; the Matrix account data, under an `app.twake.*` name (D418), follows the user to a new browser, so the new steps are not asked twice.
 - **Risk**: the display preferences themselves (read receipts, alignment, density…) stay local to the browser, not synced: only the answer « seen » travels. Syncing them is a follow-up. The translations of the three new help lines are not reviewed by a native speaker. The e2e of the steps are written, not run (nightly, D616).
 - `src/domain/personalizedSteps.ts`, `src/ui/PersonalizeDialog.tsx`, `src/ui/PersonalizeStepBody.tsx`, `src/ui/PreferenceCards.tsx`, `src/adapters/matrix/MatrixAccountPrefs.ts`.
+
+## D687. A file picked and not sent stays with its room when you switch conversation (asked by Clément, 2026-11-15)
+
+The files waiting above the text field are kept per conversation, in the same way as the text draft (`draftKey(roomId, threadId)`, with the account in front): a file picked in a thread window never shows in the room composer, nor the reverse. They are read again when the pane of the room mounts, and are dropped when sent or removed. Their previews are freed on remove and send, not on unmount.
+
+- **Reason**: the pane is keyed by room, so the state of the files was lost on every switch, and a file picked with no text vanished.
+- **Risk**: memory only, for the life of the page (a `File` cannot go to the storage of the text drafts): a reload or a new tab drops them, and a file kept in a room never visited again holds its preview until the page closes. The e2e is written, not run (nightly, D616).
+- `src/ui/stagedFilesStore.ts`, `src/ui/useStagedFiles.ts`.

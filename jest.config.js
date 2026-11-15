@@ -24,6 +24,7 @@ const ESM_PACKAGES = [
 export default {
   testEnvironment: 'node',
   resetMocks: true,
+  setupFilesAfterEnv: ['<rootDir>/src/test/resetStagedFiles.ts'],
   roots: ['<rootDir>/src'],
   testMatch: ['**/*.spec.{ts,tsx}'],
   // Need the Docker stack: `npm run test:integration`
