@@ -133,9 +133,12 @@ export interface Device {
 /**
  * The session of the notification service extension of the Twake phone app
  * (iOS « NSE »): a background process that can neither show nor answer a
- * verification. Told by the name it gave itself: the whole word `nse`, or the
- * spelled-out name.
+ * verification. Told by the name it gave itself: the whole word `nse`, the
+ * spelled-out name, or the phrase « Twake Chat notifications » (the names seen:
+ * NSE, Notification Service Extension, Twake Chat notifications).
  */
 export function isNotificationService(device: Pick<Device, 'name'>): boolean {
-  return /\bnse\b|notification service extension/i.test(device.name ?? '')
+  return /\bnse\b|notification service extension|twake chat notifications/i.test(
+    device.name ?? ''
+  )
 }

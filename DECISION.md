@@ -10049,6 +10049,7 @@ In Settings › Security, « NSE », the session of the iOS Notification Service
 - « Sign out all other devices » does not include them: signing one out may cut the notifications of the phone. They stay removable one by one.
 - `NewDeviceNotice` still announces a new device named like that: a stolen session can pick any name, so the name never hides a login.
 - **Risk**: the name is the device's own word, so a session can call itself « NSE » to avoid « Verify » and the sign-out of all; it stays listed, blockable and removable, and announced when new. `askVerification(null)` (this device asks another one) is unchanged.
+- 2026-11-15: the real name is « Twake Chat notifications », D683's rule missed it; the name is chosen by the app, which Clément can rename: a device renamed by hand is no longer recognised.
 - `src/ui/DeviceRow.tsx`, `src/ui/NotificationServices.tsx`; specs `encryption.spec.ts`, `SecuritySettings.notificationServices.spec.tsx`, `e2e/tests/nse-device.e2e.ts`.
 
 ## D684. The new version dialog comes from twake-libs (asked by Quentin, 2026-11-13; updates D595)
