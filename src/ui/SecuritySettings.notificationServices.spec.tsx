@@ -143,6 +143,32 @@ describe('SecuritySettings, the notification services among the devices', () => 
     expect(within(list).queryByText('Twake NSE')).toBeNull()
   })
 
+  it.each([
+    ['unverified', {}],
+    ['already verified', { isVerified: true }]
+  ])(
+    'folds a « Twake Chat notifications » device, %s, with no Verify button',
+    async (_label, rest) => {
+      setup([
+        THIS_BROWSER,
+        LAPTOP,
+        device('UJNYFNGSGK', 'Twake Chat notifications', rest)
+      ])
+
+      const list = await screen.findByTestId('device-list')
+      expect(await within(list).findByText('Chrome on Mac')).toBeTruthy()
+      expect(within(list).queryByText('Twake Chat notifications')).toBeNull()
+      expect(within(list).getAllByTestId('device')).toHaveLength(2)
+
+      fireEvent.click(await screen.findByRole('button', { name: GROUP }))
+      const row = within(
+        screen.getByTestId('notification-device-list')
+      ).getByTestId('device')
+      expect(within(row).getByText('Twake Chat notifications')).toBeTruthy()
+      expect(within(row).queryByTestId('device-verify')).toBeNull()
+    }
+  )
+
   it('shows no group when no device is a notification service', async () => {
     setup([THIS_BROWSER, LAPTOP])
 
