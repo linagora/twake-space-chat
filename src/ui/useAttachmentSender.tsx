@@ -90,7 +90,7 @@ export function useAttachmentSender(
   const { t } = useI18n()
   const { outgoing, progress, currentId, queue, stop, retry, discard } =
     useOutgoingQueue(roomId, threadId, report)
-  const waiting = useStagedFiles(roomId, report, composerFocus)
+  const waiting = useStagedFiles(roomId, threadId, report, composerFocus)
   const { staged, viewing, setViewingId } = waiting
 
   const confirm = (
