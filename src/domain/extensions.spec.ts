@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { STORAGE_KEYS } from './extensions'
+import { PERSONALIZED_TYPE, STORAGE_KEYS } from './extensions'
 
 const SRC = join(__dirname, '..')
 
@@ -34,5 +34,10 @@ describe('the registry of extensions', () => {
       path => readFileSync(path, 'utf8').match(/'twake-chat\.[\w:.-]+'/g) ?? []
     )
     expect(found.filter(f => !declared.has(f.slice(1, -1)))).toEqual([])
+  })
+
+  it('names the account data of the steps of the first-run dialog seen', () => {
+    // Matrix spec (D418): ours go under app.twake.*; ToM has no write endpoint
+    expect(PERSONALIZED_TYPE).toBe('app.twake.chat.personalized')
   })
 })

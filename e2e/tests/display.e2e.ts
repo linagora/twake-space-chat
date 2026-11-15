@@ -99,7 +99,7 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
           ?.getBoundingClientRect().height ?? 0,
       density
     )
-  await expect(screen.getByTestId('personalize-step')).toHaveText('Step 1 of 3')
+  await expect(screen.getByTestId('personalize-step')).toHaveText('Step 1 of 6')
   await expect(screen.getByTestId('personalize-back')).toHaveCount(0)
   // One card per choice, each with its own preview: airy rows taller
   await expect(previews).toHaveCount(2)
@@ -117,7 +117,7 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   await expectNoAxeViolations(browser)
 
   await screen.getByTestId('personalize-next').click()
-  await expect(screen.getByTestId('personalize-step')).toHaveText('Step 2 of 3')
+  await expect(screen.getByTestId('personalize-step')).toHaveText('Step 2 of 6')
   const channels = (order: string) =>
     browser
       .locator(`[data-room-order="${order}"]`)
@@ -131,9 +131,22 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   await expect(screen.getByTestId('personalize-compact')).toBeChecked()
   await screen.getByTestId('personalize-next').click()
   await screen.getByTestId('personalize-next').click()
-  await expect(screen.getByTestId('personalize-step')).toHaveText('Step 3 of 3')
-  await expect(screen.getByTestId('personalize-next')).toHaveCount(0)
+  await expect(screen.getByTestId('personalize-step')).toHaveText('Step 3 of 6')
   await expectNoAxeViolations(browser)
+  // Read receipts, message field and messages: each a step with its previews
+  for (const [step, id] of [
+    ['4', 'personalize-seen-ticks'],
+    ['5', 'personalize-composer-new'],
+    ['6', 'personalize-align-own-right']
+  ]) {
+    await screen.getByTestId('personalize-next').click()
+    await expect(screen.getByTestId('personalize-step')).toHaveText(
+      `Step ${step} of 6`
+    )
+    await expect(screen.getByTestId(id)).toBeVisible()
+    await expectNoAxeViolations(browser)
+  }
+  await expect(screen.getByTestId('personalize-next')).toHaveCount(0)
   await screen.getByTestId('personalize-done').click()
   await expect(dialog).toHaveCount(0)
 

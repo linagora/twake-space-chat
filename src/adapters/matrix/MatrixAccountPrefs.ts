@@ -21,6 +21,7 @@ import {
   AUTOPLAY_TYPE,
   DELETED_CHATS_TYPE,
   DISMISSED_QUESTIONS_TYPE,
+  PERSONALIZED_TYPE,
   FOLDERS_TYPE,
   PRIVATE_RECEIPTS_TYPE,
   QUESTION_POPUPS_TYPE,
@@ -29,6 +30,7 @@ import {
   THREAD_RULE_PREFIX
 } from '@/domain/extensions'
 import { readFolders, writeFolders, type Folder } from '@/domain/folders'
+import { readSeenSteps } from '@/domain/personalizedSteps'
 import { type Result } from '@/domain/result'
 import {
   readSavedRefs,
@@ -362,6 +364,26 @@ export class MatrixAccountPrefs implements AccountPrefs {
     }
     this.#composerStyleHere = style
     this.#notify()
+    return { ok: true }
+  }
+
+  fetchPersonalizedSteps(): Promise<string[]> {
+    return Promise.resolve(
+      readSeenSteps(
+        this.#client.getAccountData(PERSONALIZED_TYPE)?.getContent()
+      )
+    )
+  }
+
+  async savePersonalizedSteps(
+    seen: string[]
+  ): Promise<Result<RoomRequestError>> {
+    try {
+      await this.#client.setAccountData(PERSONALIZED_TYPE, { seen })
+      // eslint-disable-next-line no-restricted-syntax -- expected: the dialog is shown again on the next visit
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
     return { ok: true }
   }
 

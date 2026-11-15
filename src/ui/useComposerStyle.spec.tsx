@@ -166,12 +166,18 @@ const loadPage = (
   }
 }
 
+/** The real composer: the previews of the settings draw one too, inert. */
+const inRoom = (els: HTMLElement[]): HTMLElement[] =>
+  els.filter(el => !el.closest('[inert]'))
+const inRoomId = (testId: string): HTMLElement[] =>
+  inRoom(screen.queryAllByTestId(testId))
+const hasToolbar = (): boolean =>
+  inRoom(screen.queryAllByRole('toolbar')).length > 0
+
 const isClassic = (): boolean =>
-  screen.queryByRole('toolbar') !== null &&
-  screen.queryByTestId('composer-formatting-toggle') === null
+  hasToolbar() && inRoomId('composer-formatting-toggle').length === 0
 const isRow = (): boolean =>
-  screen.queryByRole('toolbar') === null &&
-  screen.queryByTestId('composer-formatting-toggle') !== null
+  !hasToolbar() && inRoomId('composer-formatting-toggle').length > 0
 
 /** Settings › Appearance: « Classic » chosen on `account`, the page then left. */
 const chooseClassicThenLeave = async (account = ME): Promise<void> => {
@@ -199,8 +205,8 @@ describe('the composer on a page load, before the account data answers', () => {
 
     // the very first render, the read still pending
     expect(isClassic()).toBe(true)
-    expect(screen.queryByTestId('composer-formatting-toggle')).toBeNull()
-    expect(screen.queryByTestId('format-bullet_list')).not.toBeNull()
+    expect(inRoomId('composer-formatting-toggle')).toHaveLength(0)
+    expect(inRoomId('format-bullet_list')).not.toHaveLength(0)
     await page.answer()
     await waitFor(() => {
       expect(isClassic()).toBe(true)

@@ -188,6 +188,10 @@ import {
   makeSavePageStyle
 } from '@/application/useCases/pages'
 import {
+  makeFetchPersonalizedSteps,
+  makeSavePersonalizedSteps
+} from '@/application/useCases/personalizedSteps'
+import {
   makeCreatePoll,
   makeEditPoll,
   makeEndPoll,
@@ -945,7 +949,9 @@ export function createChatApp(deps: {
       fetchAutoTranslate: makeFetchAutoTranslate({ accountPrefs }),
       saveAutoTranslate: makeSaveAutoTranslate({ accountPrefs, analytics }),
       fetchComposerStyle: makeFetchComposerStyle({ accountPrefs }),
-      saveComposerStyle: makeSaveComposerStyle({ accountPrefs, analytics })
+      saveComposerStyle: makeSaveComposerStyle({ accountPrefs, analytics }),
+      fetchPersonalizedSteps: makeFetchPersonalizedSteps({ accountPrefs }),
+      savePersonalizedSteps: makeSavePersonalizedSteps({ accountPrefs })
     },
     profile: {
       trackProfileOpened: makeTrackProfileOpened({ analytics }),

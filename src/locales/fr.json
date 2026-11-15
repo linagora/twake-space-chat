@@ -1448,7 +1448,10 @@
     "step": "Étape %{current} sur %{total}",
     "back": "Retour",
     "next": "Suivant",
-    "preview": "Aperçu"
+    "preview": "Aperçu",
+    "helpSeenStyle": "Choisissez ce qui s’affiche sous vos messages une fois lus.",
+    "helpComposer": "Choisissez l’apparence du champ où vous écrivez vos messages.",
+    "helpAlign": "Choisissez de quel côté s’affichent vos messages."
   },
   "accounts": {
     "title": "Comptes",

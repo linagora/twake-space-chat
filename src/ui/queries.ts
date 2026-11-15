@@ -104,6 +104,8 @@ export const chatKeys = {
   autoplay: (accountKey: string) => ['autoplay', accountKey] as const,
   autoTranslate: (accountKey: string) => ['autoTranslate', accountKey] as const,
   composerStyle: (accountKey: string) => ['composerStyle', accountKey] as const,
+  personalizedSteps: (accountKey: string) =>
+    ['personalizedSteps', accountKey] as const,
   doNotDisturb: (accountKey: string) => ['doNotDisturb', accountKey] as const,
   typing: (accountKey: string, roomId: string) =>
     ['typing', accountKey, roomId] as const,
@@ -242,6 +244,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   autoplay: true,
   autoTranslate: true,
   composerStyle: true,
+  personalizedSteps: true,
   // The master push rule: set by its subscription (useDoNotDisturb); a read
   // at each sync could lag a save and turn the moon back for a moment
   doNotDisturb: false,
@@ -725,6 +728,19 @@ export const autoTranslateQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.autoTranslate(accountKey),
     queryFn: () => app.notifications.fetchAutoTranslate()
+  })
+
+/**
+ * The steps of the first-run dialog seen by the account: read once when the
+ * dialog decides whether to open. No retry (the dialog must not wait) and a
+ * failure counts as none, the browser's own memory then decides.
+ */
+export const personalizedStepsQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.personalizedSteps(accountKey),
+    queryFn: () => app.notifications.fetchPersonalizedSteps().catch(() => []),
+    retry: false,
+    staleTime: Infinity
   })
 
 /**

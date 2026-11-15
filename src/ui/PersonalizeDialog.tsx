@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { useId, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -6,64 +7,70 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogContentText,
-  FormControlLabel,
-  Radio,
-  RadioGroup,
   Typography
 } from '@linagora/twake-mui'
 
-import { OptionCards } from '@/ds/OptionCards/OptionCards'
+import { STORAGE_KEYS } from '@/domain/extensions'
+import {
+  PERSONALIZE_STEPS,
+  parseSeenSteps,
+  unionSteps,
+  type PersonalizeStep
+} from '@/domain/personalizedSteps'
 import { Stack } from '@/ds/Stack/Stack'
-import { TwoColumns } from '@/ds/TwoColumns/TwoColumns'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
-import { PersonalizePreview } from './PersonalizePreview'
+import { PersonalizeStepBody } from './PersonalizeStepBody'
 import { useChatApp } from './chatAppContext'
-import {
-  saveDisplayPreferences,
-  useDisplayPreferences
-} from './displayPreferences'
+import { personalizedStepsQuery } from './queries'
 import { useI18n } from './useI18n'
-import { useThemeMode, type ThemeMode } from './useThemeMode'
 
-/** Set once the dialog is closed: it shows once per browser. */
-const DONE_KEY = 'twake-chat.personalized'
-
-function isDone(): boolean {
+/**
+ * The steps this browser has seen. Nothing stored: none. Blocked storage:
+ * null, the dialog is never shown, as it could not be told from a first visit.
+ */
+function readSeen(): string[] | null {
   try {
-    return localStorage.getItem(DONE_KEY) !== null
+    const stored = localStorage.getItem(STORAGE_KEYS.personalized)
+    return stored === null ? [] : parseSeenSteps(stored)
   } catch {
-    // Blocked storage: never asked
-    return true
+    return null
   }
 }
 
-const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
-const STEPS = ['density', 'order', 'theme'] as const
-
 /**
- * The first visit of the web app asks how it should look (D261): the room
- * list compact or airy, by kind or by last activity, and the theme. Each
- * choice applies at once; the rest is in the Personalization settings.
+ * The questions of the first-run dialog, one step at a time. `initialSteps` is what
+ * is still to ask, fixed when the dialog opens; closing it, however it is
+ * closed, marks them seen in the browser and in the account.
  */
-export function PersonalizeDialog(): ReactElement | null {
+function PersonalizeSteps({
+  initialSteps,
+  seen
+}: {
+  initialSteps: readonly PersonalizeStep[]
+  seen: readonly string[]
+}): ReactElement | null {
   const { t } = useI18n()
   const { app } = useChatApp()
   const navigate = useNavigate()
-  const display = useDisplayPreferences()
-  const themeMode = useThemeMode()
   const titleId = useId()
-  const [isOpen, setIsOpen] = useState(() => !isDone())
-  const [step, setStep] = useState(0)
-  if (!isOpen) return null
+  // Fixed: the account data read again must not change the steps under the user
+  const [steps] = useState(initialSteps)
+  const [isOpen, setIsOpen] = useState(true)
+  const [index, setIndex] = useState(0)
+  const id = steps[index]
+  if (!isOpen || !id) return null
 
   const close = (action: 'done' | 'more_options'): void => {
+    // Ids written by a newer version stay: only ever added to
+    const all = unionSteps(seen, steps)
     try {
-      localStorage.setItem(DONE_KEY, '1')
+      localStorage.setItem(STORAGE_KEYS.personalized, JSON.stringify(all))
     } catch {
       // Asked again on the next visit
     }
+    // The other browsers of the account learn it; a refusal leaves the browser's memory
+    void app.notifications.savePersonalizedSteps(all)
     setIsOpen(false)
     app.tracking.trackUiAction({
       name: 'personalize_dialog_closed',
@@ -71,14 +78,6 @@ export function PersonalizeDialog(): ReactElement | null {
       input: 'pointer'
     })
     if (action === 'more_options') void navigate('/settings/appearance')
-  }
-  const choose = (setting: 'density' | 'room_order', value: string): void => {
-    app.tracking.trackUiAction({
-      name: 'display_setting_changed',
-      setting,
-      value,
-      input: 'pointer'
-    })
   }
 
   return (
@@ -107,109 +106,11 @@ export function PersonalizeDialog(): ReactElement | null {
             data-testid="personalize-step"
           >
             {t('personalize.step', {
-              current: step + 1,
-              total: STEPS.length
+              current: index + 1,
+              total: steps.length
             })}
           </Typography>
-          <DialogContentText>{t('personalize.text')}</DialogContentText>
-          {STEPS[step] === 'density' && (
-            <>
-              <Typography variant="subtitle2" component="h3">
-                {t('display.density')}
-              </Typography>
-              <OptionCards
-                label={t('display.density')}
-                value={display.density}
-                choices={(['comfortable', 'compact'] as const).map(choice => ({
-                  value: choice,
-                  label: t(`personalize.${choice}`),
-                  testId: `personalize-${choice}`,
-                  preview: (
-                    <PersonalizePreview
-                      density={choice}
-                      roomOrder={display.roomOrder}
-                    />
-                  )
-                }))}
-                onChange={value => {
-                  const density =
-                    value === 'compact' ? 'compact' : 'comfortable'
-                  saveDisplayPreferences({ density })
-                  choose('density', density)
-                }}
-              />
-            </>
-          )}
-          {STEPS[step] === 'order' && (
-            <>
-              <Typography variant="subtitle2" component="h3">
-                {t('personalize.order')}
-              </Typography>
-              <OptionCards
-                label={t('personalize.order')}
-                value={display.roomOrder}
-                choices={(['recent', 'sections'] as const).map(choice => ({
-                  value: choice,
-                  label: t(`personalize.${choice}`),
-                  testId: `personalize-${choice}`,
-                  preview: (
-                    <PersonalizePreview
-                      density={display.density}
-                      roomOrder={choice}
-                    />
-                  )
-                }))}
-                onChange={value => {
-                  const roomOrder = value === 'sections' ? 'sections' : 'recent'
-                  saveDisplayPreferences({ roomOrder })
-                  choose('room_order', roomOrder)
-                }}
-              />
-            </>
-          )}
-          {STEPS[step] === 'theme' && (
-            <>
-              <Typography variant="subtitle2" component="h3">
-                {t('personalize.theme')}
-              </Typography>
-              <TwoColumns>
-                {/* The theme of the common settings wins (D38) */}
-                <RadioGroup
-                  aria-label={t('personalize.theme')}
-                  value={themeMode.mode}
-                  onChange={(_event, value) => {
-                    const mode = THEME_MODES.find(choice => choice === value)
-                    if (!mode) return
-                    app.tracking.trackUiAction({
-                      name: 'theme_changed',
-                      mode,
-                      input: 'pointer'
-                    })
-                    themeMode.setMode(mode)
-                  }}
-                >
-                  {THEME_MODES.map(choice => (
-                    <FormControlLabel
-                      key={choice}
-                      value={choice}
-                      disabled={themeMode.shared}
-                      control={
-                        <Radio
-                          slotProps={{
-                            input: {
-                              'data-testid': `personalize-theme-${choice}`
-                            } as object
-                          }}
-                        />
-                      }
-                      label={t(`theme.choice.${choice}`)}
-                    />
-                  ))}
-                </RadioGroup>
-                <PersonalizePreview />
-              </TwoColumns>
-            </>
-          )}
+          <PersonalizeStepBody id={id} />
         </Stack>
       </DialogContent>
       <DialogActions>
@@ -221,22 +122,22 @@ export function PersonalizeDialog(): ReactElement | null {
         >
           {t('personalize.more')}
         </Button>
-        {step > 0 && (
+        {index > 0 && (
           <Button
             data-testid="personalize-back"
             onClick={() => {
-              setStep(step - 1)
+              setIndex(index - 1)
             }}
           >
             {t('personalize.back')}
           </Button>
         )}
-        {step < STEPS.length - 1 ? (
+        {index < steps.length - 1 ? (
           <Button
             variant="contained"
             data-testid="personalize-next"
             onClick={() => {
-              setStep(step + 1)
+              setIndex(index + 1)
             }}
           >
             {t('personalize.next')}
@@ -255,4 +156,29 @@ export function PersonalizeDialog(): ReactElement | null {
       </DialogActions>
     </Dialog>
   )
+}
+
+/**
+ * The first visits ask how the app should look (D261), and a release that adds
+ * a choice asks that choice alone, once. Each step has an id; the ids seen are
+ * kept in the browser (`twake-chat.personalized`: `'1'` for the first three,
+ * else a JSON list) and in the account data `app.twake.chat.personalized`, so
+ * a new browser does not ask again. Nothing shows until the account data has
+ * answered (or failed), so the dialog never flashes for who has seen it all.
+ *
+ * Used by: RoomsScreen.
+ */
+export function PersonalizeDialog(): ReactElement | null {
+  const { app, accountKey } = useChatApp()
+  // Read once: closing writes the storage, which must not close the dialog under the user
+  const [local] = useState(readSeen)
+  const account = useQuery({
+    ...personalizedStepsQuery(app, accountKey),
+    enabled: local !== null
+  })
+  if (local === null || account.data === undefined) return null
+  const seen = unionSteps(local, account.data)
+  const steps = PERSONALIZE_STEPS.filter(id => !seen.includes(id))
+  if (steps.length === 0) return null
+  return <PersonalizeSteps initialSteps={steps} seen={seen} />
 }

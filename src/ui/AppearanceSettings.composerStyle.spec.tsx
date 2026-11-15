@@ -123,6 +123,10 @@ const renderSettings = (
   return { repository, analytics }
 }
 
+/** The real composer: the previews of the settings draw one too, inert. */
+const inRoom = (testId: string): HTMLElement[] =>
+  screen.queryAllByTestId(testId).filter(el => !el.closest('[inert]'))
+
 /** The two choices are radios, found by their test id once the page is up. */
 const group = (): Promise<HTMLElement> =>
   screen.findByTestId('composer-style-new')
@@ -144,13 +148,12 @@ describe('the composer in Settings › Appearance', () => {
     renderSettings()
     await group()
 
-    const label = (choice: 'new' | 'classic'): string =>
-      radio(choice).closest('label')?.textContent.trim() ?? ''
-    expect(label('classic')).toBe('Classic')
-    for (const choice of ['new', 'classic'] as const) {
-      expect(label(choice)).not.toBe('')
-      expect(label(choice).split(/\s+/).length).toBeLessThanOrEqual(2)
-    }
+    // The name of a card is its label; its preview is drawn, not read
+    // (2026-11-14): one word each, so one line
+    expect(screen.getByRole('radio', { name: 'Classic' })).toBe(
+      radio('classic')
+    )
+    expect(screen.getByRole('radio', { name: 'Modern' })).toBe(radio('new'))
   })
 
   it('shows the classic composer chosen when the account holds it', async () => {
@@ -208,7 +211,7 @@ describe('the composer of the room follows the choice, without a reload', () => 
     await group()
 
     expect(screen.queryByRole('toolbar')).toBeNull()
-    expect(screen.queryByTestId('composer-formatting-toggle')).not.toBeNull()
+    expect(inRoom('composer-formatting-toggle')).not.toHaveLength(0)
   })
 
   it('is the classic composer when the account holds it: the bar of formats over the text, no « Aa »', async () => {
@@ -218,7 +221,7 @@ describe('the composer of the room follows the choice, without a reload', () => 
     await waitFor(() => {
       expect(screen.queryByRole('toolbar')).not.toBeNull()
     })
-    expect(screen.queryByTestId('composer-formatting-toggle')).toBeNull()
+    expect(inRoom('composer-formatting-toggle')).toHaveLength(0)
   })
 
   it('turns classic on choosing « Classic », and back to the row on choosing « New »', async () => {
@@ -229,13 +232,13 @@ describe('the composer of the room follows the choice, without a reload', () => 
     await waitFor(() => {
       expect(screen.queryByRole('toolbar')).not.toBeNull()
     })
-    expect(screen.queryByTestId('composer-formatting-toggle')).toBeNull()
-    expect(screen.queryByTestId('format-bullet_list')).not.toBeNull()
+    expect(inRoom('composer-formatting-toggle')).toHaveLength(0)
+    expect(inRoom('format-bullet_list')).not.toHaveLength(0)
 
     fireEvent.click(screen.getByTestId('composer-style-new'))
     await waitFor(() => {
       expect(screen.queryByRole('toolbar')).toBeNull()
     })
-    expect(screen.queryByTestId('composer-formatting-toggle')).not.toBeNull()
+    expect(inRoom('composer-formatting-toggle')).not.toHaveLength(0)
   })
 })

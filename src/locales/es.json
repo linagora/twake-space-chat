@@ -1448,7 +1448,10 @@
     "step": "Paso %{current} de %{total}",
     "back": "Atrás",
     "next": "Siguiente",
-    "preview": "Vista previa"
+    "preview": "Vista previa",
+    "helpSeenStyle": "Elija lo que se muestra bajo sus mensajes una vez leídos.",
+    "helpComposer": "Elija el aspecto del campo en el que escribe sus mensajes.",
+    "helpAlign": "Elija de qué lado aparecen sus mensajes."
   },
   "accounts": {
     "title": "Cuentas",

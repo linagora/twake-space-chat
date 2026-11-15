@@ -6,12 +6,26 @@ import { answerAsAssistant } from './sideService'
 
 export type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 
-/** As if the dialog of the first visit (D261) had been closed already. */
+/**
+ * As if the dialog of the first visit (D261) had been closed already, every
+ * step of it seen: the browser keeps the ids of the steps seen. A bare `'1'`
+ * is the first release's mark, which leaves the steps added since to show.
+ */
 export async function skipPersonalization({
   browser
 }: Fixtures): Promise<void> {
   await browser.evaluate(() => {
-    localStorage.setItem('twake-chat.personalized', '1')
+    localStorage.setItem(
+      'twake-chat.personalized',
+      JSON.stringify([
+        'density',
+        'order',
+        'theme',
+        'seen-style',
+        'composer',
+        'align'
+      ])
+    )
     return true
   })
 }

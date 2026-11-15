@@ -1448,7 +1448,10 @@
     "step": "Bước %{current}/%{total}",
     "back": "Quay lại",
     "next": "Tiếp",
-    "preview": "Xem trước"
+    "preview": "Xem trước",
+    "helpSeenStyle": "Chọn nội dung hiển thị dưới tin nhắn của bạn sau khi được đọc.",
+    "helpComposer": "Chọn giao diện của ô bạn soạn tin nhắn.",
+    "helpAlign": "Chọn phía hiển thị tin nhắn của bạn."
   },
   "accounts": {
     "title": "Tài khoản",

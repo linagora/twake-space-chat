@@ -703,6 +703,25 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  /** The steps of the first-run dialog seen on any browser; none yet. */
+  personalizedSeen: string[] = []
+  /** True: the account data of the steps cannot be read or written. */
+  personalizedFails = false
+
+  fetchPersonalizedSteps(): Promise<string[]> {
+    return this.personalizedFails
+      ? Promise.reject(new Error('M_FORBIDDEN'))
+      : Promise.resolve([...this.personalizedSeen])
+  }
+
+  savePersonalizedSteps(seen: string[]): Promise<Result<RoomRequestError>> {
+    if (this.personalizedFails)
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    this.personalizedSeen = [...seen]
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
     return Promise.resolve(this.#infos.get(roomId) ?? null)
   }

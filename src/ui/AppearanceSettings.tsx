@@ -24,16 +24,15 @@ import { Stack } from '@/ds/Stack/Stack'
 import { AutoTranslateSetting } from './AutoTranslateSetting'
 import { ComposerStyleSetting } from './ComposerStyleSetting'
 import { PersonalizePreview } from './PersonalizePreview'
+import { BubbleAlignCards, SeenStyleCards } from './PreferenceCards'
 import { useChatApp } from './chatAppContext'
 import {
   saveDisplayPreferences,
   useDisplayPreferences,
   useHighContrast,
-  type BubbleAlign,
   type ClockFormat,
   type DisplayPreferences,
   type TextSize,
-  SEEN_STYLES,
   WALLPAPERS
 } from './displayPreferences'
 import { chatKeys } from './queries'
@@ -45,8 +44,6 @@ import { useThemeMode, type ThemeMode } from './useThemeMode'
 const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
 
 const TEXT_SIZES: readonly TextSize[] = ['small', 'normal', 'large']
-
-const ALIGNS: readonly BubbleAlign[] = ['own-right', 'left']
 
 const CLOCKS: readonly ClockFormat[] = ['auto', '24h', '12h']
 
@@ -364,26 +361,7 @@ export function AppearanceSettings(): ReactElement {
         </SettingsSection>
       )}
       <SettingsSection title={t('display.seenStyle')}>
-        <ProfileChoices
-          label={t('display.seenStyle')}
-          value={display.seenStyle}
-          choices={SEEN_STYLES.map(choice => ({
-            value: choice,
-            label: t(`display.seenStyleChoice.${choice}`),
-            testId: `seen-style-${choice}`
-          }))}
-          onChange={value => {
-            const seenStyle = SEEN_STYLES.find(choice => choice === value)
-            if (!seenStyle) return
-            saveDisplayPreferences({ seenStyle })
-            app.tracking.trackUiAction({
-              name: 'display_setting_changed',
-              setting: 'seen_style',
-              value: seenStyle,
-              input: 'pointer'
-            })
-          }}
-        />
+        <SeenStyleCards testIdPrefix="seen-style" />
       </SettingsSection>
       <ComposerStyleSetting />
       <SettingsSection title={t('display.textSize')}>
@@ -421,30 +399,7 @@ export function AppearanceSettings(): ReactElement {
         />
       </SettingsSection>
       <SettingsSection title={t('display.align')}>
-        <ProfileChoices
-          label={t('display.align')}
-          value={display.bubbleAlign}
-          choices={ALIGNS.map(align => ({
-            value: align,
-            label: t(
-              align === 'left'
-                ? 'display.alignChoice.left'
-                : 'display.alignChoice.ownRight'
-            ),
-            testId: `align-${align}`
-          }))}
-          onChange={value => {
-            const bubbleAlign = ALIGNS.find(choice => choice === value)
-            if (!bubbleAlign) return
-            saveDisplayPreferences({ bubbleAlign })
-            app.tracking.trackUiAction({
-              name: 'display_setting_changed',
-              setting: 'bubble_align',
-              value: bubbleAlign,
-              input: 'pointer'
-            })
-          }}
-        />
+        <BubbleAlignCards testIdPrefix="align" />
       </SettingsSection>
       <SettingsSection title={t('display.clock')}>
         <ProfileChoices

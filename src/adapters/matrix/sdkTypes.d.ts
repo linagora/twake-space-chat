@@ -9,6 +9,7 @@ import {
   type ComposerStyleContent,
   type EnabledContent,
   type FoldersContent,
+  type PersonalizedContent,
   type PageStyleContent,
   type SavedMessagesContent,
   type ThreadPrefsContent,
@@ -25,6 +26,7 @@ declare module 'matrix-js-sdk/lib/@types/event' {
     'app.twake.chat.autoplay': EnabledContent
     'app.twake.chat.auto_translate': AutoTranslateContent
     'app.twake.chat.composer_style': ComposerStyleContent
+    'app.twake.chat.personalized': PersonalizedContent
     'app.twake.chat.saved_messages': SavedMessagesContent
     'app.twake.chat.deleted_chats': DeletedChats
     'app.twake.chat.dismissed_questions': DismissedQuestions
