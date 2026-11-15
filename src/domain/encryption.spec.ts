@@ -59,12 +59,25 @@ describe('isNotificationService', () => {
     ).toBe(true)
   })
 
-  it.each(['Chrome on Mac', 'Twake Chat (Chrome on macOS)', 'E2E phone'])(
-    'tells « %s » is a device of the person',
-    name => {
-      expect(isNotificationService({ name })).toBe(false)
-    }
-  )
+  // Need of 2026-11-15 (Clément): the phone's service names itself
+  // « Twake Chat notifications »
+  it.each([
+    'Twake Chat notifications',
+    'twake chat NOTIFICATIONS',
+    'Twake Chat Notifications (iPhone)'
+  ])('tells « %s » is a notification service', name => {
+    expect(isNotificationService({ name })).toBe(true)
+  })
+
+  it.each([
+    'Twake Chat',
+    'Chat notifications settings on Safari',
+    'Chrome on Mac',
+    'Twake Chat (Chrome on macOS)',
+    'E2E phone'
+  ])('tells « %s » is a device of the person', name => {
+    expect(isNotificationService({ name })).toBe(false)
+  })
 
   it.each(['Defense', 'Dense laptop', 'Licensed', 'Ansel', 'Monsenor'])(
     'does not take the letters « nse » inside the word « %s » for the extension',
