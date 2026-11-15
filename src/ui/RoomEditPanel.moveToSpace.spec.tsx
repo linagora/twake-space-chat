@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { computeAccessibleName } from 'dom-accessibility-api'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { StrictMode, type ReactElement } from 'react'
 
@@ -144,9 +145,14 @@ describe('RoomEditPanel: Move to a Space', () => {
     const dialog = await open()
 
     const items = within(dialog).getAllByRole('treeitem')
-    const spaces = items.filter(item => item.textContent !== 'No space')
+    const spaces = items.filter(
+      item => computeAccessibleName(item) !== 'No space'
+    )
     expect(
-      spaces.map(item => [item.textContent, item.getAttribute('aria-level')])
+      spaces.map(item => [
+        computeAccessibleName(item),
+        item.getAttribute('aria-level')
+      ])
     ).toEqual([
       ['Alpha', '1'],
       ['Beta', '2'],
@@ -419,7 +425,7 @@ describe('RoomEditPanel: Move to a Space under StrictMode (the dev app)', () => 
       await waitFor(() => {
         const at = document.activeElement
         expect({
-          focused: `${at?.getAttribute('role') ?? at?.tagName ?? ''} "${at?.textContent ?? ''}"`,
+          focused: `${at?.getAttribute('role') ?? at?.tagName ?? ''} "${at ? computeAccessibleName(at) : ''}"`,
           isDialog: at === dialog
         }).toEqual({ focused: `treeitem "${name}"`, isDialog: false })
       })

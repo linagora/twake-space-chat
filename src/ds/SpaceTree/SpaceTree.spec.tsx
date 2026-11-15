@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { computeAccessibleName } from 'dom-accessibility-api'
 import { StrictMode, useState, type ReactElement } from 'react'
 
 import { Dialog } from '@linagora/twake-mui'
@@ -20,7 +21,11 @@ describe('SpaceTree', () => {
 
     expect(screen.getByRole('tree', { name: 'Move' })).not.toBeNull()
     const rows = screen.getAllByRole('treeitem')
-    expect(rows.map(r => r.textContent)).toEqual(['Alpha', 'Beta', 'No space'])
+    expect(rows.map(r => computeAccessibleName(r))).toEqual([
+      'Alpha',
+      'Beta',
+      'No space'
+    ])
     for (const row of rows)
       expect(row.getAttribute('aria-disabled')).not.toBe('true')
   })
@@ -200,7 +205,7 @@ describe('SpaceTree in a dialog under StrictMode', () => {
     await waitFor(() => {
       const at = document.activeElement
       expect({
-        focused: `${at?.tagName ?? ''} role=${at?.getAttribute('role') ?? ''} "${at?.textContent ?? ''}"`,
+        focused: `${at?.tagName ?? ''} role=${at?.getAttribute('role') ?? ''} "${at ? computeAccessibleName(at) : ''}"`,
         isDialog: at === dialog
       }).toEqual({ focused: `DIV role=treeitem "${name}"`, isDialog: false })
     })
