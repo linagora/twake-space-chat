@@ -118,14 +118,14 @@ describe('canMoveToSpace', () => {
   const group = aRoom({ id: '!g' })
   const editor = { ...NO_PERMISSIONS, canEditSettings: true }
 
-  it('is true for a group or a channel the user may edit', () => {
+  it('is true for a group, a channel or a Broadcast page the user may edit', () => {
     expect(canMoveToSpace(group, editor)).toBe(true)
     expect(canMoveToSpace(aRoom({ kind: 'broadcast' }), editor)).toBe(true)
+    expect(canMoveToSpace(aRoom({ isPage: true }), editor)).toBe(true)
   })
 
-  it('is false for a direct chat, a Broadcast page (D90) and a space', () => {
+  it('is false for a direct chat and a space', () => {
     expect(canMoveToSpace(aRoom({ kind: 'direct' }), editor)).toBe(false)
-    expect(canMoveToSpace(aRoom({ isPage: true }), editor)).toBe(false)
     expect(canMoveToSpace(aRoom({ isSpace: true }), editor)).toBe(false)
   })
 
@@ -135,7 +135,17 @@ describe('canMoveToSpace', () => {
     )
   })
 
+  it('is false for a Broadcast page managed by Twake Space', () => {
+    expect(
+      canMoveToSpace(aRoom({ isPage: true }), {
+        ...editor,
+        isManagedBySpace: true
+      })
+    ).toBe(false)
+  })
+
   it('is false when the user cannot edit the settings of the room', () => {
     expect(canMoveToSpace(group, NO_PERMISSIONS)).toBe(false)
+    expect(canMoveToSpace(aRoom({ isPage: true }), NO_PERMISSIONS)).toBe(false)
   })
 })

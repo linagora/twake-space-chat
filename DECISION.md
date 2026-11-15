@@ -10079,3 +10079,12 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Reason**: the pane is keyed by room, so the state of the files was lost on every switch, and a file picked with no text vanished.
 - **Risk**: memory only, for the life of the page (a `File` cannot go to the storage of the text drafts): a reload or a new tab drops them, and a file kept in a room never visited again holds its preview until the page closes. The e2e is written, not run (nightly, D616).
 - `src/ui/stagedFilesStore.ts`, `src/ui/useStagedFiles.ts`.
+
+## D688. A Broadcast can be moved to a Space (asked by Clément, 2026-11-15; reverses « Never in a space » of D90 for the move, and « hidden for a Broadcast » of D669)
+- **Why**: Clément could not move the Broadcast « Twake Chat - Release notes » into the Space « Twake Chat ». D90 said « Never in a space » with no reason written, when Broadcasts were a rail of their own; they are now listed with the discussions (D109) and belong to a team like any channel.
+- **Matrix**: nothing new. The links are the same `m.space.child` / `m.space.parent` as for a channel (D669). Being in a Space gives no right to enter the room: the join rule stays the room's own (an open Broadcast stays `public`; only a rule `restricted` to the old space follows the move, D669). The public page `/b/<slug>` does not depend on the Space.
+- **UI**: the row « Move to a Space » of « Edit » shows for a Broadcast the user may edit (`canMoveToSpace`: not a direct chat, a space, a room managed by Twake Space, or without the right to edit).
+- **Not changed**: creating a Broadcast inside a Space stays refused (D90, `buildCreateRoomOptions`); only the move is open.
+- **Risk**: low. A Broadcast shows in the tree of its Space; people of the Space get no extra right to join it.
+- **Tests**: `spaceChoices.spec.ts`, `RoomEditPanel.moveToSpace.spec.tsx`.
+- `src/domain/spaceChoices.ts`.

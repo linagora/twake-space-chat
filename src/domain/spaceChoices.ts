@@ -55,14 +55,13 @@ function childrenOf(spaces: readonly Room[], parentId: string): Room[] {
   return spaces.filter(child => child.parentSpaceIds.includes(parentId))
 }
 
-/** A group or channel the user may edit; not a direct chat, Broadcast page (D90), space or room managed by Twake Space. */
+/** A group, channel or Broadcast the user may edit; not a direct chat, space or room managed by Twake Space. */
 export function canMoveToSpace(
-  room: Pick<Room, 'kind' | 'isPage' | 'isSpace'>,
+  room: Pick<Room, 'kind' | 'isSpace'>,
   permissions: Pick<RoomPermissions, 'canEditSettings' | 'isManagedBySpace'>
 ): boolean {
   return (
     room.kind !== 'direct' &&
-    !room.isPage &&
     !room.isSpace &&
     !permissions.isManagedBySpace &&
     permissions.canEditSettings
