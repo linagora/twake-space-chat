@@ -10237,3 +10237,12 @@ last image, which carries the caption (D89).
 - **Risk**: measured on a page that copies the structure and the hook, not on the app with a Matrix session; the nightly e2e is the check on the app. Not seen in a real browser: the `z-index` over the unread badges, the desktop layout, the bottom bounce of iOS (where `scrollTop` can go back by itself and show the block). One fold or unfold re-renders no room row (counted on 20 rows with the mocked `RoomRow`).
 - **Tests**: `RoomList.collapsingHeader.spec.tsx`, `Stack.scroll.spec.tsx`, `e2e/tests/room-list-collapsing-header.e2e.ts` (written, loaded with `e2e list`, run by the nightly).
 - `src/ds/CollapsingHeader/CollapsingHeader.tsx`, `src/ui/useCollapsingHeader.ts`, `src/ui/RoomList.tsx`, `src/ds/Stack/Stack.tsx`, `src/ds/figma-map.json`.
+
+## D708. The bridge of Twake Space is hidden in the channels of its spaces too (asked by Clément, 2026-11-16; extends D569; #1105)
+
+- A channel of a space the bridge holds has no `#twake-space-*` alias, yet the bridge created it and invites people in it: its lines showed in the history.
+- `spaceBridgeOf` now also answers in a channel with no such alias: it looks for the space linked to it (`m.space.parent` of the channel, or `m.space.child` of a joined space, `spaceLinksOf`) whose alias is `#twake-space-*`, and returns the creator of that space. The creator of the channel is not read: a channel a person created hides the bridge's invitations all the same.
+- Same effect as D569 wherever `spaceBridgeOf` is read: lines of the history (`readRoomEvents`), list of members (`roomMembers`), count of the info (`readMessages`, one off). `isSpaceManaged`, the share alias and the permissions are unchanged: they still read the alias of the room alone.
+- **Matrix, behaviour**: none beyond hiding lines; other clients still show them.
+- **Risk**: as D569 (count minus one without reading the membership of the bridge); a space not known to the client, or not joined, leaves the channel as before.
+- `src/adapters/matrix/roomPermissions.ts`, `src/adapters/matrix/spaceLinks.ts`.
