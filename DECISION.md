@@ -10126,3 +10126,11 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Behaviour**: the highlight goes by itself 2 s after the message is on screen, or at the next press, whichever comes first. A message far back that arrives late (the view around it takes time) starts its 2 s when it shows, not when the link is followed. A new link restarts the 2 s. The link leaving the address does not stop the delay. Exception: while the room search bar is open, the match it points at stays highlighted (no fade, a press does not clear it) until the next match or the close of the bar.
 - **Mechanism**: `useLinkedHighlight` (`src/ui/useLinkedHighlight.ts`) takes the shown messages of `ChatPane` and, once the linked id is among them and no search is open, starts a timer that notes it as pressed, as a press does; the effect cleanup clears it on a new link, a search and unmount. Thread windows show no such highlight.
 - `src/ui/useLinkedHighlight.ts`, `src/ui/ChatPane.spec.tsx`.
+
+## D694. An expand button gives the message field about 60% of the window (asked by Clément, 2026-11-16; #1155; updates the 8-row cap of the composer)
+
+- **Why**: the field stops growing at 8 rows; writing a long message means scrolling in a small box.
+- **Behaviour**: a button beside the field (`ds/IconAction`, `data-testid="composer-expand"`, `aria-pressed`, named « Expand the message field », `chat.expandComposer`) lifts the cap from 8 rows to 60% of the window height (`60dvh`); a second click, or Send, puts the 8 rows back. Always visible, in both composer styles, in the room and in the thread. The state is local to the composer: not kept across rooms.
+- **Mechanism**: `Composer` props `expandLabel` and `onExpandChange`; `MarkdownField` `isExpanded`. Event `composer_expanded` (`roomId`, `expanded`, `input`; `input` is always `pointer`, the ds callback gives no event).
+- **Choices made without Clément**: the button is shown even when the text is short; not remembered per room; the code card keeps its own cap. To confirm with him.
+- `src/ds/Composer/Composer.tsx`, `src/ds/Composer/MarkdownField.tsx`, `src/ui/ConversationComposer.tsx`; specs `src/ds/Composer/Composer.expand.spec.tsx`, `e2e/tests/composer-expand.e2e.ts`.
