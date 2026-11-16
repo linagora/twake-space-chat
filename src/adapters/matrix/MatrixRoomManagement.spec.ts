@@ -130,7 +130,9 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
   // A Broadcast in a Space (D688): the link to the space, and never a right of
   // entry for its members: the access chosen stays the only door
   describe('in a space', () => {
-    const inSpace = (access: 'open' | 'approval' | 'invite') =>
+    const inSpace = (
+      access: 'open' | 'approval' | 'invite'
+    ): ReturnType<typeof buildCreateRoomOptions> =>
       buildCreateRoomOptions({
         name: 'Club',
         topic: '',
