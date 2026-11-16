@@ -10096,3 +10096,10 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Risk**: none for the data; a different glyph would need its ink measured again.
 - **Tests**: `Composer.layout.spec.tsx`, `Composer.classic.spec.tsx`, `RecordingBar.spec.tsx`, `MarkdownField.placeholder.spec.tsx`.
 - `src/ds/Composer/MarkdownField.tsx`, `ComposerTools.tsx`, `RecordingBar.tsx`.
+
+## D690. The « In the space » field of the Create form looks like « Move to a Space » (asked by Clément, 2026-11-16; updates D669, D688)
+- **UI**: each space in the field shows its logo, or its initials, as in the move dialog (`ds/SpaceTree/SpaceLabel`, shared by both); the empty choice reads « No space » (`info.noSpace`) with the same 28 px reserve so names stay aligned; the closed field shows the space name or « No space » (`displayEmpty`). The old key `create.noSpace` (« None ») and the generic cube icon are gone. The accessible name of an option stays the space name alone.
+- **Matrix / behaviour**: none; the space picked still goes to `saveRoom` as `parentSpaceId`.
+- **Risk**: none.
+- **Tests**: `CreateRoomScreen.spacePicker.spec.tsx`, `SpaceTree.spec.tsx`.
+- `src/ds/SpaceTree/SpaceLabel.tsx`, `src/ds/SpaceTree/SpaceTree.tsx`, `src/ui/CreateRoomScreen.tsx`, `src/locales/*.json`.
