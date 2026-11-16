@@ -7,6 +7,8 @@ import { type Message } from './message'
  * - `no_permission`: the room does not let the user join a call (power level
  *   of the membership state event).
  * - `token_failed`: the token service refused or did not answer.
+ * - `token_refused`: the token service answered with an HTTP error.
+ * - `token_bad_response`: its answer was no call server.
  * - `media_failed`: no microphone or camera could be opened.
  * - `connection_failed`: the call server could not be reached.
  */
@@ -15,6 +17,8 @@ export type CallError =
   | 'no_permission'
   | 'room_not_found'
   | 'token_failed'
+  | 'token_refused'
+  | 'token_bad_response'
   | 'media_failed'
   | 'connection_failed'
   /** This device is in the call from another tab or frame. */

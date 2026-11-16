@@ -276,7 +276,10 @@ export function UnreadBadge({
         flexShrink: 0,
         display: 'inline-flex',
         alignItems: 'center',
-        justifyContent: 'center'
+        justifyContent: 'center',
+        // The count inherited the line-height of the row: its line box was
+        // taller than the digit and the digit sat off-centre (#1110)
+        lineHeight: 1
       }}
     >
       {/* Being named says more than the count: « @ » alone */}

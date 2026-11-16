@@ -42,7 +42,7 @@ export function useOutgoingQueue(
   retry: (entry: OutgoingFile) => void
   discard: (entry: OutgoingFile) => void
 } {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const [outgoing, setOutgoing] = useState<readonly OutgoingFile[]>([])
@@ -111,7 +111,15 @@ export function useOutgoingQueue(
     if (isFinal(result)) drop(entry)
     else patch(entry.id, { isFailed: true })
     if (result.ok || result.error === 'cancelled') return
-    report(problemOf(t, result.error, file.name))
+    report(
+      problemOf(
+        t,
+        result.error,
+        file.name,
+        lang,
+        'maxSize' in result ? result.maxSize : null
+      )
+    )
   }
 
   /** Goes up after the files before it. */

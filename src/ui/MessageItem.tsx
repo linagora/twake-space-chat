@@ -199,7 +199,7 @@ function translateItems(
 
 /** Whether a message sits on the right of the pane: own messages, unless the
  * user keeps every bubble on the left. Drives the seen line and the hover row. */
-function isOnRight(isOwn: boolean, bubbleAlign: string): boolean {
+export function isOnRight(isOwn: boolean, bubbleAlign: string): boolean {
   return isOwn && bubbleAlign !== 'left'
 }
 
@@ -1117,6 +1117,7 @@ function MessageItemView({
           alt={message.text || attachment.name}
           {...fitPreview(attachment.dimensions, PREVIEW_SIDE)}
           label={t('chat.openImage', { name: attachment.name })}
+          failedLabel={t('chat.imageUndisplayable')}
           onClick={() => {
             if (preview) openViewer()
           }}

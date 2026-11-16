@@ -67,8 +67,13 @@ export class InMemoryCalls implements Calls {
     return Promise.resolve()
   }
 
+  /** The rooms whose call this device joined, until it leaves (D446). */
+  readonly #inCall = new Set<string>()
+
   fetchIsJoined(roomId: string): Promise<boolean> {
-    return Promise.resolve(this.joinedElsewhere.has(roomId))
+    return Promise.resolve(
+      this.joinedElsewhere.has(roomId) || this.#inCall.has(roomId)
+    )
   }
 
   fetchFocusUrl(): Promise<string | null> {
@@ -99,6 +104,7 @@ export class InMemoryCalls implements Calls {
       return Promise.resolve({ ok: false, error: this.joinError })
     }
     this.joined.push({ roomId, ...options })
+    this.#inCall.add(roomId)
     return Promise.resolve({ ok: true })
   }
 
@@ -113,6 +119,7 @@ export class InMemoryCalls implements Calls {
 
   saveLeave(roomId: string): Promise<void> {
     this.left.push(roomId)
+    this.#inCall.delete(roomId)
     return Promise.resolve()
   }
 

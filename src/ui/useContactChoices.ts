@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { BOT_ID_PATTERN } from '@/domain/botCommand'
 import { type Contact } from '@/domain/contact'
+import { parseMatrixUserId } from '@/domain/roomManagement'
 import { normalizeForSearch } from '@/domain/search'
 
 import { useChatApp } from './chatAppContext'
@@ -75,8 +76,31 @@ export function pickChoices(
   for (const contact of [...matching, ...found]) {
     if (!byPerson.has(contact.userId)) byPerson.set(contact.userId, contact)
   }
+  const typed = typedContact(text)
+  if (typed && !byPerson.has(typed.userId)) byPerson.set(typed.userId, typed)
   byPerson.delete(userId)
   return [...byPerson.values()]
+}
+
+/**
+ * The person a Matrix id typed in full stands for (#1244), with no lookup:
+ * a wrong id is caught by `unknown_user` when it is picked. Null when the
+ * text is no id. Used by: pickChoices, RoomList (the people under the rooms).
+ */
+export function typedContact(text: string): Contact | null {
+  const id = parseMatrixUserId(text)
+  return id
+    ? {
+        userId: id,
+        // The localpart, so that a row does not show the id twice
+        displayName: id.slice(1, id.indexOf(':')),
+        firstName: null,
+        lastName: null,
+        emails: [],
+        phones: [],
+        avatarUrl: null
+      }
+    : null
 }
 
 /**

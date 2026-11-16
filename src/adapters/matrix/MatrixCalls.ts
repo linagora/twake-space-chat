@@ -24,6 +24,7 @@ import {
   type Calls,
   type MediaKeyListener
 } from '@/application/ports/Calls'
+import { type Diagnostics } from '@/application/ports/Diagnostics'
 import {
   RING_MS,
   type CallError,
@@ -33,13 +34,13 @@ import {
 import { CALL_MEMBER_TYPE } from '@/domain/extensions'
 import { type Result } from '@/domain/result'
 
+import { chooseCallEncryption } from './callEncryption'
 import {
   liveMemberEvents,
   nextMemberExpiry,
   readDeclinedRing,
   readRing
 } from './callRing'
-import { chooseCallEncryption } from './callEncryption'
 import { CALL_THREAD_KEY } from './callThread'
 import { liveState } from './liveState'
 import { OutgoingCalls } from './outgoingCalls'
@@ -72,6 +73,7 @@ function callMembersOf(room: Room, now: number): CallMember[] {
 export class MatrixCalls implements Calls {
   readonly #client: MatrixClient
   readonly #focusUrl: () => Promise<string | null>
+  readonly #diagnostics: Diagnostics | undefined
   readonly #listeners = new Set<() => void>()
   /** The rooms someone else rang for, the ring and until when it lasts. */
   readonly #rings = new Map<string, { eventId: string; until: number }>()
@@ -95,9 +97,14 @@ export class MatrixCalls implements Calls {
     })
   }
 
-  constructor(client: MatrixClient, focusUrl: () => Promise<string | null>) {
+  constructor(
+    client: MatrixClient,
+    focusUrl: () => Promise<string | null>,
+    diagnostics?: Diagnostics
+  ) {
     this.#client = client
     this.#focusUrl = focusUrl
+    this.#diagnostics = diagnostics
     const notify = (): void => {
       this.#notify()
       this.#armExpiry()
@@ -181,9 +188,10 @@ export class MatrixCalls implements Calls {
     roomId: string,
     focusUrl: string
   ): Promise<CallServerResult> {
+    let response: Response
     try {
       const openidToken = await this.#client.getOpenIdToken()
-      const response = await fetch(`${focusUrl}/sfu/get`, {
+      response = await fetch(`${focusUrl}/sfu/get`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -193,23 +201,42 @@ export class MatrixCalls implements Calls {
         }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
       })
-      if (!response.ok) return { ok: false, error: 'token_failed' }
-      const body = (await response.json()) as { url?: unknown; jwt?: unknown }
-      return typeof body.url === 'string' && typeof body.jwt === 'string'
-        ? {
-            ok: true,
-            server: {
-              url: body.url,
-              token: body.jwt,
-              // The room by default; the call decides (fetchCallEncryption)
-              isEncrypted:
-                this.#client.getRoom(roomId)?.hasEncryptionStateEvent() === true
-            }
-          }
-        : { ok: false, error: 'token_failed' }
-    } catch {
-      return { ok: false, error: 'token_failed' }
+    } catch (error) {
+      // Network, CORS or timeout. Only the error name goes to the diagnostics:
+      // its message may carry the focus address.
+      this.#reportCallServer(error instanceof Error ? error.name : 'NonError')
+      return { ok: false, error: 'connection_failed' }
     }
+    if (!response.ok) {
+      this.#reportCallServer(`HTTP ${String(response.status)}`)
+      return { ok: false, error: 'token_refused', status: response.status }
+    }
+    const body = await response.json().then(
+      (json: unknown) => json as { url?: unknown; jwt?: unknown } | null,
+      () => null
+    )
+    if (typeof body?.url !== 'string' || typeof body.jwt !== 'string') {
+      this.#reportCallServer('bad answer')
+      return { ok: false, error: 'token_bad_response' }
+    }
+    return {
+      ok: true,
+      server: {
+        url: body.url,
+        token: body.jwt,
+        // The room by default; the call decides (fetchCallEncryption)
+        isEncrypted:
+          this.#client.getRoom(roomId)?.hasEncryptionStateEvent() === true
+      }
+    }
+  }
+
+  /** Tells the diagnostics why the call server failed: a status or a name, nothing personal. */
+  #reportCallServer(reason: string): void {
+    this.#diagnostics?.report(new Error(`call server: ${reason}`), {
+      area: 'calls',
+      operation: 'fetch-call-server'
+    })
   }
 
   saveJoin(

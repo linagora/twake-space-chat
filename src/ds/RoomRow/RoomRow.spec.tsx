@@ -105,6 +105,26 @@ describe('RoomRow, the unread count at the right end of the row', () => {
     expectKindOnAvatar('channel')
   })
 
+  // #1110: the digit sat off-centre in its badge, the row's line-height
+  // making the line box taller than the digit.
+  it('the unread count is centred in its badge', () => {
+    renderRow({
+      kind: 'channel',
+      unreadCount: 3,
+      sender: 'Bob',
+      preview: 'Hello',
+      time: TIME
+    })
+
+    const style = getComputedStyle(
+      screen.getByRole('img', { name: '3 unread messages' })
+    )
+    expect(style.display).toBe('inline-flex')
+    expect(style.alignItems).toBe('center')
+    expect(style.justifyContent).toBe('center')
+    expect(style.lineHeight).toBe('1')
+  })
+
   it('an unread row does not show its time while the badge is there', () => {
     renderRow({
       kind: 'channel',

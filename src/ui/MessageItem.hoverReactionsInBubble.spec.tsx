@@ -100,7 +100,7 @@ describe('MessageItem, the quick row against the left edge of the bubble', () =>
 })
 
 describe('ImageAlbum, the quick row of a tile', () => {
-  it('stays in its own tile, not in the portal of the bubble', () => {
+  it('of a tile stays in its own tile; the bubble has one row of its own outside the tiles', () => {
     const photo = {
       kind: 'image' as const,
       name: 'p.png',
@@ -132,9 +132,17 @@ describe('ImageAlbum, the quick row of a tile', () => {
       })
     )
     const rows = screen.getAllByTestId('message-hover-reactions')
-    expect(rows.length).toBeGreaterThan(0)
-    for (const row of rows) {
-      expect(row.closest('[data-testid="album-tile"]')).not.toBeNull()
+    const inTiles = rows.filter(row =>
+      row.closest('[data-testid="album-tile"]')
+    )
+    // Each tile keeps its own row inside it; the bubble has exactly one more,
+    // outside the tiles (#1246)
+    expect(inTiles).toHaveLength(messages.length)
+    for (const tile of screen.getAllByTestId('album-tile')) {
+      expect(
+        within(tile).getAllByTestId('message-hover-reactions')
+      ).toHaveLength(1)
     }
+    expect(rows).toHaveLength(messages.length + 1)
   })
 })

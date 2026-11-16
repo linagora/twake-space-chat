@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 
-import { RadioGroup, Typography } from '@linagora/twake-mui'
+import { RadioGroup } from '@linagora/twake-mui'
 
 import {
   CONTACTS_VISIBILITIES,
+  type ContactsVisibility,
   parseContactsVisibility
 } from '@/domain/contactsVisibility'
 import { ProfileCard, ProfileChoice } from '@/ds/ProfileCard/ProfileCard'
@@ -12,6 +13,7 @@ import { SettingsSection } from '@/ds/SettingsSection/SettingsSection'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
+import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
 /**
@@ -25,9 +27,21 @@ export function ContactsVisibilitySetting(): ReactElement | null {
   const queryKey = chatKeys.contactsVisibility(accountKey)
   const { data: current } = useQuery({
     queryKey,
-    queryFn: () => app.contacts.fetchContactsVisibility?.() ?? null,
+    // ToM may not answer a re-read (null): the value known stays on screen,
+    // so that the section never disappears and comes back (#1256)
+    queryFn: async () =>
+      (await app.contacts.fetchContactsVisibility?.()) ??
+      queryClient.getQueryData<ContactsVisibility>(
+        chatKeys.contactsVisibility(accountKey)
+      ) ??
+      null,
     enabled: app.contacts.fetchContactsVisibility !== null
   })
+  const failed = (): void => {
+    showToast({ message: t('contactsVisibility.failed'), isError: true })
+  }
+  // The choice being saved: checked at once, before ToM has answered
+  const [picked, setPicked] = useState<string | null>(null)
   const save = useMutation({
     mutationFn: async (value: string) => {
       const visibility = parseContactsVisibility(value)
@@ -35,7 +49,19 @@ export function ContactsVisibilitySetting(): ReactElement | null {
         ? app.contacts.setContactsVisibility(visibility, 'pointer')
         : null
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey })
+    onSuccess: (result, value) => {
+      if (result?.ok === false) {
+        failed()
+        return
+      }
+      queryClient.setQueryData(queryKey, parseContactsVisibility(value))
+    },
+    onError: failed,
+    // Refused or failed: dropping the pick shows the old choice again
+    onSettled: () => {
+      setPicked(null)
+      return queryClient.invalidateQueries({ queryKey })
+    }
   })
   if (!current) return null
 
@@ -48,8 +74,9 @@ export function ContactsVisibilitySetting(): ReactElement | null {
       <ProfileCard>
         <RadioGroup
           aria-labelledby="contacts-visibility-label"
-          value={current}
+          value={picked ?? current}
           onChange={(_event, value) => {
+            setPicked(value)
             save.mutate(value)
           }}
         >
@@ -63,11 +90,6 @@ export function ContactsVisibilitySetting(): ReactElement | null {
           ))}
         </RadioGroup>
       </ProfileCard>
-      {save.data && !save.data.ok ? (
-        <Typography variant="body2" color="error" role="alert">
-          {t('contactsVisibility.failed')}
-        </Typography>
-      ) : null}
     </SettingsSection>
   )
 }

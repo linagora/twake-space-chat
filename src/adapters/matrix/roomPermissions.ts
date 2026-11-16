@@ -36,7 +36,7 @@ export function isSpaceManaged(alias: string | null): boolean {
  * The account of the bridge in a room it holds, no person: the creator of
  * the room, as each deployment names it (`matrixadmin` on some). A channel
  * without alias takes the creator of its space when that one is held by the
- * bridge (D696). Null in any other room.
+ * bridge (D708). Null in any other room.
  */
 export function spaceBridgeOf(room: Room): string | null {
   const creator = (r: Room | null | undefined): string | null =>
