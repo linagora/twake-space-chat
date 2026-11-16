@@ -84,9 +84,7 @@ describe('wireChatApp', () => {
 
   it('picks the call frame by the dev flag of the local storage', () => {
     expect(source).toContain('pickCallFrame(')
-    expect(source).toContain(
-      "localStorage.getItem('twake-chat.dev.meetIntent')"
-    )
+    expect(source).toContain('localStorage.getItem(STORAGE_KEYS.devMeetIntent)')
     expect(source).toMatch(/=== 'true'/)
   })
 })
