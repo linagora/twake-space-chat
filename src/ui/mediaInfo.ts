@@ -7,7 +7,13 @@ import {
 export type MediaInfo = Pick<
   AttachmentUpload,
   'dimensions' | 'duration' | 'thumbnail'
->
+> & {
+  /** Set where the content says more than the file's type: a video .ogg (#1163). */
+  mimeType?: string
+}
+
+/** A stuck probe must not hold the sending of a file back. */
+const PROBE_TIMEOUT_MS = 10_000
 
 /** A JPEG of the image or video frame, as small as `thumbnailSize` says; null if none is needed. */
 export async function makeThumbnail(
@@ -50,7 +56,11 @@ export function readVideoInfo(file: File): Promise<MediaInfo> {
   return new Promise(resolve => {
     const url = URL.createObjectURL(file)
     const video = document.createElement('video')
+    const timer = setTimeout(() => {
+      done({ dimensions: null, duration: null, thumbnail: null })
+    }, PROBE_TIMEOUT_MS)
     const done = (info: MediaInfo): void => {
+      clearTimeout(timer)
       URL.revokeObjectURL(url)
       resolve(info)
     }
@@ -78,10 +88,26 @@ export function readVideoInfo(file: File): Promise<MediaInfo> {
   })
 }
 
+/**
+ * An .ogg is audio or video and its extension does not say which (Chrome
+ * types both audio/ogg): a video track makes it a video/ogg. A probe that
+ * fails keeps it audio.
+ */
+async function readOggInfo(file: File): Promise<MediaInfo> {
+  const info = await readVideoInfo(file)
+  return info.dimensions
+    ? { ...info, mimeType: 'video/ogg' }
+    : { dimensions: null, duration: null, thumbnail: null }
+}
+
+const OGG_AUDIO_TYPES = new Set(['', 'audio/ogg'])
+
 /** What every client needs to reserve the place of a media before loading it. */
 export function readMediaInfo(file: File): Promise<MediaInfo> {
   const type = inferMimeType(file.name, file.type)
   if (type.startsWith('image/')) return readImageInfo(file)
   if (type.startsWith('video/')) return readVideoInfo(file)
+  if (/\.og[ga]$/i.test(file.name) && OGG_AUDIO_TYPES.has(file.type))
+    return readOggInfo(file)
   return Promise.resolve({ dimensions: null, duration: null, thumbnail: null })
 }
