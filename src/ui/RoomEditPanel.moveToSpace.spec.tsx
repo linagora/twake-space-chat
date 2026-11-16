@@ -118,10 +118,17 @@ describe('RoomEditPanel: Move to a Space', () => {
     expect(await screen.findByTestId('edit-room-move')).toBe(button())
   })
 
+  it('offers it for a Broadcast page, and its dialog opens', async () => {
+    render({ room: aRoom({ id: ROOM, name: 'News', isPage: true }) })
+
+    const dialog = await open()
+
+    expect(within(dialog).getByRole('treeitem', { name: 'Delta' })).toBeTruthy()
+  })
+
   it.each([
     ['a direct chat', { isDirect: true }],
     ['a space', { isSpace: true }],
-    ['a Broadcast page (D90)', { room: aRoom({ id: ROOM, isPage: true }) }],
     [
       'a room managed by Twake Space',
       { permissions: { ...editor, isManagedBySpace: true } }

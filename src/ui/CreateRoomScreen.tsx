@@ -223,7 +223,7 @@ export function CreateRoomView({
           name,
           topic,
           kind: roomKind,
-          parentSpaceId: parent === NO_PARENT || isPage ? null : parent,
+          parentSpaceId: parent === NO_PARENT ? null : parent,
           isPublic: isPublic && !isPage,
           ...(kind === 'group' && isEncrypted && !isPublic
             ? { isEncrypted: true }
@@ -292,6 +292,44 @@ export function CreateRoomView({
     }
   })
 
+  // « In the space », shared by a Broadcast (D688) and the other rooms
+  const parentSelect = (
+    <TextField
+      select
+      label={t('create.inSpace')}
+      value={parent}
+      slotProps={{
+        htmlInput: { 'data-testid': 'create-parent' },
+        select: {
+          SelectDisplayProps: {
+            'data-testid': 'create-parent-select'
+          } as object
+        }
+      }}
+      onChange={event => {
+        setParent(event.target.value)
+      }}
+    >
+      <MenuItem value={NO_PARENT} data-testid="create-parent-none">
+        <ListItemIcon>
+          <Icon icon={Dash} />
+        </ListItemIcon>
+        {t('create.noSpace')}
+      </MenuItem>
+      {spaces.map(entry => (
+        <MenuItem
+          key={entry.room.id}
+          value={entry.room.id}
+          data-testid="create-parent-space"
+        >
+          <ListItemIcon>
+            <Icon icon={Space} />
+          </ListItemIcon>
+          {entry.room.name}
+        </MenuItem>
+      ))}
+    </TextField>
+  )
   const Column = kind === 'direct' ? Fragment : FormColumn
   return (
     <Stack grow data-testid="create-room-view">
@@ -480,6 +518,7 @@ export function CreateRoomView({
                             }}
                           />
                         ) : null}
+                        {parentSelect}
                         <FormControlLabel
                           control={
                             <Checkbox
@@ -498,46 +537,7 @@ export function CreateRoomView({
                         />
                       </>
                     ) : (
-                      <>
-                        <TextField
-                          select
-                          label={t('create.inSpace')}
-                          value={parent}
-                          slotProps={{
-                            htmlInput: { 'data-testid': 'create-parent' },
-                            select: {
-                              SelectDisplayProps: {
-                                'data-testid': 'create-parent-select'
-                              } as object
-                            }
-                          }}
-                          onChange={event => {
-                            setParent(event.target.value)
-                          }}
-                        >
-                          <MenuItem
-                            value={NO_PARENT}
-                            data-testid="create-parent-none"
-                          >
-                            <ListItemIcon>
-                              <Icon icon={Dash} />
-                            </ListItemIcon>
-                            {t('create.noSpace')}
-                          </MenuItem>
-                          {spaces.map(entry => (
-                            <MenuItem
-                              key={entry.room.id}
-                              value={entry.room.id}
-                              data-testid="create-parent-space"
-                            >
-                              <ListItemIcon>
-                                <Icon icon={Space} />
-                              </ListItemIcon>
-                              {entry.room.name}
-                            </MenuItem>
-                          ))}
-                        </TextField>
-                      </>
+                      parentSelect
                     )}
                   </>
                 )}

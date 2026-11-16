@@ -89,9 +89,7 @@ export function makeCreateRoom({
         const created = await roomManagement.saveRoom({
           ...room,
           name,
-          topic: room.topic.trim(),
-          // A Broadcast is never in a space (D90)
-          ...(page ? { parentSpaceId: null } : {})
+          topic: room.topic.trim()
         })
         if (!created.ok) return created
         inviteListener(created.roomId, room.isEncrypted)

@@ -41,7 +41,7 @@ export interface NewRoom {
    * public room being in the clear.
    */
   isEncrypted?: boolean
-  /** Set for a Broadcast (`kind: 'page'`), never in a space. */
+  /** Set for a Broadcast (`kind: 'page'`). */
   page?: NewPage
 }
 
