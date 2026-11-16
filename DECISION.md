@@ -10202,3 +10202,11 @@ last image, which carries the caption (D89).
 - `token_failed` hid three different failures of `POST {focus}/sfu/get`. The toast now says which: `token_refused` (the call server answered with an HTTP error, the status kept in `CallServerResult.status`), `token_bad_response` (it answered 200 with something that is no call server) and `connection_failed` (network, CORS or timeout: the server could not be reached).
 - Each failure is reported once to the diagnostics (`area: calls`), with the HTTP status or the name of the error only: never the token, a Matrix id, the room, the device or the address of the server. `MatrixCalls` takes the diagnostics as an optional third parameter, which the shared worker passes.
 - Seven locales, `call.error.token_refused` and `call.error.token_bad_response`. `src/adapters/matrix/MatrixCalls.ts`; e2e to be written by spec-tester.
+
+## D705. A change reads only the queries it can move (issue #739, slice C, 2026-11-16; updates D443)
+
+- A typing in a room reads the typing of that room alone (the list follows a second later), not the typing of the others.
+- A change of the state of a room reads that room and the list, no longer the settings of the account (archive, folders, notifications, profile): they come from the account data, whose own change (`account`) still reads them.
+- A change of the account data of no room reads no room query.
+- Risk: leaving or being removed from a room is a `state` change. The archive reads the account data, which the sync reports as `account`; if a case shows it stale after leaving, the adapter must emit `account` with it, not widen `state` again.
+- `src/ui/queries.ts` (`isAffectedBy`), specs in `src/ui/LiveUpdates.spec.tsx`. No visible change: no e2e.
