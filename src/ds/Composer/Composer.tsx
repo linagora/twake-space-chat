@@ -82,6 +82,12 @@ export interface ComposerProps {
   /** The file of the computer, in the menu of the « + »: « Add from device ». */
   computerLabel?: string
   sendLabel: string
+  /**
+   * The entry of the menu of Send (right click, long press, menu key):
+   * « Send without sound » (#1185). Absent: no menu, and `onSend` never gets
+   * the third argument.
+   */
+  sendSilentLabel?: string
   /** Name of the button that lifts the 8-row cap of the field (#1155); none: no button. */
   expandLabel?: string
   /** Told when the field is expanded or goes back to 8 rows (also after Send). */
@@ -95,7 +101,11 @@ export interface ComposerProps {
   /** Told when the suggestions picked in the text change. */
   onPickedChange?: (picked: readonly ComposerSuggestion[]) => void
   /** `picked`: the suggestions chosen while writing this text. */
-  onSend: (text: string, picked: readonly ComposerSuggestion[]) => void
+  onSend: (
+    text: string,
+    picked: readonly ComposerSuggestion[],
+    options?: { isSilent: true }
+  ) => void
   /**
    * The words that offer suggestions (people after « @ », commands after
    * « / », emojis after « : »), asked in order: the first whose `find`
@@ -205,6 +215,7 @@ export function Composer({
   attachLabel,
   computerLabel,
   sendLabel,
+  sendSilentLabel,
   expandLabel,
   onExpandChange,
   disabled = false,
@@ -435,9 +446,10 @@ export function Composer({
     setIsExpanded(value)
     onExpandChange?.(value)
   }
-  const send = (): void => {
+  const submit = (options?: { isSilent: true }): void => {
     if (!canSend) return
-    onSend(message, picked)
+    if (options) onSend(message, picked, options)
+    else onSend(message, picked)
     if (isExpanded) setExpanded(false)
     // The field empties without `changeSegments`: the draft is told too
     onTextChange?.('')
@@ -445,6 +457,12 @@ export function Composer({
     setEditing(0)
     setPicked(() => [])
     setCaret(0)
+  }
+  const send = (): void => {
+    submit()
+  }
+  const sendSilently = (): void => {
+    submit({ isSilent: true })
   }
   // Backspace right after a marked name erases it whole, as in Slack; it
   // is no longer picked once no other copy is left
@@ -831,7 +849,14 @@ export function Composer({
               emoji={emoji}
               onEmoji={insertEmoji}
               voice={voice}
-              send={{ label: sendLabel, hasContent, canSend, onSend: send }}
+              send={{
+                label: sendLabel,
+                silentLabel: sendSilentLabel,
+                hasContent,
+                canSend,
+                onSend: send,
+                onSendSilently: sendSilently
+              }}
             />
           )}
         </Box>
@@ -840,10 +865,12 @@ export function Composer({
             layout="classic"
             voice={voice}
             sendLabel={sendLabel}
+            sendSilentLabel={sendSilentLabel}
             disabled={disabled}
             hasContent={hasContent}
             canSend={canSend}
             onSend={send}
+            onSendSilently={sendSilently}
           />
         ) : null}
       </Box>

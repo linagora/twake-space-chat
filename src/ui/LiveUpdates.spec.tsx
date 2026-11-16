@@ -112,3 +112,155 @@ describe('LiveUpdates', () => {
     }
   })
 })
+
+/**
+ * Issue 739, slice C1: how many queries each kind of change reads again.
+ * Three rooms and two accounts are on screen; LiveUpdates serves the
+ * account `a`. The budget of a change is what it moved, nothing else: a
+ * message in a room moves that room and the list, never another room, a
+ * setting or the other account.
+ */
+describe('LiveUpdates refetch budget (issue 739)', () => {
+  const ROOMS = ['!A', '!B', '!C'] as const
+  const roomQueries = (room: string): string[] =>
+    ['view', 'unread', 'members', 'pins', 'typing'].map(
+      name => `${name}${room}`
+    )
+  const LIST = ['rooms', 'activity', 'badges']
+  const ACCOUNT_LEVEL = ['archive', 'folders', 'notifications', 'profile']
+
+  function setupBudget(): { delta: () => string[] } {
+    const client = new QueryClient()
+    const fetched = new Map<string, number>()
+    const watch = (name: string, queryKey: readonly unknown[]): void => {
+      fetched.set(name, 0)
+      new QueryObserver(client, {
+        queryKey,
+        queryFn: () => {
+          fetched.set(name, (fetched.get(name) ?? 0) + 1)
+          return Promise.resolve(fetched.get(name))
+        }
+      }).subscribe(() => undefined)
+    }
+    for (const room of ROOMS) {
+      watch(`view${room}`, chatKeys.chatView('a', room))
+      watch(`unread${room}`, chatKeys.timelineUnread('a', room))
+      watch(`members${room}`, chatKeys.members('a', room))
+      watch(`pins${room}`, chatKeys.pins('a', room))
+      watch(`typing${room}`, chatKeys.typing('a', room))
+    }
+    watch('rooms', chatKeys.rooms('a'))
+    watch('activity', chatKeys.activity('a'))
+    watch('badges', chatKeys.spaceBadges('a'))
+    watch('unreadThreads', chatKeys.unreadThreads('a'))
+    watch('archive', chatKeys.archive('a'))
+    watch('folders', chatKeys.folders('a'))
+    watch('notifications', chatKeys.notificationSettings('a'))
+    watch('profile', chatKeys.ownProfile('a'))
+    // The second account on screen: LiveUpdates of `a` never moves it
+    watch('rooms@b', chatKeys.rooms('b'))
+    watch('view!A@b', chatKeys.chatView('b', '!A'))
+    render(
+      createElement(QueryClientProvider, { client }, createElement(LiveUpdates))
+    )
+    let seen = new Map<string, number>()
+    return {
+      // The queries read again since the last call, sorted
+      delta: () => {
+        const changed = [...fetched]
+          .filter(([name, count]) => count !== (seen.get(name) ?? 0))
+          .map(([name]) => name)
+          .sort()
+        seen = new Map(fetched)
+        return changed
+      }
+    }
+  }
+
+  const sorted = (...names: string[]): string[] => [...names].sort()
+  // What a change in the room moves: its queries, the list, the threads
+  const roomAndList = (room: string): string[] =>
+    sorted(...roomQueries(room), ...LIST, 'unreadThreads')
+
+  async function emitAndRead(
+    changes: readonly Change[] | undefined
+  ): Promise<string[]> {
+    const { delta } = setupBudget()
+    await flush(0)
+    delta()
+    mockEmit(changes)
+    await flush(200)
+    return delta()
+  }
+
+  beforeEach(() => jest.useFakeTimers())
+  afterEach(() => jest.useRealTimers())
+
+  it.each(['timeline', 'decrypted', 'receipt'] as const)(
+    'a %s change in a room reads that room and the list, not the others',
+    async kind => {
+      expect(await emitAndRead([{ kind, roomId: '!A' }])).toEqual(
+        roomAndList('!A')
+      )
+    }
+  )
+
+  it('a typing reads the typing of its room only, the list a second later', async () => {
+    const { delta } = setupBudget()
+    await flush(0)
+    delta()
+    mockEmit([{ kind: 'typing', roomId: '!B' }])
+    await flush(200)
+    expect(delta()).toEqual(['typing!B'])
+    await flush(1_000)
+    expect(delta()).toEqual(sorted(...LIST))
+  })
+
+  it('the end of a sync response reads the list alone', async () => {
+    expect(await emitAndRead([{ kind: 'sync' }])).toEqual(sorted(...LIST))
+  })
+
+  it('a change of the state of a room reads that room and the list, not the account settings', async () => {
+    expect(await emitAndRead([{ kind: 'state', roomId: '!A' }])).toEqual(
+      roomAndList('!A')
+    )
+  })
+
+  it('a change of the account data reads no room', async () => {
+    const read = await emitAndRead([{ kind: 'account' }])
+    expect(
+      read.filter(name => ROOMS.some(room => name.endsWith(room)))
+    ).toEqual([])
+    // The settings of the account and the list do move
+    expect(read).toEqual(
+      expect.arrayContaining([...LIST, ...ACCOUNT_LEVEL].sort())
+    )
+  })
+
+  it('a burst of messages in two rooms reads each of them once', async () => {
+    const { delta } = setupBudget()
+    await flush(0)
+    delta()
+    for (let i = 0; i < 5; i += 1) {
+      mockEmit([{ kind: 'timeline', roomId: '!A' }])
+      mockEmit([{ kind: 'timeline', roomId: '!B' }])
+      await flush(20)
+    }
+    await flush(200)
+    expect(delta()).toEqual(
+      sorted(
+        ...roomQueries('!A'),
+        ...roomQueries('!B'),
+        ...LIST,
+        'unreadThreads'
+      )
+    )
+  })
+
+  it('a change it does not know reads the whole account, and never another one', async () => {
+    const read = await emitAndRead(undefined)
+    // 5 queries of each of 3 rooms, the list (3), the threads, the settings (4)
+    expect(read).toHaveLength(15 + LIST.length + 1 + ACCOUNT_LEVEL.length)
+    expect(read.filter(name => name.endsWith('@b'))).toEqual([])
+  })
+})

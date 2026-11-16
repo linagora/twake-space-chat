@@ -1,4 +1,5 @@
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
+import { STORAGE_KEYS } from '@/domain/extensions'
 
 import {
   readDisplayPreferences,
@@ -9,7 +10,7 @@ import { useSharedOverride } from './useSharedOverride'
 import { useSharedSettings } from './useThemeMode'
 
 /** The choice of this device, set aside while the shared language wins. */
-const LOCAL_LANGUAGE_STORAGE_KEY = 'twake-chat.local-language'
+const LOCAL_LANGUAGE_STORAGE_KEY = STORAGE_KEYS.localLanguage
 
 /**
  * The language of the common settings (D67) when Chat has it (`fr-FR` is

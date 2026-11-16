@@ -206,6 +206,34 @@ describe('BrowserNotifier ring', () => {
     )
   })
 
+  it('shows the notification of a message sent without sound with no sound of the system (#1185)', async () => {
+    const showNotification = jest.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        getRegistration: () => Promise.resolve({ active: {}, showNotification })
+      }
+    })
+    Object.defineProperty(window, 'Notification', {
+      configurable: true,
+      value: { permission: 'granted' }
+    })
+
+    new BrowserNotifier(localStorage).show({
+      title: 'Bob',
+      body: 'hi',
+      tag: '$1',
+      roomId: '!a',
+      silent: true
+    })
+    await new Promise(resolve => setTimeout(resolve))
+
+    expect(showNotification).toHaveBeenCalledWith(
+      'Bob',
+      expect.objectContaining({ silent: true })
+    )
+  })
+
   it('keeps a call on screen with its button, until the worker closes it', async () => {
     const showNotification = jest.fn(() => Promise.resolve())
     const postMessage = jest.fn()

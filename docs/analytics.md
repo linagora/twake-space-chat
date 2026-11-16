@@ -183,7 +183,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 
 | Event | When | Properties |
 |---|---|---|
-| `message_sent` | A message is sent; then `message_send_succeeded` / `message_send_failed` | `roomId`, `input`, `isReply`: boolean, `mentionCount`: number, `isBotCommand`: boolean (the text is a command of a bot of the room, MSC4332) |
+| `message_sent` | A message is sent; then `message_send_succeeded` / `message_send_failed` | `roomId`, `input`, `isReply`: boolean, `mentionCount`: number, `isBotCommand`: boolean (the text is a command of a bot of the room, MSC4332), `isSilent`: boolean (sent without sound; only present when true) |
 | `message_send_succeeded` | | `roomId` |
 | `message_send_failed` | | `roomId`, `errorCode` |
 | `message_retried` | A message that failed is sent again; then `message_send_succeeded` / `_failed` | `roomId`, `input` |
@@ -425,7 +425,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `recovery_setup_failed` | | `errorCode` |
 | `verification_requested` | A verification with another device | `input`, `target`: `this_device`, `other_device`, `person` |
 | `verification_accepted` | | `input` |
-| `verification_compared` | The emojis are compared | `input`, `isSame`: boolean |
+| `verification_compared` | The emojis, or the numbers of the decimal SAS, are compared | `input`, `isSame`: boolean |
 | `verification_emojis_chosen` | Emojis chosen over the QR code | `input` |
 | `verification_scan_confirmed` | The other device scanned the QR code; does it show a success | `input`, `isOk`: boolean |
 | `verification_qr_scanned` | This device scanned the QR code of the other one with its camera | `input` |
