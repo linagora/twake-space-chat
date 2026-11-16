@@ -474,6 +474,86 @@ describe('DeviceVerificationDialog, comparing the emojis', () => {
   })
 })
 
+describe('DeviceVerificationDialog, comparing the numbers', () => {
+  // The other device only does the decimal SAS (the Flutter client)
+  const decimals = [8895, 8711, 4845] as const
+
+  it('shows the three numbers, never the waiting spinner', async () => {
+    const { mount } = setup(state('comparing', { decimals }))
+
+    mount()
+
+    expect(
+      (await screen.findByTestId('verification-decimals')).textContent
+    ).toBe('8895-8711-4845')
+    expect(screen.queryByRole('progressbar')).toBeNull()
+    expect(screen.queryByRole('listitem')).toBeNull()
+  })
+
+  it('asks to compare the numbers, not the emojis', async () => {
+    const { mount } = setup(state('comparing', { decimals }))
+
+    mount()
+
+    expect(
+      await screen.findByRole('heading', { name: 'Compare the numbers' })
+    ).not.toBeNull()
+    expect(
+      screen.getByText(
+        'Check that your other device shows the same numbers, in the same order.'
+      )
+    ).not.toBeNull()
+  })
+
+  it('with a person, says who to compare with', async () => {
+    const { mount } = setup(state('comparing', { decimals, peer: BOB }))
+
+    mount()
+
+    expect(
+      await screen.findByRole('heading', { name: 'Compare the numbers' })
+    ).not.toBeNull()
+    expect(
+      screen.getByText(
+        'Check that @bob:localhost sees the same numbers, in the same order, for example by phone.'
+      )
+    ).not.toBeNull()
+  })
+
+  it('« They match » confirms them', async () => {
+    const { mount, verification } = setup(state('comparing', { decimals }))
+    mount()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'They match' }))
+
+    await waitFor(() => {
+      expect(verification.comparisons).toEqual([true])
+    })
+  })
+
+  it('« They differ » refuses them', async () => {
+    const { mount, verification } = setup(state('comparing', { decimals }))
+    mount()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'They differ' }))
+
+    await waitFor(() => {
+      expect(verification.comparisons).toEqual([false])
+    })
+  })
+
+  it('shows the emojis, not numbers, when there are emojis', async () => {
+    const { mount } = setup(
+      state('comparing', { emojis: [{ symbol: '🐶', name: 'Dog' }] })
+    )
+
+    mount()
+
+    await screen.findByRole('heading', { name: 'Compare the emojis' })
+    expect(screen.queryByTestId('verification-decimals')).toBeNull()
+  })
+})
+
 describe('DeviceVerificationDialog, the QR code', () => {
   const qrCode = new Uint8Array([1, 2, 3, 4])
 

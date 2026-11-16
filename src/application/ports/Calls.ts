@@ -17,7 +17,8 @@ export type MediaKeyListener = (
 ) => void
 
 export type CallServerResult =
-  { ok: true; server: CallServer } | { ok: false; error: CallError }
+  | { ok: true; server: CallServer }
+  | { ok: false; error: CallError; status?: number }
 
 /** Who is in which call (MatrixRTC, MSC4143): the signalling of calls. */
 export interface Calls {

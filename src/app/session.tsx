@@ -43,6 +43,7 @@ import {
 } from '@/adapters/matrix/sessionStore'
 import { DEVICE_KEYS_DIVERGED, REKEY_MESSAGE } from '@/adapters/matrix/storeKey'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
+import { STORAGE_KEYS } from '@/domain/extensions'
 import { clearDrafts } from '@/ui/drafts'
 
 import { ownsWorkplaceBy, pickEmbeddedAccount } from './accountRules'
@@ -90,18 +91,18 @@ import { wireChatApp } from './wireChatApp'
 
 export type { LoginChoices } from '@/adapters/matrix/discoverHomeserver'
 
-const RETURN_TO_KEY = 'twake-chat.return-to'
+const RETURN_TO_KEY = STORAGE_KEYS.returnTo
 // Set at sign-out: the page must not sign back in by itself
-const NO_AUTO_SIGN_IN_KEY = 'twake-chat.no-auto-sign-in'
+const NO_AUTO_SIGN_IN_KEY = STORAGE_KEYS.noAutoSignIn
 const CALLBACK_PATH = '/callback'
 // The SSO of an added account comes back there, never on a path the
 // Synapse of the deployment trusts without asking (docs/deploy.md)
 const ADD_ACCOUNT_CALLBACK_PATH = '/accounts/callback'
 // Set when the server ended the session: the sign-in screen says why
-const SESSION_ENDED_KEY = 'twake-chat.session-ended'
+const SESSION_ENDED_KEY = STORAGE_KEYS.sessionEnded
 // The account a sign-in through the redirect is for, when the app knows it:
 // its device is asked again
-const SIGN_IN_USER_KEY = 'twake-chat.sign-in-user'
+const SIGN_IN_USER_KEY = STORAGE_KEYS.signInUser
 
 /** What names an account: its user id, on its homeserver. */
 type AccountOf = Pick<MatrixCredentials, 'homeserverUrl' | 'userId'>
@@ -159,7 +160,7 @@ let setSessionState:
 let pageState: SessionState = { status: 'loading', homeserverUrl: '' }
 
 // Set in the tab that asks another one to give the keys store up
-const TAKE_OVER_KEY = 'twake-chat.take-over'
+const TAKE_OVER_KEY = STORAGE_KEYS.takeOver
 
 // Twake Space replaces the frame of Chat when the user opens another space
 // (ADR 010): the old frame may still hold the lock for a moment

@@ -6,22 +6,22 @@ import {
   type NotificationPreferences
 } from '@/domain/notifications'
 
-const PREFERENCES_KEY = 'twake-chat.notifications'
+const PREFERENCES_KEY = STORAGE_KEYS.notifications
 /** What `public/push-sw.js` sends a tab on a click: open this room. */
-const OPEN_ROOM = 'twake-chat.open-room'
+const OPEN_ROOM = STORAGE_KEYS.openRoom
 /**
  * Left by `public/push-sw.js` for the page it opens: only a click on the button
  * of a ring writes it, unlike an address, which anyone can send.
  */
 const ANSWER_ENTRY = '/answer-call'
 /** Read by `public/push-sw.js`: closes a call a closed tab leaves on screen. */
-const CLOSE_CALL = 'twake-chat.close-call'
+const CLOSE_CALL = STORAGE_KEYS.closeCall
 const MESSAGE_SOUND = '/message.ogg'
 const SOUND_BURST_MS = 1500
 const GESTURES = ['pointerdown', 'keydown'] as const
 const RING_EVERY_MS = 2000
 /** The lock the tabs and frames of the app share: the one holding it rings. */
-const RING_LOCK = 'twake-chat.ring'
+const RING_LOCK = STORAGE_KEYS.ring
 // On by default, as the Flutter client: the permission is asked at the first
 // action of the user (NotificationsWatcher, D71), and the sound is on (D240)
 const DEFAULT_PREFERENCES: NotificationPreferences = {
@@ -128,6 +128,7 @@ export class BrowserNotifier implements Notifier {
     body: string
     tag: string
     roomId: string
+    silent?: boolean
     answerLabel?: string
     declineLabel?: string
     ring?: { eventId: string; until: number }
@@ -141,17 +142,14 @@ export class BrowserNotifier implements Notifier {
    * `new Notification`, and the worker then sees what a tab already showed
    * (one tag per message, D70). Its clicks come back as a message.
    */
-  async #show(notice: {
-    title: string
-    body: string
-    tag: string
-    roomId: string
-    answerLabel?: string
-    declineLabel?: string
-    ring?: { eventId: string; until: number }
-  }): Promise<void> {
-    // Never silent: the system plays its sound, the only one with no tab (D240)
-    const options = { body: notice.body, tag: notice.tag, silent: false }
+  async #show(notice: Parameters<BrowserNotifier['show']>[0]): Promise<void> {
+    // Silent only for a message sent without sound (#1185); otherwise the
+    // system plays its sound, the only one with no tab (D240)
+    const options = {
+      body: notice.body,
+      tag: notice.tag,
+      silent: notice.silent === true
+    }
     const registration =
       'serviceWorker' in navigator
         ? await navigator.serviceWorker.getRegistration('/')

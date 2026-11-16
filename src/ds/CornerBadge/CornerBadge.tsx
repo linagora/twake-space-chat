@@ -22,7 +22,15 @@ export function CornerBadge({
   'data-testid'?: string
 }): ReactElement {
   return (
-    <Box sx={{ position: 'relative', display: 'inline-flex' }}>
+    // `isolate`: the Fab has the z-index of a floating button (1050); in its
+    // own stacking context it never paints over a sticky header outside
+    <Box
+      sx={{
+        position: 'relative',
+        display: 'inline-flex',
+        isolation: 'isolate'
+      }}
+    >
       {children}
       <Box sx={{ position: 'absolute', right: -8, bottom: -8 }}>
         <Tooltip title={label} describeChild>

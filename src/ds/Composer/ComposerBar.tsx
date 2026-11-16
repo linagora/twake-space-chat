@@ -141,6 +141,8 @@ export function ComposerBar({
   voice?: Parameters<typeof Trailing>[0]['voice']
   send: {
     label: string
+    silentLabel?: string
+    onSendSilently?: () => void
     /** Something to send, or a file waiting: Send shows. */
     hasContent: boolean
     canSend: boolean
@@ -190,6 +192,8 @@ export function ComposerBar({
       <Trailing
         voice={voice}
         sendLabel={send.label}
+        sendSilentLabel={send.silentLabel}
+        onSendSilently={send.onSendSilently}
         disabled={disabled}
         hasContent={send.hasContent}
         canSend={send.canSend}

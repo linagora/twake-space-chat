@@ -100,6 +100,12 @@ function useShellLabels(): { start: string; main: string; end: string } {
 /** The thread windows open at once. */
 const MAX_THREAD_WINDOWS = 3
 
+/** Panda banner of the « new version » dialog (D698): the image sits on a
+ * translucent pink band that follows the light and dark themes. */
+const NEW_VERSION_IMAGE = '/images/mascot-new-version.png'
+const NEW_VERSION_IMAGE_BACKGROUND =
+  'color-mix(in srgb, #ff6ec7 18%, transparent)'
+
 /** A thread shown in its window, whatever room is on screen. */
 interface OpenThread {
   roomId: string
@@ -991,7 +997,12 @@ export function RoomsScreen(): ReactElement {
         </>
       )}
       <PageViews />
-      <NewVersionDialog running={BUILD_ID} appName="Twake Chat" />
+      <NewVersionDialog
+        running={BUILD_ID}
+        appName="Twake Chat"
+        image={NEW_VERSION_IMAGE}
+        imageBackground={NEW_VERSION_IMAGE_BACKGROUND}
+      />
       <DeletedChatNotice />
       <AnalyticsConsentBar />
       {/* On every page, even on a verified device: others may ask it to

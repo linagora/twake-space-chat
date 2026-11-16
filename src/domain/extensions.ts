@@ -259,6 +259,11 @@ export const STORAGE_KEYS = {
   seenDevices: 'twake-chat.seenDevices:',
   /** One per kind of device: what a call starts on (D573). */
   callDevice: 'twake-chat.call-device.',
+  /**
+   * The blur of the camera in calls, as Meet keeps it: `{"type":"blur","blurRadius":10|20}`,
+   * absent for none (#1115).
+   */
+  callBackground: 'twake-chat.call-background',
   /** Cache of the push worker: the button of a ring, for the page it opens (D578). */
   answerCall: 'twake-chat.answer-call',
   ssoState: 'twake-chat.sso-state',

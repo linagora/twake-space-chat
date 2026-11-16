@@ -21,6 +21,8 @@ export interface Notifier {
      * opens it on a click (D114). None for a direct conversation.
      */
     spaceId?: string
+    /** No sound of the system for this one (a message sent without sound). */
+    silent?: boolean
     /**
      * A ringing call: the name of its button, and it stays on screen until
      * it is closed. Only where the browser can show them.

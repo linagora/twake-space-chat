@@ -28,6 +28,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { STORAGE_KEYS } from '@/domain/extensions'
 import { type Folder as ChatFolder } from '@/domain/folders'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
 import {
@@ -45,6 +46,7 @@ import {
   type SpaceNode
 } from '@/domain/spaceTree'
 import { CappedList } from '@/ds/CappedList/CappedList'
+import { CollapsingHeader } from '@/ds/CollapsingHeader/CollapsingHeader'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ListFooter } from '@/ds/ListFooter/ListFooter'
@@ -86,6 +88,7 @@ import { roomBadgeKind } from './roomBadgeKind'
 import { describeTime, excerptAround } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
 import { showToast } from './toasts'
+import { useCollapsingHeader } from './useCollapsingHeader'
 import { typedContact, useGonePeers } from './useContactChoices'
 import { folderEditPath, folderLabel, useFolders } from './useFolders'
 import { useI18n } from './useI18n'
@@ -111,7 +114,7 @@ type FoldableSection = 'spaces' | 'channels' | 'directs' | 'low_priority'
  * sections.
  */
 function useFolded(
-  name: 'twake-chat.folded-spaces' | 'twake-chat.folded-sections',
+  name: typeof STORAGE_KEYS.foldedSpaces | typeof STORAGE_KEYS.foldedSections,
   userId: string
 ): [ReadonlySet<string>, (id: string) => void] {
   // Per account: two accounts do not share a room list
@@ -181,11 +184,11 @@ export function RoomList(): ReactElement {
     void navigate(createPath(kind, pathname, { parent }))
   }
   const [folded, toggleFolded] = useFolded(
-    'twake-chat.folded-spaces',
+    STORAGE_KEYS.foldedSpaces,
     accountKey
   )
   const [foldedSections, toggleFoldedSection] = useFolded(
-    'twake-chat.folded-sections',
+    STORAGE_KEYS.foldedSections,
     accountKey
   )
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
@@ -354,6 +357,16 @@ export function RoomList(): ReactElement {
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     }
   })
+  // The header stays out while a search, a selection or a message is shown
+  const header = useCollapsingHeader(
+    filter !== '' ||
+      selected !== null ||
+      joinPublic.isError ||
+      joinPublic.data === null ||
+      joinSubspace.isError ||
+      openContact.isError ||
+      !!voiceRoom.error
+  )
   const assistantEntry = entries.find(
     entry => entry.room.id === assistantRoomId && matches(entry)
   )
@@ -823,8 +836,16 @@ export function RoomList(): ReactElement {
         ? t('rooms.empty')
         : t('rooms.emptyView')
 
-  return (
-    <>
+  // Beside the scroller from 769 px up (its bar stays clear of the title and
+  // the search, the keyboard never lands under it); first child of the
+  // scroller below, where it folds as the list scrolls
+  const headerBlock = (
+    <CollapsingHeader
+      data-testid="room-list-header"
+      collapsed={header.collapsed}
+      headerRef={header.headerRef}
+      {...header.focusProps}
+    >
       {/* The account is in the menu of the app bar, not here */}
       <SidebarHeader
         title={t('rooms.heading')}
@@ -884,14 +905,6 @@ export function RoomList(): ReactElement {
           </IconAction>
         }
       />
-      {isBrowsingPublic ? (
-        <PublicRoomsDialog
-          joinedIds={new Set(entries.map(entry => entry.room.id))}
-          onClose={() => {
-            setIsBrowsingPublic(false)
-          }}
-        />
-      ) : null}
       <FilterChips
         scrollLabels={{
           more: t('common.moreFilters'),
@@ -924,52 +937,6 @@ export function RoomList(): ReactElement {
             view: isFolderView(next) ? 'folder' : next,
             input: 'pointer'
           })
-        }}
-      />
-      {folderMenu ? (
-        <Menu
-          open
-          anchorEl={folderMenu.anchor}
-          onClose={() => {
-            setFolderMenu(undefined)
-          }}
-        >
-          <MenuAction
-            icon={<Icon icon={EditSquare} size={16} />}
-            label={t('folders.edit')}
-            data-testid="folder-rename"
-            onClick={() => {
-              void navigate(folderEditPath(folderMenu.folder), {
-                state: { from: pathname + search }
-              })
-              setFolderMenu(undefined)
-            }}
-          />
-          <MenuAction
-            icon={<Icon icon={Trash} size={16} />}
-            label={t('folders.delete')}
-            isDestructive
-            data-testid="folder-delete"
-            onClick={() => {
-              setFolderToDelete(folderMenu.folder)
-              setFolderMenu(undefined)
-            }}
-          />
-        </Menu>
-      ) : null}
-      <ConfirmDialog
-        data-testid="delete-folder-confirm"
-        open={folderToDelete !== undefined}
-        title={t('folders.deleteTitle')}
-        text={t('folders.deleteText')}
-        confirmLabel={t('folders.delete')}
-        onClose={() => {
-          setFolderToDelete(undefined)
-        }}
-        onConfirm={() => {
-          if (folderToDelete === undefined) return
-          void removeFolder(folderToDelete)
-          showToast({ message: t('folders.deleted') })
         }}
       />
       {selected ? (
@@ -1016,14 +983,75 @@ export function RoomList(): ReactElement {
           {t(`call.error.${voiceRoom.error}`)}
         </Alert>
       ) : null}
+    </CollapsingHeader>
+  )
+  return (
+    <>
+      {isBrowsingPublic ? (
+        <PublicRoomsDialog
+          joinedIds={new Set(entries.map(entry => entry.room.id))}
+          onClose={() => {
+            setIsBrowsingPublic(false)
+          }}
+        />
+      ) : null}
+      {folderMenu ? (
+        <Menu
+          open
+          anchorEl={folderMenu.anchor}
+          onClose={() => {
+            setFolderMenu(undefined)
+          }}
+        >
+          <MenuAction
+            icon={<Icon icon={EditSquare} size={16} />}
+            label={t('folders.edit')}
+            data-testid="folder-rename"
+            onClick={() => {
+              void navigate(folderEditPath(folderMenu.folder), {
+                state: { from: pathname + search }
+              })
+              setFolderMenu(undefined)
+            }}
+          />
+          <MenuAction
+            icon={<Icon icon={Trash} size={16} />}
+            label={t('folders.delete')}
+            isDestructive
+            data-testid="folder-delete"
+            onClick={() => {
+              setFolderToDelete(folderMenu.folder)
+              setFolderMenu(undefined)
+            }}
+          />
+        </Menu>
+      ) : null}
+      <ConfirmDialog
+        data-testid="delete-folder-confirm"
+        open={folderToDelete !== undefined}
+        title={t('folders.deleteTitle')}
+        text={t('folders.deleteText')}
+        confirmLabel={t('folders.delete')}
+        onClose={() => {
+          setFolderToDelete(undefined)
+        }}
+        onConfirm={() => {
+          if (folderToDelete === undefined) return
+          void removeFolder(folderToDelete)
+          showToast({ message: t('folders.deleted') })
+        }}
+      />
+      {header.isPhone ? null : headerBlock}
       <Stack
         grow
         scroll
         data-testid="room-list"
+        onScroll={header.isPhone ? header.onScroll : undefined}
         onNearEnd={() => {
           void app.rooms.loadMoreRooms()
         }}
       >
+        {header.isPhone ? headerBlock : null}
         {needle === '' ? <InvitesSection /> : null}
         {assistantEntry ? (
           <List disablePadding data-testid="assistant-room">

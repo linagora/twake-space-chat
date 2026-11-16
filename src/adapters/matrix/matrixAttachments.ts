@@ -162,9 +162,7 @@ export function buildCaptionEdit(
     body: _caption,
     msgtype: _type,
     ...mentioned
-  } = mentions.length > 0
-    ? buildTextContent(caption, mentions)
-    : ({ 'm.mentions': {} } as Record<string, unknown>)
+  } = buildTextContent(caption, mentions)
   return { ...kept, ...mentioned, body: caption, filename: name }
 }
 
@@ -255,7 +253,7 @@ function buildContent(file: AttachmentUpload): Record<string, unknown> {
     body: _body,
     msgtype: _msgtype,
     ...mentioned
-  } = file.caption && mentions.length > 0
+  } = file.caption
     ? buildTextContent(file.caption, mentions)
     : ({} as Record<string, unknown>)
   return {

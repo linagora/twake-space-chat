@@ -32,6 +32,7 @@ import { type AssistantQuestions } from '@/application/ports/AssistantQuestions'
 import { type Calls } from '@/application/ports/Calls'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
+import { type Diagnostics } from '@/application/ports/Diagnostics'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
@@ -149,12 +150,15 @@ export async function startMatrixServices(
     liveKitUrl: string | null
     /** The room on screen when the page starts. */
     openRoomId?: string | null
+    /** Where an unexpected failure of the calls is reported (the worker). */
+    diagnostics?: Diagnostics
   }
 ): Promise<MatrixServices> {
   const vault = indexedDbSessionVault()
   const choice = await chooseStoreKey(vault, credentials, {
     storeExists: () => cryptoStoreExists(cryptoDatabasePrefix(credentials)),
-    moveToNewDevice: () => rekeyDevice(credentials)
+    moveToNewDevice: () =>
+      rekeyDevice(credentials, undefined, options.diagnostics)
   })
   if (choice.kind === 'rekeyed') {
     // The old device is gone from the server: its stores go, then the page
@@ -169,6 +173,7 @@ export async function startMatrixServices(
     ...(storeKey && { storageKey: storeKey }),
     searchIndex: searchIndex.index,
     ...(options.openRoomId && { openRoomId: options.openRoomId }),
+    ...(options.diagnostics && { diagnostics: options.diagnostics }),
     reauthenticate: makeSsoReauthenticate(
       credentials.homeserverUrl,
       options.openSsoFallback
@@ -226,8 +231,10 @@ export async function startMatrixServices(
     verification: chat.verification,
     searchIndex: searchIndex.index,
     serverSearch: chat.serverSearch,
-    calls: new MatrixCalls(chat.client, () =>
-      Promise.resolve(options.liveKitUrl)
+    calls: new MatrixCalls(
+      chat.client,
+      () => Promise.resolve(options.liveKitUrl),
+      options.diagnostics
     ),
     presence: new MatrixPresence(chat.client),
     polls: new MatrixPolls(chat.client),

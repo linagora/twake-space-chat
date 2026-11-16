@@ -22,6 +22,8 @@ It builds twake-chat-side-service from `../twake-chat-side-service`, branch
 `main` (`SIDE_SRC`), as in production: the call tokens, the public pages
 (port 3003, D387, D388) and the assistants, relayed to twake-harness, built
 from `../twake-harness`, branch `main` (`HARNESS_SRC`, profile `harness`, D551).
+The images of the stack are pinned by digest (`tag@sha256`), and Dependabot is not
+watching them: bump one by hand with `docker buildx imagetools inspect <image>`.
 Synapse is pinned. `seed-encryption.mjs` sets the encryption of alice,
 bob and dana up (key at ToM): every browser of the suite is a later device. A stack that has run many suites piles up devices
 of alice and slows down: judge a failing test on a fresh stack

@@ -10,12 +10,9 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  TextField,
-  Typography
+  TextField
 } from '@linagora/twake-mui'
 
-import { type SaveStatusError } from '@/application/ports/Presence'
-import { type Result } from '@/domain/result'
 import {
   MAX_STATUS_LENGTH,
   STATUS_PRESETS,
@@ -26,10 +23,10 @@ import { isSubmitEnter } from '@/ds/imeEnter'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
-import { describeError } from './describeError'
 import { saveStatusPreset, useDisplayPreferences } from './displayPreferences'
 import { lengthHint } from './lengthHint'
 import { chatKeys } from './queries'
+import { showActionFailed } from './toasts'
 import { useDoNotDisturb, useSaveDoNotDisturb } from './useDoNotDisturb'
 import { useI18n } from './useI18n'
 import { useStatus } from './useStatus'
@@ -57,22 +54,16 @@ function shownPreset(
  * Saves the status with its preset, as a TanStack mutation. The master rule
  * goes first when the preset changes it (D652): refused, it says so in a
  * toast (`useSaveDoNotDisturb`) and nothing else is saved. Then the status
- * and its presence; once taken, the preset is kept on the device and the
- * status read again. Used by StatusDialog.
+ * is shown at once (optimistic `setQueryData`), the preset is kept on the
+ * device and the dialog closes: the server may ask to wait (rate limit), and
+ * nobody waits for it (#1255). A status the server finally refuses shows an
+ * error toast and the previous status comes back. Used by StatusDialog.
  */
 function useSaveStatus(
   preset: StatusPreset,
   isDoNotDisturb: boolean,
-  on: {
-    ruleRefused: () => void
-    failed: (problem: string) => void
-    saved: () => void
-  }
-): UseMutationResult<
-  Result<SaveStatusError> | undefined,
-  Error,
-  string | null
-> {
+  on: { ruleRefused: () => void; saved: () => void }
+): UseMutationResult<void, Error, string | null> {
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
   const queryClient = useQueryClient()
@@ -85,23 +76,20 @@ function useSaveStatus(
         !(await saveDoNotDisturb(wantsDoNotDisturb))
       ) {
         on.ruleRefused()
-        return undefined
-      }
-      return app.profile.setStatus?.(next, 'pointer', preset)
-    },
-    onSuccess: async result => {
-      if (!result) return
-      if (!result.ok) {
-        on.failed(
-          t('status.failed', { reason: describeError(t, result.error) })
-        )
         return
       }
+      const key = chatKeys.status(accountKey, userId)
+      const before = queryClient.getQueryData(key)
+      queryClient.setQueryData(key, next?.trim() ? next.trim() : null)
       saveStatusPreset(preset)
-      await queryClient.invalidateQueries({
-        queryKey: chatKeys.status(accountKey, userId)
-      })
       on.saved()
+      // Not awaited: the dialog is gone when the answer comes
+      void (async () => {
+        const result = await app.profile.setStatus?.(next, 'pointer', preset)
+        if (!result || result.ok) return
+        queryClient.setQueryData(key, before)
+        showActionFailed(t, result.error)
+      })()
     }
   })
 }
@@ -127,7 +115,6 @@ export function StatusDialog({
   const current = useStatus(userId)
   // The field starts from the saved status once it is read
   const [text, setText] = useState<string | null>(null)
-  const [problem, setProblem] = useState<string | null>(null)
   const titleId = useId()
   const display = useDisplayPreferences()
   const isDoNotDisturb = useDoNotDisturb() === true
@@ -139,7 +126,6 @@ export function StatusDialog({
     ruleRefused: () => {
       setPicked(null)
     },
-    failed: setProblem,
     saved: onClose
   })
   const isSaving = save.isPending
@@ -192,11 +178,6 @@ export function StatusDialog({
             if (isSubmitEnter(event)) save.mutate(value)
           }}
         />
-        {problem ? (
-          <Typography variant="body2" color="error" role="alert">
-            {problem}
-          </Typography>
-        ) : null}
       </DialogContent>
       <DialogActions>
         <Button

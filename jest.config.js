@@ -23,6 +23,8 @@ const ESM_PACKAGES = [
 /** @type {import('jest').Config} */
 export default {
   testEnvironment: 'node',
+  // Set by the build (rsbuild.config.ts), read by the blur of the camera
+  globals: { __MEDIAPIPE_VERSION__: '0.10.14' },
   resetMocks: true,
   setupFilesAfterEnv: ['<rootDir>/src/test/resetStagedFiles.ts'],
   roots: ['<rootDir>/src'],
