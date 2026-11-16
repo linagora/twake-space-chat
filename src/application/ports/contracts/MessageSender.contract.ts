@@ -1,0 +1,184 @@
+// One suite of behaviours for `MessageSender`, run against the in-memory fake
+// (`npm test`) and against the Matrix adapter on Synapse (`npm run
+// test:integration`). A bug from a gap between the two adds a case here.
+//
+// What the user sends shows in the room (observed through
+// `Timelines.fetchRoomMessages`, never through what a fake recorded), and any
+// write tells the subscribers of the repository (issue #740).
+import {
+  type Change,
+  type ChatRepository
+} from '@/application/ports/ChatRepository'
+import { type MessageSender } from '@/application/ports/MessageSender'
+import { type Timelines } from '@/application/ports/Timelines'
+import { type Message } from '@/domain/message'
+
+export interface MessageSenderSubject {
+  messageSender: MessageSender
+  timelines: Pick<Timelines, 'fetchRoomMessages'>
+  chatRepository: Pick<ChatRepository, 'subscribe'>
+  /** A room the user is in, without any message yet. */
+  roomId: string
+  /** Polls `read` until it gives a value: the sync is instant in the fake. */
+  settle: <T>(read: () => Promise<T | null | false | undefined>) => Promise<T>
+}
+
+export function describeMessageSenderContract(
+  make: () => Promise<MessageSenderSubject>
+): void {
+  let subject: MessageSenderSubject
+  let sender: MessageSender
+
+  beforeEach(async () => {
+    subject = await make()
+    sender = subject.messageSender
+  })
+
+  const messages = (): Promise<readonly Message[]> =>
+    subject.timelines.fetchRoomMessages(subject.roomId)
+
+  /** The first message that matches, once the room shows it. */
+  const shown = (match: (message: Message) => boolean): Promise<Message> =>
+    subject.settle(async () => (await messages()).find(match))
+
+  async function sendText(text: string): Promise<Message> {
+    expect(await sender.saveMessage(subject.roomId, text)).toEqual({ ok: true })
+    return shown(message => message.text === text)
+  }
+
+  /** What the subscribers were told while `action` ran, and after it. */
+  async function changesDuring(
+    action: () => Promise<unknown>
+  ): Promise<readonly Change[]> {
+    const told: Change[] = []
+    const stop = subject.chatRepository.subscribe(changes => {
+      told.push(...changes)
+    })
+    try {
+      await action()
+      await subject.settle(() => Promise.resolve(told.length > 0))
+    } finally {
+      stop()
+    }
+    return told
+  }
+
+  it('shows a message sent, as one of the user', async () => {
+    const sent = await sendText('hello contract')
+
+    expect(sent.isOwn).toBe(true)
+    expect(
+      (await messages()).filter(message => message.text === 'hello contract')
+    ).toHaveLength(1)
+  })
+
+  it('tells the subscribers when a message is sent', async () => {
+    const told = await changesDuring(() =>
+      sender.saveMessage(subject.roomId, 'tell me')
+    )
+
+    expect(told.length).toBeGreaterThan(0)
+  })
+
+  it('counts a reaction on the message, as the one of the user', async () => {
+    const target = await sendText('react to me')
+
+    expect(await sender.saveReaction(subject.roomId, target.id, '🎉')).toEqual({
+      ok: true
+    })
+    const reacted = await shown(
+      message =>
+        message.id === target.id &&
+        message.reactions[0]?.ownReactionId !== null &&
+        message.reactions.length > 0
+    )
+
+    expect(reacted.reactions).toMatchObject([{ key: '🎉', count: 1 }])
+  })
+
+  it('takes a reaction back when its own event is deleted: toggled twice, it is gone', async () => {
+    const target = await sendText('toggle me')
+    await sender.saveReaction(subject.roomId, target.id, '👍')
+    const reacted = await shown(
+      message =>
+        message.id === target.id &&
+        message.reactions.length > 0 &&
+        message.reactions[0]?.ownReactionId !== null
+    )
+    const ownReactionId = reacted.reactions[0]?.ownReactionId ?? ''
+
+    expect(await sender.saveRedaction(subject.roomId, ownReactionId)).toEqual({
+      ok: true
+    })
+    const cleared = await shown(
+      message => message.id === target.id && message.reactions.length === 0
+    )
+
+    expect(cleared.reactions).toEqual([])
+  })
+
+  it('tells the subscribers when a reaction is given', async () => {
+    const target = await sendText('react and tell')
+
+    const told = await changesDuring(() =>
+      sender.saveReaction(subject.roomId, target.id, '❤️')
+    )
+
+    expect(told.length).toBeGreaterThan(0)
+  })
+
+  it('replaces the text of a message by an edit, in place', async () => {
+    const original = await sendText('helo')
+
+    expect(await sender.saveEdit(subject.roomId, original.id, 'hello')).toEqual(
+      { ok: true }
+    )
+    const edited = await shown(
+      message => message.id === original.id && message.isEdited
+    )
+
+    expect(edited.text).toBe('hello')
+    expect(
+      (await messages()).filter(message => message.id === original.id)
+    ).toHaveLength(1)
+  })
+
+  it('tells the subscribers when a message is edited', async () => {
+    const original = await sendText('tpyo')
+
+    const told = await changesDuring(() =>
+      sender.saveEdit(subject.roomId, original.id, 'typo')
+    )
+
+    expect(told.length).toBeGreaterThan(0)
+  })
+
+  it('leaves a notice in place of a message deleted for everyone', async () => {
+    const doomed = await sendText('delete me')
+
+    expect(await sender.saveRedaction(subject.roomId, doomed.id)).toEqual({
+      ok: true
+    })
+    const gone = await shown(
+      message => message.id === doomed.id && message.notice === 'deleted'
+    )
+
+    expect(gone.text).not.toBe('delete me')
+  })
+
+  it('tells the subscribers when a message is deleted', async () => {
+    const doomed = await sendText('delete and tell')
+
+    const told = await changesDuring(() =>
+      sender.saveRedaction(subject.roomId, doomed.id)
+    )
+
+    expect(told.length).toBeGreaterThan(0)
+  })
+
+  // Real on the adapter (`room_not_found`), absent from the fake: its writes
+  // never look at the room, and the use case specs send to any id (sendMessage,
+  // assistant, messageActions: about 40 cases break when it refuses). Issue #740.
+  it.todo('refuses to send in a room the user is not in')
+  it.todo('refuses to delete in a room the user is not in')
+}

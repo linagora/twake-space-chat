@@ -7758,7 +7758,12 @@ until twake-icons has it. Asked in the feedback room.
   sync in the real case and answers at once in the fake.
 - **Scope.** `RoomManagement` only for now, with the behaviours that broke
   before (one direct room, unknown user, banned / already a member, archive,
-  roles), not every method. The other ports follow one at a time.
+  roles), not every method. The other ports follow one at a time. Update
+  (issue #740): `MessageSender`, `ChatRepository` (pins, subscribers), `Calls`
+  and `Encryption` have a suite too, and a second `saveLeave` joins the
+  `RoomManagement` one. Four cases stay `it.todo` where fixing the fake breaks
+  use case specs that pin its recorder behaviour: `room_not_found` of
+  `saveMessage` and `saveRedaction`, the members and the listeners of a call.
 - **Rule.** A bug from a gap between a fake and its adapter adds a case to the
   contract; a case the fake fails is fixed in the fake, the adapter being the
   truth. `InMemoryRoomManagement` now keeps members, bans and the archive.
