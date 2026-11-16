@@ -10120,3 +10120,11 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Risk**: the room list (`fetchRoomList` use case, `readRoomUnread`) already reads the state and the flags of each room at every change. `fetchRoomReadStates` makes the same read in one RPC round trip (the loop runs in the worker, D19) instead of two calls per room. List entries do not carry the state of the threads, so nothing can be derived from them. The port cannot filter before reading. Not measured in real time on a large account.
 - **Not signalled any more** (the banner of D575 is gone): a fourth unread thread beyond the ceiling of three; a thread whose window the user closed and that is still unread (it says nothing until a new reply); a thread of a muted or « mentions only » room; a thread the user does not take part in, shown only by the count of its room.
 - `src/application/useCases/fetchUnreadThreads.ts`, `src/ui/RoomsScreen.tsx`, `src/ui/ThreadPanel.tsx`, `src/ui/queries.ts`; e2e `e2e/tests/thread-unread-window.e2e.ts`, `e2e/tests/read-on-screen.e2e.ts`.
+
+## D694. An expand button gives the message field about 60% of the window (asked by Clément, 2026-11-16; #1155; updates the 8-row cap of the composer)
+
+- **Why**: the field stops growing at 8 rows; writing a long message means scrolling in a small box.
+- **Behaviour**: a button beside the field (`ds/IconAction`, `data-testid="composer-expand"`, `aria-pressed`, named « Expand the message field », `chat.expandComposer`) lifts the cap from 8 rows to 60% of the window height (`60dvh`); a second click, or Send, puts the 8 rows back. Always visible, in both composer styles, in the room and in the thread. The state is local to the composer: not kept across rooms.
+- **Mechanism**: `Composer` props `expandLabel` and `onExpandChange`; `MarkdownField` `isExpanded`. Event `composer_expanded` (`roomId`, `expanded`, `input`; `input` is always `pointer`, the ds callback gives no event).
+- **Choices made without Clément**: the button is shown even when the text is short; not remembered per room; the code card keeps its own cap. To confirm with him.
+- `src/ds/Composer/Composer.tsx`, `src/ds/Composer/MarkdownField.tsx`, `src/ui/ConversationComposer.tsx`; specs `src/ds/Composer/Composer.expand.spec.tsx`, `e2e/tests/composer-expand.e2e.ts`.

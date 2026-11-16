@@ -111,6 +111,7 @@
     "composer": "Message",
     "attach": "Add",
     "attachComputer": "Add from device",
+    "expandComposer": "Expand the message field",
     "newBelow": "%{smart_count} new message, go down to it |||| %{smart_count} new messages, go down to them",
     "jumpToLatest": "Jump to latest",
     "older": "Load earlier messages",
