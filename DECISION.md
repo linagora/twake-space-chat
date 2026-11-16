@@ -10121,7 +10121,7 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Not signalled any more** (the banner of D575 is gone): a fourth unread thread beyond the ceiling of three; a thread whose window the user closed and that is still unread (it says nothing until a new reply); a thread of a muted or « mentions only » room; a thread the user does not take part in, shown only by the count of its room.
 - `src/application/useCases/fetchUnreadThreads.ts`, `src/ui/RoomsScreen.tsx`, `src/ui/ThreadPanel.tsx`, `src/ui/queries.ts`; e2e `e2e/tests/thread-unread-window.e2e.ts`, `e2e/tests/read-on-screen.e2e.ts`.
 
-## D693. The highlight of a message a link led to fades after 2 s (asked by Clément, 2026-11-16; issue #1203; updates the highlight « until the next press »)
+## D693. The highlight of a message a link led to fades after 2 s (reported by the product owner in issue #1203, taken up by Clément, 2026-11-16; updates the highlight « until the next press »)
 - **Why**: a message jumped to (a link, a pin, a search result) stayed highlighted until the next press in the conversation, however long.
 - **Behaviour**: the highlight goes by itself 2 s after the jump, or at the next press, whichever comes first. A new link restarts the 2 s. The link leaving the address does not stop the delay.
 - **Mechanism**: `useLinkedHighlight` (`src/ui/useLinkedHighlight.ts`) starts a timer on each `focusEventId` that notes the shown id as pressed, as a press does; the timer is cleared on a new link and on unmount. Thread windows show no such highlight.
