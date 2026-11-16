@@ -10253,7 +10253,14 @@ last image, which carries the caption (D89).
 - Left on purpose: the literal `twake-chat.dev.meetIntent` in `wireChatApp.ts`, which `pickCallFrame.spec.ts` reads as source text; the 10 `as never` of `src/adapters/matrix` (SDK message content unions and a null pusher kind the SDK does not type, so no cast-free form exists without a wider typing of the SDK); a `version` on `folders`, `deleted_chats`, `thread_prefs` (changes what is written: expand the readers first); the `storage.ts` module with an envelope and the ESLint rule on `localStorage`; the generated `docs/extensions.md`.
 - 17 files; No-e2e: no visible change, constants only.
 
-## D710. The message field grows with the message up to 60% of the window, no expand button (asked by Clément, 2026-11-16; reverses D694)
+## D710. On a phone the side panel covers the whole viewport (issue #1033, 2026-11-16; updates D192, D220)
+
+- Below 769 px the side pane (room info, its media tabs, the profile of `?user=`) sat in the frame under the app bar. It is now a modal dialog over everything: `role="dialog"` with `aria-modal` (not `role="main"`), `position: fixed` out to the four edges, over the app bar, its content kept clear of the notch and the home bar with `env(safe-area-inset-*)`, scrolling alone (`overscroll-behavior: contain`). Its header stays at the top while it scrolls (`DetailPage`, `isInScroller`).
+- The app bar, the list and the conversation are `inert` behind it, and Escape closes it. From 769 px nothing changes: a column beside the conversation, floating below that (D220).
+- Standalone first. Inside Twake Space the overlay page is a second step: the frame is not the viewport, the case remains open (`Refs #1033`).
+- `src/ds/ChatShell/ChatShell.tsx`.
+
+## D711. The message field grows with the message up to 60% of the window, no expand button (asked by Clément, 2026-11-16; reverses D694)
 
 - **Why**: an expand button to lift the cap is one more control; the field should simply grow with what is written.
 - **Behaviour**: the field grows with the message up to 60% of the window height (`60dvh`), then scrolls inside. Same cap in both composer styles, in the room and in the thread. The expand button, its state and its reset on Send are gone. The code card keeps its own cap (12 rows).

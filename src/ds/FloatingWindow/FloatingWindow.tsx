@@ -147,7 +147,7 @@ export function FloatingWindow({
               // Under the header of the room: its buttons stay in reach
               height: WINDOW_HEIGHT,
               // The message field stops 280 px short of the window (header,
-              // composer row), so the timeline keeps ~160 px (D710)
+              // composer row), so the timeline keeps ~160 px (D711)
               [FIELD_MAX_VAR]: `min(60dvh, calc(${WINDOW_HEIGHT} - 280px))`,
               borderRadius: 3
             }),
