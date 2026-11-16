@@ -16,7 +16,13 @@ const ROOM = '!room:localhost'
 
 // Pierre is « Pierre (team lead) » for the user alone: the text and the
 // link once sent carry his Matrix name (D302)
-const renderComposer = (): void => {
+const renderComposer = (
+  own: {
+    canSendSilently?: boolean
+    isEditing?: boolean
+    hasFiles?: boolean
+  } = {}
+): void => {
   const manage = new InMemoryRoomManagement('@a:localhost')
   manage.members.set(ROOM, [
     {
@@ -37,7 +43,8 @@ const renderComposer = (): void => {
     composer: {
       key: 'composer',
       context: null,
-      initialText: '',
+      initialText: own.isEditing ? 'draft' : '',
+      isEditing: own.isEditing ?? false,
       initialPicked: [],
       onPickedChange: () => undefined,
       onSend: () => undefined,
@@ -50,11 +57,25 @@ const renderComposer = (): void => {
     gif: { tab: null },
     attach: () => undefined,
     drive: { button: undefined },
-    attachments: { composerAttachments: undefined, confirm: jest.fn() }
+    attachments: {
+      composerAttachments: own.hasFiles
+        ? {
+            items: [
+              { id: 'a', name: 'photo.png', kind: 'image', src: 'blob:photo' }
+            ],
+            openLabel: (name: string) => `Open ${name}`,
+            removeLabel: (name: string) => `Remove ${name}`,
+            onOpen: () => undefined,
+            onRemove: () => undefined
+          }
+        : undefined,
+      confirm: jest.fn()
+    }
   } as never
   renderInChatApp(
     <ConversationComposer
       roomId={ROOM}
+      canSendSilently={own.canSendSilently}
       placeholder="Message"
       messageActions={messageActions}
       uploads={uploads}
@@ -107,5 +128,42 @@ describe('ConversationComposer', () => {
     typeInto('Hi Pierre Martinx and Pierre Martin')
 
     expect(marks()).toEqual(['Pierre Martin'])
+  })
+
+  // #1185, D714: « Send without sound » is the room's text composer alone
+  describe('the menu of Send (#1185)', () => {
+    const ENTRY = 'chat.sendSilently'
+    const openMenu = (): void => {
+      typeInto('late news')
+      fireEvent.contextMenu(screen.getByRole('button', { name: 'common.send' }))
+    }
+
+    it('offers « Send without sound » in the room composer', () => {
+      renderComposer({ canSendSilently: true })
+      openMenu()
+
+      expect(screen.getByRole('menuitem', { name: ENTRY })).toBeTruthy()
+    })
+
+    it('offers nothing where the room did not ask for it, as in a thread', () => {
+      renderComposer()
+      openMenu()
+
+      expect(screen.queryByRole('menuitem', { name: ENTRY })).toBeNull()
+    })
+
+    it('offers nothing while a correction is being written', () => {
+      renderComposer({ canSendSilently: true, isEditing: true })
+      fireEvent.contextMenu(screen.getByRole('button', { name: 'common.send' }))
+
+      expect(screen.queryByRole('menuitem', { name: ENTRY })).toBeNull()
+    })
+
+    it('offers nothing with files waiting to be sent', () => {
+      renderComposer({ canSendSilently: true, hasFiles: true })
+      openMenu()
+
+      expect(screen.queryByRole('menuitem', { name: ENTRY })).toBeNull()
+    })
   })
 })

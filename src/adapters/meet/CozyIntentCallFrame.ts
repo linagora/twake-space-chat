@@ -12,6 +12,7 @@ import {
 } from '@/application/ports/CallFrame'
 
 import { meetRoomOf } from './MeetActions'
+import { watchServiceFrames } from './frameAccess'
 
 const UNAVAILABLE: CallFrameResult = { ok: false, error: 'frame_unavailable' }
 
@@ -20,6 +21,7 @@ interface Live {
   timer: ReturnType<typeof setTimeout>
   handlers: CallFrameHandlers
   isDone: boolean
+  unwatch: () => void
 }
 
 /**
@@ -76,6 +78,7 @@ export class CozyIntentCallFrame implements CallFrame {
   #teardown(live: Live): void {
     if (live.isDone) return
     live.isDone = true
+    live.unwatch()
     clearTimeout(live.timer)
     live.started.stop()
     this.#live = null
@@ -133,6 +136,7 @@ export class CozyIntentCallFrame implements CallFrame {
         ? {}
         : { displayName: options.displayName })
     })
+    const unwatch = watchServiceFrames(container)
     const live: Live = {
       started: creation.start(container, {
         onReadyToUse: () => {
@@ -148,7 +152,8 @@ export class CozyIntentCallFrame implements CallFrame {
         })
       }, READY_TIMEOUT_MS),
       handlers,
-      isDone: false
+      isDone: false,
+      unwatch
     }
     this.#live = live
     // cozy-interapp makes the frame once the stack answered the intent, and

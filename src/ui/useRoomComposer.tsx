@@ -98,7 +98,7 @@ export function useRoomComposer({
   const messageActions = useMessageActions(
     roomId,
     report,
-    async (text, replyToId, mentions) => {
+    async (text, replyToId, mentions, isSilent) => {
       report(null)
       stickToBottom()
       app.messages.notifyTyping(roomId, false)
@@ -107,7 +107,8 @@ export function useRoomComposer({
         input: 'keyboard',
         replyToId,
         mentions,
-        commands: botCommands.commands
+        commands: botCommands.commands,
+        ...(isSilent ? { isSilent } : {})
       })
       return !result.ok && result.error === 'unknown_command'
         ? 'refused'

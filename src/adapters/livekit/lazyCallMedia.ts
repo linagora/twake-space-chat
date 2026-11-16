@@ -1,5 +1,7 @@
 import { type CallMedia } from '@/application/ports/CallMedia'
 
+import { readBackgroundEffect } from './background/backgroundChoice'
+
 /**
  * The media of the calls, loaded by the first action that needs it:
  * livekit-client stays out of the first page (npm run budget). Until then
@@ -59,6 +61,18 @@ export function lazyCallMedia(
       loaded().then(loadedMedia => loadedMedia.fetchDevices(kind)),
     switchDevice: (kind, deviceId) =>
       loaded().then(loadedMedia => loadedMedia.switchDevice(kind, deviceId)),
+    supportsBackgroundEffect: () =>
+      loaded().then(
+        loadedMedia => loadedMedia.supportsBackgroundEffect(),
+        () => false
+      ),
+    // Before the media is loaded the choice is only read from the storage
+    backgroundEffect: () => media?.backgroundEffect() ?? readBackgroundEffect(),
+    setBackgroundEffect: effect =>
+      loaded().then(
+        loadedMedia => loadedMedia.setBackgroundEffect(effect),
+        () => false
+      ),
     tiles: () => media?.tiles() ?? [],
     recordingMode: () => media?.recordingMode() ?? null,
     isAudioBlocked: () => media?.isAudioBlocked() ?? false,

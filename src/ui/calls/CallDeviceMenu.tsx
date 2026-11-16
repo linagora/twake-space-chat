@@ -1,8 +1,12 @@
 import { type ReactElement } from 'react'
 
-import { ListSubheader, MenuItem } from '@linagora/twake-mui'
+import { Divider, ListSubheader, MenuItem } from '@linagora/twake-mui'
 
-import { type CallDeviceKind, type CallDevices } from '@/domain/call'
+import {
+  type CallBackgroundEffect,
+  type CallDeviceKind,
+  type CallDevices
+} from '@/domain/call'
 import { MenuRadio } from '@/ds/MenuRadio/MenuRadio'
 
 import { useI18n } from '../useI18n'
@@ -17,13 +21,31 @@ export interface CallDeviceList extends CallDevices {
   kind: CallDeviceKind
 }
 
-/** The devices of a control of the call, by kind, the one in use checked. */
+const BACKGROUNDS = [
+  ['none', 'call.backgroundNone'],
+  ['blur-light', 'call.backgroundBlurLight'],
+  ['blur-strong', 'call.backgroundBlurStrong']
+] as const
+
+/** The choice of the background of the camera, the one in use checked. */
+export interface CallBackgroundChoice {
+  current: CallBackgroundEffect
+  onPick: (effect: CallBackgroundEffect) => void
+}
+
+/**
+ * The devices of a control of the call, by kind, the one in use checked; the
+ * background of the camera after them, where the browser can process it.
+ * Used by: CallView (the arrows of the microphone and the camera).
+ */
 export function CallDeviceMenu({
   lists,
-  onPick
+  onPick,
+  background
 }: {
   lists: readonly CallDeviceList[]
   onPick: (kind: CallDeviceKind, deviceId: string) => void
+  background?: CallBackgroundChoice
 }): ReactElement {
   const { t } = useI18n()
   return (
@@ -60,6 +82,22 @@ export function CallDeviceMenu({
           ) : null
         ]
       })}
+      {background ? (
+        <>
+          <Divider component="div" role="separator" />
+          {BACKGROUNDS.map(([effect, key]) => (
+            <MenuRadio
+              key={effect}
+              label={t(key)}
+              isChecked={background.current === effect}
+              data-testid={`call-background-${effect}`}
+              onClick={() => {
+                background.onPick(effect)
+              }}
+            />
+          ))}
+        </>
+      ) : null}
     </>
   )
 }

@@ -58,6 +58,7 @@ describe('the registry of extensions', () => {
       personalized: 'twake-chat.personalized',
       seenDevices: 'twake-chat.seenDevices:',
       callDevice: 'twake-chat.call-device.',
+      callBackground: 'twake-chat.call-background',
       answerCall: 'twake-chat.answer-call',
       ssoState: 'twake-chat.sso-state',
       returnTo: 'twake-chat.return-to',

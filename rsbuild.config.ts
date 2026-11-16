@@ -10,6 +10,22 @@ import { pluginReact } from '@rsbuild/plugin-react'
 const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as {
   version: string
 }
+// The wasm of MediaPipe for the blur of the camera (#1115), served from our own
+// origin under its version, as Meet does (vite.config.ts): the version of
+// @livekit/track-processors must be the one installed
+const readVersion = (path: string): string =>
+  (JSON.parse(readFileSync(path, 'utf8')) as { version: string }).version
+const mediapipeVersion = readVersion(
+  'node_modules/@mediapipe/tasks-vision/package.json'
+)
+const { dependencies: livekitDependencies } = JSON.parse(
+  readFileSync('node_modules/@livekit/track-processors/package.json', 'utf8')
+) as { dependencies: Record<string, string> }
+if (livekitDependencies['@mediapipe/tasks-vision'] !== mediapipeVersion) {
+  throw new Error(
+    `@mediapipe/tasks-vision@${mediapipeVersion} is installed but @livekit/track-processors needs ${String(livekitDependencies['@mediapipe/tasks-vision'])}: pin it in package.json`
+  )
+}
 // One id per build, in the bundle and in /version.json: a tab that reads
 // another one there runs an older build and offers a reload (D594). The
 // commit in CI (Dockerfile), the time of the build otherwise
@@ -85,7 +101,8 @@ export default defineConfig({
     entry: { index: './src/app/main.tsx' },
     define: {
       'process.env.APP_VERSION': JSON.stringify(version),
-      'process.env.BUILD_ID': JSON.stringify(buildId)
+      'process.env.BUILD_ID': JSON.stringify(buildId),
+      __MEDIAPIPE_VERSION__: JSON.stringify(mediapipeVersion)
     }
   },
   resolve: { alias: { '@': './src' } },
@@ -110,5 +127,15 @@ export default defineConfig({
       }
     }
   },
-  output: { distPath: { root: 'dist' } }
+  output: {
+    distPath: { root: 'dist' },
+    copy: [
+      {
+        from: 'node_modules/@mediapipe/tasks-vision/wasm',
+        // `toType`: a name like « 0.10.14 » reads as a file name otherwise
+        to: `assets/mediapipe/wasm/${mediapipeVersion}`,
+        toType: 'dir'
+      }
+    ]
+  }
 })
