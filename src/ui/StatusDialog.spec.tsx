@@ -292,7 +292,7 @@ describe('StatusDialog, shown at once, put back when refused (#1255)', () => {
     slow.saveStatus = () => new Promise(() => undefined)
     renderDialog(new InMemoryChatRepository({}), slow)
     // Let the first reading of the status end, as it would before a click
-    await act(async () => undefined)
+    await act(() => Promise.resolve())
 
     fireEvent.change(field(), { target: { value: '  Back at 3  ' } })
     fireEvent.click(screen.getByRole('button', { name: 'status.save' }))

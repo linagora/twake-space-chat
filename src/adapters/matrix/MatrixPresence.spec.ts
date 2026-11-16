@@ -322,6 +322,7 @@ describe('MatrixPresence.saveStatus under the presence rate limit (#1255)', () =
     let settled = false
     void presence.saveStatus('Back at 3').then(() => {
       settled = true
+      return null
     })
 
     await jest.advanceTimersByTimeAsync(500)
