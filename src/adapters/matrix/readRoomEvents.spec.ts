@@ -217,6 +217,8 @@ describe('readRoomEvents in a channel of a space of Twake Space', () => {
       .mockImplementation(id =>
         id === SPACE_ID ? space : id === ROOM_ID ? room : null
       )
+    space.updateMyMembership('join')
+    jest.spyOn(client, 'getRooms').mockReturnValue([space, room])
     return room
   }
 
