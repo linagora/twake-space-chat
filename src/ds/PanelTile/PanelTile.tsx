@@ -44,9 +44,9 @@ export function PanelTile({
         flex: 1,
         flexDirection: 'column',
         gap: 0.5,
-        // A tile of 63 px at 320 px holds « Rechercher » on two lines
         minWidth: 0,
-        px: 0.5,
+        // Little side padding: « Rechercher » holds on one line at 360 px
+        px: 0.25,
         py: isDense ? 1 : 1.5,
         borderRadius: 3,
         // A white card on the grey of the panel, a blue icon, a dark label
@@ -59,16 +59,16 @@ export function PanelTile({
       }}
     >
       {icon}
-      {/* A label is never cut nor out of its tile: a word too long for it
-          breaks, hyphenated where the language allows (audit, 2026-11-09) */}
+      {/* A label is one line, never hyphenated nor broken (D713, which
+          reverses the hyphens of the audit of 2026-11-09): the tile makes
+          room, or the locale is shorter */}
       <Typography
         variant="caption"
         sx={{
           color: 'text.primary',
           maxWidth: '100%',
           textAlign: 'center',
-          hyphens: 'auto',
-          overflowWrap: 'anywhere'
+          whiteSpace: 'nowrap'
         }}
       >
         {label}
@@ -77,7 +77,7 @@ export function PanelTile({
   )
 }
 
-/** The tiles of the panel share its row: a long label wraps, never squeezes. */
+/** The tiles of the panel share its row, with a narrow gap and margin so that a label holds on one line. */
 export function PanelTiles({
   children
 }: {
@@ -89,8 +89,8 @@ export function PanelTiles({
         display: 'grid',
         gridAutoFlow: 'column',
         gridAutoColumns: 'minmax(0, 1fr)',
-        gap: 1,
-        px: 2
+        gap: 0.75,
+        px: 1.5
       }}
     >
       {children}
