@@ -1208,8 +1208,10 @@ function CallMessage({
     <CallLine
       anchorId={`message-${message.id}`}
       isHighlighted={isHighlighted}
+      isDense={display.density === 'compact'}
       isOwn={message.isOwn}
       isVideo={call.isVideo}
+      direction={message.isOwn ? 'out' : isMissed ? 'missed' : 'in'}
       title={t(`chat.call.${call.direction}${call.isVideo ? 'Video' : ''}`)}
       status={
         isMissed
