@@ -153,6 +153,7 @@
       "compact": "Mini player"
     },
     "videoUnplayable": "Questo video non può essere riprodotto qui. Scaricalo per guardarlo.",
+    "imageUndisplayable": "Questa immagine non può essere mostrata qui. Scaricala per vederla.",
     "sendFailed": "Il messaggio non è stato inviato. %{reason}",
     "notReady": "La stanza è ancora in caricamento, riprova tra un momento.",
     "replyInThread": "Rispondi nel thread",
