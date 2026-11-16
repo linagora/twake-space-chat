@@ -32,6 +32,9 @@ export function ParentSelect({
       label={t('create.inSpace')}
       value={value}
       slotProps={{
+        // « No space » is shown in the closed field: the label stays on the
+        // border, never over it (D711)
+        inputLabel: { shrink: true },
         htmlInput: { 'data-testid': 'create-parent' },
         select: {
           // « No space » is the empty value: show it, not a blank

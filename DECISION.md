@@ -10209,3 +10209,10 @@ last image, which carries the caption (D89).
 - `AssignRolesDialog`: content margin of 32 px on four sides (a `Stack` inside the dialog, twake-mui untouched), a line between the roles only (none after the last, which doubled the bottom line of the content), role rows indented 16 px as the « Choose a role » label.
 - Open: the right-hand members list showed an icon over the header too (capture too small); not found in the code, not changed.
 - `src/ds/CornerBadge/CornerBadge.tsx`, `src/ui/RoomPermissions.tsx`; e2e in `room-edit.e2e.ts` and `room-moderation.e2e.ts` (written, nightly).
+
+## D711. Three findings of the UI bench: label of « In the space », one row per person, one-line panel tiles (Clément, 2026-11-16; reports from the bench; updates the hyphens of the audit of 2026-11-09)
+
+- **« In the space »** (`ParentSelect`): the label is always shrunk onto the border of the field, so « No space » (the empty value, shown by `displayEmpty`) never sits under it. `info.noSpace` keeps the capital of the product in French, Spanish and Italian (« Aucun Space », « Sin Space », « Nessuno Space », as `info.moveToSpace`); English stays « No space ».
+- **One row per person** (`ContactSections`, D376): while « People you talk to » is shown (no search), its people leave the A to Z, so a contact who is also the person of a direct room shows once. With a search, the section is hidden and the A to Z lists everyone. Used by Create, « Add people » and « Add members ».
+- **Panel tiles** (`PanelTile`): a label is one line, never hyphenated nor broken inside a word (the one-line rule of button labels wins over the `hyphens: auto` of the audit of 2026-11-09). The tiles take less side padding and gap so « Rechercher » fits at 360 px; a label that still cannot fit gets a shorter locale, not a cut.
+- Specs: `ContactSections.once.spec.tsx`, `ParentSelect.label.spec.tsx`, `PanelTile.spec.tsx`, `noSpaceWord.spec.ts`; e2e `ui-bench-findings.e2e.ts` (nightly).
