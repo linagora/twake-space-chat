@@ -226,7 +226,6 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             banners={assistant.banners}
             addContact={contact}
             isDirect={room.isDirect}
-            unreadThreadId={room.timelineUnread?.threadId}
             problem={problem}
             onCloseProblem={() => {
               setProblem(null)
@@ -235,7 +234,6 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             focusEventId={focusEventId}
             onCloseSearch={highlight.clearLink}
             onShowPins={props.onShowPins}
-            onOpenThread={onOpenThread}
           />
         }
       >

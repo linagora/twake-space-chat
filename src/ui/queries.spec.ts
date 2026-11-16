@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 
+import { type ChatApp } from '@/app/createChatApp'
 import { type ChatView } from '@/application/useCases/fetchChatView'
 import { type Message } from '@/domain/message'
 import { aMessage } from '@/test/builders'
@@ -8,7 +9,9 @@ import {
   chatKeys,
   FOLLOWS_SYNC,
   keepUnchangedMessages,
-  refreshAccount
+  refreshAccount,
+  refreshChanges,
+  unreadThreadsQuery
 } from './queries'
 
 const message = (id: string, text = id): Message =>
@@ -135,5 +138,37 @@ describe('the registry of keys and the sync', () => {
     expect(refreshed.sort()).toEqual(
       heads.filter(head => !NOT_FROM_SYNC.includes(head)).sort()
     )
+  })
+})
+
+describe('the unread thread windows', () => {
+  it('keeps no count from earlier: the query is dropped as soon as nobody reads it', () => {
+    const options = unreadThreadsQuery({} as ChatApp, 'a')
+
+    expect(options.gcTime).toBe(0)
+  })
+
+  const refreshedBy = async (
+    change: Parameters<typeof refreshChanges>[2][number]
+  ): Promise<boolean> => {
+    const queryClient = new QueryClient()
+    const key = chatKeys.unreadThreads('a')
+    queryClient.setQueryData(key, [])
+    await refreshChanges(queryClient, 'a', [change])
+    return queryClient.getQueryState(key)?.isInvalidated === true
+  }
+
+  it('refresh with a timeline change or a receipt of any room', async () => {
+    expect(await refreshedBy({ kind: 'timeline', roomId: '!other:x' })).toBe(
+      true
+    )
+    expect(await refreshedBy({ kind: 'receipt', roomId: '!other:x' })).toBe(
+      true
+    )
+  })
+
+  it('stay as they are at the end of a response of the sync and at a typing', async () => {
+    expect(await refreshedBy({ kind: 'sync' })).toBe(false)
+    expect(await refreshedBy({ kind: 'typing', roomId: '!r:x' })).toBe(false)
   })
 })

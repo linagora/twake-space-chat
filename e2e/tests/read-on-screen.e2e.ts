@@ -126,7 +126,7 @@ test('a thread not followed is read from its window, as its card says', async fi
   await expect(card).not.toContainText('unread')
 })
 
-test('a followed thread far up says so, and opens from a banner', async fixtures => {
+test('a followed thread far up says so, in a folded window that opens', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const name = `Followed ${stamp}`
@@ -140,22 +140,24 @@ test('a followed thread far up says so, and opens from a banner', async fixtures
   await signIn(fixtures)
   await openRoom(fixtures, name)
 
-  await expect(screen.getByTestId('unread-thread')).toBeVisible({
+  // The window of the thread, folded with its badge (no banner any more)
+  const threadWindow = screen.getByTestId('thread-panel')
+  await expect(threadWindow).toHaveAttribute('data-minimized', 'true', {
     timeout: 30_000
   })
+  await expect(screen.getByTestId('thread-unread')).toBeVisible()
   await new Promise(resolve => setTimeout(resolve, 1000))
   expect(await aliceThreadReceipt(roomId, reply)).toBeNull()
 
-  await screen.getByTestId('unread-thread-open').click()
+  await threadWindow.getByTestId('thread-minimize').click()
 
-  await expect(screen.getByTestId('thread-panel')).toContainText(
-    `Reply ${stamp}`,
-    { timeout: 30_000 }
-  )
+  await expect(threadWindow).toContainText(`Reply ${stamp}`, {
+    timeout: 30_000
+  })
   await expect
     .poll(() => aliceThreadReceipt(roomId, reply), { timeout: 15_000 })
     .toBe(rootId)
-  await expect(screen.getByTestId('unread-thread')).toHaveCount(0)
+  await expect(screen.getByTestId('thread-unread')).toHaveCount(0)
 })
 
 test('a thread window over the conversation leaves it read', async fixtures => {

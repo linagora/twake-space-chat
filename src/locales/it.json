@@ -153,8 +153,6 @@
       "compact": "Mini player"
     },
     "videoUnplayable": "Questo video non può essere riprodotto qui. Scaricalo per guardarlo.",
-    "unreadThread": "Nuove risposte in un thread",
-    "unreadThreadOpen": "Apri",
     "sendFailed": "Il messaggio non è stato inviato. %{reason}",
     "notReady": "La stanza è ancora in caricamento, riprova tra un momento.",
     "replyInThread": "Rispondi nel thread",

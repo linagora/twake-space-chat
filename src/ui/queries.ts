@@ -86,6 +86,8 @@ export const chatKeys = {
     ['thread-resolution', accountKey, roomId, threadId] as const,
   timelineUnread: (accountKey: string, roomId: string) =>
     ['timeline-unread', accountKey, roomId] as const,
+  unreadThreads: (accountKey: string) =>
+    ['unread-threads', accountKey] as const,
   threadFollow: (accountKey: string, roomId: string, threadId: string) =>
     ['thread-follow', accountKey, roomId, threadId] as const,
   contactsAll: (accountKey: string) => ['contacts', accountKey] as const,
@@ -235,6 +237,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   'thread-resolution': true,
   'thread-follow': true,
   'timeline-unread': true,
+  'unread-threads': true,
   contacts: false,
   roomListMessages: true,
   publicRooms: true,
@@ -341,6 +344,9 @@ function isAffectedBy(queryKey: readonly unknown[], change: Change): boolean {
     return true
   // The room list shows who types too: `LiveUpdates` reads it, slowly
   if (kind === 'typing') return head === 'typing'
+  // The unread threads of every room move with a message or a receipt, not
+  // with each end of a response nor with a typing
+  if (head === 'unread-threads') return kind !== 'sync'
   if (LIST_LEVEL.has(head)) return true
   if (ROOM_SCOPED.has(head)) {
     return kind !== 'sync' && (roomId === undefined || queryKey[2] === roomId)
@@ -432,6 +438,16 @@ export const meetingAttendeesQuery = (
     gcTime: 0
   })
 }
+
+/** The threads the user takes part in with unread replies, in every room. */
+export const unreadThreadsQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.unreadThreads(accountKey),
+    queryFn: () => app.threads.fetchUnreadThreads(),
+    networkMode: LOCAL_READ,
+    // Not kept: a count from earlier would open a window for a read thread
+    gcTime: 0
+  })
 
 export const roomListQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
