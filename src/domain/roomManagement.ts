@@ -48,7 +48,7 @@ export interface NewRoom {
 /** Power level of a moderator, the level to post in a broadcast channel. */
 export const MODERATOR_LEVEL = 50
 export const ADMIN_LEVEL = 100
-/** Level of an « Admin »: the owner who handed the room over, or a member promoted by the owner (D680, D695). */
+/** Level of an « Admin »: the owner who handed the room over, or a member promoted by the owner (D680, D706). */
 export const HANDED_OVER_OWNER_LEVEL = 80
 
 export type CreateRoomResult<E extends string> =
@@ -99,7 +99,7 @@ export interface RoomMemberDetail {
   isOwner: boolean
 }
 
-/** The power level that gives a role: « Admin » is 80, below the owner who keeps 100 (D695). */
+/** The power level that gives a role: « Admin » is 80, below the owner who keeps 100 (D706). */
 export function levelOfRole(role: MemberRole): number {
   return role === 'admin'
     ? HANDED_OVER_OWNER_LEVEL

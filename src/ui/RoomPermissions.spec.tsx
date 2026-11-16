@@ -103,6 +103,22 @@ describe('RoomPermissions, Assign roles', () => {
   })
 })
 
+describe('RoomPermissions, Assign roles, step of the role', () => {
+  it('draws a line between the roles only, none after the last one', async () => {
+    // At 100 the user may give both roles: moderator and admin
+    setup([member(ME, 'Me'), member('@swann:test', 'Swann')], 100)
+    const dialog = await openAssignRoles()
+    fireEvent.click(await within(dialog).findByText('Swann'))
+    fireEvent.click(screen.getByTestId('assign-next'))
+    await screen.findByTestId('assign-done')
+
+    expect(
+      within(dialog).getAllByTestId(/^assign-(moderator|admin)$/)
+    ).toHaveLength(2)
+    expect(within(dialog).getAllByRole('separator')).toHaveLength(1)
+  })
+})
+
 describe('RoomPermissions, promoting an admin', () => {
   const promoteDan = async (me: Partial<RoomMemberDetail>): Promise<void> => {
     setup(

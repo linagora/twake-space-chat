@@ -57,6 +57,22 @@ describe('toPlainText', () => {
   })
 })
 
+describe('a long message (issue #1162)', () => {
+  it('keeps the whole text of a long normal message for its label', () => {
+    const text = 'word '.repeat(1000).trim()
+    expect(toPlainText(text)).toBe(text)
+  })
+
+  it('keeps the text after a long hostile run of openers, in a bounded time', () => {
+    const text = `${'**a '.repeat(20000)}\n**end**`
+    const start = performance.now()
+    const plain = toPlainText(text)
+    expect(performance.now() - start).toBeLessThan(200)
+    // marks past the scanning cap may stay plain, the text is never dropped
+    expect(plain.endsWith('end**')).toBe(true)
+  })
+})
+
 describe('a hostile message of unclosed openers', () => {
   it.each(['**a ', '__a ', '~~a ', '<u>a '])(
     'is parsed in a bounded time for %j repeated',
@@ -79,7 +95,11 @@ describe('a hostile message of unclosed openers', () => {
     ])
   })
 
-  it('keeps the plain text of a long message within 2000 characters', () => {
-    expect(toPlainText('word '.repeat(16000)).length).toBeLessThanOrEqual(2000)
+  it('keeps the whole text of a long message, with a bounded scan', () => {
+    const text = 'word '.repeat(16000).trim()
+    const start = performance.now()
+    const plain = toPlainText(text)
+    expect(performance.now() - start).toBeLessThan(200)
+    expect(plain).toBe(text)
   })
 })
