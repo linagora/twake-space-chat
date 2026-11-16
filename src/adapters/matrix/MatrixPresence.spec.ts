@@ -2,36 +2,128 @@ import { MatrixError, type MatrixClient } from 'matrix-js-sdk'
 
 import { MatrixPresence } from './MatrixPresence'
 
-const limited = (): MatrixError =>
-  new MatrixError({ errcode: 'M_LIMIT_EXCEEDED', retry_after_ms: 1 }, 429)
+const limited = (retryAfterMs = 1): MatrixError =>
+  new MatrixError(
+    { errcode: 'M_LIMIT_EXCEEDED', retry_after_ms: retryAfterMs },
+    429
+  )
 
-/** A client whose setPresence fails `failures` times with a 429, then works. */
-function fakeClient(failures: number): {
-  presence: MatrixPresence
-  calls: () => number
-} {
-  let calls = 0
-  // eslint-disable-next-line no-restricted-syntax -- a stub of the one call used
-  const client = {
-    setPresence: () => {
-      calls += 1
-      return calls <= failures ? Promise.reject(limited()) : Promise.resolve()
-    }
-  } as unknown as MatrixClient
-  return { presence: new MatrixPresence(client), calls: () => calls }
+interface Sent {
+  presence: string
+  status_msg: string
 }
 
-describe('MatrixPresence.saveStatus', () => {
-  it('waits and retries once on M_LIMIT_EXCEEDED', async () => {
-    const { presence, calls } = fakeClient(1)
-    expect(await presence.saveStatus('Away')).toEqual({ ok: true })
-    expect(calls()).toBe(2)
+/**
+ * A client whose setPresence answers `outcomes` in turn (an error rejects),
+ * then works; it records every body. The server says `serverStatus`.
+ */
+function fakeClient(
+  outcomes: (MatrixError | 'ok')[],
+  serverStatus = 'Server'
+): { presence: MatrixPresence; sent: Sent[] } {
+  const sent: Sent[] = []
+  // eslint-disable-next-line no-restricted-syntax -- a stub of the calls used
+  const client = {
+    getUserId: () => '@me:x',
+    getPresence: () => Promise.resolve({ status_msg: serverStatus }),
+    setPresence: (body: Sent) => {
+      sent.push(body)
+      const outcome = outcomes[sent.length - 1] ?? 'ok'
+      return outcome === 'ok' ? Promise.resolve() : Promise.reject(outcome)
+    }
+  } as unknown as MatrixClient
+  return { presence: new MatrixPresence(client), sent }
+}
+
+// #1255: a rate-limited status is taken as saved at once and sent again in
+// the background; the screen never waits for retry_after.
+describe('MatrixPresence.saveStatus, rate limit (#1255)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
   })
 
-  it('fails when the second try is limited too', async () => {
-    const { presence, calls } = fakeClient(2)
+  it('answers ok at once on a 429 and sends the status again in the background', async () => {
+    const { presence, sent } = fakeClient([limited(5000)])
+
+    expect(await presence.saveStatus('Away')).toEqual({ ok: true })
+    expect(sent).toHaveLength(1)
+
+    await jest.advanceTimersByTimeAsync(5000)
+    expect(sent.map(body => body.status_msg)).toEqual(['Away', 'Away'])
+  })
+
+  it('never waits more than 10 s between two tries', async () => {
+    const { presence, sent } = fakeClient([limited(600_000)])
+    await presence.saveStatus('Away')
+
+    await jest.advanceTimersByTimeAsync(9_000)
+    expect(sent).toHaveLength(1)
+    await jest.advanceTimersByTimeAsync(1_000)
+    expect(sent).toHaveLength(2)
+  })
+
+  it('tries 3 more times in the background, then tells the status of the server', async () => {
+    const { presence, sent } = fakeClient([
+      limited(),
+      limited(),
+      limited(),
+      limited()
+    ])
+    const heard: unknown[][] = []
+    const stop = presence.subscribe((userId, status) => {
+      heard.push([userId, status])
+    })
+    // The keep-online PUT of the subscription is not the save
+    await jest.advanceTimersByTimeAsync(0)
+    sent.length = 0
+    await presence.saveStatus('Away')
+
+    await jest.advanceTimersByTimeAsync(5_000)
+
+    expect(sent).toHaveLength(4)
+    expect(heard).toContainEqual(['@me:x', 'Server'])
+    stop()
+  })
+
+  it('does not say a refusal other than a rate limit was saved', async () => {
+    const { presence } = fakeClient([
+      new MatrixError({ errcode: 'M_FORBIDDEN' }, 403)
+    ])
+
     expect((await presence.saveStatus('Away')).ok).toBe(false)
-    expect(calls()).toBe(2)
+  })
+
+  it('keeps the waiting status when the user is said online again', async () => {
+    const { presence, sent } = fakeClient([limited(5000)], 'Old')
+    await presence.saveStatus('Pending')
+    sent.length = 0
+
+    const stop = presence.subscribe(() => undefined)
+    await jest.advanceTimersByTimeAsync(0)
+
+    expect(sent.map(body => body.status_msg)).toEqual(['Pending'])
+    stop()
+  })
+
+  it('sends a newer status in place of the one waiting', async () => {
+    const { presence, sent } = fakeClient([limited(5000), 'ok'])
+    await presence.saveStatus('First')
+    await presence.saveStatus('Second')
+
+    await jest.advanceTimersByTimeAsync(20_000)
+
+    expect(sent.map(body => body.status_msg)).toEqual(['First', 'Second'])
+  })
+
+  it('sends the status_msg on every PUT, an empty one to clear it', async () => {
+    const { presence, sent } = fakeClient([limited(1000)])
+    await presence.saveStatus(null)
+    await jest.advanceTimersByTimeAsync(1000)
+
+    expect(sent.map(body => body.status_msg)).toEqual(['', ''])
   })
 })
 

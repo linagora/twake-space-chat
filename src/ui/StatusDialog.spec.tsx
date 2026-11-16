@@ -4,6 +4,7 @@
 // the fields of a poll do (a counter close to the cap, D344).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { type ReactElement } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -15,13 +16,20 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { StatusDialog } from './StatusDialog'
-import { ChatAppProvider } from './chatAppContext'
+import { ChatAppProvider, useChatApp } from './chatAppContext'
 import { saveDisplayPreferences } from './displayPreferences'
 import { ToastHost } from './toasts'
+import { useStatus } from './useStatus'
 
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
+
+/** What the rest of the app shows of the status of the user. */
+function StatusProbe(): ReactElement {
+  const { userId } = useChatApp()
+  return <output aria-label="shown status">{useStatus(userId) ?? ''}</output>
+}
 
 function renderDialog(
   rules = new InMemoryChatRepository({}),
@@ -42,6 +50,7 @@ function renderDialog(
         value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
       >
         <StatusDialog onClose={onClose} />
+        <StatusProbe />
         <ToastHost />
       </ChatAppProvider>
     </QueryClientProvider>
@@ -272,5 +281,43 @@ describe('StatusDialog, a save is not waited for (#1255)', () => {
     })
     expect(onClose).toHaveBeenCalled()
     release()
+  })
+})
+
+describe('StatusDialog, shown at once, put back when refused (#1255)', () => {
+  const shown = (): string => screen.getByLabelText('shown status').textContent
+
+  it('shows the status trimmed at once, before the server has answered', async () => {
+    const slow = new InMemoryPresence()
+    slow.saveStatus = () => new Promise(() => undefined)
+    renderDialog(new InMemoryChatRepository({}), slow)
+    // Let the first reading of the status end, as it would before a click
+    await act(async () => undefined)
+
+    fireEvent.change(field(), { target: { value: '  Back at 3  ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'status.save' }))
+
+    await waitFor(() => {
+      expect(shown()).toBe('Back at 3')
+    })
+  })
+
+  it('puts the old status back and tells so when the server refuses', async () => {
+    const presence = new InMemoryPresence()
+    presence.statuses.set('@a:localhost', 'Old')
+    presence.saveStatus = () =>
+      Promise.resolve({ ok: false, error: 'request_failed' })
+    renderDialog(new InMemoryChatRepository({}), presence)
+    await waitFor(() => {
+      expect(shown()).toBe('Old')
+    })
+
+    fireEvent.change(field(), { target: { value: 'New' } })
+    fireEvent.click(screen.getByRole('button', { name: 'status.save' }))
+
+    await waitFor(() => {
+      expect(shown()).toBe('Old')
+    })
+    expect(await screen.findByText(/chat\.actionFailed/)).not.toBeNull()
   })
 })
