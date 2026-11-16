@@ -104,7 +104,9 @@ settled in silence (D620).
   only what it shows (`useReadOnScreen`, D558, D575): up to the last message
   fully on screen, to its latest event at its end, a thread only from its window,
   while the page is visible, used in the last 30 s and focused (in the frame of
-  Twake Space, used alone).
+  Twake Space, used alone). An unread reply in a thread the user takes part in
+  folds its window at the bottom right, with the count, on every screen (D690,
+  `app.threads.fetchUnreadThreads`).
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
   the Create page `/new` (`/rooms/:id/new` from a room, which stays open in the centre while Create replaces the list) (`ui/CreatePage`: group chat, feed, space, broadcast,
   then the contacts A to Z, each opening its direct room); the folder opens

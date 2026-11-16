@@ -24,7 +24,13 @@ export const quietLogger: Logger = {
   },
   error: (...msg: unknown[]) => {
     console.error(...msg)
-    if (typeof msg[0] === 'string') onError(msg[0].slice(0, 200))
+    // matrix-js-sdk MatrixRTCSessionManager.onRoomState logs this before
+    // sliding sync has stored the room: harmless, so not worth a report.
+    if (
+      typeof msg[0] === 'string' &&
+      !msg[0].startsWith('Got room state event for unknown room')
+    )
+      onError(msg[0].slice(0, 200))
   },
   getChild: () => quietLogger
 }

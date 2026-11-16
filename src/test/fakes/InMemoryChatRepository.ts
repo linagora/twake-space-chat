@@ -1020,6 +1020,19 @@ export class InMemoryChatRepository
     return Promise.resolve(this.#readStates.get(roomId) ?? null)
   }
 
+  async fetchRoomReadStates(): Promise<
+    readonly { roomId: string; state: RoomReadState | null; flags: RoomFlags }[]
+  > {
+    const items = await this.fetchRoomList()
+    return Promise.all(
+      items.map(async ({ room }) => ({
+        roomId: room.id,
+        state: await this.fetchRoomReadState(room.id),
+        flags: await this.fetchRoomFlags(room.id)
+      }))
+    )
+  }
+
   readonly resolvedThreads = new Set<string>()
 
   fetchThreadResolution(

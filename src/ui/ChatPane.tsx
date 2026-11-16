@@ -86,7 +86,6 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
   // column on its right (D8)
   // Detached, the call floats: the room is as without a call
   const isInCall = useIsCallInRoom(roomId)
-  const highlight = useLinkedHighlight(roomId, focusEventId)
   // The message far back the view is around, after a jump to it (a pin, a
   // link): kept here, not in the address, which the jump leaves (D560)
   const [anchor, setAnchor] = useState<string | null>(null)
@@ -133,6 +132,12 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
     scroller,
     shown: room.shown
   })
+  // After the history: the 2 s of the highlight start when the message shows
+  const highlight = useLinkedHighlight(
+    roomId,
+    focusEventId,
+    history.shown.messages
+  )
   const composer = useRoomComposer({
     roomId,
     room,
@@ -226,7 +231,6 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             banners={assistant.banners}
             addContact={contact}
             isDirect={room.isDirect}
-            unreadThreadId={room.timelineUnread?.threadId}
             problem={problem}
             onCloseProblem={() => {
               setProblem(null)
@@ -235,7 +239,6 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             focusEventId={focusEventId}
             onCloseSearch={highlight.clearLink}
             onShowPins={props.onShowPins}
-            onOpenThread={onOpenThread}
           />
         }
       >

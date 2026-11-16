@@ -14,7 +14,8 @@ const TOKEN =
   /`([^`\n]+)`|\*\*(?=\S)(.+?)(?<=\S)\*\*|__(?=\S)(.+?)(?<=\S)__|~~(?=\S)(.+?)(?<=\S)~~|<u>(.+?)<\/u>|\[([^\]\n]+)\]\([^)\s]+\)|(?<![\w*])\*(?=\S)([^*]+?)(?<=\S)\*(?![\w*])|(?<!\w)_(?=\S)([^_]+?)(?<=\S)_(?!\w)/g
 
 // A preview or a label shows a few lines: the unclosed openers of a hostile
-// message scan to the end of their line, so the text parsed is capped
+// message scan to the end of their line, so the marks are read in the first
+// characters only; the rest stays as one plain run, so no text is lost
 const MAX_PARSED = 2000
 
 type Marks = Omit<InlineRun, 'text'>
@@ -46,11 +47,14 @@ function parse(text: string, marks: Marks): InlineRun[] {
 /**
  * The Markdown of a message for its preview: its marks as runs, its lines
  * kept (the preview shows its first ones, as the conversation does), the
- * fences, quote signs and list bullets taken off, blank lines dropped.
+ * fences, quote signs and list bullets taken off, blank lines dropped. Past
+ * MAX_PARSED characters the text is appended as is, with no marks.
  */
 export function parseInlineMarkdown(text: string): InlineRun[] {
+  // cut before the whitespace that ends the head, which the trim would eat
+  const cut = text.slice(0, MAX_PARSED).trimEnd().length
   const lines = text
-    .slice(0, MAX_PARSED)
+    .slice(0, cut)
     .split('\n')
     .filter(row => !row.startsWith('```'))
     .map(row =>
@@ -60,7 +64,9 @@ export function parseInlineMarkdown(text: string): InlineRun[] {
         .trim()
     )
     .filter(row => row !== '')
-  return parse(lines.join('\n'), {})
+  const runs = parse(lines.join('\n'), {})
+  if (text.length > MAX_PARSED) runs.push({ text: text.slice(cut) })
+  return runs
 }
 
 /** The first line of a preview that is no code fence (« ``` » opens a block). */

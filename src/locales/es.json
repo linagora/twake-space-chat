@@ -111,6 +111,7 @@
     "composer": "Mensaje",
     "attach": "Añadir",
     "attachComputer": "Añadir desde el dispositivo",
+    "expandComposer": "Ampliar el campo del mensaje",
     "newBelow": "%{smart_count} mensaje nuevo, bajar a leerlo |||| %{smart_count} mensajes nuevos, bajar a leerlos",
     "jumpToLatest": "Ir a lo más reciente",
     "older": "Cargar mensajes anteriores",
@@ -153,8 +154,7 @@
       "compact": "Minirreproductor"
     },
     "videoUnplayable": "Este vídeo no se puede reproducir aquí. Descárgalo para verlo.",
-    "unreadThread": "Nuevas respuestas en un hilo",
-    "unreadThreadOpen": "Abrir",
+    "imageUndisplayable": "Esta imagen no se puede mostrar aquí. Descárgala para verla.",
     "sendFailed": "El mensaje no se ha enviado. %{reason}",
     "notReady": "La sala aún se está cargando, inténtalo de nuevo en un momento.",
     "replyInThread": "Responder en el hilo",

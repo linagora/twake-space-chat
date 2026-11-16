@@ -77,6 +77,7 @@ function AlbumTile({
           isFlush
           isTipBelow
           label={t('chat.openImage', { name: attachment.name })}
+          failedLabel={t('chat.imageUndisplayable')}
           onClick={() => {
             if (!preview) return
             setIsViewerOpen(true)

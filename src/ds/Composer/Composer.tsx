@@ -13,7 +13,7 @@ import {
   type ReactElement
 } from 'react'
 
-import { Cross, Icon } from '@linagora/twake-icons'
+import { Cross, Expand, Icon } from '@linagora/twake-icons'
 import { Box, InputBase, useTheme } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
@@ -82,6 +82,10 @@ export interface ComposerProps {
   /** The file of the computer, in the menu of the « + »: « Add from device ». */
   computerLabel?: string
   sendLabel: string
+  /** Name of the button that lifts the 8-row cap of the field (#1155); none: no button. */
+  expandLabel?: string
+  /** Told when the field is expanded or goes back to 8 rows (also after Send). */
+  onExpandChange?: (expanded: boolean) => void
   disabled?: boolean
   context?: ComposerContext | null
   /** The text to start from; remount the composer (`key`) to apply another. */
@@ -201,6 +205,8 @@ export function Composer({
   attachLabel,
   computerLabel,
   sendLabel,
+  expandLabel,
+  onExpandChange,
   disabled = false,
   context,
   initialText = '',
@@ -270,6 +276,8 @@ export function Composer({
   // Send shows once there is something to send; before, the microphone does
   const hasContent =
     canSend || message.trim() !== '' || (attachments?.items.length ?? 0) > 0
+  // The field takes about 60% of the window instead of 8 rows (#1155)
+  const [isExpanded, setIsExpanded] = useState(false)
   const [caret, setCaret] = useState(initialText.length)
   const [picked, setPickedState] = useState<ComposerSuggestion[]>([
     ...initialPicked
@@ -423,9 +431,14 @@ export function Composer({
     element?.setSelectionRange(element.value.length, element.value.length)
   }, [contextText])
 
+  const setExpanded = (value: boolean): void => {
+    setIsExpanded(value)
+    onExpandChange?.(value)
+  }
   const send = (): void => {
     if (!canSend) return
     onSend(message, picked)
+    if (isExpanded) setExpanded(false)
     // The field empties without `changeSegments`: the draft is told too
     onTextChange?.('')
     setSegments([{ kind: 'text', value: '' }])
@@ -626,6 +639,7 @@ export function Composer({
                 : {
                     // Text on top, the row of tools under it (mockup of
                     // 2026-11-13)
+                    display: 'flex',
                     px: isDense ? 1 : 1.75,
                     pt: isDense ? 0.5 : 1,
                     pb: 0.25
@@ -691,6 +705,7 @@ export function Composer({
                   <MarkdownField
                     key={`text-${String(index)}`}
                     maxRows={8}
+                    isExpanded={isExpanded}
                     isCompact={!isClassic}
                     placeholder={
                       segments.length === 1 ? placeholder : undefined
@@ -774,6 +789,25 @@ export function Composer({
                 )
               )}
             </Box>
+            {expandLabel === undefined ? null : (
+              <IconAction
+                size="small"
+                label={expandLabel}
+                aria-pressed={isExpanded}
+                data-testid="composer-expand"
+                disabled={disabled}
+                onClick={() => {
+                  setExpanded(!isExpanded)
+                }}
+                sx={{
+                  alignSelf: 'flex-start',
+                  color: 'text.secondary',
+                  ...(isExpanded && { backgroundColor: 'action.selected' })
+                }}
+              >
+                <Icon icon={Expand} />
+              </IconAction>
+            )}
             {isClassic && formatting && scribe ? (
               <ClassicScribeIcon scribe={scribe} formats={formats} />
             ) : null}
