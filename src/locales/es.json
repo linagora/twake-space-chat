@@ -154,6 +154,7 @@
       "compact": "Minirreproductor"
     },
     "videoUnplayable": "Este vídeo no se puede reproducir aquí. Descárgalo para verlo.",
+    "imageUndisplayable": "Esta imagen no se puede mostrar aquí. Descárgala para verla.",
     "sendFailed": "El mensaje no se ha enviado. %{reason}",
     "notReady": "La sala aún se está cargando, inténtalo de nuevo en un momento.",
     "replyInThread": "Responder en el hilo",

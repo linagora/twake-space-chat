@@ -154,6 +154,7 @@
       "compact": "Trình phát nhỏ"
     },
     "videoUnplayable": "Không thể phát video này tại đây. Hãy tải xuống để xem.",
+    "imageUndisplayable": "Không thể hiển thị hình ảnh này tại đây. Hãy tải xuống để xem.",
     "sendFailed": "Tin nhắn chưa được gửi. %{reason}",
     "notReady": "Phòng vẫn đang tải, hãy thử lại sau giây lát.",
     "replyInThread": "Trả lời trong chuỗi",

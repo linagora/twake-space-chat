@@ -154,6 +154,7 @@
       "compact": "Mini-Player"
     },
     "videoUnplayable": "Dieses Video kann hier nicht abgespielt werden. Laden Sie es herunter, um es anzusehen.",
+    "imageUndisplayable": "Dieses Bild kann hier nicht angezeigt werden. Laden Sie es herunter, um es anzusehen.",
     "sendFailed": "Die Nachricht wurde nicht gesendet. %{reason}",
     "notReady": "Der Raum wird noch geladen, versuchen Sie es gleich noch einmal.",
     "replyInThread": "Im Thread antworten",

@@ -154,6 +154,7 @@
       "compact": "Mini-lecteur"
     },
     "videoUnplayable": "Cette vidéo ne peut pas être lue ici. Téléchargez-la pour la regarder.",
+    "imageUndisplayable": "Cette image ne peut pas être affichée ici. Téléchargez-la pour la voir.",
     "sendFailed": "Le message n'a pas été envoyé. %{reason}",
     "notReady": "La conversation se charge encore, réessayez dans un instant.",
     "replyInThread": "Répondre dans le fil",
