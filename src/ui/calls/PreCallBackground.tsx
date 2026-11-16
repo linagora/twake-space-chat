@@ -82,9 +82,16 @@ function BackgroundChoices(): ReactElement {
         <FormControlLabel
           key={value}
           value={value}
-          control={<Radio />}
+          control={
+            <Radio
+              slotProps={{
+                input: {
+                  'data-testid': `pre-call-background-${value}`
+                } as object
+              }}
+            />
+          }
           label={t(key)}
-          data-testid={`pre-call-background-${value}`}
         />
       ))}
     </RadioGroup>
