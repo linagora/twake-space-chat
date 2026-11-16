@@ -171,7 +171,12 @@ describe('readRoomEvents in a channel of a space of Twake Space', () => {
     spaceAlias?: string
     channelCreator: string
     link?: 'parent' | 'child'
+    /** Who created the space; the bridge by default. */
+    spaceCreator?: string
+    /** Whether the creator of the space is still in it; yes by default. */
+    creatorHoldsSpace?: boolean
   }): Room {
+    const spaceCreator = opts.spaceCreator ?? BRIDGE
     const client = createClient({
       baseUrl: 'https://matrix.twake.app',
       userId: ME
@@ -186,17 +191,22 @@ describe('readRoomEvents in a channel of a space of Twake Space', () => {
         ?.setStateEvents(events)
     const viaChild = opts.link === 'child'
     put(space, [
-      stateOf(SPACE_ID, BRIDGE, EventType.RoomCreate, '', { type: 'm.space' }),
+      stateOf(SPACE_ID, spaceCreator, EventType.RoomCreate, '', {
+        type: 'm.space'
+      }),
+      stateOf(SPACE_ID, spaceCreator, EventType.RoomMember, spaceCreator, {
+        membership: opts.creatorHoldsSpace === false ? 'leave' : 'join'
+      }),
       ...(opts.spaceAlias
         ? [
-            stateOf(SPACE_ID, BRIDGE, EventType.RoomCanonicalAlias, '', {
+            stateOf(SPACE_ID, spaceCreator, EventType.RoomCanonicalAlias, '', {
               alias: opts.spaceAlias
             })
           ]
         : []),
       ...(viaChild
         ? [
-            stateOf(SPACE_ID, BRIDGE, EventType.SpaceChild, ROOM_ID, {
+            stateOf(SPACE_ID, spaceCreator, EventType.SpaceChild, ROOM_ID, {
               via: ['twake.app']
             })
           ]
@@ -293,5 +303,58 @@ describe('readRoomEvents in a channel of a space of Twake Space', () => {
         member(BRIDGE, '@p:x', 'leave', 'invite')
       )
     ).toEqual(['created', 'joined', 'invited'])
+  })
+
+  const bridgeLines = (room: Room): string[] =>
+    read(
+      room,
+      created(BRIDGE),
+      member(BRIDGE, BRIDGE, 'invite', 'join'),
+      member(BRIDGE, '@p:x', 'leave', 'invite')
+    )
+
+  it('does not take a space of another homeserver aliased #twake-space- for the bridge', () => {
+    const room = channel({
+      spaceAlias: '#twake-space-x:other.org',
+      channelCreator: BRIDGE
+    })
+    expect(bridgeLines(room)).toEqual(['created', 'joined', 'invited'])
+  })
+
+  it('does not take a person who made a space aliased #twake-space- on another homeserver for the bridge', () => {
+    const room = channel({
+      spaceAlias: '#twake-space-x:other.org',
+      spaceCreator: '@mallory:other.org',
+      channelCreator: '@p:x',
+      link: 'child'
+    })
+    expect(
+      read(
+        room,
+        created('@p:x'),
+        member('@mallory:other.org', '@q:x', 'leave', 'invite')
+      )
+    ).toEqual(['created', 'invited'])
+  })
+
+  it('does not take the creator of the space for the bridge once it no longer holds the space', () => {
+    const room = channel({
+      spaceAlias: ALIAS,
+      channelCreator: BRIDGE,
+      creatorHoldsSpace: false
+    })
+    expect(bridgeLines(room)).toEqual(['created', 'joined', 'invited'])
+  })
+
+  it('looks the bridge up once for the whole timeline, not once per event', () => {
+    const room = channel({ spaceAlias: ALIAS, channelCreator: BRIDGE })
+    const getRooms = jest.spyOn(room.client, 'getRooms')
+    const getRoom = jest.spyOn(room.client, 'getRoom')
+    const crowd = Array.from({ length: 50 }, (_, i) =>
+      member('@p:x', `@u${i}:x`, 'leave', 'invite')
+    )
+    expect(read(room, created(BRIDGE), ...crowd)).toHaveLength(50)
+    expect(getRooms.mock.calls.length).toBeLessThanOrEqual(1)
+    expect(getRoom.mock.calls.length).toBeLessThanOrEqual(3)
   })
 })
