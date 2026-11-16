@@ -351,7 +351,7 @@ describe('readRoomEvents in a channel of a space of Twake Space', () => {
     const getRooms = jest.spyOn(room.client, 'getRooms')
     const getRoom = jest.spyOn(room.client, 'getRoom')
     const crowd = Array.from({ length: 50 }, (_, i) =>
-      member('@p:x', `@u${i}:x`, 'leave', 'invite')
+      member('@p:x', `@u${String(i)}:x`, 'leave', 'invite')
     )
     expect(read(room, created(BRIDGE), ...crowd)).toHaveLength(50)
     expect(getRooms.mock.calls.length).toBeLessThanOrEqual(1)
