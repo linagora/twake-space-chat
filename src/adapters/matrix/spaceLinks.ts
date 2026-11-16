@@ -20,7 +20,10 @@ const filled = (e: { getContent(): object } | null | undefined): boolean =>
  * `m.space.parent` of the room and the non-empty `m.space.child` of the
  * spaces the client knows (another client may write only one of the two).
  */
-function spaceLinksOf(client: MatrixClient, roomId: string): SpaceLink[] {
+export function spaceLinksOf(
+  client: MatrixClient,
+  roomId: string
+): SpaceLink[] {
   const declared = (
     liveState(client.getRoom(roomId))?.getStateEvents(EventType.SpaceParent) ??
     []
