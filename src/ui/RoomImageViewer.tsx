@@ -173,6 +173,16 @@ function foldToCorner(
 }
 
 /**
+ * Whether the viewer skips the stream URL. An image is always a blob here,
+ * never the media URL of the homeserver: its token comes from the service
+ * worker, which « Save image as… » bypasses and would save the JSON error
+ * (#1254). A video keeps its stream until it fails.
+ */
+function isStreamOff(attachment: Attachment, fallback: Fallback): boolean {
+  return fallback.isStreamOff || attachment.kind === 'image'
+}
+
+/**
  * The file of the item shown and, for a video, how it plays: its stream
  * first, its downloaded file once the stream fails, then « cannot be played
  * here » once that fails too (D587). What failed is kept by message id, so
@@ -192,7 +202,7 @@ function useShownMedia(
     item.messageId,
     item.attachment,
     true,
-    fallback.isStreamOff
+    isStreamOff(item.attachment, fallback)
   )
   // The still of the timeline bubble, same query: usually already cached
   const poster = useVideoPoster(roomId, item.messageId, item.attachment)
