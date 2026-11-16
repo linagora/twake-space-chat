@@ -151,13 +151,15 @@ test('a chat that opened empty says the first message of someone else to a scree
   ).toHaveText(new RegExp(`^bob: Hello there ${stamp}$`, 'i'))
 })
 
-test('the message a link led to stays highlighted until a press in the conversation, the link gone from the address (D595)', async fixtures => {
+test('coming back to the room keeps the position of the message a link led to, the link gone from the address, its highlight fading by itself (D595, D693)', async fixtures => {
   const { app, browser, screen } = fixtures
   const stamp = String(Date.now())
   const name = `Pane linked ${stamp}`
   const roomId = await createRoom(name, `Start ${stamp}`)
   const eventId = await bobSays(roomId, `the linked one ${stamp}`)
-  await bobSays(roomId, `after it ${stamp}`)
+  for (let index = 0; index < 25; index += 1) {
+    await bobSays(roomId, `after ${stamp} ${String(index)}`)
+  }
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
@@ -167,20 +169,24 @@ test('the message a link led to stays highlighted until a press in the conversat
   const linked = screen
     .getByTestId('message')
     .filter({ hasText: `the linked one ${stamp}` })
+  const latest = screen
+    .getByTestId('message')
+    .filter({ hasText: `after ${stamp} 24` })
+  // Right after the jump: highlighted
   await expect(linked).toHaveAttribute('data-highlighted', 'true', {
     timeout: 30_000
   })
 
-  // The room again from the list: the link leaves the address, the
-  // highlight stays
+  // The room again from the list: the link leaves the address and the
+  // position is kept, the linked message on screen, the latest further down
   await openRoom(fixtures, name)
   await expect(browser).not.toHaveURL(/\?event=/)
-  await expect(linked).toHaveAttribute('data-highlighted', 'true')
+  await expect(linked).toBeVisible()
+  await expect(latest).toHaveCount(0)
 
-  // A press in the conversation ends it
-  await screen
-    .getByTestId('message')
-    .filter({ hasText: `Start ${stamp}` })
-    .click()
-  await expect(linked).not.toHaveAttribute('data-highlighted', 'true')
+  // About 2 s after the jump, with no press, the highlight is gone (D693)
+  await expect(linked).not.toHaveAttribute('data-highlighted', 'true', {
+    timeout: 10_000
+  })
+  await expect(linked).toBeVisible()
 })
