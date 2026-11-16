@@ -111,6 +111,7 @@
     "composer": "Tin nhắn",
     "attach": "Thêm",
     "attachComputer": "Thêm từ thiết bị",
+    "expandComposer": "Mở rộng ô nhập tin nhắn",
     "newBelow": "%{smart_count} tin nhắn mới, cuộn xuống",
     "jumpToLatest": "Đến mới nhất",
     "older": "Tải tin nhắn cũ hơn",
@@ -153,6 +154,7 @@
       "compact": "Trình phát nhỏ"
     },
     "videoUnplayable": "Không thể phát video này tại đây. Hãy tải xuống để xem.",
+    "imageUndisplayable": "Không thể hiển thị hình ảnh này tại đây. Hãy tải xuống để xem.",
     "sendFailed": "Tin nhắn chưa được gửi. %{reason}",
     "notReady": "Phòng vẫn đang tải, hãy thử lại sau giây lát.",
     "replyInThread": "Trả lời trong chuỗi",

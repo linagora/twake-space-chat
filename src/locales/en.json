@@ -111,6 +111,7 @@
     "composer": "Message",
     "attach": "Add",
     "attachComputer": "Add from device",
+    "expandComposer": "Expand the message field",
     "newBelow": "%{smart_count} new message, go down to it |||| %{smart_count} new messages, go down to them",
     "jumpToLatest": "Jump to latest",
     "older": "Load earlier messages",
@@ -153,6 +154,7 @@
       "compact": "Mini player"
     },
     "videoUnplayable": "This video cannot be played here. Download it to watch it.",
+    "imageUndisplayable": "This image couldn't be displayed here. Download it to view.",
     "sendFailed": "The message was not sent. %{reason}",
     "notReady": "The room is still loading, try again in a moment.",
     "replyInThread": "Reply in thread",

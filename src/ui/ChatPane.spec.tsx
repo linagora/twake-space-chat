@@ -1879,6 +1879,64 @@ describe('ChatPane', () => {
       ).toBe(false)
     })
 
+    describe('the match the bar points at, after about two seconds (#1203)', () => {
+      beforeEach(() => {
+        jest.useFakeTimers({ advanceTimers: true })
+      })
+      afterEach(() => {
+        jest.useRealTimers()
+      })
+      const found = [
+        aMessage({ id: '$1', text: 'first hit', sentAt: 1 }),
+        aMessage({ id: '$2', text: 'second hit', sentAt: 2 }),
+        aMessage({ id: '$3', text: 'third hit', sentAt: 3 })
+      ]
+      const isMarked = (text: string): boolean =>
+        screen
+          .getByText(text)
+          .closest('[data-message]')
+          ?.hasAttribute('data-highlighted') === true
+      const after = async (ms: number): Promise<void> => {
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(ms)
+        })
+      }
+
+      it('stays highlighted while the bar points at it', async () => {
+        mockAddress = 'q=cat&event=%242'
+        setRoomSearchMatches(ME, ROOM, matches)
+        renderPane(
+          { room: channel(), info: anInfo(), messages: found },
+          { focusEventId: '$2' }
+        )
+        await screen.findByText('second hit')
+        expect(isMarked('second hit')).toBe(true)
+
+        await after(2600)
+
+        expect(screen.getByTestId('search-match-bar')).toBeTruthy()
+        expect(isMarked('second hit')).toBe(true)
+      })
+
+      it('moves to the next match, which stays highlighted too', async () => {
+        mockAddress = 'q=cat&event=%242'
+        setRoomSearchMatches(ME, ROOM, matches)
+        const pane = renderPane(
+          { room: channel(), info: anInfo(), messages: found },
+          { focusEventId: '$2' }
+        )
+        await screen.findByText('second hit')
+        await after(2600)
+
+        fireEvent.click(screen.getByTestId('search-match-newer'))
+        pane.follow('$3')
+        await after(2600)
+
+        expect(isMarked('third hit')).toBe(true)
+        expect(isMarked('second hit')).toBe(false)
+      })
+    })
+
     it('ends the search on close', async () => {
       mockAddress = 'q=cat&event=%242'
       setRoomSearchMatches(ME, ROOM, matches)
@@ -2231,6 +2289,48 @@ describe('ChatPane', () => {
       fireEvent.pointerDown(screen.getByRole('log', { name: 'chat.timeline' }))
 
       await waitFor(async () => {
+        expect(await isHighlighted()).toBe(false)
+      })
+    })
+
+    describe('after about two seconds (#1203)', () => {
+      beforeEach(() => {
+        jest.useFakeTimers({ advanceTimers: true })
+      })
+      afterEach(() => {
+        jest.useRealTimers()
+      })
+      const after = async (ms: number): Promise<void> => {
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(ms)
+        })
+      }
+
+      it('is still highlighted before two seconds', async () => {
+        renderPane(seed, { focusEventId: '$2' })
+        expect(await isHighlighted()).toBe(true)
+
+        await after(1500)
+
+        expect(await isHighlighted()).toBe(true)
+      })
+
+      it('is no longer highlighted after two seconds, the link still in the address', async () => {
+        renderPane(seed, { focusEventId: '$2' })
+        expect(await isHighlighted()).toBe(true)
+
+        await after(2600)
+
+        expect(await isHighlighted()).toBe(false)
+      })
+
+      it('is no longer highlighted after two seconds, the link gone from the address', async () => {
+        const pane = renderPane(seed, { focusEventId: '$2' })
+        expect(await isHighlighted()).toBe(true)
+        pane.follow(null)
+
+        await after(2600)
+
         expect(await isHighlighted()).toBe(false)
       })
     })
@@ -3421,6 +3521,53 @@ describe('ChatPane', () => {
           expect(shows('m250')).toBe(true)
           expect(shows('m249')).toBe(false)
           expect(bubbles()).toBe(PAGE)
+        },
+        SLOWER
+      )
+
+      it(
+        'a message the view far back brings late is still highlighted two seconds after it shows (#1203)',
+        async () => {
+          jest.useFakeTimers({ advanceTimers: true })
+          try {
+            const pane = await openHolding({
+              messages: held(200, 100),
+              olderPages: [held(30), held(30, 30), held(40, 60)]
+            })
+            const repository = pane.repository
+            const real = repository.fetchRoomMessages.bind(repository)
+            // The view around the message takes 3 s to come
+            jest
+              .spyOn(repository, 'fetchRoomMessages')
+              .mockImplementation(async (...args) => {
+                if (args[1] !== undefined) {
+                  await new Promise(resolve => setTimeout(resolve, 3000))
+                }
+                return real(...args)
+              })
+            const marked = (): boolean =>
+              screen
+                .queryByText('m5')
+                ?.closest('[data-message]')
+                ?.hasAttribute('data-highlighted') === true
+            const after = async (ms: number): Promise<void> => {
+              await act(async () => {
+                await jest.advanceTimersByTimeAsync(ms)
+              })
+            }
+
+            pane.follow('$m5')
+            await after(3100)
+            expect(await screen.findByText('m5')).toBeTruthy()
+            await after(1000)
+
+            // 1 s after it shows: the 2 s are not over
+            expect(marked()).toBe(true)
+            await after(2000)
+            expect(marked()).toBe(false)
+          } finally {
+            jest.useRealTimers()
+          }
         },
         SLOWER
       )

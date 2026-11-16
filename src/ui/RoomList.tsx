@@ -86,7 +86,7 @@ import { roomBadgeKind } from './roomBadgeKind'
 import { describeTime, excerptAround } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
 import { showToast } from './toasts'
-import { useGonePeers } from './useContactChoices'
+import { typedContact, useGonePeers } from './useContactChoices'
 import { folderEditPath, folderLabel, useFolders } from './useFolders'
 import { useI18n } from './useI18n'
 import { useMyAssistantRoomId } from './useMyBot'
@@ -145,7 +145,7 @@ function useFolderCreatedToast(folderCreated: string | undefined): void {
 
 export function RoomList(): ReactElement {
   const { t, lang } = useI18n()
-  const { app, accountKey } = useChatApp()
+  const { app, accountKey, userId } = useChatApp()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   // The direct room with the assistant: kept at the top of the list (D27)
@@ -238,7 +238,12 @@ export function RoomList(): ReactElement {
   })
   // D673: nobody whose account is gone
   const gonePeers = useGonePeers()
-  const contacts = found.filter(({ userId }) => !gonePeers.has(userId))
+  const typed = typedContact(contactQuery)
+  const contacts = (
+    typed && !found.some(({ userId: id }) => id === typed.userId)
+      ? [...found, typed]
+      : found
+  ).filter(({ userId: id }) => !gonePeers.has(id) && id !== userId)
   // The messages this device has read that hold the words (local index, D21),
   // asked once the user stops typing, at most 20 of them
   const [messageTerm, setMessageTerm] = useState('')
