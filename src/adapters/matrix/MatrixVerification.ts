@@ -27,7 +27,7 @@ function isAsking(request: VerificationRequest): boolean {
 /**
  * What to compare once the SDK shows a short auth string: the emojis, or the
  * three numbers when the other device negotiated only the decimal one (the
- * Flutter client). The SDK passes the numbers on as the spec has them, 1000
+ * Flutter client on macOS or Windows). The SDK passes the numbers on as the spec has them, 1000
  * to 9191 (vodozemac `bytes_to_decimal`): no offset to add. Null while it
  * shows neither.
  */
