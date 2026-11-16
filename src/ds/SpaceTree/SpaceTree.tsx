@@ -6,6 +6,7 @@ import { type ReactElement } from 'react'
 import { Check, Icon } from '@linagora/twake-icons'
 import { Box } from '@linagora/twake-mui'
 
+import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { PickRowButton } from '@/ds/PickRowButton/PickRowButton'
 
 import { useRovingFocus } from './useRovingFocus'
@@ -16,6 +17,10 @@ export interface SpaceTreeItem {
   /** 0 for a top-level space, one more per level of sub-space */
   depth: number
   isCurrent: boolean
+  /** Logo of the space; its initials where null or missing */
+  avatarUrl?: string | null
+  /** A row that stands for no space (« No space »): no logo, name kept aligned */
+  hasNoAvatar?: boolean
 }
 
 /**
@@ -52,12 +57,27 @@ export function SpaceTree({
             onRowFocus(index)
           }}
           data-testid={`space-tree-${item.id}`}
-          // px, not theme spacing: a plain length reads back the same everywhere
-          sx={{ pl: `${String(16 + item.depth * 24)}px`, minHeight: 44 }}
+          // px, not theme spacing: a plain length reads back the same everywhere.
+          // 8 px: with the 8 px of the title bar, the logo of a top-level row
+          // sits under the first letter of the dialog title.
+          sx={{
+            pl: `${String(8 + item.depth * 24)}px`,
+            minHeight: 44,
+            gap: '12px'
+          }}
           onClick={() => {
             onPick(item.id)
           }}
         >
+          {item.hasNoAvatar ? (
+            <Box aria-hidden sx={{ width: 28, flexShrink: 0 }} />
+          ) : (
+            <NameAvatar
+              name={item.name}
+              size={28}
+              src={item.avatarUrl ?? undefined}
+            />
+          )}
           {item.name}
           {item.isCurrent ? (
             <Box

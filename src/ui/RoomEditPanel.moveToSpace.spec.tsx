@@ -143,15 +143,21 @@ describe('RoomEditPanel: Move to a Space', () => {
 
     const dialog = await open()
 
-    const items = within(dialog).getAllByRole('treeitem')
-    const spaces = items.filter(item => item.textContent !== 'No space')
-    expect(
-      spaces.map(item => [item.textContent, item.getAttribute('aria-level')])
-    ).toEqual([
+    const expected = [
       ['Alpha', '1'],
       ['Beta', '2'],
       ['Delta', '1']
+    ]
+    const spaces = expected.map(([name]) =>
+      within(dialog).getByRole('treeitem', { name })
+    )
+    expect(within(dialog).getAllByRole('treeitem')).toEqual([
+      ...spaces,
+      within(dialog).getByRole('treeitem', { name: 'No space' })
     ])
+    expect(spaces.map(item => item.getAttribute('aria-level'))).toEqual(
+      expected.map(([, level]) => level)
+    )
     expect(within(dialog).queryByRole('treeitem', { name: 'Gamma' })).toBeNull()
     expect(
       within(dialog)
@@ -417,12 +423,11 @@ describe('RoomEditPanel: Move to a Space under StrictMode (the dev app)', () => 
       await new Promise(resolve => setTimeout(resolve, 300))
 
       await waitFor(() => {
-        const at = document.activeElement
-        expect({
-          focused: `${at?.getAttribute('role') ?? at?.tagName ?? ''} "${at?.textContent ?? ''}"`,
-          isDialog: at === dialog
-        }).toEqual({ focused: `treeitem "${name}"`, isDialog: false })
+        expect(document.activeElement).toBe(
+          within(dialog).getByRole('treeitem', { name })
+        )
       })
+      expect(document.activeElement).not.toBe(dialog)
     }
   )
 })
