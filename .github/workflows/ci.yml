@@ -41,6 +41,11 @@ jobs:
       - run: npm run knip
       # A high or critical advisory of a shipped package blocks the merge
       - run: npm audit --omit=dev --audit-level=high
+      # The patched matrix-js-sdk (D87): same version everywhere, patch applies
+      - run: node scripts/check-sdk-patch.mjs
+      # The e2e tools: the lockfile alone is read, nothing is installed
+      - if: github.event_name != 'pull_request'
+        run: npm audit --prefix e2e --audit-level=high
       - if: github.event_name == 'pull_request'
         run: |
           git fetch --depth=1 origin main
