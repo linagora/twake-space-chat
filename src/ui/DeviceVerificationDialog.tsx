@@ -15,6 +15,7 @@ import {
 } from '@/domain/encryption'
 import { Arriving } from '@/ds/Arriving/Arriving'
 import { CameraScanner } from '@/ds/CameraScanner/CameraScanner'
+import { DecimalComparison } from '@/ds/DecimalComparison/DecimalComparison'
 import { EmojiComparison } from '@/ds/EmojiComparison/EmojiComparison'
 import { Loading } from '@/ds/Loading/Loading'
 import { QrCode } from '@/ds/QrCode/QrCode'
@@ -36,6 +37,16 @@ const WAITING_PHASES: readonly VerificationPhase[] = [
 /** Still running: closing it cancels it on both devices. */
 function isRunning(phase: VerificationPhase): boolean {
   return phase !== 'done' && phase !== 'cancelled'
+}
+
+/**
+ * The key of the texts of a phase: comparing the numbers, not the emojis,
+ * when the other device negotiated only the decimal SAS.
+ */
+function textKey({ phase, emojis, decimals }: DeviceVerification): string {
+  return phase === 'comparing' && decimals && emojis.length === 0
+    ? 'comparing_digits'
+    : phase
 }
 
 /** The texts about a person differ from those about a device of the user. */
@@ -78,7 +89,7 @@ function VerificationMedia({
   onCameraError: () => void
 }): ReactElement | null {
   const { t } = useI18n()
-  const { phase, qrCode, emojis } = verification
+  const { phase, qrCode, emojis, decimals } = verification
   if (isScanning) {
     return (
       <CameraScanner
@@ -88,7 +99,13 @@ function VerificationMedia({
       />
     )
   }
-  if (phase === 'comparing') return <EmojiComparison emojis={emojis} />
+  if (phase === 'comparing') {
+    return decimals && emojis.length === 0 ? (
+      <DecimalComparison decimals={decimals} />
+    ) : (
+      <EmojiComparison emojis={emojis} />
+    )
+  }
   if (phase === 'showing_qr' && qrCode) {
     return <QrCode data={qrCode} label={t('verification.qrLabel')} />
   }
@@ -120,7 +137,9 @@ function VerificationPhaseView({
         <Stack gap={2}>
           {phase === 'done' ? <VerifiedMark /> : null}
           <DialogContentText>
-            {t(`${textScope(peer)}.text.${phase}`, { name: peer ?? '' })}
+            {t(`${textScope(peer)}.text.${textKey(verification)}`, {
+              name: peer ?? ''
+            })}
           </DialogContentText>
           {hasCameraFailed ? (
             <DialogContentText role="alert" data-testid="camera-error">
@@ -192,7 +211,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
       data-testid="verification-dialog"
     >
       <ClosableDialogTitle id="verification-title" onClose={close}>
-        {t(`${textScope(peer)}.title.${phase}`)}
+        {t(`${textScope(peer)}.title.${textKey(verification)}`)}
       </ClosableDialogTitle>
       <VerificationPhaseView
         key={phase}

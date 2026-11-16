@@ -36,6 +36,52 @@ describe('the registry of extensions', () => {
     expect(found.filter(f => !declared.has(f.slice(1, -1)))).toEqual([])
   })
 
+  it('keeps every key of the browser storage at the name already on the disks of the users', () => {
+    // Hard-coded on purpose: renaming a key would lose what each device kept.
+    expect(STORAGE_KEYS).toEqual({
+      rooms: 'twake-chat.rooms:',
+      contactNames: 'twake-chat.contact-names:',
+      display: 'twake-chat.display',
+      foldedSpaces: 'twake-chat.folded-spaces',
+      foldedSections: 'twake-chat.folded-sections',
+      driveReopen: 'twake-chat.drive-reopen',
+      question: 'twake-chat.question',
+      answered: 'twake-chat.answered:',
+      draft: 'twake-chat.draft:',
+      draftsChannel: 'twake-chat.drafts',
+      localLanguage: 'twake-chat.local-language',
+      localTheme: 'twake-chat.local-theme',
+      devRevealed: 'twake-chat.dev.revealed',
+      devMeetIframe: 'twake-chat.dev.meetIframe',
+      devMeetIntent: 'twake-chat.dev.meetIntent',
+      recentEmojis: 'twake-chat.recent-emojis',
+      personalized: 'twake-chat.personalized',
+      seenDevices: 'twake-chat.seenDevices:',
+      callDevice: 'twake-chat.call-device.',
+      answerCall: 'twake-chat.answer-call',
+      ssoState: 'twake-chat.sso-state',
+      returnTo: 'twake-chat.return-to',
+      noAutoSignIn: 'twake-chat.no-auto-sign-in',
+      sessionEnded: 'twake-chat.session-ended',
+      signInUser: 'twake-chat.sign-in-user',
+      takeOver: 'twake-chat.take-over',
+      twakeSsoTried: 'twake-chat.twake-sso-tried',
+      notifications: 'twake-chat.notifications',
+      openRoom: 'twake-chat.open-room',
+      closeCall: 'twake-chat.close-call',
+      mediaToken: 'twake-chat.media-token',
+      mediaTokenRequest: 'twake-chat.media-token-request',
+      thumbnailCache: 'twake-chat.thumbnails:',
+      ring: 'twake-chat.ring'
+    })
+  })
+
+  it('gives no two storage keys the same name', () => {
+    expect(new Set(Object.values(STORAGE_KEYS)).size).toBe(
+      Object.keys(STORAGE_KEYS).length
+    )
+  })
+
   it('names the account data of the steps of the first-run dialog seen', () => {
     // Matrix spec (D418): ours go under app.twake.*; ToM has no write endpoint
     expect(PERSONALIZED_TYPE).toBe('app.twake.chat.personalized')

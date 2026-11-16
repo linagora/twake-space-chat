@@ -17,6 +17,8 @@ export interface StackProps {
   padding?: number
   paddingX?: number
   paddingY?: number
+  /** Overrides the bottom of `padding` / `paddingY`. */
+  paddingBottom?: number
   /** In px: the content stays this wide on a wide pane. */
   maxWidth?: number
   align?: 'start' | 'center' | 'end' | 'stretch' | 'baseline'
@@ -32,6 +34,8 @@ export interface StackProps {
   component?: ElementType
   /** With `scroll`: called once the reader has scrolled 80 % of it. */
   onNearEnd?: () => void
+  /** With `scroll`: called with the `scrollTop` at each scroll. */
+  onScroll?: (scrollTop: number) => void
   /** With `component="form"`. */
   onSubmit?: ComponentProps<'form'>['onSubmit']
   /** With `component="form"`: the app says what is missing, not the browser. */
@@ -57,6 +61,7 @@ export function Stack({
   padding,
   paddingX,
   paddingY,
+  paddingBottom,
   maxWidth,
   align,
   justify,
@@ -67,6 +72,7 @@ export function Stack({
   textAlign,
   component = 'div',
   onNearEnd,
+  onScroll,
   onSubmit,
   noValidate,
   children,
@@ -79,12 +85,14 @@ export function Stack({
       onSubmit={onSubmit}
       noValidate={noValidate}
       onScroll={
-        onNearEnd
+        onNearEnd || onScroll
           ? (event: UIEvent<HTMLDivElement>) => {
               const element = event.currentTarget
+              onScroll?.(element.scrollTop)
               if (
+                onNearEnd &&
                 element.scrollTop + element.clientHeight >=
-                element.scrollHeight * NEAR_END
+                  element.scrollHeight * NEAR_END
               ) {
                 onNearEnd()
               }
@@ -105,6 +113,7 @@ export function Stack({
           padding ?? (component === 'ul' || component === 'ol' ? 0 : undefined),
         px: paddingX,
         py: paddingY,
+        pb: paddingBottom,
         ...(maxWidth && { width: '100%', maxWidth }),
         alignItems: align ? FLEX[align] : undefined,
         justifyContent: justify ? FLEX[justify] : undefined,

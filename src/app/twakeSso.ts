@@ -5,6 +5,7 @@ import {
   createTwakeOidcSession,
   type TwakeOidcSession
 } from '@/adapters/oidc/TwakeOidcSession'
+import { STORAGE_KEYS } from '@/domain/extensions'
 
 import { type AppConfig } from './config'
 import {
@@ -41,7 +42,7 @@ export function twakeSsoOf(config: AppConfig): TwakeOidcSession | null {
 
 // Set when this tab left for the Twake SSO: a sign-in that fails never
 // sends it there again
-const TWAKE_SSO_TRIED_KEY = 'twake-chat.twake-sso-tried'
+const TWAKE_SSO_TRIED_KEY = STORAGE_KEYS.twakeSsoTried
 
 // The hidden frame of this load: an account that starts before it answers
 // would read no id token, and keep the local bar for the whole load

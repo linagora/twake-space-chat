@@ -130,7 +130,7 @@ describe('ConversationComposer', () => {
     expect(marks()).toEqual(['Pierre Martin'])
   })
 
-  // #1185, D709: « Send without sound » is the room's text composer alone
+  // #1185, D714: « Send without sound » is the room's text composer alone
   describe('the menu of Send (#1185)', () => {
     const ENTRY = 'chat.sendSilently'
     const openMenu = (): void => {

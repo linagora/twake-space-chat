@@ -1,8 +1,9 @@
+import { STORAGE_KEYS } from '@/domain/extensions'
 import { bareEmoji } from '@/domain/message'
 
 import { readStringList, writeStringList } from './storedList'
 
-const KEY = 'twake-chat.recent-emojis'
+const KEY = STORAGE_KEYS.recentEmojis
 const KEPT = 8
 
 /**

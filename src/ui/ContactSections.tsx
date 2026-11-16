@@ -47,6 +47,10 @@ export function ContactSections({
   const isSearching =
     useIsFetching({ queryKey: contactSearchKey(accountKey, text) }) > 0
   const isNoMatch = text.length >= 2 && !isSearching && contacts.length === 0
+  // One person is one row: those of « People you talk to » leave the A to Z
+  const isRecentShown = text === '' && recent.length > 0
+  const recentIds = new Set(isRecentShown ? recent.map(c => c.userId) : [])
+  const alphabetical = contacts.filter(c => !recentIds.has(c.userId))
   const section = (
     key: string,
     title: string,
@@ -75,10 +79,8 @@ export function ContactSections({
   )
   return (
     <>
-      {text === '' && recent.length > 0
-        ? section('recent', t('contacts.talkedTo'), recent)
-        : null}
-      {groupByInitial(contacts).map(({ letter, people }) =>
+      {isRecentShown ? section('recent', t('contacts.talkedTo'), recent) : null}
+      {groupByInitial(alphabetical).map(({ letter, people }) =>
         section(letter, letter, people)
       )}
       {isNoMatch ? (

@@ -110,6 +110,8 @@ export interface DeviceVerification {
   peer?: string
   /** Shown while comparing, empty otherwise. */
   emojis: readonly VerificationEmoji[]
+  /** Shown while comparing when the other device negotiated only the decimal SAS (no emojis). */
+  decimals?: readonly [number, number, number]
   /** The code to show while `showing_qr`, null otherwise. */
   qrCode: Uint8Array | null
 }

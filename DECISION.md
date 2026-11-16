@@ -7758,7 +7758,12 @@ until twake-icons has it. Asked in the feedback room.
   sync in the real case and answers at once in the fake.
 - **Scope.** `RoomManagement` only for now, with the behaviours that broke
   before (one direct room, unknown user, banned / already a member, archive,
-  roles), not every method. The other ports follow one at a time.
+  roles), not every method. The other ports follow one at a time. Update
+  (issue #740): `MessageSender`, `ChatRepository` (pins, subscribers), `Calls`
+  and `Encryption` have a suite too, and a second `saveLeave` joins the
+  `RoomManagement` one. Four cases stay `it.todo` where fixing the fake breaks
+  use case specs that pin its recorder behaviour: `room_not_found` of
+  `saveMessage` and `saveRedaction`, the members and the listeners of a call.
 - **Rule.** A bug from a gap between a fake and its adapter adds a case to the
   contract; a case the fake fails is fixed in the fake, the adapter being the
   truth. `InMemoryRoomManagement` now keeps members, bans and the archive.
@@ -10181,14 +10186,14 @@ last image, which carries the caption (D89).
 - The second status change in a row hung for several seconds: Synapse rate-limits `PUT /presence` (`rc_presence`, 429 with `retry_after_ms`), `MatrixPresence` waited it (up to 10 s) and the dialog waited the answer and the re-read of the status.
 - `StatusDialog` shows the new status at once (`setQueryData` on the status query), keeps the preset and closes; the save goes on without it. A refusal shows an error toast and the previous status comes back (a toast, never an alert in a dialog that is gone).
 - `MatrixPresence` takes a 429 as saved and sends again in the background, up to 3 times, after the `retry_after` of the server (10 s at most). Only the last status is sent: a newer one replaces the one waiting, and the keep-online `PUT` sends the waiting status, never the old one read from the server. The `status_msg` goes with every `PUT` (a `PUT` without it clears it). When the retries fail, the listeners are told the status the server holds, which rolls the screen back (no toast from the adapter).
-- `src/adapters/matrix/MatrixPresence.ts`, `src/ui/StatusDialog.tsx`; e2e to be written by spec-tester.
+- `src/adapters/matrix/MatrixPresence.ts`, `src/ui/StatusDialog.tsx`; no e2e: the only verification e2e (`bob-verifies.mjs`) is a Rust client that picks the emojis, and forcing the decimal needs another client (unit specs cover it).
 
 ## D701. The contacts-visibility choices stay in place while one is saved (issue #1256, 2026-11-16; updates D78)
 
 - The list jumped when a choice was saved: the radio was checked only once ToM had answered, and the re-read after the save could answer nothing, which hid the whole section for a moment.
 - `ContactsVisibilitySetting` checks the picked choice at once and keeps the last known value when a re-read answers nothing. A refusal or an error shows an error toast (not an alert in the section) and the previous choice is shown again.
 - Not verified visually: whether the checked and the empty radio icon differ in size and change the height of a row.
-- `src/ui/ContactsVisibilitySetting.tsx`; e2e to be written by spec-tester.
+- `src/ui/ContactsVisibilitySetting.tsx`; no e2e: the only verification e2e (`bob-verifies.mjs`) is a Rust client that picks the emojis, and forcing the decimal needs another client (unit specs cover it).
 
 ## D702. A caption keeps its formatting when sent or edited (issue #1160, 2026-11-16)
 
@@ -10201,9 +10206,82 @@ last image, which carries the caption (D89).
 
 - `token_failed` hid three different failures of `POST {focus}/sfu/get`. The toast now says which: `token_refused` (the call server answered with an HTTP error, the status kept in `CallServerResult.status`), `token_bad_response` (it answered 200 with something that is no call server) and `connection_failed` (network, CORS or timeout: the server could not be reached).
 - Each failure is reported once to the diagnostics (`area: calls`), with the HTTP status or the name of the error only: never the token, a Matrix id, the room, the device or the address of the server. `MatrixCalls` takes the diagnostics as an optional third parameter, which the shared worker passes.
-- Seven locales, `call.error.token_refused` and `call.error.token_bad_response`. `src/adapters/matrix/MatrixCalls.ts`; e2e to be written by spec-tester.
+- Seven locales, `call.error.token_refused` and `call.error.token_bad_response`. `src/adapters/matrix/MatrixCalls.ts`; no e2e: the only verification e2e (`bob-verifies.mjs`) is a Rust client that picks the emojis, and forcing the decimal needs another client (unit specs cover it).
 
-## D709. A text message of the room can be sent without sound (issue #1185, 2026-11-16; deviation of D418)
+## D704. The pen of the edit panel stays under the sticky header; « Assign roles » has even margins (feedback 2026-11-16)
+
+- The pen of the room edit panel (`CornerBadge`, a Fab at z-index 1050) crossed the sticky header (z-index 2) when the panel scrolled. `CornerBadge` now makes its own stacking context (`isolation: 'isolate'`): a badge over a picture never rises above what is outside it.
+- `AssignRolesDialog`: content margin of 32 px on four sides (a `Stack` inside the dialog, twake-mui untouched), a line between the roles only (none after the last, which doubled the bottom line of the content), role rows indented 16 px as the « Choose a role » label.
+- Open: the right-hand members list showed an icon over the header too (capture too small); not found in the code, not changed.
+- `src/ds/CornerBadge/CornerBadge.tsx`, `src/ui/RoomPermissions.tsx`; e2e in `room-edit.e2e.ts` and `room-moderation.e2e.ts` (written, nightly).
+
+## D705. Verification compares the decimal SAS when the other device negotiates only it (reported 2026-11-16; Matrix spec `m.sas.v1`, D418)
+
+- The Flutter client offers the numbers on every platform and the emojis only on web, mobile and Linux (`lib/utils/client_manager.dart` of twake-on-matrix), so a macOS or Windows device negotiates the decimal SAS only; Chat read the emojis alone and stayed on « Waiting for the other device ». `MatrixVerification` now takes the three numbers of `sas.decimal` as the thing to compare when there are no emojis (`DeviceVerification.decimals`); the emojis win when both exist.
+- The numbers are shown as `XXXX-XXXX-XXXX` (`ds/DecimalComparison`), with « They match » / « They differ » and their own texts (`verification.*.comparing_digits`, seven locales). The SDK gives them as the spec has them, 1000 to 9191 (vodozemac `bytes_to_decimal`): no offset added.
+- `src/adapters/matrix/MatrixVerification.ts`, `src/ui/DeviceVerificationDialog.tsx`; no e2e: the only verification e2e (`bob-verifies.mjs`) is a Rust client that picks the emojis, and forcing the decimal needs another client (unit specs cover it).
+
+## D706. « Add admin » gives 80, the owner keeps 100 and can take the role back (asked by Clément, 2026-11-16; reverses « Admin = 100 » of D236 and the Risk line of D680; fixes #1206)
+
+- **Why**: an « Admin » given at 100 ended the « sole member at 100 », so « Owner » and the transfer (D95) vanished and the owner could no longer demote the new admin (nobody is above 100).
+- **Behaviour**: `levelOfRole('admin')` is 80 (`HANDED_OVER_OWNER_LEVEL`), as the former owner of a transfer (D680). The owner stays at 100, shown « Owner », keeps the transfer, and can change the role of the new Admin back. The confirmation of « Admin » (`members.makeOwnerTextShared`, 7 locales) no longer says « same rights »: the Admin cannot change the power levels or the encryption.
+- **Accepted limits** (Clément): an Admin at 80 cannot do what needs 100 (`isRoomOwner`, power levels, encryption); « Assign roles » shows those actions off for Admin. A room that already has two members at 100 stays as it is (Admin / Admin, no « Owner »).
+- **Matrix, behaviour**: only the value written in `m.room.power_levels`; nothing outside the power levels (D418).
+- `src/domain/roomManagement.ts`, `src/locales/*.json`; specs `roomManagement.spec.ts` (domain, use cases), `RoomPermissions.spec.tsx`.
+
+## D707. On a phone, the title, search and filters of the room list slide away when the list scrolls down and return when it scrolls up (asked by Clément, 2026-11-16)
+- **UI**: below 769 px, the block of `SidebarHeader` and `FilterChips` (`ds/CollapsingHeader`) is the first child of the scrolling `room-list`, `position: sticky; top: 0`, opaque (`background.paper`, the token of the list pane in `ChatShell`), and slides away by `transform: translateY(-100%)` (200 ms, none under reduced motion); slid away, it is `inert` and `aria-hidden`. It slides away when the list scrolls down by 5 px or more **and** `scrollTop` has reached the height of the block (before that its own slot is still on screen and hiding it would leave an empty band); it returns on a scroll up of 5 px or more, or at the top (`scrollTop` of 5 or less). A move under 5 px changes nothing. The selection bar, the error alerts and the « asked » notice of the list sit under the chips, in the same block. It never slides away while a search is typed, a selection or one of those alerts is shown, or the search field has the focus (phone keyboard open); a chip or the bell that keeps the focus after a touch does not hold it. From 769 px up the block stays where it was, before the list and outside its scroll box, and never slides away. Its `z-index` is `theme.zIndex.mobileStepper` (1000): MUI `Badge` (unread, presence) and a sticky `ListSubheader` use 1, `AlbumGrid` 2; it stays under the app bar, drawers, dialogs, snackbars and tooltips.
+- **Matrix / behaviour**: none; `Stack` gains `onScroll(scrollTop)`, `onNearEnd` is unchanged. The phone test reads the screen at the first render (`noSsr`), so the block is never mounted outside the list and moved after, which would remount the search field.
+- **Why not a layout fold**: a first version folded the block outside the scroller with `grid-template-rows`; folding made the scroller taller, the browser lowered `scrollTop`, and the hook read it as a move up and unfolded: 23 flips in 600 ms on a list of 12 or 13 rooms (Chromium headless, 390 x 844, real wheel events). The sticky block with a transform leaves the height of the scroller alone: 0 flips on a long list, a short list and the last 150 px. The first sticky version still left a blank band of `150 − scrollTop` px (110 px at `scrollTop` 40; 116 px for good on a list of 13 rooms): fixed by the height rule above (0 band, one flip at the threshold, none on a short list).
+- **Choices made without Clément**: (1) phone only, because his capture is a phone; (2) 5 px of jitter; (3) a chip or the bell does not hold the block, only the search field does; (4) the block does not slide away on a list too short to scroll past its height; (5) an error alert holds the block, so that a `role="alert"` is never added inside a block that is `inert` and `aria-hidden`; the cost: an alert stays until its action is tried again (`joinPublic`, `joinSubspace`, `openContact`, the voice toggle), and until then the block does not slide away.
+- **Risk**: measured on a page that copies the structure and the hook, not on the app with a Matrix session; the nightly e2e is the check on the app. Not seen in a real browser: the `z-index` over the unread badges, the desktop layout, the bottom bounce of iOS (where `scrollTop` can go back by itself and show the block). One fold or unfold re-renders no room row (counted on 20 rows with the mocked `RoomRow`).
+- **Tests**: `RoomList.collapsingHeader.spec.tsx`, `Stack.scroll.spec.tsx`, `e2e/tests/room-list-collapsing-header.e2e.ts` (written, loaded with `e2e list`, run by the nightly).
+- `src/ds/CollapsingHeader/CollapsingHeader.tsx`, `src/ui/useCollapsingHeader.ts`, `src/ui/RoomList.tsx`, `src/ds/Stack/Stack.tsx`, `src/ds/figma-map.json`.
+
+## D708. The bridge of Twake Space is hidden in the channels of its spaces too (asked by Clément, 2026-11-16; extends D569; #1105)
+
+- A channel of a space the bridge holds has no `#twake-space-*` alias, yet the bridge created it and invites people in it: its lines showed in the history.
+- `spaceBridgeOf` now also answers in a channel with no such alias: it looks for the space linked to it (`m.space.parent` of the channel, or `m.space.child` of a joined space, `spaceLinksOf`) whose alias is `#twake-space-*`, and returns the creator of that space. The creator of the channel is not read: a channel a person created hides the bridge's invitations all the same.
+- Same effect as D569 wherever `spaceBridgeOf` is read: lines of the history (`readRoomEvents`), list of members (`roomMembers`), count of the info (`readMessages`, one off). `isSpaceManaged`, the share alias and the permissions are unchanged: they still read the alias of the room alone.
+- **Matrix, behaviour**: none beyond hiding lines; other clients still show them.
+- **Risk**: as D569 (count minus one without reading the membership of the bridge); a space not known to the client, or not joined, leaves the channel as before.
+- `src/adapters/matrix/roomPermissions.ts`, `src/adapters/matrix/spaceLinks.ts`.
+
+## D709. Every browser key comes from the registry `STORAGE_KEYS` (issue #743, 2026-11-16; updates D447)
+
+- Most of #743 was already on `main`: `src/domain/extensions.ts` declares the Matrix types and `STORAGE_KEYS`, `sdkTypes.d.ts` augments the SDK maps. What remained was 30 `twake-chat.*` literals kept as local constants beside the registry. They now read `STORAGE_KEYS.<name>`; no string value changes (the strings are on disk), `extensions.spec.ts` already fails on an undeclared key.
+- Left on purpose: the literal `twake-chat.dev.meetIntent` in `wireChatApp.ts`, which `pickCallFrame.spec.ts` reads as source text; the 10 `as never` of `src/adapters/matrix` (SDK message content unions and a null pusher kind the SDK does not type, so no cast-free form exists without a wider typing of the SDK); a `version` on `folders`, `deleted_chats`, `thread_prefs` (changes what is written: expand the readers first); the `storage.ts` module with an envelope and the ESLint rule on `localStorage`; the generated `docs/extensions.md`.
+- 17 files; No-e2e: no visible change, constants only.
+
+## D710. On a phone the side panel covers the whole viewport (issue #1033, 2026-11-16; updates D192, D220)
+
+- Below 769 px the side pane (room info, its media tabs, the profile of `?user=`) sat in the frame under the app bar. It is now a modal dialog over everything: `role="dialog"` with `aria-modal` (not `role="main"`), `position: fixed` out to the four edges, over the app bar, its content kept clear of the notch and the home bar with `env(safe-area-inset-*)`, scrolling alone (`overscroll-behavior: contain`). Its header stays at the top while it scrolls (`DetailPage`, `isInScroller`).
+- The app bar, the list and the conversation are `inert` behind it, and Escape closes it. From 769 px nothing changes: a column beside the conversation, floating below that (D220).
+- Standalone first. Inside Twake Space the overlay page is a second step: the frame is not the viewport, the case remains open (`Refs #1033`).
+- `src/ds/ChatShell/ChatShell.tsx`.
+
+## D711. The move to a new device and the key backup report their failures (issue #738, slice A1, 2026-11-16; updates D445)
+
+- `rekeyDevice` (crypto start, backup, logout), the `/keys/query` of `hasDivergedKeys` and the two key-backup calls of `startMatrixChat` (`checkKeyBackupAndEnable`, `restoreKeyBackup`) now send their error to the diagnostics (`area: sdk`, an `operation` name, no id, token or key); what the callers get does not change.
+- Two catches stay silent and say why: `clearStores` after the sign-out of `rekeyDevice` (the device is gone, the caller sweeps what stays) and the `logout` of `abandonDevice` (the token may be dead already).
+- `rekeyDevice(credentials, waitMs?, diagnostics?)` and `startMatrixChat(…, { diagnostics? })` take the port; `startMatrixServices` passes the one of the worker. Six sites left the suppressions of `eslint-suppressions.json`.
+
+## D712. A change reads only the queries it can move (issue #739, slice C, 2026-11-16; updates D443)
+
+- A typing in a room reads the typing of that room alone (the list follows a second later), not the typing of the others.
+- A change of the state of a room reads that room and the list, no longer the settings of the account (archive, folders, notifications, profile): they come from the account data, whose own change (`account`) still reads them.
+- A change of the account data of no room reads no room query.
+- Risk: leaving or being removed from a room is a `state` change. The archive reads the account data, which the sync reports as `account`; if a case shows it stale after leaving, the adapter must emit `account` with it, not widen `state` again.
+- `src/ui/queries.ts` (`isAffectedBy`), specs in `src/ui/LiveUpdates.spec.tsx`. No visible change: no e2e.
+
+## D713. Three findings of the UI bench: label of « In the space », one row per person, one-line panel tiles (Clément, 2026-11-16; reports from the bench; updates the hyphens of the audit of 2026-11-09)
+
+- **« In the space »** (`ParentSelect`): the label is always shrunk onto the border of the field, so « No space » (the empty value, shown by `displayEmpty`) never sits under it. `info.noSpace` keeps the capital of the product in French, Spanish and Italian (« Aucun Space », « Sin Space », « Nessuno Space », as `info.moveToSpace`); English stays « No space ».
+- **One row per person** (`ContactSections`, D376): while « People you talk to » is shown (no search), its people leave the A to Z, so a contact who is also the person of a direct room shows once. With a search, the section is hidden and the A to Z lists everyone. Used by Create, « Add people » and « Add members ».
+- **Panel tiles** (`PanelTile`): a label is one line, never hyphenated nor broken inside a word (the one-line rule of button labels wins over the `hyphens: auto` of the audit of 2026-11-09). The tiles take less side padding and gap so « Rechercher » fits at 360 px; a label that still cannot fit gets a shorter locale, not a cut.
+- Specs: `ContactSections.once.spec.tsx`, `ParentSelect.label.spec.tsx`, `PanelTile.spec.tsx`, `noSpaceWord.spec.ts`; e2e `ui-bench-findings.e2e.ts` (nightly).
+
+## D714. A text message of the room can be sent without sound (issue #1185, 2026-11-16; deviation of D418)
 
 - The Send button of the room's text composer has a menu of one entry, « Send without sound », opened by a right click, a long press (about 500 ms) or the menu key (Shift+F10); a plain click sends as ever. It is offered only where it is honoured: the room's text composer, with something to send. No menu for a thread reply, with files waiting, while correcting a message, nor for a voice message. An edit carries no mark.
 - The message goes out with the content key `app.twake.chat.silent: true` (`MatrixMessageSender.saveMessage`); its body is untouched. `OutgoingMessageOptions.isSilent` / `SendMessageOptions.isSilent` carry the choice; `message_sent` gets `isSilent: true` only then (absent otherwise).

@@ -59,7 +59,7 @@ export function ConversationComposer({
   hasScribe?: boolean
   /**
    * « Send without sound » in the menu of Send (#1185): the room's text
-   * composer only; never a thread reply, a file, a correction (D709).
+   * composer only; never a thread reply, a file, a correction (D714).
    */
   canSendSilently?: boolean
   /** On top of the draft: the pane tells « is typing ». */

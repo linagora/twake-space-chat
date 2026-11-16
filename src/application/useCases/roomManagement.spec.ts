@@ -343,7 +343,7 @@ describe('setMemberRole', () => {
     ])
   })
 
-  it('still gives a moderator 50 and an admin 100', async () => {
+  it('gives a moderator 50 and an admin 80, below the owner who keeps 100 (D680, #1206)', async () => {
     const deps = roomWithDefault10()
     const setMemberRole = makeSetMemberRole(deps)
 
@@ -354,7 +354,7 @@ describe('setMemberRole', () => {
     })
 
     await setMemberRole('!r', '@bob:t', 'admin', 'pointer')
-    expect(await bobIn(deps)).toMatchObject({ powerLevel: 100, role: 'admin' })
+    expect(await bobIn(deps)).toMatchObject({ powerLevel: 80, role: 'admin' })
   })
 
   it('tracks the role given', async () => {

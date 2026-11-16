@@ -188,7 +188,7 @@ export class MatrixMessageSender implements MessageSender {
             this.#client.getUserId()
           ),
           ...(command ? buildCommandContent(text, command) : {}),
-          // Custom key, no push rule of the server (D418, D709)
+          // Custom key, no push rule of the server (D418, D714)
           ...(isSilent ? { 'app.twake.chat.silent': true } : {}),
           // No fallback quote in the body: removed from the spec in v1.13
           ...(replyToId

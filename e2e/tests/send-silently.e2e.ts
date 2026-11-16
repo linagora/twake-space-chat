@@ -9,7 +9,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// #1185 (PR A), D709: a right click, a long press or Shift+F10 on Send opens
+// #1185 (PR A), D714: a right click, a long press or Shift+F10 on Send opens
 // a menu with « Send without sound »; the message goes out marked
 // `app.twake.chat.silent: true`.
 test('alice sends a message without sound from the menu of Send', async fixtures => {

@@ -19,6 +19,7 @@ import {
 
 import { liveState } from './liveState'
 import { readPowerLevel } from './powerLevels'
+import { spaceLinksOf } from './spaceLinks'
 
 /**
  * The bridge of Twake Space (ToM-Bridge) names its Matrix spaces and their
@@ -33,13 +34,18 @@ export function isSpaceManaged(alias: string | null): boolean {
 
 /**
  * The account of the bridge in a room it holds, no person: the creator of
- * the room, as each deployment names it (`matrixadmin` on some). Null in any
- * other room.
+ * the room, as each deployment names it (`matrixadmin` on some). A channel
+ * without alias takes the creator of its space when that one is held by the
+ * bridge (D708). Null in any other room.
  */
 export function spaceBridgeOf(room: Room): string | null {
-  if (!isSpaceManaged(room.getCanonicalAlias())) return null
-  const create = liveState(room)?.getStateEvents(EventType.RoomCreate, '')
-  return create?.getSender() ?? null
+  const creator = (r: Room | null | undefined): string | null =>
+    liveState(r)?.getStateEvents(EventType.RoomCreate, '')?.getSender() ?? null
+  if (isSpaceManaged(room.getCanonicalAlias())) return creator(room)
+  const held = spaceLinksOf(room.client, room.roomId)
+    .map(link => room.client.getRoom(link.space))
+    .find(space => isSpaceManaged(space?.getCanonicalAlias() ?? null))
+  return creator(held)
 }
 
 /** The content of `m.room.power_levels`, empty when the room has none. */
