@@ -10,13 +10,13 @@ import {
 
 import { MatrixVerification } from './MatrixVerification'
 
-type Sas = {
+interface Sas {
   emoji?: [string, string][]
   decimal?: [number, number, number]
 }
 
 /** A verification of the user's own devices, the SAS started by the other. */
-async function showSas(sas: Sas | null): Promise<MatrixVerification> {
+function showSas(sas: Sas | null): Promise<MatrixVerification> {
   const callbacks = new Map<string, (arg: unknown) => void>()
   const verifier = {
     hasBeenCancelled: false,
@@ -42,11 +42,11 @@ async function showSas(sas: Sas | null): Promise<MatrixVerification> {
     },
     getCrypto: () => undefined,
     getUserId: () => '@a:localhost'
-  } as unknown as MatrixClient
+  } as Partial<MatrixClient> as MatrixClient
   const verification = new MatrixVerification(client, () => Promise.resolve())
   handlers.get(CryptoEvent.VerificationRequestReceived)?.(request)
   if (sas) callbacks.get(VerifierEvent.ShowSas)?.({ sas })
-  return verification
+  return Promise.resolve(verification)
 }
 
 describe('MatrixVerification, the SAS the other device chose', () => {
