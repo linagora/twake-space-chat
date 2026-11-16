@@ -10175,3 +10175,10 @@ last image, which carries the caption (D89).
 - Tab reaches the tile menus first, in the album, then the bubble's « … ».
 - `src/ui/ImageAlbum.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`; spec
   `src/ui/ImageAlbum.hoverActions.spec.tsx`, e2e `e2e/tests/album-bubble-hover.e2e.ts`.
+
+## D700. A status change closes the dialog at once; a rate-limited one is sent in the background (issue #1255; updates D54, D439)
+
+- The second status change in a row hung for several seconds: Synapse rate-limits `PUT /presence` (`rc_presence`, 429 with `retry_after_ms`), `MatrixPresence` waited it (up to 10 s) and the dialog waited the answer and the re-read of the status.
+- `StatusDialog` shows the new status at once (`setQueryData` on the status query), keeps the preset and closes; the save goes on without it. A refusal shows an error toast and the previous status comes back (a toast, never an alert in a dialog that is gone).
+- `MatrixPresence` takes a 429 as saved and sends again in the background, up to 3 times, after the `retry_after` of the server (10 s at most). Only the last status is sent: a newer one replaces the one waiting, and the keep-online `PUT` sends the waiting status, never the old one read from the server. The `status_msg` goes with every `PUT` (a `PUT` without it clears it). When the retries fail, the listeners are told the status the server holds, which rolls the screen back (no toast from the adapter).
+- `src/adapters/matrix/MatrixPresence.ts`, `src/ui/StatusDialog.tsx`; e2e to be written by spec-tester.
