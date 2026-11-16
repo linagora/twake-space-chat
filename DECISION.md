@@ -10182,3 +10182,10 @@ last image, which carries the caption (D89).
 - `StatusDialog` shows the new status at once (`setQueryData` on the status query), keeps the preset and closes; the save goes on without it. A refusal shows an error toast and the previous status comes back (a toast, never an alert in a dialog that is gone).
 - `MatrixPresence` takes a 429 as saved and sends again in the background, up to 3 times, after the `retry_after` of the server (10 s at most). Only the last status is sent: a newer one replaces the one waiting, and the keep-online `PUT` sends the waiting status, never the old one read from the server. The `status_msg` goes with every `PUT` (a `PUT` without it clears it). When the retries fail, the listeners are told the status the server holds, which rolls the screen back (no toast from the adapter).
 - `src/adapters/matrix/MatrixPresence.ts`, `src/ui/StatusDialog.tsx`; e2e to be written by spec-tester.
+
+## D701. The contacts-visibility choices stay in place while one is saved (issue #1256; updates D78)
+
+- The list jumped when a choice was saved: the radio was checked only once ToM had answered, and the re-read after the save could answer nothing, which hid the whole section for a moment.
+- `ContactsVisibilitySetting` checks the picked choice at once and keeps the last known value when a re-read answers nothing. A refusal or an error shows an error toast (not an alert in the section) and the previous choice is shown again.
+- Not verified visually: whether the checked and the empty radio icon differ in size and change the height of a row.
+- `src/ui/ContactsVisibilitySetting.tsx`; e2e to be written by spec-tester.
