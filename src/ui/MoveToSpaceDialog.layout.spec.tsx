@@ -102,7 +102,8 @@ describe('Move to a Space dialog: look', () => {
     })
     const close = within(dialog).getByRole('button', { name: 'Close' })
     const tree = within(dialog).getByRole('tree')
-    const bar = title.parentElement?.parentElement as HTMLElement
+    const bar = title.parentElement?.parentElement
+    if (!bar) throw new Error('title bar not found')
     expect(bar.contains(close)).toBe(true)
     expect(bar.contains(tree)).toBe(false)
     expect(
@@ -118,7 +119,8 @@ describe('Move to a Space dialog: look', () => {
     const title = within(dialog).getByRole('heading', {
       name: 'Move to a Space'
     })
-    const bar = title.parentElement?.parentElement as HTMLElement
+    const bar = title.parentElement?.parentElement
+    if (!bar) throw new Error('title bar not found')
     // jsdom keeps theme spacing as calc(-1 * var(...)): read the sign
     expect(getComputedStyle(bar).marginBottom).not.toMatch(/^(calc\(\s*)?-/)
   })
