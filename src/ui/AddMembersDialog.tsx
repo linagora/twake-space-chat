@@ -3,7 +3,6 @@ import { useId, useState, type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
 import {
-  Alert,
   Button,
   Dialog,
   DialogActions,
@@ -18,9 +17,9 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { PeopleSelect, type PickedPeople } from './PeopleSelect'
 import { useChatApp } from './chatAppContext'
-import { describeError } from './describeError'
 import { membersQuery } from './queries'
 import { useContactChoices, useRecentPeople } from './useContactChoices'
+import { showActionFailed } from './toasts'
 import { useI18n } from './useI18n'
 
 /**
@@ -51,7 +50,6 @@ export function AddMembersDialog({
   // Kept across searches: a person checked stays checked
   const [checked, setChecked] = useState<PickedPeople>(new Map())
   const [isInviting, setIsInviting] = useState(false)
-  const [problem, setProblem] = useState<string | null>(null)
   const contacts = useContactChoices(query)
   // The members of the space, already known to the client: no search needed
   const { data: spaceMembers = [] } = useQuery({
@@ -102,7 +100,6 @@ export function AddMembersDialog({
 
   const invite = async (): Promise<void> => {
     setIsInviting(true)
-    setProblem(null)
     const failed: string[] = []
     let reason: string | undefined
     for (const userId of checked.keys()) {
@@ -123,7 +120,7 @@ export function AddMembersDialog({
       current =>
         new Map([...current].filter(([userId]) => failed.includes(userId)))
     )
-    setProblem(t('members.failed', { reason: describeError(t, reason) }))
+    showActionFailed(t, reason)
   }
 
   return (
@@ -159,11 +156,6 @@ export function AddMembersDialog({
           idPrefix="add-member"
           placeholder={t('members.searchContacts')}
         />
-        {problem ? (
-          <Alert severity="error" role="alert">
-            {problem}
-          </Alert>
-        ) : null}
       </DialogContent>
       <DialogActions>
         <Button

@@ -34,8 +34,12 @@ export function ViewerMedia({
   isDocument,
   video,
   loadingLabel,
+  failedLabel,
   player
-}: Pick<ImageViewerProps, 'src' | 'alt' | 'video' | 'loadingLabel'> & {
+}: Pick<
+  ImageViewerProps,
+  'src' | 'alt' | 'video' | 'loadingLabel' | 'failedLabel'
+> & {
   isDocument: boolean
   player: RefObject<HTMLVideoElement | null>
 }): ReactElement | null {
@@ -73,7 +77,34 @@ export function ViewerMedia({
       />
     )
   }
-  return <Box component="img" src={src} alt={alt} sx={FIT} />
+  return <ViewerImage key={src} src={src} alt={alt} failedLabel={failedLabel} />
+}
+
+/** A picture; its notice instead when the browser cannot draw it. */
+function ViewerImage({
+  src,
+  alt,
+  failedLabel
+}: {
+  src: string
+  alt: string
+  failedLabel?: string
+}): ReactElement {
+  const [isFailed, setIsFailed] = useState(false)
+  if (isFailed && failedLabel) {
+    return <Typography sx={{ textAlign: 'center' }}>{failedLabel}</Typography>
+  }
+  return (
+    <Box
+      component="img"
+      src={src}
+      alt={alt}
+      onError={() => {
+        setIsFailed(true)
+      }}
+      sx={FIT}
+    />
+  )
 }
 
 /**
