@@ -6,9 +6,9 @@ import { type ReactElement } from 'react'
 import { Check, Icon } from '@linagora/twake-icons'
 import { Box } from '@linagora/twake-mui'
 
-import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { PickRowButton } from '@/ds/PickRowButton/PickRowButton'
 
+import { SpaceLabel } from './SpaceLabel'
 import { useRovingFocus } from './useRovingFocus'
 
 export interface SpaceTreeItem {
@@ -62,23 +62,17 @@ export function SpaceTree({
           // sits under the first letter of the dialog title.
           sx={{
             pl: `${String(8 + item.depth * 24)}px`,
-            minHeight: 44,
-            gap: '12px'
+            minHeight: 44
           }}
           onClick={() => {
             onPick(item.id)
           }}
         >
-          {item.hasNoAvatar ? (
-            <Box aria-hidden sx={{ width: 28, flexShrink: 0 }} />
-          ) : (
-            <NameAvatar
-              name={item.name}
-              size={28}
-              src={item.avatarUrl ?? undefined}
-            />
-          )}
-          {item.name}
+          <SpaceLabel
+            name={item.name}
+            avatarUrl={item.avatarUrl}
+            hasNoAvatar={item.hasNoAvatar}
+          />
           {item.isCurrent ? (
             <Box
               component="span"

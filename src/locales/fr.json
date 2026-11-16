@@ -488,7 +488,6 @@
     "topic": "Description",
     "public": "Toute personne de ce serveur peut le trouver et le rejoindre.",
     "inSpace": "Dans l’espace",
-    "noSpace": "Aucun",
     "submit": "Créer",
     "nameRequired": "Donnez-lui un nom.",
     "forbidden": "Vous n’avez pas le droit de faire cela ici.",

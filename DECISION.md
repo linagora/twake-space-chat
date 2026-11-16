@@ -10097,7 +10097,20 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Tests**: `Composer.layout.spec.tsx`, `Composer.classic.spec.tsx`, `RecordingBar.spec.tsx`, `MarkdownField.placeholder.spec.tsx`.
 - `src/ds/Composer/MarkdownField.tsx`, `ComposerTools.tsx`, `RecordingBar.tsx`.
 
-## D690. A reply in a thread the user takes part in folds its window at the bottom right, on every screen (asked by Clément, 2026-11-16; updates D575, D309, D3; reverses the banner « New replies in a thread » of D575)
+## D690. The « In the space » field of the Create form looks like « Move to a Space » (asked by Clément, 2026-11-16; updates D669, D688)
+- **UI**: each space in the field shows its logo, or its initials, as in the move dialog (`ds/SpaceTree/SpaceLabel`, shared by both); the empty choice reads « No space » (`info.noSpace`) with the same 28 px reserve so names stay aligned; the closed field shows the space name or « No space » (`displayEmpty`). The old key `create.noSpace` (« None ») and the generic cube icon are gone. The accessible name of an option stays the space name alone.
+- **Matrix / behaviour**: none; the space picked still goes to `saveRoom` as `parentSpaceId`.
+- **Risk**: none.
+- **Tests**: `CreateRoomScreen.spacePicker.spec.tsx`, `SpaceTree.spec.tsx`.
+- `src/ds/SpaceTree/SpaceLabel.tsx`, `src/ds/SpaceTree/SpaceTree.tsx`, `src/ui/CreateRoomScreen.tsx`, `src/locales/*.json`.
+
+## D691. The Create form is split into small pieces, behaviour unchanged (asked by Clément, 2026-11-16; D582)
+- **Why**: `CreateRoomView` had a complexity of 63 (CRAP 521 before the pinning specs, 63 after) and its file 599 lines, frozen in `eslint-suppressions.json`.
+- **What**: `ui/CreateRoomScreen.tsx` (132 lines) keeps `CreateRoomScreen` and `CreateRoomView`; `ui/create/` holds the pure room form (`roomForm.ts`: `buildNewRoom`, `newRoomKind`, `startsWithPeople`, `createErrorKey`), four hooks (form state, submit, navigation, writable spaces) and the view blocks. Every function is under complexity 10 (CRAP 9 at most), every file under 145 lines; the frozen entries of the file are gone.
+- **Proof**: 116 specs written before the split and left untouched (100 % of the lines); `crapper`, `dryer` clean; `mutator` on `roomForm.ts` and `useCreateSubmit.ts`: 2 survivors, both equivalent (`??` on a table of non-empty keys, `?.` on a nullable React ref).
+- **Matrix, behaviour, risk**: none.
+
+## D692. A reply in a thread the user takes part in folds its window at the bottom right, on every screen (asked by Clément, 2026-11-16; updates D575, D309, D3; reverses the banner « New replies in a thread » of D575)
 
 - **Why**: the user wrote in a thread of room 1 and is in room 2. A reply arrives and nothing says so, apart from the count of room 1 in the list. The banner of D575 showed only in the room on screen.
 - **Behaviour**: for each thread the user takes part in (wrote in, or follows), not muted (D60), in a room that counts unread messages (not « mentions only », not muted: the rule of `computeRoomUnread`), with an unread reply, the window of the thread opens **folded** at the bottom right with the count of its unread replies in its title. A click unfolds it. The count goes when the thread is read (D575: only its window reads it). A window already open is left as it is and only gets its count updated. D309, « opening a thread already open leaves its window as it is », now reads « … except a folded window, which unfolds »: the user opens its thread (`?thread=`, « Open the thread »). At most three windows at once (D309); only an automatic window the user has not touched can go, the oldest first, never one opened by hand or unfolded: with three touched windows a fourth thread is ignored. A thread whose window the user closed comes back only when its unread count grew since the last result (the last count of each thread is kept and starts again from 0 when the thread leaves the list), folded. The folded state lives in the window list of `RoomsScreen` (`OpenThread.isFolded`), so it survives the middle column and back. Inside `/embed/` it is the same.
