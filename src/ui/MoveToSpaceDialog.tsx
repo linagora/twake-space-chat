@@ -68,9 +68,16 @@ function useMoveChoices(roomId: string): MoveChoices | null {
         id: choice.room.id,
         name: choice.room.name,
         depth: choice.depth,
-        isCurrent: choice.isCurrent
+        isCurrent: choice.isCurrent,
+        avatarUrl: choice.room.avatarUrl
       })),
-      { id: NO_SPACE, name: t('info.noSpace'), depth: 0, isCurrent: !hasParent }
+      {
+        id: NO_SPACE,
+        name: t('info.noSpace'),
+        depth: 0,
+        isCurrent: !hasParent,
+        hasNoAvatar: true
+      }
     ]
   }
 }
