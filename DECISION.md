@@ -10142,6 +10142,20 @@ The files waiting above the text field are kept per conversation, in the same wa
 - Risk: a typo that is a valid id shows a row; the error comes on the pick, not before.
 - `src/ui/useContactChoices.ts`, `src/ui/RoomList.tsx`; specs `src/ui/exactMatrixId.spec.tsx`, `src/ui/RoomList.matrixId.spec.tsx`.
 
-## D696. The new version dialog is redesigned in twake-libs and Chat gives it the panda (asked by Clément, 2026-11-16; updates D684)
+## D696. A refused invitation says why, in a toast (QA, 2026-11-13; issue #1204)
+
+- Adding someone whom the server refuses used to show nothing useful (a bare « forbidden », in an alert inside the dialog). `toError` (`roomManagementSupport.ts`) now reads the errcode and the message of the `MatrixError`: 403 `M_FORBIDDEN` whose message starts with `Federation denied` (Synapse `FederationDeniedError`, `synapse/api/errors.py`) is `federation_restricted`; 403 `M_INVITE_BLOCKED` is `invite_rejected`; any other 403 stays `forbidden`.
+- Sentences (all seven languages): « Unable to invite this user. Communication between your servers is restricted. » and « Unable to add this user. The server rejected the invitation ».
+- `AddMembersDialog` tells it in an error toast (`showActionFailed`), never in an alert in the dialog; the dialog stays open, the person still checked, to try again.
+- `src/adapters/matrix/roomManagementSupport.ts`, `src/application/ports/RoomManagement.ts`, `src/ui/AddMembersDialog.tsx`, `src/locales/*.json`.
+
+## D697. A refused upload names the limit of the server (#1252; updates the « too large » toast)
+
+- **Why**: on lng a file under the limit shown in the media config failed with « Failed to send » (a 413 from the proxy or from Synapse, no `errcode`). The app only knew `M_TOO_LARGE` in the messages and turned every upload error into `request_failed`.
+- **Behaviour**: `MatrixMessageSender.saveAttachment` maps `M_TOO_LARGE` and a bare HTTP 413 to `too_large` (a 502 stays `request_failed`, which may work again). The `too_large` result of `sendAttachment` carries `maxSize` (limit of the media config, null when unknown), also when the server itself refused. The toast says « … (2 MB) » (`chat.tooLarge`, `%{limit}`) or, with no limit known, `chat.tooLargeNoLimit`. The voice message uses the same words.
+- **Risk**: the real cause on lng (a limit lower than the one advertised, in the proxy or Synapse) is infra-side and unconfirmed; this only makes the failure readable.
+- `src/adapters/matrix/MatrixMessageSender.ts`, `src/application/useCases/attachments.ts`, `src/ui/outgoingFiles.ts`.
+
+## D698. The new version dialog is redesigned in twake-libs and Chat gives it the panda (asked by Clément, 2026-11-16; updates D684)
 
 `@linagora/twake-react-new-version` 1.1.1 (twake-libs #65, #66) centres the title and the text and accepts two optional props, `image` and `imageBackground`, which draw a banner on top of the dialog. Chat passes `/images/mascot-new-version.png` (the pink panda, 480 px, in `public/images/`, served by Chat like `empty-chat.svg`) and `color-mix(in srgb, #ff6ec7 18%, transparent)`: a translucent pink, so the band stays light on the light theme and dark on the dark one (`NEW_VERSION_IMAGE` in `src/ui/RoomsScreen.tsx`). The `img-src 'self'` of the CSP covers the file. Twake Mail and Twake Space get the new copy at their next bump of the package; they pass no image unless they choose one.

@@ -100,7 +100,7 @@ function useShellLabels(): { start: string; main: string; end: string } {
 /** The thread windows open at once. */
 const MAX_THREAD_WINDOWS = 3
 
-/** Panda banner of the « new version » dialog (D696): the image sits on a
+/** Panda banner of the « new version » dialog (D698): the image sits on a
  * translucent pink band that follows the light and dark themes. */
 const NEW_VERSION_IMAGE = '/images/mascot-new-version.png'
 const NEW_VERSION_IMAGE_BACKGROUND =
