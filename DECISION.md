@@ -10120,3 +10120,19 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Risk**: the room list (`fetchRoomList` use case, `readRoomUnread`) already reads the state and the flags of each room at every change. `fetchRoomReadStates` makes the same read in one RPC round trip (the loop runs in the worker, D19) instead of two calls per room. List entries do not carry the state of the threads, so nothing can be derived from them. The port cannot filter before reading. Not measured in real time on a large account.
 - **Not signalled any more** (the banner of D575 is gone): a fourth unread thread beyond the ceiling of three; a thread whose window the user closed and that is still unread (it says nothing until a new reply); a thread of a muted or « mentions only » room; a thread the user does not take part in, shown only by the count of its room.
 - `src/application/useCases/fetchUnreadThreads.ts`, `src/ui/RoomsScreen.tsx`, `src/ui/ThreadPanel.tsx`, `src/ui/queries.ts`; e2e `e2e/tests/thread-unread-window.e2e.ts`, `e2e/tests/read-on-screen.e2e.ts`.
+
+## D700. The bubble of an album shows the hover actions of a message (reported 2026-11-16, #1246; updates D89, D414, D489, D622)
+
+Hovering an album (D89) showed nothing unless the pointer sat on an image: D414
+left the bubble without a toolbar. The bubble now has the toolbar of any
+message: the quick reactions at its top right, Reply and « … », acting on the
+last image, which carries the caption (D89).
+
+- The tiles keep their own menu (D622). The pointer on an image shows that
+  tile's menu alone and the bubble's rows wait (`MessageBubble`, never two
+  toolbars at once); the pointer elsewhere on the bubble shows the bubble's.
+- A right click on the bubble (off an image) opens the « … » of the bubble
+  (`findMore`); on an image, that of the image (D414).
+- Tab reaches the tile menus first, in the album, then the bubble's « … ».
+- `src/ui/ImageAlbum.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`; spec
+  `src/ui/ImageAlbum.hoverActions.spec.tsx`, e2e `e2e/tests/album-bubble-hover.e2e.ts`.

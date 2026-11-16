@@ -12,7 +12,12 @@ import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { RichText } from '@/ds/RichText/RichText'
 
-import { AVATAR_SIZE, MessageSeenBy, MessageToolbarFor } from './MessageItem'
+import {
+  AVATAR_SIZE,
+  MessageSeenBy,
+  MessageToolbarFor,
+  isOnRight
+} from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
@@ -150,6 +155,42 @@ function AlbumTile({
   )
 }
 
+/** The hover toolbar of the bubble, on its last image; none if unsent or deleted. */
+function albumToolbar({
+  roomId,
+  last,
+  actions,
+  isOnRight: onRight,
+  onOpenProfile,
+  onOpenThread
+}: {
+  roomId: string
+  last: Message
+  actions?: MessageActions
+  isOnRight: boolean
+  onOpenProfile?: (userId: string, source: 'author' | 'mention') => void
+  onOpenThread?: (threadId: string) => void
+}): ReactElement | undefined {
+  if (!actions || last.sendStatus !== 'sent' || last.notice === 'deleted')
+    return undefined
+  return (
+    <MessageToolbarFor
+      roomId={roomId}
+      messageId={last.id}
+      actions={actions}
+      hoverAlign={onRight ? 'bubble' : 'safe-bubble'}
+      onOpenProfile={onOpenProfile}
+      onStartThread={
+        onOpenThread && actions.onReply
+          ? () => {
+              onOpenThread(last.id)
+            }
+          : undefined
+      }
+    />
+  )
+}
+
 /**
  * Images one person sent together, in one bubble as a grid (`groupAlbums`):
  * the author, time and ticks of the last one, each tile its own message.
@@ -180,6 +221,8 @@ export function ImageAlbum({
   const first = messages[0]
   const last = messages.at(-1)
   if (!first || !last) return null
+  // Asked once per image: the bubble and the tile of the last one share it
+  const allActions = messages.map(actionsFor)
   return (
     <MessageBubble
       data-testid="image-album"
@@ -205,6 +248,16 @@ export function ImageAlbum({
           isAssistant={assistant.isUser(first.senderId)}
         />
       }
+      // The hover actions of the bubble act on the last image, which carries
+      // the caption (D89, D700); the tiles keep their own menu
+      toolbar={albumToolbar({
+        roomId,
+        last,
+        actions: allActions.at(-1),
+        isOnRight: isOnRight(first.isOwn, display.bubbleAlign),
+        onOpenProfile,
+        onOpenThread
+      })}
       // The caption of the album goes with its last image (D89)
       content={
         last.text ? (
@@ -261,7 +314,7 @@ export function ImageAlbum({
             isWide={index === messages.length - 1 && messages.length % 2 === 1}
             column={index % 2 === 0 ? 'left' : 'right'}
             isHighlighted={message.id === focusEventId}
-            actions={actionsFor(message)}
+            actions={allActions[index]}
             onOpenThread={onOpenThread}
             onOpenProfile={onOpenProfile}
           />

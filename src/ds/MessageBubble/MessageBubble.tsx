@@ -36,13 +36,16 @@ const settling = keyframes({ from: { opacity: 1 }, to: { opacity: 0 } })
 /** A button of the toolbar whose menu is open. */
 const EXPANDED = '[data-message-toolbar] [aria-expanded="true"]'
 /**
- * The « … » of the message, or else of the last image of an album, whose
- * bubble has no toolbar of its own: its caption goes with that image (D89).
+ * The « … » of the last image of an album, else of the message. An album bubble
+ * has a toolbar too (D700), on that same image: its menu opens from the
+ * image's « … », as before (D414).
  */
 const findMore = (bubble: HTMLElement): HTMLElement | undefined =>
+  Array.from(bubble.querySelectorAll<HTMLElement>(TILE_MORE)).at(-1) ??
   bubble.querySelector<HTMLElement>(
     '[data-message-toolbar] [aria-haspopup="menu"]'
-  ) ?? Array.from(bubble.querySelectorAll<HTMLElement>(TILE_MORE)).at(-1)
+  ) ??
+  undefined
 
 /** The message under the pointer: its bubble, avatar and reactions, and the toolbar inside it. */
 const HOVER = '[data-message-hover]:hover'
@@ -382,7 +385,15 @@ function MessageBubbleView({
           [`&:has(${HOVER}) [data-message-hover-reactions]`]: {
             opacity: 1,
             pointerEvents: 'auto'
-          }
+          },
+          // The pointer on an image of an album: that tile shows its own
+          // menu, the bubble's rows wait (never two toolbars at once)
+          [`&:has(${HOVER}):has([data-testid="album-tile"]:hover) [data-message-toolbar]`]:
+            { opacity: 0 },
+          [`&:has(${HOVER}):has([data-testid="album-tile"]:hover) [data-message-toolbar] > *`]:
+            { pointerEvents: 'none' },
+          [`&:has(${HOVER}):has([data-testid="album-tile"]:hover) [data-message-hover-reactions]`]:
+            { opacity: 0, pointerEvents: 'none' }
         }
       }}
     >
