@@ -1,4 +1,5 @@
-const KEY = 'twake-chat.sso-state'
+import { STORAGE_KEYS } from '@/domain/extensions'
+const KEY = STORAGE_KEYS.ssoState
 
 type SsoStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 

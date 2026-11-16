@@ -1,7 +1,8 @@
-export const QUESTION_CHANNEL = 'twake-chat.question'
+import { STORAGE_KEYS } from '@/domain/extensions'
+export const QUESTION_CHANNEL = STORAGE_KEYS.question
 const ANSWER_LOCK = (questionId: string): string =>
   `twake-chat.answer:${questionId}`
-const ANSWERED_KEY = 'twake-chat.answered:'
+const ANSWERED_KEY = STORAGE_KEYS.answered
 /** A send in flight holds the question this long: a tab closed mid-send frees it. */
 const PENDING_MS = 60_000
 

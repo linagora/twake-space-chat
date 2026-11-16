@@ -22,6 +22,7 @@ import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
 import { TomUserSettings } from '@/adapters/tom/TomUserSettings'
 import { type CallMedia } from '@/application/ports/CallMedia'
+import { STORAGE_KEYS } from '@/domain/extensions'
 import {
   commonSettingsUrlFor,
   type TwakeServices
@@ -199,7 +200,7 @@ export function wireChatApp(
       meet: Boolean(services.meet),
       workplace,
       isIntentOn: () =>
-        localStorage.getItem('twake-chat.dev.meetIntent') === 'true'
+        localStorage.getItem(STORAGE_KEYS.devMeetIntent) === 'true'
     }),
     supportContact: services.supportContact,
     bansEnabled: services.bansEnabled,

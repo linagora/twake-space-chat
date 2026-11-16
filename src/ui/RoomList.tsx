@@ -28,6 +28,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { STORAGE_KEYS } from '@/domain/extensions'
 import { type Folder as ChatFolder } from '@/domain/folders'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
 import {
@@ -113,7 +114,7 @@ type FoldableSection = 'spaces' | 'channels' | 'directs' | 'low_priority'
  * sections.
  */
 function useFolded(
-  name: 'twake-chat.folded-spaces' | 'twake-chat.folded-sections',
+  name: typeof STORAGE_KEYS.foldedSpaces | typeof STORAGE_KEYS.foldedSections,
   userId: string
 ): [ReadonlySet<string>, (id: string) => void] {
   // Per account: two accounts do not share a room list
@@ -183,11 +184,11 @@ export function RoomList(): ReactElement {
     void navigate(createPath(kind, pathname, { parent }))
   }
   const [folded, toggleFolded] = useFolded(
-    'twake-chat.folded-spaces',
+    STORAGE_KEYS.foldedSpaces,
     accountKey
   )
   const [foldedSections, toggleFoldedSection] = useFolded(
-    'twake-chat.folded-sections',
+    STORAGE_KEYS.foldedSections,
     accountKey
   )
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))

@@ -10246,3 +10246,25 @@ last image, which carries the caption (D89).
 - **Matrix, behaviour**: none beyond hiding lines; other clients still show them.
 - **Risk**: as D569 (count minus one without reading the membership of the bridge); a space not known to the client, or not joined, leaves the channel as before.
 - `src/adapters/matrix/roomPermissions.ts`, `src/adapters/matrix/spaceLinks.ts`.
+
+## D709. Every browser key comes from the registry `STORAGE_KEYS` (issue #743, 2026-11-16; updates D447)
+
+- Most of #743 was already on `main`: `src/domain/extensions.ts` declares the Matrix types and `STORAGE_KEYS`, `sdkTypes.d.ts` augments the SDK maps. What remained was 30 `twake-chat.*` literals kept as local constants beside the registry. They now read `STORAGE_KEYS.<name>`; no string value changes (the strings are on disk), `extensions.spec.ts` already fails on an undeclared key.
+- Left on purpose: the literal `twake-chat.dev.meetIntent` in `wireChatApp.ts`, which `pickCallFrame.spec.ts` reads as source text; the 10 `as never` of `src/adapters/matrix` (SDK message content unions and a null pusher kind the SDK does not type, so no cast-free form exists without a wider typing of the SDK); a `version` on `folders`, `deleted_chats`, `thread_prefs` (changes what is written: expand the readers first); the `storage.ts` module with an envelope and the ESLint rule on `localStorage`; the generated `docs/extensions.md`.
+- 17 files; No-e2e: no visible change, constants only.
+
+## D710. On a phone the side panel covers the whole viewport (issue #1033, 2026-11-16; updates D192, D220)
+
+- Below 769 px the side pane (room info, its media tabs, the profile of `?user=`) sat in the frame under the app bar. It is now a modal dialog over everything: `role="dialog"` with `aria-modal` (not `role="main"`), `position: fixed` out to the four edges, over the app bar, its content kept clear of the notch and the home bar with `env(safe-area-inset-*)`, scrolling alone (`overscroll-behavior: contain`). Its header stays at the top while it scrolls (`DetailPage`, `isInScroller`).
+- The app bar, the list and the conversation are `inert` behind it, and Escape closes it. From 769 px nothing changes: a column beside the conversation, floating below that (D220).
+- Standalone first. Inside Twake Space the overlay page is a second step: the frame is not the viewport, the case remains open (`Refs #1033`).
+- `src/ds/ChatShell/ChatShell.tsx`.
+
+## D711. The bridge of Twake Space is hidden in the channels of its spaces too (asked by Clément, 2026-11-16; extends D569; #1105)
+
+- A channel of a space the bridge holds has no `#twake-space-*` alias, yet the bridge created it and invites people in it: its lines showed in the history.
+- `spaceBridgeOf` now also answers in a channel with no such alias: it looks for the space linked to it (`m.space.parent` of the channel, or `m.space.child` of a joined space, `spaceLinksOf`) whose alias is `#twake-space-*`, and returns the creator of that space. The creator of the channel is not read: a channel a person created hides the bridge's invitations all the same.
+- Same effect as D569 wherever `spaceBridgeOf` is read: lines of the history (`readRoomEvents`), list of members (`roomMembers`), count of the info (`readMessages`, one off). `isSpaceManaged`, the share alias and the permissions are unchanged: they still read the alias of the room alone.
+- **Matrix, behaviour**: none beyond hiding lines; other clients still show them.
+- **Risk**: as D569 (count minus one without reading the membership of the bridge); a space not known to the client, or not joined, leaves the channel as before.
+- `src/adapters/matrix/roomPermissions.ts`, `src/adapters/matrix/spaceLinks.ts`.
