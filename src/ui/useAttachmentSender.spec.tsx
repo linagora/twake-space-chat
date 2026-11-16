@@ -852,7 +852,7 @@ describe('useAttachmentSender, files going up', () => {
     await sendFiles(NOTE)
 
     await waitFor(() => {
-      expect(mockReport).toHaveBeenCalledWith('chat.tooLarge note.txt')
+      expect(mockReport).toHaveBeenCalledWith('chat.tooLargeNoLimit note.txt')
     })
     expect(screen.queryByTestId('outgoing-attachment')).toBeNull()
   })
