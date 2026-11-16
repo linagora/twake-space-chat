@@ -25,13 +25,13 @@ jest.mock('./chatAppContext', () => ({
 // `chat.openAttachment` take `{ name }`
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
-    t: (key: string, params?: { name?: string }) =>
+    t: (key: string, params?: { name?: string; limit?: string }) =>
       key === 'common.send'
         ? 'Send'
         : key === 'common.close'
           ? 'Close'
           : params?.name
-            ? `${key} ${params.name}`
+            ? `${key} ${params.name}${params.limit ? ` ${params.limit}` : ''}`
             : key,
     lang: 'en'
   })
@@ -855,6 +855,18 @@ describe('useAttachmentSender, files going up', () => {
       expect(mockReport).toHaveBeenCalledWith('chat.tooLarge note.txt')
     })
     expect(screen.queryByTestId('outgoing-attachment')).toBeNull()
+  })
+
+  it('tells the limit of the server when the file is too large (#1252)', async () => {
+    attachments.sendAttachment = jest
+      .fn()
+      .mockResolvedValue({ ok: false, error: 'too_large', maxSize: 2_000_000 })
+    renderHost()
+    await sendFiles(NOTE)
+
+    await waitFor(() => {
+      expect(mockReport).toHaveBeenCalledWith('chat.tooLarge note.txt 2 MB')
+    })
   })
 
   it('drops the bubble of an empty file', async () => {
