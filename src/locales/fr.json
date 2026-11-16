@@ -111,7 +111,6 @@
     "composer": "Message",
     "attach": "Ajouter",
     "attachComputer": "Ajouter depuis l'appareil",
-    "expandComposer": "Agrandir le champ du message",
     "newBelow": "%{smart_count} nouveau message, descendre le lire |||| %{smart_count} nouveaux messages, descendre les lire",
     "jumpToLatest": "Aller aux plus récents",
     "older": "Charger les messages précédents",

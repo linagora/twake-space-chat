@@ -111,7 +111,6 @@
     "composer": "Nachricht",
     "attach": "Hinzufügen",
     "attachComputer": "Vom Gerät hinzufügen",
-    "expandComposer": "Nachrichtenfeld vergrößern",
     "newBelow": "%{smart_count} neue Nachricht, nach unten gehen |||| %{smart_count} neue Nachrichten, nach unten gehen",
     "jumpToLatest": "Zu den neuesten",
     "older": "Ältere Nachrichten laden",

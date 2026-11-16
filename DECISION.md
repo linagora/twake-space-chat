@@ -10215,3 +10215,10 @@ last image, which carries the caption (D89).
 - The Flutter client offers the numbers on every platform and the emojis only on web, mobile and Linux (`lib/utils/client_manager.dart` of twake-on-matrix), so a macOS or Windows device negotiates the decimal SAS only; Chat read the emojis alone and stayed on « Waiting for the other device ». `MatrixVerification` now takes the three numbers of `sas.decimal` as the thing to compare when there are no emojis (`DeviceVerification.decimals`); the emojis win when both exist.
 - The numbers are shown as `XXXX-XXXX-XXXX` (`ds/DecimalComparison`), with « They match » / « They differ » and their own texts (`verification.*.comparing_digits`, seven locales). The SDK gives them as the spec has them, 1000 to 9191 (vodozemac `bytes_to_decimal`): no offset added.
 - `src/adapters/matrix/MatrixVerification.ts`, `src/ui/DeviceVerificationDialog.tsx`; no e2e: the only verification e2e (`bob-verifies.mjs`) is a Rust client that picks the emojis, and forcing the decimal needs another client (unit specs cover it).
+
+## D706. The message field grows with the message up to 60% of the window, no expand button (asked by Clément, 2026-11-16; reverses D694)
+
+- **Why**: an expand button to lift the cap is one more control; the field should simply grow with what is written.
+- **Behaviour**: the field grows with the message up to 60% of the window height (`60dvh`), then scrolls inside. Same cap in both composer styles, in the room and in the thread. The expand button, its state and its reset on Send are gone. The code card keeps its own cap (12 rows).
+- **Mechanism**: `Composer` loses `expandLabel` and `onExpandChange`; `MarkdownField` has a fixed `60dvh` cap. Event `composer_expanded` and key `chat.expandComposer` removed.
+- `src/ds/Composer/Composer.tsx`, `src/ds/Composer/MarkdownField.tsx`, `src/ui/ConversationComposer.tsx`, `src/ui/ComposerStylePreview.tsx`.

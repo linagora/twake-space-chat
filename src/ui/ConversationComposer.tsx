@@ -122,15 +122,6 @@ export function ConversationComposer({
       attachLabel={t('chat.attach')}
       computerLabel={t('chat.attachComputer')}
       sendLabel={t('common.send')}
-      expandLabel={t('chat.expandComposer')}
-      onExpandChange={expanded => {
-        app.tracking.trackUiAction({
-          name: 'composer_expanded',
-          roomId,
-          expanded,
-          input: 'pointer'
-        })
-      }}
       context={composer.context}
       initialText={composer.initialText}
       initialPicked={composer.initialPicked}

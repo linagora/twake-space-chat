@@ -287,7 +287,6 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `auto_translate_failed` | | `errorCode` |
 | `composer_style_changed` | The message field chosen in the display settings: the new composer (a row of small tools under the text, the default) or the classic one (D681) | `style`: `new`, `classic`, `input` |
 | `composer_style_failed` | | `errorCode` |
-| `composer_expanded` | The expand button of the composer: the field takes about 60% of the window, or goes back to 8 rows (#1155) | `roomId`, `expanded`: boolean, `input` |
 | `notification_device_changed` | Browser notifications, sound and the text of the message in them, on this device | `browser`: boolean, `sound`: boolean, `showText`: boolean, `permission`: `default`, `granted`, `denied`, `unsupported`, `input` |
 
 ### Rooms and people

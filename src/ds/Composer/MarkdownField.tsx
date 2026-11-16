@@ -168,9 +168,8 @@ function select(root: HTMLElement, start: number, end: number): void {
 
 // Compact: one line of 20 px, 10 px above, 6 below; with the 2 px of the row, 8 px to the tools
 // Classic: 10 px on both sides, as before D675
-/** 8 rows by default; about 60% of the window once expanded (#1155). */
-const fieldMaxHeight = (maxRows: number, isExpanded?: boolean): string =>
-  isExpanded === true ? '60dvh' : `calc(${String(maxRows)} * 1lh + 16px)`
+/** The field grows with the text up to 60% of the window, then scrolls (D706). */
+const FIELD_MAX_HEIGHT = '60dvh'
 
 const fieldPadding = (isCompact: boolean): Record<string, string | number> =>
   isCompact
@@ -191,8 +190,6 @@ export function MarkdownField({
   value,
   placeholder,
   disabled = false,
-  maxRows,
-  isExpanded,
   inputRef,
   onChange,
   onSelect,
@@ -208,9 +205,6 @@ export function MarkdownField({
   value: string
   placeholder?: string
   disabled?: boolean
-  maxRows: number
-  /** The cap becomes 60% of the window instead of `maxRows` rows (#1155). */
-  isExpanded?: boolean
   inputRef: (handle: FieldHandle | null) => void
   onChange: (value: string, caret: number) => void
   onSelect?: (caret: number) => void
@@ -397,7 +391,7 @@ export function MarkdownField({
         overflowY: 'auto',
         cursor: 'text',
         px: 1,
-        maxHeight: fieldMaxHeight(maxRows, isExpanded),
+        maxHeight: FIELD_MAX_HEIGHT,
         '&[data-empty]::before': {
           content: 'attr(data-placeholder)',
           color: 'text.secondary',
