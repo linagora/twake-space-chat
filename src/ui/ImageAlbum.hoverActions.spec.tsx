@@ -119,7 +119,7 @@ describe('ImageAlbum, the actions of the hover of its bubble (#1246)', () => {
     const rows = outsideTiles('message-hover-reactions')
     expect(rows).toHaveLength(1)
     expect(
-      within(rows[0] as HTMLElement).getAllByRole('button', {
+      within(rows[0] ?? document.body).getAllByRole('button', {
         name: /^React with /
       }).length
     ).toBeGreaterThan(1)
@@ -130,7 +130,9 @@ describe('ImageAlbum, the actions of the hover of its bubble (#1246)', () => {
     renderAlbum(perMessage)
     const [row] = outsideTiles('message-hover-reactions')
     fireEvent.click(
-      within(row as HTMLElement).getByRole('button', { name: 'React with 👍' })
+      within(row ?? document.body).getByRole('button', {
+        name: 'React with 👍'
+      })
     )
     expect(perMessage.get('$i3')?.onReact).toHaveBeenCalledWith('👍')
   })
