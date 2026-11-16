@@ -7,6 +7,7 @@ import {
 import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
 import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
+import { type Diagnostics } from '@/application/ports/Diagnostics'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import {
   ASSISTANT_CONSENT_TYPE,
@@ -97,7 +98,10 @@ export function cryptoDatabasePrefix(credentials: MatrixCredentials): string {
 export { DEVICE_KEYS_DIVERGED }
 
 /** Whether the server holds other keys for this device than the store. */
-async function hasDivergedKeys(client: MatrixClient): Promise<boolean> {
+async function hasDivergedKeys(
+  client: MatrixClient,
+  diagnostics?: Diagnostics
+): Promise<boolean> {
   const userId = client.getUserId()
   const deviceId = client.getDeviceId()
   const own = await client.getCrypto()?.getOwnDeviceKeys()
@@ -111,7 +115,10 @@ async function hasDivergedKeys(client: MatrixClient): Promise<boolean> {
     }>(Method.Post, '/keys/query', undefined, {
       device_keys: { [userId]: [deviceId] }
     })
-    .catch(() => null)
+    .catch((error: unknown) => {
+      diagnostics?.report(error, { area: 'sdk', operation: 'keys-query' })
+      return null
+    })
   const key =
     published?.device_keys?.[userId]?.[deviceId]?.keys?.[`ed25519:${deviceId}`]
   return key !== undefined && key !== own.ed25519
@@ -165,6 +172,8 @@ export async function startMatrixChat(
     searchIndex?: SearchIndex
     /** The room on screen: in the first request of the sync (D559). */
     openRoomId?: string
+    /** Where an unexpected failure of the key backup is reported. */
+    diagnostics?: Diagnostics
   } = {}
 ): Promise<MatrixChat> {
   const recoveryKey = new RecoveryKeyHolder()
@@ -223,7 +232,7 @@ export async function startMatrixChat(
   }
   // Before the first upload of keys, which the server would refuse; the
   // store closed, so that the caller can delete it
-  if (await hasDivergedKeys(client)) {
+  if (await hasDivergedKeys(client, options.diagnostics)) {
     client.stopClient()
     throw new Error(DEVICE_KEYS_DIVERGED)
   }
@@ -254,8 +263,18 @@ export async function startMatrixChat(
     verification: new MatrixVerification(client, async () => {
       // Verified by another device: it sends the secrets; then the history
       const crypto = client.getCrypto()
-      await crypto?.checkKeyBackupAndEnable().catch(() => null)
-      crypto?.restoreKeyBackup().catch(() => undefined)
+      await crypto?.checkKeyBackupAndEnable().catch((error: unknown) => {
+        options.diagnostics?.report(error, {
+          area: 'sdk',
+          operation: 'check-key-backup'
+        })
+      })
+      crypto?.restoreKeyBackup().catch((error: unknown) => {
+        options.diagnostics?.report(error, {
+          area: 'sdk',
+          operation: 'restore-key-backup'
+        })
+      })
     }),
     client,
     stop: () => {

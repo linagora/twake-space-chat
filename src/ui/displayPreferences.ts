@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
+import { STORAGE_KEYS } from '@/domain/extensions'
 import { STATUS_PRESETS, type StatusPreset } from '@/domain/text'
 
 /** `auto`: as the language of the interface writes the time. */
@@ -45,7 +46,7 @@ export interface DisplayPreferences {
   highContrast: boolean | null
 }
 
-const KEY = 'twake-chat.display'
+const KEY = STORAGE_KEYS.display
 const DEFAULTS: DisplayPreferences = {
   clock: 'auto',
   density: 'comfortable',

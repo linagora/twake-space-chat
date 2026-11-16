@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
 
+import { STORAGE_KEYS } from '@/domain/extensions'
 import { type ComposerSuggestion } from '@/ds/Composer/types'
 
-const PREFIX = 'twake-chat.draft:'
+const PREFIX = STORAGE_KEYS.draft
 
 /**
  * What the user started to write and did not send, per conversation (a
@@ -31,7 +32,7 @@ const remoteListeners = new Set<(key: string) => void>()
 
 function startSync(): void {
   if (channel || typeof BroadcastChannel === 'undefined') return
-  const opened = new BroadcastChannel('twake-chat.drafts')
+  const opened = new BroadcastChannel(STORAGE_KEYS.draftsChannel)
   channel = opened
   // Only the tab that asked takes the answers: a stale tab (restored after
   // Chrome discarded it) must never overwrite the composer of an open one

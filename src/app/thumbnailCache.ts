@@ -1,5 +1,6 @@
+import { STORAGE_KEYS } from '@/domain/extensions'
 /** Prefix of the store of one account (THUMBNAIL_CACHE of public/media-auth.js). */
-const THUMBNAIL_CACHE = 'twake-chat.thumbnails:'
+const THUMBNAIL_CACHE = STORAGE_KEYS.thumbnailCache
 
 /** The store the media worker keeps the thumbnails of an account in. */
 export const thumbnailStoreName = (userId: string): string =>

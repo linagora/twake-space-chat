@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 
 import { useColorScheme } from '@linagora/twake-mui'
 
+import { STORAGE_KEYS } from '@/domain/extensions'
 import { type SharedSettings } from '@/domain/twakeServices'
 
 import { useChatApp } from './chatAppContext'
@@ -28,7 +29,7 @@ export function followSystemByDefault(): void {
   }
 }
 /** The choice of this device, set aside while the shared theme wins. */
-const LOCAL_MODE_STORAGE_KEY = 'twake-chat.local-theme'
+const LOCAL_MODE_STORAGE_KEY = STORAGE_KEYS.localTheme
 
 function toThemeMode(value: string | null | undefined): ThemeMode {
   return value === 'light' || value === 'dark' ? value : 'system'

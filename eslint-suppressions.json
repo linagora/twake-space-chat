@@ -210,11 +210,6 @@
       "count": 1
     }
   },
-  "src/adapters/matrix/rekeyDevice.ts": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
   "src/adapters/matrix/roomFlags.ts": {
     "no-restricted-syntax": {
       "count": 1
@@ -228,9 +223,6 @@
   "src/adapters/matrix/startMatrixChat.ts": {
     "complexity": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 3
     }
   },
   "src/adapters/matrix/subscribeToIncoming.ts": {
