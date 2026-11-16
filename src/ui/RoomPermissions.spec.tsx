@@ -132,3 +132,46 @@ describe('RoomPermissions, promoting an admin', () => {
     expect(screen.queryByText(/same rights as you/)).toBeNull()
   })
 })
+
+describe('RoomPermissions, after « Add admin » (#1206)', () => {
+  const promoteDan = async (): Promise<void> => {
+    setup(
+      [
+        member(ME, 'Me', { role: 'admin', powerLevel: 100, isOwner: true }),
+        member('@dan:test', 'Dan', { role: 'moderator', powerLevel: 50 })
+      ],
+      100
+    )
+    fireEvent.click(await screen.findByTestId('role-select'))
+    fireEvent.click(await screen.findByTestId('role-admin'))
+    fireEvent.click(
+      await within(await screen.findByTestId('make-admin-confirm')).findByRole(
+        'button',
+        { name: 'Admin' }
+      )
+    )
+  }
+  const rowOf = async (name: string): Promise<HTMLElement> => {
+    const rows = await screen.findAllByTestId('permission-row')
+    const row = rows.find(each => within(each).queryByText(name))
+    if (!row) throw new Error(`no row for ${name}`)
+    return row
+  }
+
+  it('lets the owner demote the new admin: their role is still a menu', async () => {
+    await promoteDan()
+
+    const dan = await rowOf('Dan')
+    expect(await within(dan).findByText('Admin')).toBeTruthy()
+    expect(within(dan).getByTestId('role-select')).toBeTruthy()
+  })
+
+  it('labels the owner Owner and the new admin Admin, never the same word twice', async () => {
+    await promoteDan()
+    await within(await rowOf('Dan')).findByText('Admin')
+
+    const me = await rowOf('Me')
+    expect(within(me).getByText('Owner')).toBeTruthy()
+    expect(within(me).queryByText('Admin')).toBeNull()
+  })
+})
