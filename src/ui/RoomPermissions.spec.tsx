@@ -116,13 +116,14 @@ describe('RoomPermissions, promoting an admin', () => {
     fireEvent.click(await screen.findByTestId('role-admin'))
   }
 
-  it('tells the sole owner of a room before v12 that the admin gets their rights', async () => {
+  it('tells the sole owner of a room before v12 what the admin cannot do, and that they keep the upper hand', async () => {
     await promoteDan({ isOwner: true, isCreator: false })
 
     expect(
-      await screen.findByText(/same rights as you in this room/)
+      await screen.findByText(/but not its power levels or encryption/)
     ).toBeTruthy()
-    expect(screen.queryByText(/keep the upper hand/)).toBeNull()
+    expect(screen.getByText(/You keep the upper hand/)).toBeTruthy()
+    expect(screen.queryByText(/same rights as you/)).toBeNull()
   })
 
   it('tells the creator of a room v12 that they keep the upper hand', async () => {
