@@ -18,6 +18,8 @@ import { Box, useTheme } from '@linagora/twake-mui'
 import { mentionPill } from '@/ds/mentionPill'
 import { rem, typedTextSize } from '@/ds/rem'
 
+import { FIELD_MAX_VAR } from './fieldMax'
+
 /** What the composer reads and moves in a field: a textarea, or this one. */
 export interface FieldHandle {
   readonly value: string
@@ -168,8 +170,11 @@ function select(root: HTMLElement, start: number, end: number): void {
 
 // Compact: one line of 20 px, 10 px above, 6 below; with the 2 px of the row, 8 px to the tools
 // Classic: 10 px on both sides, as before D675
-/** The field grows with the text up to 60% of the window, then scrolls (D706). */
-const FIELD_MAX_HEIGHT = '60dvh'
+/**
+ * The field grows with the text up to 60% of the window, then scrolls (D706);
+ * a container shorter than the window (the thread window) sets a lower cap.
+ */
+const FIELD_MAX_HEIGHT = `var(${FIELD_MAX_VAR}, 60dvh)`
 
 const fieldPadding = (isCompact: boolean): Record<string, string | number> =>
   isCompact
