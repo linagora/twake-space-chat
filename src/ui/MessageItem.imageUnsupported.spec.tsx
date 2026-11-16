@@ -21,7 +21,7 @@ jest.mock('react-router', () => ({
 // The real English strings: the notice is the sentence of the issue
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
-    t: (key: string, params?: Record<string, unknown>) => {
+    t: (key: string, params?: Record<string, string>) => {
       const found = key
         .split('.')
         .reduce<unknown>(
@@ -32,9 +32,7 @@ jest.mock('./useI18n', () => ({
           en
         )
       return typeof found === 'string'
-        ? found.replace(/\{(\w+)\}/g, (_, name: string) =>
-            String(params?.[name] ?? '')
-          )
+        ? found.replace(/\{(\w+)\}/g, (_, name: string) => params?.[name] ?? '')
         : key
     },
     lang: 'en'
