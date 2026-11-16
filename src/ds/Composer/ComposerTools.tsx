@@ -195,7 +195,9 @@ export function Trailing({
       data-testid="composer-send"
       onClick={onSend}
     >
-      {swapped(<Icon icon={Send} size={isClassic ? undefined : ROW_ICON} />)}
+      {/* The Send glyph fills its whole viewBox, the others keep a margin:
+          20 / 18 px give it the ink of their 24 / 20 px (measured) */}
+      {swapped(<Icon icon={Send} size={isClassic ? 20 : 18} />)}
     </RoundButton>
   )
 }
