@@ -354,7 +354,7 @@ describe('transition: sign-in started', () => {
     expect(result.state).toEqual(signedOutState)
     expect(result.effects).toEqual([clearPause, { kind: 'open-sign-in-popup' }])
   })
-  it.each([
+  it.each<[string, SessionState]>([
     ['loading', loading],
     ['ready', ready(['@a:hs.test'], '@a:hs.test')],
     ['other-tab', { status: 'other-tab' }]
@@ -489,9 +489,25 @@ describe('transition: start of an account joined from another tab', () => {
     ['already running', { isAlreadyStarted: true }],
     ['being left (leaving wins)', { isLeaving: true }],
     ['in Twake Space (one account)', { isEmbedded: true }],
-    ['the limit of 5 accounts reached', { count: 5 }]
+    ['the limit of 5 accounts reached', { count: 5 }],
+    ['more than the limit (6 accounts)', { count: 6 }],
+    [
+      'every guard at once',
+      {
+        isStarting: true,
+        isAlreadyStarted: true,
+        isLeaving: true,
+        isEmbedded: true,
+        count: 5
+      }
+    ]
   ])('%s: no start', (_n, over) => {
     expect(send(state, request(over)).effects).toEqual([])
+  })
+  it.each([0, 1, 4])('with %i accounts already, one more starts', count => {
+    expect(send(state, request({ count })).effects).toEqual([
+      { kind: 'start-account', userId: '@b:hs.test' }
+    ])
   })
 })
 
