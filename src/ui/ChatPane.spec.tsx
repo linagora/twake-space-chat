@@ -2235,6 +2235,48 @@ describe('ChatPane', () => {
       })
     })
 
+    describe('after about two seconds (#1203)', () => {
+      beforeEach(() => {
+        jest.useFakeTimers({ advanceTimers: true })
+      })
+      afterEach(() => {
+        jest.useRealTimers()
+      })
+      const after = async (ms: number): Promise<void> => {
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(ms)
+        })
+      }
+
+      it('is still highlighted before two seconds', async () => {
+        renderPane(seed, { focusEventId: '$2' })
+        expect(await isHighlighted()).toBe(true)
+
+        await after(1500)
+
+        expect(await isHighlighted()).toBe(true)
+      })
+
+      it('is no longer highlighted after two seconds, the link still in the address', async () => {
+        renderPane(seed, { focusEventId: '$2' })
+        expect(await isHighlighted()).toBe(true)
+
+        await after(2600)
+
+        expect(await isHighlighted()).toBe(false)
+      })
+
+      it('is no longer highlighted after two seconds, the link gone from the address', async () => {
+        const pane = renderPane(seed, { focusEventId: '$2' })
+        expect(await isHighlighted()).toBe(true)
+        pane.follow(null)
+
+        await after(2600)
+
+        expect(await isHighlighted()).toBe(false)
+      })
+    })
+
     it('is highlighted again when a new link leads to it', async () => {
       const pane = renderPane(seed, { focusEventId: '$2' })
       await isHighlighted()
