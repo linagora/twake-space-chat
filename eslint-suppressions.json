@@ -582,14 +582,6 @@
       "count": 1
     }
   },
-  "src/ui/CreateRoomScreen.tsx": {
-    "complexity": {
-      "count": 2
-    },
-    "max-lines": {
-      "count": 1
-    }
-  },
   "src/ui/EditOwnProfileDialog.tsx": {
     "complexity": {
       "count": 1
