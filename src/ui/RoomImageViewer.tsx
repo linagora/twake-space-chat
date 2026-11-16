@@ -69,6 +69,7 @@ export function RoomImageViewer({
       downloadLabel={t('chat.download', { name })}
       closeLabel={t('common.close')}
       loadingLabel={t('common.loading')}
+      failedLabel={t('chat.imageUndisplayable')}
       onDownload={() => {
         void downloadAttachment(
           app,

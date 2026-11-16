@@ -153,6 +153,7 @@
       "compact": "Mini player"
     },
     "videoUnplayable": "This video cannot be played here. Download it to watch it.",
+    "imageUndisplayable": "This image couldn't be displayed here. Download it to view.",
     "sendFailed": "The message was not sent. %{reason}",
     "notReady": "The room is still loading, try again in a moment.",
     "replyInThread": "Reply in thread",
