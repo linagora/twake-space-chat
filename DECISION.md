@@ -10181,14 +10181,14 @@ last image, which carries the caption (D89).
 - The second status change in a row hung for several seconds: Synapse rate-limits `PUT /presence` (`rc_presence`, 429 with `retry_after_ms`), `MatrixPresence` waited it (up to 10 s) and the dialog waited the answer and the re-read of the status.
 - `StatusDialog` shows the new status at once (`setQueryData` on the status query), keeps the preset and closes; the save goes on without it. A refusal shows an error toast and the previous status comes back (a toast, never an alert in a dialog that is gone).
 - `MatrixPresence` takes a 429 as saved and sends again in the background, up to 3 times, after the `retry_after` of the server (10 s at most). Only the last status is sent: a newer one replaces the one waiting, and the keep-online `PUT` sends the waiting status, never the old one read from the server. The `status_msg` goes with every `PUT` (a `PUT` without it clears it). When the retries fail, the listeners are told the status the server holds, which rolls the screen back (no toast from the adapter).
-- `src/adapters/matrix/MatrixPresence.ts`, `src/ui/StatusDialog.tsx`; e2e to be written by spec-tester.
+- `src/adapters/matrix/MatrixPresence.ts`, `src/ui/StatusDialog.tsx`; no e2e: the only verification e2e (`bob-verifies.mjs`) is a Rust client that picks the emojis, and forcing the decimal needs another client (unit specs cover it).
 
 ## D701. The contacts-visibility choices stay in place while one is saved (issue #1256, 2026-11-16; updates D78)
 
 - The list jumped when a choice was saved: the radio was checked only once ToM had answered, and the re-read after the save could answer nothing, which hid the whole section for a moment.
 - `ContactsVisibilitySetting` checks the picked choice at once and keeps the last known value when a re-read answers nothing. A refusal or an error shows an error toast (not an alert in the section) and the previous choice is shown again.
 - Not verified visually: whether the checked and the empty radio icon differ in size and change the height of a row.
-- `src/ui/ContactsVisibilitySetting.tsx`; e2e to be written by spec-tester.
+- `src/ui/ContactsVisibilitySetting.tsx`; no e2e: the only verification e2e (`bob-verifies.mjs`) is a Rust client that picks the emojis, and forcing the decimal needs another client (unit specs cover it).
 
 ## D702. A caption keeps its formatting when sent or edited (issue #1160, 2026-11-16)
 
@@ -10201,7 +10201,7 @@ last image, which carries the caption (D89).
 
 - `token_failed` hid three different failures of `POST {focus}/sfu/get`. The toast now says which: `token_refused` (the call server answered with an HTTP error, the status kept in `CallServerResult.status`), `token_bad_response` (it answered 200 with something that is no call server) and `connection_failed` (network, CORS or timeout: the server could not be reached).
 - Each failure is reported once to the diagnostics (`area: calls`), with the HTTP status or the name of the error only: never the token, a Matrix id, the room, the device or the address of the server. `MatrixCalls` takes the diagnostics as an optional third parameter, which the shared worker passes.
-- Seven locales, `call.error.token_refused` and `call.error.token_bad_response`. `src/adapters/matrix/MatrixCalls.ts`; e2e to be written by spec-tester.
+- Seven locales, `call.error.token_refused` and `call.error.token_bad_response`. `src/adapters/matrix/MatrixCalls.ts`; no e2e: the only verification e2e (`bob-verifies.mjs`) is a Rust client that picks the emojis, and forcing the decimal needs another client (unit specs cover it).
 
 ## D704. The pen of the edit panel stays under the sticky header; « Assign roles » has even margins (feedback 2026-11-16)
 
@@ -10209,3 +10209,9 @@ last image, which carries the caption (D89).
 - `AssignRolesDialog`: content margin of 32 px on four sides (a `Stack` inside the dialog, twake-mui untouched), a line between the roles only (none after the last, which doubled the bottom line of the content), role rows indented 16 px as the « Choose a role » label.
 - Open: the right-hand members list showed an icon over the header too (capture too small); not found in the code, not changed.
 - `src/ds/CornerBadge/CornerBadge.tsx`, `src/ui/RoomPermissions.tsx`; e2e in `room-edit.e2e.ts` and `room-moderation.e2e.ts` (written, nightly).
+
+## D705. Verification compares the decimal SAS when the other device negotiates only it (reported 2026-11-16; Matrix spec `m.sas.v1`, D418)
+
+- The Flutter client offers the numbers on every platform and the emojis only on web, mobile and Linux (`lib/utils/client_manager.dart` of twake-on-matrix), so a macOS or Windows device negotiates the decimal SAS only; Chat read the emojis alone and stayed on « Waiting for the other device ». `MatrixVerification` now takes the three numbers of `sas.decimal` as the thing to compare when there are no emojis (`DeviceVerification.decimals`); the emojis win when both exist.
+- The numbers are shown as `XXXX-XXXX-XXXX` (`ds/DecimalComparison`), with « They match » / « They differ » and their own texts (`verification.*.comparing_digits`, seven locales). The SDK gives them as the spec has them, 1000 to 9191 (vodozemac `bytes_to_decimal`): no offset added.
+- `src/adapters/matrix/MatrixVerification.ts`, `src/ui/DeviceVerificationDialog.tsx`; no e2e: the only verification e2e (`bob-verifies.mjs`) is a Rust client that picks the emojis, and forcing the decimal needs another client (unit specs cover it).
