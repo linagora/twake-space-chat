@@ -1,7 +1,7 @@
 // Local design system: one call as a bubble of the conversation (Clément,
-// 2026-11-13): a round camera or phone, a bold title, a status under it
-// (a red « Missed » or « Canceled », or a green duration, each after an arrow) and
-// the time at the right. Own calls stand on the right in the colour of own
+// 2026-11-13): a bare camera or phone, a bold title, a status under it (a
+// red « Missed » or « Canceled », or a green duration, each after an arrow)
+// and the time at the right. Own calls stand on the right in the colour of own
 // bubbles, the others on the left. It takes its words from its caller and has
 // no action. Candidate for twake-ui.
 import { type ReactElement } from 'react'
@@ -9,17 +9,24 @@ import { type ReactElement } from 'react'
 import { Icon } from '@linagora/twake-icons'
 import { Box, Typography, useTheme } from '@linagora/twake-mui'
 
+import { AVATAR_GAP, AVATAR_SIZE } from '../MessageBubble/MessageBubble'
 import { CallHandset, Videocam, icon } from '../icons'
 import { tabularNums } from '../text'
 
-// Material « call_made » and « call_received »: the way the call went
+// Material « call_made », « call_received » and « call_missed »: the way the
+// call went
 const ArrowOut = icon('M9 5v2h6.59L4 18.59 5.41 20 17 8.41V15h2V5z')
+const ArrowMissed = icon('M19.59 7 12 14.59 6.41 9H11V7H3v8h2v-4.59l7 7 9-9z')
 const ArrowIn = icon('M20 5.41 18.59 4 7 15.59V9H5v10h10v-2H8.41z')
+
+const ARROWS = { missed: ArrowMissed, in: ArrowIn, out: ArrowOut }
 
 export interface CallLineProps {
   /** Placed by the caller: on the right in the colour of own messages. */
   isOwn: boolean
   isVideo: boolean
+  /** The arrow: an incoming call missed, an incoming call answered, or one of the user's. */
+  direction: 'missed' | 'in' | 'out'
   /** « Incoming Video Call ». */
   title: string
   /** « Missed », « Canceled » or a duration. */
@@ -31,6 +38,8 @@ export interface CallLineProps {
   anchorId?: string
   /** Set when a jump (a link, a search result) landed on this call. */
   isHighlighted?: boolean
+  /** Compact density: the space above is that of a dense MessageBubble. */
+  isDense?: boolean
 }
 
 /**
@@ -44,12 +53,14 @@ export interface CallLineProps {
 export function CallLine({
   isOwn,
   isVideo,
+  direction,
   title,
   status,
   tone,
   time,
   anchorId,
-  isHighlighted
+  isHighlighted,
+  isDense = false
 }: CallLineProps): ReactElement {
   const palette = useTheme().vars.palette
 
@@ -64,7 +75,10 @@ export function CallLine({
       sx={{
         display: 'flex',
         justifyContent: isOwn ? 'flex-end' : 'flex-start',
-        px: 1
+        // The row of MessageBubble: same side margin and the space above the
+        // first bubble of a group
+        px: 2,
+        pt: isDense ? 1 : 2
       }}
     >
       <Box
@@ -77,6 +91,8 @@ export function CallLine({
           alignItems: 'center',
           gap: 1.5,
           maxWidth: 'min(75%, 360px)',
+          // Others' bubbles stand after the column of the avatar
+          ml: isOwn ? 0 : `${String(AVATAR_SIZE + AVATAR_GAP)}px`,
           px: 2,
           py: 1,
           borderRadius: '16px',
@@ -88,26 +104,12 @@ export function CallLine({
         }}
       >
         <Box
-          sx={{
-            width: 40,
-            height: 40,
-            flexShrink: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: '50%',
-            color: palette.primary.contrastText,
-            backgroundColor: palette.primary.main
-          }}
+          data-testid={
+            isVideo ? 'call-line-icon-video' : 'call-line-icon-audio'
+          }
+          sx={{ display: 'flex', flexShrink: 0, color: palette.primary.main }}
         >
-          <Box
-            data-testid={
-              isVideo ? 'call-line-icon-video' : 'call-line-icon-audio'
-            }
-            sx={{ display: 'flex' }}
-          >
-            <Icon icon={isVideo ? Videocam : CallHandset} size={20} />
-          </Box>
+          <Icon icon={isVideo ? Videocam : CallHandset} size={24} />
         </Box>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography
@@ -128,10 +130,10 @@ export function CallLine({
           >
             <Box
               data-testid="call-line-arrow"
-              data-direction={isOwn ? 'out' : 'in'}
+              data-direction={direction}
               sx={{ display: 'flex' }}
             >
-              <Icon icon={isOwn ? ArrowOut : ArrowIn} size={14} />
+              <Icon icon={ARROWS[direction]} size={14} />
             </Box>
             {status}
           </Typography>

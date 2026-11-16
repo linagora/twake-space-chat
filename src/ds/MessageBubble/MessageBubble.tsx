@@ -109,11 +109,11 @@ export interface MessageBubbleProps {
   'data-testid'?: string
 }
 
-const AVATAR_SIZE = 32
+export const AVATAR_SIZE = 32
 /** The place of the « … » beside the bubble. */
 const TOOLBAR_SIZE = 32
 /** Between the avatar and its bubble. */
-const AVATAR_GAP = 4
+export const AVATAR_GAP = 4
 
 /** The avatar or the name as a button, when the author can be opened. */
 function AuthorButton({

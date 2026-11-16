@@ -10014,7 +10014,7 @@ A colleague had to send himself a matrix.to link to join a room of another serve
 
 ## D682. Every call is one bubble in the conversation, written by the caller (asked by Clément from a design, 2026-11-13; updates D577, D108; deviation from the Matrix spec, D418)
 
-Design: a bubble per call, with a round icon (camera or phone), « Incoming / Outgoing (Video) Call », a status line with an arrow (red « Missed » incoming, red « Canceled » outgoing, green duration when answered) and the time; own calls on the right.
+Design: a bubble per call, with a plain blue icon, no disc (camera or phone; Clément, 2026-11-16), « Incoming / Outgoing (Video) Call », a status line with its own arrow (call_missed, call_received, call_made; red « Missed » incoming, red « Canceled » outgoing, green duration when answered) and the time; own calls on the right, received ones in the column of received bubbles, same row padding as a message.
 
 - **No event in the spec says a call ended, or for how long** (MSC4075 has the ring and the decline only; the memberships are state, overwritten when a device leaves). So the caller's client writes one timeline event when it leaves, `app.twake.chat.call`: `{ intent: 'audio'|'video', started_ts, answered_ts?, ended_ts, 'm.relates_to': m.reference to the ring }`. Sent in the clear like the ring (D108), by `saveLeave` of `MatrixCalls`; one per call; the callee never writes. `domain/callLine.ts` reads it (`toCallLine`): answered if `answered_ts`, else missed for the reader and canceled for the caller; duration `ended_ts - answered_ts`.
 - **`answered_ts`** is the arrival of the first other member after the ring, kept even if that member leaves first.
