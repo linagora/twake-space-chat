@@ -1,8 +1,14 @@
-import { EventType, MatrixEvent } from 'matrix-js-sdk'
+import {
+  createClient,
+  EventTimeline,
+  EventType,
+  MatrixEvent,
+  Room
+} from 'matrix-js-sdk'
 
 import { liveState } from './liveState'
 import { readRoomEvents } from './readRoomEvents'
-import { makeRoom, makeSpaceRoom, ROOM_ID } from './testing'
+import { makeRoom, makeSpaceRoom, ME, ROOM_ID } from './testing'
 
 function member(
   sender: string,
@@ -135,5 +141,155 @@ describe('readRoomEvents in a room of the bridge of Twake Space', () => {
 
   it('still draws the lines of the people', () => {
     expect(read(member('@p:x', '@p:x', 'invite', 'join'))).toEqual(['joined'])
+  })
+})
+
+// #1105: the channels of a space of Twake Space carry no #twake-space- alias,
+// yet the bridge created them and invited people in them (D569).
+describe('readRoomEvents in a channel of a space of Twake Space', () => {
+  const SPACE_ID = '!space:twake.app'
+  const BRIDGE = '@matrixadmin:x'
+
+  const stateOf = (
+    roomId: string,
+    sender: string,
+    type: string,
+    stateKey: string,
+    content: object
+  ): MatrixEvent =>
+    new MatrixEvent({
+      type,
+      state_key: stateKey,
+      sender,
+      event_id: `$${roomId}${type}${stateKey}`,
+      room_id: roomId,
+      content
+    })
+
+  /** A channel, child of a space the client knows; no alias: a space the bridge does not hold. */
+  function channel(opts: {
+    spaceAlias?: string
+    channelCreator: string
+    link?: 'parent' | 'child'
+  }): Room {
+    const client = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: ME
+    })
+    Object.assign(client, { clientOpts: { threadSupport: true } })
+    const space = new Room(SPACE_ID, client, ME)
+    const room = new Room(ROOM_ID, client, ME)
+    const put = (target: Room, events: MatrixEvent[]): void =>
+      target
+        .getLiveTimeline()
+        .getState(EventTimeline.FORWARDS)
+        ?.setStateEvents(events)
+    const viaChild = opts.link === 'child'
+    put(space, [
+      stateOf(SPACE_ID, BRIDGE, EventType.RoomCreate, '', { type: 'm.space' }),
+      ...(opts.spaceAlias
+        ? [
+            stateOf(SPACE_ID, BRIDGE, EventType.RoomCanonicalAlias, '', {
+              alias: opts.spaceAlias
+            })
+          ]
+        : []),
+      ...(viaChild
+        ? [
+            stateOf(SPACE_ID, BRIDGE, EventType.SpaceChild, ROOM_ID, {
+              via: ['twake.app']
+            })
+          ]
+        : [])
+    ])
+    put(room, [
+      stateOf(ROOM_ID, opts.channelCreator, EventType.RoomCreate, '', {}),
+      ...(viaChild
+        ? []
+        : [
+            stateOf(ROOM_ID, BRIDGE, EventType.SpaceParent, SPACE_ID, {
+              via: ['twake.app']
+            })
+          ])
+    ])
+    jest
+      .spyOn(client, 'getRoom')
+      .mockImplementation(id =>
+        id === SPACE_ID ? space : id === ROOM_ID ? room : null
+      )
+    return room
+  }
+
+  const read = (room: Room, ...events: MatrixEvent[]): string[] => {
+    const state = liveState(room)
+    jest.spyOn(room, 'getLiveTimeline').mockReturnValue({
+      getEvents: () => events,
+      getState: () => state,
+      getNeighbouringTimeline: () => null
+    } as never)
+    return readRoomEvents(room).map(line => line.kind)
+  }
+
+  const created = (sender: string): MatrixEvent =>
+    stateOf(ROOM_ID, sender, EventType.RoomCreate, '', {})
+  const ALIAS = '#twake-space-0f3a:twake.app'
+
+  it('draws no line of the bridge in a channel the bridge created', () => {
+    const room = channel({ spaceAlias: ALIAS, channelCreator: BRIDGE })
+    expect(
+      read(
+        room,
+        created(BRIDGE),
+        member(BRIDGE, BRIDGE, 'invite', 'join'),
+        member(BRIDGE, '@p:x', 'leave', 'invite')
+      )
+    ).toEqual([])
+  })
+
+  it('does the same when only the space lists the channel as its child', () => {
+    const room = channel({
+      spaceAlias: ALIAS,
+      channelCreator: BRIDGE,
+      link: 'child'
+    })
+    expect(
+      read(room, created(BRIDGE), member(BRIDGE, '@p:x', 'leave', 'invite'))
+    ).toEqual([])
+  })
+
+  it('hides the invitations of the bridge in a channel a person created, and keeps the creation', () => {
+    const room = channel({ spaceAlias: ALIAS, channelCreator: '@p:x' })
+    expect(
+      read(
+        room,
+        created('@p:x'),
+        member(BRIDGE, '@q:x', 'leave', 'invite'),
+        member('@p:x', '@q:x', 'invite', 'join')
+      )
+    ).toEqual(['created', 'joined'])
+  })
+
+  it('still draws what the people did in such a channel', () => {
+    const room = channel({ spaceAlias: ALIAS, channelCreator: BRIDGE })
+    expect(
+      read(
+        room,
+        created(BRIDGE),
+        member('@p:x', '@q:x', 'leave', 'invite'),
+        member('@q:x', '@q:x', 'invite', 'join')
+      )
+    ).toEqual(['invited', 'joined'])
+  })
+
+  it('changes nothing in a channel of a space the bridge does not hold', () => {
+    const room = channel({ channelCreator: BRIDGE })
+    expect(
+      read(
+        room,
+        created(BRIDGE),
+        member(BRIDGE, BRIDGE, 'invite', 'join'),
+        member(BRIDGE, '@p:x', 'leave', 'invite')
+      )
+    ).toEqual(['created', 'joined', 'invited'])
   })
 })
