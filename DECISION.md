@@ -10259,3 +10259,9 @@ last image, which carries the caption (D89).
 - The app bar, the list and the conversation are `inert` behind it, and Escape closes it. From 769 px nothing changes: a column beside the conversation, floating below that (D220).
 - Standalone first. Inside Twake Space the overlay page is a second step: the frame is not the viewport, the case remains open (`Refs #1033`).
 - `src/ds/ChatShell/ChatShell.tsx`.
+
+## D711. The move to a new device and the key backup report their failures (issue #738, slice A1, 2026-11-16; updates D445)
+
+- `rekeyDevice` (crypto start, backup, logout), the `/keys/query` of `hasDivergedKeys` and the two key-backup calls of `startMatrixChat` (`checkKeyBackupAndEnable`, `restoreKeyBackup`) now send their error to the diagnostics (`area: sdk`, an `operation` name, no id, token or key); what the callers get does not change.
+- Two catches stay silent and say why: `clearStores` after the sign-out of `rekeyDevice` (the device is gone, the caller sweeps what stays) and the `logout` of `abandonDevice` (the token may be dead already).
+- `rekeyDevice(credentials, waitMs?, diagnostics?)` and `startMatrixChat(…, { diagnostics? })` take the port; `startMatrixServices` passes the one of the worker. Six sites left the suppressions of `eslint-suppressions.json`.
