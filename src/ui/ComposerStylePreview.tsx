@@ -32,7 +32,6 @@ export function ComposerStylePreview({
         placeholder={t('chat.composer')}
         attachLabel={t('chat.attach')}
         sendLabel={t('common.send')}
-        expandLabel={t('chat.expandComposer')}
         onSend={() => undefined}
         onAttach={() => undefined}
         formatting={composerFormatting(t, app, '')}

@@ -135,15 +135,6 @@ export function ConversationComposer({
           ? t('chat.sendSilently')
           : undefined
       }
-      expandLabel={t('chat.expandComposer')}
-      onExpandChange={expanded => {
-        app.tracking.trackUiAction({
-          name: 'composer_expanded',
-          roomId,
-          expanded,
-          input: 'pointer'
-        })
-      }}
       context={composer.context}
       initialText={composer.initialText}
       initialPicked={composer.initialPicked}
