@@ -211,4 +211,36 @@ describe('readMediaInfo, what a bubble needs to reserve its place', () => {
     expect(await readMediaInfo(bigFile('note.txt', 'text/plain'))).toEqual(NONE)
     expect(createImageBitmap).not.toHaveBeenCalled()
   })
+
+  describe('an .ogg, audio or video by its content (#1163)', () => {
+    it('is a video/ogg when it has a video track', async () => {
+      const info = await readMediaInfo(bigFile('clip.ogg', 'audio/ogg'))
+
+      expect(info.mimeType).toBe('video/ogg')
+      expect(info.dimensions).toEqual({ width: 1920, height: 1080 })
+    })
+
+    it('stays audio when it has no video track', async () => {
+      video.width = 0
+      video.height = 0
+
+      const info = await readMediaInfo(bigFile('voice.ogg', 'audio/ogg'))
+
+      expect(info).toEqual(NONE)
+    })
+
+    it('is not read when it is typed as something else (a PDF named .ogg)', async () => {
+      const info = await readMediaInfo(bigFile('fake.ogg', 'application/pdf'))
+
+      expect(info).toEqual(NONE)
+      expect(URL.createObjectURL).not.toHaveBeenCalled()
+    })
+
+    it('is not read when audio/ogg is the name of a file that is no .ogg', async () => {
+      const info = await readMediaInfo(bigFile('song.mp3', 'audio/ogg'))
+
+      expect(info).toEqual(NONE)
+      expect(URL.createObjectURL).not.toHaveBeenCalled()
+    })
+  })
 })
