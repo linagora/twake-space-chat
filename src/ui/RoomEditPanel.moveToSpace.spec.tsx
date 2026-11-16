@@ -38,7 +38,9 @@ function render({
   isDirect = false,
   isSpace = false,
   strict = false,
-  addable = ['!a', '!b', '!d']
+  addable = ['!a', '!b', '!d'],
+  pending = [],
+  isListed = true
 }: {
   room?: Room
   permissions?: typeof editor
@@ -46,6 +48,10 @@ function render({
   isSpace?: boolean
   strict?: boolean
   addable?: string[]
+  /** Rooms whose rights have not come back yet */
+  pending?: string[]
+  /** False while the room is not in the room list yet */
+  isListed?: boolean
 } = {}): InMemoryRoomManagement {
   window.matchMedia = ((query: string) => ({
     matches: false,
@@ -61,13 +67,16 @@ function render({
       space('!b', 'Beta', ['!a']),
       space('!c', 'Gamma'),
       space('!d', 'Delta'),
-      room
+      ...(isListed ? [room] : [])
     ],
     messages: {}
   })
   const management = new InMemoryRoomManagement()
   management.permissions.set(ROOM, permissions)
   for (const id of addable) management.permissions.set(id, canAdd)
+  const fetchPermissions = management.fetchPermissions.bind(management)
+  management.fetchPermissions = id =>
+    pending.includes(id) ? new Promise(() => undefined) : fetchPermissions(id)
   // Gamma: the user may not add children
   const Wrap = strict
     ? StrictMode
@@ -405,6 +414,46 @@ describe('RoomEditPanel: Move to a Space', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(screen.getByTestId('edit-room-move'))
     })
+  })
+
+  it('offers the spaces whose rights are known while another space has not answered yet', async () => {
+    render({ pending: ['!d'] })
+    const dialog = await open()
+
+    expect(within(dialog).getByRole('treeitem', { name: 'Alpha' })).toBeTruthy()
+    expect(within(dialog).getByRole('treeitem', { name: 'Beta' })).toBeTruthy()
+    expect(within(dialog).queryByRole('treeitem', { name: 'Delta' })).toBeNull()
+  })
+
+  it('offers nothing while the rights of the room have not come back', async () => {
+    render({ pending: [ROOM] })
+
+    await screen.findByTestId('edit-room')
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', { name: 'Move to a Space' })
+      ).toBeNull()
+    })
+  })
+
+  it('offers nothing while the room is not in the room list yet', async () => {
+    render({ isListed: false })
+
+    await screen.findByTestId('edit-room')
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', { name: 'Move to a Space' })
+      ).toBeNull()
+    })
+  })
+
+  it('shows « No space » as a plain row: no logo and no initials', async () => {
+    render()
+    const dialog = await open()
+    const row = within(dialog).getByRole('treeitem', { name: 'No space' })
+
+    expect(row.querySelector('img')).toBeNull()
+    expect(row.textContent).toBe('No space')
   })
 })
 
