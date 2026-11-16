@@ -82,7 +82,7 @@ afterEach(() => {
 })
 
 describe('CozyIntentCallFrame, the frame of the service', () => {
-  it('lets the service use the microphone, the camera, the screen and the sound, and keeps the clipboard', async () => {
+  it('lets the service use the microphone, the camera, the screen, the sound and full screen (its Full screen menu stays in the frame), and keeps the clipboard', async () => {
     const { container } = await opened()
     await flush()
 
@@ -92,7 +92,8 @@ describe('CozyIntentCallFrame, the frame of the service', () => {
       'microphone',
       'camera',
       'autoplay',
-      'display-capture'
+      'display-capture',
+      'fullscreen'
     ]) {
       expect(allow.split(';').map(part => part.trim())).toContain(feature)
     }
