@@ -10209,3 +10209,9 @@ last image, which carries the caption (D89).
 - `AssignRolesDialog`: content margin of 32 px on four sides (a `Stack` inside the dialog, twake-mui untouched), a line between the roles only (none after the last, which doubled the bottom line of the content), role rows indented 16 px as the « Choose a role » label.
 - Open: the right-hand members list showed an icon over the header too (capture too small); not found in the code, not changed.
 - `src/ds/CornerBadge/CornerBadge.tsx`, `src/ui/RoomPermissions.tsx`; e2e in `room-edit.e2e.ts` and `room-moderation.e2e.ts` (written, nightly).
+
+## D705. Every browser key comes from the registry `STORAGE_KEYS` (issue #743, 2026-11-16; updates D447)
+
+- Most of #743 was already on `main`: `src/domain/extensions.ts` declares the Matrix types and `STORAGE_KEYS`, `sdkTypes.d.ts` augments the SDK maps. What remained was 30 `twake-chat.*` literals kept as local constants beside the registry. They now read `STORAGE_KEYS.<name>`; no string value changes (the strings are on disk), `extensions.spec.ts` already fails on an undeclared key.
+- Left on purpose: the literal `twake-chat.dev.meetIntent` in `wireChatApp.ts`, which `pickCallFrame.spec.ts` reads as source text; the 10 `as never` of `src/adapters/matrix` (SDK message content unions and a null pusher kind the SDK does not type, so no cast-free form exists without a wider typing of the SDK); a `version` on `folders`, `deleted_chats`, `thread_prefs` (changes what is written: expand the readers first); the `storage.ts` module with an envelope and the ESLint rule on `localStorage`; the generated `docs/extensions.md`.
+- 17 files; No-e2e: no visible change, constants only.
