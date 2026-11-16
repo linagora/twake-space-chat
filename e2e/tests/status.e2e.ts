@@ -195,7 +195,7 @@ test('a user sets their status, then clears it', async fixtures => {
   expect(await bobReadsStatusOf('@alice:localhost')).toBe('')
 })
 
-// #1255 (D698): the second change in a row stalled for the rate limit of the
+// #1255 (D700): the second change in a row stalled for the rate limit of the
 // server (retry_after); it applies at once now, the dialog closes and the
 // status shows without waiting.
 test('a second status change in a row applies at once, with no stall', async fixtures => {

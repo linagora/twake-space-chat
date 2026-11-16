@@ -80,8 +80,54 @@ describe('sendAttachment', () => {
       analytics: new InMemoryAnalytics()
     })('!a', FILE, { input: 'pointer' })
 
-    expect(result).toEqual({ ok: false, error: 'too_large' })
+    expect(result).toEqual({ ok: false, error: 'too_large', maxSize: 2 })
     expect(chatRepository.sentAttachments).toEqual([])
+  })
+
+  it('sends a file of 4.5 MB when the homeserver accepts 50 MB', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    chatRepository.maxUploadSize = 50_000_000
+
+    const result = await makeSendAttachment({
+      ...chatPorts(chatRepository),
+      analytics: new InMemoryAnalytics()
+    })('!a', { ...FILE, data: new Uint8Array(4_500_000) }, { input: 'pointer' })
+
+    expect(result).toEqual({ ok: true })
+    expect(chatRepository.sentAttachments).toHaveLength(1)
+  })
+
+  it('still sends a file when the homeserver does not tell its limit', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    chatRepository.maxUploadSize = null
+
+    const result = await makeSendAttachment({
+      ...chatPorts(chatRepository),
+      analytics: new InMemoryAnalytics()
+    })('!a', { ...FILE, data: new Uint8Array(4_500_000) }, { input: 'pointer' })
+
+    expect(result).toEqual({ ok: true })
+  })
+
+  it('tells the limit of the homeserver when the server itself refuses the upload (413)', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    chatRepository.maxUploadSize = 10_000_000
+
+    const result = await makeSendAttachment({
+      ...chatPorts(chatRepository),
+      messageSender: {
+        saveAttachment: jest
+          .fn()
+          .mockResolvedValue({ ok: false, error: 'too_large' })
+      },
+      analytics: new InMemoryAnalytics()
+    })('!a', FILE, { input: 'pointer' })
+
+    expect(result).toEqual({
+      ok: false,
+      error: 'too_large',
+      maxSize: 10_000_000
+    })
   })
 
   it('sends a file as a reply to a message', async () => {

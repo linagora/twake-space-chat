@@ -1,4 +1,5 @@
 import {
+  HTTPError,
   EventStatus,
   EventType,
   MatrixError,
@@ -40,6 +41,14 @@ import { toForwardedContent } from './readMessages'
 
 // How long a message sent just after a reload waits for its room to sync
 const ROOM_SYNC_WAIT_MS = 10_000
+
+/** M_TOO_LARGE of Synapse, or a bare 413 from a proxy before it (no errcode). */
+function isTooLarge(error: unknown): boolean {
+  return (
+    (error instanceof MatrixError && error.errcode === 'M_TOO_LARGE') ||
+    (error instanceof HTTPError && error.httpStatus === 413)
+  )
+}
 
 /** What the user writes to a room: messages, replies, edits, reactions. */
 export class MatrixMessageSender implements MessageSender {
@@ -107,10 +116,14 @@ export class MatrixMessageSender implements MessageSender {
         onProgress,
         abortController
       )
-    } catch {
+    } catch (error) {
       return {
         ok: false,
-        error: abortController.signal.aborted ? 'cancelled' : 'request_failed'
+        error: abortController.signal.aborted
+          ? 'cancelled'
+          : isTooLarge(error)
+            ? 'too_large'
+            : 'request_failed'
       }
     } finally {
       if (uploadId) this.#uploads.delete(uploadId)
@@ -146,10 +159,7 @@ export class MatrixMessageSender implements MessageSender {
       // Sending it again would fail the same way
       return {
         ok: false,
-        error:
-          error instanceof MatrixError && error.errcode === 'M_TOO_LARGE'
-            ? 'too_large'
-            : 'request_failed'
+        error: isTooLarge(error) ? 'too_large' : 'request_failed'
       }
     }
     return { ok: true }

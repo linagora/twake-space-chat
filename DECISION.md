@@ -5185,7 +5185,7 @@ everywhere, following the Figma design.
   on it, as the Telegram reference; a second press brings the round picture
   back. Only when there is a picture, never for the assistant.
 - The message a search result or a link led to (`?event=`) is
-  highlighted until the next press in the conversation, no longer for good.
+  highlighted for 2 s, or until the next press (D693); a search match stays while the bar is open.
 - « New folder » (D237): a search field above the chats to put in it, and
   no chat without a name, which could not be told apart.
 
@@ -8347,7 +8347,7 @@ Feedback: the scroll was never where expected when switching rooms (each room re
 - A room opens where the user left it: the first message in view and its distance from the top, or the bottom, kept in memory per tab (`ui/scrollMemory.ts`, never stored). The message keeps its place while images above it load, until the user scrolls.
 - No saved place, or one left at the bottom (messages came since), with its first unread off screen: it opens with the « New messages » divider at the top; otherwise at the bottom. Order: `?event=`, saved anchor, first unread, bottom.
 - The timeline ignores a zero-height list (the main pane is `display: none` while the info opens on a narrow screen): it no longer counts as « at the bottom ».
-- Once a `?event=` jump is done the address drops `event` (replace), so Back does not jump again; a search keeps it (`q`). The message stays highlighted until the next press.
+- Once a `?event=` jump is done the address drops `event` (replace), so Back does not jump again; a search keeps it (`q`). The message is highlighted for 2 s (D693).
 - In a call of a channel, the call thread hides the timeline (`isHidden`) instead of unmounting it; the place is saved before and put back after.
 ## D525. A video is downloaded when played; media leave memory once off screen (asked by Clément, 2026-10-30)
 
@@ -9156,7 +9156,7 @@ A person who set a picture after writing kept their initials on their messages, 
 Two gaps found while pinning ChatPane before its split (#1080 and the slice after it), both older than the split; Clément asked to fix them.
 
 - **First message of an empty chat**: a conversation that opened empty, its view read, announces the first message someone else sends, as it announces every later one, when it was sent after the conversation showed empty (30 s of margin for the gap between the clocks of the server and the browser). Unchanged: nothing is announced as a room opens (its history arrives, even after it showed empty while loading), nor for a page of older messages, nor for the user's own messages; a deleted last message is no longer exposed (`useAnnouncement`).
-- **Linked highlight**: the message a link or a search result led to stays highlighted until the next press in the conversation, also once the link has left the address (`useLinkedHighlight`). Before, the press only cleared a highlight while `?event=` was still in the address.
+- **Linked highlight**: the message a link led to is highlighted for 2 s from when it shows, or until the next press (D693); the match a search bar points at stays until the next match or the close; also once the link has left the address (`useLinkedHighlight`). Before, the press only cleared a highlight while `?event=` was still in the address.
 
 ## D598. A mention shows « @ » alone, and the count on the avatar is red (asked by Clément, 2026-11-06; updates D589)
 
@@ -10121,7 +10121,62 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Not signalled any more** (the banner of D575 is gone): a fourth unread thread beyond the ceiling of three; a thread whose window the user closed and that is still unread (it says nothing until a new reply); a thread of a muted or « mentions only » room; a thread the user does not take part in, shown only by the count of its room.
 - `src/application/useCases/fetchUnreadThreads.ts`, `src/ui/RoomsScreen.tsx`, `src/ui/ThreadPanel.tsx`, `src/ui/queries.ts`; e2e `e2e/tests/thread-unread-window.e2e.ts`, `e2e/tests/read-on-screen.e2e.ts`.
 
-## D698. A status change closes the dialog at once; a rate-limited one is sent in the background (issue #1255; updates D54, D439)
+## D693. The highlight of a message a link led to fades after 2 s (reported by the product owner in issue #1203, taken up by Clément, 2026-11-16; updates the highlight « until the next press »)
+- **Why**: a message jumped to (a link, a pin, a search result) stayed highlighted until the next press in the conversation, however long.
+- **Behaviour**: the highlight goes by itself 2 s after the message is on screen, or at the next press, whichever comes first. A message far back that arrives late (the view around it takes time) starts its 2 s when it shows, not when the link is followed. A new link restarts the 2 s. The link leaving the address does not stop the delay. Exception: while the room search bar is open, the match it points at stays highlighted (no fade, a press does not clear it) until the next match or the close of the bar.
+- **Mechanism**: `useLinkedHighlight` (`src/ui/useLinkedHighlight.ts`) takes the shown messages of `ChatPane` and, once the linked id is among them and no search is open, starts a timer that notes it as pressed, as a press does; the effect cleanup clears it on a new link, a search and unmount. Thread windows show no such highlight.
+- `src/ui/useLinkedHighlight.ts`, `src/ui/ChatPane.spec.tsx`.
+
+## D694. An expand button gives the message field about 60% of the window (asked by Clément, 2026-11-16; #1155; updates the 8-row cap of the composer)
+
+- **Why**: the field stops growing at 8 rows; writing a long message means scrolling in a small box.
+- **Behaviour**: a button beside the field (`ds/IconAction`, `data-testid="composer-expand"`, `aria-pressed`, named « Expand the message field », `chat.expandComposer`) lifts the cap from 8 rows to 60% of the window height (`60dvh`); a second click, or Send, puts the 8 rows back. Always visible, in both composer styles, in the room and in the thread. The state is local to the composer: not kept across rooms.
+- **Mechanism**: `Composer` props `expandLabel` and `onExpandChange`; `MarkdownField` `isExpanded`. Event `composer_expanded` (`roomId`, `expanded`, `input`; `input` is always `pointer`, the ds callback gives no event).
+- **Choices made without Clément**: the button is shown even when the text is short; not remembered per room; the code card keeps its own cap. To confirm with him.
+- `src/ds/Composer/Composer.tsx`, `src/ds/Composer/MarkdownField.tsx`, `src/ui/ConversationComposer.tsx`; specs `src/ds/Composer/Composer.expand.spec.tsx`, `e2e/tests/composer-expand.e2e.ts`.
+
+## D695. A Matrix id typed in full is offered in every search of people (#1244; updates the « type at least two letters » entry of the pickers)
+
+- A text that is a whole Matrix id (`@name:server`, `parseMatrixUserId`) gives one row for that person in the search of the room list (under the rooms), of Contacts, of the group picker, of « New chat », of « Add people » and of the quick switcher, whether ToM is there or not (`typedContact`, `src/ui/useContactChoices.ts`).
+- No profile lookup: as in the add-members and direct pickers, a wrong id is caught by the `unknown_user` error of the pick. The row shows the localpart as its name and the id under it. The user's own id offers nothing. A person the directory or the book already holds keeps her own row.
+- Risk: a typo that is a valid id shows a row; the error comes on the pick, not before.
+- `src/ui/useContactChoices.ts`, `src/ui/RoomList.tsx`; specs `src/ui/exactMatrixId.spec.tsx`, `src/ui/RoomList.matrixId.spec.tsx`.
+
+## D696. A refused invitation says why, in a toast (QA, 2026-11-13; issue #1204)
+
+- Adding someone whom the server refuses used to show nothing useful (a bare « forbidden », in an alert inside the dialog). `toError` (`roomManagementSupport.ts`) now reads the errcode and the message of the `MatrixError`: 403 `M_FORBIDDEN` whose message starts with `Federation denied` (Synapse `FederationDeniedError`, `synapse/api/errors.py`) is `federation_restricted`; 403 `M_INVITE_BLOCKED` is `invite_rejected`; any other 403 stays `forbidden`.
+- Sentences (all seven languages): « Unable to invite this user. Communication between your servers is restricted. » and « Unable to add this user. The server rejected the invitation ».
+- `AddMembersDialog` tells it in an error toast (`showActionFailed`), never in an alert in the dialog; the dialog stays open, the person still checked, to try again.
+- `src/adapters/matrix/roomManagementSupport.ts`, `src/application/ports/RoomManagement.ts`, `src/ui/AddMembersDialog.tsx`, `src/locales/*.json`.
+
+## D697. A refused upload names the limit of the server (#1252; updates the « too large » toast)
+
+- **Why**: on lng a file under the limit shown in the media config failed with « Failed to send » (a 413 from the proxy or from Synapse, no `errcode`). The app only knew `M_TOO_LARGE` in the messages and turned every upload error into `request_failed`.
+- **Behaviour**: `MatrixMessageSender.saveAttachment` maps `M_TOO_LARGE` and a bare HTTP 413 to `too_large` (a 502 stays `request_failed`, which may work again). The `too_large` result of `sendAttachment` carries `maxSize` (limit of the media config, null when unknown), also when the server itself refused. The toast says « … (2 MB) » (`chat.tooLarge`, `%{limit}`) or, with no limit known, `chat.tooLargeNoLimit`. The voice message uses the same words.
+- **Risk**: the real cause on lng (a limit lower than the one advertised, in the proxy or Synapse) is infra-side and unconfirmed; this only makes the failure readable.
+- `src/adapters/matrix/MatrixMessageSender.ts`, `src/application/useCases/attachments.ts`, `src/ui/outgoingFiles.ts`.
+
+## D698. The new version dialog is redesigned in twake-libs and Chat gives it the panda (asked by Clément, 2026-11-16; updates D684)
+
+`@linagora/twake-react-new-version` 1.1.1 (twake-libs #65, #66) centres the title and the text and accepts two optional props, `image` and `imageBackground`, which draw a banner on top of the dialog. Chat passes `/images/mascot-new-version.png` (the pink panda, 480 px, in `public/images/`, served by Chat like `empty-chat.svg`) and `color-mix(in srgb, #ff6ec7 18%, transparent)`: a translucent pink, so the band stays light on the light theme and dark on the dark one (`NEW_VERSION_IMAGE` in `src/ui/RoomsScreen.tsx`). The `img-src 'self'` of the CSP covers the file. Twake Mail and Twake Space get the new copy at their next bump of the package; they pass no image unless they choose one.
+
+## D699. The bubble of an album shows the hover actions of a message (reported 2026-11-16, #1246; updates D89, D414, D489, D622)
+
+Hovering an album (D89) showed nothing unless the pointer sat on an image: D414
+left the bubble without a toolbar. The bubble now has the toolbar of any
+message: the quick reactions at its top right, Reply and « … », acting on the
+last image, which carries the caption (D89).
+
+- The tiles keep their own menu (D622). The pointer on an image shows that
+  tile's menu alone and the bubble's rows wait (`MessageBubble`, never two
+  toolbars at once); the pointer elsewhere on the bubble shows the bubble's.
+- A right click on the bubble (off an image) opens the « … » of the bubble
+  (`findMore`); on an image, that of the image (D414).
+- Tab reaches the tile menus first, in the album, then the bubble's « … ».
+- `src/ui/ImageAlbum.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`; spec
+  `src/ui/ImageAlbum.hoverActions.spec.tsx`, e2e `e2e/tests/album-bubble-hover.e2e.ts`.
+
+## D700. A status change closes the dialog at once; a rate-limited one is sent in the background (issue #1255; updates D54, D439)
 
 - The second status change in a row hung for several seconds: Synapse rate-limits `PUT /presence` (`rc_presence`, 429 with `retry_after_ms`), `MatrixPresence` waited it (up to 10 s) and the dialog waited the answer and the re-read of the status.
 - `StatusDialog` shows the new status at once (`setQueryData` on the status query), keeps the preset and closes; the save goes on without it. A refusal shows an error toast and the previous status comes back (a toast, never an alert in a dialog that is gone).
