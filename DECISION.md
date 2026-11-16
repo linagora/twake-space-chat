@@ -10260,7 +10260,36 @@ last image, which carries the caption (D89).
 - Standalone first. Inside Twake Space the overlay page is a second step: the frame is not the viewport, the case remains open (`Refs #1033`).
 - `src/ds/ChatShell/ChatShell.tsx`.
 
-## D711. The message field grows with the message up to 60% of the window, no expand button (asked by Clément, 2026-11-16; reverses D694)
+## D711. The move to a new device and the key backup report their failures (issue #738, slice A1, 2026-11-16; updates D445)
+
+- `rekeyDevice` (crypto start, backup, logout), the `/keys/query` of `hasDivergedKeys` and the two key-backup calls of `startMatrixChat` (`checkKeyBackupAndEnable`, `restoreKeyBackup`) now send their error to the diagnostics (`area: sdk`, an `operation` name, no id, token or key); what the callers get does not change.
+- Two catches stay silent and say why: `clearStores` after the sign-out of `rekeyDevice` (the device is gone, the caller sweeps what stays) and the `logout` of `abandonDevice` (the token may be dead already).
+- `rekeyDevice(credentials, waitMs?, diagnostics?)` and `startMatrixChat(…, { diagnostics? })` take the port; `startMatrixServices` passes the one of the worker. Six sites left the suppressions of `eslint-suppressions.json`.
+
+## D712. A change reads only the queries it can move (issue #739, slice C, 2026-11-16; updates D443)
+
+- A typing in a room reads the typing of that room alone (the list follows a second later), not the typing of the others.
+- A change of the state of a room reads that room and the list, no longer the settings of the account (archive, folders, notifications, profile): they come from the account data, whose own change (`account`) still reads them.
+- A change of the account data of no room reads no room query.
+- Risk: leaving or being removed from a room is a `state` change. The archive reads the account data, which the sync reports as `account`; if a case shows it stale after leaving, the adapter must emit `account` with it, not widen `state` again.
+- `src/ui/queries.ts` (`isAffectedBy`), specs in `src/ui/LiveUpdates.spec.tsx`. No visible change: no e2e.
+
+## D713. Three findings of the UI bench: label of « In the space », one row per person, one-line panel tiles (Clément, 2026-11-16; reports from the bench; updates the hyphens of the audit of 2026-11-09)
+
+- **« In the space »** (`ParentSelect`): the label is always shrunk onto the border of the field, so « No space » (the empty value, shown by `displayEmpty`) never sits under it. `info.noSpace` keeps the capital of the product in French, Spanish and Italian (« Aucun Space », « Sin Space », « Nessuno Space », as `info.moveToSpace`); English stays « No space ».
+- **One row per person** (`ContactSections`, D376): while « People you talk to » is shown (no search), its people leave the A to Z, so a contact who is also the person of a direct room shows once. With a search, the section is hidden and the A to Z lists everyone. Used by Create, « Add people » and « Add members ».
+- **Panel tiles** (`PanelTile`): a label is one line, never hyphenated nor broken inside a word (the one-line rule of button labels wins over the `hyphens: auto` of the audit of 2026-11-09). The tiles take less side padding and gap so « Rechercher » fits at 360 px; a label that still cannot fit gets a shorter locale, not a cut.
+- Specs: `ContactSections.once.spec.tsx`, `ParentSelect.label.spec.tsx`, `PanelTile.spec.tsx`, `noSpaceWord.spec.ts`; e2e `ui-bench-findings.e2e.ts` (nightly).
+
+## D714. A text message of the room can be sent without sound (issue #1185, 2026-11-16; deviation of D418)
+
+- The Send button of the room's text composer has a menu of one entry, « Send without sound », opened by a right click, a long press (about 500 ms) or the menu key (Shift+F10); a plain click sends as ever. It is offered only where it is honoured: the room's text composer, with something to send. No menu for a thread reply, with files waiting, while correcting a message, nor for a voice message. An edit carries no mark.
+- The message goes out with the content key `app.twake.chat.silent: true` (`MatrixMessageSender.saveMessage`); its body is untouched. `OutgoingMessageOptions.isSilent` / `SendMessageOptions.isSilent` carry the choice; `message_sent` gets `isSilent: true` only then (absent otherwise).
+- On the receiving side `subscribeToIncoming` sets `IncomingNotice.isSilent` when the key is `true`; `watchNotifications` still shows the notification (a mention too) but plays no sound of the app, and `BrowserNotifier` shows it with `silent: true` (no sound of the system).
+- Deviation of D418: a custom key under `app.twake.chat.*`, no push rule of the server. Risk: every other client (Element, the Flutter client) and the web push of the side service, which is out of scope here, still ring for it; a client that ignores the key only loses the silence.
+- Seven locales, `chat.sendSilently`. `src/ds/Composer/ComposerTools.tsx`; e2e to be written by spec-tester.
+
+## D716. The message field grows with the message up to 60% of the window, no expand button (asked by Clément, 2026-11-16; reverses D694)
 
 - **Why**: an expand button to lift the cap is one more control; the field should simply grow with what is written.
 - **Behaviour**: the field grows with the message up to 60% of the window height (`60dvh`), then scrolls inside. Same cap in both composer styles, in the room and in the thread. The expand button, its state and its reset on Send are gone. The code card keeps its own cap (12 rows).

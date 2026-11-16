@@ -328,11 +328,20 @@ const LIST_LEVEL: ReadonlySet<string> = new Set([
 ])
 // The kinds that move the queries of neither a room nor the list
 const MOVES_OTHERS: ReadonlySet<Change['kind']> = new Set([
-  'state',
   'account',
   'crypto',
   'all'
 ])
+
+/** Whether a change moves a query of a room (`ROOM_SCOPED`). */
+function movesRoom(queryKey: readonly unknown[], change: Change): boolean {
+  const { kind, roomId } = change
+  // The account data of no room moves none; a crypto change without a room
+  // moves them all
+  if (kind === 'sync' || (kind === 'account' && roomId === undefined))
+    return false
+  return roomId === undefined || queryKey[2] === roomId
+}
 
 /** Whether a change moves a query that follows the sync. */
 function isAffectedBy(queryKey: readonly unknown[], change: Change): boolean {
@@ -343,14 +352,12 @@ function isAffectedBy(queryKey: readonly unknown[], change: Change): boolean {
   if (roomId === undefined && !['account', 'crypto', 'sync'].includes(kind))
     return true
   // The room list shows who types too: `LiveUpdates` reads it, slowly
-  if (kind === 'typing') return head === 'typing'
+  if (kind === 'typing') return head === 'typing' && queryKey[2] === roomId
   // The unread threads of every room move with a message or a receipt, not
   // with each end of a response nor with a typing
   if (head === 'unread-threads') return kind !== 'sync'
   if (LIST_LEVEL.has(head)) return true
-  if (ROOM_SCOPED.has(head)) {
-    return kind !== 'sync' && (roomId === undefined || queryKey[2] === roomId)
-  }
+  if (ROOM_SCOPED.has(head)) return movesRoom(queryKey, change)
   return MOVES_OTHERS.has(kind)
 }
 

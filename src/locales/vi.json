@@ -111,6 +111,7 @@
     "composer": "Tin nhắn",
     "attach": "Thêm",
     "attachComputer": "Thêm từ thiết bị",
+    "sendSilently": "Gửi không âm thanh",
     "newBelow": "%{smart_count} tin nhắn mới, cuộn xuống",
     "jumpToLatest": "Đến mới nhất",
     "older": "Tải tin nhắn cũ hơn",
