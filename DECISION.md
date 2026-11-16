@@ -10141,3 +10141,10 @@ The files waiting above the text field are kept per conversation, in the same wa
 - No profile lookup: as in the add-members and direct pickers, a wrong id is caught by the `unknown_user` error of the pick. The row shows the localpart as its name and the id under it. The user's own id offers nothing. A person the directory or the book already holds keeps her own row.
 - Risk: a typo that is a valid id shows a row; the error comes on the pick, not before.
 - `src/ui/useContactChoices.ts`, `src/ui/RoomList.tsx`; specs `src/ui/exactMatrixId.spec.tsx`, `src/ui/RoomList.matrixId.spec.tsx`.
+
+## D696. A refused invitation says why, in a toast (QA, 2026-11-13; issue #1204)
+
+- Adding someone whom the server refuses used to show nothing useful (a bare « forbidden », in an alert inside the dialog). `toError` (`roomManagementSupport.ts`) now reads the errcode and the message of the `MatrixError`: 403 `M_FORBIDDEN` whose message starts with `Federation denied` (Synapse `FederationDeniedError`, `synapse/api/errors.py`) is `federation_restricted`; 403 `M_INVITE_BLOCKED` is `invite_rejected`; any other 403 stays `forbidden`.
+- Sentences (all seven languages): « Unable to invite this user. Communication between your servers is restricted. » and « Unable to add this user. The server rejected the invitation ».
+- `AddMembersDialog` tells it in an error toast (`showActionFailed`), never in an alert in the dialog; the dialog stays open, the person still checked, to try again.
+- `src/adapters/matrix/roomManagementSupport.ts`, `src/application/ports/RoomManagement.ts`, `src/ui/AddMembersDialog.tsx`, `src/locales/*.json`.

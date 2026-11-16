@@ -24,6 +24,14 @@ export function toError(error: unknown): RoomManagementError {
   if (error instanceof MatrixError) {
     // The address of a new Broadcast belongs to another room
     if (error.errcode === 'M_ROOM_IN_USE') return 'address_taken'
+    // Synapse FederationDeniedError is a 403 M_FORBIDDEN « Federation denied with <server>. »
+    if (error.errcode === 'M_INVITE_BLOCKED') return 'invite_rejected'
+    if (
+      error.errcode === 'M_FORBIDDEN' &&
+      String(error.data.error).startsWith('Federation denied')
+    ) {
+      return 'federation_restricted'
+    }
     if (error.httpStatus === 403) return 'forbidden'
     if (error.httpStatus === 404) return 'not_found'
   }
