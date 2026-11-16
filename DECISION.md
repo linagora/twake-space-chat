@@ -10135,6 +10135,13 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Choices made without Clément**: the button is shown even when the text is short; not remembered per room; the code card keeps its own cap. To confirm with him.
 - `src/ds/Composer/Composer.tsx`, `src/ds/Composer/MarkdownField.tsx`, `src/ui/ConversationComposer.tsx`; specs `src/ds/Composer/Composer.expand.spec.tsx`, `e2e/tests/composer-expand.e2e.ts`.
 
-## D695. The new version dialog is redesigned in twake-libs and Chat gives it the panda (asked by Clément, 2026-11-16; updates D684)
+## D695. A Matrix id typed in full is offered in every search of people (#1244; updates the « type at least two letters » entry of the pickers)
+
+- A text that is a whole Matrix id (`@name:server`, `parseMatrixUserId`) gives one row for that person in the search of the room list (under the rooms), of Contacts, of the group picker, of « New chat », of « Add people » and of the quick switcher, whether ToM is there or not (`typedContact`, `src/ui/useContactChoices.ts`).
+- No profile lookup: as in the add-members and direct pickers, a wrong id is caught by the `unknown_user` error of the pick. The row shows the localpart as its name and the id under it. The user's own id offers nothing. A person the directory or the book already holds keeps her own row.
+- Risk: a typo that is a valid id shows a row; the error comes on the pick, not before.
+- `src/ui/useContactChoices.ts`, `src/ui/RoomList.tsx`; specs `src/ui/exactMatrixId.spec.tsx`, `src/ui/RoomList.matrixId.spec.tsx`.
+
+## D696. The new version dialog is redesigned in twake-libs and Chat gives it the panda (asked by Clément, 2026-11-16; updates D684)
 
 `@linagora/twake-react-new-version` 1.1.1 (twake-libs #65, #66) centres the title and the text and accepts two optional props, `image` and `imageBackground`, which draw a banner on top of the dialog. Chat passes `/images/mascot-new-version.png` (the pink panda, 480 px, in `public/images/`, served by Chat like `empty-chat.svg`) and `color-mix(in srgb, #ff6ec7 18%, transparent)`: a translucent pink, so the band stays light on the light theme and dark on the dark one (`NEW_VERSION_IMAGE` in `src/ui/RoomsScreen.tsx`). The `img-src 'self'` of the CSP covers the file. Twake Mail and Twake Space get the new copy at their next bump of the package; they pass no image unless they choose one.
