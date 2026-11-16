@@ -232,3 +232,50 @@ test('the name of a new group and of a room in edit stops at 100 characters', as
   )
   await expect(screen.getByText('100/100')).toBeVisible()
 })
+
+test('the pen on the picture never paints over the header of the edit panel when it scrolls', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Edit scroll ${String(Date.now())}`
+  await createRoomAlone(name, 'Before the change')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await screen.getByTestId('info-edit').click()
+  await expect(screen.getByTestId('edit-room')).toBeVisible()
+
+  // Scroll the panel until the centre of the pen is under its sticky header,
+  // then ask what is on top there: the header, never the pen. Any other
+  // answer fails: no scroller, or a pen that did not reach the header band
+  const topmost = await browser.evaluate(() => {
+    const pen = document.querySelector('[data-testid="edit-room-avatar"]')
+    const panel = document.querySelector('[data-testid="edit-room"]')
+    const header = panel?.querySelector('[data-testid="pane-header"]')
+    if (!pen || !header) return 'missing'
+    const band = header.getBoundingClientRect()
+    let scroller: Element | null = null
+    for (
+      let node: Element | null = pen.parentElement;
+      node && node !== document.body;
+      node = node.parentElement
+    ) {
+      if (
+        node.scrollHeight > node.clientHeight + 1 &&
+        /auto|scroll/.test(getComputedStyle(node).overflowY)
+      ) {
+        scroller = node
+        break
+      }
+    }
+    if (!scroller) return 'no-scroller'
+    const middle = pen.getBoundingClientRect()
+    scroller.scrollTop += middle.top + middle.height / 2 - (band.bottom - 4)
+    const box = pen.getBoundingClientRect()
+    const x = box.left + box.width / 2
+    const y = box.top + box.height / 2
+    if (y < band.top || y > band.bottom) return 'pen-not-under-header'
+    const hit = document.elementFromPoint(x, y)
+    if (hit && pen.contains(hit)) return 'pen'
+    return hit && header.contains(hit) ? 'header' : 'other'
+  })
+  expect(topmost).toBe('header')
+})

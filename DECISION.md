@@ -10203,6 +10203,13 @@ last image, which carries the caption (D89).
 - Each failure is reported once to the diagnostics (`area: calls`), with the HTTP status or the name of the error only: never the token, a Matrix id, the room, the device or the address of the server. `MatrixCalls` takes the diagnostics as an optional third parameter, which the shared worker passes.
 - Seven locales, `call.error.token_refused` and `call.error.token_bad_response`. `src/adapters/matrix/MatrixCalls.ts`; e2e to be written by spec-tester.
 
+## D704. The pen of the edit panel stays under the sticky header; « Assign roles » has even margins (feedback 2026-11-16)
+
+- The pen of the room edit panel (`CornerBadge`, a Fab at z-index 1050) crossed the sticky header (z-index 2) when the panel scrolled. `CornerBadge` now makes its own stacking context (`isolation: 'isolate'`): a badge over a picture never rises above what is outside it.
+- `AssignRolesDialog`: content margin of 32 px on four sides (a `Stack` inside the dialog, twake-mui untouched), a line between the roles only (none after the last, which doubled the bottom line of the content), role rows indented 16 px as the « Choose a role » label.
+- Open: the right-hand members list showed an icon over the header too (capture too small); not found in the code, not changed.
+- `src/ds/CornerBadge/CornerBadge.tsx`, `src/ui/RoomPermissions.tsx`; e2e in `room-edit.e2e.ts` and `room-moderation.e2e.ts` (written, nightly).
+
 ## D710. The camera of a call can blur its background, as Meet does (issue #1115, 2026-11-16; updates D30, D570, D573)
 
 - The arrow of the camera and the screen before the call offer « No background effect », « Light blur » and « Strong blur » (radios on the screen, `menuitemradio` in the menu), only where the browser can process the camera. No camera preview and no virtual background in this first version (picture backgrounds and a preview come later).
