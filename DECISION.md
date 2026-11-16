@@ -10135,7 +10135,7 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Choices made without Clément**: the button is shown even when the text is short; not remembered per room; the code card keeps its own cap. To confirm with him.
 - `src/ds/Composer/Composer.tsx`, `src/ds/Composer/MarkdownField.tsx`, `src/ui/ConversationComposer.tsx`; specs `src/ds/Composer/Composer.expand.spec.tsx`, `e2e/tests/composer-expand.e2e.ts`.
 
-## D695. A Matrix id typed in full is offered in every search of people (#1244; updates the « type at least two letters » entry of the pickers)
+## D695. A Matrix id typed in full is offered in every search of people (reported 2026-11-16, #1244; updates the « type at least two letters » entry of the pickers)
 
 - A text that is a whole Matrix id (`@name:server`, `parseMatrixUserId`) gives one row for that person in the search of the room list (under the rooms), of Contacts, of the group picker, of « New chat », of « Add people » and of the quick switcher, whether ToM is there or not (`typedContact`, `src/ui/useContactChoices.ts`).
 - No profile lookup: as in the add-members and direct pickers, a wrong id is caught by the `unknown_user` error of the pick. The row shows the localpart as its name and the id under it. The user's own id offers nothing. A person the directory or the book already holds keeps her own row.
@@ -10149,7 +10149,7 @@ The files waiting above the text field are kept per conversation, in the same wa
 - `AddMembersDialog` tells it in an error toast (`showActionFailed`), never in an alert in the dialog; the dialog stays open, the person still checked, to try again.
 - `src/adapters/matrix/roomManagementSupport.ts`, `src/application/ports/RoomManagement.ts`, `src/ui/AddMembersDialog.tsx`, `src/locales/*.json`.
 
-## D697. A refused upload names the limit of the server (#1252; updates the « too large » toast)
+## D697. A refused upload names the limit of the server (reported 2026-11-16, #1252; updates the « too large » toast)
 
 - **Why**: on lng a file under the limit shown in the media config failed with « Failed to send » (a 413 from the proxy or from Synapse, no `errcode`). The app only knew `M_TOO_LARGE` in the messages and turned every upload error into `request_failed`.
 - **Behaviour**: `MatrixMessageSender.saveAttachment` maps `M_TOO_LARGE` and a bare HTTP 413 to `too_large` (a 502 stays `request_failed`, which may work again). The `too_large` result of `sendAttachment` carries `maxSize` (limit of the media config, null when unknown), also when the server itself refused. The toast says « … (2 MB) » (`chat.tooLarge`, `%{limit}`) or, with no limit known, `chat.tooLargeNoLimit`. The voice message uses the same words.
@@ -10176,19 +10176,26 @@ last image, which carries the caption (D89).
 - `src/ui/ImageAlbum.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`; spec
   `src/ui/ImageAlbum.hoverActions.spec.tsx`, e2e `e2e/tests/album-bubble-hover.e2e.ts`.
 
-## D700. A status change closes the dialog at once; a rate-limited one is sent in the background (issue #1255; updates D54, D439)
+## D700. A status change closes the dialog at once; a rate-limited one is sent in the background (issue #1255, 2026-11-16; updates D54, D439)
 
 - The second status change in a row hung for several seconds: Synapse rate-limits `PUT /presence` (`rc_presence`, 429 with `retry_after_ms`), `MatrixPresence` waited it (up to 10 s) and the dialog waited the answer and the re-read of the status.
 - `StatusDialog` shows the new status at once (`setQueryData` on the status query), keeps the preset and closes; the save goes on without it. A refusal shows an error toast and the previous status comes back (a toast, never an alert in a dialog that is gone).
 - `MatrixPresence` takes a 429 as saved and sends again in the background, up to 3 times, after the `retry_after` of the server (10 s at most). Only the last status is sent: a newer one replaces the one waiting, and the keep-online `PUT` sends the waiting status, never the old one read from the server. The `status_msg` goes with every `PUT` (a `PUT` without it clears it). When the retries fail, the listeners are told the status the server holds, which rolls the screen back (no toast from the adapter).
 - `src/adapters/matrix/MatrixPresence.ts`, `src/ui/StatusDialog.tsx`; e2e to be written by spec-tester.
 
-## D701. The contacts-visibility choices stay in place while one is saved (issue #1256; updates D78)
+## D701. The contacts-visibility choices stay in place while one is saved (issue #1256, 2026-11-16; updates D78)
 
 - The list jumped when a choice was saved: the radio was checked only once ToM had answered, and the re-read after the save could answer nothing, which hid the whole section for a moment.
 - `ContactsVisibilitySetting` checks the picked choice at once and keeps the last known value when a re-read answers nothing. A refusal or an error shows an error toast (not an alert in the section) and the previous choice is shown again.
 - Not verified visually: whether the checked and the empty radio icon differ in size and change the height of a row.
 - `src/ui/ContactsVisibilitySetting.tsx`; e2e to be written by spec-tester.
+
+## D702. A caption keeps its formatting when sent or edited (issue #1160, 2026-11-16)
+
+- Formatting added while editing a caption showed raw markup (`**text**`): `buildCaptionEdit` kept `format` and `formatted_body` out of the edit and rebuilt them only when the caption mentioned someone.
+- `buildCaptionEdit` and the first caption of `buildContent` (`matrixAttachments.ts`) now build the caption as a text message does (`buildTextContent`, `markdownToHtml`), with or without mentions. The initial caption has no spec of its own.
+- A message without attachment is not shown wrong by the specs (`editFormat.spec.ts`): unproven. « blur » of the issue is read as bold.
+- `src/adapters/matrix/matrixAttachments.ts`; No-e2e: adapter content only, no screen change.
 
 ## D703. A call that cannot start says which cause it is (issue #1245; updates D30)
 

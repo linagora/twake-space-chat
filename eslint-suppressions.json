@@ -168,7 +168,7 @@
   },
   "src/adapters/matrix/matrixAttachments.ts": {
     "complexity": {
-      "count": 4
+      "count": 3
     },
     "max-lines": {
       "count": 1
