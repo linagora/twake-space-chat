@@ -115,4 +115,19 @@ describe('RoomList, a Matrix id typed in full (#1244)', () => {
 
     expect(screen.queryAllByTestId('contact-row')).toHaveLength(0)
   })
+
+  it('shows the localpart as the name, so the id appears once', async () => {
+    search('@zoe.martin:other.example.org')
+
+    const row = await screen.findByTestId('contact-row')
+    expect(row.textContent).toContain('zoe.martin')
+    expect(row.textContent?.match(/@zoe\.martin/g)).toHaveLength(1)
+  })
+
+  it('ignores spaces around the id', async () => {
+    search('  @zoe.martin:other.example.org  ')
+
+    expect(await screen.findAllByTestId('contact-row')).toHaveLength(1)
+    expect(screen.getByText('@zoe.martin:other.example.org')).toBeTruthy()
+  })
 })
