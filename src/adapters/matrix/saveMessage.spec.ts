@@ -209,6 +209,30 @@ describe('MatrixChatRepository.saveMessage', () => {
     })
   })
 
+  it('marks a message sent without sound, leaving its text untouched (D418)', async () => {
+    homeserver = await startFakeHomeserver(200)
+
+    await makeRepository(homeserver).messageSender.saveMessage(
+      ROOM_ID,
+      'quiet please',
+      { isSilent: true }
+    )
+
+    expect(homeserver.sent[0]?.body).toMatchObject({
+      msgtype: 'm.text',
+      body: 'quiet please',
+      'app.twake.chat.silent': true
+    })
+  })
+
+  it('leaves no silent mark on a normal message', async () => {
+    homeserver = await startFakeHomeserver(200)
+
+    await makeRepository(homeserver).messageSender.saveMessage(ROOM_ID, 'hello')
+
+    expect(homeserver.sent[0]?.body).not.toHaveProperty('app.twake.chat.silent')
+  })
+
   it('stops an upload the user cancels, and sends no message', async () => {
     homeserver = await startFakeHomeserver(200)
     // An upload that lasts until it is aborted

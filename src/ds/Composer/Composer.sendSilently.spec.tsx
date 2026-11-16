@@ -1,0 +1,170 @@
+/** @jest-environment jsdom */
+import { act, fireEvent, render, screen } from '@testing-library/react'
+
+import { createTheme, ThemeProvider } from '@linagora/twake-mui'
+
+import { Composer } from './Composer'
+
+const theme = createTheme({ cssVariables: true })
+const ENTRY = 'Send without sound'
+
+const typeInto = (field: HTMLElement, value: string): void => {
+  field.focus()
+  field.textContent = value
+  const node = field.firstChild ?? field
+  document
+    .getSelection()
+    ?.setBaseAndExtent(node, value.length, node, value.length)
+  fireEvent.input(field)
+}
+
+const renderComposer = (
+  props: Partial<Parameters<typeof Composer>[0]> = {}
+): void => {
+  render(
+    <ThemeProvider theme={theme}>
+      <Composer
+        placeholder="Message"
+        attachLabel="Attach"
+        sendLabel="Send"
+        sendSilentLabel={ENTRY}
+        onSend={() => undefined}
+        {...props}
+      />
+    </ThemeProvider>
+  )
+}
+
+const field = (): HTMLElement =>
+  screen.getByRole('textbox', { name: 'Message' })
+const sendButton = (): HTMLElement =>
+  screen.getByRole('button', { name: 'Send' })
+
+// Issue #1185, PR A: a menu on the Send button. Right click, long press and
+// the keyboard open it (never the mouse alone); its one entry sends the
+// message with the silent choice. `onSend(text, picked, { isSilent: true })`;
+// a normal send keeps its two arguments.
+describe.each(['new', 'classic'] as const)(
+  'Composer, send without sound (%s layout)',
+  layout => {
+    it('offers « Send without sound » on a right click of Send', () => {
+      renderComposer({ layout })
+      typeInto(field(), 'late news')
+
+      expect(screen.queryByRole('menuitem', { name: ENTRY })).toBeNull()
+      fireEvent.contextMenu(sendButton())
+
+      expect(screen.getByRole('menu')).toBeTruthy()
+      expect(screen.getByRole('menuitem', { name: ENTRY })).toBeTruthy()
+    })
+
+    it('offers it on a long press of Send, and not on a short tap', () => {
+      jest.useFakeTimers()
+      try {
+        renderComposer({ layout })
+        typeInto(field(), 'late news')
+
+        fireEvent.pointerDown(sendButton())
+        act(() => {
+          jest.advanceTimersByTime(100)
+        })
+        fireEvent.pointerUp(sendButton())
+        act(() => {
+          jest.advanceTimersByTime(1000)
+        })
+        expect(screen.queryByRole('menuitem', { name: ENTRY })).toBeNull()
+
+        fireEvent.pointerDown(sendButton())
+        act(() => {
+          jest.advanceTimersByTime(1000)
+        })
+        expect(screen.getByRole('menuitem', { name: ENTRY })).toBeTruthy()
+      } finally {
+        jest.useRealTimers()
+      }
+    })
+
+    it('offers it from the keyboard: the menu key, or Shift+F10, on Send', () => {
+      renderComposer({ layout })
+      typeInto(field(), 'late news')
+
+      sendButton().focus()
+      fireEvent.keyDown(sendButton(), { key: 'ContextMenu' })
+      expect(screen.getByRole('menuitem', { name: ENTRY })).toBeTruthy()
+
+      fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+      expect(screen.queryByRole('menuitem', { name: ENTRY })).toBeNull()
+
+      sendButton().focus()
+      fireEvent.keyDown(sendButton(), { key: 'F10', shiftKey: true })
+      expect(screen.getByRole('menuitem', { name: ENTRY })).toBeTruthy()
+    })
+
+    it('sends the message with the silent choice, and empties the field only then', () => {
+      const onSend = jest.fn()
+      renderComposer({ layout, onSend })
+      const input = field()
+      typeInto(input, 'late news')
+
+      fireEvent.contextMenu(sendButton())
+      expect(onSend).not.toHaveBeenCalled()
+      expect(input.textContent).toBe('late news')
+
+      fireEvent.click(screen.getByRole('menuitem', { name: ENTRY }))
+
+      expect(onSend).toHaveBeenCalledTimes(1)
+      expect(onSend).toHaveBeenCalledWith('late news', [], { isSilent: true })
+      expect(input.textContent).toBe('')
+      expect(screen.queryByRole('menu')).toBeNull()
+    })
+
+    it('keeps the draft and sends nothing when the menu is dismissed', () => {
+      const onSend = jest.fn()
+      renderComposer({ layout, onSend })
+      const input = field()
+      typeInto(input, 'late news')
+
+      fireEvent.contextMenu(sendButton())
+      fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+
+      expect(onSend).not.toHaveBeenCalled()
+      expect(input.textContent).toBe('late news')
+    })
+
+    it('sends a normal message with the sound: a click on Send, no silent choice', () => {
+      const onSend = jest.fn()
+      renderComposer({ layout, onSend })
+      typeInto(field(), 'hello')
+
+      fireEvent.click(sendButton())
+
+      expect(onSend).toHaveBeenCalledTimes(1)
+      expect(onSend.mock.calls[0]).toEqual(['hello', []])
+    })
+
+    it('has no Send button to open it on while there is nothing to send', () => {
+      renderComposer({
+        layout,
+        voice: { label: 'Record', onClick: () => undefined }
+      })
+
+      fireEvent.contextMenu(screen.getByRole('button', { name: 'Record' }))
+
+      expect(screen.queryByRole('menu')).toBeNull()
+      expect(screen.queryByRole('menuitem', { name: ENTRY })).toBeNull()
+    })
+
+    it('closes the menu, and sends nothing, when the text is wiped meanwhile', () => {
+      const onSend = jest.fn()
+      renderComposer({ layout, onSend })
+      const input = field()
+      typeInto(input, 'late news')
+      fireEvent.contextMenu(sendButton())
+
+      typeInto(input, '')
+
+      expect(screen.queryByRole('menuitem', { name: ENTRY })).toBeNull()
+      expect(onSend).not.toHaveBeenCalled()
+    })
+  }
+)
