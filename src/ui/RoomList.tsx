@@ -157,7 +157,6 @@ export function RoomList(): ReactElement {
     ? decodeURIComponent(match.params.roomId)
     : null
   const [filter, setFilter] = useState('')
-  const header = useCollapsingHeader(filter !== '')
   // The list is drawn from the filter a render behind: typing stays smooth
   const deferredFilter = useDeferredValue(filter)
   const [isBrowsingPublic, setIsBrowsingPublic] = useState(false)
@@ -352,6 +351,16 @@ export function RoomList(): ReactElement {
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     }
   })
+  // The header stays out while a search, a selection or a message is shown
+  const header = useCollapsingHeader(
+    filter !== '' ||
+      selected !== null ||
+      joinPublic.isError ||
+      joinPublic.data === null ||
+      joinSubspace.isError ||
+      openContact.isError ||
+      !!voiceRoom.error
+  )
   const assistantEntry = entries.find(
     entry => entry.room.id === assistantRoomId && matches(entry)
   )
@@ -877,50 +886,6 @@ export function RoomList(): ReactElement {
           showToast({ message: t('folders.deleted') })
         }}
       />
-      {selected ? (
-        <RoomSelectionBar
-          roomIds={[...selected]}
-          allMuted={
-            selected.size > 0 &&
-            entries
-              .filter(entry => selected.has(entry.room.id))
-              .every(entry => entry.notificationLevel === 'none')
-          }
-          canLeave={entries.every(
-            entry =>
-              !selected.has(entry.room.id) || entry.room.kind !== 'direct'
-          )}
-          onDone={stopSelecting}
-          onLeft={left => {
-            if (selectedId && left.includes(selectedId)) void navigate('/')
-          }}
-        />
-      ) : null}
-      {joinPublic.isError ? (
-        <Alert severity="error" role="alert" data-testid="directory-join-error">
-          {t('switcher.joinFailed')}
-        </Alert>
-      ) : null}
-      {joinPublic.isSuccess && joinPublic.data === null ? (
-        <Alert severity="info" role="status" data-testid="directory-asked">
-          {t('switcher.asked')}
-        </Alert>
-      ) : null}
-      {joinSubspace.isError ? (
-        <Alert severity="error" role="alert" data-testid="subspace-join-error">
-          {t('switcher.joinFailed')}
-        </Alert>
-      ) : null}
-      {openContact.isError ? (
-        <Alert severity="error" role="alert" data-testid="contact-open-error">
-          {t('contacts.openFailed')}
-        </Alert>
-      ) : null}
-      {voiceRoom.error ? (
-        <Alert severity="error" role="alert" data-testid="voice-room-error">
-          {t(`call.error.${voiceRoom.error}`)}
-        </Alert>
-      ) : null}
       <Stack
         grow
         scroll
@@ -933,6 +898,7 @@ export function RoomList(): ReactElement {
         <CollapsingHeader
           data-testid="room-list-header"
           collapsed={header.collapsed}
+          headerRef={header.headerRef}
           {...header.focusProps}
         >
           {/* The account is in the menu of the app bar, not here */}
@@ -1030,6 +996,62 @@ export function RoomList(): ReactElement {
               })
             }}
           />
+          {selected ? (
+            <RoomSelectionBar
+              roomIds={[...selected]}
+              allMuted={
+                selected.size > 0 &&
+                entries
+                  .filter(entry => selected.has(entry.room.id))
+                  .every(entry => entry.notificationLevel === 'none')
+              }
+              canLeave={entries.every(
+                entry =>
+                  !selected.has(entry.room.id) || entry.room.kind !== 'direct'
+              )}
+              onDone={stopSelecting}
+              onLeft={left => {
+                if (selectedId && left.includes(selectedId)) void navigate('/')
+              }}
+            />
+          ) : null}
+          {joinPublic.isError ? (
+            <Alert
+              severity="error"
+              role="alert"
+              data-testid="directory-join-error"
+            >
+              {t('switcher.joinFailed')}
+            </Alert>
+          ) : null}
+          {joinPublic.isSuccess && joinPublic.data === null ? (
+            <Alert severity="info" role="status" data-testid="directory-asked">
+              {t('switcher.asked')}
+            </Alert>
+          ) : null}
+          {joinSubspace.isError ? (
+            <Alert
+              severity="error"
+              role="alert"
+              data-testid="subspace-join-error"
+            >
+              {t('switcher.joinFailed')}
+            </Alert>
+          ) : null}
+          {openContact.isError ? (
+            <Alert
+              severity="error"
+              role="alert"
+              data-testid="contact-open-error"
+            >
+              {t('contacts.openFailed')}
+            </Alert>
+          ) : null}
+          {voiceRoom.error ? (
+            <Alert severity="error" role="alert" data-testid="voice-room-error">
+              {t(`call.error.${voiceRoom.error}`)}
+            </Alert>
+          ) : null}
         </CollapsingHeader>
         {needle === '' ? <InvitesSection /> : null}
         {assistantEntry ? (

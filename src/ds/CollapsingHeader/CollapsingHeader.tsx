@@ -1,13 +1,16 @@
 import {
   type FocusEventHandler,
   type ReactElement,
-  type ReactNode
+  type ReactNode,
+  type Ref
 } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
 export interface CollapsingHeaderProps {
   collapsed: boolean
+  /** The wrapper, to read its height. */
+  headerRef?: Ref<HTMLDivElement>
   onFocus?: FocusEventHandler<HTMLElement>
   onBlur?: FocusEventHandler<HTMLElement>
   children: ReactNode
@@ -29,6 +32,7 @@ export interface CollapsingHeaderProps {
  */
 export function CollapsingHeader({
   collapsed,
+  headerRef,
   onFocus,
   onBlur,
   children,
@@ -36,6 +40,7 @@ export function CollapsingHeader({
 }: CollapsingHeaderProps): ReactElement {
   return (
     <Box
+      ref={headerRef}
       data-testid={testId}
       data-collapsed={collapsed ? 'true' : 'false'}
       inert={collapsed}

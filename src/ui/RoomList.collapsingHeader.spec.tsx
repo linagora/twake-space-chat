@@ -61,11 +61,20 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: mockT, lang: 'en' })
 }))
 const mockLoadMore = jest.fn(() => Promise.resolve())
-const mockApp = {
+const mockApp: {
+  tracking: unknown
+  contacts: { searchContacts: unknown }
+  messages: unknown
+  pages: { followPage: unknown }
+  rooms: Record<string, unknown>
+} = {
   tracking: { trackUiAction: () => undefined },
   contacts: { searchContacts: null },
   messages: { searchAllMessages: () => Promise.resolve([]) },
+  pages: { followPage: () => Promise.resolve({ ok: true }) },
   rooms: {
+    joinRoom: () => Promise.resolve({ ok: true }),
+    startDirectChat: () => Promise.resolve({ ok: true, roomId: '!room0' }),
     fetchRoomList: () => Promise.resolve([]),
     fetchSyncState: () => Promise.resolve('ready'),
     fetchRoomListProgress: () =>
@@ -103,7 +112,10 @@ jest.mock('./drafts', () => ({
   useDraftsVersion: () => 0
 }))
 const mockNoCalls = new Map()
-const mockVoiceToggle = { toggle: () => undefined, error: null }
+const mockVoiceToggle: { toggle: () => void; error: string | null } = {
+  toggle: () => undefined,
+  error: null
+}
 jest.mock('./VoiceRooms', () => ({
   useVoiceCalls: () => mockNoCalls,
   useToggleVoiceRoom: () => mockVoiceToggle,
@@ -164,24 +176,31 @@ function setNarrow(isNarrow: boolean): void {
   })
 }
 
-async function renderList(): Promise<void> {
+async function renderList(list: RoomListEntry[] = rooms): Promise<void> {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity } }
   })
-  client.setQueryData(chatKeys.rooms('account'), rooms)
+  client.setQueryData(chatKeys.rooms('account'), list)
   client.setQueryData(chatKeys.sync('account'), 'ready')
   renderWithTheme(
     <QueryClientProvider client={client}>
       <RoomList />
     </QueryClientProvider>
   )
-  expect(await screen.findAllByTestId('room-row')).toHaveLength(rooms.length)
+  expect(await screen.findAllByTestId('room-row')).toHaveLength(list.length)
 }
 
 function scrollTo(top: number): void {
   const list = screen.getByTestId('room-list')
   Object.defineProperty(list, 'scrollTop', { value: top, configurable: true })
   fireEvent.scroll(list)
+}
+
+// A row of the list, or a failed test when it is not there
+function rowAt(index: number): HTMLElement {
+  const row = screen.getAllByTestId('room-row').at(index)
+  if (!row) throw new Error(`no room row at ${String(index)}`)
+  return row
 }
 
 const isCollapsed = (): boolean =>
@@ -380,4 +399,263 @@ describe('RoomList, header that folds on a phone', () => {
 
     expect(isCollapsed()).toBe(false)
   })
+})
+
+// The sticky header keeps its place at the top of the list: while scrollTop is
+// under its height that place is still on screen, and folding it would leave an
+// empty band above the first room
+describe('RoomList, header height and the blocks under the chips', () => {
+  const HEIGHT = 120
+  const realHeight = Object.getOwnPropertyDescriptor(
+    HTMLElement.prototype,
+    'offsetHeight'
+  )
+
+  beforeEach(() => {
+    performance.getEntriesByName = () => []
+    performance.mark = () => ({}) as PerformanceMark
+    mockRoute.path = '/rooms/!room0'
+    mockVoiceToggle.error = null
+    setNarrow(true)
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.dataset.testid === 'room-list-header' ? HEIGHT : 0
+      }
+    })
+  })
+
+  afterEach(() => {
+    mockVoiceToggle.error = null
+    if (realHeight) {
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', realHeight)
+    }
+  })
+
+  it('keeps the header while the list is scrolled less than its height', async () => {
+    await renderList()
+
+    scrollTo(60)
+    expect(isCollapsed()).toBe(false)
+    scrollTo(119)
+
+    expect(isCollapsed()).toBe(false)
+  })
+
+  it('folds the header once the list is scrolled by its height', async () => {
+    await renderList()
+    scrollTo(119)
+
+    scrollTo(120)
+
+    expect(isCollapsed()).toBe(true)
+  })
+
+  it('stays folded when the list scrolls down further', async () => {
+    await renderList()
+    scrollTo(120)
+
+    scrollTo(300)
+
+    expect(isCollapsed()).toBe(true)
+  })
+
+  it('shows the header again on a scroll of 5 px up', async () => {
+    await renderList()
+    scrollTo(300)
+
+    scrollTo(295)
+
+    expect(isCollapsed()).toBe(false)
+  })
+
+  it('shows the header at the top', async () => {
+    await renderList()
+    scrollTo(300)
+
+    scrollTo(0)
+
+    expect(isCollapsed()).toBe(false)
+  })
+
+  it('folds as usual with no block under the chips', async () => {
+    await renderList()
+
+    scrollTo(300)
+
+    expect(screen.queryByTestId('room-selection-bar')).toBeNull()
+    expect(isCollapsed()).toBe(true)
+  })
+
+  it('keeps the selection bar under the chips, inside the header', async () => {
+    await renderList()
+
+    fireEvent.click(rowAt(1), { metaKey: true })
+
+    const bar = await screen.findByTestId('room-selection-bar')
+    expect(screen.getByTestId('room-list-header').contains(bar)).toBe(true)
+  })
+
+  it('does not fold the header while rooms are being selected', async () => {
+    await renderList()
+    fireEvent.click(rowAt(1), { metaKey: true })
+    await screen.findByTestId('room-selection-bar')
+
+    scrollTo(300)
+
+    expect(isCollapsed()).toBe(false)
+  })
+
+  it('keeps an error under the chips, inside the header', async () => {
+    mockVoiceToggle.error = 'failed'
+    await renderList()
+
+    expect(
+      screen
+        .getByTestId('room-list-header')
+        .contains(screen.getByTestId('voice-room-error'))
+    ).toBe(true)
+  })
+
+  it('does not fold the header while an error is shown', async () => {
+    mockVoiceToggle.error = 'failed'
+    await renderList()
+
+    scrollTo(300)
+
+    expect(isCollapsed()).toBe(false)
+  })
+})
+
+// Every message of the list sits in the header, under the chips, and keeps it
+// shown: a search typed to reach a row is cleared afterwards, so that the
+// message alone holds the header
+describe('RoomList, messages that keep the header', () => {
+  const publicRoom = (
+    access: 'open' | 'approval'
+  ): Record<string, unknown> => ({
+    roomId: '!public',
+    alias: null,
+    name: 'Public room',
+    topic: null,
+    memberCount: 3,
+    access,
+    kind: 'channel'
+  })
+  const space = entry(50)
+  space.room = aRoom({ id: '!space', name: 'Space', isSpace: true })
+  const failed = (): Promise<unknown> =>
+    Promise.resolve({ ok: false, error: 'failed' })
+
+  const search = (value: string): void => {
+    fireEvent.change(screen.getByTestId('room-list-search'), {
+      target: { value }
+    })
+  }
+
+  const cases: {
+    name: string
+    testId: string
+    list?: RoomListEntry[]
+    prepare: () => void
+    row: string
+    typed: string
+  }[] = [
+    {
+      name: 'a room of the directory that cannot be joined',
+      testId: 'directory-join-error',
+      prepare: () => {
+        mockApp.rooms.fetchPublicRooms = () =>
+          Promise.resolve([publicRoom('open')])
+        mockApp.rooms.joinRoom = failed
+      },
+      row: 'directory-row',
+      typed: 'public'
+    },
+    {
+      name: 'a request to join a room on approval',
+      testId: 'directory-asked',
+      prepare: () => {
+        mockApp.rooms.fetchPublicRooms = () =>
+          Promise.resolve([publicRoom('approval')])
+      },
+      row: 'directory-row',
+      typed: 'public'
+    },
+    {
+      name: 'a contact whose chat cannot be opened',
+      testId: 'contact-open-error',
+      prepare: () => {
+        mockApp.contacts.searchContacts = () =>
+          Promise.resolve([
+            {
+              userId: '@zed:twake.app',
+              displayName: 'Zed',
+              firstName: null,
+              lastName: null,
+              emails: [],
+              phones: [],
+              avatarUrl: null
+            }
+          ])
+        mockApp.rooms.startDirectChat = failed
+      },
+      row: 'contact-row',
+      typed: 'zed'
+    },
+    {
+      name: 'a sub-space that cannot be joined',
+      testId: 'subspace-join-error',
+      list: [space, ...rooms],
+      prepare: () => {
+        mockApp.rooms.fetchSpaceChildren = () =>
+          Promise.resolve([
+            {
+              roomId: '!sub',
+              name: 'Sub space',
+              topic: null,
+              avatarUrl: null,
+              memberCount: 2,
+              isSpace: true,
+              isJoined: false,
+              isJoinable: true
+            }
+          ])
+        mockApp.rooms.joinRoom = failed
+      },
+      row: 'joinable-subspace-row',
+      typed: ''
+    }
+  ]
+
+  const original = { ...mockApp.rooms }
+  beforeEach(() => {
+    performance.getEntriesByName = () => []
+    performance.mark = () => ({}) as PerformanceMark
+    mockRoute.path = '/rooms/!room0'
+    setNarrow(true)
+  })
+  afterEach(() => {
+    Object.assign(mockApp.rooms, original)
+    mockApp.contacts.searchContacts = null
+  })
+
+  it.each(cases)(
+    'keeps $name inside the header and keeps the header shown',
+    async ({ testId, list, prepare, row, typed }) => {
+      prepare()
+      await renderList(list)
+      if (typed) search(typed)
+      fireEvent.click(await screen.findByTestId(row))
+      const message = await screen.findByTestId(testId)
+      if (typed) search('')
+
+      scrollTo(300)
+
+      expect(screen.getByTestId('room-list-header').contains(message)).toBe(
+        true
+      )
+      expect(isCollapsed()).toBe(false)
+    }
+  )
 })

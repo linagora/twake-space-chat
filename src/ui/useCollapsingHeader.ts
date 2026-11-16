@@ -1,4 +1,4 @@
-import { useRef, useState, type FocusEvent } from 'react'
+import { useRef, useState, type FocusEvent, type RefObject } from 'react'
 
 import { useMediaQuery, useTheme } from '@linagora/twake-mui'
 
@@ -6,18 +6,33 @@ import { useMediaQuery, useTheme } from '@linagora/twake-mui'
 const JITTER = 5
 
 /**
+ * What a scroll move decides: `true` fold, `false` show, `null` change
+ * nothing (jitter, or a move down still over the header's own slot, which
+ * would leave an empty band if folded; the reference point stays).
+ */
+function nextHidden(top: number, last: number, height = 0): boolean | null {
+  const delta = top - last
+  if (top <= JITTER || delta <= -JITTER) return false
+  if (delta >= JITTER && top >= height) return true
+  return null
+}
+
+/**
  * Folds a header when a list scrolls down and brings it back when it scrolls
  * up, on a phone (below 769 px) only.
  *
  * It keeps the last `scrollTop` in a ref (no render per scroll event) and
- * sets one boolean when the direction changes. The header never folds while
- * `locked` (a search is typed) or while something inside it has the focus
- * in the search field (the phone keyboard is open).
+ * sets one boolean when the direction changes. It folds only once the list
+ * has scrolled past the header's height (`headerRef`), so no empty band
+ * shows. It never folds while `locked` (a search is typed, a selection or an
+ * error is shown) or while the search field has the focus (the phone keyboard
+ * is open).
  *
  * Used by: RoomList.
  */
 export function useCollapsingHeader(locked: boolean): {
   collapsed: boolean
+  headerRef: RefObject<HTMLDivElement | null>
   onScroll: (scrollTop: number) => void
   focusProps: {
     onFocus: (event: FocusEvent<HTMLElement>) => void
@@ -28,18 +43,18 @@ export function useCollapsingHeader(locked: boolean): {
   const [isHidden, setIsHidden] = useState(false)
   const [hasFocus, setHasFocus] = useState(false)
   const last = useRef(0)
+  const headerRef = useRef<HTMLDivElement>(null)
 
   const onScroll = (top: number): void => {
-    const delta = top - last.current
-    if (top <= JITTER) setIsHidden(false)
-    else if (delta >= JITTER) setIsHidden(true)
-    else if (delta <= -JITTER) setIsHidden(false)
-    else return // jitter: keep the reference point
+    const next = nextHidden(top, last.current, headerRef.current?.offsetHeight)
+    if (next === null) return
+    setIsHidden(next)
     last.current = top
   }
 
   return {
     collapsed: isPhone && isHidden && !locked && !hasFocus,
+    headerRef,
     onScroll,
     focusProps: {
       // Every focus received decides again: only the search field opens the
