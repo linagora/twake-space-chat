@@ -128,6 +128,7 @@ export class BrowserNotifier implements Notifier {
     body: string
     tag: string
     roomId: string
+    silent?: boolean
     answerLabel?: string
     declineLabel?: string
     ring?: { eventId: string; until: number }
@@ -141,17 +142,14 @@ export class BrowserNotifier implements Notifier {
    * `new Notification`, and the worker then sees what a tab already showed
    * (one tag per message, D70). Its clicks come back as a message.
    */
-  async #show(notice: {
-    title: string
-    body: string
-    tag: string
-    roomId: string
-    answerLabel?: string
-    declineLabel?: string
-    ring?: { eventId: string; until: number }
-  }): Promise<void> {
-    // Never silent: the system plays its sound, the only one with no tab (D240)
-    const options = { body: notice.body, tag: notice.tag, silent: false }
+  async #show(notice: Parameters<BrowserNotifier['show']>[0]): Promise<void> {
+    // Silent only for a message sent without sound (#1185); otherwise the
+    // system plays its sound, the only one with no tab (D240)
+    const options = {
+      body: notice.body,
+      tag: notice.tag,
+      silent: notice.silent === true
+    }
     const registration =
       'serviceWorker' in navigator
         ? await navigator.serviceWorker.getRegistration('/')

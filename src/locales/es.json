@@ -111,6 +111,7 @@
     "composer": "Mensaje",
     "attach": "Añadir",
     "attachComputer": "Añadir desde el dispositivo",
+    "sendSilently": "Enviar sin sonido",
     "expandComposer": "Ampliar el campo del mensaje",
     "newBelow": "%{smart_count} mensaje nuevo, bajar a leerlo |||| %{smart_count} mensajes nuevos, bajar a leerlos",
     "jumpToLatest": "Ir a lo más reciente",

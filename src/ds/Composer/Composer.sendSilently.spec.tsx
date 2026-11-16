@@ -37,8 +37,8 @@ const renderComposer = (
 
 const field = (): HTMLElement =>
   screen.getByRole('textbox', { name: 'Message' })
-const sendButton = (): HTMLElement =>
-  screen.getByRole('button', { name: 'Send' })
+// By test id: while the menu is open the page behind it is hidden from roles
+const sendButton = (): HTMLElement => screen.getByTestId('composer-send')
 
 // Issue #1185, PR A: a menu on the Send button. Right click, long press and
 // the keyboard open it (never the mouse alone); its one entry sends the
@@ -165,6 +165,114 @@ describe.each(['new', 'classic'] as const)(
 
       expect(screen.queryByRole('menuitem', { name: ENTRY })).toBeNull()
       expect(onSend).not.toHaveBeenCalled()
+    })
+  }
+)
+
+const longPress = (): void => {
+  fireEvent.pointerDown(sendButton())
+  act(() => {
+    jest.advanceTimersByTime(1000)
+  })
+}
+
+describe.each(['new', 'classic'] as const)(
+  'Composer, the menu of Send, edges (%s layout)',
+  layout => {
+    beforeEach(() => {
+      jest.useFakeTimers()
+    })
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('sends nothing on the click that ends a long press', () => {
+      const onSend = jest.fn()
+      renderComposer({ layout, onSend })
+      typeInto(field(), 'late news')
+
+      longPress()
+      fireEvent.pointerUp(sendButton())
+      fireEvent.click(sendButton())
+
+      expect(onSend).not.toHaveBeenCalled()
+    })
+
+    it('sends again on a short press after a long press', () => {
+      const onSend = jest.fn()
+      renderComposer({ layout, onSend })
+      typeInto(field(), 'late news')
+      longPress()
+      fireEvent.pointerUp(sendButton())
+      fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+
+      fireEvent.pointerDown(sendButton())
+      fireEvent.pointerUp(sendButton())
+      fireEvent.click(sendButton())
+
+      expect(onSend).toHaveBeenCalledTimes(1)
+      expect(onSend.mock.calls[0]).toEqual(['late news', []])
+    })
+
+    it.each(['pointerLeave', 'pointerCancel'] as const)(
+      'is no long press once the pointer ends with %s',
+      event => {
+        renderComposer({ layout })
+        typeInto(field(), 'late news')
+
+        fireEvent.pointerDown(sendButton())
+        act(() => {
+          jest.advanceTimersByTime(300)
+        })
+        fireEvent[event](sendButton())
+        act(() => {
+          jest.advanceTimersByTime(1000)
+        })
+
+        expect(screen.queryByRole('menu')).toBeNull()
+      }
+    )
+
+    it.each([
+      ['F10 alone', { key: 'F10' }],
+      ['Shift+F9', { key: 'F9', shiftKey: true }],
+      ['Shift+Enter', { key: 'Enter', shiftKey: true }]
+    ])('does not open on %s', (_name, key) => {
+      renderComposer({ layout })
+      typeInto(field(), 'late news')
+
+      fireEvent.keyDown(sendButton(), key)
+
+      expect(screen.queryByRole('menu')).toBeNull()
+    })
+
+    it('opens no menu while the message cannot be sent (composer disabled)', () => {
+      renderComposer({ layout, disabled: true, initialText: 'late news' })
+
+      fireEvent.contextMenu(sendButton())
+      fireEvent.keyDown(sendButton(), { key: 'ContextMenu' })
+      fireEvent.keyDown(sendButton(), { key: 'F10', shiftKey: true })
+      longPress()
+
+      expect(screen.queryByRole('menu')).toBeNull()
+    })
+
+    it('has no menu on Send, and says none, without a label for its entry', () => {
+      renderComposer({ layout, sendSilentLabel: undefined })
+      typeInto(field(), 'late news')
+
+      expect(sendButton().getAttribute('aria-haspopup')).toBeNull()
+      fireEvent.contextMenu(sendButton())
+      fireEvent.keyDown(sendButton(), { key: 'ContextMenu' })
+      longPress()
+      expect(screen.queryByRole('menu')).toBeNull()
+    })
+
+    it('announces the menu on Send when it is offered', () => {
+      renderComposer({ layout })
+      typeInto(field(), 'late news')
+
+      expect(sendButton().getAttribute('aria-haspopup')).toBe('menu')
     })
   }
 )

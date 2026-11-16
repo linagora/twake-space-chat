@@ -10202,3 +10202,11 @@ last image, which carries the caption (D89).
 - `token_failed` hid three different failures of `POST {focus}/sfu/get`. The toast now says which: `token_refused` (the call server answered with an HTTP error, the status kept in `CallServerResult.status`), `token_bad_response` (it answered 200 with something that is no call server) and `connection_failed` (network, CORS or timeout: the server could not be reached).
 - Each failure is reported once to the diagnostics (`area: calls`), with the HTTP status or the name of the error only: never the token, a Matrix id, the room, the device or the address of the server. `MatrixCalls` takes the diagnostics as an optional third parameter, which the shared worker passes.
 - Seven locales, `call.error.token_refused` and `call.error.token_bad_response`. `src/adapters/matrix/MatrixCalls.ts`; e2e to be written by spec-tester.
+
+## D709. A text message of the room can be sent without sound (issue #1185, 2026-11-16; deviation of D418)
+
+- The Send button of the room's text composer has a menu of one entry, « Send without sound », opened by a right click, a long press (about 500 ms) or the menu key (Shift+F10); a plain click sends as ever. It is offered only where it is honoured: the room's text composer, with something to send. No menu for a thread reply, with files waiting, while correcting a message, nor for a voice message. An edit carries no mark.
+- The message goes out with the content key `app.twake.chat.silent: true` (`MatrixMessageSender.saveMessage`); its body is untouched. `OutgoingMessageOptions.isSilent` / `SendMessageOptions.isSilent` carry the choice; `message_sent` gets `isSilent: true` only then (absent otherwise).
+- On the receiving side `subscribeToIncoming` sets `IncomingNotice.isSilent` when the key is `true`; `watchNotifications` still shows the notification (a mention too) but plays no sound of the app, and `BrowserNotifier` shows it with `silent: true` (no sound of the system).
+- Deviation of D418: a custom key under `app.twake.chat.*`, no push rule of the server. Risk: every other client (Element, the Flutter client) and the web push of the side service, which is out of scope here, still ring for it; a client that ignores the key only loses the silence.
+- Seven locales, `chat.sendSilently`. `src/ds/Composer/ComposerTools.tsx`; e2e to be written by spec-tester.

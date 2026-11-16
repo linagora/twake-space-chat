@@ -614,6 +614,8 @@ export type AnalyticsEvent =
       mentionCount: number
       /** The text is a command of a bot of the room (MSC4332). */
       isBotCommand: boolean
+      /** Sent without sound; absent otherwise. */
+      isSilent?: boolean
     }
   | { name: 'message_retried'; roomId: string; input: InputMethod }
   | { name: 'message_discarded'; roomId: string; input: InputMethod }

@@ -71,7 +71,10 @@ export function subscribeToIncoming(
             : readBody(event),
         isOwn: senderId === userId,
         isDirect: directRoomIds().has(room.roomId),
-        isMention: isMention(room, event, userId)
+        isMention: isMention(room, event, userId),
+        ...(event.getContent()['app.twake.chat.silent'] === true
+          ? { isSilent: true }
+          : {})
       })
     }
     if (event.isBeingDecrypted() || event.shouldAttemptDecryption()) {

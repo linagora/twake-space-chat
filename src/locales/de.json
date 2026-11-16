@@ -111,6 +111,7 @@
     "composer": "Nachricht",
     "attach": "Hinzufügen",
     "attachComputer": "Vom Gerät hinzufügen",
+    "sendSilently": "Ohne Ton senden",
     "expandComposer": "Nachrichtenfeld vergrößern",
     "newBelow": "%{smart_count} neue Nachricht, nach unten gehen |||| %{smart_count} neue Nachrichten, nach unten gehen",
     "jumpToLatest": "Zu den neuesten",

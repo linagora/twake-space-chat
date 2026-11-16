@@ -76,10 +76,11 @@ export function makeWatchNotifications(deps: {
         // The same message from two tabs, the push worker, or twice: once
         tag: notice.messageId,
         roomId: notice.roomId,
+        ...(notice.isSilent ? { silent: true } : {}),
         ...(spaceId === undefined ? {} : { spaceId })
       })
     }
-    if (preferences.sound) notifier.playSound()
+    if (preferences.sound && !notice.isSilent) notifier.playSound()
   }
 
   return screen => {
