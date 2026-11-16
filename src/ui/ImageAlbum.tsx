@@ -82,6 +82,7 @@ function AlbumTile({
           isFlush
           isTipBelow
           label={t('chat.openImage', { name: attachment.name })}
+          failedLabel={t('chat.imageUndisplayable')}
           onClick={() => {
             if (!preview) return
             setIsViewerOpen(true)
@@ -249,7 +250,7 @@ export function ImageAlbum({
         />
       }
       // The hover actions of the bubble act on the last image, which carries
-      // the caption (D89, D700); the tiles keep their own menu
+      // the caption (D89, D698); the tiles keep their own menu
       toolbar={albumToolbar({
         roomId,
         last,

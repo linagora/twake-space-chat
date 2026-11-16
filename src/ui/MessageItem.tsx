@@ -1117,6 +1117,7 @@ function MessageItemView({
           alt={message.text || attachment.name}
           {...fitPreview(attachment.dimensions, PREVIEW_SIDE)}
           label={t('chat.openImage', { name: attachment.name })}
+          failedLabel={t('chat.imageUndisplayable')}
           onClick={() => {
             if (preview) openViewer()
           }}

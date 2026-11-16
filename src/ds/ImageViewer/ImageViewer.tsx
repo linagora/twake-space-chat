@@ -45,6 +45,8 @@ export interface ImageViewerProps {
   closeLabel: string
   /** What a screen reader says of the loader (« Loading… »). */
   loadingLabel: string
+  /** Said in place of an image the browser cannot draw (a TIFF). */
+  failedLabel?: string
   onDownload: () => void
   onClose: () => void
   /** The way through the images: absent when there is only one. */
@@ -81,6 +83,7 @@ export function ImageViewer({
   downloadLabel,
   closeLabel,
   loadingLabel,
+  failedLabel,
   onDownload,
   onClose,
   steps
@@ -161,6 +164,7 @@ export function ImageViewer({
             isDocument={isDocument}
             video={video}
             loadingLabel={loadingLabel}
+            failedLabel={failedLabel}
             player={player}
           />
         </Box>
