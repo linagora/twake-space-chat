@@ -18,7 +18,9 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { ContactsVisibilitySetting } from './ContactsVisibilitySetting'
 import { ChatAppProvider } from './chatAppContext'
+import { showToast } from './toasts'
 
+jest.mock('./toasts', () => ({ showToast: jest.fn() }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
@@ -31,6 +33,8 @@ class ControlledStore implements ContactsVisibilityStore {
   /** The save waits for this to be called. */
   releaseSave: () => void = () => undefined
   holdSave = false
+  /** The save is refused (`ok: false`) or throws. */
+  saveOutcome: 'ok' | 'refused' | 'throws' = 'ok'
 
   fetch(): Promise<ContactsVisibility | null> {
     return Promise.resolve(this.failReads ? null : this.stored)
@@ -43,6 +47,10 @@ class ControlledStore implements ContactsVisibilityStore {
       await new Promise<void>(resolve => {
         this.releaseSave = resolve
       })
+    }
+    if (this.saveOutcome === 'throws') throw new Error('network down')
+    if (this.saveOutcome === 'refused') {
+      return { ok: false, error: 'request_failed' }
     }
     this.stored = visibility
     return { ok: true }
@@ -73,6 +81,10 @@ const choice = (name: string): HTMLInputElement =>
   screen.getByRole('radio', { name }) as HTMLInputElement
 
 describe('ContactsVisibilitySetting, the list does not jump (#1256)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
   it('shows the saved choice', async () => {
     renderSetting(new ControlledStore())
 
@@ -108,5 +120,60 @@ describe('ContactsVisibilitySetting, the list does not jump (#1256)', () => {
     await new Promise(resolve => setTimeout(resolve, 50))
 
     expect(screen.getAllByRole('radio')).toHaveLength(3)
+  })
+
+  it('puts the old choice back and tells so when ToM refuses the save', async () => {
+    const store = new ControlledStore()
+    store.saveOutcome = 'refused'
+    renderSetting(store)
+    await screen.findByRole('radiogroup')
+
+    fireEvent.click(choice('contactsVisibility.public'))
+
+    await waitFor(() => {
+      expect(choice('contactsVisibility.contacts').checked).toBe(true)
+    })
+    expect(choice('contactsVisibility.public').checked).toBe(false)
+    expect(showToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'contactsVisibility.failed',
+        isError: true
+      })
+    )
+  })
+
+  it('puts the old choice back and tells so when the save fails', async () => {
+    const store = new ControlledStore()
+    store.saveOutcome = 'throws'
+    renderSetting(store)
+    await screen.findByRole('radiogroup')
+
+    fireEvent.click(choice('contactsVisibility.private'))
+
+    await waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: 'contactsVisibility.failed',
+          isError: true
+        })
+      )
+    })
+    expect(choice('contactsVisibility.contacts').checked).toBe(true)
+  })
+
+  it('shows the new choice, with no toast, once the save went through even if the re-read answers nothing', async () => {
+    const store = new ControlledStore()
+    renderSetting(store)
+    await screen.findByRole('radiogroup')
+
+    store.failReads = true
+    fireEvent.click(choice('contactsVisibility.private'))
+    await waitFor(() => {
+      expect(store.stored).toBe('private')
+    })
+    await new Promise(resolve => setTimeout(resolve, 50))
+
+    expect(choice('contactsVisibility.private').checked).toBe(true)
+    expect(showToast).not.toHaveBeenCalled()
   })
 })
