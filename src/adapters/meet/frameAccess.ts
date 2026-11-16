@@ -1,4 +1,5 @@
-const ALLOW = 'clipboard-write; microphone; camera; autoplay; display-capture'
+const ALLOW =
+  'clipboard-write; microphone; camera; autoplay; display-capture; fullscreen'
 
 function open(iframe: HTMLIFrameElement): void {
   iframe.setAttribute('allow', ALLOW)
