@@ -1,6 +1,8 @@
 import { createClient } from 'matrix-js-sdk'
 import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 
+import { type Diagnostics } from '@/application/ports/Diagnostics'
+
 import { type MatrixCredentials } from './matrixLogin'
 import { forgetStoreKey, type SessionVault } from './persistentSession'
 import { quietLogger } from './quietLogger'
@@ -21,7 +23,8 @@ const BACKUP_WAIT_MS = 20_000
  */
 export async function rekeyDevice(
   credentials: MatrixCredentials,
-  waitMs: number = BACKUP_WAIT_MS
+  waitMs: number = BACKUP_WAIT_MS,
+  diagnostics?: Diagnostics
 ): Promise<boolean> {
   const client = createClient({
     baseUrl: credentials.homeserverUrl,
@@ -52,7 +55,8 @@ export async function rekeyDevice(
     if ((await crypto.getActiveSessionBackupVersion()) === null) return false
     if (!(await caughtUp)) return false
     await client.logout(true)
-  } catch {
+  } catch (error) {
+    diagnostics?.report(error, { area: 'sdk', operation: 'rekey-device' })
     return false
   } finally {
     clearTimeout(timer)
@@ -65,6 +69,7 @@ export async function rekeyDevice(
         cryptoDatabasePrefix: cryptoDatabasePrefix(credentials)
       })
     )
+    // eslint-disable-next-line no-restricted-syntax -- expected: signed out already, the caller sweeps what stays
     .catch(() => undefined)
   return true
 }
@@ -85,6 +90,7 @@ export async function abandonDevice(
     ...(process.env.NODE_ENV === 'production' && { logger: quietLogger })
   })
     .logout(true)
+    // eslint-disable-next-line no-restricted-syntax -- expected: the token may be dead already, the device is dropped locally anyway
     .catch(() => undefined)
   await forgetStoreKey(vault, credentials)
   for (const name of [

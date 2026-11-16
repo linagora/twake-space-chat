@@ -157,7 +157,8 @@ export async function startMatrixServices(
   const vault = indexedDbSessionVault()
   const choice = await chooseStoreKey(vault, credentials, {
     storeExists: () => cryptoStoreExists(cryptoDatabasePrefix(credentials)),
-    moveToNewDevice: () => rekeyDevice(credentials)
+    moveToNewDevice: () =>
+      rekeyDevice(credentials, undefined, options.diagnostics)
   })
   if (choice.kind === 'rekeyed') {
     // The old device is gone from the server: its stores go, then the page
@@ -172,6 +173,7 @@ export async function startMatrixServices(
     ...(storeKey && { storageKey: storeKey }),
     searchIndex: searchIndex.index,
     ...(options.openRoomId && { openRoomId: options.openRoomId }),
+    ...(options.diagnostics && { diagnostics: options.diagnostics }),
     reauthenticate: makeSsoReauthenticate(
       credentials.homeserverUrl,
       options.openSsoFallback

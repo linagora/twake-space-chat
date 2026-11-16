@@ -59,7 +59,7 @@ export function PanelTile({
       }}
     >
       {icon}
-      {/* A label is one line, never hyphenated nor broken (D711, which
+      {/* A label is one line, never hyphenated nor broken (D712, which
           reverses the hyphens of the audit of 2026-11-09): the tile makes
           room, or the locale is shorter */}
       <Typography
