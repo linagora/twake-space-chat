@@ -10156,7 +10156,11 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Risk**: the real cause on lng (a limit lower than the one advertised, in the proxy or Synapse) is infra-side and unconfirmed; this only makes the failure readable.
 - `src/adapters/matrix/MatrixMessageSender.ts`, `src/application/useCases/attachments.ts`, `src/ui/outgoingFiles.ts`.
 
-## D698. The bubble of an album shows the hover actions of a message (reported 2026-11-16, #1246; updates D89, D414, D489, D622)
+## D698. The new version dialog is redesigned in twake-libs and Chat gives it the panda (asked by Clément, 2026-11-16; updates D684)
+
+`@linagora/twake-react-new-version` 1.1.1 (twake-libs #65, #66) centres the title and the text and accepts two optional props, `image` and `imageBackground`, which draw a banner on top of the dialog. Chat passes `/images/mascot-new-version.png` (the pink panda, 480 px, in `public/images/`, served by Chat like `empty-chat.svg`) and `color-mix(in srgb, #ff6ec7 18%, transparent)`: a translucent pink, so the band stays light on the light theme and dark on the dark one (`NEW_VERSION_IMAGE` in `src/ui/RoomsScreen.tsx`). The `img-src 'self'` of the CSP covers the file. Twake Mail and Twake Space get the new copy at their next bump of the package; they pass no image unless they choose one.
+
+## D699. The bubble of an album shows the hover actions of a message (reported 2026-11-16, #1246; updates D89, D414, D489, D622)
 
 Hovering an album (D89) showed nothing unless the pointer sat on an image: D414
 left the bubble without a toolbar. The bubble now has the toolbar of any

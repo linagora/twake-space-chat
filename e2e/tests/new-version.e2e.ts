@@ -47,6 +47,50 @@ test('a tab older than the build served offers a reload, which reloads it', asyn
   await expect(screen.getByTestId('new-version-dialog')).toHaveCount(0)
 })
 
+test('the dialog names the app, shows its banner and offers Not now before Reload', async fixtures => {
+  const { browser, screen } = fixtures
+  await browser.route('**/version.json', route =>
+    route.fulfill({ status: 200, json: { build: 'other-build' } })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await browser.evaluate(() => {
+    window.dispatchEvent(new Event('twake:check-version'))
+  })
+  await expect(screen.getByTestId('new-version-dialog')).toBeVisible({
+    timeout: 15_000
+  })
+
+  // The title says which app was updated
+  await expect(screen.getByTestId('new-version-dialog')).toContainText(
+    'Twake Chat'
+  )
+
+  // The banner is decorative (no name, hidden from assistive tech) and loads;
+  // no chained locator in the runner: read it in the page
+  await expect
+    .poll(
+      () =>
+        browser.evaluate(() => {
+          const img = document.querySelector<HTMLImageElement>(
+            '[data-testid="new-version-dialog"] img[src*="mascot-new-version"]'
+          )
+          return img === null
+            ? 'missing'
+            : `${img.alt === ''}|${img.getAttribute('aria-hidden')}|${img.naturalWidth > 0}`
+        }),
+      { timeout: 15_000 }
+    )
+    .toBe('true|true|true')
+
+  // « Not now » comes before « Reload »
+  const notNow = (await screen
+    .getByTestId('new-version-not-now')
+    .boundingBox())!
+  const reload = (await screen.getByTestId('new-version-reload').boundingBox())!
+  expect(notNow.x).toBeLessThan(reload.x)
+})
+
 test('« Not now » closes it and leaves the page as it is', async fixtures => {
   const { browser, screen } = fixtures
   await browser.route('**/version.json', route =>

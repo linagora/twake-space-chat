@@ -37,7 +37,7 @@ const settling = keyframes({ from: { opacity: 1 }, to: { opacity: 0 } })
 const EXPANDED = '[data-message-toolbar] [aria-expanded="true"]'
 /**
  * The « … » of the last image of an album, else of the message. An album bubble
- * has a toolbar too (D698), on that same image: its menu opens from the
+ * has a toolbar too (D699), on that same image: its menu opens from the
  * image's « … », as before (D414).
  */
 const findMore = (bubble: HTMLElement): HTMLElement | undefined =>
