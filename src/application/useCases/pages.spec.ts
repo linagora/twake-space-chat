@@ -35,7 +35,7 @@ describe('createRoom of a Broadcast (D90)', () => {
     expect(deps.roomManagement.created).toEqual([])
   })
 
-  it('never puts a Broadcast in a space, and tracks its access', async () => {
+  it('creates a Broadcast in the space asked for (D688)', async () => {
     const deps = setup()
 
     await makeCreateRoom(deps)(
@@ -49,7 +49,23 @@ describe('createRoom of a Broadcast (D90)', () => {
       'pointer'
     )
 
-    expect(deps.roomManagement.created[0]?.parentSpaceId).toBe(null)
+    expect(deps.roomManagement.created[0]?.parentSpaceId).toBe('!space')
+  })
+
+  it('tracks the access of a Broadcast', async () => {
+    const deps = setup()
+
+    await makeCreateRoom(deps)(
+      {
+        name: 'Club',
+        topic: '',
+        kind: 'page',
+        parentSpaceId: '!space',
+        page: { access: 'approval', allowsReactions: false, slug: '' }
+      },
+      'pointer'
+    )
+
     expect(deps.analytics.events[0]).toMatchObject({
       name: 'room_created',
       kind: 'page',

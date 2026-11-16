@@ -58,8 +58,7 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
       name: 'Le Figaro',
       topic: '',
       kind: 'page',
-      // Never in a space, whatever is asked
-      parentSpaceId: '!space:twake.app',
+      parentSpaceId: null,
       page: { access: 'open', allowsReactions: true, slug: 'le-figaro' }
     })
 
@@ -126,6 +125,86 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
     expect(String(options.preset)).toBe('private_chat')
     expect(options.visibility).toBeUndefined()
     expect(stateOf(options)).toEqual([])
+  })
+
+  // A Broadcast in a Space (D688): the link to the space, and never a right of
+  // entry for its members: the access chosen stays the only door
+  describe('in a space', () => {
+    const inSpace = (access: 'open' | 'approval' | 'invite') =>
+      buildCreateRoomOptions({
+        name: 'Club',
+        topic: '',
+        kind: 'page',
+        parentSpaceId: '!space:twake.app',
+        page: { access, allowsReactions: true, slug: 'club' }
+      })
+    const parentLink = {
+      type: 'm.space.parent',
+      state_key: '!space:twake.app',
+      content: { via: ['twake.app'], canonical: true }
+    }
+    const rules = (options: ReturnType<typeof inSpace>): unknown[] =>
+      stateOf(options)
+        .filter(event => event.type === 'm.room.join_rules')
+        .map(event => event.content)
+
+    it('links an open Broadcast to its space and keeps it public', () => {
+      const options = inSpace('open')
+
+      expect(stateOf(options)).toContainEqual(parentLink)
+      expect(String(options.preset)).toBe('public_chat')
+      expect(String(options.visibility)).toBe('public')
+      expect(options.room_alias_name).toBe('club')
+      expect(rules(options)).toEqual([])
+    })
+
+    it('links a Broadcast on approval to its space and keeps it knock', () => {
+      const options = inSpace('approval')
+
+      expect(stateOf(options)).toContainEqual(parentLink)
+      expect(rules(options)).toEqual([{ join_rule: 'knock' }])
+    })
+
+    it('links a Broadcast on invitation to its space and keeps it invite only', () => {
+      const options = inSpace('invite')
+
+      expect(stateOf(options)).toContainEqual(parentLink)
+      expect(String(options.preset)).toBe('private_chat')
+      expect(rules(options)).toEqual([])
+    })
+
+    it('lists the new Broadcast in its space', async () => {
+      const fake = createClient({
+        baseUrl: 'https://matrix.twake.app',
+        userId: '@alice:twake.app'
+      })
+      const create = jest
+        .spyOn(fake, 'createRoom')
+        .mockResolvedValue({ room_id: '!new:twake.app' })
+      const send = jest.spyOn(fake, 'sendStateEvent').mockResolvedValue({
+        event_id: '$e'
+      })
+
+      await expect(
+        new MatrixRoomManagement(fake).saveRoom({
+          name: 'Club',
+          topic: '',
+          kind: 'page',
+          parentSpaceId: '!space:twake.app',
+          page: { access: 'approval', allowsReactions: true, slug: '' }
+        })
+      ).resolves.toEqual({ ok: true, roomId: '!new:twake.app' })
+
+      expect(JSON.stringify(create.mock.calls[0]?.[0])).toContain(
+        'm.space.parent'
+      )
+      expect(send).toHaveBeenCalledWith(
+        '!space:twake.app',
+        'm.space.child',
+        { via: ['twake.app'] },
+        '!new:twake.app'
+      )
+    })
   })
 
   it('never makes the history of a public channel readable by anyone', () => {

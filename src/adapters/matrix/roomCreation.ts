@@ -112,10 +112,13 @@ function pageState(
   ]
 }
 
-/** The link to the space, and the right to join it for its members. */
+/**
+ * The link to the space, and the right to join it for its members, except
+ * for a room open to all or a Broadcast: its access is its own (D688).
+ */
 function parentState(
   parent: string | null,
-  isPublic: boolean,
+  keepsOwnAccess: boolean,
   ownServer: string | null
 ): NonNullable<ICreateRoomOpts['initial_state']> {
   if (!parent) return []
@@ -126,7 +129,7 @@ function parentState(
       content: { via: viaFor(parent, ownServer), canonical: true }
     },
     // Any member of the space may join, without an invitation
-    ...(isPublic
+    ...(keepsOwnAccess
       ? []
       : [
           {
@@ -167,9 +170,7 @@ export function buildCreateRoomOptions(
   /** The server of the creator, a `via` of the space. */
   ownServer: string | null = null
 ): ICreateRoomOpts {
-  // A Broadcast is never in a space (D90)
   const page = room.kind === 'page' ? room.page : undefined
-  const parent = page ? null : room.parentSpaceId
   const { isOpenPage, isPublic, isEncrypted, isListed } = accessOf(room, page)
   return {
     name: room.name,
@@ -184,7 +185,7 @@ export function buildCreateRoomOptions(
     initial_state: [
       ...(isEncrypted ? [ENCRYPTION_STATE] : []),
       ...pageState(page),
-      ...parentState(parent, isPublic, ownServer)
+      ...parentState(room.parentSpaceId, isPublic || !!page, ownServer)
     ]
   }
 }
