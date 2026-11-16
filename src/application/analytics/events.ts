@@ -1,6 +1,10 @@
 import { type AttachmentKind } from '@/domain/attachment'
 import { type AssistantTask } from '@/domain/bot'
-import { type CallDeviceKind, type CallMediaKind } from '@/domain/call'
+import {
+  type CallBackgroundEffect,
+  type CallDeviceKind,
+  type CallMediaKind
+} from '@/domain/call'
 import { type ComposerStyle } from '@/domain/composerStyle'
 import { type InvitationMedium } from '@/domain/contact'
 import { type NotificationLevel } from '@/domain/notifications'
@@ -414,6 +418,11 @@ export type AnalyticsEvent =
       name: 'call_device_switched'
       roomId: string
       kind: CallDeviceKind
+      input: InputMethod
+    }
+  | {
+      name: 'call_background_changed'
+      effect: CallBackgroundEffect
       input: InputMethod
     }
   | {

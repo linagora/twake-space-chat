@@ -7,6 +7,7 @@ import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type RoomList } from '@/application/ports/RoomList'
 import {
   type CallChoice,
+  type CallBackgroundEffect,
   type CallDeviceKind,
   type CallError,
   type CallMediaKind,
@@ -68,6 +69,14 @@ export interface CallControls {
   switchDevice: (
     kind: CallDeviceKind,
     deviceId: string,
+    input: InputMethod
+  ) => Promise<boolean>
+  /**
+   * The background of the camera, in a call or on the screen before it; kept
+   * by the browser for the next calls. False when the browser refused it.
+   */
+  setBackgroundEffect: (
+    effect: CallBackgroundEffect,
     input: InputMethod
   ) => Promise<boolean>
   fetchCall: (roomId: string) => Promise<CallView>
@@ -195,6 +204,12 @@ export function makeCallControls(deps: {
     toggle: (kind, isOn, input) => toggleMedia(session, kind, isOn, input),
     switchDevice: (kind, deviceId, input) =>
       switchCallDevice(session, kind, deviceId, input),
+    setBackgroundEffect: async (effect, input) => {
+      const isKept = await callMedia.setBackgroundEffect(effect)
+      if (isKept)
+        analytics.track({ name: 'call_background_changed', effect, input })
+      return isKept
+    },
     fetchCall: roomId => fetchCallView(session, roomId),
     fetchIncomingCalls: ownUserId =>
       fetchIncomingCalls({ calls, roomList, state }, ownUserId),

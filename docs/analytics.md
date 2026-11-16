@@ -403,6 +403,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `call_declined` | The user declines a ring in the page (the button of the notification sends nothing: the worker has no analytics) | `roomId`, `input` |
 | `call_media_toggled` | Microphone, camera or screen sharing | `roomId`, `kind`: `microphone`, `camera`, `screen`, `isOn`: boolean, `input` |
 | `call_device_switched` | Another microphone, speaker or camera chosen during a call (the device itself is never sent) | `roomId`, `kind`: `audioinput`, `audiooutput`, `videoinput`, `input` |
+| `call_background_changed` | Background of the camera chosen, in a call or on the screen before it (#1115) | `effect`: `none`, `blur-light`, `blur-strong`, `input` |
 | `call_recording_toggled` | Recording asked to Meet (D30), on or off | `roomId`, `isOn`: boolean, `input` |
 | `call_subtitles_started` | Live captions asked to Meet | `roomId`, `input` |
 | `call_transcription_toggled` | Transcription asked to Meet, on or off | `roomId`, `isOn`: boolean, `input` |
