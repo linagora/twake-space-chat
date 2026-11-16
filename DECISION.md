@@ -10202,3 +10202,9 @@ last image, which carries the caption (D89).
 - `token_failed` hid three different failures of `POST {focus}/sfu/get`. The toast now says which: `token_refused` (the call server answered with an HTTP error, the status kept in `CallServerResult.status`), `token_bad_response` (it answered 200 with something that is no call server) and `connection_failed` (network, CORS or timeout: the server could not be reached).
 - Each failure is reported once to the diagnostics (`area: calls`), with the HTTP status or the name of the error only: never the token, a Matrix id, the room, the device or the address of the server. `MatrixCalls` takes the diagnostics as an optional third parameter, which the shared worker passes.
 - Seven locales, `call.error.token_refused` and `call.error.token_bad_response`. `src/adapters/matrix/MatrixCalls.ts`; e2e to be written by spec-tester.
+
+## D705. The move to a new device and the key backup report their failures (issue #738, slice A1, 2026-11-16; updates D445)
+
+- `rekeyDevice` (crypto start, backup, logout), the `/keys/query` of `hasDivergedKeys` and the two key-backup calls of `startMatrixChat` (`checkKeyBackupAndEnable`, `restoreKeyBackup`) now send their error to the diagnostics (`area: sdk`, an `operation` name, no id, token or key); what the callers get does not change.
+- Two catches stay silent and say why: `clearStores` after the sign-out of `rekeyDevice` (the device is gone, the caller sweeps what stays) and the `logout` of `abandonDevice` (the token may be dead already).
+- `rekeyDevice(credentials, waitMs?, diagnostics?)` and `startMatrixChat(…, { diagnostics? })` take the port; `startMatrixServices` passes the one of the worker. Six sites left the suppressions of `eslint-suppressions.json`.
