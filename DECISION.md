@@ -5185,7 +5185,7 @@ everywhere, following the Figma design.
   on it, as the Telegram reference; a second press brings the round picture
   back. Only when there is a picture, never for the assistant.
 - The message a search result or a link led to (`?event=`) is
-  highlighted until the next press in the conversation, no longer for good.
+  highlighted for 2 s, or until the next press (D693); a search match stays while the bar is open.
 - « New folder » (D237): a search field above the chats to put in it, and
   no chat without a name, which could not be told apart.
 
@@ -8347,7 +8347,7 @@ Feedback: the scroll was never where expected when switching rooms (each room re
 - A room opens where the user left it: the first message in view and its distance from the top, or the bottom, kept in memory per tab (`ui/scrollMemory.ts`, never stored). The message keeps its place while images above it load, until the user scrolls.
 - No saved place, or one left at the bottom (messages came since), with its first unread off screen: it opens with the « New messages » divider at the top; otherwise at the bottom. Order: `?event=`, saved anchor, first unread, bottom.
 - The timeline ignores a zero-height list (the main pane is `display: none` while the info opens on a narrow screen): it no longer counts as « at the bottom ».
-- Once a `?event=` jump is done the address drops `event` (replace), so Back does not jump again; a search keeps it (`q`). The message stays highlighted until the next press.
+- Once a `?event=` jump is done the address drops `event` (replace), so Back does not jump again; a search keeps it (`q`). The message is highlighted for 2 s (D693).
 - In a call of a channel, the call thread hides the timeline (`isHidden`) instead of unmounting it; the place is saved before and put back after.
 ## D525. A video is downloaded when played; media leave memory once off screen (asked by Clément, 2026-10-30)
 
@@ -9156,7 +9156,7 @@ A person who set a picture after writing kept their initials on their messages, 
 Two gaps found while pinning ChatPane before its split (#1080 and the slice after it), both older than the split; Clément asked to fix them.
 
 - **First message of an empty chat**: a conversation that opened empty, its view read, announces the first message someone else sends, as it announces every later one, when it was sent after the conversation showed empty (30 s of margin for the gap between the clocks of the server and the browser). Unchanged: nothing is announced as a room opens (its history arrives, even after it showed empty while loading), nor for a page of older messages, nor for the user's own messages; a deleted last message is no longer exposed (`useAnnouncement`).
-- **Linked highlight**: the message a link or a search result led to stays highlighted until the next press in the conversation, also once the link has left the address (`useLinkedHighlight`). Before, the press only cleared a highlight while `?event=` was still in the address.
+- **Linked highlight**: the message a link led to is highlighted for 2 s from when it shows, or until the next press (D693); the match a search bar points at stays until the next match or the close; also once the link has left the address (`useLinkedHighlight`). Before, the press only cleared a highlight while `?event=` was still in the address.
 
 ## D598. A mention shows « @ » alone, and the count on the avatar is red (asked by Clément, 2026-11-06; updates D589)
 
@@ -10123,6 +10123,6 @@ The files waiting above the text field are kept per conversation, in the same wa
 
 ## D693. The highlight of a message a link led to fades after 2 s (reported by the product owner in issue #1203, taken up by Clément, 2026-11-16; updates the highlight « until the next press »)
 - **Why**: a message jumped to (a link, a pin, a search result) stayed highlighted until the next press in the conversation, however long.
-- **Behaviour**: the highlight goes by itself 2 s after the jump, or at the next press, whichever comes first. A new link restarts the 2 s. The link leaving the address does not stop the delay.
-- **Mechanism**: `useLinkedHighlight` (`src/ui/useLinkedHighlight.ts`) starts a timer on each `focusEventId` that notes the shown id as pressed, as a press does; the timer is cleared on a new link and on unmount. Thread windows show no such highlight.
+- **Behaviour**: the highlight goes by itself 2 s after the message is on screen, or at the next press, whichever comes first. A message far back that arrives late (the view around it takes time) starts its 2 s when it shows, not when the link is followed. A new link restarts the 2 s. The link leaving the address does not stop the delay. Exception: while the room search bar is open, the match it points at stays highlighted (no fade, a press does not clear it) until the next match or the close of the bar.
+- **Mechanism**: `useLinkedHighlight` (`src/ui/useLinkedHighlight.ts`) takes the shown messages of `ChatPane` and, once the linked id is among them and no search is open, starts a timer that notes it as pressed, as a press does; the effect cleanup clears it on a new link, a search and unmount. Thread windows show no such highlight.
 - `src/ui/useLinkedHighlight.ts`, `src/ui/ChatPane.spec.tsx`.
