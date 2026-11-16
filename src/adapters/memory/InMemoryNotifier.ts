@@ -18,6 +18,7 @@ export class InMemoryNotifier implements Notifier {
     body: string
     tag: string
     spaceId?: string
+    silent?: boolean
     answerLabel?: string
     declineLabel?: string
     ring?: { eventId: string; until: number }
@@ -50,6 +51,7 @@ export class InMemoryNotifier implements Notifier {
     tag: string
     roomId: string
     spaceId?: string
+    silent?: boolean
     answerLabel?: string
     declineLabel?: string
     ring?: { eventId: string; until: number }
@@ -59,6 +61,7 @@ export class InMemoryNotifier implements Notifier {
       body: notice.body,
       tag: notice.tag,
       ...(notice.spaceId === undefined ? {} : { spaceId: notice.spaceId }),
+      ...(notice.silent ? { silent: true } : {}),
       ...(notice.answerLabel === undefined
         ? {}
         : { answerLabel: notice.answerLabel }),

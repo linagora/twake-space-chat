@@ -15,7 +15,6 @@ function Field(): ReactElement {
     <MarkdownField
       value={value}
       placeholder="Write a message"
-      maxRows={5}
       inputRef={jest.fn()}
       onChange={next => {
         setValue(next)

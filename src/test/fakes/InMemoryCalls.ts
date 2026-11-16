@@ -239,6 +239,33 @@ export class InMemoryCallMedia implements CallMedia {
     return Promise.resolve(!this.devicesRefused)
   }
 
+  /** The browser can process the camera (#1115): false hides the choice. */
+  isBackgroundSupported = true
+  /** The browser refuses to start the effect. */
+  backgroundRefused = false
+  /** What this browser keeps for the next calls, and what each call was asked. */
+  kept: 'none' | 'blur-light' | 'blur-strong' = 'none'
+  readonly backgrounds: string[] = []
+
+  supportsBackgroundEffect(): Promise<boolean> {
+    return Promise.resolve(this.isBackgroundSupported)
+  }
+
+  backgroundEffect(): 'none' | 'blur-light' | 'blur-strong' {
+    return this.kept
+  }
+
+  setBackgroundEffect(
+    effect: 'none' | 'blur-light' | 'blur-strong'
+  ): Promise<boolean> {
+    this.backgrounds.push(effect)
+    if (this.backgroundRefused || !this.isBackgroundSupported) {
+      return Promise.resolve(false)
+    }
+    this.kept = effect
+    return Promise.resolve(true)
+  }
+
   /** What the tests put in the grid. */
   readonly tileList: CallTile[] = []
   recording: RecordingMode | null = null

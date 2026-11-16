@@ -10252,3 +10252,63 @@ last image, which carries the caption (D89).
 - Most of #743 was already on `main`: `src/domain/extensions.ts` declares the Matrix types and `STORAGE_KEYS`, `sdkTypes.d.ts` augments the SDK maps. What remained was 30 `twake-chat.*` literals kept as local constants beside the registry. They now read `STORAGE_KEYS.<name>`; no string value changes (the strings are on disk), `extensions.spec.ts` already fails on an undeclared key.
 - Left on purpose: the literal `twake-chat.dev.meetIntent` in `wireChatApp.ts`, which `pickCallFrame.spec.ts` reads as source text; the 10 `as never` of `src/adapters/matrix` (SDK message content unions and a null pusher kind the SDK does not type, so no cast-free form exists without a wider typing of the SDK); a `version` on `folders`, `deleted_chats`, `thread_prefs` (changes what is written: expand the readers first); the `storage.ts` module with an envelope and the ESLint rule on `localStorage`; the generated `docs/extensions.md`.
 - 17 files; No-e2e: no visible change, constants only.
+
+## D710. On a phone the side panel covers the whole viewport (issue #1033, 2026-11-16; updates D192, D220)
+
+- Below 769 px the side pane (room info, its media tabs, the profile of `?user=`) sat in the frame under the app bar. It is now a modal dialog over everything: `role="dialog"` with `aria-modal` (not `role="main"`), `position: fixed` out to the four edges, over the app bar, its content kept clear of the notch and the home bar with `env(safe-area-inset-*)`, scrolling alone (`overscroll-behavior: contain`). Its header stays at the top while it scrolls (`DetailPage`, `isInScroller`).
+- The app bar, the list and the conversation are `inert` behind it, and Escape closes it. From 769 px nothing changes: a column beside the conversation, floating below that (D220).
+- Standalone first. Inside Twake Space the overlay page is a second step: the frame is not the viewport, the case remains open (`Refs #1033`).
+- `src/ds/ChatShell/ChatShell.tsx`.
+
+## D711. The move to a new device and the key backup report their failures (issue #738, slice A1, 2026-11-16; updates D445)
+
+- `rekeyDevice` (crypto start, backup, logout), the `/keys/query` of `hasDivergedKeys` and the two key-backup calls of `startMatrixChat` (`checkKeyBackupAndEnable`, `restoreKeyBackup`) now send their error to the diagnostics (`area: sdk`, an `operation` name, no id, token or key); what the callers get does not change.
+- Two catches stay silent and say why: `clearStores` after the sign-out of `rekeyDevice` (the device is gone, the caller sweeps what stays) and the `logout` of `abandonDevice` (the token may be dead already).
+- `rekeyDevice(credentials, waitMs?, diagnostics?)` and `startMatrixChat(…, { diagnostics? })` take the port; `startMatrixServices` passes the one of the worker. Six sites left the suppressions of `eslint-suppressions.json`.
+
+## D712. A change reads only the queries it can move (issue #739, slice C, 2026-11-16; updates D443)
+
+- A typing in a room reads the typing of that room alone (the list follows a second later), not the typing of the others.
+- A change of the state of a room reads that room and the list, no longer the settings of the account (archive, folders, notifications, profile): they come from the account data, whose own change (`account`) still reads them.
+- A change of the account data of no room reads no room query.
+- Risk: leaving or being removed from a room is a `state` change. The archive reads the account data, which the sync reports as `account`; if a case shows it stale after leaving, the adapter must emit `account` with it, not widen `state` again.
+- `src/ui/queries.ts` (`isAffectedBy`), specs in `src/ui/LiveUpdates.spec.tsx`. No visible change: no e2e.
+
+## D713. Three findings of the UI bench: label of « In the space », one row per person, one-line panel tiles (Clément, 2026-11-16; reports from the bench; updates the hyphens of the audit of 2026-11-09)
+
+- **« In the space »** (`ParentSelect`): the label is always shrunk onto the border of the field, so « No space » (the empty value, shown by `displayEmpty`) never sits under it. `info.noSpace` keeps the capital of the product in French, Spanish and Italian (« Aucun Space », « Sin Space », « Nessuno Space », as `info.moveToSpace`); English stays « No space ».
+- **One row per person** (`ContactSections`, D376): while « People you talk to » is shown (no search), its people leave the A to Z, so a contact who is also the person of a direct room shows once. With a search, the section is hidden and the A to Z lists everyone. Used by Create, « Add people » and « Add members ».
+- **Panel tiles** (`PanelTile`): a label is one line, never hyphenated nor broken inside a word (the one-line rule of button labels wins over the `hyphens: auto` of the audit of 2026-11-09). The tiles take less side padding and gap so « Rechercher » fits at 360 px; a label that still cannot fit gets a shorter locale, not a cut.
+- Specs: `ContactSections.once.spec.tsx`, `ParentSelect.label.spec.tsx`, `PanelTile.spec.tsx`, `noSpaceWord.spec.ts`; e2e `ui-bench-findings.e2e.ts` (nightly).
+
+## D714. A text message of the room can be sent without sound (issue #1185, 2026-11-16; deviation of D418)
+
+- The Send button of the room's text composer has a menu of one entry, « Send without sound », opened by a right click, a long press (about 500 ms) or the menu key (Shift+F10); a plain click sends as ever. It is offered only where it is honoured: the room's text composer, with something to send. No menu for a thread reply, with files waiting, while correcting a message, nor for a voice message. An edit carries no mark.
+- The message goes out with the content key `app.twake.chat.silent: true` (`MatrixMessageSender.saveMessage`); its body is untouched. `OutgoingMessageOptions.isSilent` / `SendMessageOptions.isSilent` carry the choice; `message_sent` gets `isSilent: true` only then (absent otherwise).
+- On the receiving side `subscribeToIncoming` sets `IncomingNotice.isSilent` when the key is `true`; `watchNotifications` still shows the notification (a mention too) but plays no sound of the app, and `BrowserNotifier` shows it with `silent: true` (no sound of the system).
+- Deviation of D418: a custom key under `app.twake.chat.*`, no push rule of the server. Risk: every other client (Element, the Flutter client) and the web push of the side service, which is out of scope here, still ring for it; a client that ignores the key only loses the silence.
+- Seven locales, `chat.sendSilently`. `src/ds/Composer/ComposerTools.tsx`; e2e to be written by spec-tester.
+
+## D715. The camera of a call can blur its background, as Meet does (issue #1115, 2026-11-16; updates D30, D570, D573)
+
+- The arrow of the camera and the screen before the call offer « No background effect », « Light blur » and « Strong blur » (radios on the screen, `menuitemradio` in the menu), only where the browser can process the camera. No camera preview and no virtual background in this first version (picture backgrounds and a preview come later).
+- **Reuse of Meet** (clone `meet/src/frontend/src/features/rooms/livekit/`, MIT, Copyright (c) 2024-2025 DINUM/Etalab): `blur/index.ts`, `UnifiedBackgroundTrackProcessor.ts`, `BackgroundCustomProcessor.ts`, `TimerWorker.ts` (from Jitsi) and the `toggleEffect` of `EffectsConfiguration.tsx` are ported into `src/adapters/livekit/background/` and `LiveKitCallMedia`, each file with an attribution header. Same library (`@livekit/track-processors` 0.7.2, `@mediapipe/tasks-vision` 0.10.14, both pinned, no npm override), same strengths (light 10, strong 20), same stored shape (`{"type":"blur","blurRadius":10|20}` under `twake-chat.call-background`, in the browser only, like the devices of D573). Dropped: virtual backgrounds, face landmarks, Meet's analytics event.
+- **Firefox** has no `MediaStreamTrackProcessor`: as in Meet, `BackgroundCustomProcessor` blurs there on the CPU (MediaPipe on a 256x144 copy, a canvas, a timer worker). It loads on Firefox only.
+- **Lazy**: the library, MediaPipe and the processors are chunks loaded by the first blur (or by the opening of the screen before a call, which asks if the browser can); a call without blur never loads them and the initial JavaScript does not move (582 kB gzip, budget 650).
+- **Self-hosted**: the wasm of MediaPipe is copied by the build (`output.copy` of `rsbuild.config.ts`) under `/assets/mediapipe/wasm/<version>/`, the model `selfie_segmenter_landscape.tflite` (244 KB, taken from Meet) is in `public/assets/mediapipe/models/`: nothing loads from another origin. The CSP already has `'wasm-unsafe-eval'` and `worker-src blob:`; nginx caches `/assets/mediapipe/` for 30 days. Licence: the model is a Google MediaPipe file (its model card names Apache 2.0, not re-checked here), the same file Meet ships; the `@mediapipe/tasks-vision` and `@livekit/track-processors` packages are Apache 2.0.
+- A blur that cannot start leaves the camera clear and the call goes on; the choice is not kept if the browser refuses it. Analytics: `call_background_changed` (`effect`, `input`).
+- `src/adapters/livekit/`, `src/application/useCases/calls.ts`, `src/ui/calls/CallDeviceMenu.tsx`, `src/ui/calls/PreCallBackground.tsx`; e2e `call-background` written, not run (D616).
+
+## D717. The message field grows with the message up to 60% of the window, no expand button (asked by Clément, 2026-11-16; reverses D694)
+
+- **Why**: an expand button to lift the cap is one more control; the field should simply grow with what is written.
+- **Behaviour**: the field grows with the message up to 60% of the window height (`60dvh`), then scrolls inside. Same cap in both composer styles, in the room and in the thread. The expand button, its state and its reset on Send are gone. The code card keeps its own cap (12 rows).
+- **Mechanism**: `Composer` loses `expandLabel` and `onExpandChange`; `MarkdownField` has a fixed `60dvh` cap. Event `composer_expanded` and key `chat.expandComposer` removed.
+- **Cap bounded by its container**: 60% was chosen without Clément; the cap is bounded by the container. The thread window is lower than the window (`min(640px, 100dvh - 180px - clearance)`), so it sets `--composer-field-max` to `min(60dvh, its height - 280px)` and the timeline keeps about 160 px; full screen on a phone and the room keep 60dvh. The column beside a call is the full-height pane of the room (band above), so it keeps 60dvh too.
+- `src/ds/Composer/Composer.tsx`, `src/ds/Composer/MarkdownField.tsx`, `src/ds/Composer/fieldMax.ts`, `src/ds/FloatingWindow/FloatingWindow.tsx`, `src/ui/ConversationComposer.tsx`, `src/ui/ComposerStylePreview.tsx`.
+
+## D718. Every browser key comes from the registry `STORAGE_KEYS` (issue #743, 2026-11-16; updates D447)
+
+- Most of #743 was already on `main`: `src/domain/extensions.ts` declares the Matrix types and `STORAGE_KEYS`, `sdkTypes.d.ts` augments the SDK maps. What remained was 30 `twake-chat.*` literals kept as local constants beside the registry. They now read `STORAGE_KEYS.<name>`; no string value changes (the strings are on disk), `extensions.spec.ts` already fails on an undeclared key.
+- Left on purpose: the literal `twake-chat.dev.meetIntent` in `wireChatApp.ts`, which `pickCallFrame.spec.ts` reads as source text; the 10 `as never` of `src/adapters/matrix` (SDK message content unions and a null pusher kind the SDK does not type, so no cast-free form exists without a wider typing of the SDK); a `version` on `folders`, `deleted_chats`, `thread_prefs` (changes what is written: expand the readers first); the `storage.ts` module with an envelope and the ESLint rule on `localStorage`; the generated `docs/extensions.md`.
+- 17 files; No-e2e: no visible change, constants only.

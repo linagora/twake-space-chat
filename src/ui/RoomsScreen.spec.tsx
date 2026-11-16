@@ -962,7 +962,9 @@ describe('RoomsScreen in a room', () => {
 
     renderAt('/rooms/!a:localhost?user=@bob:localhost')
 
-    expect(screen.getByRole('main', { name: 'regions.details' })).not.toBe(null)
+    expect(screen.getByRole('dialog', { name: 'regions.details' })).not.toBe(
+      null
+    )
   })
 
   it('shows the info alone on a phone once opened', () => {
@@ -971,7 +973,9 @@ describe('RoomsScreen in a room', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Room info' }))
 
-    expect(screen.getByRole('main', { name: 'regions.details' })).not.toBe(null)
+    expect(screen.getByRole('dialog', { name: 'regions.details' })).not.toBe(
+      null
+    )
   })
 
   it('shows the contacts alone on a phone', () => {
@@ -1001,7 +1005,7 @@ describe('RoomsScreen in a room', () => {
     stay(goTo)
 
     expect(mockSearch.get('user')).toBe(null)
-    expect(screen.queryByRole('main', { name: 'regions.details' })).toBe(null)
+    expect(screen.queryByRole('dialog', { name: 'regions.details' })).toBe(null)
   })
 
   it('closes the floating info with Escape', () => {
