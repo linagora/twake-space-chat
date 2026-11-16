@@ -1,4 +1,4 @@
-// #1244, D693: a Matrix id typed in full in the search of the room list offers
+// #1244, D695: a Matrix id typed in full in the search of the room list offers
 // that person, whether or not the directory knows her, and opens the direct
 // conversation. Written for the nightly run.
 import { afterEach, test } from '@e2e-dev/web'
