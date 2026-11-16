@@ -10189,3 +10189,10 @@ last image, which carries the caption (D89).
 - `ContactsVisibilitySetting` checks the picked choice at once and keeps the last known value when a re-read answers nothing. A refusal or an error shows an error toast (not an alert in the section) and the previous choice is shown again.
 - Not verified visually: whether the checked and the empty radio icon differ in size and change the height of a row.
 - `src/ui/ContactsVisibilitySetting.tsx`; e2e to be written by spec-tester.
+
+## D702. A caption keeps its formatting when sent or edited (issue #1160, 2026-11-16)
+
+- Formatting added while editing a caption showed raw markup (`**text**`): `buildCaptionEdit` kept `format` and `formatted_body` out of the edit and rebuilt them only when the caption mentioned someone.
+- `buildCaptionEdit` and the first caption of `buildContent` (`matrixAttachments.ts`) now build the caption as a text message does (`buildTextContent`, `markdownToHtml`), with or without mentions. The initial caption has no spec of its own.
+- A message without attachment is not shown wrong by the specs (`editFormat.spec.ts`): unproven. « blur » of the issue is read as bold.
+- `src/adapters/matrix/matrixAttachments.ts`; No-e2e: adapter content only, no screen change.
