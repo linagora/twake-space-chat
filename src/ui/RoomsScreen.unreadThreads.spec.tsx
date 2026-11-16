@@ -99,6 +99,9 @@ jest.mock('react-router', () => {
 })
 
 // The feedback is enabled: whatever shell the route picks, the service exists
+jest.mock('@linagora/twake-react-new-version', () => ({
+  NewVersionDialog: () => null
+}))
 jest.mock('@/app/errorReporting', () => ({ getFeedbackService: jest.fn() }))
 jest.mock('@linagora/twake-feedback', () => ({
   getFeedbackLabels: () => ({}),
@@ -207,6 +210,7 @@ jest.mock('./calls/FloatingCall', () => ({ FloatingCall: () => null }))
 jest.mock('./calls/IncomingCallBanner', () => ({
   IncomingCallBanner: () => null
 }))
+jest.mock('./calls/CallFailedNotice', () => ({ CallFailedNotice: () => null }))
 jest.mock('./calls/CallDeclinedNotice', () => ({
   CallDeclinedNotice: () => null
 }))
@@ -217,7 +221,8 @@ jest.mock('./calls/PipCall', () => ({
 // The user is in no call
 jest.mock('./calls/useCall', () => ({
   useIsInCall: () => false,
-  useCallRoomId: () => null
+  useCallRoomId: () => null,
+  useFrameState: () => 'none'
 }))
 jest.mock('./AssistantQuestionHost', () => ({
   AssistantQuestionHost: () => null

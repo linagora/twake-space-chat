@@ -193,6 +193,7 @@ const SCREENS: [string, () => ReactElement, () => unknown][] = [
         roomId={ROOM}
         threadId="$root"
         onToggleExpanded={close}
+        onToggleFolded={close}
         onClose={close}
         onOpenProfile={close}
       />
