@@ -10209,3 +10209,9 @@ last image, which carries the caption (D89).
 - `AssignRolesDialog`: content margin of 32 px on four sides (a `Stack` inside the dialog, twake-mui untouched), a line between the roles only (none after the last, which doubled the bottom line of the content), role rows indented 16 px as the « Choose a role » label.
 - Open: the right-hand members list showed an icon over the header too (capture too small); not found in the code, not changed.
 - `src/ds/CornerBadge/CornerBadge.tsx`, `src/ui/RoomPermissions.tsx`; e2e in `room-edit.e2e.ts` and `room-moderation.e2e.ts` (written, nightly).
+
+## D705. Verification compares the decimal SAS when the other device negotiates only it (reported 2026-11-16; Matrix spec `m.sas.v1`, D418)
+
+- The Flutter client negotiates the decimal SAS only; Chat read the emojis alone and stayed on « Waiting for the other device ». `MatrixVerification` now takes the three numbers of `sas.decimal` as the thing to compare when there are no emojis (`DeviceVerification.decimals`); the emojis win when both exist.
+- The numbers are shown as `XXXX-XXXX-XXXX` (`ds/DecimalComparison`), with « They match » / « They differ » and their own texts (`verification.*.comparing_digits`, seven locales). The SDK gives them as the spec has them, 1000 to 9191 (vodozemac `bytes_to_decimal`): no offset added.
+- `src/adapters/matrix/MatrixVerification.ts`, `src/ui/DeviceVerificationDialog.tsx`; e2e to be written by spec-tester.
