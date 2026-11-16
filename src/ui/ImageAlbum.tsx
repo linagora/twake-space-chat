@@ -19,6 +19,7 @@ import {
   isOnRight
 } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
+import { albumToolbar } from './albumToolbar'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { formatTime } from './format'
@@ -151,42 +152,6 @@ function AlbumTile({
             }}
           />
         ) : null
-      }
-    />
-  )
-}
-
-/** The hover toolbar of the bubble, on its last image; none if unsent or deleted. */
-function albumToolbar({
-  roomId,
-  last,
-  actions,
-  isOnRight: onRight,
-  onOpenProfile,
-  onOpenThread
-}: {
-  roomId: string
-  last: Message
-  actions?: MessageActions
-  isOnRight: boolean
-  onOpenProfile?: (userId: string, source: 'author' | 'mention') => void
-  onOpenThread?: (threadId: string) => void
-}): ReactElement | undefined {
-  if (!actions || last.sendStatus !== 'sent' || last.notice === 'deleted')
-    return undefined
-  return (
-    <MessageToolbarFor
-      roomId={roomId}
-      messageId={last.id}
-      actions={actions}
-      hoverAlign={onRight ? 'bubble' : 'safe-bubble'}
-      onOpenProfile={onOpenProfile}
-      onStartThread={
-        onOpenThread && actions.onReply
-          ? () => {
-              onOpenThread(last.id)
-            }
-          : undefined
       }
     />
   )
