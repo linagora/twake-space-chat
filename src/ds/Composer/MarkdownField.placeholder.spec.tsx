@@ -90,3 +90,27 @@ describe('the placeholder of the message field', () => {
     expect(field.hasAttribute('data-empty')).toBe(true)
   })
 })
+
+// The placeholder is drawn by the `::before` of the empty field: it must take
+// the padding of the field, so it starts where the caret does.
+describe('the placeholder of the message field, its place', () => {
+  it('takes the padding of the field', () => {
+    renderField()
+
+    const rules: CSSStyleRule[] = []
+    const visit = (list: CSSRuleList): void => {
+      for (const rule of Array.from(list)) {
+        if (rule instanceof CSSStyleRule) rules.push(rule)
+        else if ('cssRules' in rule) visit(rule.cssRules as CSSRuleList)
+      }
+    }
+    for (const sheet of Array.from(document.styleSheets)) visit(sheet.cssRules)
+    const placeholder = rules.find(
+      rule =>
+        rule.selectorText.includes('[data-empty]::before') &&
+        rule.style.getPropertyValue('content').includes('data-placeholder')
+    )
+
+    expect(placeholder?.style.getPropertyValue('padding')).toBe('inherit')
+  })
+})

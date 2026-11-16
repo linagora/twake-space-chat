@@ -10088,3 +10088,11 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Risk**: low. A Broadcast shows in the tree of its Space; people of the Space get no extra right to join it.
 - **Tests**: `spaceChoices.spec.ts`, `RoomEditPanel.moveToSpace.spec.tsx`, `MatrixRoomManagement.spec.ts`, `pages.spec.ts`, `CreateRoomScreen.broadcastSpace.spec.tsx`.
 - `src/domain/spaceChoices.ts`, `src/adapters/matrix/roomCreation.ts`, `src/application/useCases/roomManagement.ts`, `src/ui/CreateRoomScreen.tsx`.
+
+## D689. Composer: the placeholder on the caret line, and the Send arrow drawn by its ink (asked by Clément, 2026-11-16; updates D675 for the Send icon)
+
+- **Placeholder**: « Message » takes the padding of the field (`padding: inherit`), so it sits on the line of the caret in both layouts. In the compact row the field has 10 px above and 6 px below, and the placeholder was centred on the whole box, 2 px too high.
+- **Send arrow**: its glyph fills its whole 16 px box while the other icons keep a margin, so at a same nominal size it looked bigger and off. It is now sized by its ink, measured on the pixels: 18 px in the compact row (ink 17.5 px, as the « + » and the smiley at 17 px), 20 px in the classic composer and in the voice bar (ink 19.5 px, as the smiley, the microphone stays 24 px). This is an optical exception to « one 20 px size for every icon of the row » of D675, as the Scribe sparkle (19 px) already is. Its centre is within 0.25 px of the centre of the button: no shift.
+- **Risk**: none for the data; a different glyph would need its ink measured again.
+- **Tests**: `Composer.layout.spec.tsx`, `Composer.classic.spec.tsx`, `RecordingBar.spec.tsx`, `MarkdownField.placeholder.spec.tsx`.
+- `src/ds/Composer/MarkdownField.tsx`, `ComposerTools.tsx`, `RecordingBar.tsx`.

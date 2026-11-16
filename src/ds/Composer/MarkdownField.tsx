@@ -396,9 +396,14 @@ export function MarkdownField({
           color: 'text.secondary',
           pointerEvents: 'none',
           position: 'absolute',
-          // Centred in the field, whatever its padding
+          // On the line of the text, whatever the padding: it takes the
+          // padding of the field, so it sits where the caret does
           top: 0,
           bottom: 0,
+          left: 0,
+          right: 0,
+          padding: 'inherit',
+          boxSizing: 'border-box',
           display: 'flex',
           alignItems: 'center'
         },

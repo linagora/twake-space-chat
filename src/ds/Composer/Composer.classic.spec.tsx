@@ -271,6 +271,19 @@ describe('classic Composer, Send and the microphone', () => {
     expect(isBefore(field(), button('Send'))).toBe(true)
   })
 
+  // Optical size (Clément, 2026-11-16): at 20 px the ink of Send matches
+  // Smiley and Attach; the microphone stays 24 px.
+  it('draws Send as a 20 px icon and the microphone as a 24 px one', () => {
+    renderComposer(everything())
+    const glyph = (name: string): string | null | undefined =>
+      button(name).querySelector('svg')?.getAttribute('width')
+    expect(glyph('Record')).toBe('24')
+
+    typeInto('hi')
+
+    expect(glyph('Send')).toBe('20')
+  })
+
   it('sends the text with the Send button', () => {
     const onSend = jest.fn()
     renderComposer({ ...everything(), onSend })
