@@ -3,13 +3,14 @@ import { useEffect, useState, type ReactElement } from 'react'
 import { useTheme } from '@linagora/twake-mui'
 
 import { type DriveLink } from '@/application/ports/DrivePicker'
+import { STORAGE_KEYS } from '@/domain/extensions'
 import { IntentDialog } from '@/ds/IntentDialog/IntentDialog'
 
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
 // The room whose Drive picker opens again once back from the Twake SSO
-const REOPEN_KEY = 'twake-chat.drive-reopen'
+const REOPEN_KEY = STORAGE_KEYS.driveReopen
 // ponytail: the size Drive lets through; the homeserver's own limit
 // (m.upload.size) if it is lower and users hit it
 const MAX_FILE_SIZE = 50 * 1024 * 1024

@@ -1,7 +1,9 @@
 import { useCallback, useRef, useSyncExternalStore } from 'react'
 
-const FLAG_KEYS = { meetIframe: 'twake-chat.dev.meetIframe' } as const
-const REVEALED_KEY = 'twake-chat.dev.revealed'
+import { STORAGE_KEYS } from '@/domain/extensions'
+
+const FLAG_KEYS = { meetIframe: STORAGE_KEYS.devMeetIframe } as const
+const REVEALED_KEY = STORAGE_KEYS.devRevealed
 
 /** Clicks on the version line that reveal the Development section, and the longest pause between two. */
 const CLICKS_TO_REVEAL = 10

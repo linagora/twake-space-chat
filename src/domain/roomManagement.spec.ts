@@ -10,7 +10,9 @@ import {
   permissionRoleOf,
   hasStaffRole,
   isRoomOwner,
+  HANDED_OVER_OWNER_LEVEL,
   isValidSlug,
+  levelOfRole,
   NO_PERMISSIONS,
   ownershipAction,
   suggestSlug,
@@ -365,5 +367,38 @@ describe('isOnOtherServer', () => {
 
   it('takes an unknown inviter for someone of another server', () => {
     expect(isOnOtherServer(null, '@b:linagora.com')).toBe(true)
+  })
+})
+
+describe('« Add admin » keeps the owner above the admin (#1206, D680)', () => {
+  const owner = { ...NO_PERMISSIONS, canSetLevels: true, ownPowerLevel: 100 }
+  const newAdmin: RoomMemberDetail = {
+    userId: '@dan:x',
+    name: 'Dan',
+    avatarUrl: null,
+    powerLevel: levelOfRole('admin'),
+    role: computeRole(levelOfRole('admin')),
+    isInvited: false,
+    isBot: false,
+    isReadOnly: false,
+    isCreator: false,
+    isOwner: false
+  }
+
+  it('gives an admin 80, the level of the owner handed over', () => {
+    expect(levelOfRole('admin')).toBe(HANDED_OVER_OWNER_LEVEL)
+    expect(levelOfRole('admin')).toBe(80)
+  })
+
+  it('still reads the new admin as Admin', () => {
+    expect(newAdmin.role).toBe('admin')
+  })
+
+  it('lets the owner at 100 demote the new admin', () => {
+    expect(canChangeRole(newAdmin, owner, false)).toBe(true)
+    expect(assignableRoles(newAdmin, owner, false)).toEqual([
+      'moderator',
+      'member'
+    ])
   })
 })

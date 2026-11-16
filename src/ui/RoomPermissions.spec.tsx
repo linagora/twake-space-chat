@@ -103,6 +103,22 @@ describe('RoomPermissions, Assign roles', () => {
   })
 })
 
+describe('RoomPermissions, Assign roles, step of the role', () => {
+  it('draws a line between the roles only, none after the last one', async () => {
+    // At 100 the user may give both roles: moderator and admin
+    setup([member(ME, 'Me'), member('@swann:test', 'Swann')], 100)
+    const dialog = await openAssignRoles()
+    fireEvent.click(await within(dialog).findByText('Swann'))
+    fireEvent.click(screen.getByTestId('assign-next'))
+    await screen.findByTestId('assign-done')
+
+    expect(
+      within(dialog).getAllByTestId(/^assign-(moderator|admin)$/)
+    ).toHaveLength(2)
+    expect(within(dialog).getAllByRole('separator')).toHaveLength(1)
+  })
+})
+
 describe('RoomPermissions, promoting an admin', () => {
   const promoteDan = async (me: Partial<RoomMemberDetail>): Promise<void> => {
     setup(
@@ -116,13 +132,14 @@ describe('RoomPermissions, promoting an admin', () => {
     fireEvent.click(await screen.findByTestId('role-admin'))
   }
 
-  it('tells the sole owner of a room before v12 that the admin gets their rights', async () => {
+  it('tells the sole owner of a room before v12 what the admin cannot do, and that they keep the upper hand', async () => {
     await promoteDan({ isOwner: true, isCreator: false })
 
     expect(
-      await screen.findByText(/same rights as you in this room/)
+      await screen.findByText(/but not its power levels or encryption/)
     ).toBeTruthy()
-    expect(screen.queryByText(/keep the upper hand/)).toBeNull()
+    expect(screen.getByText(/You keep the upper hand/)).toBeTruthy()
+    expect(screen.queryByText(/same rights as you/)).toBeNull()
   })
 
   it('tells the creator of a room v12 that they keep the upper hand', async () => {
@@ -130,5 +147,48 @@ describe('RoomPermissions, promoting an admin', () => {
 
     expect(await screen.findByText(/keep the upper hand/)).toBeTruthy()
     expect(screen.queryByText(/same rights as you/)).toBeNull()
+  })
+})
+
+describe('RoomPermissions, after « Add admin » (#1206)', () => {
+  const promoteDan = async (): Promise<void> => {
+    setup(
+      [
+        member(ME, 'Me', { role: 'admin', powerLevel: 100, isOwner: true }),
+        member('@dan:test', 'Dan', { role: 'moderator', powerLevel: 50 })
+      ],
+      100
+    )
+    fireEvent.click(await screen.findByTestId('role-select'))
+    fireEvent.click(await screen.findByTestId('role-admin'))
+    fireEvent.click(
+      await within(await screen.findByTestId('make-admin-confirm')).findByRole(
+        'button',
+        { name: 'Admin' }
+      )
+    )
+  }
+  const rowOf = async (name: string): Promise<HTMLElement> => {
+    const rows = await screen.findAllByTestId('permission-row')
+    const row = rows.find(each => within(each).queryByText(name))
+    if (!row) throw new Error(`no row for ${name}`)
+    return row
+  }
+
+  it('lets the owner demote the new admin: their role is still a menu', async () => {
+    await promoteDan()
+
+    const dan = await rowOf('Dan')
+    expect(await within(dan).findByText('Admin')).toBeTruthy()
+    expect(within(dan).getByTestId('role-select')).toBeTruthy()
+  })
+
+  it('labels the owner Owner and the new admin Admin, never the same word twice', async () => {
+    await promoteDan()
+    await within(await rowOf('Dan')).findByText('Admin')
+
+    const me = await rowOf('Me')
+    expect(within(me).getByText('Owner')).toBeTruthy()
+    expect(within(me).queryByText('Admin')).toBeNull()
   })
 })
