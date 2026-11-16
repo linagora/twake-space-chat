@@ -579,7 +579,7 @@
     "transferConfirm": "Transférer",
     "makeOwnerTitle": "Faire de %{name} un propriétaire ?",
     "makeOwnerText": "%{name} pourra gérer ce salon et ses membres. En tant que créateur, vous gardez la main et pouvez lui retirer ce rôle.",
-    "makeOwnerTextShared": "%{name} aura les mêmes droits que vous dans ce salon. Vous ne pourrez pas revenir en arrière vous-même : seul %{name} le pourrait.",
+    "makeOwnerTextShared": "%{name} pourra gérer ce salon et ses membres, mais pas ses niveaux de pouvoir ni le chiffrement. Vous gardez la main et pouvez lui retirer ce rôle.",
     "addOwner": "Ajouter un propriétaire",
     "addOwnerHelp": "Dans ce salon, son créateur reste propriétaire pour toujours : la propriété ne peut pas être transférée, seulement partagée."
   },

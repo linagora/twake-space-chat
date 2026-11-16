@@ -10220,3 +10220,11 @@ last image, which carries the caption (D89).
 - The Flutter client offers the numbers on every platform and the emojis only on web, mobile and Linux (`lib/utils/client_manager.dart` of twake-on-matrix), so a macOS or Windows device negotiates the decimal SAS only; Chat read the emojis alone and stayed on « Waiting for the other device ». `MatrixVerification` now takes the three numbers of `sas.decimal` as the thing to compare when there are no emojis (`DeviceVerification.decimals`); the emojis win when both exist.
 - The numbers are shown as `XXXX-XXXX-XXXX` (`ds/DecimalComparison`), with « They match » / « They differ » and their own texts (`verification.*.comparing_digits`, seven locales). The SDK gives them as the spec has them, 1000 to 9191 (vodozemac `bytes_to_decimal`): no offset added.
 - `src/adapters/matrix/MatrixVerification.ts`, `src/ui/DeviceVerificationDialog.tsx`; no e2e: the only verification e2e (`bob-verifies.mjs`) is a Rust client that picks the emojis, and forcing the decimal needs another client (unit specs cover it).
+
+## D706. « Add admin » gives 80, the owner keeps 100 and can take the role back (asked by Clément, 2026-11-16; reverses « Admin = 100 » of D236 and the Risk line of D680; fixes #1206)
+
+- **Why**: an « Admin » given at 100 ended the « sole member at 100 », so « Owner » and the transfer (D95) vanished and the owner could no longer demote the new admin (nobody is above 100).
+- **Behaviour**: `levelOfRole('admin')` is 80 (`HANDED_OVER_OWNER_LEVEL`), as the former owner of a transfer (D680). The owner stays at 100, shown « Owner », keeps the transfer, and can change the role of the new Admin back. The confirmation of « Admin » (`members.makeOwnerTextShared`, 7 locales) no longer says « same rights »: the Admin cannot change the power levels or the encryption.
+- **Accepted limits** (Clément): an Admin at 80 cannot do what needs 100 (`isRoomOwner`, power levels, encryption); « Assign roles » shows those actions off for Admin. A room that already has two members at 100 stays as it is (Admin / Admin, no « Owner »).
+- **Matrix, behaviour**: only the value written in `m.room.power_levels`; nothing outside the power levels (D418).
+- `src/domain/roomManagement.ts`, `src/locales/*.json`; specs `roomManagement.spec.ts` (domain, use cases), `RoomPermissions.spec.tsx`.

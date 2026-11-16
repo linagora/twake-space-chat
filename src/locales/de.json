@@ -579,7 +579,7 @@
     "transferConfirm": "Übertragen",
     "makeOwnerTitle": "%{name} zum Eigentümer machen?",
     "makeOwnerText": "%{name} kann diesen Raum und seine Mitglieder verwalten. Als Ersteller behalten Sie die Oberhand und können die Rolle zurücknehmen.",
-    "makeOwnerTextShared": "%{name} hat in diesem Raum dieselben Rechte wie Sie. Sie können das nicht selbst rückgängig machen: nur %{name} könnte es.",
+    "makeOwnerTextShared": "%{name} kann diesen Raum und seine Mitglieder verwalten, aber nicht seine Berechtigungsstufen oder die Verschlüsselung. Sie behalten die Oberhand und können die Rolle zurücknehmen.",
     "addOwner": "Eigentümer hinzufügen",
     "addOwnerHelp": "In diesem Raum bleibt sein Ersteller dauerhaft Eigentümer: Das Eigentum kann nicht übertragen, nur geteilt werden."
   },
