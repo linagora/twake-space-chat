@@ -31,6 +31,8 @@ function nextHidden(top: number, last: number, height = 0): boolean | null {
  * Used by: RoomList.
  */
 export function useCollapsingHeader(locked: boolean): {
+  /** Below 769 px: the header lives in the scroller and folds. */
+  isPhone: boolean
   collapsed: boolean
   headerRef: RefObject<HTMLDivElement | null>
   onScroll: (scrollTop: number) => void
@@ -39,7 +41,11 @@ export function useCollapsingHeader(locked: boolean): {
     onBlur: (event: FocusEvent<HTMLElement>) => void
   }
 } {
-  const isPhone = useMediaQuery(useTheme().breakpoints.down('md'))
+  // noSsr: read the screen at the first render, so a phone never starts as
+  // a desktop and then moves the header (which would unmount the search field)
+  const isPhone = useMediaQuery(useTheme().breakpoints.down('md'), {
+    noSsr: true
+  })
   const [isHidden, setIsHidden] = useState(false)
   const [hasFocus, setHasFocus] = useState(false)
   const last = useRef(0)
@@ -53,6 +59,7 @@ export function useCollapsingHeader(locked: boolean): {
   }
 
   return {
+    isPhone,
     collapsed: isPhone && isHidden && !locked && !hasFocus,
     headerRef,
     onScroll,

@@ -659,3 +659,139 @@ describe('RoomList, messages that keep the header', () => {
     }
   )
 })
+
+const headerEl = (): HTMLElement => screen.getByTestId('room-list-header')
+
+// Review of 2026-11-16: from 769 px the header is no part of the scrolling
+// list, on a phone it is its first child; folded, it is out of reach of the
+// keyboard and of screen readers; a fold costs the rows next to nothing
+describe('RoomList, where the header sits', () => {
+  beforeEach(() => {
+    performance.getEntriesByName = () => []
+    performance.mark = () => ({}) as PerformanceMark
+    mockRoute.path = '/rooms/!room0'
+  })
+
+  it('on a desktop, sits before the list and not inside it', async () => {
+    setNarrow(false)
+    await renderList()
+
+    const list = screen.getByTestId('room-list')
+    expect(list.contains(headerEl())).toBe(false)
+    expect(headerEl().parentElement).toBe(list.parentElement)
+    expect(
+      headerEl().compareDocumentPosition(list) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('on a desktop, never folds, even after a scroll down', async () => {
+    setNarrow(false)
+    await renderList()
+
+    scrollTo(300)
+
+    expect(headerEl().getAttribute('data-collapsed')).toBe('false')
+  })
+
+  it('on a phone, is the first child of the list', async () => {
+    setNarrow(true)
+    await renderList()
+
+    const list = screen.getByTestId('room-list')
+    expect(list.contains(headerEl())).toBe(true)
+    expect(list.firstElementChild).toBe(headerEl())
+  })
+
+  it.each([
+    ['a desktop', false],
+    ['a phone', true]
+  ])(
+    'on %s, keeps the same search field through a render and a scroll',
+    async (_name, narrow) => {
+      setNarrow(narrow)
+      await renderList()
+      const field = screen.getByTestId('room-list-search')
+      act(() => {
+        field.focus()
+      })
+
+      fireEvent.change(field, { target: { value: 'room' } })
+      scrollTo(300)
+      scrollTo(0)
+
+      expect(screen.getByTestId('room-list-search')).toBe(field)
+      expect(document.activeElement).toBe(field)
+    }
+  )
+
+  it('on a phone, keeps the same search field when the header folds and unfolds', async () => {
+    setNarrow(true)
+    await renderList()
+    const field = screen.getByTestId('room-list-search')
+
+    scrollTo(300)
+    expect(isCollapsed()).toBe(true)
+    scrollTo(200)
+
+    expect(isCollapsed()).toBe(false)
+    expect(screen.getByTestId('room-list-search')).toBe(field)
+  })
+})
+
+describe('RoomList, a folded header is out of reach', () => {
+  beforeEach(() => {
+    performance.getEntriesByName = () => []
+    performance.mark = () => ({}) as PerformanceMark
+    mockRoute.path = '/rooms/!room0'
+    setNarrow(true)
+  })
+
+  it('is inert and hidden from screen readers once folded', async () => {
+    await renderList()
+
+    scrollTo(300)
+
+    expect(headerEl().hasAttribute('inert')).toBe(true)
+    expect(headerEl().getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('is neither inert nor hidden from screen readers while shown', async () => {
+    await renderList()
+
+    expect(headerEl().hasAttribute('inert')).toBe(false)
+    expect(headerEl().hasAttribute('aria-hidden')).toBe(false)
+  })
+
+  it('is reachable again when it comes back', async () => {
+    await renderList()
+    scrollTo(300)
+
+    scrollTo(200)
+
+    expect(headerEl().hasAttribute('inert')).toBe(false)
+    expect(headerEl().hasAttribute('aria-hidden')).toBe(false)
+  })
+})
+
+describe('RoomList, the cost of a fold', () => {
+  beforeEach(() => {
+    performance.getEntriesByName = () => []
+    performance.mark = () => ({}) as PerformanceMark
+    mockRoute.path = '/rooms/!room0'
+    setNarrow(true)
+  })
+
+  it('draws each row at most once more for one fold', async () => {
+    await renderList()
+    mockDrawn.length = 0
+
+    scrollTo(300)
+
+    expect(isCollapsed()).toBe(true)
+    const perRow = new Map<string, number>()
+    for (const name of mockDrawn) perRow.set(name, (perRow.get(name) ?? 0) + 1)
+    const worst = Math.max(0, ...perRow.values())
+    expect(worst).toBeLessThanOrEqual(1)
+  })
+})
