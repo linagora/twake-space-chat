@@ -121,6 +121,12 @@ export interface MediaDevice {
   label: string
 }
 
+/**
+ * What the camera shows behind the person (#1115): the picture as it is, or
+ * its background blurred, with the two strengths Meet offers.
+ */
+export type CallBackgroundEffect = 'none' | 'blur-light' | 'blur-strong'
+
 /** The devices a call can choose from; the names of the browser. */
 export type CallDeviceKind = 'audioinput' | 'audiooutput' | 'videoinput'
 

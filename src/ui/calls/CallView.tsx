@@ -241,9 +241,28 @@ export function CallView({
           ...(await controls.media.fetchDevices(kind))
         }))
       )
+      // The blur is offered where the browser can process the camera
+      const hasBackground =
+        kinds.includes('videoinput') &&
+        (await controls.media.supportsBackgroundEffect())
       return close => (
         <CallDeviceMenu
           lists={lists}
+          background={
+            hasBackground
+              ? {
+                  current: controls.media.backgroundEffect(),
+                  onPick: effect => {
+                    close()
+                    run('call-background', async () =>
+                      (await controls.setBackgroundEffect(effect, 'pointer'))
+                        ? { ok: true }
+                        : { ok: false, error: 'media_failed' }
+                    )
+                  }
+                }
+              : undefined
+          }
           onPick={(kind, deviceId) => {
             close()
             run('call-device', async () =>
