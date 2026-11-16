@@ -27,7 +27,7 @@ import {
   type RoomMemberDetail,
   type RoomPermissions
 } from '@/domain/roomManagement'
-import { aMessage, aRoom } from '@/test/builders'
+import { aMessage, aRoom, aThread } from '@/test/builders'
 import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
 import { InMemoryCallMedia, InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
@@ -203,6 +203,7 @@ interface PaneProps {
   focusEventId?: string | null
   onToggleInfo?: () => void
   onSearch?: () => void
+  onOpenThread?: (threadId: string) => void
 }
 
 interface Pane {
@@ -329,7 +330,7 @@ function renderPane(seed: Seed, props: PaneProps = {}): Pane {
             isInfoOpen={props.isInfoOpen ?? false}
             onToggleInfo={props.onToggleInfo ?? (() => undefined)}
             onSearch={props.onSearch ?? (() => undefined)}
-            onOpenThread={() => undefined}
+            onOpenThread={props.onOpenThread ?? (() => undefined)}
             onOpenProfile={() => undefined}
             focusEventId={focusEventId}
             isListFolded={false}
@@ -2030,14 +2031,20 @@ describe('ChatPane', () => {
     const said = aMessage({ id: '$said', text: 'Standup at ten', sentAt: 1 })
 
     /** A channel in a call, the user in it; its thread holds `reply`. */
-    async function inCall(seed: Seed = {}): Promise<Pane> {
-      const pane = renderPane({
-        room: channel(),
-        info: anInfo(),
-        messages: [said, callRoot()],
-        hasCalls: true,
-        ...seed
-      })
+    async function inCall(
+      seed: Seed = {},
+      props: PaneProps = {}
+    ): Promise<Pane> {
+      const pane = renderPane(
+        {
+          room: channel(),
+          info: anInfo(),
+          messages: [said, callRoot()],
+          hasCalls: true,
+          ...seed
+        },
+        props
+      )
       pane.repository.seedThread('$call', [
         callRoot(),
         aMessage({ id: '$reply', text: 'Can you hear me', sentAt: Date.now() })
@@ -2158,6 +2165,134 @@ describe('ChatPane', () => {
           await screen.findByRole('heading', { name: 'call.thread' })
         ).toBeTruthy()
       })
+    })
+
+    describe('a thread opened from the channel shown beside the call (#962)', () => {
+      const lunch = aMessage({
+        id: '$lunch',
+        text: 'Lunch plans',
+        sentAt: 2,
+        thread: aThread({
+          threadId: '$lunch',
+          replyCount: 1,
+          lastReply: {
+            senderId: '@a:t',
+            senderName: 'A',
+            text: 'Pizza at noon',
+            sentAt: 3
+          }
+        })
+      })
+      const lunchCard = (): HTMLElement => {
+        const card = screen
+          .getAllByTestId('thread-card')
+          .find(each => each.textContent.includes('Pizza at noon'))
+        if (!card) throw new Error('no thread card for the lunch plans')
+        return card
+      }
+      const inChannelView = async (
+        onOpenThread = jest.fn()
+      ): Promise<jest.Mock> => {
+        const pane = await inCall(
+          { messages: [said, lunch, callRoot()] },
+          { onOpenThread }
+        )
+        pane.repository.seedThread('$lunch', [
+          lunch,
+          aMessage({ id: '$pizza', text: 'Pizza at noon', sentAt: 3 })
+        ])
+        fireEvent.click(
+          await screen.findByRole('button', { name: 'call.showChannel' })
+        )
+        await screen.findByRole('log', { name: 'chat.timeline' })
+        return onOpenThread
+      }
+
+      it('shows the thread in the column of the call, not in a floating window', async () => {
+        const onOpenThread = await inChannelView()
+
+        fireEvent.click(lunchCard())
+
+        const replies = await screen.findByRole('log', {
+          name: 'chat.threadTimeline'
+        })
+        expect(within(replies).getByText('Pizza at noon')).toBeTruthy()
+        expect(onOpenThread).not.toHaveBeenCalled()
+      })
+
+      it('offers a Back button in place of the channel', async () => {
+        await inChannelView()
+
+        fireEvent.click(lunchCard())
+
+        expect(
+          await screen.findByRole('button', { name: 'common.back' })
+        ).toBeTruthy()
+        expect(channelTimeline()).toBeNull()
+      })
+
+      it('goes back to the channel with Back', async () => {
+        await inChannelView()
+        fireEvent.click(lunchCard())
+        fireEvent.click(
+          await screen.findByRole('button', { name: 'common.back' })
+        )
+
+        expect(
+          await screen.findByRole('log', { name: 'chat.timeline' })
+        ).toBeTruthy()
+        expect(screen.queryByRole('button', { name: 'common.back' })).toBeNull()
+        // The card of the thread is under its root again
+        expect(lunchCard()).toBeTruthy()
+      })
+
+      it('goes back to the thread of the call from the toggle', async () => {
+        await inChannelView()
+        fireEvent.click(lunchCard())
+        await screen.findByRole('button', { name: 'common.back' })
+
+        fireEvent.click(screen.getByRole('button', { name: 'call.showThread' }))
+
+        expect(
+          await screen.findByRole('heading', { name: 'call.thread' })
+        ).toBeTruthy()
+        expect(screen.queryByRole('button', { name: 'common.back' })).toBeNull()
+      })
+    })
+
+    it('opens a thread in its floating window outside a call, as before', async () => {
+      const onOpenThread = jest.fn()
+      const lunch = aMessage({
+        id: '$lunch',
+        text: 'Lunch plans',
+        sentAt: 2,
+        thread: aThread({ threadId: '$lunch' })
+      })
+      renderPane(
+        { room: channel(), info: anInfo(), messages: [said, lunch] },
+        { onOpenThread }
+      )
+      await opened()
+
+      fireEvent.click(await screen.findByTestId('thread-card'))
+
+      expect(onOpenThread).toHaveBeenCalledWith('$lunch')
+      expect(screen.queryByRole('button', { name: 'common.back' })).toBeNull()
+    })
+
+    it('opens a thread in its floating window in the call of a direct room, as before', async () => {
+      const onOpenThread = jest.fn()
+      const lunch = aMessage({
+        id: '$lunch',
+        text: 'Lunch plans',
+        sentAt: 2,
+        thread: aThread({ threadId: '$lunch' })
+      })
+      await inCall({ ...DIRECT, messages: [said, lunch] }, { onOpenThread })
+
+      fireEvent.click(await screen.findByTestId('thread-card'))
+
+      expect(onOpenThread).toHaveBeenCalledWith('$lunch')
     })
 
     it('keeps the conversation of a direct call, never a thread', async () => {

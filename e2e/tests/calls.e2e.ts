@@ -1282,6 +1282,59 @@ describe('calls', { serial: true }, () => {
     }
   )
   test(
+    'a thread opened from the channel beside a call replaces that column, with a Back button (#962)',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Lunch ${stamp}`, 'Lunch plans', [
+        'Pizza at noon'
+      ])
+      await signedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      const column = screen.getByTestId('call-conversation')
+      const toggle = screen.getByTestId('call-thread-toggle')
+      await expect(toggle).toHaveText('Show the channel', { timeout: 30_000 })
+      await toggle.click()
+
+      // A thread of the channel opens in the column, not in a window over it
+      await column
+        .getByTestId('message')
+        .filter({ hasText: 'Lunch plans' })
+        .getByTestId('thread-card')
+        .click()
+      await expect(screen.getByTestId('thread-panel')).toHaveCount(0)
+      await expect(
+        column
+          .getByRole('log', {
+            name: 'Replies of the thread. Arrows move from message to message.'
+          })
+          .getByTestId('message')
+          .filter({ hasText: 'Pizza at noon' })
+      ).toBeVisible({ timeout: 30_000 })
+      await expectNoAxeViolations(browser)
+
+      // Back returns to the channel
+      await column.getByRole('button', { name: 'Back', exact: true }).click()
+      await expect(
+        column
+          .getByRole('log', {
+            name: 'Messages. Arrows move from message to message.'
+          })
+          .getByTestId('message')
+          .filter({ hasText: 'Lunch plans' })
+      ).toBeVisible()
+      await expect(
+        column.getByRole('button', { name: 'Back', exact: true })
+      ).toHaveCount(0)
+
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+    }
+  )
+  test(
     'typing in the thread of a call reads no history of the channel put away behind it',
     { timeout: 300_000 },
     async fixtures => {
