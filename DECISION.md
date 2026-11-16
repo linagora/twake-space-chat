@@ -10190,7 +10190,7 @@ last image, which carries the caption (D89).
 - Not verified visually: whether the checked and the empty radio icon differ in size and change the height of a row.
 - `src/ui/ContactsVisibilitySetting.tsx`; e2e to be written by spec-tester.
 
-## D702. A caption keeps its formatting when sent or edited (issue #1160)
+## D702. A caption keeps its formatting when sent or edited (issue #1160, 2026-11-16)
 
 - Formatting added while editing a caption showed raw markup (`**text**`): `buildCaptionEdit` kept `format` and `formatted_body` out of the edit and rebuilt them only when the caption mentioned someone.
 - `buildCaptionEdit` and the first caption of `buildContent` (`matrixAttachments.ts`) now build the caption as a text message does (`buildTextContent`, `markdownToHtml`), with or without mentions. The initial caption has no spec of its own.
