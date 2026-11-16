@@ -44,7 +44,8 @@ export interface ChatShellProps {
   isStartFolded?: boolean
   /**
    * Closes `end`. Escape calls it while the pane overlays the conversation
-   * (a viewport too narrow for the list, the conversation and the pane).
+   * (a viewport too narrow for the list, the conversation and the pane) and
+   * on a phone, where the pane is a modal dialog over the whole viewport.
    */
   onEndClose?: () => void
   /**
@@ -112,15 +113,23 @@ export function ChatShell({
   const overlayQuery = `(min-width:${String(theme.breakpoints.values.md)}px) and (max-width:${String(overlayBelow - 0.05)}px)`
   const isOverlaid = useMediaQuery(overlayQuery) && overlayBelow > 0
   const hasEnd = end !== undefined && end !== null
+  // On a phone the side pane covers the viewport edge to edge: a modal dialog
+  // (#1033, D706), the rest of the page is inert behind it
+  const isEndModal = isNarrow && narrowPane === 'end' && hasEnd
+  const behind = isEndModal ? { inert: true } : {}
   useEffect(() => {
-    if (!isOverlaid || !hasEnd || !onEndClose) return
+    if (!(isOverlaid || isEndModal) || !hasEnd || !onEndClose) return
     const close = (event: globalThis.KeyboardEvent): void => {
       // Not the Escape of a menu, a dialog or a field that already used it
+      // (the pane itself is a dialog on a phone: it does not count)
       const target = event.target instanceof Element ? event.target : null
+      const inner = target?.closest(
+        '[role="menu"],[role="dialog"],[role="listbox"]'
+      )
       if (
         event.key !== 'Escape' ||
         event.defaultPrevented ||
-        target?.closest('[role="menu"],[role="dialog"],[role="listbox"]')
+        (inner && inner !== regions.current[4])
       )
         return
       onEndClose()
@@ -129,15 +138,32 @@ export function ChatShell({
     return () => {
       document.removeEventListener('keydown', close)
     }
-  }, [isOverlaid, hasEnd, onEndClose])
+  }, [isOverlaid, isEndModal, hasEnd, onEndClose])
   const mainRole = (pane: ShellPane): 'main' | undefined =>
     isNarrow && narrowPane === pane && pane !== 'main' ? 'main' : undefined
-  const shownWhenNarrow = (pane: ShellPane): object => ({
+  const shownWhenNarrow = (pane: ShellPane, extra: object = {}): object => ({
     [narrow]:
       pane === narrowPane
-        ? { display: 'flex', width: '100%', flex: 1, minWidth: 0 }
+        ? { display: 'flex', width: '100%', flex: 1, minWidth: 0, ...extra }
         : { display: 'none' }
   })
+  // The side pane on a phone: over the app bar, out to the screen edges, its
+  // content kept clear of the notch and the home bar. It scrolls alone and
+  // keeps the scroll from chaining to the page.
+  const fullScreen = {
+    position: 'fixed',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 'modal',
+    boxSizing: 'border-box',
+    overscrollBehavior: 'contain',
+    paddingTop: 'env(safe-area-inset-top)',
+    paddingRight: 'env(safe-area-inset-right)',
+    paddingBottom: 'calc(env(safe-area-inset-bottom) + 16px)',
+    paddingLeft: 'env(safe-area-inset-left)'
+  }
   const sidePane = {
     flexShrink: 0,
     display: 'flex',
@@ -216,6 +242,7 @@ export function ChatShell({
       {appBar ? (
         <Box
           data-testid="app-bar-region"
+          {...behind}
           tabIndex={-1}
           ref={(element: HTMLElement | null) => {
             regions.current[0] = element
@@ -254,6 +281,7 @@ export function ChatShell({
             // A box with the role of a landmark, which changes on a phone
             // (`main` is not allowed on a `nav`)
             role={mainRole('start') ?? 'navigation'}
+            {...behind}
             aria-label={labels.start}
             tabIndex={-1}
             ref={(element: HTMLElement | null) => {
@@ -306,6 +334,7 @@ export function ChatShell({
         <Box
           component="main"
           id="conversation"
+          {...behind}
           aria-label={labels.main}
           tabIndex={-1}
           ref={(element: HTMLElement | null) => {
@@ -329,7 +358,8 @@ export function ChatShell({
         </Box>
         {end ? (
           <Box
-            role={mainRole('end') ?? 'complementary'}
+            role={isEndModal ? 'dialog' : 'complementary'}
+            aria-modal={isEndModal ? true : undefined}
             aria-label={labels.end}
             tabIndex={-1}
             ref={(element: HTMLElement | null) => {
@@ -370,7 +400,7 @@ export function ChatShell({
               // Slides in when it opens; changing what it shows does not
               // replay it
               ...arriving('translateX(16px)', 200, EASE_DRAWER),
-              ...shownWhenNarrow('end')
+              ...shownWhenNarrow('end', fullScreen)
             }}
           >
             {end}
