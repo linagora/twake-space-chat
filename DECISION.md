@@ -10120,3 +10120,10 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Risk**: the room list (`fetchRoomList` use case, `readRoomUnread`) already reads the state and the flags of each room at every change. `fetchRoomReadStates` makes the same read in one RPC round trip (the loop runs in the worker, D19) instead of two calls per room. List entries do not carry the state of the threads, so nothing can be derived from them. The port cannot filter before reading. Not measured in real time on a large account.
 - **Not signalled any more** (the banner of D575 is gone): a fourth unread thread beyond the ceiling of three; a thread whose window the user closed and that is still unread (it says nothing until a new reply); a thread of a muted or « mentions only » room; a thread the user does not take part in, shown only by the count of its room.
 - `src/application/useCases/fetchUnreadThreads.ts`, `src/ui/RoomsScreen.tsx`, `src/ui/ThreadPanel.tsx`, `src/ui/queries.ts`; e2e `e2e/tests/thread-unread-window.e2e.ts`, `e2e/tests/read-on-screen.e2e.ts`.
+
+## D699. The contacts-visibility choices stay in place while one is saved (issue #1256; updates D78)
+
+- The list jumped when a choice was saved: the radio was checked only once ToM had answered, and the re-read after the save could answer nothing, which hid the whole section for a moment.
+- `ContactsVisibilitySetting` checks the picked choice at once and keeps the last known value when a re-read answers nothing. A refusal or an error shows an error toast (not an alert in the section) and the previous choice is shown again.
+- Not verified visually: whether the checked and the empty radio icon differ in size and change the height of a row.
+- `src/ui/ContactsVisibilitySetting.tsx`; e2e to be written by spec-tester.
