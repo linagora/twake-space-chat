@@ -25,6 +25,30 @@ function isAsking(request: VerificationRequest): boolean {
 }
 
 /**
+ * What to compare once the SDK shows a short auth string: the emojis, or the
+ * three numbers when the other device negotiated only the decimal one (the
+ * Flutter client on macOS or Windows). The SDK passes the numbers on as the spec has them, 1000
+ * to 9191 (vodozemac `bytes_to_decimal`): no offset to add. Null while it
+ * shows neither.
+ */
+function comparisonOf(
+  sas:
+    | { emoji?: [string, string][]; decimal?: [number, number, number] }
+    | undefined
+): DeviceVerification | null {
+  if (sas?.emoji?.length) {
+    return {
+      phase: 'comparing',
+      emojis: sas.emoji.map(([symbol, name]) => ({ symbol, name })),
+      qrCode: null
+    }
+  }
+  return sas?.decimal
+    ? { phase: 'comparing', emojis: [], qrCode: null, decimals: sas.decimal }
+    : null
+}
+
+/**
  * Interactive verification between two devices of the user: this device
  * shows a QR code the other scans, or both compare emojis (SAS). With a
  * person, only the emojis. One at a
@@ -202,14 +226,7 @@ export class MatrixVerification implements Verification {
             }
       default: {
         if (this.#reciprocate) return { phase: 'qr_scanned', ...idle }
-        const emojis = this.#sas?.sas.emoji ?? []
-        return emojis.length > 0
-          ? {
-              phase: 'comparing',
-              emojis: emojis.map(([symbol, name]) => ({ symbol, name })),
-              qrCode: null
-            }
-          : { phase: 'waiting', ...idle }
+        return comparisonOf(this.#sas?.sas) ?? { phase: 'waiting', ...idle }
       }
     }
   }

@@ -114,7 +114,7 @@ export function ChatShell({
   const isOverlaid = useMediaQuery(overlayQuery) && overlayBelow > 0
   const hasEnd = end !== undefined && end !== null
   // On a phone the side pane covers the viewport edge to edge: a modal dialog
-  // (#1033, D706), the rest of the page is inert behind it
+  // (#1033, D710), the rest of the page is inert behind it
   const isEndModal = isNarrow && narrowPane === 'end' && hasEnd
   const behind = isEndModal ? { inert: true } : {}
   useEffect(() => {

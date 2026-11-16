@@ -1,6 +1,7 @@
 import { type Sdk } from '@linagora/twake-sdk'
 
 import { type ChatApp } from './createChatApp'
+import { accountTransition } from './sessionAccounts'
 
 /** A signed-in account, with the app that serves it. */
 export interface ReadyAccount {
@@ -45,8 +46,13 @@ export type SessionEffect =
   | { kind: 'drop-account'; reason: 'ended' | 'signed-out' }
   | { kind: 'set-flag'; flag: SessionFlag }
   | { kind: 'clear-flag'; flag: SessionFlag }
+  | { kind: 'open-sign-in-popup' }
+  | { kind: 'leave-calls-of-others'; userId: string }
+  | { kind: 'save-active-account'; userId: string }
+  | { kind: 'navigate'; path: string }
+  | { kind: 'start-account'; userId: string }
 
-export type SessionEvent =
+type LifecycleEvent =
   /** The session of an account ended, here, in another tab, or was taken. */
   | {
       type: 'session-ended'
@@ -86,6 +92,35 @@ export type SessionEvent =
       lastUserId: string | null
       homeserverUrl: string
     }
+
+/** Sign-in, switch and start of the accounts: see `sessionAccounts.ts`. */
+export type AccountEvent =
+  | { type: 'sign-in-started'; isEmbedded: boolean }
+  | {
+      type: 'sign-in-succeeded'
+      accounts: ReadyAccount[]
+      activeUserId: string
+    }
+  | { type: 'sign-in-failed'; error: string | null }
+  | {
+      type: 'switch-account'
+      userId: string
+      path: string
+      isRunning: boolean
+      isLeaving: boolean
+    }
+  /** Another tab joined an account: this one may start it. */
+  | {
+      type: 'start-requested'
+      userId: string
+      isEmbedded: boolean
+      isAlreadyStarted: boolean
+      isStarting: boolean
+      isLeaving: boolean
+      count: number
+    }
+
+export type SessionEvent = LifecycleEvent | AccountEvent
 
 export interface Transition {
   state: SessionState
@@ -226,5 +261,7 @@ export function transition(
       }
       return { state: SIGNED_OUT, effects: [] }
     }
+    default:
+      return accountTransition(state, event)
   }
 }
