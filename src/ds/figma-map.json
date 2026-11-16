@@ -111,6 +111,10 @@
     },
     "note": "The tick of ❖ Chat / Contact list; the code draws a round one before the row"
   },
+  "CollapsingHeader": {
+    "status": "no-figma",
+    "note": "Behaviour only: a block that slides away on scroll down and returns on scroll up"
+  },
   "ColorDots": {
     "status": "todo",
     "note": "The colour of a folder (Telegram, D348) or of a public page (D350), from the Drive palette of twake-mui (COLORS of ColorList); laid out as the colour picker of Twake [Matrix] 37196:22613, not drawn in Library Twake"
@@ -163,6 +167,10 @@
   "DropZone": {
     "status": "no-figma",
     "note": "Veil over a pane while files are dragged"
+  },
+  "DecimalComparison": {
+    "status": "no-figma",
+    "note": "Chat only, the numbers of the decimal SAS beside EmojiComparison; absent from Library Twake"
   },
   "EmojiComparison": {
     "status": "no-figma",

@@ -34,6 +34,8 @@ export interface StackProps {
   component?: ElementType
   /** With `scroll`: called once the reader has scrolled 80 % of it. */
   onNearEnd?: () => void
+  /** With `scroll`: called with the `scrollTop` at each scroll. */
+  onScroll?: (scrollTop: number) => void
   /** With `component="form"`. */
   onSubmit?: ComponentProps<'form'>['onSubmit']
   /** With `component="form"`: the app says what is missing, not the browser. */
@@ -70,6 +72,7 @@ export function Stack({
   textAlign,
   component = 'div',
   onNearEnd,
+  onScroll,
   onSubmit,
   noValidate,
   children,
@@ -82,12 +85,14 @@ export function Stack({
       onSubmit={onSubmit}
       noValidate={noValidate}
       onScroll={
-        onNearEnd
+        onNearEnd || onScroll
           ? (event: UIEvent<HTMLDivElement>) => {
               const element = event.currentTarget
+              onScroll?.(element.scrollTop)
               if (
+                onNearEnd &&
                 element.scrollTop + element.clientHeight >=
-                element.scrollHeight * NEAR_END
+                  element.scrollHeight * NEAR_END
               ) {
                 onNearEnd()
               }
