@@ -6,6 +6,7 @@ import {
   type Room as ClientRoom
 } from 'matrix-js-sdk'
 
+import { SILENT_KEY } from '@/domain/extensions'
 import { describeEmote } from '@/domain/message'
 import { type IncomingNotice } from '@/domain/notifications'
 import { stripBidi } from '@/domain/text'
@@ -72,9 +73,7 @@ export function subscribeToIncoming(
         isOwn: senderId === userId,
         isDirect: directRoomIds().has(room.roomId),
         isMention: isMention(room, event, userId),
-        ...(event.getContent()['app.twake.chat.silent'] === true
-          ? { isSilent: true }
-          : {})
+        ...(event.getContent()[SILENT_KEY] === true ? { isSilent: true } : {})
       })
     }
     if (event.isBeingDecrypted() || event.shouldAttemptDecryption()) {
