@@ -84,6 +84,12 @@ describe('SpaceTree', () => {
     const sorted = [...pads].sort((a, b) => a - b)
     expect(new Set(pads).size).toBe(3)
     expect(pads).toEqual(sorted)
+    // Each level steps in far enough to be seen, not by a hair
+    const [p0, p1, p2] = pads
+    if (p0 === undefined || p1 === undefined || p2 === undefined)
+      throw new Error('expected three rows')
+    expect(p1 - p0).toBeGreaterThanOrEqual(16)
+    expect(p2 - p1).toBeGreaterThanOrEqual(16)
   })
 
   it('shows a visible mark on the current row only', () => {

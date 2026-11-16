@@ -476,6 +476,109 @@ describe('suggestions of a channel (D74)', () => {
     })
   })
 
+  it('encrypts the General of a space that is encrypted', async () => {
+    const deps = setup()
+
+    await makeCreateRoom(deps)(
+      {
+        name: 'Team',
+        topic: '',
+        kind: 'space',
+        parentSpaceId: null,
+        isEncrypted: true
+      },
+      'pointer'
+    )
+
+    expect(deps.roomManagement.created[1]).toMatchObject({
+      name: 'General',
+      isEncrypted: true
+    })
+  })
+
+  describe('a Broadcast (D688)', () => {
+    const broadcast = (
+      parentSpaceId: string | null,
+      page: { access: 'open' | 'invite' | 'approval'; slug: string }
+    ): Parameters<ReturnType<typeof makeCreateRoom>>[0] => ({
+      name: 'News',
+      topic: '',
+      kind: 'page',
+      parentSpaceId,
+      page: { allowsReactions: false, ...page }
+    })
+
+    it('goes to the space it is created in, tracked as in a space', async () => {
+      const deps = setup()
+
+      const result = await makeCreateRoom(deps)(
+        broadcast('!space', { access: 'invite', slug: '' }),
+        'pointer'
+      )
+
+      expect(result).toEqual({ ok: true, roomId: '!new1' })
+      expect(deps.roomManagement.created).toMatchObject([
+        { kind: 'page', parentSpaceId: '!space' }
+      ])
+      expect(deps.analytics.events).toMatchObject([
+        { name: 'room_created', kind: 'page', isInSpace: true }
+      ])
+    })
+
+    it('stays in no space when it was created in none', async () => {
+      const deps = setup()
+
+      await makeCreateRoom(deps)(
+        broadcast(null, { access: 'invite', slug: '' }),
+        'pointer'
+      )
+
+      expect(deps.roomManagement.created).toMatchObject([
+        { kind: 'page', parentSpaceId: null }
+      ])
+      expect(deps.analytics.events).toMatchObject([
+        { kind: 'page', isInSpace: false }
+      ])
+    })
+
+    it('refuses an open one with a bad address, and creates nothing', async () => {
+      const deps = setup()
+
+      const result = await makeCreateRoom(deps)(
+        broadcast('!space', { access: 'open', slug: 'Le Figaro!' }),
+        'pointer'
+      )
+
+      expect(result).toEqual({ ok: false, error: 'invalid_address' })
+      expect(deps.roomManagement.created).toEqual([])
+    })
+
+    it('creates an open one with a good address, and tracks its access', async () => {
+      const deps = setup()
+
+      const result = await makeCreateRoom(deps)(
+        broadcast('!space', { access: 'open', slug: 'le-figaro' }),
+        'pointer'
+      )
+
+      expect(result).toEqual({ ok: true, roomId: '!new1' })
+      expect(deps.analytics.events).toMatchObject([
+        { isPublic: true, access: 'open' }
+      ])
+    })
+
+    it('does not ask an address of one that is not open', async () => {
+      const deps = setup()
+
+      const result = await makeCreateRoom(deps)(
+        broadcast('!space', { access: 'approval', slug: '' }),
+        'pointer'
+      )
+
+      expect(result).toEqual({ ok: true, roomId: '!new1' })
+    })
+  })
+
   it('gives another room no General', async () => {
     const deps = setup()
 

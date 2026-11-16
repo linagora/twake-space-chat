@@ -45,4 +45,30 @@ describe('SpaceTree avatars', () => {
 
     expect(screen.getByRole('treeitem', { name: 'Beta Crew' })).toBeTruthy()
   })
+  it('keeps the room of a logo, empty, on a row that stands for no space', () => {
+    renderWithTheme(
+      <SpaceTree
+        items={[
+          { id: '!a', name: 'Alpha', depth: 0, isCurrent: false },
+          {
+            id: 'none',
+            name: 'No space',
+            depth: 0,
+            isCurrent: true,
+            hasNoAvatar: true
+          }
+        ]}
+        label="Move"
+        onPick={jest.fn()}
+      />
+    )
+    const none = row('No space')
+    const spacer = none.firstElementChild as HTMLElement
+
+    expect(none.querySelector('img')).toBeNull()
+    expect(spacer.textContent).toBe('')
+    expect(getComputedStyle(spacer).width).toBe('28px')
+    // A long name must not squeeze the room kept for the logo
+    expect(getComputedStyle(spacer).flexShrink).toBe('0')
+  })
 })
