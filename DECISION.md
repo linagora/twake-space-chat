@@ -10148,3 +10148,10 @@ The files waiting above the text field are kept per conversation, in the same wa
 - Sentences (all seven languages): « Unable to invite this user. Communication between your servers is restricted. » and « Unable to add this user. The server rejected the invitation ».
 - `AddMembersDialog` tells it in an error toast (`showActionFailed`), never in an alert in the dialog; the dialog stays open, the person still checked, to try again.
 - `src/adapters/matrix/roomManagementSupport.ts`, `src/application/ports/RoomManagement.ts`, `src/ui/AddMembersDialog.tsx`, `src/locales/*.json`.
+
+## D697. A refused upload names the limit of the server (#1252; updates the « too large » toast)
+
+- **Why**: on lng a file under the limit shown in the media config failed with « Failed to send » (a 413 from the proxy or from Synapse, no `errcode`). The app only knew `M_TOO_LARGE` in the messages and turned every upload error into `request_failed`.
+- **Behaviour**: `MatrixMessageSender.saveAttachment` maps `M_TOO_LARGE` and a bare HTTP 413 to `too_large` (a 502 stays `request_failed`, which may work again). The `too_large` result of `sendAttachment` carries `maxSize` (limit of the media config, null when unknown), also when the server itself refused. The toast says « … (2 MB) » (`chat.tooLarge`, `%{limit}`) or, with no limit known, `chat.tooLargeNoLimit`. The voice message uses the same words.
+- **Risk**: the real cause on lng (a limit lower than the one advertised, in the proxy or Synapse) is infra-side and unconfirmed; this only makes the failure readable.
+- `src/adapters/matrix/MatrixMessageSender.ts`, `src/application/useCases/attachments.ts`, `src/ui/outgoingFiles.ts`.
