@@ -232,3 +232,47 @@ test('the name of a new group and of a room in edit stops at 100 characters', as
   )
   await expect(screen.getByText('100/100')).toBeVisible()
 })
+
+test('the pen on the picture never paints over the header of the edit panel when it scrolls', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Edit scroll ${String(Date.now())}`
+  await createRoomAlone(name, 'Before the change')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await screen.getByTestId('info-edit').click()
+  await expect(screen.getByTestId('edit-room')).toBeVisible()
+
+  // Scroll the panel until the pen passes under its sticky header, then ask
+  // what is on top at the pen's position: the header, never the pen
+  const topmost = await browser.evaluate(() => {
+    const pen = document.querySelector('[data-testid="edit-room-avatar"]')
+    const panel = document.querySelector('[data-testid="edit-room"]')
+    if (!pen || !panel) return 'missing'
+    const header = panel.querySelector('header, [role="banner"], h1, h2')
+    const headerBox = (header ?? panel).getBoundingClientRect()
+    for (
+      let node: Element | null = pen;
+      node && node !== document.body;
+      node = node.parentElement
+    ) {
+      if (node.scrollHeight > node.clientHeight + 1) {
+        const style = getComputedStyle(node)
+        if (/auto|scroll/.test(style.overflowY)) {
+          const box = pen.getBoundingClientRect()
+          node.scrollTop += box.top + box.height / 2 - headerBox.bottom + 8
+          break
+        }
+      }
+    }
+    const box = pen.getBoundingClientRect()
+    const x = box.left + box.width / 2
+    const y = Math.max(
+      headerBox.top + 2,
+      Math.min(box.top + box.height / 2, headerBox.bottom - 2)
+    )
+    const hit = document.elementFromPoint(x, y)
+    return hit && pen.contains(hit) ? 'pen' : 'other'
+  })
+  expect(topmost).toBe('other')
+})

@@ -10202,3 +10202,10 @@ last image, which carries the caption (D89).
 - `token_failed` hid three different failures of `POST {focus}/sfu/get`. The toast now says which: `token_refused` (the call server answered with an HTTP error, the status kept in `CallServerResult.status`), `token_bad_response` (it answered 200 with something that is no call server) and `connection_failed` (network, CORS or timeout: the server could not be reached).
 - Each failure is reported once to the diagnostics (`area: calls`), with the HTTP status or the name of the error only: never the token, a Matrix id, the room, the device or the address of the server. `MatrixCalls` takes the diagnostics as an optional third parameter, which the shared worker passes.
 - Seven locales, `call.error.token_refused` and `call.error.token_bad_response`. `src/adapters/matrix/MatrixCalls.ts`; e2e to be written by spec-tester.
+
+## D704. Nothing paints over a sticky header; « Assign roles » has even margins (feedback 2026-11-16)
+
+- The pen of the room edit panel (`CornerBadge`, a Fab at z-index 1050) crossed the sticky header (z-index 2) when the panel scrolled. `CornerBadge` now makes its own stacking context (`isolation: 'isolate'`): a badge over a picture never rises above what is outside it.
+- `AssignRolesDialog`: content padding of 32 px on four sides (`ds/DialogBody`), a line between the roles only (none after the last, which doubled the bottom line of the content), role rows indented 16 px as the « Choose a role » label.
+- Open: the right-hand members list showed an icon over the header too (capture too small); not found in the code, not changed.
+- `src/ds/CornerBadge/CornerBadge.tsx`, `src/ds/DialogBody/DialogBody.tsx`, `src/ui/RoomPermissions.tsx`; e2e in `room-edit.e2e.ts` (written, nightly).

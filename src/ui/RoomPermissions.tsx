@@ -9,7 +9,6 @@ import {
   Collapse,
   Dialog,
   DialogActions,
-  DialogContent,
   DialogTitle,
   Divider,
   List,
@@ -37,6 +36,7 @@ import {
 } from '@/domain/roomManagement'
 import { useDense } from '@/ds/Density/Density'
 import { DetailPage } from '@/ds/DetailPage/DetailPage'
+import { DialogBody } from '@/ds/DialogBody/DialogBody'
 import { FabDock } from '@/ds/FabDock/FabDock'
 import { GroupLabel } from '@/ds/GroupLabel/GroupLabel'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -406,7 +406,7 @@ function AssignRolesDialog({
           <Icon icon={Cross} />
         </IconAction>
       </Stack>
-      <DialogContent dividers>
+      <DialogBody>
         {step === 'pick' ? (
           <>
             <PeopleSelect
@@ -439,9 +439,10 @@ function AssignRolesDialog({
               ))}
             </Stack>
             <GroupLabel>{t('permissions.selectRole')}</GroupLabel>
-            {roles.map(each => (
+            {roles.map((each, index) => (
               <Fragment key={each}>
-                <Stack direction="row" align="center" gap={1}>
+                {index > 0 ? <Divider /> : null}
+                <Stack direction="row" align="center" gap={1} paddingX={2}>
                   <Radio
                     checked={role === each}
                     value={each}
@@ -508,7 +509,6 @@ function AssignRolesDialog({
                     </Stack>
                   ))}
                 </Collapse>
-                <Divider />
               </Fragment>
             ))}
           </>
@@ -518,7 +518,7 @@ function AssignRolesDialog({
             {problem}
           </Alert>
         ) : null}
-      </DialogContent>
+      </DialogBody>
       <DialogActions>
         {step === 'pick' ? (
           <Button
