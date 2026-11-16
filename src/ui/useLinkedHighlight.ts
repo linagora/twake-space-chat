@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useChatApp } from './chatAppContext'
 import {
   type RoomSearchMatches,
   useRoomSearchMatches
 } from './roomSearchMatches'
+
+/** How long a message a link led to stays highlighted. */
+const HIGHLIGHT_MS = 2000
 
 interface LinkedHighlight {
   searchMatches: RoomSearchMatches | null
@@ -17,7 +20,7 @@ interface LinkedHighlight {
 }
 
 /**
- * The message a link or a search result led to, highlighted until the next
+ * The message a link or a search result led to, highlighted for 2 s or until the next
  * press in the conversation, and the search of the room.
  *
  * How it works: the link leaves the address once followed (`?event=`), so
@@ -39,12 +42,25 @@ export function useLinkedHighlight(
   const [pressedAfterId, setPressedAfterId] = useState<string | null>(null)
   // The link leaves the address once followed: its message keeps the
   // highlight until the next press (a search clears its own, `q`)
+  const fadeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [linkedId, setLinkedId] = useState<string | null>(null)
   useEffect(() => {
     if (!focusEventId) return
     setLinkedId(focusEventId)
     setPressedAfterId(null)
+    // The highlight fades by itself; a new link restarts the delay
+    clearTimeout(fadeTimer.current)
+    fadeTimer.current = setTimeout(() => {
+      setPressedAfterId(focusEventId)
+    }, HIGHLIGHT_MS)
   }, [focusEventId])
+  // Not cleared when the link leaves the address: the delay runs on
+  useEffect(
+    () => () => {
+      clearTimeout(fadeTimer.current)
+    },
+    []
+  )
   // A search of the room: the bar goes from one message found to the next
   const searchMatches = useRoomSearchMatches(accountKey, roomId)
   const shownId = focusEventId ?? (searchMatches ? null : linkedId)
