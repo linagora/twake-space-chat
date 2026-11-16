@@ -81,6 +81,10 @@
     "status": "todo",
     "note": "Its controls could be Button-visio"
   },
+  "CameraPreview": {
+    "status": "no-figma",
+    "note": "The camera of the user as a mirror, before a call"
+  },
   "CameraScanner": {
     "status": "no-figma",
     "note": "Camera feed"

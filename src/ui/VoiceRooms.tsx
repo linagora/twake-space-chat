@@ -36,7 +36,7 @@ export function useVoiceCalls(
 
 /**
  * One press on the row of a voice room joins its call (audio first: the
- * camera stays off, the microphone is asked for once the call shows) or
+ * camera stays off, `join` opens the chosen microphone) or
  * leaves it. Nobody is rung: the call is always open (the use case knows the room).
  */
 export function useToggleVoiceRoom(): {

@@ -910,7 +910,13 @@
     "title": "Cuộc gọi",
     "start": "Bắt đầu cuộc gọi",
     "join": "Tham gia cuộc gọi (%{smart_count} người)",
-    "prepare": "Trước cuộc gọi",
+    "preCall": {
+      "encrypted": "Cuộc gọi này được mã hóa đầu cuối",
+      "cameraRefused": "Quyền truy cập máy ảnh bị từ chối"
+    },
+    "microphoneDevice": "Thiết bị micrô",
+    "cameraDevice": "Thiết bị máy ảnh",
+    "speakerDevice": "Thiết bị loa",
     "microphone": "Micrô",
     "camera": "Máy ảnh",
     "speaker": "Loa",

@@ -1,33 +1,15 @@
-import { useMutation } from '@tanstack/react-query'
-import { useEffect, useId, useState, type ReactElement } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { Icon } from '@linagora/twake-icons'
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent
-} from '@linagora/twake-mui'
+import { Alert, Button } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { Stack } from '@/ds/Stack/Stack'
 import { Videocam } from '@/ds/icons'
 
-import { ClosableDialogTitle } from '../ClosableDialogTitle'
-import { useDisplayPreferences } from '../displayPreferences'
-import { formatTime } from '../format'
 import { useI18n } from '../useI18n'
-import { PreCallBackground } from './PreCallBackground'
-import {
-  describeCallError,
-  joinChoice,
-  useCall,
-  useFrameState,
-  useIsInCall
-} from './useCall'
-import { useJoinCall } from './useJoinCall'
+import { PreCallDialog } from './PreCallDialog'
+import { useCall, useFrameState, useIsInCall } from './useCall'
 
 /** The screen before a call: `open` shows it, `dialog` is to be rendered. */
 function usePreCall(
@@ -171,84 +153,5 @@ export function CallButton({
       </IconAction>
       {preCall.dialog}
     </>
-  )
-}
-
-/**
- * Before a call: one button, « Start a call » or « Join the call ». The room
- * decides the encryption of the call (D430). The microphone is asked for once
- * the call shows, not here.
- */
-function PreCallDialog({
-  roomId,
-  isDirect,
-  isOngoing,
-  onClose
-}: {
-  roomId: string
-  isDirect: boolean
-  isOngoing: boolean
-  onClose: () => void
-}): ReactElement {
-  const { t, lang } = useI18n()
-  const { clock } = useDisplayPreferences()
-  const join = useJoinCall()
-  const [error, setError] = useState<string | null>(null)
-  const titleId = useId()
-  const joinCall = useMutation({
-    mutationFn: async () =>
-      join(
-        roomId,
-        joinChoice(),
-        isDirect,
-        'pointer',
-        // Opens the thread of a call it starts in a channel (D105)
-        t('call.threadRoot', { time: formatTime(Date.now(), lang, clock) })
-      ),
-    onMutate: () => {
-      setError(null)
-    },
-    onSuccess: result => {
-      if (!result) return
-      if (result.ok) onClose()
-      else setError(describeCallError(result.error, t))
-    }
-  })
-  const isJoining = joinCall.isPending
-
-  return (
-    <Dialog
-      data-testid="pre-call-dialog"
-      open
-      size="small"
-      onClose={onClose}
-      aria-labelledby={titleId}
-    >
-      <ClosableDialogTitle id={titleId} onClose={onClose}>
-        {isOngoing ? t('call.joinTitle') : t('call.prepare')}
-      </ClosableDialogTitle>
-      <DialogContent>
-        <Stack gap={1.5}>
-          {error ? (
-            <Alert severity="error" role="alert" data-testid="call-error">
-              {error}
-            </Alert>
-          ) : null}
-          <PreCallBackground />
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button
-          variant="contained"
-          disabled={isJoining}
-          data-testid="join-call"
-          onClick={() => {
-            joinCall.mutate()
-          }}
-        >
-          {isOngoing ? t('call.joinTitle') : t('call.start')}
-        </Button>
-      </DialogActions>
-    </Dialog>
   )
 }

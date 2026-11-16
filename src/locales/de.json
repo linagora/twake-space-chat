@@ -910,7 +910,13 @@
     "title": "Anruf",
     "start": "Anruf starten",
     "join": "Dem Anruf beitreten (%{smart_count} Person) |||| Dem Anruf beitreten (%{smart_count} Personen)",
-    "prepare": "Vor dem Anruf",
+    "preCall": {
+      "encrypted": "Dieser Anruf ist Ende-zu-Ende-verschlüsselt",
+      "cameraRefused": "Der Zugriff auf die Kamera wurde verweigert"
+    },
+    "microphoneDevice": "Mikrofon-Gerät",
+    "cameraDevice": "Kamera-Gerät",
+    "speakerDevice": "Lautsprecher-Gerät",
     "microphone": "Mikrofon",
     "camera": "Kamera",
     "speaker": "Lautsprecher",
