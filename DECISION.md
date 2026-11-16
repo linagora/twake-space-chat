@@ -10103,3 +10103,9 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Risk**: none.
 - **Tests**: `CreateRoomScreen.spacePicker.spec.tsx`, `SpaceTree.spec.tsx`.
 - `src/ds/SpaceTree/SpaceLabel.tsx`, `src/ds/SpaceTree/SpaceTree.tsx`, `src/ui/CreateRoomScreen.tsx`, `src/locales/*.json`.
+
+## D691. The Create form is split into small pieces, behaviour unchanged (asked by Clément, 2026-11-16; D582)
+- **Why**: `CreateRoomView` had a complexity of 63 (CRAP 521 before the pinning specs, 63 after) and its file 599 lines, frozen in `eslint-suppressions.json`.
+- **What**: `ui/CreateRoomScreen.tsx` (132 lines) keeps `CreateRoomScreen` and `CreateRoomView`; `ui/create/` holds the pure room form (`roomForm.ts`: `buildNewRoom`, `newRoomKind`, `startsWithPeople`, `createErrorKey`), four hooks (form state, submit, navigation, writable spaces) and the view blocks. Every function is under complexity 10 (CRAP 9 at most), every file under 145 lines; the frozen entries of the file are gone.
+- **Proof**: 116 specs written before the split and left untouched (100 % of the lines); `crapper`, `dryer` clean; `mutator` on `roomForm.ts` and `useCreateSubmit.ts`: 2 survivors, both equivalent (`??` on a table of non-empty keys, `?.` on a nullable React ref).
+- **Matrix, behaviour, risk**: none.
