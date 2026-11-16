@@ -126,6 +126,7 @@ import { makeFetchChatView } from '@/application/useCases/fetchChatView'
 import { makeFetchFirstMessageId } from '@/application/useCases/fetchFirstMessageId'
 import { makeFetchRoomList } from '@/application/useCases/fetchRoomList'
 import { makeFetchSpaceRoomSummaries } from '@/application/useCases/fetchSpaceRoomSummaries'
+import { makeFetchUnreadThreads } from '@/application/useCases/fetchUnreadThreads'
 import { makeSendGif } from '@/application/useCases/gifs'
 import { makeLoadNewerMessages } from '@/application/useCases/loadNewerMessages'
 import { makeLoadOlderMessages } from '@/application/useCases/loadOlderMessages'
@@ -705,6 +706,7 @@ export function createChatApp(deps: {
         (messages, names) => messages && renameSenders(messages, names)
       ),
       trackThreadOpened: makeTrackThreadOpened({ analytics }),
+      fetchUnreadThreads: makeFetchUnreadThreads({ roomList }),
       replyInThread: makeReplyInThread({ messageSender, analytics }),
       fetchThreadResolution: makeFetchThreadResolution({ timelines }),
       saveThreadResolved: makeSaveThreadResolved({ timelines, analytics }),

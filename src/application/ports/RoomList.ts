@@ -45,4 +45,16 @@ export interface RoomList {
     isMarkedUnread: boolean
   ): Promise<Result<RoomRequestError>>
   fetchRoomReadState(roomId: string): Promise<RoomReadState | null>
+  /**
+   * The read state and the flags of every room of the list, in one call: the
+   * loop runs where the client lives, so a screen pays one round trip, not
+   * two per room (D690).
+   */
+  fetchRoomReadStates(): Promise<
+    readonly {
+      roomId: string
+      state: RoomReadState | null
+      flags: RoomFlags
+    }[]
+  >
 }
