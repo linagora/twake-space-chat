@@ -1,7 +1,7 @@
 import { type ScribePrompt } from '@/domain/scribe'
 
-// linagora/ai-prompts (prompts/system_prompts.js, prompts/scribe/*.js, as of
-// 2026-10-07): the instructions Twake Mail and Twake Assistant send too
+// linagora/ai-prompts (https://files.twake.app/prompts/scribe/latest.json, as
+// of 2026-11-12): the instructions Twake Mail and Twake Assistant send too
 const SYSTEM = `You are a text editing assistant, NOT a chatbot.
 Your task is to apply EXACTLY the editing instruction given by the user to the provided text. You must behave as a deterministic text transformation tool.
 
@@ -32,6 +32,10 @@ Change only what is wrong:
   'translate-english': 'Translate the text to English.',
   'translate-russian': 'Translate the text to Russian.',
   'translate-vietnamese': 'Translate the text to Vietnamese.',
+  'translate-german': 'Translate the text to German.',
+  'translate-spanish': 'Translate the text to Spanish.',
+  'translate-italian': 'Translate the text to Italian.',
+  'translate-mongolian': 'Translate the text to Mongolian.',
   summarize: `Summarize the text from the user.
 
 Your goal:

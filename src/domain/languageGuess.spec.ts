@@ -14,6 +14,10 @@ const FRENCH = 'Je pense que la réunion de demain est pour nous'
 const ENGLISH = 'I think that the meeting of tomorrow is for you'
 const RUSSIAN = 'Всем привет, увидимся завтра на встрече?'
 const VIETNAMESE = 'Chúng ta sẽ gặp nhau vào ngày mai nhé'
+const GERMAN = 'Ich denke, dass das Treffen morgen für uns ist'
+const SPANISH = 'Creo que la reunión de mañana es para nosotros'
+const ITALIAN = 'Penso che la riunione di domani sia per noi'
+const MONGOLIAN = 'Маргааш өглөө бид хурал дээр уулзах уу?'
 
 const others = (prompt: ScribePrompt): ScribePrompt[] =>
   TRANSLATE_PROMPTS.filter(other => other !== prompt)
@@ -22,7 +26,11 @@ describe.each<[string, string, ScribePrompt]>([
   ['Cyrillic', RUSSIAN, 'translate-russian'],
   ['Vietnamese', VIETNAMESE, 'translate-vietnamese'],
   ['French', FRENCH, 'translate-french'],
-  ['English', ENGLISH, 'translate-english']
+  ['English', ENGLISH, 'translate-english'],
+  ['German', GERMAN, 'translate-german'],
+  ['Spanish', SPANISH, 'translate-spanish'],
+  ['Italian', ITALIAN, 'translate-italian'],
+  ['Mongolian', MONGOLIAN, 'translate-mongolian']
 ])('a %s message', (_language, text, prompt) => {
   it('is already in its own language: nothing to translate', () => {
     expect(isLikelyIn(text, prompt)).toBe(true)
@@ -51,6 +59,16 @@ describe('the letters of a script', () => {
     expect(isLikelyIn('Cảm ơn bạn', 'translate-french')).toBe(false)
   })
 
+  it('reads ө or ү as Mongolian, however short', () => {
+    expect(isLikelyIn('Бүгдэд нь баярлалаа', 'translate-mongolian')).toBe(true)
+    expect(isLikelyIn('Бүгдэд нь баярлалаа', 'translate-russian')).toBe(false)
+  })
+
+  it('reads Mongolian without ө nor ү as Russian: nothing else tells them apart', () => {
+    expect(isLikelyIn('Сайн байна уу', 'translate-russian')).toBe(true)
+    expect(isLikelyIn('Сайн байна уу', 'translate-mongolian')).toBe(false)
+  })
+
   it('never takes the accents of French (é è à ê ç) for Vietnamese', () => {
     const text = 'Le café est très bon et ça me plaît à la fenêtre'
     expect(isLikelyIn(text, 'translate-vietnamese')).toBe(false)
@@ -58,15 +76,21 @@ describe('the letters of a script', () => {
   })
 })
 
-describe('French or English, by their common words', () => {
+describe('the languages of the Latin script, by their common words', () => {
   it('needs a clear winner: more common words of one language, two at least', () => {
     // de, est, pour (fr) against the (en)
     const text = 'Le planning de the sprint est prêt pour lundi'
     expect(isLikelyIn(text, 'translate-french')).toBe(true)
   })
 
+  it('tells Spanish from French, though they share de, la, que', () => {
+    // que, la, de (fr, es); es, para (es)
+    expect(isLikelyIn(SPANISH, 'translate-french')).toBe(false)
+    expect(isLikelyIn(FRENCH, 'translate-spanish')).toBe(false)
+  })
+
   it('cannot tell on a tie', () => {
-    // le, la (fr); the, a (en)
+    // le, la (fr, it); the, a (en)
     const text = 'le chat la maison the dog a house'
     for (const prompt of TRANSLATE_PROMPTS)
       expect(isLikelyIn(text, prompt)).toBeNull()

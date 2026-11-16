@@ -189,3 +189,40 @@ test('a reader translates a message of someone else with the Scribe, then reads 
   // Local only: nothing went to the room
   await expect(messages).toHaveCount(1)
 })
+
+test('a reader translates a message of someone else into one of the languages added to the Scribe (D689)', async fixtures => {
+  const { browser, screen } = fixtures
+  const services = await routeTwakeServices(browser)
+  const name = `Scribe languages ${String(Date.now())}`
+  await createRoom(name, 'Who comes tomorrow?')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const messages = screen.getByTestId('message')
+  await expect(messages.filter({ hasText: 'Who comes tomorrow?' })).toBeVisible(
+    { timeout: 30_000 }
+  )
+  // The one message of the room: the translation replaces its text
+  await expect(messages).toHaveCount(1)
+  const bubble = messages.first()
+  await bubble.getByTestId('message-hover').click({ button: 'right' })
+  await screen.getByRole('menuitem', { name: 'Translate' }).click()
+  // The eight languages of the catalogue, the four added after the others
+  for (const language of [
+    'French',
+    'English',
+    'Russian',
+    'Vietnamese',
+    'German',
+    'Spanish',
+    'Italian',
+    'Mongolian'
+  ])
+    await expect(
+      screen.getByRole('menuitem', { name: `Into ${language}` })
+    ).toBeVisible()
+  await screen.getByRole('menuitem', { name: 'Into Mongolian' }).click()
+
+  await expect(bubble).toContainText('Translated by Scribe')
+  expect(services.asked).toContain('Translate the text to Mongolian')
+})

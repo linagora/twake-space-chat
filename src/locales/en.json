@@ -1165,6 +1165,10 @@
       "translate-english": "Into English",
       "translate-russian": "Into Russian",
       "translate-vietnamese": "Into Vietnamese",
+      "translate-german": "Into German",
+      "translate-spanish": "Into Spanish",
+      "translate-italian": "Into Italian",
+      "translate-mongolian": "Into Mongolian",
       "summarize": "Summarize"
     }
   },
