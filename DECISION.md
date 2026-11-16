@@ -10120,3 +10120,10 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Risk**: the room list (`fetchRoomList` use case, `readRoomUnread`) already reads the state and the flags of each room at every change. `fetchRoomReadStates` makes the same read in one RPC round trip (the loop runs in the worker, D19) instead of two calls per room. List entries do not carry the state of the threads, so nothing can be derived from them. The port cannot filter before reading. Not measured in real time on a large account.
 - **Not signalled any more** (the banner of D575 is gone): a fourth unread thread beyond the ceiling of three; a thread whose window the user closed and that is still unread (it says nothing until a new reply); a thread of a muted or « mentions only » room; a thread the user does not take part in, shown only by the count of its room.
 - `src/application/useCases/fetchUnreadThreads.ts`, `src/ui/RoomsScreen.tsx`, `src/ui/ThreadPanel.tsx`, `src/ui/queries.ts`; e2e `e2e/tests/thread-unread-window.e2e.ts`, `e2e/tests/read-on-screen.e2e.ts`.
+
+## D701. A refused invitation says why, in a toast (QA, 2026-11-13; issue #1204)
+
+- Adding someone whom the server refuses used to show nothing useful (a bare « forbidden », in an alert inside the dialog). `toError` (`roomManagementSupport.ts`) now reads the errcode and the message of the `MatrixError`: 403 `M_FORBIDDEN` whose message starts with `Federation denied` (Synapse `FederationDeniedError`, `synapse/api/errors.py`) is `federation_restricted`; 403 `M_INVITE_BLOCKED` is `invite_rejected`; any other 403 stays `forbidden`.
+- Sentences (all seven languages): « Unable to invite this user. Communication between your servers is restricted. » and « Unable to add this user. The server rejected the invitation ».
+- `AddMembersDialog` tells it in an error toast (`showActionFailed`), never in an alert in the dialog; the dialog stays open, the person still checked, to try again.
+- `src/adapters/matrix/roomManagementSupport.ts`, `src/application/ports/RoomManagement.ts`, `src/ui/AddMembersDialog.tsx`, `src/locales/*.json`.

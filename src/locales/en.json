@@ -1263,6 +1263,8 @@
     "unknown": "Something went wrong.",
     "chat_start_failed": "The chat could not start. Reload the page.",
     "unknown_user": "No account answers to this Matrix ID.",
+    "federation_restricted": "Unable to invite this user. Communication between your servers is restricted.",
+    "invite_rejected": "Unable to add this user. The server rejected the invitation",
     "request_failed": "The server did not accept the request.",
     "no_other_device": "None of your other devices can verify this one: use your recovery key.",
     "too_large": "It is too large for the server.",

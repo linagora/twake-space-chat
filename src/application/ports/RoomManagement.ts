@@ -32,6 +32,10 @@ export type RoomManagementError =
   | 'encrypted'
   /** No account holds this Matrix id, or its server cannot be reached. */
   | 'unknown_user'
+  /** Synapse denies federation with the invitee's server (403 `Federation denied`). */
+  | 'federation_restricted'
+  /** The invitee's server or filter refused the invitation (`M_INVITE_BLOCKED`). */
+  | 'invite_rejected'
 
 /**
  * Creating, joining, leaving rooms and managing their members and settings:
