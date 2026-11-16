@@ -9,6 +9,7 @@ import {
   Collapse,
   Dialog,
   DialogActions,
+  DialogContent,
   DialogTitle,
   Divider,
   List,
@@ -36,7 +37,6 @@ import {
 } from '@/domain/roomManagement'
 import { useDense } from '@/ds/Density/Density'
 import { DetailPage } from '@/ds/DetailPage/DetailPage'
-import { DialogBody } from '@/ds/DialogBody/DialogBody'
 import { FabDock } from '@/ds/FabDock/FabDock'
 import { GroupLabel } from '@/ds/GroupLabel/GroupLabel'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -406,119 +406,123 @@ function AssignRolesDialog({
           <Icon icon={Cross} />
         </IconAction>
       </Stack>
-      <DialogBody>
-        {step === 'pick' ? (
-          <>
-            <PeopleSelect
-              people={candidates}
-              query={query}
-              onQueryChange={setQuery}
-              picked={picked}
-              onChange={setPicked}
-              idPrefix="assign"
-              locked={locked}
-              placeholder={t('permissions.searchMembers')}
-            />
-          </>
-        ) : (
-          <>
-            <Stack direction="row" gap={0.5} paddingY={1} wrap>
-              {[...picked].map(([userId, member]) => (
-                <Chip
-                  key={userId}
-                  size="small"
-                  label={member.name}
-                  avatar={
-                    <PersonAvatar
-                      name={member.name}
-                      mxcUrl={member.avatarUrl}
-                      size={20}
-                    />
-                  }
-                />
-              ))}
-            </Stack>
-            <GroupLabel>{t('permissions.selectRole')}</GroupLabel>
-            {roles.map((each, index) => (
-              <Fragment key={each}>
-                {index > 0 ? <Divider /> : null}
-                <Stack direction="row" align="center" gap={1} paddingX={2}>
-                  <Radio
-                    checked={role === each}
-                    value={each}
-                    slotProps={{
-                      input: {
-                        'aria-label': t(`permissions.${each}`),
-                        'data-testid': `assign-${each}`
-                      } as object
-                    }}
-                    onChange={() => {
-                      setRole(each)
-                    }}
-                  />
-                  <Stack grow>
-                    <Typography variant="body1">
-                      {t(`permissions.${each}`)}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {t(`permissions.${each}Help`)}
-                    </Typography>
-                  </Stack>
-                  <IconAction
-                    label={t('permissions.details', {
-                      role: t(`permissions.${each}`)
-                    })}
-                    aria-expanded={isOpen === each}
-                    data-testid="assign-details"
-                    onClick={() => {
-                      setIsOpen(isOpen === each ? null : each)
-                    }}
-                  >
-                    <Icon icon={ExpandMore} />
-                  </IconAction>
-                </Stack>
-                <Collapse in={isOpen === each} {...UNFOLD} unmountOnExit>
-                  {/* What the role can do in this room: its thresholds, read only */}
-                  {ROLE_ACTIONS[each].map(action => (
-                    <Stack
-                      key={action}
-                      direction="row"
-                      align="center"
-                      paddingX={6}
-                    >
-                      <Stack grow>
-                        <Typography variant="body2">
-                          {t(`permissions.action.${action}`)}
-                        </Typography>
-                      </Stack>
-                      <Switch
-                        size="small"
-                        readOnly
-                        disabled
-                        data-testid="assign-action-switch"
-                        checked={
-                          levels !== undefined &&
-                          levelOfRole(each) >= levels[action]
-                        }
-                        slotProps={{
-                          input: {
-                            'aria-label': t(`permissions.action.${action}`)
-                          }
-                        }}
+      <DialogContent dividers>
+        {/* twake-mui gives this body 32 px at the sides and 24 px above, none
+            below: this wrapper brings the top and the bottom to 32 px */}
+        <Stack data-testid="assign-roles-body" paddingY={1} paddingBottom={4}>
+          {step === 'pick' ? (
+            <>
+              <PeopleSelect
+                people={candidates}
+                query={query}
+                onQueryChange={setQuery}
+                picked={picked}
+                onChange={setPicked}
+                idPrefix="assign"
+                locked={locked}
+                placeholder={t('permissions.searchMembers')}
+              />
+            </>
+          ) : (
+            <>
+              <Stack direction="row" gap={0.5} paddingY={1} wrap>
+                {[...picked].map(([userId, member]) => (
+                  <Chip
+                    key={userId}
+                    size="small"
+                    label={member.name}
+                    avatar={
+                      <PersonAvatar
+                        name={member.name}
+                        mxcUrl={member.avatarUrl}
+                        size={20}
                       />
+                    }
+                  />
+                ))}
+              </Stack>
+              <GroupLabel>{t('permissions.selectRole')}</GroupLabel>
+              {roles.map((each, index) => (
+                <Fragment key={each}>
+                  {index > 0 ? <Divider /> : null}
+                  <Stack direction="row" align="center" gap={1} paddingX={2}>
+                    <Radio
+                      checked={role === each}
+                      value={each}
+                      slotProps={{
+                        input: {
+                          'aria-label': t(`permissions.${each}`),
+                          'data-testid': `assign-${each}`
+                        } as object
+                      }}
+                      onChange={() => {
+                        setRole(each)
+                      }}
+                    />
+                    <Stack grow>
+                      <Typography variant="body1">
+                        {t(`permissions.${each}`)}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {t(`permissions.${each}Help`)}
+                      </Typography>
                     </Stack>
-                  ))}
-                </Collapse>
-              </Fragment>
-            ))}
-          </>
-        )}
-        {problem ? (
-          <Alert severity="error" role="alert">
-            {problem}
-          </Alert>
-        ) : null}
-      </DialogBody>
+                    <IconAction
+                      label={t('permissions.details', {
+                        role: t(`permissions.${each}`)
+                      })}
+                      aria-expanded={isOpen === each}
+                      data-testid="assign-details"
+                      onClick={() => {
+                        setIsOpen(isOpen === each ? null : each)
+                      }}
+                    >
+                      <Icon icon={ExpandMore} />
+                    </IconAction>
+                  </Stack>
+                  <Collapse in={isOpen === each} {...UNFOLD} unmountOnExit>
+                    {/* What the role can do in this room: its thresholds, read only */}
+                    {ROLE_ACTIONS[each].map(action => (
+                      <Stack
+                        key={action}
+                        direction="row"
+                        align="center"
+                        paddingX={6}
+                      >
+                        <Stack grow>
+                          <Typography variant="body2">
+                            {t(`permissions.action.${action}`)}
+                          </Typography>
+                        </Stack>
+                        <Switch
+                          size="small"
+                          readOnly
+                          disabled
+                          data-testid="assign-action-switch"
+                          checked={
+                            levels !== undefined &&
+                            levelOfRole(each) >= levels[action]
+                          }
+                          slotProps={{
+                            input: {
+                              'aria-label': t(`permissions.action.${action}`)
+                            }
+                          }}
+                        />
+                      </Stack>
+                    ))}
+                  </Collapse>
+                </Fragment>
+              ))}
+            </>
+          )}
+          {problem ? (
+            <Alert severity="error" role="alert">
+              {problem}
+            </Alert>
+          ) : null}
+        </Stack>
+      </DialogContent>
       <DialogActions>
         {step === 'pick' ? (
           <Button
