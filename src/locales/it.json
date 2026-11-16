@@ -576,7 +576,7 @@
     "transferConfirm": "Trasferisci",
     "makeOwnerTitle": "Rendere %{name} proprietario?",
     "makeOwnerText": "%{name} potrà gestire questa stanza e i suoi membri. Come creatore, mantieni il controllo e puoi togliergli il ruolo.",
-    "makeOwnerTextShared": "%{name} avrà gli stessi diritti tuoi in questa stanza. Non potrai annullarlo da solo: solo %{name} potrebbe.",
+    "makeOwnerTextShared": "%{name} potrà gestire questa stanza e i suoi membri, ma non i livelli di potere né la crittografia. Mantieni il controllo e puoi togliergli il ruolo.",
     "addOwner": "Aggiungi un proprietario",
     "addOwnerHelp": "In questa stanza il suo creatore resta proprietario per sempre: la proprietà non si può trasferire, solo condividere."
   },

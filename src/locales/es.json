@@ -576,7 +576,7 @@
     "transferConfirm": "Transferir",
     "makeOwnerTitle": "¿Hacer propietario a %{name}?",
     "makeOwnerText": "%{name} podrá gestionar esta sala y sus miembros. Como creador, mantienes el control y puedes quitarle el rol.",
-    "makeOwnerTextShared": "%{name} tendrá los mismos derechos que tú en esta sala. No podrás deshacerlo tú mismo: solo %{name} podría.",
+    "makeOwnerTextShared": "%{name} podrá gestionar esta sala y sus miembros, pero no sus niveles de poder ni el cifrado. Mantienes el control y puedes quitarle el rol.",
     "addOwner": "Añadir un propietario",
     "addOwnerHelp": "En esta sala, su creador sigue siendo propietario para siempre: la propiedad no se puede transferir, solo compartir."
   },

@@ -10120,3 +10120,11 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Risk**: the room list (`fetchRoomList` use case, `readRoomUnread`) already reads the state and the flags of each room at every change. `fetchRoomReadStates` makes the same read in one RPC round trip (the loop runs in the worker, D19) instead of two calls per room. List entries do not carry the state of the threads, so nothing can be derived from them. The port cannot filter before reading. Not measured in real time on a large account.
 - **Not signalled any more** (the banner of D575 is gone): a fourth unread thread beyond the ceiling of three; a thread whose window the user closed and that is still unread (it says nothing until a new reply); a thread of a muted or « mentions only » room; a thread the user does not take part in, shown only by the count of its room.
 - `src/application/useCases/fetchUnreadThreads.ts`, `src/ui/RoomsScreen.tsx`, `src/ui/ThreadPanel.tsx`, `src/ui/queries.ts`; e2e `e2e/tests/thread-unread-window.e2e.ts`, `e2e/tests/read-on-screen.e2e.ts`.
+
+## D695. « Add admin » gives 80, the owner keeps 100 and can take the role back (asked by Clément, 2026-11-16; reverses « Admin = 100 » of D236 and the Risk line of D680; fixes #1206)
+
+- **Why**: an « Admin » given at 100 ended the « sole member at 100 », so « Owner » and the transfer (D95) vanished and the owner could no longer demote the new admin (nobody is above 100).
+- **Behaviour**: `levelOfRole('admin')` is 80 (`HANDED_OVER_OWNER_LEVEL`), as the former owner of a transfer (D680). The owner stays at 100, shown « Owner », keeps the transfer, and can change the role of the new Admin back. The confirmation of « Admin » (`members.makeOwnerTextShared`, 7 locales) no longer says « same rights »: the Admin cannot change the power levels or the encryption.
+- **Accepted limits** (Clément): an Admin at 80 cannot do what needs 100 (`isRoomOwner`, power levels, encryption); « Assign roles » shows those actions off for Admin. A room that already has two members at 100 stays as it is (Admin / Admin, no « Owner »).
+- **Matrix, behaviour**: only the value written in `m.room.power_levels`; nothing outside the power levels (D418).
+- `src/domain/roomManagement.ts`, `src/locales/*.json`; specs `roomManagement.spec.ts` (domain, use cases), `RoomPermissions.spec.tsx`.

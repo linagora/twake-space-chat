@@ -576,7 +576,7 @@
     "transferConfirm": "Chuyển",
     "makeOwnerTitle": "Đặt %{name} làm chủ sở hữu?",
     "makeOwnerText": "%{name} sẽ quản lý được phòng này và các thành viên. Là người tạo phòng, bạn vẫn có quyền cao hơn và có thể thu hồi vai trò.",
-    "makeOwnerTextShared": "%{name} sẽ có cùng quyền với bạn trong phòng này. Bạn không thể tự hoàn tác: chỉ %{name} mới làm được.",
+    "makeOwnerTextShared": "%{name} sẽ quản lý được phòng này và các thành viên, nhưng không đổi được mức quyền hay mã hóa. Bạn vẫn có quyền cao hơn và có thể thu hồi vai trò.",
     "addOwner": "Thêm chủ sở hữu",
     "addOwnerHelp": "Trong phòng này, người tạo luôn là chủ sở hữu: quyền sở hữu không thể chuyển giao, chỉ có thể chia sẻ."
   },
