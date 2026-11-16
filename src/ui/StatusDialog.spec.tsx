@@ -24,9 +24,10 @@ jest.mock('./useI18n', () => ({
 }))
 
 function renderDialog(
-  rules = new InMemoryChatRepository({})
+  rules = new InMemoryChatRepository({}),
+  presence = new InMemoryPresence(),
+  onClose: () => void = () => undefined
 ): InMemoryPresence {
-  const presence = new InMemoryPresence()
   const app = createChatApp({
     ...chatPorts(rules),
     roomManagement: new InMemoryRoomManagement(),
@@ -40,7 +41,7 @@ function renderDialog(
       <ChatAppProvider
         value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
       >
-        <StatusDialog onClose={() => undefined} />
+        <StatusDialog onClose={onClose} />
         <ToastHost />
       </ChatAppProvider>
     </QueryClientProvider>
@@ -244,5 +245,32 @@ describe('StatusDialog, Enter and the IME', () => {
       await new Promise(resolve => setTimeout(resolve, 20))
     })
     expect(presence.saved).toEqual([])
+  })
+})
+
+// #1255: the second change in a row hung for several seconds. The dialog
+// must not wait for the save (nor for the status read again) to close.
+describe('StatusDialog, a save is not waited for (#1255)', () => {
+  it('closes at once while the status is still being sent', async () => {
+    let release: () => void = () => undefined
+    const slow = new InMemoryPresence()
+    slow.saveStatus = async text => {
+      slow.saved.push(text)
+      await new Promise<void>(resolve => {
+        release = resolve
+      })
+      return { ok: true }
+    }
+    const onClose = jest.fn()
+    renderDialog(new InMemoryChatRepository({}), slow, onClose)
+
+    fireEvent.change(field(), { target: { value: 'Back at 3' } })
+    fireEvent.click(screen.getByRole('button', { name: 'status.save' }))
+
+    await waitFor(() => {
+      expect(slow.saved).toEqual(['Back at 3'])
+    })
+    expect(onClose).toHaveBeenCalled()
+    release()
   })
 })

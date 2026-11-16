@@ -186,3 +186,63 @@ describe('MatrixPresence.subscribe', () => {
     stop()
   })
 })
+
+/*
+ * #1255: the second status change in a row hung for several seconds. Synapse
+ * rate-limits presence (rc_presence) and says when to come back: the screen
+ * must not wait for that, the change is shown at once and sent when allowed.
+ */
+describe('MatrixPresence.saveStatus under the presence rate limit (#1255)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  function limitedFor(ms: number): {
+    presence: MatrixPresence
+    sent: unknown[]
+  } {
+    const sent: unknown[] = []
+    let first = true
+    // eslint-disable-next-line no-restricted-syntax -- a stub of the one call used
+    const client = {
+      setPresence: (body: unknown) => {
+        if (first) {
+          first = false
+          return Promise.reject(
+            new MatrixError(
+              { errcode: 'M_LIMIT_EXCEEDED', retry_after_ms: ms },
+              429
+            )
+          )
+        }
+        sent.push(body)
+        return Promise.resolve()
+      }
+    } as unknown as MatrixClient
+    return { presence: new MatrixPresence(client), sent }
+  }
+
+  it('answers at once when the server asks to come back in 8 s', async () => {
+    const { presence } = limitedFor(8000)
+    let settled = false
+    void presence.saveStatus('Back at 3').then(() => {
+      settled = true
+    })
+
+    await jest.advanceTimersByTimeAsync(500)
+
+    expect(settled).toBe(true)
+  })
+
+  it('still sends the status once the server allows it', async () => {
+    const { presence, sent } = limitedFor(8000)
+    void presence.saveStatus('Back at 3')
+
+    await jest.advanceTimersByTimeAsync(9000)
+
+    expect(sent).toEqual([{ presence: 'online', status_msg: 'Back at 3' }])
+  })
+})
