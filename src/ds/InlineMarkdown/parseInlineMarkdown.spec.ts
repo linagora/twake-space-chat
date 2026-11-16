@@ -95,7 +95,11 @@ describe('a hostile message of unclosed openers', () => {
     ])
   })
 
-  it('keeps the plain text of a long message within 2000 characters', () => {
-    expect(toPlainText('word '.repeat(16000)).length).toBeLessThanOrEqual(2000)
+  it('keeps the whole text of a long message, with a bounded scan', () => {
+    const text = 'word '.repeat(16000).trim()
+    const start = performance.now()
+    const plain = toPlainText(text)
+    expect(performance.now() - start).toBeLessThan(200)
+    expect(plain).toBe(text)
   })
 })
