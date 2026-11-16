@@ -183,7 +183,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 
 | Event | When | Properties |
 |---|---|---|
-| `message_sent` | A message is sent; then `message_send_succeeded` / `message_send_failed` | `roomId`, `input`, `isReply`: boolean, `mentionCount`: number, `isBotCommand`: boolean (the text is a command of a bot of the room, MSC4332) |
+| `message_sent` | A message is sent; then `message_send_succeeded` / `message_send_failed` | `roomId`, `input`, `isReply`: boolean, `mentionCount`: number, `isBotCommand`: boolean (the text is a command of a bot of the room, MSC4332), `isSilent`: boolean (sent without sound; only present when true) |
 | `message_send_succeeded` | | `roomId` |
 | `message_send_failed` | | `roomId`, `errorCode` |
 | `message_retried` | A message that failed is sent again; then `message_send_succeeded` / `_failed` | `roomId`, `input` |
