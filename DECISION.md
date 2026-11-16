@@ -10247,7 +10247,13 @@ last image, which carries the caption (D89).
 - **Risk**: as D569 (count minus one without reading the membership of the bridge); a space not known to the client, or not joined, leaves the channel as before.
 - `src/adapters/matrix/roomPermissions.ts`, `src/adapters/matrix/spaceLinks.ts`.
 
-## D709. The message field grows with the message up to 60% of the window, no expand button (asked by Clément, 2026-11-16; reverses D694)
+## D709. Every browser key comes from the registry `STORAGE_KEYS` (issue #743, 2026-11-16; updates D447)
+
+- Most of #743 was already on `main`: `src/domain/extensions.ts` declares the Matrix types and `STORAGE_KEYS`, `sdkTypes.d.ts` augments the SDK maps. What remained was 30 `twake-chat.*` literals kept as local constants beside the registry. They now read `STORAGE_KEYS.<name>`; no string value changes (the strings are on disk), `extensions.spec.ts` already fails on an undeclared key.
+- Left on purpose: the literal `twake-chat.dev.meetIntent` in `wireChatApp.ts`, which `pickCallFrame.spec.ts` reads as source text; the 10 `as never` of `src/adapters/matrix` (SDK message content unions and a null pusher kind the SDK does not type, so no cast-free form exists without a wider typing of the SDK); a `version` on `folders`, `deleted_chats`, `thread_prefs` (changes what is written: expand the readers first); the `storage.ts` module with an envelope and the ESLint rule on `localStorage`; the generated `docs/extensions.md`.
+- 17 files; No-e2e: no visible change, constants only.
+
+## D710. The message field grows with the message up to 60% of the window, no expand button (asked by Clément, 2026-11-16; reverses D694)
 
 - **Why**: an expand button to lift the cap is one more control; the field should simply grow with what is written.
 - **Behaviour**: the field grows with the message up to 60% of the window height (`60dvh`), then scrolls inside. Same cap in both composer styles, in the room and in the thread. The expand button, its state and its reset on Send are gone. The code card keeps its own cap (12 rows).
