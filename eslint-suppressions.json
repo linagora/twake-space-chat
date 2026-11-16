@@ -84,7 +84,7 @@
       "count": 1
     },
     "no-restricted-syntax": {
-      "count": 4
+      "count": 3
     }
   },
   "src/adapters/matrix/MatrixNotificationSettings.ts": {
@@ -115,7 +115,7 @@
       "count": 1
     },
     "no-restricted-syntax": {
-      "count": 3
+      "count": 2
     }
   },
   "src/adapters/matrix/MatrixRoomListReader.ts": {

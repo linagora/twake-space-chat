@@ -5,7 +5,7 @@ import { formatDuration } from '@/domain/format'
 import { RecordingBar } from '@/ds/Composer/RecordingBar'
 
 import { useChatApp } from './chatAppContext'
-import { describeError } from './describeError'
+import { problemOf } from './outgoingFiles'
 import { useI18n } from './useI18n'
 
 /**
@@ -82,7 +82,7 @@ export function useVoiceMessage(
   button: { label: string; disabledReason: string | null; onClick: () => void }
   recorder: ReactElement | null
 } {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { app } = useChatApp()
   const recording = useRef<Recording | null>(null)
   const [startedAt, setStartedAt] = useState<number | null>(null)
@@ -163,11 +163,13 @@ export function useVoiceMessage(
     )
     if (result.ok) return
     report(
-      result.error === 'too_large'
-        ? t('chat.tooLarge', { name })
-        : result.error === 'room_not_ready'
-          ? t('chat.notReady')
-          : t('chat.sendFailed', { reason: describeError(t, result.error) })
+      problemOf(
+        t,
+        result.error,
+        name,
+        lang,
+        'maxSize' in result ? result.maxSize : null
+      )
     )
   }
 

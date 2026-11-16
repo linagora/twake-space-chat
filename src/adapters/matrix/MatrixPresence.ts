@@ -23,6 +23,7 @@ const UNFOCUSED_EVERY = 4
 // ponytail: the people shown last; a long list can mount many more
 const MAX_WATCHED = 20
 const MAX_RETRY_WAIT_MS = 10_000
+const MAX_RETRIES = 3
 
 interface PresenceContent {
   status_msg?: unknown
@@ -77,6 +78,8 @@ export class MatrixPresence implements Presence {
   // The preset of the user (D439), kept from one PUT to the next
   // ponytail: in memory, back to available on reload; read it from the server if users see it
   #preset: StatusPreset = 'available'
+  /** The status saved and not yet taken by the server (rate limit): the last one. */
+  #pending: { text: string | null } | null = null
 
   // The page pauses it while hidden (`pausedWhileHidden`): it may run in the
   // shared worker of the tabs, which sees no page
@@ -160,14 +163,13 @@ export class MatrixPresence implements Presence {
     if (userId === null) return
     // ponytail: a status saved between the read and the PUT is put back to
     // the old one; a status kept by this class if users ever see it
-    const content = await this.#read(userId)
-    if (!content) return
-    await this.#client
-      .setPresence({
-        presence: presenceOfPreset(this.#preset),
-        status_msg: toStatus(content) ?? ''
-      })
-      .catch(() => undefined)
+    // A status the server has not taken yet is the one to keep
+    const pending = this.#pending
+    const content = pending ? null : await this.#read(userId)
+    if (!pending && !content) return
+    await this.#send(pending ? pending.text : toStatus(content ?? {})).catch(
+      () => undefined
+    )
   }
 
   async #read(userId: string): Promise<PresenceContent | null> {
@@ -218,31 +220,78 @@ export class MatrixPresence implements Presence {
     return this.#put(content ? toStatus(content) : null)
   }
 
+  /**
+   * Sends the status. A status the server rate-limits (rc_presence, 429) is
+   * taken as saved: it is sent again in the background once the server
+   * allows it, so that the screen never waits for `retry_after` (#1255).
+   * Only the last status is sent: a newer one replaces the one waiting.
+   */
   async #put(text: string | null): Promise<Result<SaveStatusError>> {
-    const send = (): Promise<unknown> =>
-      // An empty status_msg clears it
-      this.#client.setPresence({
-        presence: presenceOfPreset(this.#preset),
-        status_msg: text ?? ''
-      })
+    const mine = { text }
+    this.#pending = mine
     try {
-      try {
-        await send()
-      } catch (error) {
-        // rc_presence of Synapse: wait what it asks, then try once more
-        if (
-          !(error instanceof MatrixError) ||
-          error.errcode !== 'M_LIMIT_EXCEEDED'
-        )
-          throw error
-        await wait(
-          Math.min(matrixRetryAfterMs(error) ?? 1000, MAX_RETRY_WAIT_MS)
-        )
-        await send()
-      }
+      await this.#send(text)
+      this.#pending = null
       return { ok: true }
-    } catch {
-      return { ok: false, error: 'request_failed' }
+    } catch (error) {
+      if (!isRateLimited(error)) {
+        this.#pending = null
+        return { ok: false, error: 'request_failed' }
+      }
+      void this.#retryInBackground(mine, error)
+      return { ok: true }
     }
   }
+
+  #send(text: string | null): Promise<unknown> {
+    // An empty status_msg clears it
+    return this.#client.setPresence({
+      presence: presenceOfPreset(this.#preset),
+      status_msg: text ?? ''
+    })
+  }
+
+  async #retryInBackground(
+    mine: { text: string | null },
+    first: unknown
+  ): Promise<void> {
+    let error = first
+    for (let attempt = 0; attempt < MAX_RETRIES; attempt += 1) {
+      await wait(
+        Math.min(
+          (error instanceof MatrixError ? matrixRetryAfterMs(error) : null) ??
+            1000,
+          MAX_RETRY_WAIT_MS
+        )
+      )
+      // A newer status was saved meanwhile: it is the one that counts
+      if (this.#pending !== mine) return
+      try {
+        await this.#send(mine.text)
+        this.#pending = null
+        return
+      } catch (next) {
+        if (!isRateLimited(next)) break
+        error = next
+      }
+    }
+    if (this.#pending === mine) {
+      this.#pending = null
+      await this.#tellServerStatus()
+    }
+  }
+
+  /** The status could not be sent: the screens are told the real one again. */
+  async #tellServerStatus(): Promise<void> {
+    const userId = this.#client.getUserId()
+    const content = userId === null ? null : await this.#read(userId)
+    if (userId === null || !content) return
+    const status = toStatus(content)
+    const state = toPresenceState(content)
+    for (const listener of this.#listeners) listener(userId, status, state)
+  }
+}
+
+function isRateLimited(error: unknown): boolean {
+  return error instanceof MatrixError && error.errcode === 'M_LIMIT_EXCEEDED'
 }

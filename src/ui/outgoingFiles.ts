@@ -1,6 +1,7 @@
 import { type Mention } from '@/domain/mention'
 
 import { describeError } from './describeError'
+import { formatFileSize } from './format'
 import { type MediaInfo } from './mediaInfo'
 import { type Translate } from './useI18n'
 
@@ -51,9 +52,14 @@ export function isFinal(result: { ok: boolean; error?: string }): boolean {
 export function problemOf(
   t: Translate,
   error: string | undefined,
-  name: string
+  name: string,
+  lang: string,
+  maxSize: number | null = null
 ): string {
-  if (error === 'too_large') return t('chat.tooLarge', { name })
+  if (error === 'too_large')
+    return maxSize === null
+      ? t('chat.tooLargeNoLimit', { name })
+      : t('chat.tooLarge', { name, limit: formatFileSize(maxSize, lang) })
   if (error === 'room_not_ready') return t('chat.notReady')
   return t('chat.sendFailed', { reason: describeError(t, error) })
 }

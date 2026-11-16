@@ -29,7 +29,7 @@ test('a user chooses who sees their e-mail and phone', async fixtures => {
   await expect.poll(aliceReadsVisibility, { timeout: 15_000 }).toBe('contacts')
 })
 
-// #1256 (D699): the three choices keep their place while one is saved.
+// #1256 (D701): the three choices keep their place while one is saved.
 test('changing who sees the e-mail and phone keeps the three choices on screen', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
