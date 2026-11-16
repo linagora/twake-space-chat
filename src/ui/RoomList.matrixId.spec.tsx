@@ -121,7 +121,7 @@ describe('RoomList, a Matrix id typed in full (#1244)', () => {
 
     const row = await screen.findByTestId('contact-row')
     expect(row.textContent).toContain('zoe.martin')
-    expect(row.textContent?.match(/@zoe\.martin/g)).toHaveLength(1)
+    expect(row.textContent.match(/@zoe\.martin/g)).toHaveLength(1)
   })
 
   it('ignores spaces around the id', async () => {
