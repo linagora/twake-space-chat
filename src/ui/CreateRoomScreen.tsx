@@ -7,15 +7,7 @@ import {
   useSearchParams
 } from 'react-router'
 
-import {
-  Dash,
-  Globe,
-  Hand,
-  Icon,
-  Lock,
-  Previous,
-  Key
-} from '@linagora/twake-icons'
+import { Globe, Hand, Icon, Lock, Previous, Key } from '@linagora/twake-icons'
 import {
   Alert,
   Checkbox,
@@ -39,9 +31,9 @@ import { MainColumn } from '@/ds/MainColumn/MainColumn'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PicturePicker } from '@/ds/PicturePicker/PicturePicker'
 import { PillButton } from '@/ds/PillButton/PillButton'
+import { SpaceLabel } from '@/ds/SpaceTree/SpaceLabel'
 import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
-import { Space } from '@/ds/icons'
 
 import { FramedShell } from './AppFrame'
 import { CreateGroupPeople, type PickedPeople } from './CreateGroupPeople'
@@ -301,6 +293,8 @@ export function CreateRoomView({
       slotProps={{
         htmlInput: { 'data-testid': 'create-parent' },
         select: {
+          // « No space » is the empty value: show it, not a blank
+          displayEmpty: true,
           SelectDisplayProps: {
             'data-testid': 'create-parent-select'
           } as object
@@ -311,10 +305,7 @@ export function CreateRoomView({
       }}
     >
       <MenuItem value={NO_PARENT} data-testid="create-parent-none">
-        <ListItemIcon>
-          <Icon icon={Dash} />
-        </ListItemIcon>
-        {t('create.noSpace')}
+        <SpaceLabel name={t('info.noSpace')} hasNoAvatar />
       </MenuItem>
       {spaces.map(entry => (
         <MenuItem
@@ -322,10 +313,7 @@ export function CreateRoomView({
           value={entry.room.id}
           data-testid="create-parent-space"
         >
-          <ListItemIcon>
-            <Icon icon={Space} />
-          </ListItemIcon>
-          {entry.room.name}
+          <SpaceLabel name={entry.room.name} avatarUrl={entry.room.avatarUrl} />
         </MenuItem>
       ))}
     </TextField>
