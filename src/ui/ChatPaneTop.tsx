@@ -8,7 +8,6 @@ import { type BannerItem, BannerStack } from '@/ds/BannerStack/BannerStack'
 import { useAddContactBanner } from './DirectBanners'
 import { PinnedBar } from './PinnedBar'
 import { RoomSearchBand } from './RoomSearchBand'
-import { UnreadThreadBanner } from './UnreadThreadBanner'
 import { OngoingCallBanner } from './calls/CallEntry'
 import { useChatApp } from './chatAppContext'
 import { type RoomSearchMatches } from './roomSearchMatches'
@@ -31,14 +30,12 @@ export function ChatPaneTop({
   banners,
   addContact,
   isDirect,
-  unreadThreadId,
   problem,
   onCloseProblem,
   searchMatches,
   focusEventId,
   onCloseSearch,
-  onShowPins,
-  onOpenThread
+  onShowPins
 }: {
   roomId: string
   paneHeader: ReactElement
@@ -50,15 +47,12 @@ export function ChatPaneTop({
   banners: BannerItem[]
   addContact: Pick<ReturnType<typeof useAddContactBanner>, 'item'>
   isDirect: boolean
-  /** A thread with unread messages, the newest (D518). */
-  unreadThreadId: string | null | undefined
   problem: string | null
   onCloseProblem: () => void
   searchMatches: RoomSearchMatches | null
   focusEventId: string | null
   onCloseSearch: () => void
   onShowPins?: (() => void) | undefined
-  onOpenThread: (threadId: string) => void
 }): ReactElement {
   const { t } = useI18n()
   return (
@@ -74,9 +68,6 @@ export function ChatPaneTop({
       />
       <PinnedBar roomId={roomId} onShowAll={onShowPins} />
       <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
-      {unreadThreadId ? (
-        <UnreadThreadBanner threadId={unreadThreadId} onOpen={onOpenThread} />
-      ) : null}
       {/* A banner at the top, as the others: never between the
           conversation and the composer */}
       {problem ? (

@@ -153,8 +153,6 @@
       "compact": "Trình phát nhỏ"
     },
     "videoUnplayable": "Không thể phát video này tại đây. Hãy tải xuống để xem.",
-    "unreadThread": "Có trả lời mới trong một chủ đề",
-    "unreadThreadOpen": "Mở",
     "sendFailed": "Tin nhắn chưa được gửi. %{reason}",
     "notReady": "Phòng vẫn đang tải, hãy thử lại sau giây lát.",
     "replyInThread": "Trả lời trong chuỗi",
