@@ -129,7 +129,7 @@ describe('the background of the camera in a call', () => {
         assetPaths: {
           tasksVisionFileSet: expect.stringMatching(
             /^\/assets\/mediapipe\/wasm\//
-          ),
+          ) as string,
           modelAssetPath:
             '/assets/mediapipe/models/selfie_segmenter_landscape.tflite'
         }

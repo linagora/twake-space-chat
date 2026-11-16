@@ -13,7 +13,11 @@ import { makeCallControls } from './calls'
  * choice (none, light blur, strong blur: the strengths of Meet) is kept by
  * this browser for the next calls. The event names the effect only.
  */
-const setup = () => {
+const setup = (): {
+  callMedia: InMemoryCallMedia
+  analytics: InMemoryAnalytics
+  controls: ReturnType<typeof makeCallControls>
+} => {
   const callMedia = new InMemoryCallMedia()
   const analytics = new InMemoryAnalytics()
   const repository = new InMemoryChatRepository({
