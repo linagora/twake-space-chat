@@ -171,7 +171,7 @@ function select(root: HTMLElement, start: number, end: number): void {
 // Compact: one line of 20 px, 10 px above, 6 below; with the 2 px of the row, 8 px to the tools
 // Classic: 10 px on both sides, as before D675
 /**
- * The field grows with the text up to 60% of the window, then scrolls (D706);
+ * The field grows with the text up to 60% of the window, then scrolls (D707);
  * a container shorter than the window (the thread window) sets a lower cap.
  */
 const FIELD_MAX_HEIGHT = `var(${FIELD_MAX_VAR}, 60dvh)`

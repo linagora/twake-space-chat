@@ -333,6 +333,39 @@ test('« Admin » asks first, and says what it does in the room', async fixtures
   await expect(bob).toContainText('Admin', { timeout: 30_000 })
 })
 
+test('the owner of a room below v12 makes a member Admin at 80 after a confirmation, and demotes them (D706)', async fixtures => {
+  const { screen } = fixtures
+  const name = `Admin 80 ${String(Date.now())}`
+  await createRoom(name, 'Hello', [], { roomVersion: '10' })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures, { toPermissions: true })
+  await makeBobModerator(fixtures)
+
+  const bob = screen
+    .getByTestId('permission-row')
+    .filter({ hasText: '@bob:localhost' })
+  await bob.getByTestId('role-select').click()
+  await screen.getByTestId('role-admin').click()
+  // Alice is the sole owner (below v12): the dialog says what the admin
+  // cannot do, and that she keeps the upper hand
+  const dialog = screen.getByRole('dialog')
+  await expect(dialog).toContainText('but not its power levels or encryption')
+  await expect(dialog).toContainText('keep the upper hand')
+  await expect(dialog).not.toContainText('same rights as you')
+  await screen.getByTestId('confirm').click()
+  await expect(bob).toContainText('Admin', { timeout: 30_000 })
+  // The owner stays Owner, and Bob's role is still a menu: she can demote him
+  await expect(
+    screen.getByTestId('permission-row').filter({ hasText: '@alice:localhost' })
+  ).toContainText('Owner')
+  await bob.getByTestId('role-select').click()
+  await screen.getByTestId('role-moderator').click()
+  await expect(bob).toContainText('Moderator', { timeout: 30_000 })
+  await expect(bob).not.toContainText('Admin')
+})
+
 test('without the bans switch of the well-known, the members hold no ban and no banned section (D252)', async fixtures => {
   const { screen } = fixtures
   const name = `No bans ${String(Date.now())}`
