@@ -10189,3 +10189,9 @@ last image, which carries the caption (D89).
 - `ContactsVisibilitySetting` checks the picked choice at once and keeps the last known value when a re-read answers nothing. A refusal or an error shows an error toast (not an alert in the section) and the previous choice is shown again.
 - Not verified visually: whether the checked and the empty radio icon differ in size and change the height of a row.
 - `src/ui/ContactsVisibilitySetting.tsx`; e2e to be written by spec-tester.
+
+## D703. A call that cannot start says which cause it is (issue #1245; updates D30)
+
+- `token_failed` hid three different failures of `POST {focus}/sfu/get`. The toast now says which: `token_refused` (the call server answered with an HTTP error, the status kept in `CallServerResult.status`), `token_bad_response` (it answered 200 with something that is no call server) and `connection_failed` (network, CORS or timeout: the server could not be reached).
+- Each failure is reported once to the diagnostics (`area: calls`), with the HTTP status or the name of the error only: never the token, a Matrix id, the room, the device or the address of the server. `MatrixCalls` takes the diagnostics as an optional third parameter, which the shared worker passes.
+- Seven locales, `call.error.token_refused` and `call.error.token_bad_response`. `src/adapters/matrix/MatrixCalls.ts`; e2e to be written by spec-tester.

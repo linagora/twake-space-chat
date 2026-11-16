@@ -954,6 +954,8 @@
       "no_permission": "Sie dürfen in dieser Unterhaltung keinem Anruf beitreten.",
       "room_not_found": "Diese Unterhaltung ist noch nicht geladen.",
       "token_failed": "Der Anrufserver hat den Anruf abgelehnt. Versuchen Sie es gleich noch einmal.",
+      "token_refused": "Der Anrufserver hat den Anruf abgelehnt (Serverfehler).",
+      "token_bad_response": "Der Anrufserver hat mit etwas geantwortet, das die App nicht lesen konnte.",
       "media_failed": "Mikrofon oder Kamera konnte nicht geöffnet werden. Prüfen Sie die Berechtigungen des Browsers.",
       "connection_failed": "Der Anrufserver ist nicht erreichbar.",
       "joined_elsewhere": "Sie sind bereits in einem anderen Tab in diesem Anruf.",

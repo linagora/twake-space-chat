@@ -954,6 +954,8 @@
       "no_permission": "Non puoi partecipare a una chiamata in questa conversazione.",
       "room_not_found": "Questa conversazione non è ancora caricata.",
       "token_failed": "Il server delle chiamate ha rifiutato la chiamata. Riprova tra un momento.",
+      "token_refused": "Il server delle chiamate ha rifiutato la chiamata (errore del server).",
+      "token_bad_response": "Il server delle chiamate ha risposto con qualcosa che l’app non è riuscita a leggere.",
       "media_failed": "Impossibile aprire il microfono o la fotocamera. Controlla i permessi del browser.",
       "connection_failed": "Il server delle chiamate non è raggiungibile.",
       "joined_elsewhere": "Sei già in questa chiamata in un’altra scheda.",

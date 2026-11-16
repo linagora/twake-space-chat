@@ -954,6 +954,8 @@
       "no_permission": "No puedes unirte a una llamada en esta conversación.",
       "room_not_found": "Esta conversación aún no está cargada.",
       "token_failed": "El servidor de llamadas rechazó la llamada. Inténtalo de nuevo en un momento.",
+      "token_refused": "El servidor de llamadas rechazó la llamada (error del servidor).",
+      "token_bad_response": "El servidor de llamadas respondió con algo que la aplicación no pudo leer.",
       "media_failed": "No se pudo abrir el micrófono o la cámara. Revisa los permisos del navegador.",
       "connection_failed": "No se puede contactar con el servidor de llamadas.",
       "joined_elsewhere": "Ya está en esta llamada en otra pestaña.",

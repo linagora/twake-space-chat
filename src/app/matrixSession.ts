@@ -32,6 +32,7 @@ import { type AssistantQuestions } from '@/application/ports/AssistantQuestions'
 import { type Calls } from '@/application/ports/Calls'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
+import { type Diagnostics } from '@/application/ports/Diagnostics'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
@@ -149,6 +150,8 @@ export async function startMatrixServices(
     liveKitUrl: string | null
     /** The room on screen when the page starts. */
     openRoomId?: string | null
+    /** Where an unexpected failure of the calls is reported (the worker). */
+    diagnostics?: Diagnostics
   }
 ): Promise<MatrixServices> {
   const vault = indexedDbSessionVault()
@@ -226,8 +229,10 @@ export async function startMatrixServices(
     verification: chat.verification,
     searchIndex: searchIndex.index,
     serverSearch: chat.serverSearch,
-    calls: new MatrixCalls(chat.client, () =>
-      Promise.resolve(options.liveKitUrl)
+    calls: new MatrixCalls(
+      chat.client,
+      () => Promise.resolve(options.liveKitUrl),
+      options.diagnostics
     ),
     presence: new MatrixPresence(chat.client),
     polls: new MatrixPolls(chat.client),
