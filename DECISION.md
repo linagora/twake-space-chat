@@ -10266,7 +10266,15 @@ last image, which carries the caption (D89).
 - Two catches stay silent and say why: `clearStores` after the sign-out of `rekeyDevice` (the device is gone, the caller sweeps what stays) and the `logout` of `abandonDevice` (the token may be dead already).
 - `rekeyDevice(credentials, waitMs?, diagnostics?)` and `startMatrixChat(…, { diagnostics? })` take the port; `startMatrixServices` passes the one of the worker. Six sites left the suppressions of `eslint-suppressions.json`.
 
-## D712. Three findings of the UI bench: label of « In the space », one row per person, one-line panel tiles (Clément, 2026-11-16; reports from the bench; updates the hyphens of the audit of 2026-11-09)
+## D712. A change reads only the queries it can move (issue #739, slice C, 2026-11-16; updates D443)
+
+- A typing in a room reads the typing of that room alone (the list follows a second later), not the typing of the others.
+- A change of the state of a room reads that room and the list, no longer the settings of the account (archive, folders, notifications, profile): they come from the account data, whose own change (`account`) still reads them.
+- A change of the account data of no room reads no room query.
+- Risk: leaving or being removed from a room is a `state` change. The archive reads the account data, which the sync reports as `account`; if a case shows it stale after leaving, the adapter must emit `account` with it, not widen `state` again.
+- `src/ui/queries.ts` (`isAffectedBy`), specs in `src/ui/LiveUpdates.spec.tsx`. No visible change: no e2e.
+
+## D713. Three findings of the UI bench: label of « In the space », one row per person, one-line panel tiles (Clément, 2026-11-16; reports from the bench; updates the hyphens of the audit of 2026-11-09)
 
 - **« In the space »** (`ParentSelect`): the label is always shrunk onto the border of the field, so « No space » (the empty value, shown by `displayEmpty`) never sits under it. `info.noSpace` keeps the capital of the product in French, Spanish and Italian (« Aucun Space », « Sin Space », « Nessuno Space », as `info.moveToSpace`); English stays « No space ».
 - **One row per person** (`ContactSections`, D376): while « People you talk to » is shown (no search), its people leave the A to Z, so a contact who is also the person of a direct room shows once. With a search, the section is hidden and the A to Z lists everyone. Used by Create, « Add people » and « Add members ».

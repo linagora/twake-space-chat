@@ -33,7 +33,7 @@ export function ParentSelect({
       value={value}
       slotProps={{
         // « No space » is shown in the closed field: the label stays on the
-        // border, never over it (D712)
+        // border, never over it (D713)
         inputLabel: { shrink: true },
         htmlInput: { 'data-testid': 'create-parent' },
         select: {
