@@ -10159,3 +10159,19 @@ The files waiting above the text field are kept per conversation, in the same wa
 ## D698. The new version dialog is redesigned in twake-libs and Chat gives it the panda (asked by Clément, 2026-11-16; updates D684)
 
 `@linagora/twake-react-new-version` 1.1.1 (twake-libs #65, #66) centres the title and the text and accepts two optional props, `image` and `imageBackground`, which draw a banner on top of the dialog. Chat passes `/images/mascot-new-version.png` (the pink panda, 480 px, in `public/images/`, served by Chat like `empty-chat.svg`) and `color-mix(in srgb, #ff6ec7 18%, transparent)`: a translucent pink, so the band stays light on the light theme and dark on the dark one (`NEW_VERSION_IMAGE` in `src/ui/RoomsScreen.tsx`). The `img-src 'self'` of the CSP covers the file. Twake Mail and Twake Space get the new copy at their next bump of the package; they pass no image unless they choose one.
+
+## D699. The bubble of an album shows the hover actions of a message (reported 2026-11-16, #1246; updates D89, D414, D489, D622)
+
+Hovering an album (D89) showed nothing unless the pointer sat on an image: D414
+left the bubble without a toolbar. The bubble now has the toolbar of any
+message: the quick reactions at its top right, Reply and « … », acting on the
+last image, which carries the caption (D89).
+
+- The tiles keep their own menu (D622). The pointer on an image shows that
+  tile's menu alone and the bubble's rows wait (`MessageBubble`, never two
+  toolbars at once); the pointer elsewhere on the bubble shows the bubble's.
+- A right click on the bubble (off an image) opens the « … » of the bubble
+  (`findMore`); on an image, that of the image (D414).
+- Tab reaches the tile menus first, in the album, then the bubble's « … ».
+- `src/ui/ImageAlbum.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`; spec
+  `src/ui/ImageAlbum.hoverActions.spec.tsx`, e2e `e2e/tests/album-bubble-hover.e2e.ts`.
