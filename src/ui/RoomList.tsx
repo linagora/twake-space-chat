@@ -45,6 +45,7 @@ import {
   type SpaceNode
 } from '@/domain/spaceTree'
 import { CappedList } from '@/ds/CappedList/CappedList'
+import { CollapsingHeader } from '@/ds/CollapsingHeader/CollapsingHeader'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ListFooter } from '@/ds/ListFooter/ListFooter'
@@ -86,6 +87,7 @@ import { roomBadgeKind } from './roomBadgeKind'
 import { describeTime, excerptAround } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
 import { showToast } from './toasts'
+import { useCollapsingHeader } from './useCollapsingHeader'
 import { useGonePeers } from './useContactChoices'
 import { folderEditPath, folderLabel, useFolders } from './useFolders'
 import { useI18n } from './useI18n'
@@ -155,6 +157,7 @@ export function RoomList(): ReactElement {
     ? decodeURIComponent(match.params.roomId)
     : null
   const [filter, setFilter] = useState('')
+  const header = useCollapsingHeader(filter !== '')
   // The list is drawn from the filter a render behind: typing stays smooth
   const deferredFilter = useDeferredValue(filter)
   const [isBrowsingPublic, setIsBrowsingPublic] = useState(false)
@@ -820,65 +823,6 @@ export function RoomList(): ReactElement {
 
   return (
     <>
-      {/* The account is in the menu of the app bar, not here */}
-      <SidebarHeader
-        title={t('rooms.heading')}
-        actions={
-          <>
-            <DoNotDisturbToggle />
-            {/* Activity is the bell of the bottom bar, left of Chat (D654) */}
-            <IconAction
-              size="small"
-              color="primary"
-              label={t('create.title')}
-              data-testid="create-room"
-              onClick={() => {
-                void navigate(createHubPath(pathname))
-              }}
-            >
-              <EditSquare
-                width={20}
-                height={20}
-                fill="currentColor"
-                aria-hidden
-              />
-            </IconAction>
-          </>
-        }
-        search={{
-          placeholder: t('rooms.search'),
-          componentsProps: {
-            inputBase: { inputProps: { 'data-testid': 'room-list-search' } }
-          },
-          value: filter,
-          onChange: event => {
-            // Once per search, never the text typed
-            if (filter === '' && event.target.value !== '') {
-              app.tracking.trackUiAction({
-                name: 'room_list_filtered',
-                input: 'keyboard'
-              })
-            }
-            setFilter(event.target.value)
-          },
-          onClear: () => {
-            setFilter('')
-          }
-        }}
-        searchAction={
-          // The public spaces and channels not joined yet (D206)
-          <IconAction
-            size="small"
-            label={t('rooms.browsePublic.open')}
-            data-testid="browse-public-rooms"
-            onClick={() => {
-              setIsBrowsingPublic(true)
-            }}
-          >
-            <Icon icon={Planet} size={16} />
-          </IconAction>
-        }
-      />
       {isBrowsingPublic ? (
         <PublicRoomsDialog
           joinedIds={new Set(entries.map(entry => entry.room.id))}
@@ -887,40 +831,6 @@ export function RoomList(): ReactElement {
           }}
         />
       ) : null}
-      <FilterChips
-        scrollLabels={{
-          more: t('common.moreFilters'),
-          back: t('common.previousFilters')
-        }}
-        label={t('rooms.views')}
-        data-testid="room-view"
-        options={[
-          { value: 'all', label: t('rooms.viewAll') },
-          ...folders.map(folder => ({
-            value: folderView(folder),
-            label: folder.emoji
-              ? `${folder.emoji} ${folderLabel(folder, t)}`
-              : folderLabel(folder, t),
-            color: folder.color,
-            // The name of a folder of the user stays out of its id (D404)
-            ...(folder.builtin ? {} : { 'data-testid': 'room-view-folder' }),
-            onContextMenu: (anchor: HTMLElement) => {
-              setFolderMenu({ folder, anchor })
-            }
-          }))
-        ]}
-        value={shownView}
-        onChange={value => {
-          // The chosen folder pressed again lets go of it
-          const next = value === shownView ? 'all' : value
-          setView(next)
-          app.tracking.trackUiAction({
-            name: 'room_list_view_chosen',
-            view: isFolderView(next) ? 'folder' : next,
-            input: 'pointer'
-          })
-        }}
-      />
       {folderMenu ? (
         <Menu
           open
@@ -1015,10 +925,112 @@ export function RoomList(): ReactElement {
         grow
         scroll
         data-testid="room-list"
+        onScroll={header.onScroll}
         onNearEnd={() => {
           void app.rooms.loadMoreRooms()
         }}
       >
+        <CollapsingHeader
+          data-testid="room-list-header"
+          collapsed={header.collapsed}
+          {...header.focusProps}
+        >
+          {/* The account is in the menu of the app bar, not here */}
+          <SidebarHeader
+            title={t('rooms.heading')}
+            actions={
+              <>
+                <DoNotDisturbToggle />
+                {/* Activity is the bell of the bottom bar, left of Chat (D654) */}
+                <IconAction
+                  size="small"
+                  color="primary"
+                  label={t('create.title')}
+                  data-testid="create-room"
+                  onClick={() => {
+                    void navigate(createHubPath(pathname))
+                  }}
+                >
+                  <EditSquare
+                    width={20}
+                    height={20}
+                    fill="currentColor"
+                    aria-hidden
+                  />
+                </IconAction>
+              </>
+            }
+            search={{
+              placeholder: t('rooms.search'),
+              componentsProps: {
+                inputBase: { inputProps: { 'data-testid': 'room-list-search' } }
+              },
+              value: filter,
+              onChange: event => {
+                // Once per search, never the text typed
+                if (filter === '' && event.target.value !== '') {
+                  app.tracking.trackUiAction({
+                    name: 'room_list_filtered',
+                    input: 'keyboard'
+                  })
+                }
+                setFilter(event.target.value)
+              },
+              onClear: () => {
+                setFilter('')
+              }
+            }}
+            searchAction={
+              // The public spaces and channels not joined yet (D206)
+              <IconAction
+                size="small"
+                label={t('rooms.browsePublic.open')}
+                data-testid="browse-public-rooms"
+                onClick={() => {
+                  setIsBrowsingPublic(true)
+                }}
+              >
+                <Icon icon={Planet} size={16} />
+              </IconAction>
+            }
+          />
+          <FilterChips
+            scrollLabels={{
+              more: t('common.moreFilters'),
+              back: t('common.previousFilters')
+            }}
+            label={t('rooms.views')}
+            data-testid="room-view"
+            options={[
+              { value: 'all', label: t('rooms.viewAll') },
+              ...folders.map(folder => ({
+                value: folderView(folder),
+                label: folder.emoji
+                  ? `${folder.emoji} ${folderLabel(folder, t)}`
+                  : folderLabel(folder, t),
+                color: folder.color,
+                // The name of a folder of the user stays out of its id (D404)
+                ...(folder.builtin
+                  ? {}
+                  : { 'data-testid': 'room-view-folder' }),
+                onContextMenu: (anchor: HTMLElement) => {
+                  setFolderMenu({ folder, anchor })
+                }
+              }))
+            ]}
+            value={shownView}
+            onChange={value => {
+              // The chosen folder pressed again lets go of it
+              const next = value === shownView ? 'all' : value
+              setView(next)
+              app.tracking.trackUiAction({
+                name: 'room_list_view_chosen',
+                view: isFolderView(next) ? 'folder' : next,
+                input: 'pointer'
+              })
+            }}
+          />
+        </CollapsingHeader>
         {needle === '' ? <InvitesSection /> : null}
         {assistantEntry ? (
           <List disablePadding data-testid="assistant-room">
