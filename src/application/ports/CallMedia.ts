@@ -1,5 +1,6 @@
 import { type CallServer } from '@/application/ports/Calls'
 import {
+  type CallBackgroundEffect,
   type CallCaption,
   type CallChoice,
   type CallDeviceKind,
@@ -36,6 +37,19 @@ export interface CallMedia {
    * (D573); false when the browser refused it, and nothing is kept.
    */
   switchDevice(kind: CallDeviceKind, deviceId: string): Promise<boolean>
+  /**
+   * The browser can process the camera (blur): false hides the choice. Asked
+   * once the media is loaded, so nothing of the processing is in the first page.
+   */
+  supportsBackgroundEffect(): Promise<boolean>
+  /** The effect this browser keeps for the camera; `none` when never chosen. */
+  backgroundEffect(): CallBackgroundEffect
+  /**
+   * Chooses the effect, in a call or before it, and keeps it for the next
+   * calls of this browser; false when the browser cannot process the camera or
+   * the effect could not start (nothing is kept then).
+   */
+  setBackgroundEffect(effect: CallBackgroundEffect): Promise<boolean>
   /** The people and shared screens of the call, the user first. */
   tiles(): readonly CallTile[]
   /** What records the call, as the call server says: never assumed. */

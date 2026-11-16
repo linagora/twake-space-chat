@@ -65,6 +65,8 @@ export interface IncomingNotice extends IncomingMessage {
   text: string
   /** Not a message: a request to bring an assistant in, which the screen words. */
   isAssistantRequest?: boolean
+  /** Sent without sound (`app.twake.chat.silent`): shown, but no sound plays. */
+  isSilent?: boolean
 }
 
 /** What this device does with notifications, chosen by the user. */

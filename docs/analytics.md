@@ -183,7 +183,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 
 | Event | When | Properties |
 |---|---|---|
-| `message_sent` | A message is sent; then `message_send_succeeded` / `message_send_failed` | `roomId`, `input`, `isReply`: boolean, `mentionCount`: number, `isBotCommand`: boolean (the text is a command of a bot of the room, MSC4332) |
+| `message_sent` | A message is sent; then `message_send_succeeded` / `message_send_failed` | `roomId`, `input`, `isReply`: boolean, `mentionCount`: number, `isBotCommand`: boolean (the text is a command of a bot of the room, MSC4332), `isSilent`: boolean (sent without sound; only present when true) |
 | `message_send_succeeded` | | `roomId` |
 | `message_send_failed` | | `roomId`, `errorCode` |
 | `message_retried` | A message that failed is sent again; then `message_send_succeeded` / `_failed` | `roomId`, `input` |
@@ -287,7 +287,6 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `auto_translate_failed` | | `errorCode` |
 | `composer_style_changed` | The message field chosen in the display settings: the new composer (a row of small tools under the text, the default) or the classic one (D681) | `style`: `new`, `classic`, `input` |
 | `composer_style_failed` | | `errorCode` |
-| `composer_expanded` | The expand button of the composer: the field takes about 60% of the window, or goes back to 8 rows (#1155) | `roomId`, `expanded`: boolean, `input` |
 | `notification_device_changed` | Browser notifications, sound and the text of the message in them, on this device | `browser`: boolean, `sound`: boolean, `showText`: boolean, `permission`: `default`, `granted`, `denied`, `unsupported`, `input` |
 
 ### Rooms and people
@@ -403,6 +402,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `call_declined` | The user declines a ring in the page (the button of the notification sends nothing: the worker has no analytics) | `roomId`, `input` |
 | `call_media_toggled` | Microphone, camera or screen sharing | `roomId`, `kind`: `microphone`, `camera`, `screen`, `isOn`: boolean, `input` |
 | `call_device_switched` | Another microphone, speaker or camera chosen during a call (the device itself is never sent) | `roomId`, `kind`: `audioinput`, `audiooutput`, `videoinput`, `input` |
+| `call_background_changed` | Background of the camera chosen, in a call or on the screen before it (#1115) | `effect`: `none`, `blur-light`, `blur-strong`, `input` |
 | `call_recording_toggled` | Recording asked to Meet (D30), on or off | `roomId`, `isOn`: boolean, `input` |
 | `call_subtitles_started` | Live captions asked to Meet | `roomId`, `input` |
 | `call_transcription_toggled` | Transcription asked to Meet, on or off | `roomId`, `isOn`: boolean, `input` |

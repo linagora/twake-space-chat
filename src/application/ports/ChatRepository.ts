@@ -106,6 +106,8 @@ export interface OutgoingMessageOptions {
   command?: BotCommand | null
   /** `/me`: an action of the sender (`m.emote`). */
   isEmote?: boolean
+  /** Sent without sound: the other devices show it, and ring no sound (#1185). */
+  isSilent?: boolean
 }
 
 export interface ChatRepository {

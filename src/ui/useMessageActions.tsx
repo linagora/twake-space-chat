@@ -182,7 +182,8 @@ export function useMessageActions(
   send: (
     text: string,
     replyToId: string | null,
-    mentions: readonly Mention[]
+    mentions: readonly Mention[],
+    isSilent?: boolean
   ) => Promise<'refused' | undefined>,
   canReply: boolean,
   draft: string
@@ -194,7 +195,13 @@ export function useMessageActions(
     initialText: string
     initialPicked: readonly ComposerSuggestion[]
     onPickedChange: (picked: readonly ComposerSuggestion[]) => void
-    onSend: (text: string, picked: readonly ComposerSuggestion[]) => void
+    onSend: (
+      text: string,
+      picked: readonly ComposerSuggestion[],
+      options?: { isSilent: true }
+    ) => void
+    /** A correction is under way: it carries no « without sound » mark. */
+    isEditing: boolean
     onTextChange: (text: string) => void
     /** Forgets the draft and empties the field: its text went into a caption. */
     clearDraft: () => void
@@ -581,7 +588,8 @@ export function useMessageActions(
 
   const submit = async (
     text: string,
-    mentions: readonly Mention[]
+    mentions: readonly Mention[],
+    isSilent = false
   ): Promise<void> => {
     const target = editing
     const answered = replyTo
@@ -604,7 +612,7 @@ export function useMessageActions(
       if (result.ok) notifyMessage(t('chat.sessionDiscarded'))
       else reportFailure(result)
     } else {
-      const outcome = await send(text, answered?.id ?? null, mentions)
+      const outcome = await send(text, answered?.id ?? null, mentions, isSilent)
       // Refused before it left (an unknown « / »): the text comes back to be
       // corrected
       if (outcome === 'refused') {
@@ -664,10 +672,11 @@ export function useMessageActions(
       },
       // A suggestion of the composer is a member, its id the user id, or a
       // room, its id the alias or room id
-      onSend: (text, picked) => {
+      onSend: (text, picked, options) => {
         if (!editing) saveDraft(draft, '')
-        void submit(text, pickedMentions(picked))
+        void submit(text, pickedMentions(picked), options?.isSilent)
       },
+      isEditing: editing !== null,
       clearDraft: () => {
         saveDraft(draft, '')
         setDraftEpoch(epoch => epoch + 1)
