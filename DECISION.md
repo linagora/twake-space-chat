@@ -10197,7 +10197,7 @@ last image, which carries the caption (D89).
 - A message without attachment is not shown wrong by the specs (`editFormat.spec.ts`): unproven. « blur » of the issue is read as bold.
 - `src/adapters/matrix/matrixAttachments.ts`; No-e2e: adapter content only, no screen change.
 
-## D703. A call that cannot start says which cause it is (issue #1245; updates D30)
+## D703. A call that cannot start says which cause it is (issue #1245, 2026-11-16; updates D30)
 
 - `token_failed` hid three different failures of `POST {focus}/sfu/get`. The toast now says which: `token_refused` (the call server answered with an HTTP error, the status kept in `CallServerResult.status`), `token_bad_response` (it answered 200 with something that is no call server) and `connection_failed` (network, CORS or timeout: the server could not be reached).
 - Each failure is reported once to the diagnostics (`area: calls`), with the HTTP status or the name of the error only: never the token, a Matrix id, the room, the device or the address of the server. `MatrixCalls` takes the diagnostics as an optional third parameter, which the shared worker passes.
