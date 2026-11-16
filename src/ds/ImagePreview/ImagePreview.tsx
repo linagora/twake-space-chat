@@ -3,7 +3,13 @@
 // Candidate for twake-ui.
 import { useState, type ReactElement } from 'react'
 
-import { Box, ButtonBase, Skeleton, Tooltip } from '@linagora/twake-mui'
+import {
+  Box,
+  ButtonBase,
+  Skeleton,
+  Tooltip,
+  Typography
+} from '@linagora/twake-mui'
 
 export interface ImagePreviewProps {
   /** Null while loading. */
@@ -14,6 +20,8 @@ export interface ImagePreviewProps {
   /** « Open photo.png ». */
   label: string
   onClick: () => void
+  /** Said in place of the picture when the browser cannot draw it (a TIFF). */
+  failedLabel?: string
   /** No margin above: a tile of an album, whose grid spaces them. */
   isFlush?: boolean
   /** Its name below it, never flipped on top: an album tile, whose quick
@@ -28,10 +36,12 @@ export function ImagePreview({
   height,
   label,
   onClick,
+  failedLabel,
   isFlush = false,
   isTipBelow = false
 }: ImagePreviewProps): ReactElement {
   const [isLoaded, setIsLoaded] = useState(false)
+  const [isFailed, setIsFailed] = useState(false)
   return (
     <Tooltip
       title={label}
@@ -58,7 +68,11 @@ export function ImagePreview({
           overflow: 'hidden'
         }}
       >
-        {src ? (
+        {isFailed ? (
+          <Typography variant="body2" sx={{ p: 1 }}>
+            {failedLabel}
+          </Typography>
+        ) : src ? (
           <Box
             component="img"
             loading="lazy"
@@ -68,6 +82,9 @@ export function ImagePreview({
             onLoad={() => {
               setIsLoaded(true)
             }}
+            onError={() => {
+              setIsFailed(true)
+            }}
             sx={{
               display: 'block',
               width: '100%',
@@ -76,7 +93,7 @@ export function ImagePreview({
             }}
           />
         ) : null}
-        {isLoaded ? null : (
+        {isLoaded || isFailed ? null : (
           <Skeleton
             variant="rectangular"
             animation="wave"

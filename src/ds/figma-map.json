@@ -168,6 +168,10 @@
     "status": "no-figma",
     "note": "Veil over a pane while files are dragged"
   },
+  "DecimalComparison": {
+    "status": "no-figma",
+    "note": "Chat only, the numbers of the decimal SAS beside EmojiComparison; absent from Library Twake"
+  },
   "EmojiComparison": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"

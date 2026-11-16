@@ -151,7 +151,8 @@ async function startRunning(
           ? lastTab.openSsoFallback(url)
           : Promise.reject(new Error('reauthentication_cancelled')),
       liveKitUrl: options.liveKitUrl,
-      openRoomId: options.openRoomId ?? null
+      openRoomId: options.openRoomId ?? null,
+      diagnostics
     })
   } catch (error) {
     lock.release()

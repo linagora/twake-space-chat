@@ -333,6 +333,24 @@ export function describeRoomManagementContract(
     expect(await port.saveForget(roomId)).toEqual({ ok: true })
   })
 
+  // Leaving is what the user wants to hold: a second press (two tabs, a slow
+  // answer) must not fail nor archive the room twice (issue #740)
+  it('answers a second leave as the first, and archives the room once', async () => {
+    const roomId = await makeRoom()
+    const first = await port.saveLeave(roomId)
+    await subject.settle(async () =>
+      (await port.fetchArchive()).find(row => row.roomId === roomId)
+    )
+
+    const second = await port.saveLeave(roomId)
+
+    expect(first).toEqual({ ok: true })
+    expect(second).toEqual(first)
+    expect(
+      (await port.fetchArchive()).filter(row => row.roomId === roomId)
+    ).toHaveLength(1)
+  })
+
   it('drops a room from the archive when the user joins it again', async () => {
     const roomId = await makeRoom({ isPublic: true })
     await port.saveLeave(roomId)

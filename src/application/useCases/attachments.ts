@@ -23,8 +23,15 @@ import {
 import { tracked } from './tracked'
 
 /** `too_large`: over the limit of the homeserver, refused before the upload. */
-export type SendAttachmentUseCaseError =
-  'empty_file' | 'too_large' | SendAttachmentError
+export type SendAttachmentUseCaseError = 'empty_file' | SendAttachmentError
+
+/**
+ * `too_large` carries `maxSize`, the limit of the media config (null when
+ * the server does not tell it), also when the server itself refused.
+ */
+export type SendAttachmentResult =
+  | Result<Exclude<SendAttachmentUseCaseError, 'too_large'>>
+  | { ok: false; error: 'too_large'; maxSize: number | null }
 
 export interface SendAttachmentOptions {
   input: InputMethod
@@ -41,7 +48,7 @@ export type SendAttachment = (
   roomId: string,
   file: AttachmentUpload,
   options: SendAttachmentOptions
-) => Promise<Result<SendAttachmentUseCaseError>>
+) => Promise<SendAttachmentResult>
 
 export function makeSendAttachment(deps: {
   chatRepository: Pick<ChatRepository, 'fetchMaxUploadSize'>
@@ -66,28 +73,31 @@ export function makeSendAttachment(deps: {
         hasCaption: Boolean(file.caption),
         input
       },
-      async (): Promise<Result<SendAttachmentUseCaseError>> => {
+      async (): Promise<SendAttachmentResult> => {
         const maxSize = await chatRepository.fetchMaxUploadSize()
-        return file.data.length === 0
-          ? { ok: false, error: 'empty_file' }
-          : maxSize !== null && file.data.length > maxSize
-            ? { ok: false, error: 'too_large' }
-            : messageSender.saveAttachment(
-                roomId,
-                file.captionMentions
-                  ? {
-                      ...file,
-                      captionMentions: keepPresentMentions(
-                        file.caption ?? '',
-                        file.captionMentions
-                      )
-                    }
-                  : file,
-                threadId,
-                replyToId,
-                onProgress,
-                uploadId
-              )
+        if (file.data.length === 0) return { ok: false, error: 'empty_file' }
+        if (maxSize !== null && file.data.length > maxSize)
+          return { ok: false, error: 'too_large', maxSize }
+        const saved = await messageSender.saveAttachment(
+          roomId,
+          file.captionMentions
+            ? {
+                ...file,
+                captionMentions: keepPresentMentions(
+                  file.caption ?? '',
+                  file.captionMentions
+                )
+              }
+            : file,
+          threadId,
+          replyToId,
+          onProgress,
+          uploadId
+        )
+        if (saved.ok) return saved
+        return saved.error === 'too_large'
+          ? { ok: false, error: 'too_large', maxSize }
+          : { ok: false, error: saved.error }
       },
       errorCode => ({ name: 'attachment_send_failed', roomId, errorCode }),
       () => ({ name: 'attachment_send_succeeded', roomId, kind })

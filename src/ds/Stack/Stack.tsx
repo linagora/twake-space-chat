@@ -17,6 +17,8 @@ export interface StackProps {
   padding?: number
   paddingX?: number
   paddingY?: number
+  /** Overrides the bottom of `padding` / `paddingY`. */
+  paddingBottom?: number
   /** In px: the content stays this wide on a wide pane. */
   maxWidth?: number
   align?: 'start' | 'center' | 'end' | 'stretch' | 'baseline'
@@ -59,6 +61,7 @@ export function Stack({
   padding,
   paddingX,
   paddingY,
+  paddingBottom,
   maxWidth,
   align,
   justify,
@@ -110,6 +113,7 @@ export function Stack({
           padding ?? (component === 'ul' || component === 'ol' ? 0 : undefined),
         px: paddingX,
         py: paddingY,
+        pb: paddingBottom,
         ...(maxWidth && { width: '100%', maxWidth }),
         alignItems: align ? FLEX[align] : undefined,
         justifyContent: justify ? FLEX[justify] : undefined,

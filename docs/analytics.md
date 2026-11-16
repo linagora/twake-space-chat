@@ -287,6 +287,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `auto_translate_failed` | | `errorCode` |
 | `composer_style_changed` | The message field chosen in the display settings: the new composer (a row of small tools under the text, the default) or the classic one (D681) | `style`: `new`, `classic`, `input` |
 | `composer_style_failed` | | `errorCode` |
+| `composer_expanded` | The expand button of the composer: the field takes about 60% of the window, or goes back to 8 rows (#1155) | `roomId`, `expanded`: boolean, `input` |
 | `notification_device_changed` | Browser notifications, sound and the text of the message in them, on this device | `browser`: boolean, `sound`: boolean, `showText`: boolean, `permission`: `default`, `granted`, `denied`, `unsupported`, `input` |
 
 ### Rooms and people
@@ -423,7 +424,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `recovery_setup_failed` | | `errorCode` |
 | `verification_requested` | A verification with another device | `input`, `target`: `this_device`, `other_device`, `person` |
 | `verification_accepted` | | `input` |
-| `verification_compared` | The emojis are compared | `input`, `isSame`: boolean |
+| `verification_compared` | The emojis, or the numbers of the decimal SAS, are compared | `input`, `isSame`: boolean |
 | `verification_emojis_chosen` | Emojis chosen over the QR code | `input` |
 | `verification_scan_confirmed` | The other device scanned the QR code; does it show a success | `input`, `isOk`: boolean |
 | `verification_qr_scanned` | This device scanned the QR code of the other one with its camera | `input` |

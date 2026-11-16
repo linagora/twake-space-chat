@@ -322,3 +322,203 @@ describe('transition: bootstrap without an account', () => {
     expect(result.effects).toEqual(effects)
   })
 })
+
+// Slice B1 of #737: sign-in and account switching, as data. The events below
+// are the proposed vocabulary; `session.tsx` follows once they hold.
+const send = (
+  state: SessionState,
+  event: object
+): ReturnType<typeof transition> => transition(state, event as SessionEvent)
+
+const signedOutState: SessionState = { status: 'signed-out', error: null }
+const clearPause: SessionEffect = {
+  kind: 'clear-flag',
+  flag: 'no-auto-sign-in'
+}
+
+describe('transition: sign-in started', () => {
+  const started = (isEmbedded: boolean): object => ({
+    type: 'sign-in-started',
+    isEmbedded
+  })
+  it('standalone: lifts the pause and goes to the SSO, the page stays', () => {
+    const result = send(signedOutState, started(false))
+    expect(result.state).toEqual(signedOutState)
+    expect(result.effects).toEqual([
+      clearPause,
+      { kind: 'redirect-sso', userId: null }
+    ])
+  })
+  it('in Twake Space: lifts the pause and opens the popup, from the click', () => {
+    const result = send(signedOutState, started(true))
+    expect(result.state).toEqual(signedOutState)
+    expect(result.effects).toEqual([clearPause, { kind: 'open-sign-in-popup' }])
+  })
+  it.each<[string, SessionState]>([
+    ['loading', loading],
+    ['ready', ready(['@a:hs.test'], '@a:hs.test')],
+    ['other-tab', { status: 'other-tab' }]
+  ])('is ignored while %s: one sign-in at a time', (_n, state) => {
+    const result = send(state, started(false))
+    expect(result.state).toBe(state)
+    expect(result.effects).toEqual([])
+  })
+})
+
+describe('transition: sign-in succeeded', () => {
+  const succeeded = (ids: string[], activeUserId: string): object => ({
+    type: 'sign-in-succeeded',
+    accounts: ids.map(account),
+    activeUserId
+  })
+  it.each([
+    ['loading', loading],
+    ['signed-out', signedOutState]
+  ])('from %s: the accounts show, the new one on screen', (_n, state) => {
+    const result = send(
+      state,
+      succeeded(['@b:hs.test', '@a:hs.test'], '@a:hs.test')
+    )
+    expect(result.state).toEqual(
+      ready(['@b:hs.test', '@a:hs.test'], '@a:hs.test')
+    )
+    expect(result.effects).toEqual([])
+  })
+  it('from ready (adding an account): appended in order, put on screen, ended notice cleared', () => {
+    const state = ready(['@a:hs.test'], '@a:hs.test', '@z:hs.test')
+    const result = send(state, succeeded(['@b:hs.test'], '@b:hs.test'))
+    expect(result.state).toEqual(
+      ready(['@a:hs.test', '@b:hs.test'], '@b:hs.test')
+    )
+  })
+  it('never lists one user twice: signing in an account already there keeps one', () => {
+    const state = ready(['@a:hs.test', '@b:hs.test'], '@a:hs.test')
+    const result = send(state, succeeded(['@b:hs.test'], '@b:hs.test'))
+    expect(result.state).toEqual(
+      ready(['@a:hs.test', '@b:hs.test'], '@b:hs.test')
+    )
+  })
+})
+
+describe('transition: sign-in failed', () => {
+  const failed = (error: string | null): object => ({
+    type: 'sign-in-failed',
+    error
+  })
+  it.each([
+    ['loading', loading],
+    ['signed-out', signedOutState]
+  ])('from %s: back to sign-in with the reason', (_n, state) => {
+    const result = send(state, failed('chat_start_failed'))
+    expect(result.state).toEqual({
+      status: 'signed-out',
+      error: 'chat_start_failed'
+    })
+    expect(result.effects).toEqual([])
+  })
+  it('without a reason (no login token): signed out, no error', () => {
+    expect(send(loading, failed(null)).state).toEqual(signedOutState)
+  })
+  it('from ready (adding an account failed): the accounts stay as they were', () => {
+    const state = ready(['@a:hs.test', '@b:hs.test'], '@b:hs.test')
+    const result = send(state, failed('account_mismatch'))
+    expect(result.state).toBe(state)
+    expect(result.effects).toEqual([])
+  })
+})
+
+describe('transition: switch to an account', () => {
+  const state = ready(['@a:hs.test', '@b:hs.test'], '@a:hs.test', '@a:hs.test')
+  const to = (userId: string, over: object = {}): object => ({
+    type: 'switch-account',
+    userId,
+    path: '/',
+    isRunning: true,
+    isLeaving: false,
+    ...over
+  })
+  it('running: on screen, ended notice cleared, calls of the others left, saved, router at the path', () => {
+    const result = send(state, to('@b:hs.test', { path: '/rooms/!r:hs.test' }))
+    expect(result.state).toEqual(
+      ready(['@a:hs.test', '@b:hs.test'], '@b:hs.test')
+    )
+    expect(result.effects).toEqual([
+      { kind: 'leave-calls-of-others', userId: '@b:hs.test' },
+      { kind: 'save-active-account', userId: '@b:hs.test' },
+      { kind: 'navigate', path: '/rooms/!r:hs.test' }
+    ])
+  })
+  it('not running (not in the page): nothing changes', () => {
+    const result = send(state, to('@b:hs.test', { isRunning: false }))
+    expect(result.state).toBe(state)
+    expect(result.effects).toEqual([])
+  })
+  it('an account of no list: nothing changes', () => {
+    const result = send(state, to('@x:hs.test'))
+    expect(result.state).toBe(state)
+    expect(result.effects).toEqual([])
+  })
+  it('being left: leaving wins, the user stays where they are', () => {
+    const result = send(state, to('@b:hs.test', { isLeaving: true }))
+    expect(result.state).toBe(state)
+    expect(result.effects).toEqual([])
+  })
+})
+
+describe('transition: start of an account joined from another tab', () => {
+  const state = ready(['@a:hs.test'], '@a:hs.test')
+  const request = (over: object = {}): object => ({
+    type: 'start-requested',
+    userId: '@b:hs.test',
+    isEmbedded: false,
+    isAlreadyStarted: false,
+    isStarting: false,
+    isLeaving: false,
+    count: 1,
+    ...over
+  })
+  it('a new account of the browser starts, once', () => {
+    const result = send(state, request())
+    expect(result.state).toBe(state)
+    expect(result.effects).toEqual([
+      { kind: 'start-account', userId: '@b:hs.test' }
+    ])
+  })
+  it.each([
+    ['already starting (never two starts of one user)', { isStarting: true }],
+    ['already running', { isAlreadyStarted: true }],
+    ['being left (leaving wins)', { isLeaving: true }],
+    ['in Twake Space (one account)', { isEmbedded: true }],
+    ['the limit of 5 accounts reached', { count: 5 }],
+    ['more than the limit (6 accounts)', { count: 6 }],
+    [
+      'every guard at once',
+      {
+        isStarting: true,
+        isAlreadyStarted: true,
+        isLeaving: true,
+        isEmbedded: true,
+        count: 5
+      }
+    ]
+  ])('%s: no start', (_n, over) => {
+    expect(send(state, request(over)).effects).toEqual([])
+  })
+  it.each([0, 1, 4])('with %i accounts already, one more starts', count => {
+    expect(send(state, request({ count })).effects).toEqual([
+      { kind: 'start-account', userId: '@b:hs.test' }
+    ])
+  })
+})
+
+describe('transition: unknown event', () => {
+  it.each([
+    ['ready', ready(['@a:hs.test'], '@a:hs.test')],
+    ['loading', loading],
+    ['signed-out', signedOutState]
+  ])('keeps the %s state and asks for nothing', (_n, state) => {
+    const result = send(state, { type: 'nobody-knows' })
+    expect(result.state).toBe(state)
+    expect(result.effects).toEqual([])
+  })
+})
