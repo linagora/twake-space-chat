@@ -15,7 +15,7 @@ function invite(error: MatrixError): Promise<unknown> {
     baseUrl: 'https://matrix.twake.app',
     userId: '@alice:twake.app'
   })
-  jest.spyOn(fake, 'getProfileInfo').mockResolvedValue({} as never)
+  jest.spyOn(fake, 'getProfileInfo').mockResolvedValue({})
   jest.spyOn(fake, 'invite').mockRejectedValue(error)
   jest.spyOn(fake, 'getRoom').mockReturnValue({
     getMember: () => null
