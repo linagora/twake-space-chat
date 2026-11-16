@@ -10134,3 +10134,10 @@ The files waiting above the text field are kept per conversation, in the same wa
 - **Mechanism**: `Composer` props `expandLabel` and `onExpandChange`; `MarkdownField` `isExpanded`. Event `composer_expanded` (`roomId`, `expanded`, `input`; `input` is always `pointer`, the ds callback gives no event).
 - **Choices made without Clément**: the button is shown even when the text is short; not remembered per room; the code card keeps its own cap. To confirm with him.
 - `src/ds/Composer/Composer.tsx`, `src/ds/Composer/MarkdownField.tsx`, `src/ui/ConversationComposer.tsx`; specs `src/ds/Composer/Composer.expand.spec.tsx`, `e2e/tests/composer-expand.e2e.ts`.
+
+## D695. A Matrix id typed in full is offered in every search of people (#1244; updates the « type at least two letters » entry of the pickers)
+
+- A text that is a whole Matrix id (`@name:server`, `parseMatrixUserId`) gives one row for that person in the search of the room list (under the rooms), of Contacts, of the group picker, of « New chat », of « Add people » and of the quick switcher, whether ToM is there or not (`typedContact`, `src/ui/useContactChoices.ts`).
+- No profile lookup: as in the add-members and direct pickers, a wrong id is caught by the `unknown_user` error of the pick. The row shows the localpart as its name and the id under it. The user's own id offers nothing. A person the directory or the book already holds keeps her own row.
+- Risk: a typo that is a valid id shows a row; the error comes on the pick, not before.
+- `src/ui/useContactChoices.ts`, `src/ui/RoomList.tsx`; specs `src/ui/exactMatrixId.spec.tsx`, `src/ui/RoomList.matrixId.spec.tsx`.
