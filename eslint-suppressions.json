@@ -46,7 +46,7 @@
       "count": 1
     },
     "no-restricted-syntax": {
-      "count": 3
+      "count": 2
     }
   },
   "src/adapters/matrix/MatrixChatRepository.ts": {
