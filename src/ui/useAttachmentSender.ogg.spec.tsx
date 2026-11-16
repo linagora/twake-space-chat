@@ -109,7 +109,8 @@ async function sendPicked(file: File): Promise<{ mimeType: string }> {
   await waitFor(() => {
     expect(sendAttachment).toHaveBeenCalledTimes(1)
   })
-  return sendAttachment.mock.calls[0]?.[1] as { mimeType: string }
+  const call = sendAttachment.mock.calls[0] as [unknown, { mimeType: string }]
+  return call[1]
 }
 
 describe('sending an .ogg file', () => {
