@@ -98,8 +98,8 @@ jest.mock(
 // Leaving for the SSO: one seam, `navigatePage` of `./navigatePage`. The
 // automatic redirect replaces the entry of the history, so that Back from the
 // portal does not land on a page that redirects again; the button assigns
-const assignPage = jest.fn()
-const replacePage = jest.fn()
+const assignPage = jest.fn<undefined, [string]>()
+const replacePage = jest.fn<undefined, [string]>()
 jest.mock(
   './navigatePage',
   () => ({
