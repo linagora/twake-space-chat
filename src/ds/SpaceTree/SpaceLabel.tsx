@@ -1,6 +1,6 @@
 // Local design system: the logo (or initials) of a space and its name, on one
 // line. « No space » takes no logo but the room of one, so names line up.
-import { type ReactElement } from 'react'
+import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
@@ -14,10 +14,17 @@ import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 export function SpaceLabel({
   name,
   avatarUrl,
+  avatar,
   hasNoAvatar = false
 }: {
   name: string
   avatarUrl?: string | null
+  /**
+   * The 28 px avatar, drawn by the caller: a logo is an mxc:// URL that only
+   * the app can turn into one an <img> loads (`PersonAvatar`). Wins over
+   * `avatarUrl`, which must then be a loadable URL.
+   */
+  avatar?: ReactNode
   hasNoAvatar?: boolean
 }): ReactElement {
   return (
@@ -26,9 +33,11 @@ export function SpaceLabel({
         aria-hidden
         sx={{ display: 'flex', width: 28, flexShrink: 0, mr: '12px' }}
       >
-        {hasNoAvatar ? null : (
-          <NameAvatar name={name} size={28} src={avatarUrl ?? undefined} />
-        )}
+        {hasNoAvatar
+          ? null
+          : (avatar ?? (
+              <NameAvatar name={name} size={28} src={avatarUrl ?? undefined} />
+            ))}
       </Box>
       {name}
     </>
