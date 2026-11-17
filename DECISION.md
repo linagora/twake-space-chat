@@ -10316,3 +10316,13 @@ A moderator or a read-only member could not tell whether a room was private: « 
 - **Reason**: a member should know what the room is without being able to edit it.
 - **Risk**: the join rule is a state event every member can read, so nothing new is exposed; the texts of ru, vi and de are to be read by a native speaker; a rule changed while the info is open shows at the next opening.
 - `src/ui/AccessLine.tsx`, `src/ui/InfoPanel.tsx`, `src/adapters/matrix/roomAccess.ts`, `info.accessLine.*` of the locales.
+
+## D719. A read-only member is not offered « Add members » (reported 2026-11-17; updates D82)
+
+A tester reported that a member with view permissions only still saw « Add members » in the right panel. In Matrix the `invite` level is 0 by default, so `room.canInvite` is true for a follower of a broadcast channel (`events_default` 50, the follower at 0): the spec lets them invite, the product does not. The report did not name the room: this is the case the code explains, not one reproduced.
+
+`readPermissions` sets `canInvite` to false for a member at or below `readOnlyLevel` (`events_default` - 1): « Add members » (`RoomMembers`), the empty-channel « Invite followers » of D82 (`BroadcastActions`, which then shows nothing without a public link) and the other invitation entries are hidden. A member who can post keeps `room.canInvite`; a room with no posting limit has `readOnlyLevel` -1, so nothing changes there. A Space is exempt (`mayOfferInvite`): nobody posts in it (`events_default` 100), its members are not read-only and keep the card of D170.
+
+- **Reason**: the right panel must offer only what the role does.
+- **Risk**: hiding only. The server still lets that member invite through another client, as the levels of the room say; raising the `invite` level of the room would close it, and no decision asks for that yet.
+- `src/adapters/matrix/roomPermissions.ts`, `e2e/tests/broadcasts.e2e.ts`.

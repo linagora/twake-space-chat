@@ -291,3 +291,43 @@ test(
     await expect(alert).toHaveCount(0)
   }
 )
+
+// A follower only reads (level 0 under events_default 50): « Add members » is
+// for who may post; the owner keeps it (D719)
+test(
+  'a follower of a Broadcast is not offered « Add members », the owner is',
+  { timeout: 300_000 },
+  async fixtures => {
+    const { screen } = fixtures
+    const name = `Follower view ${String(Date.now())}`
+    const roomId = await aliceBroadcastBobJoined(name)
+    const room = `/rooms/${encodeURIComponent(roomId)}`
+
+    await signIn(fixtures, 'bob')
+    await fixtures.app.open(room)
+    await showRoomInfo(fixtures)
+    await screen.getByTestId('info-tab-members').click()
+    await expect(screen.getByTestId('member').first()).toBeVisible({
+      timeout: 30_000
+    })
+    await expect(screen.getByTestId('invite-member')).toHaveCount(0)
+  }
+)
+
+test(
+  'the owner of a Broadcast is offered « Add members » in its members',
+  { timeout: 300_000 },
+  async fixtures => {
+    const { screen } = fixtures
+    const name = `Owner view ${String(Date.now())}`
+    const roomId = await aliceBroadcastBobJoined(name)
+
+    await signIn(fixtures, 'alice')
+    await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
+    await showRoomInfo(fixtures)
+    await screen.getByTestId('info-tab-members').click()
+    await expect(screen.getByTestId('invite-member')).toBeVisible({
+      timeout: 30_000
+    })
+  }
+)
