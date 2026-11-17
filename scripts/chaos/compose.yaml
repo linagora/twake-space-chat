@@ -1,0 +1,240 @@
+# The chaos stack of Twake Chat: 1 Synapse, 1 ToM-Server, the web app, 3 PostgreSQL (pg1 the primary, pg2 and pg3 its
+# synchronous streaming replicas), 3 Redis (redis1 the master Synapse uses, redis2 and redis3 its replicas), 1 S3 (MinIO,
+# the media of Synapse), 1 LemonLDAP (the OIDC provider of Synapse), 1 OpenLDAP, 1 Mailpit. No LiveKit, Meet, side
+# service nor assistants. Each container has a memory limit (the whole: ~5.5 GB). Every node of a replicated component is
+# its own service: twake-chaos pauses, stops and restarts them one by one (topology.yaml).
+# Published on 127.0.0.1 only: Synapse's client API, ToM, the web app, the SSO portal, Mailpit's API.
+# The configuration of Synapse, ToM and LemonLDAP is rendered by start.sh (the ports) into $CHAOS_RUN/conf.
+
+x-pg-command: &pg-command
+  - -c
+  - shared_buffers=128MB
+  - -c
+  - max_connections=100
+  - -c
+  - wal_level=replica
+  - -c
+  - max_wal_senders=10
+  - -c
+  - max_replication_slots=10
+  - -c
+  - hot_standby=on
+  - -c
+  - hot_standby_feedback=on
+  # a paused replica is seen gone in ~15 s (its slot keeps the WAL it needs)
+  - -c
+  - wal_sender_timeout=15s
+  - -c
+  - wal_receiver_timeout=15s
+
+x-postgres: &postgres
+  image: postgres:16-alpine
+  mem_limit: 512m
+  shm_size: 128m
+  environment: &pg-env
+    POSTGRES_USER: ${CHAOS_PG_USER:?}
+    POSTGRES_PASSWORD: ${CHAOS_PG_PASSWORD:?}
+
+x-redis: &redis
+  image: redis:8.0.2
+  mem_limit: 128m
+  healthcheck:
+    test: ["CMD", "redis-cli", "ping"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+
+services:
+  synapse:
+    image: ${SYNAPSE_IMAGE:?}
+    hostname: synapse
+    mem_limit: 1536m
+    environment:
+      SYNAPSE_CONFIG_PATH: /conf/homeserver.yaml
+    volumes:
+      - ${CHAOS_RUN:?}/conf/synapse:/conf:ro
+      - synapse-data:/data
+    ports:
+      - "127.0.0.1:${CHAOS_SYNAPSE_PORT:?}:8008"
+      # ToM shares this network namespace (see `tom`)
+      - "127.0.0.1:${CHAOS_TOM_PORT:?}:3000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8008/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 20s
+    depends_on:
+      pg1: {condition: service_healthy}
+      pg2: {condition: service_healthy}
+      pg3: {condition: service_healthy}
+      redis1: {condition: service_healthy}
+      s3: {condition: service_healthy}
+      sso: {condition: service_started}
+
+  # ToM checks an OpenID token by calling https://<server name>:8448, the server name being `localhost`: it shares the
+  # network of Synapse (as in e2e/docker). Its image has no curl: the health check speaks HTTP over bash's /dev/tcp.
+  tom:
+    image: ${TOM_IMAGE:?}
+    mem_limit: 512m
+    network_mode: "service:synapse"
+    environment:
+      NODE_TLS_REJECT_UNAUTHORIZED: "0"   # Synapse's certificate is self-signed
+    volumes:
+      - ${CHAOS_RUN:?}/conf/tom/config.yaml:/data/config.yaml:ro
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/3000 && printf 'GET /_matrix/identity/v2 HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200'"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 10s
+    depends_on:
+      synapse: {condition: service_healthy}
+      ldap: {condition: service_healthy}
+      mail: {condition: service_started}
+
+  # The web app of the commit (its Dockerfile), configured as scripts/qa-environment does
+  app:
+    image: ${APP_IMAGE:?}
+    mem_limit: 128m
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      HOMESERVER_URL: http://127.0.0.1:${CHAOS_SYNAPSE_PORT:?}
+      TWAKE_SPACE_URL: http://127.0.0.1:${CHAOS_APP_PORT:?}/
+      PUSH_GATEWAY_URL: http://127.0.0.1:9/_matrix/push/v1/notify
+      CSP_CONNECT_SRC: http://127.0.0.1:${CHAOS_TOM_PORT:?} http://127.0.0.1:9
+      CSP_FRAME_SRC: http://sso.example.com http://127.0.0.1:${CHAOS_SYNAPSE_PORT:?}
+    ports:
+      - "127.0.0.1:${CHAOS_APP_PORT:?}:8080"
+
+  pg1:
+    <<: *postgres
+    hostname: pg1
+    command: *pg-command
+    volumes:
+      - ./conf/postgres/primary-init.sh:/docker-entrypoint-initdb.d/10-primary-init.sh:ro
+      - pg1-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d synapse && psql -U $${POSTGRES_USER} -d postgres -tAc 'select pg_is_in_recovery()' | grep -qx f"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+  pg2:
+    <<: *postgres
+    hostname: pg2
+    user: postgres
+    entrypoint: ["sh", "/replica.sh"]
+    command: *pg-command
+    environment: {<<: *pg-env, NODE: pg2, PGDATA: /var/lib/postgresql/data}
+    volumes:
+      - ./conf/postgres/replica.sh:/replica.sh:ro
+      - pg2-data:/var/lib/postgresql/data
+    healthcheck: &replica-health
+      test: ["CMD-SHELL", "psql -U $${POSTGRES_USER} -d postgres -tAc 'select status from pg_stat_wal_receiver' | grep -qx streaming"]
+      interval: 3s
+      timeout: 5s
+      retries: 100
+    depends_on: {pg1: {condition: service_healthy}}
+  pg3:
+    <<: *postgres
+    hostname: pg3
+    user: postgres
+    entrypoint: ["sh", "/replica.sh"]
+    command: *pg-command
+    environment: {<<: *pg-env, NODE: pg3, PGDATA: /var/lib/postgresql/data}
+    volumes:
+      - ./conf/postgres/replica.sh:/replica.sh:ro
+      - pg3-data:/var/lib/postgresql/data
+    healthcheck: *replica-health
+    depends_on: {pg1: {condition: service_healthy}}
+
+  # Synapse uses Redis for pub/sub (replication between its processes) and a cache with expiring keys: no persistence,
+  # least recently used keys evicted when full
+  redis1:
+    <<: *redis
+    hostname: redis1
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+  redis2:
+    <<: *redis
+    hostname: redis2
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--replicaof", "redis1", "6379"]
+    depends_on: [redis1]
+  redis3:
+    <<: *redis
+    hostname: redis3
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--replicaof", "redis1", "6379"]
+    depends_on: [redis1]
+
+  # The media of Synapse; on a volume: a stopped S3 comes back with its objects (an outage, not a loss of the data)
+  s3:
+    image: minio/minio:RELEASE.2025-06-13T11-33-47Z
+    hostname: s3
+    mem_limit: 512m
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: chaos
+      MINIO_ROOT_PASSWORD: chaos-s3-secret
+    volumes:
+      - s3-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:9000/minio/health/live"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+
+  ldap:
+    image: osixia/openldap:1.5.0
+    hostname: ldap
+    mem_limit: 256m
+    # --copy-service: the bootstrap LDIFs are copied before osixia rewrites them in place
+    command: --copy-service
+    environment:
+      LDAP_ORGANISATION: Twake
+      LDAP_DOMAIN: twake.test
+      LDAP_ADMIN_PASSWORD: admin
+      LDAP_CONFIG_PASSWORD: admin
+      LDAP_TLS: "false"
+    volumes:
+      - ./conf/ldap:/container/service/slapd/assets/config/bootstrap/ldif/custom:ro
+    healthcheck:
+      test: ["CMD-SHELL", "ldapsearch -x -H ldap://localhost -b dc=twake,dc=test -D cn=admin,dc=twake,dc=test -w admin uid=alice | grep -q '^uid: alice'"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+
+  sso:
+    image: yadd/lemonldap-ng-full
+    mem_limit: 384m
+    environment:
+      SSODOMAIN: example.com
+      PORTAL: http://sso.example.com
+      LOGLEVEL: info
+      LOGGER: stderr
+      USERLOGGER: stderr
+    volumes:
+      - ${CHAOS_RUN:?}/conf/lemonldap/lmConf-1.json:/var/lib/lemonldap-ng/conf/lmConf-1.json:ro
+    ports:
+      - "127.0.0.1:${CHAOS_SSO_PORT:?}:80"
+    networks:
+      default:
+        aliases: [sso.example.com]
+    depends_on:
+      ldap: {condition: service_healthy}
+
+  # Receives the mails of ToM (invitations)
+  mail:
+    image: axllent/mailpit:v1.27
+    hostname: mail
+    mem_limit: 128m
+    ports:
+      - "127.0.0.1:${CHAOS_MAIL_PORT:?}:8025"
+
+volumes:
+  synapse-data:
+  pg1-data:
+  pg2-data:
+  pg3-data:
+  s3-data:

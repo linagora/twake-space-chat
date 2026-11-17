@@ -1,0 +1,25 @@
+# What twake-chaos acts on: each component of claims.yaml and the compose services that are its nodes, the application.
+# `healthy`: a command (run on the host, common.sh sourced) that succeeds once the component has recovered by itself
+# (its cluster whole again), before the next scenario starts.
+project: chat-chaos
+app:
+  # Synapse (the homeserver), ToM-Server (in Synapse's network namespace) and the web app
+  services: [synapse, tom, app]
+  healthcheck: "curl -sf -o /dev/null http://127.0.0.1:$CHAOS_SYNAPSE_PORT/health && curl -sf -o /dev/null http://127.0.0.1:$CHAOS_TOM_PORT/_matrix/identity/v2 && curl -sf -o /dev/null http://127.0.0.1:$CHAOS_APP_PORT/healthz"
+components:
+  postgresql:
+    services: [pg1, pg2, pg3]
+    # pg1 the primary, both replicas streaming from it and in its synchronous quorum (common.sh)
+    healthy: "pg_healthy"
+  redis:
+    services: [redis1, redis2, redis3]
+    # redis1 the master with its 2 replicas, each link up (common.sh)
+    healthy: "redis_healthy"
+  s3:
+    services: [s3]
+    healthy: "compose exec -T s3 curl -fsS -o /dev/null http://localhost:9000/minio/health/live"
+  ldap:
+    services: [ldap]
+    healthy: "compose exec -T ldap ldapwhoami -x -H ldap://localhost -D cn=admin,dc=twake,dc=test -w admin"
+# not claimed, part of the stack: never faulted
+support: [sso, mail]

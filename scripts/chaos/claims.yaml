@@ -1,0 +1,44 @@
+# What Twake Chat claims when one of the services it relies on fails. twake-chaos checks each claim on the chaos stack
+# (compose.yaml) and records what does not hold.
+#
+#   faultTolerance     nodes of the component that can be lost with no impact at all (absent: a single node, none)
+#   downImpact         what stops working while the whole component is down; every other feature keeps working
+#   accidentRecovery   live: once the component is back, everything works again without restarting Synapse or ToM
+#   requiredOnStartup  true: Synapse or ToM may refuse to start without it; false: they start, degraded as downImpact says
+#
+# No such claims were found in twake-space-chat (AGENTS.md, DECISION.md, docs/), so these are written from the code of
+# the commit and of what it runs on (Synapse v1.162.0, the image of e2e/docker; ToM-Server, its src/). Each entry says
+# where it comes from. The maintainers may replace this file: it is then theirs.
+components:
+  # Synapse (database.args, psycopg2) and ToM (database.host and synapse.database.host, node-postgres) each take one host.
+  # libpq could be given "pg1,pg2,pg3" with target_session_attrs=read-write, but node-postgres cannot, and nothing in the
+  # deployment promotes a standby: the 2 streaming replicas (synchronous, ANY 1) keep a copy of every committed transaction
+  # but take no traffic. Losing pg1 is losing the database. Synapse and ToM keep a pool that opens new connections:
+  # once pg1 is back, both work again.
+  postgresql:
+    faultTolerance: 0
+    downImpact: "No Service"
+    accidentRecovery: live
+    requiredOnStartup: true
+  # Synapse's own documentation (docs/workers.md, docs/usage/configuration/config_documentation.md#redis): Redis carries
+  # the replication between the processes of Synapse. The stack runs one process: Redis carries nothing a user waits for.
+  # Synapse's redis config is one host and port: no Sentinel, no Cluster (synapse/config/redis.py), so the 2 replicas
+  # are copies, never used. txredisapi reconnects by itself.
+  redis:
+    faultTolerance: 0
+    downImpact: "None while Synapse runs as a single process"
+    accidentRecovery: live
+    requiredOnStartup: false
+  # The media of Synapse go to S3 (synapse-s3-storage-provider, store_synchronous: synapse/media/storage_provider.py waits
+  # for the store, an upload fails with it), with a copy on Synapse's disk that reads are served from first (the provider
+  # cannot run with enable_local_media_storage: false, see conf/synapse/homeserver.yaml).
+  s3:
+    downImpact: "Cannot upload media (files, images, voice messages, avatars); media already uploaded still download; messages and rooms keep working"
+    accidentRecovery: live
+    requiredOnStartup: false
+  # LDAP holds the accounts: LemonLDAP checks the passwords of the SSO there, ToM reads its address book there (UserDBLDAP,
+  # a new client per search). ToM tests the connection when it starts (userdb/ldap.ts `ready`) and does not start without it.
+  ldap:
+    downImpact: "No new sign-in through the SSO; no contact search nor invitation by e-mail (ToM); signed-in sessions keep working"
+    accidentRecovery: live
+    requiredOnStartup: true
