@@ -10,6 +10,8 @@ import {
   bobIsTheAssistant,
   openChildProject,
   openRoom,
+  reachSsoLogin,
+  seeNoAutoSignIn,
   showRoomInfo,
   signIn,
   skipPersonalization
@@ -1757,11 +1759,12 @@ test('a link from Twake Space opens the message after the sign-in, far back in t
   }
 
   // As Twake Space does: a link to Chat, from another origin, signed out
+  await seeNoAutoSignIn(fixtures)
   await app.open(
     `/rooms/${encodeURIComponent(roomId)}?event=${encodeURIComponent(eventId)}`
   )
   await skipPersonalization(fixtures)
-  await screen.getByTestId('sign-in').click()
+  await reachSsoLogin(fixtures)
   await screen.getByLabel('Email Address').fill(alice.username)
   await screen.getByLabel('Password').fill(alice.password)
   await screen.getByRole('button', { name: 'Login' }).click()

@@ -10316,3 +10316,13 @@ A tester reported that a member with view permissions only still saw « Add memb
 - **Reason**: the right panel must offer only what the role does.
 - **Risk**: hiding only. The server still lets that member invite through another client, as the levels of the room say; raising the `invite` level of the room would close it, and no decision asks for that yet.
 - `src/adapters/matrix/roomPermissions.ts`, `e2e/tests/broadcasts.e2e.ts`.
+
+## D722. A visit with no session goes straight to the SSO, no welcome page (asked by Clément, 2026-11-17; updates D4, D39)
+
+Outside Twake Space, a first visit (no device from an earlier sign-in) showed « Welcome to Twake Chat » and a « Sign in with Twake » button, one click before the SSO. `bootstrap-empty` now redirects at once (`redirect-sso`, the user of the last device when there is one), so the person lands on the SSO portal or on the « Continue » page of Synapse, whichever its redirect shows.
+
+The welcome page stays where an automatic redirect would loop or hide something: after a deliberate sign-out (the `no-auto-sign-in` flag, also set when the last account leaves from the bar of Twake), when the session ended on the server (`session-ended`, with its message), and after a failed sign-in (`sign-in-rejected`, rate limit, error), which comes back on the page itself and never re-enters `bootstrap-empty`. In Twake Space nothing changes: a silent sign-in in a hidden frame, then the button and a popup (D39).
+
+- **Risk**: a page reloaded after a rejected sign-in link goes to the SSO again instead of showing the page (no flag is set on that error); a person with a broken SSO sees the portal's error, not ours.
+- **e2e**: the tests that expect the welcome page set the `no-auto-sign-in` flag before loading (`seeNoAutoSignIn` in `e2e/tests/flows.ts`), `reachSsoLogin` accepts a page already at the SSO; written, not run (nightly).
+- `src/app/sessionMachine.ts`, `e2e/tests/flows.ts`, `e2e/scripts/real-devices.mjs`.
