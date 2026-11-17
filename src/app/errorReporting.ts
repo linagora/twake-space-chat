@@ -5,6 +5,7 @@ import type {
   StartedSentry
 } from '@/adapters/sentry/SentryReporting'
 import { scrubUrl } from '@/adapters/sentry/scrub'
+import type { DiagnosticContext } from '@/application/ports/Diagnostics'
 
 import { APP_VERSION, BUILD_ID, type SentryConfig } from './config'
 
@@ -77,12 +78,12 @@ export function getFeedbackService(): FeedbackService | null {
  */
 export function reportDiagnostic(
   error: unknown,
-  context: { area: string; operation: string }
+  context: DiagnosticContext
 ): void {
   if (!started || !(error instanceof Error)) return
   const plain = new Error(scrubUrl(error.message).slice(0, 200))
   plain.name = error.name
-  started.report(plain, context.area, context.operation)
+  started.report(plain, context.area, context.operation, context.cause)
 }
 
 /** For tests: the state of a run of the app. */

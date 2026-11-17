@@ -44,4 +44,21 @@ describe('createWorkerDiagnostics', () => {
     diagnostics.report(new Error('late'), context)
     expect(tab.reports).toHaveLength(0)
   })
+  it('hands the cause of a failure to the tab with the report', () => {
+    const diagnostics = createWorkerDiagnostics()
+    const tab = new InMemoryDiagnostics()
+    diagnostics.attach(tab)
+    const cause = { errcode: 'M_FORBIDDEN', httpStatus: 403 }
+    diagnostics.report(new Error('Error sending event'), { ...context, cause })
+    expect(tab.reports[0]?.context).toEqual({ ...context, cause })
+  })
+
+  it('keeps the cause of a report that waited for a tab', () => {
+    const diagnostics = createWorkerDiagnostics()
+    const cause = { errcode: 'M_LIMIT_EXCEEDED', httpStatus: 429 }
+    diagnostics.report(new Error('early'), { ...context, cause })
+    const tab = new InMemoryDiagnostics()
+    diagnostics.attach(tab)
+    expect(tab.reports[0]?.context.cause).toEqual(cause)
+  })
 })
