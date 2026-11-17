@@ -21,6 +21,7 @@ import {
 } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
+import { SILENT_KEY } from '@/domain/extensions'
 import { type Mention } from '@/domain/mention'
 import { type Result } from '@/domain/result'
 
@@ -172,7 +173,8 @@ export class MatrixMessageSender implements MessageSender {
       replyToId = null,
       mentions = [],
       command = null,
-      isEmote = false
+      isEmote = false,
+      isSilent = false
     }: OutgoingMessageOptions = {}
   ): Promise<SendMessageResult> {
     // Chosen here, to find the message the timeline keeps if it fails
@@ -187,6 +189,8 @@ export class MatrixMessageSender implements MessageSender {
             this.#client.getUserId()
           ),
           ...(command ? buildCommandContent(text, command) : {}),
+          // Custom key, no push rule of the server (D418, D714)
+          ...(isSilent ? { [SILENT_KEY]: true } : {}),
           // No fallback quote in the body: removed from the spec in v1.13
           ...(replyToId
             ? { 'm.relates_to': { 'm.in_reply_to': { event_id: replyToId } } }

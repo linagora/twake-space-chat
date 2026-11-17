@@ -112,6 +112,7 @@ export class InMemoryChatRepository
     mentions: readonly Mention[]
     command: BotCommand | null
     isEmote: boolean
+    isSilent?: boolean
   }[] = []
   readonly #listeners = new Set<(changes: readonly Change[]) => void>()
   #sendError: SendMessageError | null = null
@@ -736,7 +737,8 @@ export class InMemoryChatRepository
       replyToId = null,
       mentions = [],
       command = null,
-      isEmote = false
+      isEmote = false,
+      isSilent = false
     }: OutgoingMessageOptions = {}
   ): Promise<SendMessageResult> {
     if (this.#sendError && this.#unsentId) {
@@ -753,7 +755,8 @@ export class InMemoryChatRepository
         replyToId,
         mentions,
         command,
-        isEmote
+        isEmote,
+        ...(isSilent ? { isSilent } : {})
       })
       this.#showSent(roomId, text)
     })

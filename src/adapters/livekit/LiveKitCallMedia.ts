@@ -5,6 +5,7 @@ import {
   RoomEvent,
   supportsAudioOutputSelection,
   Track,
+  type LocalVideoTrack,
   type Participant,
   type RemoteTrack,
   type RoomOptions,
@@ -14,6 +15,7 @@ import {
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type CallServer } from '@/application/ports/Calls'
 import {
+  type CallBackgroundEffect,
   type CallCaption,
   type CallChoice,
   type CallDeviceKind,
@@ -26,7 +28,61 @@ import {
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { type Result } from '@/domain/result'
 
+import {
+  BLUR_RADIUS,
+  keepBackgroundEffect,
+  readBackgroundEffect
+} from './background/backgroundChoice'
+import { type BackgroundProcessorInterface } from './background/backgroundConfig'
+import type * as BackgroundProcessors from './background/backgroundProcessors'
 import { newE2eeWorker } from './e2eeWorker'
+
+/**
+ * The processing of the camera (MediaPipe, @livekit/track-processors) is a
+ * chunk of its own, loaded by the first blur and never for a call without it.
+ */
+const loadProcessors = (): Promise<typeof BackgroundProcessors> =>
+  import('./background/backgroundProcessors')
+
+/**
+ * Puts the effect kept on the camera of the room, as Meet does when the camera
+ * turns on (useJoinTracks, EffectsConfiguration.toggleEffect): none stops the
+ * processor, a blur changes the one in place or sets a new one. Throws when the
+ * browser cannot start it.
+ */
+async function applyBackgroundEffect(
+  room: Room,
+  effect: CallBackgroundEffect
+): Promise<void> {
+  const track = room.localParticipant.getTrackPublication(Track.Source.Camera)
+    ?.track as LocalVideoTrack | undefined
+  if (!track) return
+  const processor = track.getProcessor() as
+    BackgroundProcessorInterface | undefined
+  if (effect === 'none') {
+    if (processor) await track.stopProcessor()
+    return
+  }
+  const config = { type: 'blur', blurRadius: BLUR_RADIUS[effect] } as const
+  if (processor) {
+    await processor.update(config)
+    return
+  }
+  const created = await (await loadProcessors()).newBackgroundProcessor(config)
+  if (created) await track.setProcessor(created)
+}
+
+/** A blur that cannot start leaves the camera clear: the call goes on. */
+async function applyBackgroundEffectOrClear(room: Room): Promise<void> {
+  const effect = readBackgroundEffect()
+  if (effect === 'none') return
+  try {
+    await applyBackgroundEffect(room, effect)
+    // eslint-disable-next-line no-restricted-syntax -- expected: a model or a browser that cannot process the camera
+  } catch {
+    // The picture stays as the camera gives it
+  }
+}
 
 /** How many lines of captions are kept: the last ones, the screen shows two. */
 const CAPTIONS_KEPT = 10
@@ -153,6 +209,7 @@ async function openInputs(room: Room, choice: CallChoice): Promise<void> {
   }
   if (choice.withCamera) {
     await room.localParticipant.setCameraEnabled(true)
+    await applyBackgroundEffectOrClear(room)
   }
 }
 
@@ -306,7 +363,30 @@ export class LiveKitCallMedia implements CallMedia {
   }
 
   setCamera(isOn: boolean): Promise<boolean> {
-    return this.#change(room => room.localParticipant.setCameraEnabled(isOn))
+    return this.#change(async room => {
+      await room.localParticipant.setCameraEnabled(isOn)
+      if (isOn) await applyBackgroundEffectOrClear(room)
+    })
+  }
+
+  async supportsBackgroundEffect(): Promise<boolean> {
+    return (await loadProcessors()).isBackgroundSupported()
+  }
+
+  backgroundEffect(): CallBackgroundEffect {
+    return readBackgroundEffect()
+  }
+
+  async setBackgroundEffect(effect: CallBackgroundEffect): Promise<boolean> {
+    if (!(await this.supportsBackgroundEffect())) return false
+    try {
+      if (this.#room) await applyBackgroundEffect(this.#room, effect)
+      // eslint-disable-next-line no-restricted-syntax -- expected: a model or a browser that cannot process the camera
+    } catch {
+      return false
+    }
+    keepBackgroundEffect(effect)
+    return true
   }
 
   setScreenShare(isOn: boolean): Promise<boolean> {

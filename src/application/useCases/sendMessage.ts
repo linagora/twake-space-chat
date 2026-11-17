@@ -21,6 +21,8 @@ export interface SendMessageOptions {
   mentions?: readonly Mention[]
   /** Those of the bots of the room; a text that starts with one goes out as a command for its bot. */
   commands?: readonly BotCommand[]
+  /** « Send without sound »: the message is marked so that no sound plays for it. */
+  isSilent?: boolean
 }
 
 export type SendMessage = (
@@ -38,7 +40,7 @@ export function makeSendMessage(deps: {
   return async (
     roomId,
     text,
-    { input, replyToId = null, mentions = [], commands = [] }
+    { input, replyToId = null, mentions = [], commands = [], isSilent = false }
   ) => {
     const outgoing = prepareOutgoing(text, mentions, commands)
     analytics.track({
@@ -47,7 +49,8 @@ export function makeSendMessage(deps: {
       input,
       isReply: replyToId !== null,
       mentionCount: outgoing.mentions.filter(m => !isRoomMention(m)).length,
-      isBotCommand: outgoing.command !== null
+      isBotCommand: outgoing.command !== null,
+      ...(isSilent ? { isSilent } : {})
     })
 
     const result: SendMessageUseCaseResult = outgoing.error
@@ -56,7 +59,8 @@ export function makeSendMessage(deps: {
           replyToId,
           mentions: outgoing.mentions,
           command: outgoing.command,
-          isEmote: outgoing.isEmote
+          isEmote: outgoing.isEmote,
+          ...(isSilent ? { isSilent } : {})
         })
 
     analytics.track(
