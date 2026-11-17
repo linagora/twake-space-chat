@@ -1,0 +1,55 @@
+# ToM-Server of the chaos stack: e2e/docker/tom/config.yaml with the services of this stack, rendered by start.sh.
+# No Meet (visio), no public pages. database.host and synapse.database.host: one host each (node-postgres), pg1.
+server:
+  name: localhost
+  base_url: http://127.0.0.1:@CHAOS_TOM_PORT@
+  host: 0.0.0.0
+  port: 3000
+  rate_limiting:
+    max_requests: 100000
+
+synapse:
+  server_url: https://localhost:8448
+  internal_host: https://localhost:8448
+  admin:
+    login: @CHAOS_ADMIN@
+    password: @CHAOS_ADMIN_PASSWORD@
+  database:
+    host: pg1
+    name: synapse
+    user: @CHAOS_PG_USER@
+    password: @CHAOS_PG_PASSWORD@
+
+database:
+  host: pg1
+  name: tom
+  user: @CHAOS_PG_USER@
+  password: @CHAOS_PG_PASSWORD@
+
+email:
+  smtp_host: mail
+  smtp_port: 1025
+  tls: false
+  verify_certificate: false
+
+ldap:
+  uri: ldap://ldap:389
+  base: ou=users,dc=twake,dc=test
+  user: cn=admin,dc=twake,dc=test
+  password: admin
+  filter: (objectClass=inetOrgPerson)
+  uid_field: uid
+
+twake_chat:
+  enable_invitations: true
+
+features:
+  user_directory:
+    enabled: true
+
+urls:
+  chat: http://127.0.0.1:@CHAOS_APP_PORT@/
+  invitation_redirect: http://127.0.0.1:@CHAOS_APP_PORT@/
+
+public_pages:
+  enabled: false
