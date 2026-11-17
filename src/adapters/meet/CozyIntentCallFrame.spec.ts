@@ -169,7 +169,7 @@ describe('CozyIntentCallFrame keeps the contract of CallFrame', () => {
       makeContainer: () => document.createElement('div'),
       drawnIn: () => {
         const live = last()
-        return live && live.stop.mock.calls.length === 0 ? live.container : null
+        return live?.stop.mock.calls.length === 0 ? live.container : null
       }
     })
   })
