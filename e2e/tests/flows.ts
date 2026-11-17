@@ -30,6 +30,50 @@ export async function skipPersonalization({
   })
 }
 
+/**
+ * Opens the app as a visitor signed out on purpose, whose flag is set before
+ * the page loads, once per tab: a first visit goes straight to the SSO
+ * otherwise, and what the test sets on the app's origin would land on the
+ * login page of the identity provider. Call it before `app.open`.
+ */
+export async function seeNoAutoSignIn({ browser }: Fixtures): Promise<void> {
+  await browser.addInitScript(() => {
+    if (sessionStorage.getItem('e2e-no-auto-seeded') !== null) return
+    sessionStorage.setItem('e2e-no-auto-seeded', '1')
+    sessionStorage.setItem('twake-chat.no-auto-sign-in', '1')
+  })
+}
+
+/**
+ * A visitor with no session goes straight to the SSO, without the welcome
+ * page; one signed out on purpose (flag `twake-chat.no-auto-sign-in`) sees
+ * its button. Either way the login form of the identity provider comes next.
+ */
+export async function reachSsoLogin({ screen }: Fixtures): Promise<void> {
+  const deadline = Date.now() + 30_000
+  while (Date.now() < deadline) {
+    if (
+      await screen
+        .getByLabel('Email Address')
+        .isVisible()
+        .catch(() => false)
+    ) {
+      return
+    }
+    if (
+      await screen
+        .getByTestId('sign-in')
+        .isVisible()
+        .catch(() => false)
+    ) {
+      await screen.getByTestId('sign-in').click()
+      return
+    }
+    await new Promise(resolve => setTimeout(resolve, 250))
+  }
+  await expect(screen.getByLabel('Email Address')).toBeVisible()
+}
+
 // Needs the stack of docker/ (scripts/start.sh) and its demo data
 export async function signIn(
   fixtures: Fixtures,
@@ -46,6 +90,7 @@ export async function signIn(
 ): Promise<void> {
   const { app, screen, browser } = fixtures
   const account = credentials.user(user)
+  await seeNoAutoSignIn(fixtures)
   await app.open('/')
   // The dialog of the first visit (D261) would cover the screen
   if (isFirstVisit) {
@@ -72,7 +117,7 @@ export async function signIn(
       return true
     })
   }
-  await screen.getByTestId('sign-in').click()
+  await reachSsoLogin(fixtures)
   await screen.getByLabel('Email Address').fill(account.username)
   await screen.getByLabel('Password').fill(account.password)
   await screen.getByRole('button', { name: 'Login' }).click()
@@ -101,10 +146,14 @@ export async function signedIn(
       break
     }
     if (
-      await screen
+      (await screen
         .getByTestId('sign-in')
         .isVisible()
-        .catch(() => false)
+        .catch(() => false)) ||
+      (await screen
+        .getByLabel('Email Address')
+        .isVisible()
+        .catch(() => false))
     ) {
       await signIn(fixtures, user)
       break

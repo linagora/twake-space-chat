@@ -66,6 +66,7 @@ import {
 } from './embedSignIn'
 import { type MatrixServices } from './matrixSession'
 import { type SharedSessionEvent } from './matrixWorker'
+import { assignPage, replacePage } from './navigatePage'
 import { roomIdOfPath } from './openRoom'
 import { toLocalPath } from './returnTo'
 import {
@@ -279,7 +280,7 @@ async function runEffects(
         window.location.assign('/')
         break
       case 'redirect-sso':
-        redirectToSso(config, effect.userId ?? undefined)
+        redirectToSso(config, effect.userId ?? undefined, true)
         break
       case 'silent-sign-in':
         // Run by `bootstrap`, which goes on with the sign-in
@@ -662,8 +663,16 @@ function ssoLoginUrl(config: AppConfig): (redirect: string) => string {
     buildSsoLoginUrl(config.homeserverUrl, redirect, config.ssoIdpId)
 }
 
-/** Leaves for the SSO; `userId` names the account to sign in again. */
-function redirectToSso(config: AppConfig, userId?: string): void {
+/**
+ * Leaves for the SSO; `userId` names the account to sign in again. The
+ * automatic redirect `replace`s its entry of the history, so that Back does
+ * not land on a page that redirects again.
+ */
+function redirectToSso(
+  config: AppConfig,
+  userId?: string,
+  replace = false
+): void {
   sessionStorage.setItem(
     RETURN_TO_KEY,
     window.location.pathname === CALLBACK_PATH
@@ -672,11 +681,11 @@ function redirectToSso(config: AppConfig, userId?: string): void {
   )
   if (userId) sessionStorage.setItem(SIGN_IN_USER_KEY, userId)
   else sessionStorage.removeItem(SIGN_IN_USER_KEY)
-  window.location.assign(
-    ssoLoginUrl(config)(
-      `${window.location.origin}${CALLBACK_PATH}?state=${newSsoState(sessionStorage)}`
-    )
+  const url = ssoLoginUrl(config)(
+    `${window.location.origin}${CALLBACK_PATH}?state=${newSsoState(sessionStorage)}`
   )
+  if (replace) replacePage(url)
+  else assignPage(url)
 }
 
 function signedOutWith(error: unknown): SessionState {
