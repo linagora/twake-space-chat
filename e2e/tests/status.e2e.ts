@@ -195,6 +195,42 @@ test('a user sets their status, then clears it', async fixtures => {
   expect(await bobReadsStatusOf('@alice:localhost')).toBe('')
 })
 
+// #1255 (D700): the second change in a row stalled for the rate limit of the
+// server (retry_after); it applies at once now, the dialog closes and the
+// status shows without waiting.
+test('a second status change in a row applies at once, with no stall', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const first = `First ${stamp}`
+  const second = `Second ${stamp}`
+  await signIn(fixtures)
+
+  await screen.getByTestId('app-bar-account').click({ timeout: 30_000 })
+  await screen.getByTestId('set-my-status').click()
+  await screen.getByTestId('status-field').fill(first)
+  await screen.getByTestId('status-save').click()
+  await expect(screen.getByTestId('status-field')).toHaveCount(0)
+
+  await screen.getByTestId('app-bar-account').click()
+  await screen.getByTestId('set-my-status').click()
+  await screen.getByTestId('status-field').fill(second)
+  await screen.getByTestId('status-save').click()
+  // Well under the seconds the server may ask to wait
+  await expect(screen.getByTestId('status-field')).toHaveCount(0, {
+    timeout: 2_000
+  })
+  await screen.getByTestId('app-bar-account').click()
+  await screen.getByTestId('set-my-status').click()
+  await expect(screen.getByTestId('status-field')).toHaveValue(second)
+  await screen.getByTestId('status-clear').click()
+  await expect(screen.getByTestId('status-field')).toHaveCount(0)
+  await expect
+    .poll(() => bobReadsStatusOf('@alice:localhost'), {
+      timeout: 30_000
+    })
+    .toBe('')
+})
+
 // Bob, 2026-11-09: a status of 100 characters overflowed « Contact info »;
 // 60 at most, the field counts them close to the cap
 test('a status takes 60 characters at most, and the field counts them', async fixtures => {

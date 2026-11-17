@@ -50,7 +50,7 @@ x-harness-env: &harness-env
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
     environment:
       POSTGRES_USER: twake
       POSTGRES_PASSWORD: e2e-db-password
@@ -64,7 +64,7 @@ services:
 
   # The user directory ToM reads (the same users as Dex and Synapse)
   ldap:
-    image: osixia/openldap:1.5.0
+    image: osixia/openldap:1.5.0@sha256:18742e9c449c9c1afe129d3f2f3ee15fb34cc43e5f940a20f3399728f41d7c28
     platform: linux/amd64
     command: --copy-service
     environment:
@@ -86,12 +86,12 @@ services:
 
   # Receives the emails of ToM (invitations); its API is at :8025
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:latest@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
     ports:
       - '127.0.0.1:8025:8025'
 
   dex:
-    image: dexidp/dex:latest
+    image: dexidp/dex:latest@sha256:a135fff4ad28653fcf64557662132d529ab4f223d6c72f54e24ed110540daaf5
     command: ['dex', 'serve', '/etc/dex/config.yaml']
     volumes:
       - ./dex/config.yaml:/etc/dex/config.yaml:ro
@@ -106,7 +106,7 @@ services:
 
   synapse:
     # Pinned: the module and the side service follow the API of a version
-    image: ghcr.io/element-hq/synapse:v1.162.0
+    image: ghcr.io/element-hq/synapse:v1.162.0@sha256:6b84a7bbac36f080b2d2e51e0289cf1b08b349598ea44a558df38d558f2c2311
     depends_on:
       dex:
         condition: service_started
@@ -204,7 +204,7 @@ services:
   # Synapse. The other routes answer 404, which it takes as they come: no
   # contract, and a notice in the room for a turn that needs the model.
   harness-gateway:
-    image: node:24-slim
+    image: node:24-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54
     profiles: ['harness']
     command: ['node', '/gateway.mjs']
     volumes:
@@ -240,7 +240,7 @@ services:
   # browsers reach it on 127.0.0.1 as they reach Synapse. The MatrixRTC token
   # service is ToM (`livekit` of docker/tom/config.yaml), Meet behind it.
   livekit:
-    image: livekit/livekit-server:latest
+    image: livekit/livekit-server:latest@sha256:25cd902de7cacbd5f1f779f6a6ac1eae20ba8f56b0935934ce6b0ab80d1e3d20
     network_mode: 'service:synapse'
     command: ['--config', '/etc/livekit.yaml']
     volumes:
@@ -253,12 +253,12 @@ services:
 
   # LiveKit and Egress talk through it; Meet caches in it
   redis:
-    image: redis:7-alpine
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
 
   # Records the calls Meet asks for (D30). In the network of Synapse: LiveKit
   # announces 127.0.0.1 as its address. The recordings go to MinIO.
   egress:
-    image: livekit/egress:v1.11.0
+    image: livekit/egress:v1.11.0@sha256:57a3cbaf9098407c2b8b5575e04a8a4c77c2a90f0b8e7621f4af7af419619fb4
     network_mode: 'service:synapse'
     shm_size: 1gb
     environment:
@@ -274,7 +274,7 @@ services:
   # Where the recordings go. The Bitnami image: the ones of MinIO itself are
   # no longer published where Docker pulls them; it makes the bucket itself
   minio:
-    image: bitnamilegacy/minio:latest
+    image: bitnamilegacy/minio:latest@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
     environment:
       MINIO_ROOT_USER: meet
       MINIO_ROOT_PASSWORD: password

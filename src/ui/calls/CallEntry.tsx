@@ -19,6 +19,7 @@ import { ClosableDialogTitle } from '../ClosableDialogTitle'
 import { useDisplayPreferences } from '../displayPreferences'
 import { formatTime } from '../format'
 import { useI18n } from '../useI18n'
+import { PreCallBackground } from './PreCallBackground'
 import {
   describeCallError,
   joinChoice,
@@ -233,6 +234,7 @@ function PreCallDialog({
               {error}
             </Alert>
           ) : null}
+          <PreCallBackground />
         </Stack>
       </DialogContent>
       <DialogActions>

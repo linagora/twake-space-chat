@@ -512,11 +512,14 @@ describe('Composer, the size of the icons of its row', () => {
     expect(sizeOf(button('Scribe'))).toEqual({ width: 32, height: 32 })
   })
 
-  it('draws Send as a 20 px icon in a 32 px button', () => {
+  // Optical size (Clément, 2026-11-16): the Send glyph fills its viewBox, so
+  // at 20 px its ink (19.5 px) beats Smiley and Attach (17 px); at 18 px it
+  // matches them. Its button stays 32 px.
+  it('draws Send as an 18 px icon in a 32 px button', () => {
     renderComposer(everything())
     typeInto('hello')
 
-    expect(glyphOf(button('Send'))).toEqual({ width: 20, height: 20 })
+    expect(glyphOf(button('Send'))).toEqual({ width: 18, height: 18 })
     expect(sizeOf(button('Send'))).toEqual({ width: 32, height: 32 })
   })
 
@@ -540,7 +543,7 @@ describe('Composer, the size of the icons of its row', () => {
     }
   })
 
-  it('draws every icon of the row and of the formats at 20 px', () => {
+  it('draws every icon of the row and of the formats at 20 px, Send alone at 18 px (its ink matches the others)', () => {
     renderComposer(everything())
     fireEvent.click(button('Formatting'))
 
@@ -558,8 +561,13 @@ describe('Composer, the size of the icons of its row', () => {
       )
     ]
     expect(new Set(sizes.map(size => JSON.stringify(size)))).toEqual(
-      new Set([JSON.stringify({ width: 20, height: 20 })])
+      new Set([
+        JSON.stringify({ width: 20, height: 20 }),
+        JSON.stringify({ width: 18, height: 18 })
+      ])
     )
+    // Send is the only one off 20 px
+    expect(sizes.filter(size => size.width === 18)).toHaveLength(1)
   })
 
   it('draws the divider of the unfolded formats 20 px high', () => {

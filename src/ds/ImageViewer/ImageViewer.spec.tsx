@@ -166,4 +166,26 @@ describe('ImageViewer', () => {
     expect(screen.getByLabelText('two')).toBeTruthy()
     expect(loader()).not.toBeNull()
   })
+  describe('an image the browser cannot draw (#1164)', () => {
+    const NOTICE = "This image couldn't be displayed here. Download it to view"
+
+    it('says so instead of a broken picture, and keeps the Download button', () => {
+      renderWithTheme(<ImageViewer {...base} failedLabel={NOTICE} />)
+
+      fireEvent.error(screen.getByRole('img', { name: 'one' }))
+
+      expect(screen.getByText(NOTICE)).toBeTruthy()
+      expect(screen.queryByRole('img', { name: 'one' })).toBeNull()
+      expect(document.querySelector('img[src]')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Download' }))
+      expect(base.onDownload).toHaveBeenCalled()
+    })
+
+    it('shows no notice while the image displays', () => {
+      renderWithTheme(<ImageViewer {...base} failedLabel={NOTICE} />)
+
+      expect(screen.queryByText(NOTICE)).toBeNull()
+      expect(screen.getByRole('img', { name: 'one' })).toBeTruthy()
+    })
+  })
 })

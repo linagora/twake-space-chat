@@ -35,7 +35,7 @@ if [ ! -f "$DATA/tls.crt" ]; then
     -out "$DATA/tls.crt" >/dev/null 2>&1
   chmod 644 "$DATA/tls.key"
 fi
-cp docker/synapse/homeserver.yaml docker/synapse/side-service.yaml docker/synapse/harness.yaml "$DATA/"
+cp docker/synapse/homeserver.yaml docker/synapse/log.config docker/synapse/side-service.yaml docker/synapse/harness.yaml "$DATA/"
 
 # ToM logs in to Synapse as an admin: Synapse and its users come first
 docker compose -f docker/docker-compose.yaml up -d --wait postgres mailpit dex ldap synapse

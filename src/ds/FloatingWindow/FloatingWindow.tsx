@@ -17,9 +17,11 @@ import {
   THREAD_WINDOW_FOLDED_WIDTH,
   THREAD_WINDOW_WIDTH
 } from '../ChatShell/layout'
+import { FIELD_MAX_VAR } from '../Composer/fieldMax'
 import { arriving, EASE_DRAWER } from '../motion'
 
 const CLEARANCE = '--composer-clearance'
+const WINDOW_HEIGHT = `min(640px, calc(100dvh - 180px - var(${CLEARANCE}, ${String(THREAD_WINDOW_BOTTOM_OFFSET)}px)))`
 
 /**
  * Writes on `node` the height the room's composer takes from the bottom of
@@ -143,7 +145,10 @@ export function FloatingWindow({
           : {
               width: THREAD_WINDOW_WIDTH,
               // Under the header of the room: its buttons stay in reach
-              height: `min(640px, calc(100dvh - 180px - var(${CLEARANCE}, ${String(THREAD_WINDOW_BOTTOM_OFFSET)}px)))`,
+              height: WINDOW_HEIGHT,
+              // The message field stops 280 px short of the window (header,
+              // composer row), so the timeline keeps ~160 px (see DECISION.md, the message field cap)
+              [FIELD_MAX_VAR]: `min(60dvh, calc(${WINDOW_HEIGHT} - 280px))`,
               borderRadius: 3
             }),
         display: 'flex',
@@ -170,6 +175,8 @@ export function FloatingWindow({
               width: 'auto',
               maxWidth: 'none',
               height: 'auto',
+              // Full screen: the default cap holds
+              [FIELD_MAX_VAR]: '60dvh',
               borderRadius: 0
             }
       }}

@@ -112,6 +112,7 @@ export class InMemoryChatRepository
     mentions: readonly Mention[]
     command: BotCommand | null
     isEmote: boolean
+    isSilent?: boolean
   }[] = []
   readonly #listeners = new Set<(changes: readonly Change[]) => void>()
   #sendError: SendMessageError | null = null
@@ -736,7 +737,8 @@ export class InMemoryChatRepository
       replyToId = null,
       mentions = [],
       command = null,
-      isEmote = false
+      isEmote = false,
+      isSilent = false
     }: OutgoingMessageOptions = {}
   ): Promise<SendMessageResult> {
     if (this.#sendError && this.#unsentId) {
@@ -753,8 +755,10 @@ export class InMemoryChatRepository
         replyToId,
         mentions,
         command,
-        isEmote
+        isEmote,
+        ...(isSilent ? { isSilent } : {})
       })
+      this.#showSent(roomId, text)
     })
   }
 
@@ -812,6 +816,11 @@ export class InMemoryChatRepository
   ): Promise<Result<SendMessageError>> {
     return this.#send(() => {
       this.edits.push({ roomId, messageId, text })
+      this.#change(roomId, messageId, message => ({
+        ...message,
+        text,
+        isEdited: true
+      }))
     })
   }
 
@@ -822,6 +831,7 @@ export class InMemoryChatRepository
   ): Promise<Result<SendMessageError>> {
     return this.#send(() => {
       this.reactions.push({ roomId, messageId, key })
+      this.#showReaction(roomId, messageId, key)
     })
   }
 
@@ -834,8 +844,115 @@ export class InMemoryChatRepository
       return Promise.resolve({ ok: false, error: 'request_failed' })
     }
     this.redactions.push({ roomId, eventId, ...(reason && { reason }) })
+    this.#showRedaction(roomId, eventId)
     this.notifyChange()
     return Promise.resolve({ ok: true })
+  }
+
+  /**
+   * The messages of a room the fake was seeded with follow what is written,
+   * as the adapter's timeline does (local echo): a message sent shows, an edit
+   * replaces its text, a reaction counts, a deletion leaves its notice (D446).
+   * A room it holds no messages for is only recorded.
+   */
+  readonly #selfSender = {
+    userId: '@me:test',
+    name: 'Me',
+    avatarUrl: null
+  }
+  #echoCount = 0
+
+  #change(
+    roomId: string,
+    messageId: string,
+    update: (message: Message) => Message
+  ): void {
+    const messages = this.#messages[roomId]
+    if (!messages) return
+    this.#messages[roomId] = messages.map(message =>
+      message.id === messageId ? update(message) : message
+    )
+  }
+
+  #showSent(roomId: string, text: string): void {
+    const messages = this.#messages[roomId]
+    if (!messages) return
+    this.#echoCount += 1
+    this.#messages[roomId] = [
+      ...messages,
+      {
+        id: `$sent${String(this.#echoCount)}`,
+        senderId: this.#selfSender.userId,
+        senderName: this.#selfSender.name,
+        senderAvatarUrl: null,
+        isFromBot: false,
+        text,
+        html: null,
+        undecryptable: null,
+        notice: null,
+        attachment: null,
+        sentAt: messages.length + 1,
+        isOwn: true,
+        isReadByOthers: false,
+        thread: null,
+        replyTo: null,
+        isEdited: false,
+        reactions: [],
+        sendStatus: 'sent'
+      }
+    ]
+  }
+
+  #showReaction(roomId: string, messageId: string, key: string): void {
+    this.#echoCount += 1
+    const ownReactionId = `$reaction${String(this.#echoCount)}`
+    this.#change(roomId, messageId, message => {
+      const known = message.reactions.some(reaction => reaction.key === key)
+      const own = { key, count: 1, ownReactionId, senders: [this.#selfSender] }
+      return {
+        ...message,
+        reactions: known
+          ? message.reactions.map(reaction =>
+              reaction.key === key
+                ? {
+                    ...reaction,
+                    count: reaction.count + 1,
+                    ownReactionId,
+                    senders: [...reaction.senders, this.#selfSender]
+                  }
+                : reaction
+            )
+          : [...message.reactions, own]
+      }
+    })
+  }
+
+  /** A reaction goes with its own event; a message leaves a notice. */
+  #showRedaction(roomId: string, eventId: string): void {
+    const messages = this.#messages[roomId]
+    if (!messages) return
+    this.#messages[roomId] = messages.map(message => {
+      if (message.id === eventId) {
+        return { ...message, text: '', html: null, notice: 'deleted' as const }
+      }
+      return {
+        ...message,
+        reactions: message.reactions
+          .map(reaction =>
+            reaction.ownReactionId === eventId
+              ? {
+                  ...reaction,
+                  count: reaction.count - 1,
+                  ownReactionId: null,
+                  senders: reaction.senders.filter(
+                    sender => sender.userId !== this.#selfSender.userId
+                  )
+                }
+              : reaction
+          )
+          .filter(reaction => reaction.count > 0)
+      }
+    })
   }
 
   /** Records a write, or fails it with the error set by `failSendingWith`. */
@@ -1018,6 +1135,19 @@ export class InMemoryChatRepository
 
   fetchRoomReadState(roomId: string): Promise<RoomReadState | null> {
     return Promise.resolve(this.#readStates.get(roomId) ?? null)
+  }
+
+  async fetchRoomReadStates(): Promise<
+    readonly { roomId: string; state: RoomReadState | null; flags: RoomFlags }[]
+  > {
+    const items = await this.fetchRoomList()
+    return Promise.all(
+      items.map(async ({ room }) => ({
+        roomId: room.id,
+        state: await this.fetchRoomReadState(room.id),
+        flags: await this.fetchRoomFlags(room.id)
+      }))
+    )
   }
 
   readonly resolvedThreads = new Set<string>()

@@ -1,8 +1,9 @@
 import { type ChatApp } from '@/app/createChatApp'
+import { STORAGE_KEYS } from '@/domain/extensions'
 
 // Messages of public/media-auth.js, which push-sw.js applies
-const MEDIA_TOKEN = 'twake-chat.media-token'
-const MEDIA_TOKEN_REQUEST = 'twake-chat.media-token-request'
+const MEDIA_TOKEN = STORAGE_KEYS.mediaToken
+const MEDIA_TOKEN_REQUEST = STORAGE_KEYS.mediaTokenRequest
 
 /** The worker of push-sw.js, served at the root so that its scope is the app. */
 const WORKER_URL = '/push-sw.js'

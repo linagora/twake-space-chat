@@ -134,6 +134,7 @@ function RoomComposerField({
       messages={room.messages}
       report={report}
       hasScribe={listedRoom !== undefined && offersScribe(listedRoom)}
+      canSendSilently
       focusKey={roomId}
       // eslint-disable-next-line jsx-a11y-x/no-autofocus -- asked for: the user picked this room in Spotchat to write in it (D509)
       autoFocus={isToCompose}

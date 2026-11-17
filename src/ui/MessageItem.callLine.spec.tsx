@@ -91,6 +91,25 @@ describe('MessageItem, a call', () => {
     expect(screen.queryByText('chat.call.missed')).toBeNull()
   })
 
+  it.each([
+    ['incoming', 'missed', false, 'missed'],
+    ['incoming', 'answered', false, 'in'],
+    ['outgoing', 'canceled', true, 'out'],
+    ['outgoing', 'answered', true, 'out']
+  ] as const)(
+    'a %s call, %s: its arrow says « %s » (D682)',
+    (direction, outcome, isOwn, arrow) => {
+      renderCall(
+        { direction, isVideo: false, outcome, durationMs: 5000 },
+        isOwn
+      )
+
+      expect(screen.getByTestId('call-line-arrow').dataset.direction).toBe(
+        arrow
+      )
+    }
+  )
+
   it('has no action: no « … », no reply, no reaction', () => {
     renderCall(
       { direction: 'incoming', isVideo: false, outcome: 'missed' },

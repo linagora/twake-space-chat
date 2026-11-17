@@ -46,7 +46,7 @@
       "count": 1
     },
     "no-restricted-syntax": {
-      "count": 3
+      "count": 2
     }
   },
   "src/adapters/matrix/MatrixChatRepository.ts": {
@@ -84,7 +84,7 @@
       "count": 1
     },
     "no-restricted-syntax": {
-      "count": 4
+      "count": 3
     }
   },
   "src/adapters/matrix/MatrixNotificationSettings.ts": {
@@ -115,7 +115,7 @@
       "count": 1
     },
     "no-restricted-syntax": {
-      "count": 3
+      "count": 2
     }
   },
   "src/adapters/matrix/MatrixRoomListReader.ts": {
@@ -168,7 +168,7 @@
   },
   "src/adapters/matrix/matrixAttachments.ts": {
     "complexity": {
-      "count": 4
+      "count": 3
     },
     "max-lines": {
       "count": 1
@@ -210,11 +210,6 @@
       "count": 1
     }
   },
-  "src/adapters/matrix/rekeyDevice.ts": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
   "src/adapters/matrix/roomFlags.ts": {
     "no-restricted-syntax": {
       "count": 1
@@ -228,9 +223,6 @@
   "src/adapters/matrix/startMatrixChat.ts": {
     "complexity": {
       "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 3
     }
   },
   "src/adapters/matrix/subscribeToIncoming.ts": {
@@ -577,14 +569,6 @@
   "src/ui/ContactsScreen.tsx": {
     "complexity": {
       "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "src/ui/CreateRoomScreen.tsx": {
-    "complexity": {
-      "count": 2
     },
     "max-lines": {
       "count": 1

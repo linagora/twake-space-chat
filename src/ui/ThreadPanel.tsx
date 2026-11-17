@@ -22,6 +22,7 @@ import {
 } from '@/ds/MessageToolbar/MessageToolbar'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
+import { UnreadBadge } from '@/ds/RoomRow/RoomRow'
 import { CloseFullscreen, OpenInFull, VolumeOff } from '@/ds/icons'
 
 import { PinnedBar } from './PinnedBar'
@@ -35,24 +36,35 @@ import { useI18n } from './useI18n'
  * A thread in a window over the room (DECISION.md D3): it folds down to its
  * header, or closes. Expanded, it leaves the window for the middle column,
  * in place of the conversation (D406).
+ *
+ * A reply the user has not read opens it folded (`isFolded`) with the
+ * count in its title (`unreadCount`, D575): the window is then the tell, on
+ * every screen. The folded state is the caller's (`onToggleFolded`), so that
+ * it survives the window being drawn again, in the middle column and back.
  */
 export function ThreadPanel({
   roomId,
   threadId,
+  isFolded = false,
+  unreadCount = 0,
   isExpanded = false,
   onToggleExpanded,
+  onToggleFolded,
   onClose,
   onOpenProfile
 }: {
   roomId: string
   threadId: string
+  isFolded?: boolean
+  unreadCount?: number
   isExpanded?: boolean
   onToggleExpanded: () => void
+  onToggleFolded: () => void
   onClose: () => void
   onOpenProfile: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
   const { t } = useI18n()
-  const [isMinimized, setIsMinimized] = useState(false)
+  const isMinimized = isFolded
   const [menu, setMenu] = useState<HTMLElement | null>(null)
   const { app, accountKey } = useChatApp()
   const [problem, setProblem] = useState<string | null>(null)
@@ -169,9 +181,19 @@ export function ThreadPanel({
       focusKey={threadId}
       title={t('chat.thread')}
       titleMark={
-        isResolved ? (
-          <ResolvedMark label={t('chat.threadResolved')} />
-        ) : undefined
+        <>
+          {isResolved ? (
+            <ResolvedMark label={t('chat.threadResolved')} />
+          ) : null}
+          {unreadCount > 0 ? (
+            <UnreadBadge
+              count={unreadCount}
+              hasMention={false}
+              label={t('rooms.unread', { smart_count: unreadCount })}
+              data-testid="thread-unread"
+            />
+          ) : null}
+        </>
       }
       subtitle={messages?.[0] ? toPlainText(messages[0].text) : undefined}
       actions={
@@ -222,7 +244,7 @@ export function ThreadPanel({
                   isMinimized: !isMinimized,
                   input: 'pointer'
                 })
-                setIsMinimized(!isMinimized)
+                onToggleFolded()
               }}
             >
               <Icon icon={isMinimized ? Up : Dash} />

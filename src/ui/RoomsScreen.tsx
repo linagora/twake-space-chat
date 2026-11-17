@@ -67,7 +67,7 @@ import {
   orLoadFailed,
   prefetchPanels
 } from './lazyPanels'
-import { roomListQuery } from './queries'
+import { roomListQuery, unreadThreadsQuery } from './queries'
 import { markRoomOpenStart } from './roomOpenTiming'
 import { useFolders } from './useFolders'
 import { useI18n } from './useI18n'
@@ -100,12 +100,59 @@ function useShellLabels(): { start: string; main: string; end: string } {
 /** The thread windows open at once. */
 const MAX_THREAD_WINDOWS = 3
 
+/** Panda banner of the « new version » dialog (D698): the image sits on a
+ * translucent pink band that follows the light and dark themes. */
+const NEW_VERSION_IMAGE = '/images/mascot-new-version.png'
+const NEW_VERSION_IMAGE_BACKGROUND =
+  'color-mix(in srgb, #ff6ec7 18%, transparent)'
+
 /** A thread shown in its window, whatever room is on screen. */
 interface OpenThread {
   roomId: string
   threadId: string
   /** In the middle column, in place of the conversation of its room. */
   isExpanded?: boolean
+  /** Folded to its header (D575); kept here to survive a new drawing. */
+  isFolded?: boolean
+  /** Opened by an unread reply and not touched since: the only kind that
+   * may go to make room (D690). */
+  isAuto?: boolean
+}
+
+const threadKey = (thread: { roomId: string; threadId: string }): string =>
+  `${thread.roomId}:${thread.threadId}`
+
+const sameThread =
+  (a: { roomId: string; threadId: string }) =>
+  (b: { roomId: string; threadId: string }): boolean =>
+    threadKey(a) === threadKey(b)
+
+/**
+ * The windows once the threads whose unread count grew are added, folded.
+ * Only untouched automatic windows go to keep to the ceiling, the oldest
+ * first; with none left the newcomers are given up (D690).
+ */
+function withUnreadWindows(
+  open: OpenThread[],
+  grown: readonly { roomId: string; threadId: string }[]
+): OpenThread[] {
+  const fresh = grown
+    .filter(unread => !open.some(sameThread(unread)))
+    .map(({ roomId, threadId }) => ({
+      roomId,
+      threadId,
+      isFolded: true,
+      isAuto: true
+    }))
+  const next = [...fresh, ...open]
+  while (next.length > MAX_THREAD_WINDOWS) {
+    const goes = next.findLastIndex(other => other.isAuto)
+    if (goes < 0) break
+    next.splice(goes, 1)
+  }
+  return next.length === open.length && next.every((t, i) => t === open[i])
+    ? open
+    : next
 }
 
 /** The thread in the middle column, drawn by the screen that keeps it. */
@@ -368,9 +415,12 @@ function useRoomThreads(
   const openThread = useCallback(
     (nextThreadId: string): void => {
       app.threads.trackThreadOpened(id, 'pointer')
+      // The window now, so that a folded one unfolds at the click (D690);
+      // `?thread=` then finds it open
+      onThread({ roomId: id, threadId: nextThreadId })
       setSearchParams({ thread: nextThreadId })
     },
-    [app, id, setSearchParams]
+    [app, id, onThread, setSearchParams]
   )
   // `?thread=` only opens the window: it stays open when the user moves to
   // another room (D3), and never opens again for the room shown next
@@ -802,7 +852,7 @@ export function RoomsScreen(): ReactElement {
       lastEmbedPath.current = location.pathname + location.search
     }
   }, [isPathEmbedded, location.pathname, location.search])
-  const { app } = useChatApp()
+  const { app, accountKey } = useChatApp()
   // The panels a room opens later: fetched while the browser is idle
   useEffect(prefetchPanels, [])
   const navigate = useNavigate()
@@ -813,16 +863,48 @@ export function RoomsScreen(): ReactElement {
   const [threads, setThreads] = useState<OpenThread[]>([])
   const openThread = useCallback((thread: OpenThread): void => {
     setThreads(open =>
-      open.some(
-        other =>
-          other.roomId === thread.roomId && other.threadId === thread.threadId
-      )
-        ? open
+      open.some(sameThread(thread))
+        ? // Opened on purpose, a folded window unfolds (D690)
+          open.map(other =>
+            sameThread(thread)(other) && other.isFolded
+              ? { ...other, isFolded: false, isAuto: false }
+              : other
+          )
         : // ponytail: three at most, the oldest goes; as many as fit the
           // width if users ask for more
           [thread, ...open].slice(0, MAX_THREAD_WINDOWS)
     )
   }, [])
+  const toggleFolded = useCallback((thread: OpenThread): void => {
+    setThreads(open =>
+      open.map(other =>
+        sameThread(thread)(other)
+          ? { ...other, isFolded: !other.isFolded, isAuto: false }
+          : other
+      )
+    )
+  }, [])
+  // A reply the user has not read in a thread they take part in folds its
+  // window down, in whatever room or screen they are (D575). The query reads
+  // the local state and is refetched as the sync changes it; `unreadCount`
+  // below follows it, a window already open only gets its badge updated.
+  // A thread comes back only when its count grew since the last result, so
+  // a window the user closed stays closed (D690)
+  const { data: unreadThreads } = useQuery(unreadThreadsQuery(app, accountKey))
+  const seenCounts = useRef(new Map<string, number>())
+  useEffect(() => {
+    if (!unreadThreads) return
+    const seen = seenCounts.current
+    const grown = unreadThreads.filter(
+      unread => unread.unreadCount > (seen.get(threadKey(unread)) ?? 0)
+    )
+    // A thread that left the list starts again from 0
+    seenCounts.current = new Map(
+      unreadThreads.map(unread => [threadKey(unread), unread.unreadCount])
+    )
+    if (grown.length === 0) return
+    setThreads(open => withUnreadWindows(open, grown))
+  }, [unreadThreads])
   const setExpanded = useCallback((thread: OpenThread | null): void => {
     setThreads(open =>
       open.map(other => ({ ...other, isExpanded: other === thread }))
@@ -833,9 +915,20 @@ export function RoomsScreen(): ReactElement {
       key={`${thread.roomId}:${thread.threadId}`}
       roomId={thread.roomId}
       threadId={thread.threadId}
+      isFolded={thread.isFolded}
+      unreadCount={
+        unreadThreads?.find(
+          unread =>
+            unread.roomId === thread.roomId &&
+            unread.threadId === thread.threadId
+        )?.unreadCount
+      }
       isExpanded={thread.isExpanded}
       onToggleExpanded={() => {
         setExpanded(thread.isExpanded ? null : thread)
+      }}
+      onToggleFolded={() => {
+        toggleFolded(thread)
       }}
       onClose={() => {
         setThreads(open => open.filter(other => other !== thread))
@@ -904,7 +997,12 @@ export function RoomsScreen(): ReactElement {
         </>
       )}
       <PageViews />
-      <NewVersionDialog running={BUILD_ID} appName="Twake Chat" />
+      <NewVersionDialog
+        running={BUILD_ID}
+        appName="Twake Chat"
+        image={NEW_VERSION_IMAGE}
+        imageBackground={NEW_VERSION_IMAGE_BACKGROUND}
+      />
       <DeletedChatNotice />
       <AnalyticsConsentBar />
       {/* On every page, even on a verified device: others may ask it to

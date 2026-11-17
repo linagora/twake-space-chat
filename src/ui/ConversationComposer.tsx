@@ -42,6 +42,7 @@ export function ConversationComposer({
   messages,
   report,
   hasScribe = false,
+  canSendSilently = false,
   onTextChange,
   ...own
 }: {
@@ -56,6 +57,11 @@ export function ConversationComposer({
   report: (problem: string | null) => void
   /** The room offers the Scribe (D215): a draft goes to the AI. */
   hasScribe?: boolean
+  /**
+   * « Send without sound » in the menu of Send (#1185): the room's text
+   * composer only; never a thread reply, a file, a correction (D714).
+   */
+  canSendSilently?: boolean
   /** On top of the draft: the pane tells « is typing ». */
   onTextChange?: (text: string) => void
 } & Pick<
@@ -122,6 +128,13 @@ export function ConversationComposer({
       attachLabel={t('chat.attach')}
       computerLabel={t('chat.attachComputer')}
       sendLabel={t('common.send')}
+      sendSilentLabel={
+        canSendSilently &&
+        !uploads.attachments.composerAttachments &&
+        !composer.isEditing
+          ? t('chat.sendSilently')
+          : undefined
+      }
       context={composer.context}
       initialText={composer.initialText}
       initialPicked={composer.initialPicked}

@@ -104,7 +104,9 @@ settled in silence (D620).
   only what it shows (`useReadOnScreen`, D558, D575): up to the last message
   fully on screen, to its latest event at its end, a thread only from its window,
   while the page is visible, used in the last 30 s and focused (in the frame of
-  Twake Space, used alone).
+  Twake Space, used alone). An unread reply in a thread the user takes part in
+  folds its window at the bottom right, with the count, on every screen (D690,
+  `app.threads.fetchUnreadThreads`).
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
   the Create page `/new` (`/rooms/:id/new` from a room, which stays open in the centre while Create replaces the list) (`ui/CreatePage`: group chat, feed, space, broadcast,
   then the contacts A to Z, each opening its direct room); the folder opens
@@ -446,18 +448,20 @@ read it before designing a feature it covers.
 ## Release
 
 A `vX.Y.Z` tag publishes the manifest to the registry, with the version of the
-tag, and the publication fails when `package.json` says another one. Release
-from an up to date `main` with a clean tree:
+tag, and the publication fails when `package.json` says another one. Nothing
+is pushed to `main` directly, so a release is a version PR, then the tag on
+its merge commit (`tag-chat-deploy.sh` of the `harbor-publish` skill does both):
 
 ```bash
-npm run release -- patch   # or minor, or 0.6.0
-git push --follow-tags
+npm version X.Y.Z --no-git-tag-version   # package.json and package-lock.json
+# commit "chore: bump version to X.Y.Z", PR, merge, then tag vX.Y.Z on the merge commit
+git push origin vX.Y.Z
 ```
 
-`npm run release` sets the version in `package.json` and `package-lock.json`,
-commits `chore: bump version to X.Y.Z` and tags `vX.Y.Z`. Never create the tag
-by hand nor from the GitHub interface.
+X.Y.Z comes from the commits since the last tag: a breaking change bumps the
+major, a `feat` the minor, anything else the patch. Never create the tag from
+the GitHub interface.
 
 Each build has its own id (`BUILD_ID`, the commit in CI) in the bundle and in
 `/version.json`: a tab that reads another id there offers a reload
-(`@linagora/twake-react-new-version`, D594, D684).
+(`@linagora/twake-react-new-version`, D594, D684; its panda banner, D698).

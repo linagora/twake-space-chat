@@ -74,6 +74,19 @@ describe('saveRoom in a space the user cannot add to', () => {
     )
   })
 
+  it('marks the channel suggested in its space when asked', async () => {
+    const { send, rooms } = fakeClient('owner')
+
+    await rooms.saveRoom({ ...base, isSuggested: true })
+
+    expect(send).toHaveBeenCalledWith(
+      SPACE,
+      EventType.SpaceChild,
+      { via: ['twake.app'], suggested: true },
+      '!new:twake.app'
+    )
+  })
+
   it('leaves a space not synced yet to the server', async () => {
     const { create, rooms } = fakeClient('unsynced')
 
@@ -190,16 +203,66 @@ describe('buildCreateRoomOptions of a Broadcast', () => {
     expect(events(page('open', false))).not.toHaveProperty(EventType.Reaction)
   })
 
-  it('types the room as a page and never puts it in a space', () => {
-    const options = buildCreateRoomOptions({
-      ...page('invite'),
-      parentSpaceId: SPACE
-    })
-
-    expect(options.creation_content).toEqual({
+  it('types the room as a page', () => {
+    expect(buildCreateRoomOptions(page('invite')).creation_content).toEqual({
       type: 'app.twake.chat.page'
     })
-    expect(options.initial_state).toEqual([])
+  })
+
+  it('without a space, a private Broadcast has no state at all', () => {
+    expect(buildCreateRoomOptions(page('invite')).initial_state).toEqual([])
+  })
+
+  describe('in a space (D688)', () => {
+    const inSpace = (access: 'open' | 'invite' | 'approval'): NewRoom => ({
+      ...page(access),
+      parentSpaceId: SPACE
+    })
+    const joinRules = (room: NewRoom): unknown[] =>
+      (buildCreateRoomOptions(room).initial_state ?? []).filter(
+        e => e.type === 'm.room.join_rules'
+      )
+
+    it('links the space with the servers of both, canonical', () => {
+      const state = buildCreateRoomOptions(
+        inSpace('invite'),
+        'twake.app'
+      ).initial_state
+
+      expect(state).toEqual([
+        {
+          type: EventType.SpaceParent,
+          state_key: SPACE,
+          content: { via: ['twake.app'], canonical: true }
+        }
+      ])
+    })
+
+    it('never lets the members of the space join: access stays its own', () => {
+      for (const access of ['invite', 'open', 'approval'] as const) {
+        expect(JSON.stringify(joinRules(inSpace(access)))).not.toContain(
+          'restricted'
+        )
+      }
+    })
+
+    it('keeps a Broadcast on approval a knock room and the open one public', () => {
+      expect(joinRules(inSpace('approval'))).toEqual([
+        {
+          type: EventType.RoomJoinRules,
+          state_key: '',
+          content: { join_rule: 'knock' }
+        }
+      ])
+      expect(String(buildCreateRoomOptions(inSpace('open')).preset)).toBe(
+        'public_chat'
+      )
+      expect(
+        (buildCreateRoomOptions(inSpace('open')).initial_state ?? []).map(
+          e => e.type
+        )
+      ).toContain(EventType.SpaceParent)
+    })
   })
 })
 
@@ -240,5 +303,44 @@ describe('buildCreateRoomOptions of a room in a space', () => {
       'm.poll.response': 0,
       'app.twake.chat.public_page': 100
     })
+  })
+})
+
+describe('buildCreateRoomOptions: who may join and what is encrypted (D187)', () => {
+  const stateTypes = (room: NewRoom): unknown[] =>
+    (buildCreateRoomOptions(room).initial_state ?? []).map(e => e.type)
+
+  it('makes a public room public, listed in the directory, and open to all, in a space too', () => {
+    for (const parentSpaceId of [null, SPACE]) {
+      const options = buildCreateRoomOptions({
+        ...base,
+        parentSpaceId,
+        isPublic: true
+      })
+
+      expect(String(options.preset)).toBe('public_chat')
+      expect(String(options.visibility)).toBe('public')
+      expect(
+        stateTypes({ ...base, parentSpaceId, isPublic: true })
+      ).not.toContain(EventType.RoomJoinRules)
+    }
+  })
+
+  it('keeps a private room private and unlisted', () => {
+    const options = buildCreateRoomOptions({ ...base, parentSpaceId: null })
+
+    expect(String(options.preset)).toBe('private_chat')
+    expect(options).not.toHaveProperty('visibility')
+  })
+
+  it('encrypts a room only when the creator asks, never a public one', () => {
+    const encrypted = (room: Partial<NewRoom>): boolean =>
+      stateTypes({ ...base, parentSpaceId: null, ...room }).includes(
+        EventType.RoomEncryption
+      )
+
+    expect(encrypted({})).toBe(false)
+    expect(encrypted({ isEncrypted: true })).toBe(true)
+    expect(encrypted({ isEncrypted: true, isPublic: true })).toBe(false)
   })
 })

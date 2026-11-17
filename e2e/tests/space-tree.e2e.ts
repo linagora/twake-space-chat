@@ -341,3 +341,54 @@ test('a sub-space open to the members of a space shows under it before it is joi
     .poll(() => browser.evaluate(() => decodeURIComponent(location.pathname)))
     .toContain(publicId)
 })
+
+test('« In the space » offers « No space » and the spaces, and a room made in one shows under it', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const space = `Pick space ${stamp}`
+  const made = `Picked ${stamp}`
+  await createSpaceWithChannel(space, `Pick leaf ${stamp}`)
+  await signIn(fixtures)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: space })
+  ).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-group').click()
+  await screen.getByTestId('create-group-next').click()
+  // Closed, the field says « No space », not a blank
+  const field = screen.getByTestId('create-parent-select')
+  await expect(field).toContainText('No space', { timeout: 30_000 })
+
+  await field.click()
+  await expect(screen.getByTestId('create-parent-none')).toContainText(
+    'No space'
+  )
+  await expect(screen.getByTestId('create-parent-none')).not.toContainText(
+    'None'
+  )
+  await expect(
+    screen.getByTestId('create-parent-space').filter({ hasText: space })
+  ).toBeVisible()
+  await expectNoAxeViolations(browser)
+
+  // A space picked shows its name in the closed field
+  await screen
+    .getByTestId('create-parent-space')
+    .filter({ hasText: space })
+    .click()
+  await expect(field).toContainText(space)
+
+  await screen.getByLabel('Group name').fill(made)
+  await screen.getByTestId('create-submit').click()
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: made })
+  ).toBeVisible({ timeout: 30_000 })
+  // It is under its space: the space can fold it away
+  await screen
+    .getByRole('button', { name: `Hide the rooms of ${space}` })
+    .click()
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: made })
+  ).toHaveCount(0)
+})

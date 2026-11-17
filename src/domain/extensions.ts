@@ -190,6 +190,8 @@ export const BATCH_KEY = 'app.twake.chat.batch'
 export const BOT_COMMAND_KEY = 'org.matrix.msc4332.command'
 /** Key of a message content: marks the root of the thread of a call (D105). */
 export const CALL_THREAD_KEY = 'app.twake.chat.call_thread'
+/** Key of a message content: sent without a notification (silent message). */
+export const SILENT_KEY = 'app.twake.chat.silent'
 /**
  * Key of a message content: a yes/no question of the assistant (D96).
  * Read by: Hermes, which writes it.
@@ -259,6 +261,11 @@ export const STORAGE_KEYS = {
   seenDevices: 'twake-chat.seenDevices:',
   /** One per kind of device: what a call starts on (D573). */
   callDevice: 'twake-chat.call-device.',
+  /**
+   * The blur of the camera in calls, as Meet keeps it: `{"type":"blur","blurRadius":10|20}`,
+   * absent for none (#1115).
+   */
+  callBackground: 'twake-chat.call-background',
   /** Cache of the push worker: the button of a ring, for the page it opens (D578). */
   answerCall: 'twake-chat.answer-call',
   ssoState: 'twake-chat.sso-state',

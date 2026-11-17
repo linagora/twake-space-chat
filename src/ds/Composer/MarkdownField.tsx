@@ -18,6 +18,8 @@ import { Box, useTheme } from '@linagora/twake-mui'
 import { mentionPill } from '@/ds/mentionPill'
 import { rem, typedTextSize } from '@/ds/rem'
 
+import { FIELD_MAX_VAR } from './fieldMax'
+
 /** What the composer reads and moves in a field: a textarea, or this one. */
 export interface FieldHandle {
   readonly value: string
@@ -168,6 +170,12 @@ function select(root: HTMLElement, start: number, end: number): void {
 
 // Compact: one line of 20 px, 10 px above, 6 below; with the 2 px of the row, 8 px to the tools
 // Classic: 10 px on both sides, as before D675
+/**
+ * The field grows with the text up to 60% of the window, then scrolls (see DECISION.md, the message field cap);
+ * a container shorter than the window (the thread window) sets a lower cap.
+ */
+const FIELD_MAX_HEIGHT = `var(${FIELD_MAX_VAR}, 60dvh)`
+
 const fieldPadding = (isCompact: boolean): Record<string, string | number> =>
   isCompact
     ? { pt: '10px', pb: '6px', minHeight: 36 }
@@ -187,7 +195,6 @@ export function MarkdownField({
   value,
   placeholder,
   disabled = false,
-  maxRows,
   inputRef,
   onChange,
   onSelect,
@@ -203,7 +210,6 @@ export function MarkdownField({
   value: string
   placeholder?: string
   disabled?: boolean
-  maxRows: number
   inputRef: (handle: FieldHandle | null) => void
   onChange: (value: string, caret: number) => void
   onSelect?: (caret: number) => void
@@ -390,15 +396,20 @@ export function MarkdownField({
         overflowY: 'auto',
         cursor: 'text',
         px: 1,
-        maxHeight: `calc(${String(maxRows)} * 1lh + 16px)`,
+        maxHeight: FIELD_MAX_HEIGHT,
         '&[data-empty]::before': {
           content: 'attr(data-placeholder)',
           color: 'text.secondary',
           pointerEvents: 'none',
           position: 'absolute',
-          // Centred in the field, whatever its padding
+          // On the line of the text, whatever the padding: it takes the
+          // padding of the field, so it sits where the caret does
           top: 0,
           bottom: 0,
+          left: 0,
+          right: 0,
+          padding: 'inherit',
+          boxSizing: 'border-box',
           display: 'flex',
           alignItems: 'center'
         },

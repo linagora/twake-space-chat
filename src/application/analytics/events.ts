@@ -1,6 +1,10 @@
 import { type AttachmentKind } from '@/domain/attachment'
 import { type AssistantTask } from '@/domain/bot'
-import { type CallDeviceKind, type CallMediaKind } from '@/domain/call'
+import {
+  type CallBackgroundEffect,
+  type CallDeviceKind,
+  type CallMediaKind
+} from '@/domain/call'
 import { type ComposerStyle } from '@/domain/composerStyle'
 import { type InvitationMedium } from '@/domain/contact'
 import { type NotificationLevel } from '@/domain/notifications'
@@ -411,6 +415,11 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | {
+      name: 'call_background_changed'
+      effect: CallBackgroundEffect
+      input: InputMethod
+    }
+  | {
       name: 'call_recording_toggled'
       roomId: string
       isOn: boolean
@@ -608,6 +617,8 @@ export type AnalyticsEvent =
       mentionCount: number
       /** The text is a command of a bot of the room (MSC4332). */
       isBotCommand: boolean
+      /** Sent without sound; absent otherwise. */
+      isSilent?: boolean
     }
   | { name: 'message_retried'; roomId: string; input: InputMethod }
   | { name: 'message_discarded'; roomId: string; input: InputMethod }

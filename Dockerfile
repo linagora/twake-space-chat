@@ -9,7 +9,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY patches ./patches
 # Scripts stay off for the dependencies; the patches of patches/ are applied
-RUN npm ci --ignore-scripts --no-audit --no-fund && npx patch-package
+RUN npm ci --ignore-scripts --no-audit --no-fund && npx patch-package --error-on-fail
 COPY . .
 # The commit, in the bundle and in /version.json (rsbuild.config.ts, D594)
 ARG BUILD_ID

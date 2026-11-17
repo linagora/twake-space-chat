@@ -20,8 +20,13 @@ export type FetchOlderMessagesError = 'room_not_found' | 'request_failed'
 
 /** `room_not_ready`: the state of the room (encryption) has not arrived yet. */
 /** `cancelled`: the user stopped the upload, nothing was sent. */
+/** `too_large`: the server (or a proxy before it) refused the size. */
 export type SendAttachmentError =
-  'room_not_found' | 'room_not_ready' | 'request_failed' | 'cancelled'
+  | 'room_not_found'
+  | 'room_not_ready'
+  | 'request_failed'
+  | 'cancelled'
+  | 'too_large'
 
 export type AttachmentContentResult =
   | { ok: true; data: Uint8Array }
@@ -101,6 +106,8 @@ export interface OutgoingMessageOptions {
   command?: BotCommand | null
   /** `/me`: an action of the sender (`m.emote`). */
   isEmote?: boolean
+  /** Sent without sound: the other devices show it, and ring no sound (#1185). */
+  isSilent?: boolean
 }
 
 export interface ChatRepository {

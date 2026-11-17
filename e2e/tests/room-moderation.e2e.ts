@@ -333,6 +333,39 @@ test('« Admin » asks first, and says what it does in the room', async fixtures
   await expect(bob).toContainText('Admin', { timeout: 30_000 })
 })
 
+test('the owner of a room below v12 makes a member Admin at 80 after a confirmation, and demotes them (D706)', async fixtures => {
+  const { screen } = fixtures
+  const name = `Admin 80 ${String(Date.now())}`
+  await createRoom(name, 'Hello', [], { roomVersion: '10' })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures, { toPermissions: true })
+  await makeBobModerator(fixtures)
+
+  const bob = screen
+    .getByTestId('permission-row')
+    .filter({ hasText: '@bob:localhost' })
+  await bob.getByTestId('role-select').click()
+  await screen.getByTestId('role-admin').click()
+  // Alice is the sole owner (below v12): the dialog says what the admin
+  // cannot do, and that she keeps the upper hand
+  const dialog = screen.getByRole('dialog')
+  await expect(dialog).toContainText('but not its power levels or encryption')
+  await expect(dialog).toContainText('keep the upper hand')
+  await expect(dialog).not.toContainText('same rights as you')
+  await screen.getByTestId('confirm').click()
+  await expect(bob).toContainText('Admin', { timeout: 30_000 })
+  // The owner stays Owner, and Bob's role is still a menu: she can demote him
+  await expect(
+    screen.getByTestId('permission-row').filter({ hasText: '@alice:localhost' })
+  ).toContainText('Owner')
+  await bob.getByTestId('role-select').click()
+  await screen.getByTestId('role-moderator').click()
+  await expect(bob).toContainText('Moderator', { timeout: 30_000 })
+  await expect(bob).not.toContainText('Admin')
+})
+
 test('without the bans switch of the well-known, the members hold no ban and no banned section (D252)', async fixtures => {
   const { screen } = fixtures
   const name = `No bans ${String(Date.now())}`
@@ -491,4 +524,55 @@ test('the creator of a room v12 adds an owner from « Edit », as ownership cann
   await expect(
     screen.getByTestId('permission-row').filter({ hasText: '@bob:localhost' })
   ).toContainText('Admin', { timeout: 30_000 })
+})
+
+test('Assign roles: one line between the two roles, none after the last, and even margins', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Roles layout ${String(Date.now())}`
+  await createRoom(name, 'Hello', [], { roomVersion: '10' })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures, { toPermissions: true })
+  await screen.getByTestId('permissions-add').click()
+  const dialog = screen.getByTestId('assign-roles')
+  await dialog.getByTestId('assign-option').first().click({ timeout: 30_000 })
+  await dialog.getByTestId('assign-next').click()
+  await expect(screen.getByTestId('assign-admin')).toBeVisible()
+
+  // Measured on screen, on a desktop viewport (wider than 900 px): the gaps
+  // between the content area of the dialog and what it holds are 32 px
+  const gaps = await browser.evaluate(() => {
+    const content = document.querySelector(
+      '[data-testid="assign-roles"] .MuiDialogContent-root'
+    )
+    const chip = content?.querySelector('.MuiChip-root')
+    const roles = [
+      ...(content?.querySelectorAll('[data-testid^="assign-"]') ?? [])
+    ].filter(node =>
+      /^assign-(moderator|admin)$/.test(node.getAttribute('data-testid') ?? '')
+    )
+    const last = roles[roles.length - 1]
+    if (!content || !chip || !last) return null
+    const area = content.getBoundingClientRect()
+    const first = chip.getBoundingClientRect()
+    // The row of the last role: up to the line under it, if any
+    const row = last.closest('.MuiBox-root, div')?.getBoundingClientRect()
+    return {
+      separators: document.querySelectorAll('[data-testid="assign-roles"] hr')
+        .length,
+      left: first.left - area.left,
+      top: first.top - area.top,
+      bottom: area.bottom - (row?.bottom ?? 0)
+    }
+  })
+  expect(gaps).not.toBeNull()
+  // Moderator and admin: a line between them only
+  expect(gaps?.separators).toBe(1)
+  expect(gaps?.left).toBeGreaterThanOrEqual(31)
+  expect(gaps?.left).toBeLessThanOrEqual(33)
+  expect(gaps?.top).toBeGreaterThanOrEqual(31)
+  expect(gaps?.top).toBeLessThanOrEqual(33)
+  expect(gaps?.bottom).toBeGreaterThanOrEqual(31)
+  expect(gaps?.bottom).toBeLessThanOrEqual(33)
 })

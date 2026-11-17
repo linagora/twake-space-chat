@@ -190,7 +190,7 @@ test('a reader translates a message of someone else with the Scribe, then reads 
   await expect(messages).toHaveCount(1)
 })
 
-test('a reader translates a message of someone else into one of the languages added to the Scribe (D689)', async fixtures => {
+test('a reader translates a message of someone else into one of the languages added to the Scribe (D718)', async fixtures => {
   const { browser, screen } = fixtures
   const services = await routeTwakeServices(browser)
   const name = `Scribe languages ${String(Date.now())}`
