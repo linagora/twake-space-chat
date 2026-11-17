@@ -10326,3 +10326,14 @@ A moderator or a read-only member could not tell whether a room was private: « 
 - **Reason**: a member should know what the room is without being able to edit it.
 - **Risk**: the join rule is a state event every member can read, so nothing new is exposed; the texts of ru, vi and de are to be read by a native speaker; a rule changed while the info is open shows at the next opening.
 - `src/ui/AccessLine.tsx`, `src/ui/InfoPanel.tsx`, `src/adapters/matrix/roomAccess.ts`, `info.accessLine.*` of the locales.
+
+## D721. The list of « Move to a Space » scrolls inside its dialog and shows the picture of each Space (reported by Clément, 2026-11-17; updates D170)
+
+The dialog scrolled as a whole (the paper and the content were two scroll zones, the list had no height cap), the rows showed initials where a Space has a picture (the `mxc://` URL went to the avatar unresolved), and the last row touched the bottom edge.
+
+`ds/ListDialog` is a dialog whose paper does not scroll: its content is capped at `min(60vh, 480px)` and is the only scroll zone, so the title and the cross stay in place. `SpaceTree` takes an optional `avatar` node per row, which `MoveToSpaceDialog` fills with `PersonAvatar` (`mxcUrl`, resolved like everywhere else); a Space with no picture keeps its initials, « No space » no avatar. The tree has 24 px under it, as the content has above.
+
+- **Not done**: the « In the space » picker of the creation screen (`ParentSelect`) passes the raw `mxc://` the same way; its spec uses an `https://` URL and needs a decision before it changes.
+- **Not checked** in a browser: the cap on a small screen or a phone, and a horizontal overflow of the paper (`overflow-y: hidden` computes `overflow-x` to `auto`).
+- **Deviation from the rule of twake-mui** (no restyle of a twake-mui component in `ds/`): `ListDialog` sets `overflow-y: hidden` on the paper and a `max-height` on the content of the twake-mui `Dialog`. No prop of that `Dialog` (`scroll="paper"`, `scroll="body"`) gives a content that alone scrolls under a fixed title with a height cap: both were tried and the layout spec still finds two scroll zones (paper and content). Needed upstream in twake-ui: a list dialog with a capped content (a `maxContentHeight`); then `ListDialog` goes. The jsdom spec reads computed styles: in a real browser the flex layout may already scroll the content alone, which no one has seen yet.
+- `src/ds/ListDialog/ListDialog.tsx`, `src/ds/SpaceTree/SpaceLabel.tsx`, `src/ds/SpaceTree/SpaceTree.tsx`, `src/ui/MoveToSpaceDialog.tsx`.
