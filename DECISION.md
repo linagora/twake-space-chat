@@ -10307,16 +10307,6 @@ last image, which carries the caption (D89).
 - **Cap bounded by its container**: 60% was chosen without Clément; the cap is bounded by the container. The thread window is lower than the window (`min(640px, 100dvh - 180px - clearance)`), so it sets `--composer-field-max` to `min(60dvh, its height - 280px)` and the timeline keeps about 160 px; full screen on a phone and the room keep 60dvh. The column beside a call is the full-height pane of the room (band above), so it keeps 60dvh too.
 - `src/ds/Composer/Composer.tsx`, `src/ds/Composer/MarkdownField.tsx`, `src/ds/Composer/fieldMax.ts`, `src/ds/FloatingWindow/FloatingWindow.tsx`, `src/ui/ConversationComposer.tsx`, `src/ui/ComposerStylePreview.tsx`.
 
-## D720. Every member sees who may join the room, under the member count (asked by Clément, 2026-11-17; updates D516)
-
-A moderator or a read-only member could not tell whether a room was private: « Who can join » (D516) is offered to who may change it only. The header of the info of a room (`InfoPanel`, both heroes) now shows one line under « N members », read by every member (`AccessLine`, over `roomAccessQuery`): invitation only → « Private · Invite only », on request → « Private · On request », anyone → « Public », a rule of a Space (`restricted`, `knock_restricted`) → « Space members ». The labels are provisional (Clément has not confirmed them). Nothing is drawn in a direct message, in a Space (its card says « Public space » / « Private space », D170: one wording per fact), while the read is pending, or when it fails. A public room that is not listed reads « Public ». Changing the rule stays with who may (D516).
-
-- `readRoomAccess` reads the join rule from the state of the room and also asks the directory for `isListed`: one request each time the info opens, which the member did not pay before. The value is read again at each opening, not live while the info stays open.
-- `private` (« reserved ») and a known room with no rule read as invitation only, as the Matrix spec has it; a room the client does not know reads `other`, nothing is claimed.
-- **Reason**: a member should know what the room is without being able to edit it.
-- **Risk**: the join rule is a state event every member can read, so nothing new is exposed; the texts of ru, vi and de are to be read by a native speaker; a rule changed while the info is open shows at the next opening.
-- `src/ui/AccessLine.tsx`, `src/ui/InfoPanel.tsx`, `src/adapters/matrix/roomAccess.ts`, `info.accessLine.*` of the locales.
-
 ## D719. A read-only member is not offered « Add members » (reported 2026-11-17; updates D82)
 
 A tester reported that a member with view permissions only still saw « Add members » in the right panel. In Matrix the `invite` level is 0 by default, so `room.canInvite` is true for a follower of a broadcast channel (`events_default` 50, the follower at 0): the spec lets them invite, the product does not. The report did not name the room: this is the case the code explains, not one reproduced.
@@ -10326,3 +10316,13 @@ A tester reported that a member with view permissions only still saw « Add memb
 - **Reason**: the right panel must offer only what the role does.
 - **Risk**: hiding only. The server still lets that member invite through another client, as the levels of the room say; raising the `invite` level of the room would close it, and no decision asks for that yet.
 - `src/adapters/matrix/roomPermissions.ts`, `e2e/tests/broadcasts.e2e.ts`.
+
+## D720. Every member sees who may join the room, under the member count (asked by Clément, 2026-11-17; updates D516)
+
+A moderator or a read-only member could not tell whether a room was private: « Who can join » (D516) is offered to who may change it only. The header of the info of a room (`InfoPanel`, both heroes) now shows one line under « N members », read by every member (`AccessLine`, over `roomAccessQuery`): invitation only → « Private · Invite only », on request → « Private · On request », anyone → « Public », a rule of a Space (`restricted`, `knock_restricted`) → « Space members ». The labels are provisional (Clément has not confirmed them). Nothing is drawn in a direct message, in a Space (its card says « Public space » / « Private space », D170: one wording per fact), while the read is pending, or when it fails. A public room that is not listed reads « Public ». Changing the rule stays with who may (D516).
+
+- `readRoomAccess` reads the join rule from the state of the room and also asks the directory for `isListed`: one request each time the info opens, which the member did not pay before. The value is read again at each opening, not live while the info stays open.
+- `private` (« reserved ») and a known room with no rule read as invitation only, as the Matrix spec has it; a room the client does not know reads `other`, nothing is claimed.
+- **Reason**: a member should know what the room is without being able to edit it.
+- **Risk**: the join rule is a state event every member can read, so nothing new is exposed; the texts of ru, vi and de are to be read by a native speaker; a rule changed while the info is open shows at the next opening.
+- `src/ui/AccessLine.tsx`, `src/ui/InfoPanel.tsx`, `src/adapters/matrix/roomAccess.ts`, `info.accessLine.*` of the locales.
