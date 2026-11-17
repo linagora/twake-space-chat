@@ -2,6 +2,7 @@ import {
   resetErrorReporting,
   setErrorReportingConsent,
   getFeedbackService,
+  reportDiagnostic,
   startErrorReporting
 } from './errorReporting'
 import { APP_VERSION, BUILD_ID } from './config'
@@ -75,5 +76,61 @@ describe('error reporting', () => {
     await startErrorReporting(config, () => Promise.resolve(sentry as never))
     expect(getFeedbackService()).toHaveProperty('attach')
     expect(getFeedbackService()).toHaveProperty('setColorScheme')
+  })
+
+  const sentryWithReport = (report: jest.Mock): { startSentry: jest.Mock } => ({
+    startSentry: jest.fn(() => ({
+      handlers: {},
+      attach: jest.fn(),
+      setColorScheme: jest.fn(),
+      report
+    }))
+  })
+  const diagnostic = { area: 'sdk', operation: 'error' } as const
+
+  it('reports nothing, and does not throw, while Sentry is not started', async () => {
+    const report = jest.fn()
+    await startErrorReporting(config, () =>
+      Promise.resolve(sentryWithReport(report) as never)
+    )
+    resetErrorReporting()
+
+    expect(() => {
+      reportDiagnostic(new Error('Error sending event'), diagnostic)
+    }).not.toThrow()
+    expect(report).not.toHaveBeenCalled()
+  })
+
+  it('reports nothing when what the worker met is not an error', async () => {
+    const report = jest.fn()
+    await startErrorReporting(config, () =>
+      Promise.resolve(sentryWithReport(report) as never)
+    )
+
+    expect(() => {
+      reportDiagnostic('Error sending event', diagnostic)
+    }).not.toThrow()
+    expect(report).not.toHaveBeenCalled()
+  })
+
+  it('passes the cause of a worker report to Sentry, with the message scrubbed', async () => {
+    const report = jest.fn()
+    await startErrorReporting(config, () =>
+      Promise.resolve(sentryWithReport(report) as never)
+    )
+    const cause = { errcode: 'M_FORBIDDEN', httpStatus: 403 }
+
+    reportDiagnostic(new Error('Error sending event'), {
+      area: 'sdk',
+      operation: 'error',
+      cause
+    })
+
+    expect(report).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Error sending event' }),
+      'sdk',
+      'error',
+      cause
+    )
   })
 })
