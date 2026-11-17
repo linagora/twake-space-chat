@@ -137,11 +137,29 @@ test(
       .getByTestId('message')
       .getByRole('button', { name: /report\.pdf/ })
     await expect(chip).toBeVisible({ timeout: 30_000 })
+    // A stack with many rooms keeps widening the list, 100 rooms at a time,
+    // and that re-render closes a viewer opened meanwhile: let it end first
+    await expect(screen.getByTestId('room-list-more')).toBeHidden({
+      timeout: 90_000
+    })
+    // The folded window of an unread thread of alice (D690) floats over the
+    // foot of the last bubble and can take the click: close it first
+    await browser.evaluate(() => {
+      document
+        .querySelectorAll<HTMLElement>('[data-testid="thread-close"]')
+        .forEach(button => {
+          button.click()
+        })
+    })
     await chip.click()
     const viewer = screen.getByTestId('image-viewer')
     await expect(viewer.getByTestId('pdf-viewer-frame')).toBeVisible({
       timeout: 30_000
     })
+    // Closed before the axe check of afterEach, as pdf-viewer.e2e.ts does:
+    // axe hangs on the PDF plugin frame of an open viewer
+    await viewer.getByRole('button', { name: 'Close' }).click()
+    await expect(viewer).toHaveCount(0)
   }
 )
 
