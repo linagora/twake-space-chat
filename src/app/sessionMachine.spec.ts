@@ -299,10 +299,10 @@ describe('transition: bootstrap without an account', () => {
       [clear]
     ],
     [
-      'standalone, ended with a device and no pause: the end shows, no SSO first',
+      'standalone, ended with a device and no pause: SSO first',
       empty({ hasDevice: true, hasSessionEndedFlag: true }),
-      sessionEnded as SessionState,
-      [clear]
+      { status: 'loading', homeserverUrl: 'https://hs.test' },
+      [{ kind: 'redirect-sso', userId: '@a:hs.test' }]
     ],
     [
       'embedded, nothing known: silent sign-in',

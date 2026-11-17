@@ -2505,3 +2505,14 @@ test('a user without a camera is told so when they try to scan the code of the o
     other.stop()
   }
 })
+
+test('a fresh visit with no session goes straight to the SSO form, without the welcome page', async fixtures => {
+  const { app, screen } = fixtures
+  // No flag of a sign-out on purpose, no device: the page does not stop
+  await app.open('/')
+  await expect(screen.getByLabel('Email Address')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('login')).toHaveCount(0)
+  await expect(screen.getByTestId('sign-in')).toHaveCount(0)
+})

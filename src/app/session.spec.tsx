@@ -95,6 +95,23 @@ jest.mock(
     virtual: true
   }
 )
+// Leaving for the SSO: one seam, `navigatePage` of `./navigatePage`. The
+// automatic redirect replaces the entry of the history, so that Back from the
+// portal does not land on a page that redirects again; the button assigns
+const assignPage = jest.fn()
+const replacePage = jest.fn()
+jest.mock(
+  './navigatePage',
+  () => ({
+    assignPage: (url: string) => {
+      assignPage(url)
+    },
+    replacePage: (url: string) => {
+      replacePage(url)
+    }
+  }),
+  { virtual: true }
+)
 jest.mock('./wireChatApp', () => ({
   wireChatApp: () => ({
     app: { calls: {} },
@@ -620,5 +637,71 @@ describe('a shared worker that lost its network', () => {
       expect(reload).not.toHaveBeenCalled()
       expectSignedOutWithError(state())
     })
+  })
+})
+
+describe('leaving for the SSO', () => {
+  const SSO = `${HS}/_matrix/client/v3/login/sso/redirect?redirectUrl=`
+
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+    stored = []
+    runningNow = []
+    failing = new Set()
+    signedIn = null
+    assignPage.mockClear()
+    replacePage.mockClear()
+    listener = null
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  async function boot(): Promise<() => ReturnType<typeof useSession>> {
+    jest.resetModules()
+    process.env.RTL_SKIP_AUTO_CLEANUP = 'true'
+    const { render: renderFresh, act: actFresh } =
+      await import('@testing-library/react')
+    const { SessionProvider: Provider, useSession: useFreshSession } =
+      await import('./session')
+    let latestApi: ReturnType<typeof useSession> | null = null
+    function Watch(): null {
+      latestApi = useFreshSession()
+      return null
+    }
+    actFresh(() => {
+      renderFresh(
+        <Provider config={config}>
+          <Watch />
+        </Provider>
+      )
+    })
+    await actFresh(async () => {
+      await jest.advanceTimersByTimeAsync(1_000)
+    })
+    return () => {
+      if (!latestApi) throw new Error('not rendered')
+      return latestApi
+    }
+  }
+
+  it('a first visit goes to the SSO by replacing its entry of the history', async () => {
+    await boot()
+    expect(replacePage).toHaveBeenCalledTimes(1)
+    expect(replacePage.mock.calls[0]?.[0]).toContain(SSO)
+    expect(assignPage).not.toHaveBeenCalled()
+  })
+
+  it('the sign-in button, after a sign-out on purpose, keeps its entry and assigns', async () => {
+    sessionStorage.setItem('twake-chat.no-auto-sign-in', '1')
+    const api = await boot()
+    expect(replacePage).not.toHaveBeenCalled()
+    expect(assignPage).not.toHaveBeenCalled()
+    api().signIn()
+    expect(assignPage).toHaveBeenCalledTimes(1)
+    expect(assignPage.mock.calls[0]?.[0]).toContain(SSO)
+    expect(replacePage).not.toHaveBeenCalled()
   })
 })

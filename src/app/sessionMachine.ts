@@ -241,21 +241,30 @@ export function transition(
         kind: 'clear-flag',
         flag: 'session-ended'
       }
+      if (event.isEmbedded) {
+        // In Twake Space, the frame signs in without leaving its page (D39)
+        if (event.hasSessionEndedFlag) {
+          return { state: endedState, effects: [clearEnded] }
+        }
+        if (event.hasNoAutoSignInFlag) return { state: SIGNED_OUT, effects: [] }
+        return { state: loading, effects: [{ kind: 'silent-sign-in' }] }
+      }
+      // A device from a previous sign-in: the SSO signs back in silently
+      if (event.hasDevice && !event.hasNoAutoSignInFlag) {
+        return {
+          state: loading,
+          effects: [{ kind: 'redirect-sso', userId: event.lastUserId }]
+        }
+      }
       if (event.hasSessionEndedFlag) {
         return { state: endedState, effects: [clearEnded] }
       }
+      // A first visit goes to the SSO too (D722); the welcome page shows only
+      // after a deliberate sign-out, the end of a session or a failed sign-in
       if (event.hasNoAutoSignInFlag) return { state: SIGNED_OUT, effects: [] }
-      // In Twake Space, the frame signs in without leaving its page (D39);
-      // standalone, the SSO signs in at once, a known device or not: the
-      // welcome page shows only after a deliberate sign-out, the end of a
-      // session or a failed sign-in.
       return {
         state: loading,
-        effects: [
-          event.isEmbedded
-            ? { kind: 'silent-sign-in' }
-            : { kind: 'redirect-sso', userId: event.lastUserId }
-        ]
+        effects: [{ kind: 'redirect-sso', userId: event.lastUserId }]
       }
     }
     default:
