@@ -3,7 +3,13 @@
 // (the composer of Twake Mail, D65, the form of Twake Calendar, D672). The
 // service draws its own title, and its close button once ready. Candidate
 // for twake-ui.
-import { useEffect, useRef, type ReactElement } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactElement
+} from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
 import { Alert, Box, CircularProgress, Dialog } from '@linagora/twake-mui'
@@ -53,6 +59,20 @@ export function IntentDialog({
   loadingLabel
 }: IntentDialogProps): ReactElement {
   const container = useRef<HTMLDivElement | null>(null)
+  // The ref callback below has one identity, so React calls it only when the
+  // box mounts and unmounts, not on every render (`onContainer` is a state
+  // setter in the callers: « Maximum update depth exceeded » otherwise).
+  // `latestOnContainer` holds the `onContainer` of the last committed render
+  // (first render's at start): a dialog that opens in the same commit as a
+  // new `onContainer` calls the previous one, harmless for state setters.
+  const latestOnContainer = useRef(onContainer)
+  useLayoutEffect(() => {
+    latestOnContainer.current = onContainer
+  })
+  const attachContainer = useCallback((element: HTMLDivElement | null) => {
+    container.current = element
+    latestOnContainer.current(element)
+  }, [])
   // The iframe comes without a title: screen readers get the dialog's
   useEffect(() => {
     const element = container.current
@@ -103,10 +123,7 @@ export function IntentDialog({
         </Alert>
       ) : null}
       <Box
-        ref={(element: HTMLDivElement | null) => {
-          container.current = element
-          onContainer(element)
-        }}
+        ref={attachContainer}
         data-testid={`${name}-picker`}
         // cozy-interapp writes the size the service asks for (`resize`) on
         // this box, over these: 900 × 800 as Twake Calendar and the dialog

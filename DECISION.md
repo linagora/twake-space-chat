@@ -10357,3 +10357,13 @@ The welcome page stays where an automatic redirect would loop or hide something:
 - **Reason**: a failed send, a rate limit or a permission error must be told apart to be fixed.
 - **Risk**: a `ConnectionError` (network, CORS, timeout) has its class alone as its cause; any other error (a `TypeError`...) still has none; the errcode of a server shows on Sentry once its shape is valid. The Matrix spec lists the `M_*` codes; nothing is added to it.
 - `src/adapters/matrix/quietLogger.ts`, `src/adapters/sentry/SentryReporting.ts`, `src/app/errorReporting.ts`, `src/app/matrixWorker.ts`, `src/application/ports/Diagnostics.ts`.
+
+## D724. The dialog of a service gives its box to its owner once, not at every render (reported through Sentry, 2026-11-17; updates D158)
+
+Sentry showed « Maximum update depth exceeded » thrown from a `ref` right under `IntentDialog`. It could not be reproduced; what is proven is that its `ref` was an inline arrow, which React detaches and attaches again at every render, so `onContainer` (a state setter in `useDrivePicker`, `MailCompose` and `MeetingDialog`) got `null` and then the box each time.
+
+- The `ref` is stable (`useCallback`) and calls the latest `onContainer`, kept in a ref refreshed by a layout effect: a new prop never moves the box.
+- **Not proven**: that this was the loop of Sentry, only that the useless detach is gone. If the error comes back, the component stack of the event or the bundle of its release is what is missing.
+- **Reason**: a ref that calls a setter must not change identity.
+- **Risk**: a dialog that opens in the same commit as a new `onContainer` calls the previous one (the ref reads the `onContainer` of the last committed render); harmless for the state setters the three callers hand over, which never change.
+- `src/ds/IntentDialog/IntentDialog.tsx`.
