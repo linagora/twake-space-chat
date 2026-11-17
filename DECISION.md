@@ -10306,3 +10306,11 @@ last image, which carries the caption (D89).
 - **Mechanism**: `Composer` loses `expandLabel` and `onExpandChange`; `MarkdownField` has a fixed `60dvh` cap. Event `composer_expanded` and key `chat.expandComposer` removed.
 - **Cap bounded by its container**: 60% was chosen without Clément; the cap is bounded by the container. The thread window is lower than the window (`min(640px, 100dvh - 180px - clearance)`), so it sets `--composer-field-max` to `min(60dvh, its height - 280px)` and the timeline keeps about 160 px; full screen on a phone and the room keep 60dvh. The column beside a call is the full-height pane of the room (band above), so it keeps 60dvh too.
 - `src/ds/Composer/Composer.tsx`, `src/ds/Composer/MarkdownField.tsx`, `src/ds/Composer/fieldMax.ts`, `src/ds/FloatingWindow/FloatingWindow.tsx`, `src/ui/ConversationComposer.tsx`, `src/ui/ComposerStylePreview.tsx`.
+
+## D720. Every member sees who may join the room, under the member count (asked by Clément, 2026-11-17; updates D516)
+
+A moderator or a read-only member could not tell whether a room was private: « Who can join » (D516) is offered to who may change it only. The header of the info of a room (`InfoPanel`, both heroes) now shows one line under « N members », read by every member (`AccessLine`, `roomAccessQuery`, no new call): invitation only → « Private · Invite only », on request → « Private · On request », anyone → « Public », any other rule (`restricted` to a Space…) → « Space members ». Nothing is drawn in a direct message, while the read is pending, or when it fails. A Space has the line too; a public room that is not listed reads « Public ». Changing the rule stays with who may (D516).
+
+- **Reason**: a member should know what the room is without being able to edit it.
+- **Risk**: the join rule is a state event every member can read, so nothing new is exposed; the texts of ru, vi and de are to be read by a native speaker.
+- `src/ui/AccessLine.tsx`, `src/ui/InfoPanel.tsx`, `info.accessLine.*` of the locales.

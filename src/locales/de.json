@@ -325,6 +325,12 @@
       "space": "Space-Info"
     },
     "members": "%{smart_count} Mitglied |||| %{smart_count} Mitglieder",
+    "accessLine": {
+      "invite": "Privat · Nur mit Einladung",
+      "knock": "Privat · Auf Anfrage",
+      "public": "Öffentlich",
+      "other": "Mitglieder eines Space"
+    },
     "search": "Suchen",
     "publicLink": "Öffentlicher Link",
     "description": "Beschreibung",
