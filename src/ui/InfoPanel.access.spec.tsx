@@ -58,6 +58,7 @@ function setup({
   access,
   canSetJoinRules = false,
   isDirect = false,
+  isSpace = false,
   lang = 'en',
   readAccess
 }: {
@@ -65,6 +66,7 @@ function setup({
   /** The right to change the rule: the line is read without it */
   canSetJoinRules?: boolean
   isDirect?: boolean
+  isSpace?: boolean
   lang?: SupportedLanguage
   /** Replaces the read of the access (never answers, fails…) */
   readAccess?: () => Promise<RoomAccess>
@@ -75,7 +77,8 @@ function setup({
       aRoom({
         id: ROOM,
         name: 'Announcements',
-        kind: isDirect ? 'direct' : 'discussion'
+        kind: isDirect ? 'direct' : 'discussion',
+        isSpace
       })
     ],
     infos: [info],
@@ -162,6 +165,15 @@ describe('InfoPanel access line, read by every member', () => {
     await settle()
     expect(screen.queryByText(/Private ·/)).toBeNull()
     expect(screen.queryByText('Public')).toBeNull()
+  })
+
+  it('is not shown for a Space: its card already says Public or Private space', async () => {
+    setup({ access: 'invite', isSpace: true })
+
+    await panelShown()
+    await settle()
+    expect(screen.queryByTestId('info-access-line')).toBeNull()
+    expect(screen.queryByText(/Private ·/)).toBeNull()
   })
 
   it('shows nothing while the access is not read yet', async () => {

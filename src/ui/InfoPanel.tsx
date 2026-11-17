@@ -405,7 +405,7 @@ export function InfoPanel({
             </Typography>
             <AccessLine
               roomId={info.roomId}
-              isDirect={isDirect}
+              isHidden={isSpace}
               color="inherit"
             />
           </HeroPhoto>
@@ -438,7 +438,7 @@ export function InfoPanel({
               <Typography variant="body1" color="text.secondary">
                 {t('info.members', { smart_count: info.memberCount })}
               </Typography>
-              <AccessLine roomId={info.roomId} isDirect={isDirect} />
+              <AccessLine roomId={info.roomId} isHidden={isSpace} />
             </Stack>
           </Stack>
         )}
