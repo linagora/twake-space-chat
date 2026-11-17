@@ -192,6 +192,20 @@ function ownershipPermissions(
   }
 }
 
+/**
+ * `invite` is 0 by default, so a follower of a broadcast could « invite »: the
+ * UI does not offer it to who cannot post; the server keeps its levels. A
+ * Space where nobody posts has events_default 100: its members are not
+ * read-only.
+ */
+function mayOfferInvite(
+  room: Room,
+  level: number,
+  readOnlyLevel: number
+): boolean {
+  return room.isSpaceRoom() || level > readOnlyLevel
+}
+
 export function readPermissions(
   room: Room | null,
   userId: string
@@ -200,14 +214,19 @@ export function readPermissions(
   if (!room || !state) return NO_PERMISSIONS
   const level = room.getMember(userId)?.powerLevel ?? 0
   const isManagedBySpace = isSpaceManaged(room.getCanonicalAlias())
+  const readOnlyLevel =
+    readPowerLevel(powerLevelsOf(room), 'events_default') - 1
   return {
-    canInvite: !isManagedBySpace && room.canInvite(userId),
+    canInvite:
+      !isManagedBySpace &&
+      mayOfferInvite(room, level, readOnlyLevel) &&
+      room.canInvite(userId),
     canRemove:
       !isManagedBySpace && state.hasSufficientPowerLevelFor('kick', level),
     canBan: !isManagedBySpace && state.hasSufficientPowerLevelFor('ban', level),
     canSetLevels: state.maySendStateEvent(EventType.RoomPowerLevels, userId),
     canRedact: state.hasSufficientPowerLevelFor('redact', level),
-    readOnlyLevel: readPowerLevel(powerLevelsOf(room), 'events_default') - 1,
+    readOnlyLevel,
     defaultLevel: readPowerLevel(powerLevelsOf(room), 'users_default'),
     canEditSettings: state.maySendStateEvent(EventType.RoomName, userId),
     canEncrypt: mayEncrypt(room, state, userId),
