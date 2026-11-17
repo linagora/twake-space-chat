@@ -492,3 +492,34 @@ test('the title of a room opens its info from the name alone, not from the blank
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('density-comfortable').click()
 })
+
+test('a member who cannot change who may join still reads it under the member count', async fixtures => {
+  const { screen } = fixtures
+  const name = `Access line ${String(Date.now())}`
+  // Alice owns it, bob joined at level 0: he may not set the join rule
+  await createRoom(name, 'Who may join?')
+  await signIn(fixtures, 'bob')
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  const hero = screen.getByTestId('info-panel').getByTestId('detail-hero')
+  await expect(hero).toContainText('2 members', { timeout: 30_000 })
+  await expect(hero).toContainText('Private · Invite only')
+})
+
+test('the info of a direct message shows no access line', async fixtures => {
+  const { screen, app } = fixtures
+  const roomId = await createDirectRoom('hi')
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await showRoomInfo(fixtures)
+
+  const panel = screen.getByTestId('info-panel')
+  await expect(panel.getByTestId('info-tab-media')).toHaveAttribute(
+    'aria-selected',
+    'true',
+    { timeout: 30_000 }
+  )
+  await expect(panel).not.toContainText('Private ·')
+})

@@ -36,7 +36,9 @@ describe('fetchRoomAccess', () => {
     ['invite', 'invite'],
     ['knock', 'knock'],
     ['public', 'public'],
-    ['restricted', 'other']
+    ['private', 'invite'],
+    ['restricted', 'other'],
+    ['knock_restricted', 'other']
   ])('reads the join rule %s as %s', async (rule, choice) => {
     const { rooms } = fakeClient(rule, 'private')
 
@@ -46,12 +48,27 @@ describe('fetchRoomAccess', () => {
     })
   })
 
-  it('reads a room the client does not know as another rule', async () => {
+  it('reads a room the client does not know as another rule: nothing is claimed about it', async () => {
     const { rooms } = fakeClient(null, 'private')
 
     await expect(rooms.fetchRoomAccess(ROOM_ID)).resolves.toMatchObject({
       joinRule: 'other'
     })
+  })
+
+  it('reads a room with no join rule as invite only, the default of the spec', async () => {
+    const client: MatrixClient = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: ME
+    })
+    jest.spyOn(client, 'getRoom').mockReturnValue(makeStateRoom([]))
+    jest
+      .spyOn(client, 'getRoomDirectoryVisibility')
+      .mockResolvedValue({ visibility: 'private' } as never)
+
+    await expect(
+      new MatrixRoomManagement(client).fetchRoomAccess(ROOM_ID)
+    ).resolves.toMatchObject({ joinRule: 'invite' })
   })
 
   it('tells a room of the directory as listed', async () => {
