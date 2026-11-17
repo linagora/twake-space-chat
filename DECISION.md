@@ -10306,3 +10306,13 @@ last image, which carries the caption (D89).
 - **Mechanism**: `Composer` loses `expandLabel` and `onExpandChange`; `MarkdownField` has a fixed `60dvh` cap. Event `composer_expanded` and key `chat.expandComposer` removed.
 - **Cap bounded by its container**: 60% was chosen without Clément; the cap is bounded by the container. The thread window is lower than the window (`min(640px, 100dvh - 180px - clearance)`), so it sets `--composer-field-max` to `min(60dvh, its height - 280px)` and the timeline keeps about 160 px; full screen on a phone and the room keep 60dvh. The column beside a call is the full-height pane of the room (band above), so it keeps 60dvh too.
 - `src/ds/Composer/Composer.tsx`, `src/ds/Composer/MarkdownField.tsx`, `src/ds/Composer/fieldMax.ts`, `src/ds/FloatingWindow/FloatingWindow.tsx`, `src/ui/ConversationComposer.tsx`, `src/ui/ComposerStylePreview.tsx`.
+
+## D719. A read-only member is not offered « Add members » (reported 2026-11-17; updates D82)
+
+A tester reported that a member with view permissions only still saw « Add members » in the right panel. In Matrix the `invite` level is 0 by default, so `room.canInvite` is true for a follower of a broadcast channel (`events_default` 50, the follower at 0): the spec lets them invite, the product does not. The report did not name the room: this is the case the code explains, not one reproduced.
+
+`readPermissions` sets `canInvite` to false for a member at or below `readOnlyLevel` (`events_default` - 1): « Add members » (`RoomMembers`), the empty-channel « Invite followers » of D82 (`BroadcastActions`, which then shows nothing without a public link) and the other invitation entries are hidden. A member who can post keeps `room.canInvite`; a room with no posting limit has `readOnlyLevel` -1, so nothing changes there. A Space is exempt (`mayOfferInvite`): nobody posts in it (`events_default` 100), its members are not read-only and keep the card of D170.
+
+- **Reason**: the right panel must offer only what the role does.
+- **Risk**: hiding only. The server still lets that member invite through another client, as the levels of the room say; raising the `invite` level of the room would close it, and no decision asks for that yet.
+- `src/adapters/matrix/roomPermissions.ts`, `e2e/tests/broadcasts.e2e.ts`.

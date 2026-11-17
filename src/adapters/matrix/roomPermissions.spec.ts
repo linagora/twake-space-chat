@@ -109,6 +109,82 @@ describe('readPermissions', () => {
     })
   })
 
+  it('hides invitations from a read-only member, who cannot post', () => {
+    const room = joinedBy(
+      makeStateRoom([
+        create({ room_version: '10' }, OTHER),
+        levels({ users: { [OTHER]: 100 }, events_default: 50 }),
+        ...joined(ME, OTHER)
+      ])
+    )
+
+    expect(readPermissions(room, ME)).toMatchObject({
+      ownPowerLevel: 0,
+      readOnlyLevel: 49,
+      canInvite: false
+    })
+  })
+
+  it('keeps invitations for a moderator who posts in a room with posting restricted', () => {
+    const room = joinedBy(
+      makeStateRoom([
+        create({ room_version: '10' }, OTHER),
+        levels({ users: { [OTHER]: 100, [ME]: 50 }, events_default: 50 }),
+        ...joined(ME, OTHER)
+      ])
+    )
+
+    expect(readPermissions(room, ME).canInvite).toBe(true)
+  })
+
+  it.each([
+    [49, false],
+    [50, true]
+  ])(
+    'at level %i of a room that posts from 50, invitations are %s',
+    (own, expected) => {
+      const room = joinedBy(
+        makeStateRoom([
+          create({ room_version: '10' }, OTHER),
+          levels({ users: { [OTHER]: 100, [ME]: own }, events_default: 50 }),
+          ...joined(ME, OTHER)
+        ])
+      )
+
+      expect(readPermissions(room, ME).canInvite).toBe(expected)
+    }
+  )
+
+  it('keeps the card of a space offered to an ordinary member, though nobody posts there', () => {
+    const space = joinedBy(
+      makeStateRoom([
+        create({ room_version: '10', type: 'm.space' }, OTHER),
+        levels({ users: { [OTHER]: 100 }, events_default: 100, invite: 0 }),
+        ...joined(ME, OTHER)
+      ])
+    )
+
+    expect(readPermissions(space, ME)).toMatchObject({
+      ownPowerLevel: 0,
+      canInvite: true
+    })
+  })
+
+  it('keeps invitations for an ordinary member of an ordinary room', () => {
+    const room = joinedBy(
+      makeStateRoom([
+        create({ room_version: '10' }, OTHER),
+        levels({ users: { [OTHER]: 100 }, events_default: 0 }),
+        ...joined(ME, OTHER)
+      ])
+    )
+
+    expect(readPermissions(room, ME)).toMatchObject({
+      ownPowerLevel: 0,
+      canInvite: true
+    })
+  })
+
   it('lets a moderator remove, ban and redact but not set levels', () => {
     const room = joinedBy(
       makeStateRoom([
