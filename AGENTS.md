@@ -448,17 +448,19 @@ read it before designing a feature it covers.
 ## Release
 
 A `vX.Y.Z` tag publishes the manifest to the registry, with the version of the
-tag, and the publication fails when `package.json` says another one. Release
-from an up to date `main` with a clean tree:
+tag, and the publication fails when `package.json` says another one. Nothing
+is pushed to `main` directly, so a release is a version PR, then the tag on
+its merge commit (`tag-chat-deploy.sh` of the `harbor-publish` skill does both):
 
 ```bash
-npm run release -- patch   # or minor, or 0.6.0
-git push --follow-tags
+npm version X.Y.Z --no-git-tag-version   # package.json and package-lock.json
+# commit "chore: bump version to X.Y.Z", PR, merge, then tag vX.Y.Z on the merge commit
+git push origin vX.Y.Z
 ```
 
-`npm run release` sets the version in `package.json` and `package-lock.json`,
-commits `chore: bump version to X.Y.Z` and tags `vX.Y.Z`. Never create the tag
-by hand nor from the GitHub interface.
+X.Y.Z comes from the commits since the last tag: a breaking change bumps the
+major, a `feat` the minor, anything else the patch. Never create the tag from
+the GitHub interface.
 
 Each build has its own id (`BUILD_ID`, the commit in CI) in the bundle and in
 `/version.json`: a tab that reads another id there offers a reload
