@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { init, reactErrorHandler } from '@sentry/react'
+import { captureException, init, reactErrorHandler } from '@sentry/react'
 
 import {
   attachFeedback,
@@ -11,6 +11,7 @@ import { makeShrinkingTransport } from './shrinkScreenshots'
 
 jest.mock('@sentry/react', () => ({
   init: jest.fn(),
+  captureException: jest.fn(),
   reactErrorHandler: jest.fn()
 }))
 
@@ -103,6 +104,83 @@ describe('startSentry', () => {
 
     expect(jest.mocked(init).mock.calls[0]?.[0]?.transport).toBe(
       makeShrinkingTransport
+    )
+  })
+})
+
+describe('report of an error met out of the page', () => {
+  const sent = (cause?: {
+    errcode?: string
+    httpStatus?: number
+    errorClass?: string
+  }): { tags: Record<string, string>; fingerprint: string[] } => {
+    jest.mocked(captureException).mockClear()
+    startSentry(options).report(
+      new Error('Error sending event'),
+      'sdk',
+      'error',
+      cause
+    )
+    return jest.mocked(captureException).mock.calls[0]?.[1] as never
+  }
+
+  it('groups by where, as before, without a cause', () => {
+    const { tags, fingerprint } = sent()
+
+    expect(tags).toEqual({ area: 'sdk', operation: 'error' })
+    expect(fingerprint).toEqual(['sdk', 'error', 'Error'])
+  })
+
+  it('tags the errcode, the HTTP status and the class of the cause', () => {
+    const { tags } = sent({
+      errcode: 'M_FORBIDDEN',
+      httpStatus: 403,
+      errorClass: 'MatrixError'
+    })
+
+    expect(tags).toEqual({
+      area: 'sdk',
+      operation: 'error',
+      errcode: 'M_FORBIDDEN',
+      http_status: '403',
+      error_class: 'MatrixError'
+    })
+  })
+
+  it('tags the class alone of a cause without errcode nor status', () => {
+    const { tags, fingerprint } = sent({ errorClass: 'ConnectionError' })
+
+    expect(tags).toEqual({
+      area: 'sdk',
+      operation: 'error',
+      error_class: 'ConnectionError'
+    })
+    expect(tags).not.toHaveProperty('errcode')
+    expect(tags).not.toHaveProperty('http_status')
+    expect(fingerprint).toEqual([
+      'sdk',
+      'error',
+      'Error',
+      '',
+      '',
+      'ConnectionError'
+    ])
+  })
+
+  it('makes two causes two issues, and one cause one issue', () => {
+    const forbidden = { errcode: 'M_FORBIDDEN', httpStatus: 403 }
+    const limited = { errcode: 'M_LIMIT_EXCEEDED', httpStatus: 429 }
+
+    expect(sent(forbidden).fingerprint).toEqual(
+      sent({ ...forbidden }).fingerprint
+    )
+    expect(sent(forbidden).fingerprint).not.toEqual(sent(limited).fingerprint)
+    expect(sent(forbidden).fingerprint).not.toEqual(sent().fingerprint)
+    expect(sent({ httpStatus: 502 }).fingerprint).not.toEqual(
+      sent({ httpStatus: 504 }).fingerprint
+    )
+    expect(sent({ errorClass: 'ConnectionError' }).fingerprint).not.toEqual(
+      sent({ errorClass: 'HTTPError' }).fingerprint
     )
   })
 })

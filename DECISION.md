@@ -10347,3 +10347,13 @@ The welcome page stays where an automatic redirect would loop or hide something:
 - **Risk**: a page reloaded after a rejected sign-in link goes to the SSO again instead of showing the page (no flag is set on that error); a person with a broken SSO sees the portal's error, not ours.
 - **e2e**: the tests that expect the welcome page set the `no-auto-sign-in` flag before loading (`seeNoAutoSignIn` in `e2e/tests/flows.ts`), `reachSsoLogin` accepts a page already at the SSO; written, not run (nightly).
 - `src/app/sessionMachine.ts`, `src/app/navigatePage.ts`, `src/app/session.tsx`, `e2e/tests/flows.ts`, `e2e/scripts/real-devices.mjs`.
+
+## D723. An error of the SDK reaches Sentry with its code, its status and its class (reported through Sentry, 2026-11-17; updates D40, D610)
+
+« Error sending event » was reported 150 times (the count is Clément's, not checked in Sentry) with nothing to tell the causes apart: the shared worker passed only the first text of a log of the SDK, and every SDK error shared one fingerprint (`sdk`, `error`, `Error`).
+
+- `quietLogger` also reads, among the other arguments, a `MatrixError` or `HTTPError` (by `instanceof`, never by name: the build minifies) and passes its Matrix `errcode` (only when it has the shape `M_…` and at most 64 characters, since the server writes it), its HTTP status and its class to the diagnostics (`DiagnosticCause`). `SentryReporting.report` adds them as tags (`errcode`, `http_status`, `error_class`) and to the fingerprint, so two causes are two issues. The message is not in the fingerprint: two different SDK messages with the same cause still share an issue, and an error with no cause stays in the former lump (`sdk`, `error`, `Error`).
+- **Not sent**: the message of that error, its URL, ids and data: the rest of the arguments still carries them (D40: no user is set).
+- **Reason**: a failed send, a rate limit or a permission error must be told apart to be fixed.
+- **Risk**: a `ConnectionError` (network, CORS, timeout) has its class alone as its cause; any other error (a `TypeError`...) still has none; the errcode of a server shows on Sentry once its shape is valid. The Matrix spec lists the `M_*` codes; nothing is added to it.
+- `src/adapters/matrix/quietLogger.ts`, `src/adapters/sentry/SentryReporting.ts`, `src/app/errorReporting.ts`, `src/app/matrixWorker.ts`, `src/application/ports/Diagnostics.ts`.
