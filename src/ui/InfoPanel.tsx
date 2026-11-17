@@ -51,6 +51,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
 import { NotificationsOff } from '@/ds/icons'
 
+import { AccessLine } from './AccessLine'
 import { JumpToDate } from './JumpToDate'
 import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
@@ -402,6 +403,11 @@ export function InfoPanel({
             <Typography variant="body1" color="inherit">
               {t('info.members', { smart_count: info.memberCount })}
             </Typography>
+            <AccessLine
+              roomId={info.roomId}
+              isHidden={isSpace}
+              color="inherit"
+            />
           </HeroPhoto>
         ) : (
           <Stack align="center" gap={1} paddingX={2}>
@@ -432,6 +438,7 @@ export function InfoPanel({
               <Typography variant="body1" color="text.secondary">
                 {t('info.members', { smart_count: info.memberCount })}
               </Typography>
+              <AccessLine roomId={info.roomId} isHidden={isSpace} />
             </Stack>
           </Stack>
         )}

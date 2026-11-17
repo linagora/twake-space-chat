@@ -325,6 +325,12 @@
       "space": "О пространстве"
     },
     "members": "%{smart_count} участник |||| %{smart_count} участника |||| %{smart_count} участников",
+    "accessLine": {
+      "invite": "Закрытый · Только по приглашению",
+      "knock": "Закрытый · По запросу",
+      "public": "Открытый",
+      "other": "Участники Space"
+    },
     "search": "Поиск",
     "publicLink": "Публичная ссылка",
     "description": "Описание",

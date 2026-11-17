@@ -325,6 +325,12 @@
       "space": "Thông tin không gian"
     },
     "members": "%{smart_count} thành viên",
+    "accessLine": {
+      "invite": "Riêng tư · Chỉ khi được mời",
+      "knock": "Riêng tư · Theo yêu cầu",
+      "public": "Công khai",
+      "other": "Thành viên của Space"
+    },
     "search": "Tìm kiếm",
     "publicLink": "Liên kết công khai",
     "description": "Mô tả",
