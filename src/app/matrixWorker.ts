@@ -98,8 +98,12 @@ let lastTab: SharedSessionTab | null = null
 
 // What the worker met that nobody caught goes to the page, which reports it
 const diagnostics = createWorkerDiagnostics()
-setSdkErrorSink(message => {
-  diagnostics.report(new Error(message), { area: 'sdk', operation: 'error' })
+setSdkErrorSink((message, cause) => {
+  diagnostics.report(new Error(message), {
+    area: 'sdk',
+    operation: 'error',
+    cause
+  })
 })
 self.addEventListener('error', event => {
   diagnostics.report(event.error ?? new Error('error event'), {

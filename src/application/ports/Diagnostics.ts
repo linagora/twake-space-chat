@@ -7,9 +7,17 @@ export interface Diagnostics {
   report(error: unknown, context: DiagnosticContext): void
 }
 
+/** The safe facts of a failure: codes and a class, never a message or a URL. */
+export interface DiagnosticCause {
+  errcode?: string
+  httpStatus?: number
+  errorClass?: string
+}
+
 export interface DiagnosticContext {
   /** Where: `worker`, `sdk`... */
   area: string
   /** What was going on: `unhandledrejection`, `error`... */
   operation: string
+  cause?: DiagnosticCause
 }
