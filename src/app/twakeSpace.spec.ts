@@ -339,6 +339,36 @@ describe('the contract with Twake Space', () => {
       expect(Array.from(fake.body.childNodes)).toEqual([portal])
     })
 
+    // The raw body is read: nothing is called on the returned wrapper, as
+    // Twake Space reads the region from the body by itself
+    it('is emptied on return when already connected, whatever the app calls', () => {
+      const fake = staleOverlay('connected')
+      open(fake)
+
+      expect(fake.body.childNodes).toHaveLength(0)
+    })
+
+    it('is emptied when it connects, whatever the app calls', () => {
+      const fake = staleOverlay()
+      open(fake)
+      expect(fake.body.childNodes).toHaveLength(1)
+
+      fake.connect()
+
+      expect(fake.body.childNodes).toHaveLength(0)
+    })
+
+    it('keeps the nodes this frame adds after it was emptied', () => {
+      const fake = staleOverlay('connected')
+      open(fake)
+      const portal = document.createElement('div')
+      fake.body.append(portal)
+
+      fake.notify()
+
+      expect(Array.from(fake.body.childNodes)).toEqual([portal])
+    })
+
     it('leaves the body of an overlay that is still connecting alone', () => {
       const fake = staleOverlay()
       const overlay = open(fake)

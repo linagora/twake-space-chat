@@ -898,6 +898,9 @@ test('Reload of the new-version dialog leaves no dead dialog on the overlay of T
     timeout: 15_000
   })
 
+  // The reloaded frame is the build the server serves: no check may reopen
+  // the dialog behind the assertions below
+  await browser.unroute('**/version.json')
   await overlay.getByTestId('new-version-reload').click()
 
   // The frame reloads; Twake Space keeps the overlay, which holds nothing

@@ -10474,7 +10474,7 @@ The field of the composer writes its page again after a paste, a new line or a c
 
 « Reload » of the new version dialog reloaded the frame, but the dialog stayed on screen in the overlay of Twake Space, its two buttons dead. The overlay is a frame of its own that Twake Space keeps when the frame of Chat reloads: what the previous page drew there stays, wired to a page that is gone, and the new frame sees its modal and asks Twake Space to show it again. Reproduced on space.linagora.com (build 0.13.7) by forcing the check from the console of the frame; `inFrame` was false and the dialog survived the reload.
 
-`offTheCall` (`src/app/twakeSpace.ts`) now empties the body of the overlay once, when this frame first gets it and before it renders anything there, and never again, so the portals of this frame are kept.
+`offTheCall` (`src/app/twakeSpace.ts`) now empties the body of the overlay once, at once: when `main.tsx` connects (the overlay is already loaded after a reload), or when it turns connected. That is before Twake Space reads the region, which it would otherwise show as a full-page dialog, and before this frame renders anything there. It never empties it again, so the portals of this frame are kept. `main.tsx` calls it once per page.
 
 - **Reason**: a reload must start from a clean overlay; one decision, one place.
 - **Risk**: two frames of Chat sharing one overlay would lose each other's dialogs at the second connection; Twake Space gives each frame its own overlay (`<name>:overlay`). Drive, Mail and Calendar overlays likely have the same defect in `connectSpaceOverlay` of twake-mui, left to a ticket there.
