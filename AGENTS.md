@@ -90,7 +90,7 @@ settled in silence (D620).
   DECISION.md D215).
 - **Sync**: Simplified Sliding Sync (MSC4186). Homeserver target: Synapse.
 - **Channels**: a room inside a space, or outside any. A space is no
-  conversation in Chat alone: its row opens a card with its channels (`ui/SpaceLanding`, D170, D542), and one created in Chat comes with « General ». `Room.isSpace` says it contains
+  conversation in Chat alone: its row opens a card with its channels (`ui/SpaceLanding`, D170, D542), and one created in Chat comes with a first channel named like the space (D729). `Room.isSpace` says it contains
   rooms, `Room.kind` (`discussion`, `broadcast`, `direct`) says who can post. A
   broadcast room is one where posting needs more than the default power level.
   An existing room moves to another space (or out of any) from its « Edit »

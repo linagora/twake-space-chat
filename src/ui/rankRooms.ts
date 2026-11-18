@@ -17,7 +17,8 @@ export function roomLabel(entry: RoomListEntry): string {
  * A room with the space it is under, « General (Projet Alpha) », so that two
  * channels of the same name are told apart. The space is the first parent of
  * the room found as a space in `entries` (`parentSpaceOf`); a direct room, or
- * one whose space is not listed, reads its name alone. Used by: ForwardDialog.
+ * one whose space is not listed, or one named like its space, reads its name
+ * alone. Used by: ForwardDialog.
  */
 export function roomLabelWithSpace(
   entry: RoomListEntry,
@@ -25,7 +26,11 @@ export function roomLabelWithSpace(
 ): string {
   const space =
     entry.room.kind === 'direct' ? undefined : parentSpaceOf(entry, entries)
-  return space ? `${roomLabel(entry)} (${roomLabel(space)})` : roomLabel(entry)
+  const name = roomLabel(entry)
+  // The first channel of a space is named like it (D729): read once
+  return space && roomLabel(space) !== name
+    ? `${name} (${roomLabel(space)})`
+    : name
 }
 
 /**

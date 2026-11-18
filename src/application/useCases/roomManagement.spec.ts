@@ -449,7 +449,7 @@ describe('suggestions of a channel (D74)', () => {
       'pointer'
     )
 
-    // The space, its General, then the two others
+    // The space, its first channel, then the two others
     expect(deps.roomManagement.invited).toEqual([
       { roomId: '!new1', userId: listener },
       { roomId: '!new2', userId: listener },
@@ -458,7 +458,7 @@ describe('suggestions of a channel (D74)', () => {
     ])
   })
 
-  it('gives a new space a suggested General, open to its members', async () => {
+  it('names the first channel of a new space like the space, suggested, open to its members', async () => {
     const deps = setup()
 
     const result = await makeCreateRoom(deps)(
@@ -468,7 +468,7 @@ describe('suggestions of a channel (D74)', () => {
 
     expect(result).toEqual({ ok: true, roomId: '!new1' })
     expect(deps.roomManagement.created[1]).toEqual({
-      name: 'General',
+      name: 'Team',
       topic: '',
       kind: 'discussion',
       parentSpaceId: '!new1',
@@ -476,7 +476,7 @@ describe('suggestions of a channel (D74)', () => {
     })
   })
 
-  it('encrypts the General of a space that is encrypted', async () => {
+  it('encrypts the first channel of a space that is encrypted', async () => {
     const deps = setup()
 
     await makeCreateRoom(deps)(
@@ -491,7 +491,7 @@ describe('suggestions of a channel (D74)', () => {
     )
 
     expect(deps.roomManagement.created[1]).toMatchObject({
-      name: 'General',
+      name: 'Team',
       isEncrypted: true
     })
   })
@@ -579,7 +579,7 @@ describe('suggestions of a channel (D74)', () => {
     })
   })
 
-  it('gives another room no General', async () => {
+  it('gives another room no first channel', async () => {
     const deps = setup()
 
     await makeCreateRoom(deps)(
@@ -590,7 +590,7 @@ describe('suggestions of a channel (D74)', () => {
     expect(deps.roomManagement.created).toHaveLength(1)
   })
 
-  it('keeps the new space when its General fails', async () => {
+  it('keeps the new space when its first channel fails', async () => {
     const deps = setup()
     const save = deps.roomManagement.saveRoom.bind(deps.roomManagement)
     let calls = 0
