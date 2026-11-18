@@ -84,14 +84,15 @@ features:
     timeout_seconds: 45
     async: true
 impacts:
-  # "No Service": PostgreSQL holds everything of Synapse and ToM. Only the static web app could keep loading, but the
-  # claim names no exception.
-  postgresql: all
-  # "None while Synapse runs as a single process"
-  redis: []
+  # "No Service; only the static web app still loads": PostgreSQL holds everything of Synapse and ToM
+  postgresql: [sso_sign_in, password_sign_in, signed_in_session, room_list, create_room, send_message, realtime_messages, read_receipts, message_actions, threads, media_upload, media_download, room_search, public_rooms, account_settings, presence_status, notification_settings, encryption_keys, recovery_key, contact_search, contact_profile, address_book, invite_by_email]
+  # "No new message, reply, thread reply, reaction, edit, deletion, image post or room (nor what needs one first: a read
+  # receipt on a new message, the search of a new message, a new public room)": every control that creates an event;
+  # reading, sign-in, settings, presence, keys, media downloads and ToM keep working
+  redis: [create_room, send_message, realtime_messages, read_receipts, message_actions, threads, media_upload, room_search, public_rooms]
   # "Cannot upload media (files, images, voice messages, avatars); media already uploaded still download; messages and
   # rooms keep working": media_upload is every upload (a file, a voice message or an avatar is the same upload of
   # Synapse); media_download stays up.
   s3: [media_upload]
-  # "No new sign-in through the SSO; no contact search nor invitation by e-mail (ToM); signed-in sessions keep working"
-  ldap: [sso_sign_in, contact_search, invite_by_email]
+  # "No new sign-in through the SSO; no contact search (ToM); signed-in sessions and invitations by e-mail keep working"
+  ldap: [sso_sign_in, contact_search]

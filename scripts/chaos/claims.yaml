@@ -31,8 +31,10 @@ components:
   # wait on the connections to the node just gone until HAProxy marks it down). No manual action, nothing lost.
   postgresql:
     faultTolerance: 1
-    failoverSeconds: 25
-    downImpact: "No Service"
+    # 30 s: a paused primary measured 21-23 s by hand, and 27 s left every call at 500 in the first run (Synapse also
+    # fails one request per pooled connection the load balancer cut): 25 s was too tight
+    failoverSeconds: 30
+    downImpact: "No Service; only the static web app still loads"
     failFast: true
     accidentRecovery: live
     requiredOnStartup: true
@@ -69,6 +71,6 @@ components:
   # LDAP holds the accounts: LemonLDAP checks the passwords of the SSO there, ToM reads its address book there (UserDBLDAP,
   # a new client per search). ToM tests the connection when it starts (userdb/ldap.ts `ready`) and does not start without it.
   ldap:
-    downImpact: "No new sign-in through the SSO; no contact search nor invitation by e-mail (ToM); signed-in sessions keep working"
+    downImpact: "No new sign-in through the SSO; no contact search (ToM); signed-in sessions and invitations by e-mail keep working"
     accidentRecovery: live
     requiredOnStartup: true
