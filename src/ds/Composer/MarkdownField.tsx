@@ -191,7 +191,8 @@ const fieldPadding = (isCompact: boolean): Record<string, string | number> =>
  * ponytail: writing the page again after a change of the chips (or a
  * paste, a new line) empties the undo of the browser, so the field keeps
  * its own history (`fieldHistory`): whole texts, no diff, 200 steps at most.
- * It answers ⌘Z, Ctrl+Z, ⇧⌘Z, Ctrl+Y and the Undo of the menu of the browser;
+ * It answers ⌘Z, Ctrl+Z, ⇧⌘Z, Ctrl+Y, and listens to the native beforeinput
+ * of the Undo menu of the browser;
  * upgrade to diffs only if a very long draft makes it heavy
  */
 export function MarkdownField({
@@ -239,6 +240,8 @@ export function MarkdownField({
   onSelectRef.current = onSelect
   const moveRef = useRef<(delta: 1 | -1) => void>(() => undefined)
   const [history] = useState(() => createHistory(value))
+  // The text we last reported to the parent, until it answers by a value
+  const reported = useRef<string | null>(null)
 
   // The page follows the text: written again only where it differs
   // The pattern as an argument: the effect below lists it, not this function
@@ -263,10 +266,15 @@ export function MarkdownField({
     // Read before the page is written again: it is the selection the change
     // (a paste of a link, a clear after a send) replaces
     const before = hasFocus ? selectionIn(root) : undefined
+    // The parent answered our onChange by another text (a code card made of
+    // it): the history starts again from that text, as the one before it
+    // would bring back what the parent has already turned into a card
+    const answered = reported.current !== null && reported.current !== value
+    reported.current = null
     render(value, hasFocus ? selectionIn(root)[0] : null, mentionPattern)
     // A clear by the parent (after a send) starts the history again; a key
     // that cleared the field went through read(), so its undo stays
-    if (value === '') history.reset('')
+    if (value === '' || answered) history.reset(value)
     // A text the parent changed is a step of undo; one we reported is known
     else
       history.push(
@@ -325,6 +333,15 @@ export function MarkdownField({
     }
   }, []) // on mount only: the handle reads the page
 
+  // Tell the parent; if it does not render again, the report is forgotten
+  const report = (next: string, caret: number): void => {
+    reported.current = next
+    setTimeout(() => {
+      reported.current = null
+    }, 0)
+    onChange(next, caret)
+  }
+
   // A text of our own in place of the selection: a paste, a new line
   const insert = (inserted: string): void => {
     const root = ref.current
@@ -336,7 +353,7 @@ export function MarkdownField({
     root.innerHTML = markdownHtml(next, mentionPattern)
     select(root, caret, caret)
     history.push({ text: next, selection: [caret, caret] }, [start, end])
-    onChange(next, caret)
+    report(next, caret)
   }
 
   // Back or forth one step, with the selection that step had
@@ -346,7 +363,7 @@ export function MarkdownField({
     if (!root || !step) return
     root.innerHTML = markdownHtml(step.text, mentionPattern)
     select(root, step.selection[0], step.selection[1])
-    onChange(step.text, step.selection[1])
+    report(step.text, step.selection[1])
   }
   moveRef.current = move
 
@@ -357,7 +374,7 @@ export function MarkdownField({
     const [caret] = selectionIn(root)
     render(next, caret, mentionPattern)
     history.push({ text: next, selection: [caret, caret] }, undefined, true)
-    onChange(next, caret)
+    report(next, caret)
   }
 
   return (
