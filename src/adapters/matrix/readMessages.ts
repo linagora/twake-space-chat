@@ -186,7 +186,8 @@ function readQuote(
     text:
       quoted.isRedacted() || quoted.isDecryptionFailure()
         ? ''
-        : readText(quoted)
+        : // A file without caption is quoted by its name
+          readText(quoted) || (readAttachment(quoted)?.name ?? '')
   }
 }
 
