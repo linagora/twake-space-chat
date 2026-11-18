@@ -177,6 +177,7 @@
     "deleteText": "Sie wird für alle in der Unterhaltung entfernt.",
     "actionFailed": "Die Aktion ist fehlgeschlagen. %{reason}",
     "typingOne": "%{name} schreibt…",
+    "typingDirect": "schreibt…",
     "typingTwo": "%{first} und %{second} schreiben…",
     "typingMany": "Mehrere Personen schreiben…",
     "mentionSuggestions": "Personen zum Erwähnen",

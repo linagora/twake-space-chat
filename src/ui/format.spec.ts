@@ -1,4 +1,5 @@
 import {
+  describeTyping,
   formatAge,
   formatCallDuration,
   formatFileSize,
@@ -97,5 +98,46 @@ describe('formatCallDuration', () => {
 
   it('speaks the language of the interface', () => {
     expect(plain(formatCallDuration(1_008_000, 'fr'))).toBe('16 min 48 s')
+  })
+})
+
+describe('describeTyping', () => {
+  const en = (require('../locales/en.json') as { chat: Record<string, string> })
+    .chat
+  const t = (key: string, options: Record<string, unknown> = {}): string =>
+    (en[key.replace('chat.', '')] ?? key).replace(
+      /%\{(\w+)\}/g,
+      (_, k: string) => String(options[k])
+    )
+
+  it('says nothing when nobody types, in a group or a direct chat', () => {
+    expect(describeTyping([], t)).toBeNull()
+    expect(describeTyping([], t, true)).toBeNull()
+  })
+
+  it('shows only « is typing… » in a direct chat, without the name', () => {
+    expect(describeTyping(['Pierre Martin'], t, true)).toBe('is typing…')
+  })
+
+  it('shows the same in a direct chat when two names are reported', () => {
+    expect(describeTyping(['Pierre Martin', 'Anna'], t, true)).toBe(
+      'is typing…'
+    )
+  })
+
+  it('names the full display name of one person in a group', () => {
+    expect(describeTyping(['Pierre Martin'], t)).toBe(
+      'Pierre Martin is typing…'
+    )
+  })
+
+  it('names two people in a group', () => {
+    expect(describeTyping(['A', 'B'], t)).toBe('A and B are typing…')
+  })
+
+  it('says several people from three names in a group', () => {
+    expect(describeTyping(['A', 'B', 'C'], t)).toBe(
+      'Several people are typing…'
+    )
   })
 })

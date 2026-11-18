@@ -177,6 +177,7 @@
     "deleteText": "Il sera supprimé pour tous les membres de la conversation.",
     "actionFailed": "L'action a échoué. %{reason}",
     "typingOne": "%{name} écrit…",
+    "typingDirect": "écrit…",
     "typingTwo": "%{first} et %{second} écrivent…",
     "typingMany": "Plusieurs personnes écrivent…",
     "mentionSuggestions": "Personnes à mentionner",
