@@ -616,6 +616,7 @@ export function InfoPanel({
             <RoomMembers
               roomId={roomId}
               spaceId={listedRoom?.parentSpaceIds[0]}
+              isBroadcast={listedRoom?.kind === 'broadcast'}
             />
           ) : (
             <SharedContent roomId={roomId} tab={shownTab} />

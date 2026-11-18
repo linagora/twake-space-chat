@@ -330,3 +330,62 @@ test(
     })
   }
 )
+
+// « Add members » of a feed invites readers; the admin may give a role to
+// each person: Moderator posts (50 = events_default), Reader does not.
+test(
+  'the admin of a Broadcast invites bob as a Moderator, who may then post',
+  { timeout: 300_000 },
+  async fixtures => {
+    const { screen } = fixtures
+    const name = `Invite moderator ${String(Date.now())}`
+    const alice = await login('alice')
+    const roomId = (
+      await matrix('POST', '/_matrix/client/v3/createRoom', alice, {
+        name,
+        preset: 'public_chat',
+        power_level_content_override: { events_default: 50 }
+      })
+    ).room_id as string
+
+    await signIn(fixtures, 'alice')
+    await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
+    await showRoomInfo(fixtures)
+    await screen.getByTestId('info-tab-members').click()
+    // The row and the dialog speak of readers, not of members
+    await expect(screen.getByTestId('invite-member')).toContainText(
+      'Invite readers',
+      { timeout: 30_000 }
+    )
+    await screen.getByTestId('invite-member').click()
+    const dialog = screen.getByTestId('add-members-dialog')
+    await expect(
+      dialog.getByRole('heading', { name: 'Invite readers' })
+    ).toBeVisible()
+    await dialog.getByTestId('add-member-search').fill('@bob:localhost')
+    await dialog.getByTestId('add-member-option').first().click()
+    await dialog.getByRole('combobox', { name: /^Role/ }).click()
+    await screen.getByRole('option', { name: 'Moderator' }).click()
+    await dialog.getByTestId('add-members-submit').click()
+    await expect(screen.getByTestId('add-members-dialog')).toHaveCount(0, {
+      timeout: 30_000
+    })
+
+    // Bob follows: at 50 he reaches events_default, so he may post
+    await matrix(
+      'POST',
+      `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+      await login('bob'),
+      {}
+    )
+    const levels = (await matrix(
+      'GET',
+      `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/m.room.power_levels`,
+      alice
+    )) as { users?: Record<string, number> }
+    expect(levels.users?.['@bob:localhost']).toBe(50)
+    await expect(
+      screen.getByTestId('member').filter({ hasText: '@bob:localhost' })
+    ).toContainText('Moderator', { timeout: 30_000 })
+  }
+)

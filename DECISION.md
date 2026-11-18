@@ -10447,7 +10447,17 @@ D719 hid « Add members » from a member at or below `readOnlyLevel` (`mayOfferI
 - **Risk**: a follower of a broadcast sees « Add members » while the `invite` level is 0 (D719's report); raising that level on the room hides it.
 - `src/adapters/matrix/roomPermissions.ts`, `e2e/tests/broadcasts.e2e.ts`.
 
-## D733 — Quieter reaction chips (reported by Clément, 2026-11-18; refines D632)
+## D733. In a feed, « Add members » becomes « Invite readers », with a role per person (reported and asked by Clément, 2026-11-18; updates D82, D90; D593 stands)
+
+A tester said that people added to a feed became members who write. Cause open, not reproduced: a feed (`broadcast`, `events_default` 50) invites at level 0, Synapse answers 403 `user_level (0) < send_level (50)` to such an invitee, and the Members tab reads « Read-only » for them (`RoomMembers`). Clément confirmed it was a feed; the room was not named, so its levels were not read. What was true: nothing said the invitee is a reader, and no role could be chosen at the invitation.
+
+In a Broadcast the dialog and the row of the Members tab say « Invite readers » (`members.inviteReaders`). Who may change levels (`permissions.canSetLevels`) gets a Read-only / Moderator / Admin choice per person checked (`InviteRoles`, the words of `members.readOnly`), only the roles at or below the user's own level (as `Assign roles`): Read-only writes no level (the room's default), the others are saved with `setMemberRole` once the invitation is done (Admin is level 80, D706). A failed level leaves the invitation done and shows a toast. Elsewhere nothing changes: « Add members », no role. Mismatch left open: the empty broadcast channel of D82 still says « Invite followers » on its button, and the dialog it opens now says « Invite readers »; Clément to choose one word.
+
+- **Reason**: a feed is a stage, most invitees only listen; the role is chosen where the person is added, not later in « Assign roles ».
+- **Risk**: the role is a second request after the invitation; if it fails the person stays read-only until changed from the Members tab. Translations of de, es, it, ru, vi are mine and unreviewed.
+- `src/ui/AddMembersDialog.tsx`, `src/ui/InviteRoles.tsx`, `src/ui/invitePeople.ts`, `src/ui/RoomMembers.tsx`, `e2e/tests/broadcasts.e2e.ts`.
+
+## D734 — Quieter reaction chips (reported by Clément, 2026-11-18; refines D632)
 
 The « … » chip under a message ("who reacted") shows only when at least one
 emoji has several people: a one-person chip already shows its face and names
