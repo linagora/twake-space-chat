@@ -1362,18 +1362,25 @@ test('a new user creates a space and a channel, invites a contact found through 
   await screen.getByTestId('create-space').click()
   await screen.getByTestId('create-name').fill(`Space ${stamp}`)
   await screen.getByTestId('create-submit').click()
-  // It comes with a first channel, on its card, which opens from there
+  // It comes with a first channel named like the space, on its card, which
+  // opens from there
   const landing = screen.getByTestId('space-landing')
   const general = landing
     .getByTestId('space-channel')
-    .filter({ hasText: 'General' })
+    .filter({ hasText: `Space ${stamp}` })
   await expect(general).toBeVisible({ timeout: 30_000 })
   await general.click()
   await expect(
-    screen.getByRole('heading', { level: 1, name: 'General' })
+    screen.getByRole('heading', { level: 1, name: `Space ${stamp}` })
   ).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('composer-input')).toBeVisible()
-  await openRoom(fixtures, `Space ${stamp}`)
+  // The space and its first channel share a name, so two rows match: the
+  // space comes first, its channels under it (D2b)
+  await screen
+    .getByTestId('room-row')
+    .filter({ has: screen.getByText(`Space ${stamp}`, { exact: true }) })
+    .first()
+    .click({ timeout: 30_000 })
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toBeVisible({
     timeout: 30_000

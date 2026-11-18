@@ -41,9 +41,6 @@ export type CreateRoomError =
   | 'invalid_address'
   | RoomManagementError
 
-/** As the bridge of Twake Space names it; a room has one name for all (D129). */
-const GENERAL_ROOM_NAME = 'General'
-
 export type CreateRoom = (
   room: NewRoom,
   input: InputMethod
@@ -98,7 +95,7 @@ export function makeCreateRoom({
         // card offers a new group chat
         if (room.kind === 'space') {
           const general = await roomManagement.saveRoom({
-            name: GENERAL_ROOM_NAME,
+            name: room.name,
             topic: '',
             kind: 'discussion',
             parentSpaceId: created.roomId,
