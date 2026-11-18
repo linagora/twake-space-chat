@@ -10,10 +10,13 @@ import {
 
 const room = (
   id: string,
-  options: Partial<Pick<Room, 'isSpace' | 'kind' | 'parentSpaceIds'>> = {}
-): { room: Room } => ({
-  room: aRoom({ id, name: id, ...options })
-})
+  options: Partial<Pick<Room, 'isSpace' | 'kind' | 'parentSpaceIds'>> & {
+    tag?: string | null
+  } = {}
+): { room: Room; tag?: string | null } => {
+  const { tag, ...roomOptions } = options
+  return { room: aRoom({ id, name: id, ...roomOptions }), tag }
+}
 
 /** `B2B[Child 1, Child 2[Task]]`: the ids of a tree, children in brackets. */
 const shape = (nodes: readonly SpaceNode<{ room: Room }>[]): string =>
@@ -26,6 +29,39 @@ const shape = (nodes: readonly SpaceNode<{ room: Room }>[]): string =>
     .join(', ')
 
 describe('arrangeRooms', () => {
+  it('lists a pinned channel first under its space', () => {
+    const arranged = arrangeRooms([
+      room('S', { isSpace: true }),
+      room('A', { parentSpaceIds: ['S'] }),
+      room('B', { parentSpaceIds: ['S'] }),
+      room('C', { parentSpaceIds: ['S'], tag: 'favourite' })
+    ])
+
+    expect(shape(arranged.spaces)).toBe('S[C, A, B]')
+  })
+
+  it('keeps the given order between two pinned channels', () => {
+    const arranged = arrangeRooms([
+      room('S', { isSpace: true }),
+      room('A', { parentSpaceIds: ['S'] }),
+      room('B', { parentSpaceIds: ['S'], tag: 'favourite' }),
+      room('C', { parentSpaceIds: ['S'] }),
+      room('D', { parentSpaceIds: ['S'], tag: 'favourite' })
+    ])
+
+    expect(shape(arranged.spaces)).toBe('S[B, D, A, C]')
+  })
+
+  it('leaves the order alone when nothing is pinned', () => {
+    const arranged = arrangeRooms([
+      room('S', { isSpace: true }),
+      room('B', { parentSpaceIds: ['S'] }),
+      room('A', { parentSpaceIds: ['S'] })
+    ])
+
+    expect(shape(arranged.spaces)).toBe('S[B, A]')
+  })
+
   it('puts each channel and sub-space under its space, in the order given', () => {
     const arranged = arrangeRooms([
       room('Child 2', { isSpace: true, parentSpaceIds: ['B2B'] }),

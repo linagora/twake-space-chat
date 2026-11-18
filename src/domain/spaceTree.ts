@@ -20,7 +20,7 @@ export interface ArrangedRooms<T extends { room: Room }> {
  * two spaces goes under the first one listed; the order of `items` is kept
  * at every level.
  */
-export function arrangeRooms<T extends { room: Room }>(
+export function arrangeRooms<T extends { room: Room; tag?: string | null }>(
   items: readonly T[]
 ): ArrangedRooms<T> {
   const byId = new Map(items.map(item => [item.room.id, item]))
@@ -40,8 +40,11 @@ export function arrangeRooms<T extends { room: Room }>(
     placed.add(item.room.id)
     return {
       item,
+      // Pinned channels first; the sort is stable, so the order of `items`
+      // is kept inside each group
       children: (childrenOf.get(item.room.id) ?? [])
         .filter(child => !placed.has(child.room.id))
+        .sort((a, b) => +(b.tag === 'favourite') - +(a.tag === 'favourite'))
         .map(grow)
     }
   }
