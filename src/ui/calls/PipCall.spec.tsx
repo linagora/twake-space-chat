@@ -4,6 +4,8 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type FrameState } from '@/application/useCases/callFrameJoin'
 import { defaultCallWindow } from '@/domain/callWindow'
+import en from '@/locales/en.json'
+import fr from '@/locales/fr.json'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { FloatingCall } from './FloatingCall'
@@ -532,6 +534,11 @@ describe('the call popped out from the menu of its window', () => {
     expect(screen.getByRole('menuitem', POP_OUT)).not.toBeNull()
   })
 
+  it('says it in the language of the user, in a few words', () => {
+    expect(en.call.windowPopOut).toBe('Pop out of the tab')
+    expect(fr.call.windowPopOut).toMatch(/^Sortir de l['’]onglet$/)
+  })
+
   it('offers nothing to pop out in a browser without the window (Safari)', () => {
     Reflect.deleteProperty(window, 'documentPictureInPicture')
     openMenu()
@@ -564,6 +571,29 @@ describe('the call popped out from the menu of its window', () => {
     expect(pip.requestWindow).not.toHaveBeenCalled()
   })
 
+  it('opens the window at the size of the window of the call', async () => {
+    localStorage.setItem(
+      'twake-chat:call-window',
+      JSON.stringify({ x: 12, y: 34, width: 400, height: 300 })
+    )
+    await popOutByHand()
+    expect(pip.requestWindow).toHaveBeenCalledTimes(1)
+    expect(pip.requestWindow.mock.calls[0]?.[0]).toMatchObject({
+      width: 400,
+      height: 300
+    })
+  })
+
+  it('shows the call there, and nowhere in the page', async () => {
+    const opened = await popOutByHand()
+    const call = within(opened.document.body).getByTestId('call-view')
+    expect(call.textContent).toBe('r')
+    expect(call.getAttribute('data-fills')).toBe('always')
+    expect(screen.queryByTestId('call-window')).toBeNull()
+    expect(screen.queryByTestId('call-view')).toBeNull()
+    expect(screen.getByTestId('in-room').textContent).toBe('false')
+  })
+
   it('counts the pop out as done by the pointer', async () => {
     await popOutByHand()
     expect(mockTrack).toHaveBeenCalledWith(
@@ -573,6 +603,48 @@ describe('the call popped out from the menu of its window', () => {
         change: 'popped_out',
         input: 'pointer'
       })
+    )
+  })
+
+  it('goes back to its window of the page when the window closes, the call going on', async () => {
+    await closeByUser(await popOutByHand())
+    expect(screen.getByTestId('call-window')).not.toBeNull()
+    expect(screen.getByTestId('call-view').textContent).toBe('r')
+    expect(mockLeave).not.toHaveBeenCalled()
+    expect(mockTrack).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'call_window_changed',
+        roomId: 'r',
+        change: 'popped_in'
+      })
+    )
+  })
+
+  it('pops out again from the menu once back', async () => {
+    await closeByUser(await popOutByHand())
+    fireEvent.click(screen.getByTestId('call-window-menu'))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', POP_OUT))
+      await Promise.resolve()
+    })
+    await openedWindow()
+    expect(pip.requestWindow).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves the call in its window when the browser refuses the window', async () => {
+    pip.requestWindow = jest.fn<Promise<FakePipWindow>, [WindowOptions?]>(() =>
+      Promise.reject(new DOMException('no activation', 'NotAllowedError'))
+    )
+    openMenu()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', POP_OUT))
+      await Promise.resolve()
+    })
+    expect(pip.requestWindow).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('call-window')).not.toBeNull()
+    expect(screen.getByTestId('call-view').textContent).toBe('r')
+    expect(mockTrack).not.toHaveBeenCalledWith(
+      expect.objectContaining({ change: 'popped_out' })
     )
   })
 
@@ -671,6 +743,13 @@ describe('the call never lost while out of the tab', () => {
     showRoom('s')
     expect(screen.queryByText(POPPED_OUT)).toBeNull()
     expect(screen.queryByRole('button', BRING_BACK)).toBeNull()
+  })
+
+  it('says it in the language of the user', () => {
+    for (const key of ['poppedOut', 'bringBack']) {
+      expect(en.call).toHaveProperty(key, expect.stringMatching(/\S/))
+      expect(fr.call).toHaveProperty(key, expect.stringMatching(/\S/))
+    }
   })
 
   it('brings the call back into its room, closing the window', async () => {

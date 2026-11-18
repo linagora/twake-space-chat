@@ -89,9 +89,11 @@ describe('PageStyleSettings (D350)', () => {
     }
   })
 
-  it('offers only the colour (D360)', async () => {
+  it('offers only the colour, no title, help or cover (D360)', async () => {
     setup(true)
     await screen.findByTestId('page-color')
+    expect(screen.queryByText('page.help')).toBeNull()
+    expect(screen.queryByText('page.cover')).toBeNull()
     expect(screen.getAllByRole('radio')).toHaveLength(PAGE_COLORS.length)
   })
 
