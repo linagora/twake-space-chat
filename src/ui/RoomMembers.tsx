@@ -269,12 +269,20 @@ function MembersNotices({
   )
 }
 
-function AddMembersRow({ onClick }: { onClick: () => void }): ReactElement {
+function AddMembersRow({
+  isBroadcast,
+  onClick
+}: {
+  isBroadcast: boolean
+  onClick: () => void
+}): ReactElement {
   const { t } = useI18n()
   return (
     <ListItem disablePadding divider>
       <ListItemButton data-testid="invite-member" onClick={onClick}>
-        <AddRowContent label={t('members.add')} />
+        <AddRowContent
+          label={t(isBroadcast ? 'members.inviteReaders' : 'members.add')}
+        />
       </ListItemButton>
     </ListItem>
   )
@@ -330,9 +338,12 @@ function ConfirmMember({
  */
 export function RoomMembers({
   roomId,
-  spaceId
+  spaceId,
+  isBroadcast = false
 }: {
   roomId: string
+  /** A feed: its people are readers, « Invite readers ». */
+  isBroadcast?: boolean
   /** The space of the room, whose members « Add members » offers. */
   spaceId?: string
 }): ReactElement {
@@ -377,6 +388,7 @@ export function RoomMembers({
       <List dense={isDense}>
         {permissions.canInvite ? (
           <AddMembersRow
+            isBroadcast={isBroadcast}
             onClick={() => {
               setProblem(null)
               setIsAdding(true)
@@ -411,6 +423,8 @@ export function RoomMembers({
         <AddMembersDialog
           roomId={roomId}
           spaceId={spaceId}
+          isBroadcast={isBroadcast}
+          canSetLevels={permissions.canSetLevels}
           memberIds={new Set(members.map(member => member.userId))}
           onClose={() => {
             setIsAdding(false)

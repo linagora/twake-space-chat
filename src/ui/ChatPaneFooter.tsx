@@ -160,7 +160,10 @@ function RoomComposerField({
  */
 export function useBroadcastFollowers(
   roomId: string,
-  room: Pick<ConversationRoom, 'listedRoom' | 'members' | 'permissions'>
+  room: Pick<
+    ConversationRoom,
+    'listedRoom' | 'members' | 'permissions' | 'isBroadcast'
+  >
 ): { actions: ReactElement | undefined; dialog: ReactElement | null } {
   const { accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -179,6 +182,8 @@ export function useBroadcastFollowers(
       <AddMembersDialog
         roomId={roomId}
         spaceId={room.listedRoom?.parentSpaceIds[0]}
+        isBroadcast={room.isBroadcast}
+        canSetLevels={room.permissions?.canSetLevels}
         memberIds={new Set(room.members.map(member => member.userId))}
         onClose={() => {
           setIsAdding(false)

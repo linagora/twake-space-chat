@@ -29,12 +29,21 @@ jest.mock('./useI18n', () => ({
 jest.mock('./AddMembersDialog', () => ({
   AddMembersDialog: ({
     memberIds,
+    isBroadcast,
+    canSetLevels,
     onClose
   }: {
     memberIds: ReadonlySet<string>
+    isBroadcast?: boolean
+    canSetLevels?: boolean
     onClose: () => void
   }) => (
-    <button data-testid="add-dialog" onClick={onClose}>
+    <button
+      data-testid="add-dialog"
+      data-broadcast={String(isBroadcast === true)}
+      data-can-set-levels={String(canSetLevels === true)}
+      onClick={onClose}
+    >
       {[...memberIds].join(',')}
     </button>
   )
@@ -64,12 +73,14 @@ function setup({
   members = [],
   banned = [],
   permissions = {},
-  bansEnabled = false
+  bansEnabled = false,
+  isBroadcast = false
 }: {
   members?: RoomMemberDetail[]
   banned?: RoomMemberDetail[]
   permissions?: Partial<RoomPermissions>
   bansEnabled?: boolean
+  isBroadcast?: boolean
 }): InMemoryRoomManagement {
   const rooms = new InMemoryRoomManagement(ME)
   rooms.members.set(ROOM, members)
@@ -90,7 +101,7 @@ function setup({
   renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>
       <ChatAppProvider value={{ app, accountKey: ME, userId: ME }}>
-        <RoomMembers roomId={ROOM} />
+        <RoomMembers roomId={ROOM} isBroadcast={isBroadcast} />
       </ChatAppProvider>
     </QueryClientProvider>
   )
@@ -395,5 +406,31 @@ describe('RoomMembers', () => {
     setup({ permissions: { isManagedBySpace: true } })
 
     expect(await screen.findByTestId('members-from-space')).toBeTruthy()
+  })
+
+  describe('the row that adds people', () => {
+    it('says « Add members » in a room', async () => {
+      setup({ permissions: { canInvite: true } })
+      const row = await screen.findByTestId('invite-member')
+      expect(row.textContent).toContain('members.add')
+      expect(row.textContent).not.toContain('members.inviteReaders')
+    })
+
+    it('says « Invite readers » in a broadcast', async () => {
+      setup({ isBroadcast: true, permissions: { canInvite: true } })
+      const row = await screen.findByTestId('invite-member')
+      expect(row.textContent).toContain('members.inviteReaders')
+    })
+
+    it('hands the dialog the broadcast and the right to set levels', async () => {
+      setup({
+        isBroadcast: true,
+        permissions: { canInvite: true, canSetLevels: true }
+      })
+      fireEvent.click(await screen.findByTestId('invite-member'))
+      const dialog = await screen.findByTestId('add-dialog')
+      expect(dialog.getAttribute('data-broadcast')).toBe('true')
+      expect(dialog.getAttribute('data-can-set-levels')).toBe('true')
+    })
   })
 })

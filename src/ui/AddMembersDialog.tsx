@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { useId, useState, type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
@@ -10,16 +9,15 @@ import {
   DialogTitle
 } from '@linagora/twake-mui'
 
-import { type Contact } from '@/domain/contact'
-import { normalizeForSearch } from '@/domain/search'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { InviteRoles, type InviteRole } from './InviteRoles'
 import { PeopleSelect, type PickedPeople } from './PeopleSelect'
 import { useChatApp } from './chatAppContext'
-import { membersQuery } from './queries'
-import { useContactChoices, useRecentPeople } from './useContactChoices'
+import { invitePeople } from './invitePeople'
 import { showActionFailed } from './toasts'
+import { useAddCandidates } from './useAddCandidates'
 import { useI18n } from './useI18n'
 
 /**
@@ -32,6 +30,8 @@ export function AddMembersDialog({
   roomId,
   spaceId,
   memberIds,
+  isBroadcast = false,
+  canSetLevels = false,
   onClose,
   onInvited
 }: {
@@ -40,79 +40,42 @@ export function AddMembersDialog({
   spaceId?: string
   /** Already in the room, or invited: not offered. */
   memberIds: ReadonlySet<string>
+  /** A feed: « Invite readers ». */
+  isBroadcast?: boolean
+  /** Who may change levels also picks a role per person, in a feed. */
+  canSetLevels?: boolean
   onClose: () => void
   onInvited: () => void
 }): ReactElement {
   const { t } = useI18n()
-  const { app, accountKey } = useChatApp()
+  const { app } = useChatApp()
   const titleId = useId()
   const [query, setQuery] = useState('')
   // Kept across searches: a person checked stays checked
   const [checked, setChecked] = useState<PickedPeople>(new Map())
   const [isInviting, setIsInviting] = useState(false)
-  const contacts = useContactChoices(query)
-  // The members of the space, already known to the client: no search needed
-  const { data: spaceMembers = [] } = useQuery({
-    ...membersQuery(app, accountKey, spaceId ?? ''),
-    enabled: spaceId !== undefined
-  })
-  const needle = normalizeForSearch(query.trim())
-  const fromSpace: Contact[] = spaceMembers
-    .filter(
-      member =>
-        !member.isInvited &&
-        !member.isBot &&
-        normalizeForSearch(
-          `${member.name} ${member.matrixName ?? ''} ${member.userId}`
-        ).includes(needle)
-    )
-    .map(member => ({
-      userId: member.userId,
-      displayName: member.name,
-      firstName: null,
-      lastName: null,
-      emails: [],
-      phones: [],
-      avatarUrl: member.avatarUrl
-    }))
-  const people = [...contacts]
-  for (const person of fromSpace) {
-    if (!people.some(each => each.userId === person.userId)) people.push(person)
-  }
-  // Those checked stay listed even when the search no longer finds them
-  for (const [userId, person] of checked) {
-    if (!people.some(each => each.userId === userId)) {
-      people.push({
-        userId,
-        displayName: person.name,
-        firstName: null,
-        lastName: null,
-        emails: [],
-        phones: [],
-        avatarUrl: person.avatarUrl
-      })
-    }
-  }
-  const candidates = people.filter(person => !memberIds.has(person.userId))
-  const recent = useRecentPeople().filter(
-    person => !memberIds.has(person.userId)
+  const [roles, setRoles] = useState<ReadonlyMap<string, InviteRole>>(new Map())
+  const hasRoles = isBroadcast && canSetLevels
+  const { candidates, recent } = useAddCandidates(
+    query,
+    checked,
+    memberIds,
+    spaceId
   )
 
   const invite = async (): Promise<void> => {
     setIsInviting(true)
-    const failed: string[] = []
-    let reason: string | undefined
-    for (const userId of checked.keys()) {
-      const result = await app.members.inviteMember(roomId, userId, 'pointer')
-      if (!result.ok) {
-        failed.push(userId)
-        reason = result.error
-      }
-    }
+    const { failed, reason, levelError } = await invitePeople(
+      app,
+      roomId,
+      [...checked.keys()],
+      hasRoles ? roles : new Map()
+    )
     setIsInviting(false)
     onInvited()
     if (failed.length === 0) {
       onClose()
+      if (levelError !== undefined) showActionFailed(t, levelError)
       return
     }
     // Those invited leave the list; those who failed stay checked
@@ -134,7 +97,9 @@ export function AddMembersDialog({
     >
       <Stack direction="row" align="center" paddingX={1}>
         <Stack grow textAlign="center">
-          <DialogTitle id={titleId}>{t('members.add')}</DialogTitle>
+          <DialogTitle id={titleId}>
+            {t(isBroadcast ? 'members.inviteReaders' : 'members.add')}
+          </DialogTitle>
         </Stack>
         <IconAction
           label={t('common.close')}
@@ -156,6 +121,15 @@ export function AddMembersDialog({
           idPrefix="add-member"
           placeholder={t('members.searchContacts')}
         />
+        {hasRoles ? (
+          <InviteRoles
+            picked={checked}
+            roles={roles}
+            onChange={(userId, role) => {
+              setRoles(current => new Map(current).set(userId, role))
+            }}
+          />
+        ) : null}
       </DialogContent>
       <DialogActions>
         <Button
@@ -166,7 +140,7 @@ export function AddMembersDialog({
             void invite()
           }}
         >
-          {t('members.addSubmit')}
+          {t(isBroadcast ? 'members.inviteReadersSubmit' : 'members.addSubmit')}
         </Button>
       </DialogActions>
     </Dialog>

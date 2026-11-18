@@ -10438,3 +10438,13 @@ comes first among the channels of that space, as it does at the top of the
 list. The others keep the order of the list (`arrangeRooms`, stable sort);
 a search ignores pins (D238). The pinned rows at the top of the list do not
 name their space under the channel.
+
+## D733. In a feed, « Add members » becomes « Invite readers », with a role per person (reported and asked by Clément, 2026-11-18; updates D82, D90; D593 stands)
+
+A tester said that people added to a feed became members who write. Not reproduced: a feed (`broadcast`, `events_default` 50) invites at level 0, and Synapse answers 403 `user_level (0) < send_level (50)` to such an invitee; the report may come from a room not made as a feed. What was true: nothing said the invitee is a reader, and no role could be chosen at the invitation.
+
+In a Broadcast the dialog and the row of the Members tab say « Invite readers » (`members.inviteReaders`). Who may change levels (`permissions.canSetLevels`) gets a Reader / Moderator / Admin choice per person checked (`InviteRoles`): Reader writes no level (the room's default), the others are saved with `setMemberRole` once the invitation is done (Admin is level 80, D706). A failed level leaves the invitation done and shows a toast. Elsewhere nothing changes: « Add members », no role. Mismatch left open: the empty broadcast channel of D82 still says « Invite followers » on its button, and the dialog it opens now says « Invite readers »; Clément to choose one word.
+
+- **Reason**: a feed is a stage, most invitees only listen; the role is chosen where the person is added, not later in « Assign roles ».
+- **Risk**: the role is a second request after the invitation; if it fails the person is a reader until changed from the Members tab. Translations of de, es, it, ru, vi are mine and unreviewed.
+- `src/ui/AddMembersDialog.tsx`, `src/ui/InviteRoles.tsx`, `src/ui/invitePeople.ts`, `src/ui/RoomMembers.tsx`, `e2e/tests/broadcasts.e2e.ts`.
