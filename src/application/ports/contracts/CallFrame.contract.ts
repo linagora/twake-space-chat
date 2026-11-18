@@ -1,6 +1,6 @@
 // One suite of behaviours for `CallFrame`, run against the fake and against
-// `MeetCallFrame` (both in `npm test`, the second in jsdom with a page of Meet
-// the subject drives: `FakeMeetPage`). A bug from a gap between the two adds
+// `CozyIntentCallFrame` (both in `npm test`, the second in jsdom with the
+// intent of the stack faked). A bug from a gap between the two adds
 // a case here.
 import {
   CALL_FRAME_CONTAINER_WAIT_MS,

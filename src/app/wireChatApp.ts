@@ -22,7 +22,6 @@ import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
 import { TomUserSettings } from '@/adapters/tom/TomUserSettings'
 import { type CallMedia } from '@/application/ports/CallMedia'
-import { STORAGE_KEYS } from '@/domain/extensions'
 import {
   commonSettingsUrlFor,
   type TwakeServices
@@ -189,13 +188,8 @@ export function wireChatApp(
     meetFeatures: services.meet?.features ?? null,
     meetUrl: services.meet?.baseUrl ?? null,
     // One frame, shared by its host and the controls of the call (D657)
-    // Trial switch of this device, read at start: a reload applies it
-    callFrame: pickCallFrame({
-      meet: Boolean(services.meet),
-      workplace,
-      isIntentOn: () =>
-        localStorage.getItem(STORAGE_KEYS.devMeetIntent) === 'true'
-    }),
+    // The Meet call frame is the Cozy intent alone; without a workplace the call stays native
+    callFrame: pickCallFrame({ meet: Boolean(services.meet), workplace }),
     supportContact: services.supportContact,
     bansEnabled: services.bansEnabled,
     presence: pausedWhileHidden(matrix.presence),

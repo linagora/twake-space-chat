@@ -1066,7 +1066,7 @@ condition on `TWAKE_SPACE_URL`.
 
 ## D40. Sentry for errors and user feedback (decided, 2026-10-07; ADR 011 of Twake Space)
 
-> Errors no longer wait for the consent, which covers the analytics alone: D726.
+> Errors no longer wait for the consent, which covers the analytics alone: D727.
 
 Under the contract of ADR 011 of
 [twake-space-architecture](https://github.com/linagora/twake-space-architecture)
@@ -10380,7 +10380,14 @@ In an encrypted room no file could be sent, and a received one could be neither 
 - **Risk**: a bump of `matrix-js-sdk` to a version that wants another major of the module needs both changed together; the spec fails if they diverge again. Not fixed here: the viewer of a PDF closing when the room list finishes widening (seen once in `pdf-viewer.e2e.ts`, which also failed on this stack, not investigated), and four perf tests red on this stack (`perf-large`, `perf-pin-jump`, `perf-thread-send`, `room-list-window`), not compared with main.
 - `package.json`, `package-lock.json`, `.github/dependabot.yml`, `src/adapters/matrix/cryptoWasmSingleCopy.spec.ts`, `e2e/tests/encrypted-attachments.e2e.ts`, `e2e/tests/bob-media.mjs`.
 
-## D726. Errors reach Sentry without a consent, scrubbed; the consent covers the analytics alone; a root error boundary (asked by Clément, 2026-11-18; updates D40, D26, D567)
+## D726. The Meet call frame is the Cozy intent alone, the embed frame is removed (asked by Quentin, 2026-11-12; Clément, 2026-11-17; reverses D663; the frame host of D661, the join sites of D664 and the token of D665 stay)
+
+- **What**: `MeetCallFrame` (the iframe on the `/embed/<room>` page of Meet) and the `meetIntent` switch (`devMeetIntent`) are gone. `pickCallFrame({ meet, workplace })` returns the `CozyIntentCallFrame` when Meet and the workplace are there; the existing `meetIframe` switch turns it on. Without a workplace the call stays native.
+- **Reason**: Quentin refuses the embed. The old frame loads `/embed/<room>` of Meet, a page the dev Meet does not have: an error after about 17 s.
+- **Risk**: nothing works on dev until Meet linto-ai/meet#18 and the manifest of Visio cozy/cozy-lasuite-visio#17 are deployed.
+- `src/app/pickCallFrame.ts`, `src/app/wireChatApp.ts`, `src/domain/extensions.ts`, `src/adapters/meet/CozyIntentCallFrame.ts`; deleted `src/adapters/meet/MeetCallFrame.ts`, `src/test/fakes/FakeMeetPage.ts`.
+
+## D727. Errors reach Sentry without a consent, scrubbed; the consent covers the analytics alone; a root error boundary (asked by Clément, 2026-11-18; updates D40, D26, D567)
 
 Users met errors and Sentry had nothing: `beforeSend` dropped every error until the user answered « yes » to the analytics bar, which shows only once the first sync is ready, and nothing before the sign-in left at all. Clément chose option b of the audit: send the errors anyway, anonymous and scrubbed.
 
