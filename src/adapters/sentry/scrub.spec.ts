@@ -153,6 +153,24 @@ describe('scrubBreadcrumb, the names of the elements', () => {
     )
   })
 
+  it.each([
+    [
+      'button.x[aria-label="Jean "JJ" Dupont"][type="button"]',
+      'button.x[type="button"]'
+    ],
+    ['span.y[title="A "B" C"][alt="D "E""]', 'span.y']
+  ])('hides a name that holds quotes: %s', (message, kept) => {
+    const crumb = { category: 'ui.click', message }
+    const names = /Jean|JJ|Dupont|\bA\b|\bB\b|\bC\b|\bD\b|\bE\b/
+    const fromBreadcrumb = scrubBreadcrumb(crumb)?.message
+    const fromEvent = scrubEvent({ breadcrumbs: [crumb] }).breadcrumbs[0]
+      ?.message
+    for (const out of [fromBreadcrumb, fromEvent]) {
+      expect(out).not.toMatch(names)
+      expect(out).toBe(kept)
+    }
+  })
+
   it('passes a click with no message and leaves it without one', () => {
     const out = scrubBreadcrumb({ category: 'ui.click' })
     expect(out).toEqual({ category: 'ui.click' })

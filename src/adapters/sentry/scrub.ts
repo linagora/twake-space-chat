@@ -10,7 +10,9 @@ export function scrubUrl(url: string): string {
   )
 }
 
-const UI_NAMES = /\[(?:aria-label|title|alt|name)="[^"]*"\]/g
+// The SDK does not escape the value: it may hold quotes, so the attribute ends
+// at a `"]` that is followed by another attribute, the next element or the end
+const UI_NAMES = /\[(?:aria-label|title|alt|name)=".*?"\](?=\[| > |$)/g
 
 /** Drops the names an element shows in a click or an input (htmlTreeAsString). */
 const scrubUi = <T extends { category?: string; message?: string }>(b: T): T =>
