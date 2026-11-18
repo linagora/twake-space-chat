@@ -4,7 +4,8 @@
 #   - the web app of the commit under test, from its Dockerfile, as scripts/qa-environment/build.sh does;
 #   - ToM-Server from TOM_SRC (a clone of one's own), else from a clone of TOM_REF (the ref the e2e workflow uses) kept in
 #     $CHAOS_RUN/src, as scripts/qa-environment/build.sh does;
-#   - Synapse: the version of e2e/docker with the S3 storage provider (conf/synapse/Dockerfile).
+#   - Synapse: the version of e2e/docker with the S3 storage provider (conf/synapse/Dockerfile);
+#   - the PostgreSQL nodes: PostgreSQL 16 with Patroni and etcd (conf/postgres/Dockerfile).
 # APP_IMAGE / TOM_IMAGE / SYNAPSE_IMAGE given (published images): no build, those are pulled.
 #
 set -euo pipefail
@@ -51,8 +52,11 @@ else
   docker build --quiet --build-arg SYNAPSE_BASE_IMAGE="$SYNAPSE_BASE_IMAGE" -t "$SYNAPSE_IMAGE" "$CHAOS_DIR/conf/synapse" >/dev/null
 fi
 
+echo "==> PostgreSQL with Patroni and etcd ($POSTGRES_IMAGE)"
+docker build --quiet -t "$POSTGRES_IMAGE" "$CHAOS_DIR/conf/postgres" >/dev/null
+
 echo "==> Pulling the other images"
 for image in $(compose config --images 2>/dev/null | sort -u); do
-  case "$image" in "$APP_IMAGE"|"$TOM_IMAGE"|"$SYNAPSE_IMAGE") continue ;; esac
+  case "$image" in "$APP_IMAGE"|"$TOM_IMAGE"|"$SYNAPSE_IMAGE"|"$POSTGRES_IMAGE") continue ;; esac
   image_or_pull "$image"
 done

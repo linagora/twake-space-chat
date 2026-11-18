@@ -39,7 +39,10 @@ database:
     user: @CHAOS_PG_USER@
     password: @CHAOS_PG_PASSWORD@
     database: synapse
-    host: pg1
+    # the load balancer (conf/haproxy/haproxy.cfg): always the current primary of the Patroni cluster; it cuts the
+    # sessions of a former primary, the pool reconnects to the new one
+    host: postgres
+    port: 5432
     cp_min: 2
     cp_max: 20
     # a paused primary must not hang a request forever: the connection gives up, the pool reconnects
@@ -48,9 +51,11 @@ database:
     keepalives_interval: 5
     keepalives_count: 3
 
+# one host and port (synapse/config/redis.py: no Sentinel, no Cluster): the load balancer, always on the master the
+# sentinels elected; it cuts the connections to a former master, txredisapi reconnects to the new one
 redis:
   enabled: true
-  host: redis1
+  host: redis
   port: 6379
 
 log_config: /conf/log.config

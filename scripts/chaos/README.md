@@ -6,8 +6,9 @@ that twake-chaos can pause, stop and restart them one by one. `topology.yaml` ma
 
 | Component | Nodes | Replication |
 |---|---|---|
-| PostgreSQL 16 | `pg1` (primary), `pg2`, `pg3` | streaming replicas, one slot each, `synchronous_standby_names = 'ANY 1 (pg2, pg3)'`; no failover: Synapse and ToM take one host |
-| Redis 8.0 | `redis1` (master), `redis2`, `redis3` | replicas of redis1; Synapse takes one host (no Sentinel, no Cluster) |
+| PostgreSQL 16 | `pg1`, `pg2`, `pg3` | Patroni (an etcd member on each node): one primary, 2 streaming replicas in its synchronous quorum (ANY 1), automatic failover, pg_rewind |
+| Redis 8.0 | `redis1`, `redis2`, `redis3` | a Sentinel set (quorum 2, down-after 5 s): one master (redis1 first), 2 replicas, a sentinel on each node |
+| HAProxy | `lb` (aliases `postgres`, `redis`) | the one host Synapse and ToM take: the Patroni primary (`GET /primary`) and the Redis master (`role:master`), sessions of a former one cut (not faulted) |
 | S3 (MinIO, on a volume) | `s3` | the media of Synapse (synapse-s3-storage-provider, synchronous) |
 | OpenLDAP | `ldap` | the users (e2e's, password `secret`) |
 | LemonLDAP::NG | `sso` | the OIDC provider of Synapse (not faulted) |
@@ -17,7 +18,7 @@ The application: `synapse` (v1.162.0 of e2e/docker, with the S3 provider), `tom`
 namespace as in e2e/docker), `app` (the web app of the commit). No LiveKit, Meet, side service nor assistants.
 
 ```bash
-scripts/chaos/build.sh   # the web app of this commit, ToM-Server (TOM_SRC, else a clone of TOM_REF), Synapse + S3 provider
+scripts/chaos/build.sh   # the web app of this commit, ToM-Server (TOM_SRC, else a clone of TOM_REF), Synapse + S3 provider, PostgreSQL + Patroni
 scripts/chaos/start.sh   # clusters formed and checked, Synapse/ToM/app healthy, an SSO sign-in reaching Synapse, S3 and ToM
 scripts/chaos/stop.sh    # everything removed, volumes included
 ```

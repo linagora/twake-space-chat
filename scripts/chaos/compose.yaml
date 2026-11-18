@@ -1,45 +1,42 @@
-# The chaos stack of Twake Chat: 1 Synapse, 1 ToM-Server, the web app, 3 PostgreSQL (pg1 the primary, pg2 and pg3 its
-# synchronous streaming replicas), 3 Redis (redis1 the master Synapse uses, redis2 and redis3 its replicas), 1 S3 (MinIO,
-# the media of Synapse), 1 LemonLDAP (the OIDC provider of Synapse), 1 OpenLDAP, 1 Mailpit. No LiveKit, Meet, side
-# service nor assistants. Each container has a memory limit (the whole: ~5.5 GB). Every node of a replicated component is
+# The chaos stack of Twake Chat: 1 Synapse, 1 ToM-Server, the web app, 3 PostgreSQL (Patroni: one primary, 2 streaming
+# replicas in its synchronous quorum, automatic failover; each node also an etcd member), 3 Redis (a Sentinel set: one
+# master, 2 replicas, a sentinel on each node), a load balancer in front of both (Synapse and ToM take one host of each:
+# it routes to the current primary and master), 1 S3 (MinIO, the media of Synapse), 1 LemonLDAP (the OIDC provider of
+# Synapse), 1 OpenLDAP, 1 Mailpit. No LiveKit, Meet, side
+# service nor assistants. Each container has a memory limit (the whole: ~6 GB). Every node of a replicated component is
 # its own service: twake-chaos pauses, stops and restarts them one by one (topology.yaml).
 # Published on 127.0.0.1 only: Synapse's client API, ToM, the web app, the SSO portal, Mailpit's API.
 # The configuration of Synapse, ToM and LemonLDAP is rendered by start.sh (the ports) into $CHAOS_RUN/conf.
 
-x-pg-command: &pg-command
-  - -c
-  - shared_buffers=128MB
-  - -c
-  - max_connections=100
-  - -c
-  - wal_level=replica
-  - -c
-  - max_wal_senders=10
-  - -c
-  - max_replication_slots=10
-  - -c
-  - hot_standby=on
-  - -c
-  - hot_standby_feedback=on
-  # a paused replica is seen gone in ~15 s (its slot keeps the WAL it needs)
-  - -c
-  - wal_sender_timeout=15s
-  - -c
-  - wal_receiver_timeout=15s
-
 x-postgres: &postgres
-  image: postgres:16-alpine
-  mem_limit: 512m
+  image: ${POSTGRES_IMAGE:?}
+  mem_limit: 640m
   shm_size: 128m
+  restart: on-failure
   environment: &pg-env
-    POSTGRES_USER: ${CHAOS_PG_USER:?}
-    POSTGRES_PASSWORD: ${CHAOS_PG_PASSWORD:?}
+    PEERS: pg1 pg2 pg3
+    PATRONI_SUPERUSER_PASSWORD: ${CHAOS_PG_SUPERUSER_PASSWORD:?}
+    PATRONI_REWIND_PASSWORD: ${CHAOS_PG_SUPERUSER_PASSWORD:?}
+    PATRONI_REPLICATION_PASSWORD: ${CHAOS_PG_REPLICATION_PASSWORD:?}
+    # the role of Synapse and ToM, created with their databases by the node that bootstraps (post-bootstrap.sh)
+    CHAOS_PG_USER: ${CHAOS_PG_USER:?}
+    CHAOS_PG_PASSWORD: ${CHAOS_PG_PASSWORD:?}
+  healthcheck:
+    # PostgreSQL running under Patroni (primary or replica) and the node's etcd member healthy
+    test: ["CMD-SHELL", "curl -sf -o /dev/null http://localhost:8008/health && etcdctl --endpoints=http://localhost:2379 endpoint health >/dev/null 2>&1"]
+    interval: 3s
+    timeout: 5s
+    retries: 100
+    start_period: 20s
 
 x-redis: &redis
   image: redis:8.0.2
   mem_limit: 128m
+  entrypoint: ["bash", "/node.sh"]
+  volumes:
+    - ./conf/redis/node.sh:/node.sh:ro
   healthcheck:
-    test: ["CMD", "redis-cli", "ping"]
+    test: ["CMD-SHELL", "redis-cli -p 6379 ping && redis-cli -p 26379 ping"]
     interval: 5s
     timeout: 5s
     retries: 30
@@ -69,6 +66,9 @@ services:
       pg2: {condition: service_healthy}
       pg3: {condition: service_healthy}
       redis1: {condition: service_healthy}
+      redis2: {condition: service_healthy}
+      redis3: {condition: service_healthy}
+      lb: {condition: service_started}
       s3: {condition: service_healthy}
       sso: {condition: service_started}
 
@@ -110,63 +110,53 @@ services:
     ports:
       - "127.0.0.1:${CHAOS_APP_PORT:?}:8080"
 
+  # The PostgreSQL cluster (Patroni, conf/postgres): one primary, 2 streaming replicas in its synchronous quorum, an etcd
+  # member on each node. The first node to start bootstraps it; after a failover the primary is any of the 3.
   pg1:
     <<: *postgres
     hostname: pg1
-    command: *pg-command
+    environment: {<<: *pg-env, NODE: pg1}
     volumes:
-      - ./conf/postgres/primary-init.sh:/docker-entrypoint-initdb.d/10-primary-init.sh:ro
-      - pg1-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d synapse && psql -U $${POSTGRES_USER} -d postgres -tAc 'select pg_is_in_recovery()' | grep -qx f"]
-      interval: 3s
-      timeout: 5s
-      retries: 60
+      - pg1-data:/var/lib/postgresql
   pg2:
     <<: *postgres
     hostname: pg2
-    user: postgres
-    entrypoint: ["sh", "/replica.sh"]
-    command: *pg-command
-    environment: {<<: *pg-env, NODE: pg2, PGDATA: /var/lib/postgresql/data}
+    environment: {<<: *pg-env, NODE: pg2}
     volumes:
-      - ./conf/postgres/replica.sh:/replica.sh:ro
-      - pg2-data:/var/lib/postgresql/data
-    healthcheck: &replica-health
-      test: ["CMD-SHELL", "psql -U $${POSTGRES_USER} -d postgres -tAc 'select status from pg_stat_wal_receiver' | grep -qx streaming"]
-      interval: 3s
-      timeout: 5s
-      retries: 100
-    depends_on: {pg1: {condition: service_healthy}}
+      - pg2-data:/var/lib/postgresql
   pg3:
     <<: *postgres
     hostname: pg3
-    user: postgres
-    entrypoint: ["sh", "/replica.sh"]
-    command: *pg-command
-    environment: {<<: *pg-env, NODE: pg3, PGDATA: /var/lib/postgresql/data}
+    environment: {<<: *pg-env, NODE: pg3}
     volumes:
-      - ./conf/postgres/replica.sh:/replica.sh:ro
-      - pg3-data:/var/lib/postgresql/data
-    healthcheck: *replica-health
-    depends_on: {pg1: {condition: service_healthy}}
+      - pg3-data:/var/lib/postgresql
 
-  # Synapse uses Redis for pub/sub (replication between its processes) and a cache with expiring keys: no persistence,
-  # least recently used keys evicted when full
+  # The Sentinel set (conf/redis/node.sh): on each node a Redis (redis1 the first master, the 2 others its replicas) and
+  # a sentinel (quorum 2). Synapse uses Redis for pub/sub (replication between its processes) and a cache with expiring
+  # keys (the external cache, written on every new event): no persistence, least recently used keys evicted when full.
   redis1:
     <<: *redis
     hostname: redis1
-    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
   redis2:
     <<: *redis
     hostname: redis2
-    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--replicaof", "redis1", "6379"]
     depends_on: [redis1]
   redis3:
     <<: *redis
     hostname: redis3
-    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--replicaof", "redis1", "6379"]
     depends_on: [redis1]
+
+  # The one address of the PostgreSQL primary and of the Redis master (conf/haproxy/haproxy.cfg): Synapse and ToM take
+  # one host of each. Not a node of either, never faulted.
+  lb:
+    image: haproxy:3.0
+    hostname: lb
+    mem_limit: 64m
+    volumes:
+      - ./conf/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      default:
+        aliases: [postgres, redis]
 
   # The media of Synapse; on a volume: a stopped S3 comes back with its objects (an outage, not a loss of the data)
   s3:
