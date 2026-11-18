@@ -237,6 +237,7 @@ export function MarkdownField({
   const [isComposingText, setIsComposingText] = useState(false)
   const onSelectRef = useRef(onSelect)
   onSelectRef.current = onSelect
+  const moveRef = useRef<(delta: 1 | -1) => void>(() => undefined)
   const [history] = useState(() => createHistory(value))
 
   // The page follows the text: written again only where it differs
@@ -263,14 +264,18 @@ export function MarkdownField({
     // (a paste of a link, a clear after a send) replaces
     const before = hasFocus ? selectionIn(root) : undefined
     render(value, hasFocus ? selectionIn(root)[0] : null, mentionPattern)
+    // A clear by the parent (after a send) starts the history again; a key
+    // that cleared the field went through read(), so its undo stays
+    if (value === '') history.reset('')
     // A text the parent changed is a step of undo; one we reported is known
-    history.push(
-      {
-        text: value,
-        selection: hasFocus ? selectionIn(root) : [value.length, value.length]
-      },
-      before
-    )
+    else
+      history.push(
+        {
+          text: value,
+          selection: hasFocus ? selectionIn(root) : [value.length, value.length]
+        },
+        before
+      )
     // A name picked or erased marks the text again
   }, [value, mentionPattern, history])
 
@@ -303,7 +308,18 @@ export function MarkdownField({
         onSelectRef.current?.(selectionIn(root)[0])
     }
     document.addEventListener('selectionchange', report)
+    // The Undo of the browser menu: React's onBeforeInput does not get the
+    // native beforeinput, so listen to it; `move` is read from a ref, as this
+    // effect runs once
+    const onMenu = (event: Event): void => {
+      const direction = inputDirection((event as InputEvent).inputType)
+      if (direction === 0) return
+      event.preventDefault()
+      moveRef.current(direction)
+    }
+    root.addEventListener('beforeinput', onMenu)
     return () => {
+      root.removeEventListener('beforeinput', onMenu)
       document.removeEventListener('selectionchange', report)
       inputRef(null)
     }
@@ -332,6 +348,7 @@ export function MarkdownField({
     select(root, step.selection[0], step.selection[1])
     onChange(step.text, step.selection[1])
   }
+  moveRef.current = move
 
   const read = (): void => {
     const root = ref.current
@@ -363,11 +380,7 @@ export function MarkdownField({
         // React may hand a textInput or keypress here, without inputType
         const { inputType = '', data } =
           event.nativeEvent as Partial<InputEvent>
-        const direction = inputDirection(inputType)
-        if (direction !== 0) {
-          event.preventDefault()
-          move(direction)
-        } else if (
+        if (
           inputType === 'insertParagraph' ||
           inputType === 'insertLineBreak'
         ) {

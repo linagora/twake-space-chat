@@ -1841,4 +1841,111 @@ describe('Composer undo after a paste', () => {
     }).not.toThrow()
     expect(input.textContent).toBe('')
   })
+
+  it('does not bring a sent message back on ⌘Z: the field stays empty', () => {
+    const onSend = jest.fn()
+    renderComposer({ onSend })
+    const input = field()
+    typeInto(input, 'bonjour')
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onSend).toHaveBeenCalledWith('bonjour', [])
+    expect(input.textContent).toBe('')
+
+    undo(input, 'metaKey')
+    expect(input.textContent).toBe('')
+  })
+
+  it('forgets the redo once something else is typed after an undo', () => {
+    renderComposer()
+    const input = field()
+    typeInto(input, 'bonjour ')
+    pasteText(input, 'https://example.com')
+    undo(input, 'metaKey')
+    expect(input.textContent).toBe('bonjour ')
+
+    typeInto(input, 'bonjour salut')
+    redo(input, 'metaKey')
+    expect(input.textContent).toBe('bonjour salut')
+  })
+
+  describe('typing steps', () => {
+    beforeEach(() => {
+      jest.useFakeTimers()
+    })
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('takes two keystrokes 200 ms apart back in one ⌘Z', () => {
+      renderComposer()
+      const input = field()
+      typeInto(input, 'a')
+      jest.advanceTimersByTime(1500)
+      typeInto(input, 'ab')
+      jest.advanceTimersByTime(200)
+      typeInto(input, 'abc')
+
+      undo(input, 'metaKey')
+      expect(input.textContent).toBe('a')
+    })
+
+    it('takes two keystrokes 1500 ms apart back in two ⌘Z', () => {
+      renderComposer()
+      const input = field()
+      typeInto(input, 'a')
+      jest.advanceTimersByTime(1500)
+      typeInto(input, 'ab')
+      jest.advanceTimersByTime(1500)
+      typeInto(input, 'abc')
+
+      undo(input, 'metaKey')
+      expect(input.textContent).toBe('ab')
+      undo(input, 'metaKey')
+      expect(input.textContent).toBe('a')
+    })
+  })
+
+  it('puts the link back on Ctrl+Y after Ctrl+Z', () => {
+    renderComposer()
+    const input = field()
+    typeInto(input, 'bonjour ')
+    pasteText(input, 'https://example.com')
+    undo(input, 'ctrlKey')
+    expect(input.textContent).toBe('bonjour ')
+
+    fireEvent.keyDown(input, { key: 'y', ctrlKey: true })
+    expect(input.textContent).toBe('bonjour https://example.com')
+  })
+
+  it('follows the Undo and Redo of the browser menu', () => {
+    renderComposer()
+    const input = field()
+    typeInto(input, 'bonjour ')
+    pasteText(input, 'https://example.com')
+    const menu = (inputType: string): void => {
+      input.dispatchEvent(
+        new InputEvent('beforeinput', {
+          inputType,
+          bubbles: true,
+          cancelable: true
+        })
+      )
+    }
+
+    menu('historyUndo')
+    expect(input.textContent).toBe('bonjour ')
+    menu('historyRedo')
+    expect(input.textContent).toBe('bonjour https://example.com')
+  })
+
+  it('leaves the text alone on ⌘Z during an IME composition', () => {
+    renderComposer()
+    const input = field()
+    typeInto(input, 'bonjour ')
+    pasteText(input, 'https://example.com')
+    fireEvent.compositionStart(input)
+
+    undo(input, 'metaKey')
+    expect(input.textContent).toBe('bonjour https://example.com')
+  })
 })

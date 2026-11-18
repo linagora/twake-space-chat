@@ -2,7 +2,7 @@
 // a new line, which empties the undo of the browser: the field keeps its own.
 
 /** A text and the selection that goes with it. */
-export interface Snapshot {
+interface Snapshot {
   text: string
   selection: [number, number]
 }
@@ -10,6 +10,15 @@ export interface Snapshot {
 const LIMIT = 200
 // Typing within this time of the last key is one step of undo
 const TYPING_GAP_MS = 1000
+
+// A typed key joins the last step when it is the newest and close in time
+const joinsTyping = (
+  isTyping: boolean,
+  index: number,
+  size: number,
+  elapsed: number
+): boolean =>
+  isTyping && index > 0 && index === size - 1 && elapsed < TYPING_GAP_MS
 
 /**
  * A stack of snapshots with a cursor. `push` adds a step (a typed key joins
@@ -19,6 +28,7 @@ const TYPING_GAP_MS = 1000
 export function createHistory(text: string): {
   push: (next: Snapshot, before?: [number, number], isTyping?: boolean) => void
   move: (delta: 1 | -1) => Snapshot | null
+  reset: (text: string) => void
 } {
   const stack: Snapshot[] = [{ text, selection: [text.length, text.length] }]
   let index = 0
@@ -31,12 +41,7 @@ export function createHistory(text: string): {
       const now = Date.now()
       // The selection the change replaced is what an undo gives back
       if (before) current().selection = before
-      const joins =
-        isTyping &&
-        index > 0 &&
-        index === stack.length - 1 &&
-        now - typedAt < TYPING_GAP_MS
-      if (!joins) index += 1
+      if (!joinsTyping(isTyping, index, stack.length, now - typedAt)) index += 1
       stack.length = index + 1
       stack[index] = next
       typedAt = isTyping ? now : 0
@@ -51,6 +56,14 @@ export function createHistory(text: string): {
       index = target
       typedAt = 0
       return current()
+    },
+    // The parent emptied the field (a send): nothing to undo back to
+    reset(next) {
+      if (next === current().text) return
+      stack.length = 0
+      stack.push({ text: next, selection: [next.length, next.length] })
+      index = 0
+      typedAt = 0
     }
   }
 }
