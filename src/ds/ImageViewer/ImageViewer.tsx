@@ -133,6 +133,13 @@ export function ImageViewer({
         </IconAction>
       </Box>
       <Box
+        data-testid="image-viewer-backdrop"
+        // A click on the blank area closes; the media and the buttons keep theirs
+        onClick={event => {
+          if (!(event.target as Element).closest('img,video,iframe,button')) {
+            onClose()
+          }
+        }}
         sx={{ display: 'flex', alignItems: 'center', minHeight: 0, flex: 1 }}
       >
         {steps ? (
