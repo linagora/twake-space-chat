@@ -292,10 +292,10 @@ test(
   }
 )
 
-// A follower only reads (level 0 under events_default 50): « Add members » is
-// for who may post; the owner keeps it (D719)
+// A follower only reads (level 0 under events_default 50), and is still offered
+// « Add members »: the server keeps its invite level (D719 cancelled, D732)
 test(
-  'a follower of a Broadcast is not offered « Add members », the owner is',
+  'a follower of a Broadcast is offered « Add members »',
   { timeout: 300_000 },
   async fixtures => {
     const { screen } = fixtures
@@ -307,10 +307,9 @@ test(
     await fixtures.app.open(room)
     await showRoomInfo(fixtures)
     await screen.getByTestId('info-tab-members').click()
-    await expect(screen.getByTestId('member').first()).toBeVisible({
+    await expect(screen.getByTestId('invite-member')).toBeVisible({
       timeout: 30_000
     })
-    await expect(screen.getByTestId('invite-member')).toHaveCount(0)
   }
 )
 
