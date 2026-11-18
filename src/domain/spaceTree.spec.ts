@@ -29,6 +29,20 @@ const shape = (nodes: readonly SpaceNode<{ room: Room }>[]): string =>
     .join(', ')
 
 describe('arrangeRooms', () => {
+  it('keeps the given order when pins are ignored, as in a search', () => {
+    const arranged = arrangeRooms(
+      [
+        room('S', { isSpace: true }),
+        room('A', { parentSpaceIds: ['S'] }),
+        room('B', { parentSpaceIds: ['S'] }),
+        room('C', { parentSpaceIds: ['S'], tag: 'favourite' })
+      ],
+      false
+    )
+
+    expect(shape(arranged.spaces)).toBe('S[A, B, C]')
+  })
+
   it('lists a pinned channel first under its space', () => {
     const arranged = arrangeRooms([
       room('S', { isSpace: true }),

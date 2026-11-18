@@ -10435,4 +10435,6 @@ Each image of an album is a message of its own, so « Forward » on a tile sent 
 
 A channel pinned (`favourite`) stays in the tree of its space (D2b) and now
 comes first among the channels of that space, as it does at the top of the
-list. The others keep the order of the list (`arrangeRooms`, stable sort).
+list. The others keep the order of the list (`arrangeRooms`, stable sort);
+a search ignores pins (D238). The pinned rows at the top of the list do not
+name their space under the channel.

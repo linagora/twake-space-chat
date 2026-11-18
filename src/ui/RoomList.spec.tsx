@@ -292,6 +292,33 @@ describe('RoomList', () => {
     ).toBe('true')
   })
 
+  it('a pinned channel of a space shows no space name under its name', async () => {
+    const space = entry(1, 900)
+    space.room = aRoom({ id: '!space', name: 'Projet Alpha', isSpace: true })
+    const channel = entry(2, 1000)
+    channel.room = aRoom({
+      id: '!general',
+      name: 'Annonces',
+      parentSpaceIds: ['!space']
+    })
+    channel.tag = 'favourite'
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } }
+    })
+    client.setQueryData(chatKeys.rooms('account'), copied([space, channel]))
+    client.setQueryData(chatKeys.sync('account'), 'ready')
+    renderWithTheme(
+      <QueryClientProvider client={client}>
+        <RoomList />
+      </QueryClientProvider>
+    )
+
+    expect((await screen.findAllByText('Annonces')).length).toBeGreaterThan(0)
+    // The space row says its name once; a label under a channel would be a second
+    expect(screen.getAllByText('Projet Alpha')).toHaveLength(1)
+    expect(screen.queryByTestId('room-row-detail')).toBeNull()
+  })
+
   it('draws again only the two rows a room switch changes', async () => {
     await renderList()
 

@@ -392,7 +392,7 @@ export function RoomList(): ReactElement {
               entry.room.isSpace ||
               parentSpaceOf(entry, visible) !== undefined)
         )
-  const arranged = arrangeRooms(filed)
+  const arranged = arrangeRooms(filed, needle === '')
 
   const select = (roomId: string, isRange: boolean): void => {
     const next = new Set(selected ?? [])
@@ -599,9 +599,7 @@ export function RoomList(): ReactElement {
   )
   const favouriteRows = visible
     .filter(entry => entry.tag === 'favourite' && !entry.room.isSpace)
-    .map(entry =>
-      renderRow(entry, 0, undefined, false, parentSpaceOf(entry, entries))
-    )
+    .map(entry => renderRow(entry, 0))
   // A pinned space shows once, on top with its channels, not in the tree
   const pinnedSpaces = arranged.spaces.filter(
     node => node.item.tag === 'favourite'
