@@ -1,3 +1,5 @@
+import enLocale from '@/locales/en.json'
+
 import {
   describeTyping,
   formatAge,
@@ -102,13 +104,14 @@ describe('formatCallDuration', () => {
 })
 
 describe('describeTyping', () => {
-  const en = (require('../locales/en.json') as { chat: Record<string, string> })
-    .chat
-  const t = (key: string, options: Record<string, unknown> = {}): string =>
-    (en[key.replace('chat.', '')] ?? key).replace(
+  const en: Record<string, unknown> = enLocale.chat
+  const t = (key: string, options: Record<string, unknown> = {}): string => {
+    const text = en[key.replace('chat.', '')]
+    return (typeof text === 'string' ? text : key).replace(
       /%\{(\w+)\}/g,
       (_, k: string) => String(options[k])
     )
+  }
 
   it('says nothing when nobody types, in a group or a direct chat', () => {
     expect(describeTyping([], t)).toBeNull()
