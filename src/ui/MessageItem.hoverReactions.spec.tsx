@@ -7,7 +7,13 @@
 // closes (a focus restored after a script focus counts as focus-visible), and
 // no button may stay « expanded » (D489: the bar hides only while the « … »
 // menu is open).
-import { act, configure, fireEvent, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  configure,
+  fireEvent,
+  screen,
+  waitFor
+} from '@testing-library/react'
 
 import { I18n } from 'twake-i18n'
 

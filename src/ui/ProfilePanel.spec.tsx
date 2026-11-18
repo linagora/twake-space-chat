@@ -398,7 +398,7 @@ describe('Profile of an author in a group', () => {
     expect(screen.queryByText('profile.mention')).toBeNull()
   })
 
-  it('reads the role of the member as a text when the user may not change it (D353, D726)', async () => {
+  it('reads the role of the member as a text when the user may not change it (D353, D727)', async () => {
     renderPanel({ shown: member(BOB, 'Bob', { role: 'moderator' }) })
 
     const panel = await shown()

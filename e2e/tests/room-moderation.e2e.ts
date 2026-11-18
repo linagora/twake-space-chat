@@ -577,7 +577,7 @@ test('Assign roles: one line between the two roles, none after the last, and eve
   expect(gaps?.bottom).toBeLessThanOrEqual(33)
 })
 
-test('an admin changes the role of a member from his profile, and « Permissions » follows (D726)', async fixtures => {
+test('an admin changes the role of a member from his profile, and « Permissions » follows (D727)', async fixtures => {
   const { screen, app } = fixtures
   const name = `Profile role ${String(Date.now())}`
   const roomId = await createRoom(name, 'Hello', [], { roomVersion: '12' })
@@ -601,7 +601,7 @@ test('an admin changes the role of a member from his profile, and « Permissions
   ).toContainText('Moderator', { timeout: 30_000 })
 })
 
-test('a member without the right to assign roles sees the role of another in a profile as a text (D726)', async fixtures => {
+test('a member without the right to assign roles sees the role of another in a profile as a text (D727)', async fixtures => {
   const { screen, app } = fixtures
   const name = `Profile role text ${String(Date.now())}`
   const roomId = await bobRoomAliceJoined(name)

@@ -148,7 +148,7 @@ export function RoleMenu({
 /**
  * « Permissions » in the right panel (D236): every member with their role,
  * changed from a menu by who may. A role also changes from a member's
- * profile (MemberRole, D726).
+ * profile (MemberRole, D727).
  */
 export function RoomPermissions({
   roomId,
