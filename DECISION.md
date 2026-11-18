@@ -10446,3 +10446,12 @@ D719 hid « Add members » from a member at or below `readOnlyLevel` (`mayOfferI
 - **Reason**: the right panel offers what the room's levels allow; hiding it removed a legitimate action.
 - **Risk**: a follower of a broadcast sees « Add members » while the `invite` level is 0 (D719's report); raising that level on the room hides it.
 - `src/adapters/matrix/roomPermissions.ts`, `e2e/tests/broadcasts.e2e.ts`.
+
+## D733 — Quieter reaction chips (reported by Clément, 2026-11-18; refines D632)
+
+The « … » chip under a message ("who reacted") shows only when at least one
+emoji has several people: a one-person chip already shows its face and names
+them in its tooltip, so two emojis of one person each need no « … ». The
+« +N » of D632 stays. The user's own reactions are no longer a solid primary
+fill: they are outlined, with a primary border and a translucent primary tint
+(16 %, from `theme.vars`, so dark follows). Proof: `ReactionChips.spec.tsx`.
