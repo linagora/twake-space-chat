@@ -184,6 +184,7 @@ export function useBroadcastFollowers(
         spaceId={room.listedRoom?.parentSpaceIds[0]}
         isBroadcast={room.isBroadcast}
         canSetLevels={room.permissions?.canSetLevels}
+        ownPowerLevel={room.permissions?.ownPowerLevel}
         memberIds={new Set(room.members.map(member => member.userId))}
         onClose={() => {
           setIsAdding(false)

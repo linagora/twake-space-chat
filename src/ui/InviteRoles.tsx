@@ -2,6 +2,7 @@ import { type ReactElement } from 'react'
 
 import { MenuItem, Select, Typography } from '@linagora/twake-mui'
 
+import { levelOfRole } from '@/domain/roomManagement'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { type PickedPeople } from './PeopleSelect'
@@ -21,14 +22,21 @@ const ROLES: readonly InviteRole[] = ['reader', 'moderator', 'admin']
 export function InviteRoles({
   picked,
   roles,
+  ownPowerLevel = 0,
   onChange
 }: {
   picked: PickedPeople
   /** A person absent from the map is a Reader. */
   roles: ReadonlyMap<string, InviteRole>
+  /** Only the roles up to this level are offered; Read-only always is. */
+  ownPowerLevel?: number
   onChange: (userId: string, role: InviteRole) => void
 }): ReactElement {
   const { t } = useI18n()
+  // Same rule as RoomPermissions: nobody gives a level above their own
+  const offered = ROLES.filter(
+    role => levelOfRole(role === 'reader' ? 'member' : role) <= ownPowerLevel
+  )
   return (
     <Stack gap={1} paddingY={1}>
       {[...picked].map(([userId, person]) => (
@@ -51,12 +59,10 @@ export function InviteRoles({
               onChange(userId, event.target.value)
             }}
           >
-            {ROLES.map(role => (
+            {offered.map(role => (
               <MenuItem key={role} value={role}>
                 {t(
-                  role === 'reader'
-                    ? 'members.roleReader'
-                    : `permissions.${role}`
+                  role === 'reader' ? 'members.readOnly' : `permissions.${role}`
                 )}
               </MenuItem>
             ))}

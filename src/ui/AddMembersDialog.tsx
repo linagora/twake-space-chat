@@ -32,6 +32,7 @@ export function AddMembersDialog({
   memberIds,
   isBroadcast = false,
   canSetLevels = false,
+  ownPowerLevel,
   onClose,
   onInvited
 }: {
@@ -44,6 +45,8 @@ export function AddMembersDialog({
   isBroadcast?: boolean
   /** Who may change levels also picks a role per person, in a feed. */
   canSetLevels?: boolean
+  /** Own power level: the roles offered stop there. */
+  ownPowerLevel?: number
   onClose: () => void
   onInvited: () => void
 }): ReactElement {
@@ -125,6 +128,7 @@ export function AddMembersDialog({
           <InviteRoles
             picked={checked}
             roles={roles}
+            ownPowerLevel={ownPowerLevel}
             onChange={(userId, role) => {
               setRoles(current => new Map(current).set(userId, role))
             }}

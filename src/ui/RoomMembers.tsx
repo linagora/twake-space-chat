@@ -425,6 +425,7 @@ export function RoomMembers({
           spaceId={spaceId}
           isBroadcast={isBroadcast}
           canSetLevels={permissions.canSetLevels}
+          ownPowerLevel={permissions.ownPowerLevel}
           memberIds={new Set(members.map(member => member.userId))}
           onClose={() => {
             setIsAdding(false)

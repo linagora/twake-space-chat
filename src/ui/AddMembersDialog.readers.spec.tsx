@@ -31,7 +31,11 @@ function stubMatchMedia(): void {
 }
 
 function show(
-  props: { isBroadcast?: boolean; canSetLevels?: boolean },
+  props: {
+    isBroadcast?: boolean
+    canSetLevels?: boolean
+    ownPowerLevel?: number
+  },
   management = new InMemoryRoomManagement()
 ): { management: InMemoryRoomManagement; onInvited: jest.Mock } {
   stubMatchMedia()
@@ -106,21 +110,22 @@ describe('the title and the button of « Add members »', () => {
 })
 
 describe('the role of each person invited to a broadcast', () => {
-  it('is offered to who may set levels, Reader first', async () => {
-    show({ isBroadcast: true, canSetLevels: true })
+  it('is offered to who may set levels, Read-only first', async () => {
+    show({ isBroadcast: true, canSetLevels: true, ownPowerLevel: 100 })
     await checkBob()
-    expect(roleSelect().textContent).toBe('Reader')
+    expect(roleSelect().textContent).toBe('Read-only')
     fireEvent.mouseDown(roleSelect())
     const options = within(screen.getByRole('listbox'))
       .getAllByRole('option')
       .map(option => option.textContent)
-    expect(options).toEqual(['Reader', 'Moderator', 'Admin'])
+    expect(options).toEqual(['Read-only', 'Moderator', 'Admin'])
   })
 
   it('Moderator: invited, then the level of a moderator saved', async () => {
     const { management, onInvited } = show({
       isBroadcast: true,
-      canSetLevels: true
+      canSetLevels: true,
+      ownPowerLevel: 100
     })
     await checkBob()
     chooseRole('Moderator')
@@ -134,7 +139,11 @@ describe('the role of each person invited to a broadcast', () => {
   })
 
   it('Admin: invited, then the level of an admin saved', async () => {
-    const { management } = show({ isBroadcast: true, canSetLevels: true })
+    const { management } = show({
+      isBroadcast: true,
+      canSetLevels: true,
+      ownPowerLevel: 100
+    })
     await checkBob()
     chooseRole('Admin')
     fireEvent.click(screen.getByTestId('add-members-submit'))
@@ -145,10 +154,11 @@ describe('the role of each person invited to a broadcast', () => {
     })
   })
 
-  it('Reader (the default): invited, no level written', async () => {
+  it('Read-only (the default): invited, no level written', async () => {
     const { management, onInvited } = show({
       isBroadcast: true,
-      canSetLevels: true
+      canSetLevels: true,
+      ownPowerLevel: 100
     })
     await checkBob()
     fireEvent.click(screen.getByTestId('add-members-submit'))
@@ -173,7 +183,7 @@ describe('the role of each person invited to a broadcast', () => {
   })
 
   it('is not offered outside a broadcast, even to who may set levels', async () => {
-    show({ isBroadcast: false, canSetLevels: true })
+    show({ isBroadcast: false, canSetLevels: true, ownPowerLevel: 100 })
     await checkBob()
     expect(screen.queryByRole('combobox', { name: /^role/i })).toBeNull()
   })
@@ -189,7 +199,7 @@ describe('the role of each person invited to a broadcast', () => {
       return invite(roomId, userId)
     }
     const { onInvited } = show(
-      { isBroadcast: true, canSetLevels: true },
+      { isBroadcast: true, canSetLevels: true, ownPowerLevel: 100 },
       management
     )
     await checkBob()
@@ -199,4 +209,21 @@ describe('the role of each person invited to a broadcast', () => {
     expect(invites).toEqual([BOB])
     expect(onInvited).toHaveBeenCalled()
   })
+
+  it.each([
+    [50, ['Read-only', 'Moderator']],
+    [80, ['Read-only', 'Moderator', 'Admin']]
+  ])(
+    'at level %i offers only the roles the user may give: %j',
+    async (ownPowerLevel, expected) => {
+      show({ isBroadcast: true, canSetLevels: true, ownPowerLevel })
+      await checkBob()
+      fireEvent.mouseDown(roleSelect())
+      expect(
+        within(screen.getByRole('listbox'))
+          .getAllByRole('option')
+          .map(option => option.textContent)
+      ).toEqual(expected)
+    }
+  )
 })

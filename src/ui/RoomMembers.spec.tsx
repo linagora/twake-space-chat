@@ -31,17 +31,20 @@ jest.mock('./AddMembersDialog', () => ({
     memberIds,
     isBroadcast,
     canSetLevels,
+    ownPowerLevel,
     onClose
   }: {
     memberIds: ReadonlySet<string>
     isBroadcast?: boolean
     canSetLevels?: boolean
+    ownPowerLevel?: number
     onClose: () => void
   }) => (
     <button
       data-testid="add-dialog"
       data-broadcast={String(isBroadcast === true)}
       data-can-set-levels={String(canSetLevels === true)}
+      data-own-power-level={String(ownPowerLevel)}
       onClick={onClose}
     >
       {[...memberIds].join(',')}
@@ -431,6 +434,16 @@ describe('RoomMembers', () => {
       const dialog = await screen.findByTestId('add-dialog')
       expect(dialog.getAttribute('data-broadcast')).toBe('true')
       expect(dialog.getAttribute('data-can-set-levels')).toBe('true')
+    })
+
+    it('hands the dialog the power level of the user', async () => {
+      setup({
+        isBroadcast: true,
+        permissions: { canInvite: true, canSetLevels: true, ownPowerLevel: 80 }
+      })
+      fireEvent.click(await screen.findByTestId('invite-member'))
+      const dialog = await screen.findByTestId('add-dialog')
+      expect(dialog.getAttribute('data-own-power-level')).toBe('80')
     })
   })
 })

@@ -567,7 +567,6 @@
     "addSubmit": "Aggiungi",
     "inviteReaders": "Invita lettori",
     "inviteReadersSubmit": "Invita",
-    "roleReader": "Lettore",
     "roleOf": "Ruolo di %{name}",
     "moreFor": "Azioni per %{name}",
     "readOnly": "Sola lettura",

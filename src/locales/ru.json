@@ -567,7 +567,6 @@
     "addSubmit": "Добавить",
     "inviteReaders": "Пригласить читателей",
     "inviteReadersSubmit": "Пригласить",
-    "roleReader": "Читатель",
     "roleOf": "Роль: %{name}",
     "moreFor": "Действия для %{name}",
     "readOnly": "Только чтение",
