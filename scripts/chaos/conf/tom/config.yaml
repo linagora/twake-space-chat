@@ -1,5 +1,7 @@
 # ToM-Server of the chaos stack: e2e/docker/tom/config.yaml with the services of this stack, rendered by start.sh.
-# No Meet (visio), no public pages. database.host and synapse.database.host: one host each (node-postgres), pg1.
+# No Meet (visio), no public pages. database.host and synapse.database.host: one host each (node-postgres), the load
+# balancer `postgres` (conf/haproxy/haproxy.cfg: always the current primary). No Redis: ToM's cache is in its memory
+# (cache.engine unset, its default `memory`).
 server:
   name: localhost
   base_url: http://127.0.0.1:@CHAOS_TOM_PORT@
@@ -15,13 +17,13 @@ synapse:
     login: @CHAOS_ADMIN@
     password: @CHAOS_ADMIN_PASSWORD@
   database:
-    host: pg1
+    host: postgres
     name: synapse
     user: @CHAOS_PG_USER@
     password: @CHAOS_PG_PASSWORD@
 
 database:
-  host: pg1
+  host: postgres
   name: tom
   user: @CHAOS_PG_USER@
   password: @CHAOS_PG_PASSWORD@

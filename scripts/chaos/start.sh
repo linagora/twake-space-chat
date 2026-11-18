@@ -1,7 +1,8 @@
 #!/bin/bash
 #
-# Starts the chaos stack of Twake Chat: the backing services first (pg1, then its 2 replicas copied from it and
-# streaming; redis1 and its 2 replicas; MinIO and its bucket; OpenLDAP and LemonLDAP), each cluster checked whole, then
+# Starts the chaos stack of Twake Chat: the backing services first (the Patroni cluster: a primary and 2 replicas
+# streaming in its synchronous quorum; the Redis Sentinel set: a master, 2 replicas, 3 sentinels; the load balancer on
+# the primary and the master; MinIO and its bucket; OpenLDAP and LemonLDAP), each cluster checked whole, then
 # Synapse, its accounts, ToM and the web app, healthy. Then an account signs in through the SSO (Synapse -> LemonLDAP ->
 # Synapse -> m.login.token) and reaches the API: Synapse (whoami, a message, a media through S3) and ToM (its address book,
 # with the Matrix token). Writes $CHAOS_RUN/env: what the control scripts read.
@@ -9,7 +10,7 @@
 set -euo pipefail
 . "$(dirname "$0")/common.sh"
 
-for image in "$APP_IMAGE" "$TOM_IMAGE" "$SYNAPSE_IMAGE"; do
+for image in "$APP_IMAGE" "$TOM_IMAGE" "$SYNAPSE_IMAGE" "$POSTGRES_IMAGE"; do
   docker image inspect "$image" >/dev/null 2>&1 || { echo "Missing image $image: run build.sh first" >&2; exit 1; }
 done
 
@@ -38,33 +39,41 @@ fi
 chmod 644 "$CHAOS_RUN/conf/synapse/"*
 
 echo "==> The backing services, compose project '$CHAOS_PROJECT'"
-INFRA="pg1 pg2 pg3 redis1 redis2 redis3 s3 ldap sso mail"
+INFRA="pg1 pg2 pg3 redis1 redis2 redis3 lb s3 ldap sso mail"
 compose up -d $INFRA
 wait_healthy 600 pg1 pg2 pg3 redis1 redis2 redis3 s3 ldap
 
-echo "==> PostgreSQL: pg1 the primary, pg2 and pg3 streaming from it, in its synchronous quorum"
-for i in $(seq 1 60); do
+echo "==> PostgreSQL: a primary, 2 replicas streaming in its synchronous quorum, 3 etcd members, the load balancer on the primary"
+for i in $(seq 1 100); do
   pg_healthy && break
-  [ "$i" = 60 ] && { echo "PostgreSQL is not whole:" >&2; pg_sql pg1 'select application_name, state, sync_state from pg_stat_replication' >&2; exit 1; }
-  sleep 2
+  [ "$i" = 100 ] && { echo "the PostgreSQL cluster is not whole" >&2; pg_members >&2 || true; compose logs --tail 40 pg1 pg2 pg3 lb >&2; exit 1; }
+  sleep 3
 done
-# a write commits (a replica confirms it) and reaches both replicas
+leader="$(pg_leader)"
+# the databases of Synapse and ToM, on the primary; a write that commits (a replica confirms it) and reaches both replicas
+for db in synapse tom; do
+  [ "$(pg_sql "$leader" "select count(*) from pg_database where datname = '$db'")" = 1 ] || { echo "no database $db" >&2; exit 1; }
+done
+[ "$(pg_sql "$leader" "select datcollate from pg_database where datname = 'synapse'")" = C ] || { echo "the database synapse is not in the C collation" >&2; exit 1; }
 mark="chaos-$(date +%s)"
-pg_sql pg1 "create table if not exists chaos_probe(v text); insert into chaos_probe values ('$mark')" >/dev/null
-for r in $PG_REPLICAS; do
+pg_sql "$leader" "create table if not exists chaos_probe(v text); insert into chaos_probe values ('$mark')" >/dev/null
+for n in $CHAOS_PG_NODES; do
+  [ "$n" = "$leader" ] && continue
   for i in $(seq 1 30); do
-    [ "$(pg_sql "$r" "select count(*) from chaos_probe where v = '$mark'")" = 1 ] && break
-    [ "$i" = 30 ] && { echo "$r does not replay what pg1 commits" >&2; exit 1; }
+    [ "$(pg_sql "$n" "select count(*) from chaos_probe where v = '$mark'")" = 1 ] && break
+    [ "$i" = 30 ] && { echo "$n does not replay what $leader commits" >&2; exit 1; }
     sleep 1
   done
 done
+echo "    primary $leader; $(pg_sql "$leader" 'show synchronous_standby_names')"
 
-echo "==> Redis: redis1 the master, redis2 and redis3 its replicas"
-for i in $(seq 1 30); do
+echo "==> Redis: a master, 2 replicas online, 3 sentinels agreeing, the load balancer on the master"
+for i in $(seq 1 60); do
   redis_healthy && break
-  [ "$i" = 30 ] && { echo "Redis is not whole:" >&2; compose exec -T redis1 redis-cli info replication >&2; exit 1; }
+  [ "$i" = 60 ] && { echo "the Redis Sentinel set is not whole" >&2; redis_sentinel redis1 master chaos >&2 || true; compose logs --tail 40 lb >&2; exit 1; }
   sleep 2
 done
+echo "    master $(redis_master)"
 
 echo "==> S3: the bucket of the media"
 compose exec -T s3 mc alias set local http://localhost:9000 chaos chaos-s3-secret >/dev/null

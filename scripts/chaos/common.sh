@@ -17,6 +17,8 @@ export CHAOS_RUN="${CHAOS_RUN:-${XDG_CACHE_HOME:-$HOME/.cache}/twake-chaos/$CHAO
 BUILT_APP_IMAGE="$CHAOS_PROJECT-app:latest"
 BUILT_TOM_IMAGE="$CHAOS_PROJECT-tom:latest"
 BUILT_SYNAPSE_IMAGE="$CHAOS_PROJECT-synapse:latest"
+# PostgreSQL 16 with Patroni and etcd (conf/postgres/Dockerfile), always built
+export POSTGRES_IMAGE="$CHAOS_PROJECT-postgres:latest"
 export APP_IMAGE="${APP_IMAGE:-$BUILT_APP_IMAGE}"
 export TOM_IMAGE="${TOM_IMAGE:-$BUILT_TOM_IMAGE}"
 export SYNAPSE_IMAGE="${SYNAPSE_IMAGE:-$BUILT_SYNAPSE_IMAGE}"
@@ -32,8 +34,10 @@ export CHAOS_USER=alice CHAOS_USER2=bob CHAOS_PASSWORD=secret
 # the Synapse admin ToM signs in with (registered by start.sh), also what the control scripts may use
 export CHAOS_ADMIN=tomadmin CHAOS_ADMIN_PASSWORD=tomadmin-password
 export CHAOS_SSO_HOST=sso.example.com CHAOS_IDP_ID=oidc-twake
-# the database
+# the database: the role of Synapse and ToM (post-bootstrap.sh), the superuser and replication role of Patroni
 export CHAOS_PG_USER=twake CHAOS_PG_PASSWORD=chaos-db-password
+export CHAOS_PG_SUPERUSER_PASSWORD=chaos-postgres CHAOS_PG_REPLICATION_PASSWORD=chaos-replication
+export CHAOS_PG_NODES="pg1 pg2 pg3" CHAOS_REDIS_NODES="redis1 redis2 redis3"
 
 compose() {
   docker compose -p "$CHAOS_PROJECT" -f "$CHAOS_DIR/compose.yaml" "$@"
@@ -62,36 +66,82 @@ wait_healthy() {  # wait_healthy <seconds> <service>...
   done
 }
 
-# ------------------------------------------------------------------------------------------------- PostgreSQL
-# pg1 the primary, pg2 and pg3 its streaming replicas (each its own slot, synchronous: ANY 1 of them confirms a commit).
-PG_REPLICAS="pg2 pg3"
-
-pg_sql() {  # pg_sql <node> <sql>: one value per line
-  compose exec -T "$1" psql -U "$CHAOS_PG_USER" -d postgres -tAc "$2" 2>/dev/null | tr -d '\r'
+# ----------------------------------------------------------------------------------------------- load balancer
+# The nodes the load balancer (the service lb) sends new connections to, for its proxy `postgres` (the primary) or
+# `redis` (the master): its stats, CSV, read inside the network (the haproxy image has bash but no HTTP client)
+lb_up() {  # lb_up <proxy>
+  compose exec -T lb bash -c 'exec 3<>/dev/tcp/127.0.0.1/8404 && printf "GET /stats;csv HTTP/1.0\r\n\r\n" >&3 && cat <&3' 2>/dev/null |
+    awk -F, -v p="$1" '$1 == p && $2 != "FRONTEND" && $2 != "BACKEND" && $18 == "UP" {print $2}'
 }
 
-# Whole: pg1 the primary, both replicas in recovery and streaming from it, in its synchronous quorum.
+# ------------------------------------------------------------------------------------------------- PostgreSQL
+# Patroni (conf/postgres): a leader and 2 streaming replicas in its synchronous quorum (ANY 1), an etcd member per node.
+
+# The Patroni cluster as each node's REST API sees it (members, roles, states, lag), from the first node that answers.
+# A paused node does not answer: the others are asked.
+pg_members() {
+  local n out
+  for n in $CHAOS_PG_NODES; do
+    out="$(timeout 10 docker compose -p "$CHAOS_PROJECT" -f "$CHAOS_DIR/compose.yaml" exec -T "$n" \
+      curl -sf --max-time 5 http://localhost:8008/cluster 2>/dev/null)" && [ -n "$out" ] && { echo "$out"; return 0; }
+  done
+  return 1
+}
+
+pg_leader() {  # the node that is the primary now
+  pg_members | python3 -c 'import json,sys; print(next(x["name"] for x in json.load(sys.stdin)["members"] if x["role"] == "leader"))' 2>/dev/null
+}
+
+pg_sql() {  # pg_sql <node> <sql>: one value per line (as the superuser, the node's local socket)
+  timeout 15 docker compose -p "$CHAOS_PROJECT" -f "$CHAOS_DIR/compose.yaml" exec -T "$1" \
+    psql -U postgres -d postgres -tAc "$2" 2>/dev/null | tr -d '\r'
+}
+
+# The PostgreSQL cluster whole: 3 members, one leader (running), 2 replicas streaming from it with no lag, both in its
+# synchronous quorum (quorum mode: `quorum_standby`), the 3 etcd members healthy, and the load balancer sending the
+# sessions to that leader alone. After a failover the leader is another node: that is whole too (no switch back,
+# nothing Synapse or ToM needs).
 pg_healthy() {
-  local r
-  [ "$(pg_sql pg1 'select pg_is_in_recovery()')" = f ] || return 1
-  for r in $PG_REPLICAS; do
-    [ "$(pg_sql "$r" 'select pg_is_in_recovery()')" = t ] || return 1
-    [ "$(pg_sql "$r" 'select status from pg_stat_wal_receiver')" = streaming ] || return 1
-    [ "$(pg_sql pg1 "select state || ' ' || sync_state from pg_stat_replication where application_name = '$r'")" = "streaming quorum" ] || return 1
+  [ "$(lb_up postgres)" = "$(pg_leader 2>/dev/null)" ] || return 1
+  pg_members | python3 -c '
+import json, sys
+m = json.load(sys.stdin)["members"]
+leaders = [x for x in m if x["role"] == "leader" and x["state"] == "running"]
+replicas = [x for x in m if x["role"] in ("quorum_standby", "sync_standby") and x["state"] == "streaming" and x.get("lag", 1) == 0]
+sys.exit(not (len(m) == 3 and len(leaders) == 1 and len(replicas) == 2))' 2>/dev/null || return 1
+  local n
+  for n in $CHAOS_PG_NODES; do
+    timeout 10 docker compose -p "$CHAOS_PROJECT" -f "$CHAOS_DIR/compose.yaml" exec -T "$n" \
+      etcdctl --endpoints=http://localhost:2379 endpoint health >/dev/null 2>&1 || return 1
   done
 }
 
 # ---------------------------------------------------------------------------------------------------- Redis
-# redis1 the master Synapse uses, redis2 and redis3 its replicas.
-REDIS_REPLICAS="redis2 redis3"
+# The Sentinel set (conf/redis/node.sh): one master, 2 replicas, a sentinel on each node (quorum 2).
+redis_sentinel() {  # redis_sentinel <node> <sentinel command>...
+  local node="$1"; shift
+  compose exec -T "$node" timeout 5 redis-cli -p 26379 --raw sentinel "$@" | tr -d '\r'
+}
+redis_master() {  # the master, as the sentinel of <node> (default redis1) sees it
+  redis_sentinel "${1:-redis1}" get-master-addr-by-name chaos | head -1
+}
 
+# The Redis Sentinel set whole: the 3 sentinels agree on the master, see it up and see each other, none is in TILT (a
+# sentinel whose node was paused or starved stops acting for 30 s once it runs again: a failover in that window lacks
+# its quorum), the master has its 2 replicas online, and the load balancer sends the connections to that master alone.
 redis_healthy() {
-  local r
-  compose exec -T redis1 redis-cli info replication 2>/dev/null | grep -q '^role:master' || return 1
-  compose exec -T redis1 redis-cli info replication 2>/dev/null | grep -q '^connected_slaves:2' || return 1
-  for r in $REDIS_REPLICAS; do
-    compose exec -T "$r" redis-cli info replication 2>/dev/null | grep -q '^master_link_status:up' || return 1
+  local master s info
+  master="$(redis_master redis1)"
+  [ -n "$master" ] || return 1
+  for s in $CHAOS_REDIS_NODES; do
+    [ "$(redis_master "$s")" = "$master" ] || return 1
+    info="$(redis_sentinel "$s" master chaos)" || return 1
+    [ "$(echo "$info" | grep -A1 -x flags | tail -1)" = master ] || return 1
+    [ "$(echo "$info" | grep -A1 -x num-other-sentinels | tail -1)" = 2 ] || return 1
+    compose exec -T "$s" timeout 5 redis-cli -p 26379 info sentinel | grep -q '^sentinel_tilt:0' || return 1
   done
+  [ "$(compose exec -T "$master" timeout 5 redis-cli info replication | grep -c 'state=online')" = 2 ] || return 1
+  [ "$(lb_up redis)" = "$master" ]
 }
 
 # ---------------------------------------------------------------------------------------------------- the SSO
