@@ -167,14 +167,8 @@ export function wireChatApp(
     ),
     searchIndex: matrix.searchIndex,
     serverSearch: matrix.serverSearch,
-    // The one choice covers the analytics and the error reports (D40)
-    consentStore:
-      analyticsUrl || config.sentry ? matrix.consentStore : undefined,
-    consentScope: analyticsUrl
-      ? config.sentry
-        ? 'both'
-        : 'analytics'
-      : 'errors',
+    // The choice covers the analytics alone: the error reports ask none (D40)
+    consentStore: analyticsUrl ? matrix.consentStore : undefined,
     // The push gateway is the deployment's: another homeserver given the
     // subscription could push any text in the name of the app
     webPush:

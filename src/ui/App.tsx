@@ -10,7 +10,6 @@ import { SplashLoader } from '@/ds/SplashLoader/SplashLoader'
 
 import { AddAccountDialog } from './AddAccountDialog'
 import { BackgroundAccount } from './BackgroundAccount'
-import { ErrorReportingConsent } from './ErrorReportingConsent'
 import { LiveUpdates } from './LiveUpdates'
 import { LoginScreen } from './LoginScreen'
 import { RoomsScreen } from './RoomsScreen'
@@ -108,7 +107,6 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
           the switch chose */}
       <ChatAppProvider key={value.userId} value={value}>
         <LiveUpdates />
-        <ErrorReportingConsent />
         <SharedTheme />
         <SharedLanguage />
         <BrowserRouter>

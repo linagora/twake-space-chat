@@ -1066,6 +1066,8 @@ condition on `TWAKE_SPACE_URL`.
 
 ## D40. Sentry for errors and user feedback (decided, 2026-10-07; ADR 011 of Twake Space)
 
+> Errors no longer wait for the consent, which covers the analytics alone: D726.
+
 Under the contract of ADR 011 of
 [twake-space-architecture](https://github.com/linagora/twake-space-architecture)
 (user feedback with Sentry, the same configuration in every app). D26 stays:
@@ -10377,3 +10379,13 @@ In an encrypted room no file could be sent, and a received one could be neither 
 - **Reading and downloading**: never seen red in the app (sending failed first, so Bob had nothing to read); `downloadAttachment` uses the same module, so the cause is the same. Proved green, not red.
 - **Risk**: a bump of `matrix-js-sdk` to a version that wants another major of the module needs both changed together; the spec fails if they diverge again. Not fixed here: the viewer of a PDF closing when the room list finishes widening (seen once in `pdf-viewer.e2e.ts`, which also failed on this stack, not investigated), and four perf tests red on this stack (`perf-large`, `perf-pin-jump`, `perf-thread-send`, `room-list-window`), not compared with main.
 - `package.json`, `package-lock.json`, `.github/dependabot.yml`, `src/adapters/matrix/cryptoWasmSingleCopy.spec.ts`, `e2e/tests/encrypted-attachments.e2e.ts`, `e2e/tests/bob-media.mjs`.
+
+## D726. Errors reach Sentry without a consent, scrubbed; the consent covers the analytics alone; a root error boundary (asked by Clément, 2026-11-18; updates D40, D26, D567)
+
+Users met errors and Sentry had nothing: `beforeSend` dropped every error until the user answered « yes » to the analytics bar, which shows only once the first sync is ready, and nothing before the sign-in left at all. Clément chose option b of the audit: send the errors anyway, anonymous and scrubbed.
+
+- Errors are sent whatever the consent: `beforeSend` only scrubs the URL (`scrub.ts`); no `setUser`, no screenshot, no replay, no console breadcrumb, as before. This includes the errors of the shared worker (`reportDiagnostic`) and those before the sign-in. `consentFilter.ts`, `ErrorReportingConsent` and `setErrorReportingConsent` are gone.
+- The consent (`app.twake.chat.analytics_consent`, unchanged key) covers the analytics alone: no bar and no setting without an analytics endpoint (`consentStore` only with `analyticsUrl`); the scopes `errors` and `both` and their texts are removed. A « yes » given before still holds. The feedback form stays the user's own act.
+- `RootErrorBoundary` (`ui/RootErrorBoundary.tsx`, above the query client) shows « Recharger » (`crash.*`) in place of a white page; the error still reaches `onCaughtError` of `createRoot`, so Sentry gets it once. This replaces « there is no error boundary » of D567 for a panel that breaks once drawn.
+- **Risk**: an error message can hold what a user typed or a server answered; `scrubUrl` hides Matrix ids and tokens, the worker cuts the message at 200 characters, nothing else is cleaned. The privacy text of the deployment must say that anonymous error reports are sent. Not done here (next PRs of the audit): the ~270 swallowed `catch`, the handled errors shown as toasts, the search-index and E2EE workers, the service workers, tags and tracing.
+- `src/adapters/sentry/SentryReporting.ts`, `src/app/errorReporting.ts`, `src/app/wireChatApp.ts`, `src/app/createChatApp.ts`, `src/application/useCases/analyticsConsent.ts`, `src/ui/RootErrorBoundary.tsx`, `src/ui/AnalyticsConsentBar.tsx`, `src/ui/SettingsScreen.tsx`, `src/app/main.tsx`, `src/ui/App.tsx`, `e2e/tests/root-error.e2e.ts`.

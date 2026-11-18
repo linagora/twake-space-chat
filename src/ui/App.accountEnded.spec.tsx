@@ -31,9 +31,6 @@ jest.mock('react-router', () => ({
 }))
 jest.mock('./RoomsScreen', () => ({ RoomsScreen: () => null }))
 jest.mock('./LiveUpdates', () => ({ LiveUpdates: () => null }))
-jest.mock('./ErrorReportingConsent', () => ({
-  ErrorReportingConsent: () => null
-}))
 jest.mock('./useThemeMode', () => ({ SharedTheme: () => null }))
 jest.mock('./sharedLanguage', () => ({ SharedLanguage: () => null }))
 jest.mock('./BackgroundAccount', () => ({ BackgroundAccount: () => null }))

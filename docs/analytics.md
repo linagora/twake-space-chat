@@ -59,11 +59,11 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
 
 - Asked once, by a bar at the bottom of the screen, after the first sync
   (when the account settings are known). Refusing is one click, as accepting.
-- Also shown when only Sentry is configured (`SENTRY_DSN`, no analytics
-  endpoint): the same choice then covers the error reports, and the text says
-  so. With both, one choice covers both (D40).
-- Changed at any time in the settings (« Usage measurement », « Error
-  reports », or both, as configured).
+- Only with an analytics endpoint. It covers the usage measurement alone: the
+  error reports of Sentry (`SENTRY_DSN`) ask no consent and leave before and
+  after sign-in, scrubbed of ids and tokens, with no user and no screenshot
+  (D40).
+- Changed at any time in the settings (« Usage measurement »).
 - Stored in the account data `app.twake.chat.analytics_consent`: it follows
   the user from device to device, and ToM reads it.
 - Before a yes, nothing is sent nor kept: a later yes sends nothing older.

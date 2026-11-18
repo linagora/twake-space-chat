@@ -36,8 +36,7 @@ const options = {
   dsn: 'https://key@sentry.test/7',
   environment: 'staging',
   release: '1.2.3',
-  isFeedbackEnabled: false,
-  isConsented: () => false
+  isFeedbackEnabled: false
 }
 
 describe('startSentry', () => {
@@ -88,15 +87,23 @@ describe('startSentry', () => {
     expect(integration.setTheme).not.toHaveBeenCalled()
   })
 
-  it('drops errors before the consent through beforeSend', () => {
-    let isConsented = false
-    startSentry({ ...options, isConsented: () => isConsented })
-    const beforeSend = jest.mocked(init).mock.calls[0]?.[0]
-      ?.beforeSend as (event: { type?: string }) => unknown
+  it('sends an error with no consent given, scrubbed of ids and tokens, with no user', () => {
+    startSentry(options)
+    const beforeSend = jest.mocked(init).mock.calls[0]?.[0]?.beforeSend as (
+      event: object
+    ) => { request?: { url?: string }; user?: unknown } | null
 
-    expect(beforeSend({})).toBe(null)
-    isConsented = true
-    expect(beforeSend({})).not.toBe(null)
+    const sent = beforeSend({
+      request: {
+        url: 'https://chat.test/rooms/!abc:hs.test?loginToken=tok'
+      }
+    })
+
+    expect(sent).not.toBe(null)
+    expect(sent?.request?.url).toBe(
+      'https://chat.test/rooms/[id]?loginToken=[redacted]'
+    )
+    expect(sent).not.toHaveProperty('user')
   })
 
   it('sends through the transport that shrinks the screenshots of a feedback', () => {

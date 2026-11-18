@@ -45,8 +45,7 @@ import { type Verification } from '@/application/ports/Verification'
 import {
   makeAnalyticsConsent,
   makeTrackPage,
-  makeTrackUiAction,
-  type ConsentScope
+  makeTrackUiAction
 } from '@/application/useCases/analyticsConsent'
 import {
   makeActivateMyAssistant,
@@ -330,10 +329,8 @@ export function createChatApp(deps: {
   serverSearch?: ServerSearch
   /** Absent in tests: nothing is shown nor played. */
   notifier?: Notifier
-  /** Absent without an analytics endpoint nor Sentry: nothing is asked. */
+  /** Absent without an analytics endpoint: nothing is asked. */
   consentStore?: ConsentStore
-  /** What the choice covers; default the analytics alone. */
-  consentScope?: ConsentScope
   /** Absent without a push gateway (D22): no notification with the tab closed. */
   webPush?: {
     config: WebPushConfig
@@ -392,7 +389,6 @@ export function createChatApp(deps: {
     commonSettingsUrl = null,
     contactNamesCache,
     consentStore,
-    consentScope,
     webPush,
     calls,
     callMedia,
@@ -981,9 +977,9 @@ export function createChatApp(deps: {
         : null
     },
     settings: {
-      /** Null without an analytics endpoint nor Sentry: nothing to consent to. */
+      /** Null without an analytics endpoint: nothing to consent to. */
       analyticsConsent: consentStore
-        ? makeAnalyticsConsent({ analytics, consentStore, scope: consentScope })
+        ? makeAnalyticsConsent({ analytics, consentStore })
         : null,
       /**
        * The theme and language of the common settings (D38, D67): they win over
