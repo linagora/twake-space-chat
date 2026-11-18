@@ -1,7 +1,7 @@
 import type { Breadcrumb } from '@sentry/react'
 
 const SECRETS =
-  /((?:loginToken|access_token)=)[^&#\s]*|!(?:[^\s/:?#&]+)(?::[^\s/?#&]+)?|(?:@|%40)[^\s/?#&]+|(?:\$|%24)[A-Za-z0-9_+%-]{10,}/g
+  /(\b(?:loginToken|access_token|code|state|id_token)=)[^&#\s]*|!(?:[^\s/:?#&]+)(?::[^\s/?#&]+)?|(?:@|%40)[^\s/?#&]+|(?:\$|%24)[A-Za-z0-9_+%-]{10,}/g
 
 /** Hides the Matrix ids and the tokens of an URL (D40). */
 export function scrubUrl(url: string): string {
@@ -10,9 +10,18 @@ export function scrubUrl(url: string): string {
   )
 }
 
+const UI_NAMES = /\[(?:aria-label|title|alt|name)="[^"]*"\]/g
+
+/** Drops the names an element shows in a click or an input (htmlTreeAsString). */
+const scrubUi = <T extends { category?: string; message?: string }>(b: T): T =>
+  b.category?.startsWith('ui.') && b.message
+    ? { ...b, message: b.message.replace(UI_NAMES, '') }
+    : b
+
 /** `beforeBreadcrumb`: no console, no Matrix id or token in the URLs. */
-export function scrubBreadcrumb(crumb: Breadcrumb): Breadcrumb | null {
-  if (crumb.category === 'console') return null
+export function scrubBreadcrumb(input: Breadcrumb): Breadcrumb | null {
+  if (input.category === 'console') return null
+  const crumb = scrubUi(input)
   const data = crumb.data
   if (!data) return crumb
   const scrubbed = { ...data }
@@ -26,7 +35,7 @@ export function scrubBreadcrumb(crumb: Breadcrumb): Breadcrumb | null {
 interface Texts {
   message?: string
   exception?: { values?: { value?: string }[] }
-  breadcrumbs?: { message?: string }[]
+  breadcrumbs?: { category?: string; message?: string }[]
   request?: { url?: string; headers?: Record<string, string> }
 }
 
@@ -43,7 +52,7 @@ export function scrubEvent<E extends Texts>(event: E): E {
       values: exception.values.map(v => scrubField(v, 'value'))
     }
   if (breadcrumbs)
-    out.breadcrumbs = breadcrumbs.map(b => scrubField(b, 'message'))
+    out.breadcrumbs = breadcrumbs.map(b => scrubField(scrubUi(b), 'message'))
   if (request) {
     const scrubbed = scrubField(request, 'url')
     const headers = request.headers

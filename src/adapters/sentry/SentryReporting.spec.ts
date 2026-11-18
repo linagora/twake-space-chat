@@ -139,6 +139,29 @@ describe('startSentry', () => {
     expect(text).toContain('access_token=[redacted]')
   })
 
+  it('sends no contact nor room name from a click, nor the code of an OIDC callback', () => {
+    startSentry(options)
+    const opts = jest.mocked(init).mock.calls[0]?.[0]
+    const crumb = opts?.beforeBreadcrumb?.({
+      category: 'ui.click',
+      message:
+        'button.x[aria-label="Alice Martin"][title="Room Secret"][alt="Bob"][name="Carol"]'
+    })
+    const sent = (opts?.beforeSend as (e: object) => object | null)({
+      message: 'at /oidc/callback?code=abc123&state=xyz789',
+      breadcrumbs: [
+        {
+          category: 'ui.input',
+          message: 'input[aria-label="Alice Martin"][name="Carol"]'
+        }
+      ]
+    })
+
+    expect(JSON.stringify([crumb, sent])).not.toMatch(
+      /Alice|Martin|Room Secret|Bob|Carol|abc123|xyz789/
+    )
+  })
+
   it('sends through the transport that shrinks the screenshots of a feedback', () => {
     startSentry({ ...options, isFeedbackEnabled: true })
 

@@ -84,3 +84,78 @@ describe('scrubEvent, the texts of an event', () => {
     expect(out.breadcrumbs[0]?.category).toBe('fetch')
   })
 })
+
+const CLICK =
+  'body > div#root > button.css-1x[aria-label="Alice Martin"][title="Room Secret"][alt="Bob"][name="Carol"]'
+const NAMES = /Alice|Martin|Room Secret|Bob|Carol/
+
+describe('scrubBreadcrumb, the element of a click or an input', () => {
+  it.each(['ui.click', 'ui.input'])(
+    'hides the names an element shows in a %s',
+    category => {
+      const out = scrubBreadcrumb({ category, message: CLICK })
+      expect(out?.message).not.toMatch(NAMES)
+      expect(out?.message).toContain('button')
+    }
+  )
+
+  it('keeps a message with no such attribute', () => {
+    expect(
+      scrubBreadcrumb({ category: 'ui.click', message: 'div#root > button.x' })
+        ?.message
+    ).toBe('div#root > button.x')
+  })
+})
+
+describe('scrubEvent, the element of a click or an input', () => {
+  it('hides the names in the breadcrumbs of an event', () => {
+    const out = scrubEvent({
+      breadcrumbs: [{ category: 'ui.click', message: CLICK }]
+    })
+    expect(JSON.stringify(out)).not.toMatch(NAMES)
+  })
+})
+
+describe('the OIDC callbacks', () => {
+  it('hides code, state and id_token in a query or a fragment', () => {
+    const out = scrubUrl(
+      'https://chat.test/oidc/callback?code=abc123&state=xyz789#id_token=eyJhbGci.x.y'
+    )
+    expect(out).not.toMatch(/abc123|xyz789|eyJ/)
+    expect(out).toContain('code=[redacted]')
+    expect(out).toContain('state=[redacted]')
+    expect(out).toContain('id_token=[redacted]')
+  })
+
+  it('hides them in the messages of an event', () => {
+    const out = scrubEvent({
+      message: 'back on /accounts/callback?code=abc123&state=xyz789',
+      breadcrumbs: [{ message: 'GET /embed/callback#id_token=eyJabc' }]
+    })
+    expect(JSON.stringify(out)).not.toMatch(/abc123|xyz789|eyJabc/)
+  })
+
+  it('keeps a word that holds code without an equal sign', () => {
+    expect(scrubUrl('failed with errcode M_FORBIDDEN, statecode')).toBe(
+      'failed with errcode M_FORBIDDEN, statecode'
+    )
+  })
+})
+
+describe('scrubBreadcrumb, the names of the elements', () => {
+  it('keeps the message of a breadcrumb that is not a click or an input', () => {
+    const message = 'GET button[aria-label="x"]'
+    expect(scrubBreadcrumb({ category: 'navigation', message })?.message).toBe(
+      message
+    )
+    expect(scrubBreadcrumb({ category: 'fetch', message })?.message).toBe(
+      message
+    )
+  })
+
+  it('passes a click with no message and leaves it without one', () => {
+    const out = scrubBreadcrumb({ category: 'ui.click' })
+    expect(out).toEqual({ category: 'ui.click' })
+    expect(out).not.toHaveProperty('message')
+  })
+})
