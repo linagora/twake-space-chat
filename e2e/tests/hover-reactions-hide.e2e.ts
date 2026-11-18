@@ -44,10 +44,8 @@ test('the quick reactions show on one message at a time and go with the pointer,
 
   // A reaction from the whole picker, opened with the mouse
   await screen.getByTestId('hover-more-reactions').last().click()
-  await screen
-    .getByRole('button', { name: /^React with/ })
-    .last()
-    .click()
+  // The picker and the bar share the label « React with … »: scope to the grid
+  await screen.getByTestId('emoji-picker').getByTestId('emoji').first().click()
   await screen.getByTestId('composer-input').hover()
   await expect.poll(shown).toBe(0)
 })

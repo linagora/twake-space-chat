@@ -260,17 +260,6 @@ describe('ProfilePanel', () => {
       ).toBeTruthy()
     })
 
-    it('stays a fixed text when they may not set levels', async () => {
-      renderPanel({
-        canRemove: true,
-        permissions: { canSetLevels: false, ownPowerLevel: 100 }
-      })
-
-      await screen.findByTestId('profile-remove')
-      expect(screen.queryByTestId('role-select')).toBeNull()
-      expect(screen.getByText('permissions.member')).toBeTruthy()
-    })
-
     it('stays a fixed text for the creator of the room, whoever asks', async () => {
       renderPanel({
         shown: member(BOB, 'Bob', {
@@ -409,12 +398,13 @@ describe('Profile of an author in a group', () => {
     expect(screen.queryByText('profile.mention')).toBeNull()
   })
 
-  it('reads the role of the member, never changes it here (D353)', async () => {
+  it('reads the role of the member as a text when the user may not change it (D353, D726)', async () => {
     renderPanel({ shown: member(BOB, 'Bob', { role: 'moderator' }) })
 
     const panel = await shown()
     expect(within(panel).getByText('profile.role')).toBeTruthy()
     expect(within(panel).getByText('permissions.moderator')).toBeTruthy()
+    expect(within(panel).queryByTestId('role-select')).toBeNull()
   })
 
   it('shows the creator as Owner in the profile', async () => {

@@ -6345,7 +6345,7 @@ direct room « Message / Video / Search / More ».
 - The info of a room keeps its own set (D188, D189), on the same tiles.
 - The tiles follow the density (D261): less padding in the compact view.
 - Bob: « When I'm in DMs and open your profile, I see your role. We don't
-  need to show the role in DMs ». The role (read only, D353) shows only for
+  need to show the role in DMs ». The role (read only, D353; a menu where it may change, D727) shows only for
   a member of a group, channel or space: not in a direct room, nor where
   there is no room (Contacts).
 
@@ -10384,7 +10384,7 @@ In an encrypted room no file could be sent, and a received one could be neither 
 - **Reason**: Quentin refuses the embed. The old frame loads `/embed/<room>` of Meet, a page the dev Meet does not have: an error after about 17 s.
 - **Risk**: nothing works on dev until Meet linto-ai/meet#18 and the manifest of Visio cozy/cozy-lasuite-visio#17 are deployed.
 - `src/app/pickCallFrame.ts`, `src/app/wireChatApp.ts`, `src/domain/extensions.ts`, `src/adapters/meet/CozyIntentCallFrame.ts`; deleted `src/adapters/meet/MeetCallFrame.ts`, `src/test/fakes/FakeMeetPage.ts`.
-## D727. The Role row of a profile is a menu for who may change it; the Add button is opaque; the header holds its place while the room loads; the hover reactions leave after a mouse-opened picker (asked by Bob, 2026-11-18; reverses D353 on the role select in a profile, updates D236)
+## D727. The Role row of a profile is a menu for who may change it; the Add button is opaque; the header holds its place while the room loads; the hover reactions leave after a mouse-opened picker (asked by Clément, 2026-11-18; reverses D353 on the role select in a profile, updates D236)
 
 Four reports in one batch.
 

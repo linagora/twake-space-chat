@@ -7,7 +7,7 @@
 // closes (a focus restored after a script focus counts as focus-visible), and
 // no button may stay « expanded » (D489: the bar hides only while the « … »
 // menu is open).
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, configure, fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { I18n } from 'twake-i18n'
 
@@ -31,6 +31,11 @@ jest.mock('./useI18n', () => ({
 }))
 
 const ROOM = '!r'
+
+// The picker of emojis renders heavy: a loaded machine needs more than the
+// 5 s of a test and the 1 s of findBy / waitFor.
+jest.setTimeout(30_000)
+configure({ asyncUtilTimeout: 20_000 })
 
 function renderToolbar(): void {
   stubMediaBrowser()

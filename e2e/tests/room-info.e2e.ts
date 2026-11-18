@@ -245,7 +245,7 @@ test('the contact info lists the chats in common and shares the contact (worksho
   )
 })
 
-test('a name of a thousand characters from another client is cut, and the profile has no role select (D353)', async fixtures => {
+test('a name of a thousand characters from another client is cut, and the profile gives the owner a role select (D726)', async fixtures => {
   const { screen, app } = fixtures
   const stamp = String(Date.now())
   // Longer than the 100 characters the app takes (D351): an older room
@@ -257,8 +257,10 @@ test('a name of a thousand characters from another client is cut, and the profil
   await app.open(`/rooms/${encodeURIComponent(roomId)}?user=%40bob%3Alocalhost`)
   const profile = screen.getByTestId('profile-panel')
   await expect(profile).toBeVisible({ timeout: 30_000 })
-  // Roles change in « Assign roles » only
-  await expect(screen.getByTestId('profile-role')).toHaveCount(0)
+  // Alice owns the group: Bob's role is a menu in his profile (D726)
+  await expect(profile.getByTestId('role-select')).toBeVisible({
+    timeout: 30_000
+  })
 
   // One line, cut by an ellipsis, the whole name on hover
   const row = profile
