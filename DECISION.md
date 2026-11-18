@@ -10465,3 +10465,7 @@ them in its tooltip, so two emojis of one person each need no « … ». The
 « +N » of D632 stays. The user's own reactions are no longer a solid primary
 fill: they are outlined, with a primary border and a translucent primary tint
 (16 %, from `theme.vars`, so dark follows). Proof: `ReactionChips.spec.tsx`.
+
+## D735. ⌘Z works after a paste in the composer (reported by a colleague, 2026-11-18; completes D332)
+
+The field of the composer writes its page again after a paste, a new line or a change of the text by the parent, which empties the undo of the browser: ⌘Z did nothing after a pasted link. The field now keeps its own history of texts and selections (`fieldHistory`): ⌘Z, Ctrl+Z, ⇧⌘Z, Ctrl+Y move in it; a native `beforeinput` listener also answers `historyUndo` / `historyRedo` of the Undo menu of the browser (sent by hand in the specs, not seen from a real browser). Typing less than 1 s apart is one step; a paste, a new line or a text set by the parent is a step of its own and gives back the selection it replaced. When the parent empties the field (a send) the history starts again, so ⌘Z never brings a sent message back. 200 steps at most. Proof: `fieldHistory.spec.ts`, `Composer.spec.tsx`, `e2e/tests/composer-undo.e2e.ts` (nightly).

@@ -1761,3 +1761,337 @@ describe('Composer, Enter and the IME in the list of suggestions', () => {
     expect(onSend).not.toHaveBeenCalled()
   })
 })
+
+// ⌘Z after a paste (reported 2026-11-18): the field writes the page again on
+// a paste, which empties the undo of the browser, so ⌘Z did nothing
+describe('Composer undo after a paste', () => {
+  const matchMedia = window.matchMedia
+  beforeEach(() => {
+    window.matchMedia = jest.fn().mockReturnValue(everyMedia)
+  })
+  afterEach(() => {
+    window.matchMedia = matchMedia
+  })
+  const field = (): HTMLElement =>
+    screen.getByRole('textbox', { name: 'Message' })
+  const pasteText = (target: HTMLElement, text: string): void => {
+    fireEvent.paste(target, {
+      clipboardData: { getData: () => text, files: [] }
+    })
+  }
+  const undo = (target: HTMLElement, mod: 'metaKey' | 'ctrlKey'): void => {
+    fireEvent.keyDown(target, { key: 'z', [mod]: true })
+  }
+  const redo = (target: HTMLElement, mod: 'metaKey' | 'ctrlKey'): void => {
+    fireEvent.keyDown(target, { key: 'z', [mod]: true, shiftKey: true })
+  }
+
+  it.each([['metaKey'], ['ctrlKey']] as const)(
+    'gives back the text from before a pasted link on %s+Z, and puts the link back on Shift+Z',
+    mod => {
+      renderComposer()
+      const input = field()
+      typeInto(input, 'bonjour ')
+      pasteText(input, 'https://example.com')
+      expect(input.textContent).toBe('bonjour https://example.com')
+
+      undo(input, mod)
+      expect(input.textContent).toBe('bonjour ')
+
+      redo(input, mod)
+      expect(input.textContent).toBe('bonjour https://example.com')
+    }
+  )
+
+  it('gives back the selected text after a link was pasted over it', () => {
+    renderComposer()
+    const input = field()
+    typeInto(input, 'see docs')
+    selectIn(input, 4, 8)
+    pasteText(input, 'https://example.com/docs')
+    expect(input.textContent).toBe('see [docs](https://example.com/docs)')
+
+    undo(input, 'metaKey')
+    expect(input.textContent).toBe('see docs')
+    expect(document.getSelection()?.toString()).toBe('docs')
+  })
+
+  it('takes the typing back with a second undo, then does nothing on an empty field', () => {
+    renderComposer()
+    const input = field()
+    typeInto(input, 'bonjour ')
+    pasteText(input, 'https://example.com')
+
+    undo(input, 'metaKey')
+    undo(input, 'metaKey')
+    expect(input.textContent).toBe('')
+
+    expect(() => {
+      undo(input, 'metaKey')
+      redo(input, 'metaKey')
+      redo(input, 'metaKey')
+    }).not.toThrow()
+  })
+
+  it('does nothing on ⌘Z in a field never typed in', () => {
+    renderComposer()
+    const input = field()
+    expect(() => {
+      undo(input, 'metaKey')
+    }).not.toThrow()
+    expect(input.textContent).toBe('')
+  })
+
+  it('does not bring a sent message back on ⌘Z: the field stays empty', () => {
+    const onSend = jest.fn()
+    renderComposer({ onSend })
+    const input = field()
+    typeInto(input, 'bonjour')
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onSend).toHaveBeenCalledWith('bonjour', [])
+    expect(input.textContent).toBe('')
+
+    undo(input, 'metaKey')
+    expect(input.textContent).toBe('')
+  })
+
+  it('forgets the redo once something else is typed after an undo', () => {
+    renderComposer()
+    const input = field()
+    typeInto(input, 'bonjour ')
+    pasteText(input, 'https://example.com')
+    undo(input, 'metaKey')
+    expect(input.textContent).toBe('bonjour ')
+
+    typeInto(input, 'bonjour salut')
+    redo(input, 'metaKey')
+    expect(input.textContent).toBe('bonjour salut')
+  })
+
+  describe('typing steps', () => {
+    beforeEach(() => {
+      jest.useFakeTimers()
+    })
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('takes two keystrokes 200 ms apart back in one ⌘Z', () => {
+      renderComposer()
+      const input = field()
+      typeInto(input, 'a')
+      jest.advanceTimersByTime(1500)
+      typeInto(input, 'ab')
+      jest.advanceTimersByTime(200)
+      typeInto(input, 'abc')
+
+      undo(input, 'metaKey')
+      expect(input.textContent).toBe('a')
+    })
+
+    it('takes two keystrokes 1500 ms apart back in two ⌘Z', () => {
+      renderComposer()
+      const input = field()
+      typeInto(input, 'a')
+      jest.advanceTimersByTime(1500)
+      typeInto(input, 'ab')
+      jest.advanceTimersByTime(1500)
+      typeInto(input, 'abc')
+
+      undo(input, 'metaKey')
+      expect(input.textContent).toBe('ab')
+      undo(input, 'metaKey')
+      expect(input.textContent).toBe('a')
+    })
+  })
+
+  it('puts the link back on Ctrl+Y after Ctrl+Z', () => {
+    renderComposer()
+    const input = field()
+    typeInto(input, 'bonjour ')
+    pasteText(input, 'https://example.com')
+    undo(input, 'ctrlKey')
+    expect(input.textContent).toBe('bonjour ')
+
+    fireEvent.keyDown(input, { key: 'y', ctrlKey: true })
+    expect(input.textContent).toBe('bonjour https://example.com')
+  })
+
+  it('follows the Undo and Redo of the browser menu', () => {
+    renderComposer()
+    const input = field()
+    typeInto(input, 'bonjour ')
+    pasteText(input, 'https://example.com')
+    const menu = (inputType: string): void => {
+      input.dispatchEvent(
+        new InputEvent('beforeinput', {
+          inputType,
+          bubbles: true,
+          cancelable: true
+        })
+      )
+    }
+
+    menu('historyUndo')
+    expect(input.textContent).toBe('bonjour ')
+    menu('historyRedo')
+    expect(input.textContent).toBe('bonjour https://example.com')
+  })
+
+  it('leaves the text alone on ⌘Z during an IME composition', () => {
+    renderComposer()
+    const input = field()
+    typeInto(input, 'bonjour ')
+    pasteText(input, 'https://example.com')
+    fireEvent.compositionStart(input)
+
+    undo(input, 'metaKey')
+    expect(input.textContent).toBe('bonjour https://example.com')
+  })
+})
+
+describe('Composer undo around a code card', () => {
+  const matchMedia = window.matchMedia
+  beforeEach(() => {
+    window.matchMedia = jest.fn().mockReturnValue(everyMedia)
+  })
+  afterEach(() => {
+    window.matchMedia = matchMedia
+  })
+  const formatting = {
+    label: 'Formatting',
+    labelFor: (f: string) => f,
+    codeLabel: 'Code',
+    removeCodeLabel: 'Remove the code block',
+    linkDialog: {
+      title: 'Add a link',
+      textLabel: 'Text',
+      urlLabel: 'Address',
+      invalidLabel: 'Not a web address',
+      confirmLabel: 'Add',
+      cancelLabel: 'Cancel'
+    }
+  }
+  const codeCards = (): HTMLElement[] =>
+    screen.queryAllByRole('textbox', { name: 'Code' })
+  const textFields = (): HTMLElement[] =>
+    screen.getAllByRole('textbox', { name: 'Message' })
+  const typeKeys = (field: HTMLElement, keys: string): void => {
+    let caret = field.textContent.length
+    for (const key of keys) {
+      const now = field.textContent
+      typeInto(field, now.slice(0, caret) + key + now.slice(caret), caret + 1)
+      caret += 1
+    }
+  }
+  const frame = (): Promise<void> =>
+    act(
+      () =>
+        new Promise<void>(resolve => {
+          requestAnimationFrame(() => {
+            resolve()
+          })
+        })
+    )
+  const undo = (): void => {
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'z',
+      metaKey: true
+    })
+  }
+  const redo = (): void => {
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'z',
+      metaKey: true,
+      shiftKey: true
+    })
+  }
+  const screenText = (): string[] => [
+    ...textFields().map(f => `text:${f.textContent}`),
+    ...codeCards().map(c => `code:${(c as HTMLTextAreaElement).value}`)
+  ]
+  const countOf = (needle: string): number =>
+    textFields().filter(f => f.textContent.includes(needle)).length
+  const withCard = async (): Promise<void> => {
+    renderComposer({ formatting })
+    const [first] = textFields()
+    if (!first) throw new Error('no field')
+    typeInto(first, 'avant')
+    // One line: a closing fence is only looked for on the line of its opening
+    typeKeys(first, ' ```x = 1```')
+    await frame()
+  }
+
+  it('makes the card first (setup sanity)', async () => {
+    await withCard()
+    expect(codeCards()).toHaveLength(1)
+    expect((codeCards()[0] as HTMLTextAreaElement).value).toBe('x = 1')
+    expect(textFields()[0]?.textContent.trim()).toBe('avant')
+  })
+
+  it('keeps one card, « avant » once and no backtick after ⌘Z in the focused field', async () => {
+    await withCard()
+    undo()
+    await frame()
+    expect(codeCards().length).toBeLessThanOrEqual(1)
+    expect(countOf('avant')).toBe(1)
+    expect(textFields().some(f => f.textContent.includes('```'))).toBe(false)
+  })
+
+  it('never makes more than one card nor loses « avant » over ⌘Z then ⇧⌘Z', async () => {
+    await withCard()
+    undo()
+    await frame()
+    redo()
+    await frame()
+    expect(codeCards().length).toBeLessThanOrEqual(1)
+    expect(countOf('avant')).toBe(1)
+    undo()
+    redo()
+    undo()
+    await frame()
+    expect(codeCards().length).toBeLessThanOrEqual(1)
+    expect(countOf('avant')).toBe(1)
+  })
+
+  it('keeps one card and « avant » once over ⌘Z and ⇧⌘Z in the text before the card', async () => {
+    await withCard()
+    const [first] = textFields()
+    if (!first) throw new Error('no field')
+    act(() => {
+      first.focus()
+    })
+    const seen: string[][] = []
+    for (const step of [undo, undo, redo, redo, undo, redo]) {
+      step()
+      await frame()
+      seen.push(screenText())
+    }
+    for (const state of seen) {
+      expect(
+        state.filter(l => l.startsWith('code:')).length
+      ).toBeLessThanOrEqual(1)
+      expect(state.filter(l => l.includes('avant')).length).toBe(1)
+      expect(state.some(l => l.includes('```'))).toBe(false)
+    }
+  })
+
+  it('takes a link pasted after a card back on ⌘Z and keeps the card', async () => {
+    await withCard()
+    const after = textFields()[1]
+    if (!after) throw new Error('no text after the card')
+    typeInto(after, 'voir ')
+    fireEvent.paste(after, {
+      clipboardData: { getData: () => 'https://example.com', files: [] }
+    })
+    expect(after.textContent).toBe('voir https://example.com')
+
+    undo()
+    await frame()
+    expect(codeCards()).toHaveLength(1)
+    expect((codeCards()[0] as HTMLTextAreaElement).value).toBe('x = 1')
+    expect(textFields().some(f => f.textContent.includes('https://'))).toBe(
+      false
+    )
+  })
+})
