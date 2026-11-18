@@ -133,7 +133,9 @@ settled in silence (D620).
   its homeserver is refused (`servesUser`).
 - **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
   delegates to the Twake identity provider): `buildSsoLoginUrl`, then
-  `loginWithToken` on the `loginToken` of the callback. The session is
+  `loginWithToken` on the `loginToken` of the callback. A visit with no
+  session goes straight to that SSO; the welcome page shows only after a
+  deliberate sign-out, the end of a session or a failed sign-in. The session is
   kept in IndexedDB under a key the browser cannot export, which stops a copy
   of the files, not of the whole profile, and outlives the tabs (DECISION.md D72); the device id is kept so
   that the next sign-in reuses the device and its end-to-end keys. `adapters/oidc/` (the Twake SSO

@@ -259,7 +259,13 @@ export function transition(
       if (event.hasSessionEndedFlag) {
         return { state: endedState, effects: [clearEnded] }
       }
-      return { state: SIGNED_OUT, effects: [] }
+      // A first visit goes to the SSO too (D722); the welcome page shows only
+      // after a deliberate sign-out, the end of a session or a failed sign-in
+      if (event.hasNoAutoSignInFlag) return { state: SIGNED_OUT, effects: [] }
+      return {
+        state: loading,
+        effects: [{ kind: 'redirect-sso', userId: event.lastUserId }]
+      }
     }
     default:
       return accountTransition(state, event)

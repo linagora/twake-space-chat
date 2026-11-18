@@ -5,6 +5,8 @@ import {
   makeFeedbackIntegration
 } from '@linagora/twake-feedback/sentry'
 
+import { type DiagnosticCause } from '@/application/ports/Diagnostics'
+
 import { createConsentFilter } from './consentFilter'
 import { scrubBreadcrumb, scrubEvent } from './scrub'
 import { makeShrinkingTransport } from './shrinkScreenshots'
@@ -29,13 +31,51 @@ export interface StartedSentry {
   /** Follows the theme of the app in the feedback form. */
   setColorScheme: (scheme: 'light' | 'dark' | 'system') => void
   /** An error met out of the page (the shared worker), grouped by where. */
-  report: (error: Error, area: string, operation: string) => void
+  report: (
+    error: Error,
+    area: string,
+    operation: string,
+    cause?: DiagnosticCause
+  ) => void
 }
 
 export interface ReactErrorHandlers {
   onUncaughtError: (error: unknown, info: object) => void
   onCaughtError: (error: unknown, info: object) => void
   onRecoverableError: (error: unknown, info: object) => void
+}
+
+function causeTags(
+  errcode?: string,
+  status?: string,
+  errorClass?: string
+): Record<string, string> {
+  return {
+    ...(errcode && { errcode }),
+    ...(status && { http_status: status }),
+    ...(errorClass && { error_class: errorClass })
+  }
+}
+
+/** Sends an error met out of the page, tagged and fingerprinted by cause. */
+function captureDiagnostic(
+  error: Error,
+  area: string,
+  operation: string,
+  cause?: DiagnosticCause
+): void {
+  const { errcode, httpStatus, errorClass } = cause ?? {}
+  const status = httpStatus === undefined ? undefined : String(httpStatus)
+  captureException(error, {
+    tags: { area, operation, ...causeTags(errcode, status, errorClass) },
+    // one issue per cause, as « Error sending event » hides it
+    fingerprint: [
+      area,
+      operation,
+      error.name,
+      ...(cause ? [errcode ?? '', status ?? '', errorClass ?? ''] : [])
+    ]
+  })
 }
 
 /**
@@ -71,11 +111,6 @@ export function startSentry(options: SentryOptions): StartedSentry {
     setColorScheme: scheme => {
       feedback?.setTheme(scheme)
     },
-    report: (error, area, operation) => {
-      captureException(error, {
-        tags: { area, operation },
-        fingerprint: [area, operation, error.name]
-      })
-    }
+    report: captureDiagnostic
   }
 }

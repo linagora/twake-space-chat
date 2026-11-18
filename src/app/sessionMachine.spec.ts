@@ -246,7 +246,18 @@ describe('transition: bootstrap without an account', () => {
   const sessionEnded = { status: 'signed-out', error: 'session-ended' }
   const clear: SessionEffect = { kind: 'clear-flag', flag: 'session-ended' }
   const cases: [string, SessionEvent, SessionState, SessionEffect[]][] = [
-    ['standalone, nothing known', empty(), signedOut as SessionState, []],
+    [
+      'standalone, nothing known: straight to the SSO, no welcome page',
+      empty({ hasDevice: false, lastUserId: null }),
+      { status: 'loading', homeserverUrl: 'https://hs.test' },
+      [{ kind: 'redirect-sso', userId: null }]
+    ],
+    [
+      'standalone, a user known but no device: straight to the SSO',
+      empty({ hasDevice: false }),
+      { status: 'loading', homeserverUrl: 'https://hs.test' },
+      [{ kind: 'redirect-sso', userId: '@a:hs.test' }]
+    ],
     [
       'standalone, device known: SSO signs back in',
       empty({ hasDevice: true }),
@@ -260,13 +271,19 @@ describe('transition: bootstrap without an account', () => {
       [{ kind: 'redirect-sso', userId: null }]
     ],
     [
+      'standalone, signed out on purpose, no device: the page shows, no loop',
+      empty({ hasNoAutoSignInFlag: true }),
+      signedOut as SessionState,
+      []
+    ],
+    [
       'standalone, device known but sign-in paused',
       empty({ hasDevice: true, hasNoAutoSignInFlag: true }),
       signedOut as SessionState,
       []
     ],
     [
-      'standalone, session ended',
+      'standalone, session ended, no device: the page says why, no redirect',
       empty({ hasSessionEndedFlag: true }),
       sessionEnded as SessionState,
       [clear]
@@ -290,6 +307,12 @@ describe('transition: bootstrap without an account', () => {
     [
       'embedded, nothing known: silent sign-in',
       empty({ isEmbedded: true }),
+      { status: 'loading', homeserverUrl: 'https://hs.test' },
+      [{ kind: 'silent-sign-in' }]
+    ],
+    [
+      'embedded, a device known: still the silent sign-in, never the redirect',
+      empty({ isEmbedded: true, hasDevice: true }),
       { status: 'loading', homeserverUrl: 'https://hs.test' },
       [{ kind: 'silent-sign-in' }]
     ],

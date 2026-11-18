@@ -19,8 +19,14 @@ const JOIN_RULES: Record<JoinRuleChoice, JoinRule> = {
   public: JoinRule.Public
 }
 
+// « private » is reserved by the spec and behaves as invite
+const isInvite = (rule?: JoinRule): boolean =>
+  rule === JoinRule.Invite ||
+  // oxlint-disable-next-line typescript/no-deprecated -- reserved, read as invite
+  rule === JoinRule.Private
+
 function toJoinRuleChoice(rule: JoinRule | undefined): RoomAccess['joinRule'] {
-  if (rule === JoinRule.Invite) return 'invite'
+  if (isInvite(rule)) return 'invite'
   if (rule === JoinRule.Knock) return 'knock'
   if (rule === JoinRule.Public) return 'public'
   return 'other'
@@ -30,6 +36,8 @@ export async function readRoomAccess(
   client: MatrixClient,
   roomId: string
 ): Promise<RoomAccess> {
+  // An unknown room gives undefined (« other »); a known one with no rule
+  // gives the SDK default, invite
   const rule = client.getRoom(roomId)?.getJoinRule()
   // A directory that cannot be read counts as not listing the room
   const visibility = await client

@@ -61,7 +61,11 @@ const context = await browser.newContext({
 })
 const page = await context.newPage()
 await page.goto(baseUrl)
-await page.getByTestId('sign-in').click()
+// The app goes straight to the SSO; the welcome page shows only after a sign-out
+const signInButton = page.getByTestId('sign-in')
+const emailField = page.getByLabel('Email Address')
+await signInButton.or(emailField).first().waitFor({ timeout: 30_000 })
+if (await signInButton.isVisible()) await signInButton.click()
 await page.getByLabel('Email Address').fill('alice@twake.test')
 await page.getByLabel('Password').fill('password')
 await page.getByRole('button', { name: 'Login' }).click()

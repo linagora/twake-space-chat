@@ -2,7 +2,12 @@ import { test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openChildProject, showRoomInfo, signIn } from './flows'
+import {
+  openChildProject,
+  seeNoAutoSignIn,
+  showRoomInfo,
+  signIn
+} from './flows'
 import { findRoomId } from './rooms'
 
 // Every screen, in each theme, without one axe violation (phase 8)
@@ -14,6 +19,9 @@ for (const scheme of ['light', 'dark'] as const) {
       localStorage.setItem('mui-mode', mode)
     }, scheme)
 
+    // A first visit goes straight to the SSO: the login page shows only to a
+    // visitor signed out on purpose, whose flag is set before the app loads
+    await seeNoAutoSignIn(fixtures)
     await app.open('/')
     await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 30_000 })
     await expectNoAxeViolations(browser)

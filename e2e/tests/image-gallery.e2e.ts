@@ -53,5 +53,15 @@ test('a user steps through the images of a room in the viewer, from the timeline
   await expect(screen.getByTestId('image-viewer')).toContainText('2 of 2')
   await browser.keyboard.press('ArrowLeft')
   await expect(screen.getByTestId('image-viewer')).toContainText('1 of 2')
-  await screen.getByTestId('image-viewer').getByLabel('Close').click()
+  // A click on the media keeps the viewer open; one on the blank area
+  // around it (the corner of the middle row, clear of the arrows) closes it
+  await screen
+    .getByTestId('image-viewer')
+    .getByRole('img', { name: 'First photo' })
+    .click()
+  await expect(screen.getByTestId('image-viewer')).toBeVisible()
+  await screen
+    .getByTestId('image-viewer-backdrop')
+    .click({ position: { x: 5, y: 5 } })
+  await expect(screen.getByTestId('image-viewer')).toBeHidden()
 })

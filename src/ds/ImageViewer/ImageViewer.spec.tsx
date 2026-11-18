@@ -188,4 +188,74 @@ describe('ImageViewer', () => {
       expect(screen.getByRole('img', { name: 'one' })).toBeTruthy()
     })
   })
+
+  describe('a click on the blank area around the media', () => {
+    it('closes the viewer of an image', () => {
+      const onClose = jest.fn()
+      renderWithTheme(<ImageViewer {...base} onClose={onClose} />)
+      fireEvent.click(screen.getByTestId('image-viewer-backdrop'))
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+
+    it('closes the viewer of a video', () => {
+      const onClose = jest.fn()
+      renderWithTheme(
+        <ImageViewer {...base} onClose={onClose} video={video()} />
+      )
+      fireEvent.click(screen.getByTestId('image-viewer-backdrop'))
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+
+    it('closes the viewer of a PDF', () => {
+      const onClose = jest.fn()
+      renderWithTheme(
+        <ImageViewer {...base} src="blob:doc" isDocument onClose={onClose} />
+      )
+      fireEvent.click(screen.getByTestId('image-viewer-backdrop'))
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not close it when the image is clicked', () => {
+      const onClose = jest.fn()
+      renderWithTheme(<ImageViewer {...base} onClose={onClose} />)
+      fireEvent.click(screen.getByRole('img', { name: 'one' }))
+      expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('does not close it when the video is clicked', () => {
+      const onClose = jest.fn()
+      renderWithTheme(
+        <ImageViewer {...base} onClose={onClose} video={video()} />
+      )
+      fireEvent.click(screen.getByLabelText('one'))
+      expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('does not close it when the PDF frame is clicked', () => {
+      const onClose = jest.fn()
+      renderWithTheme(
+        <ImageViewer {...base} src="blob:doc" isDocument onClose={onClose} />
+      )
+      fireEvent.click(screen.getByTestId('pdf-viewer-frame'))
+      expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('does not close it when a step or the download button is clicked', () => {
+      const onClose = jest.fn()
+      const onDownload = jest.fn()
+      renderWithTheme(
+        <ImageViewer
+          {...base}
+          onClose={onClose}
+          onDownload={onDownload}
+          steps={steps(jest.fn(), jest.fn())}
+        />
+      )
+      fireEvent.click(screen.getByLabelText('Previous image'))
+      fireEvent.click(screen.getByLabelText('Next image'))
+      fireEvent.click(screen.getByLabelText('Download'))
+      expect(onDownload).toHaveBeenCalledTimes(1)
+      expect(onClose).not.toHaveBeenCalled()
+    })
+  })
 })

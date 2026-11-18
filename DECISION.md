@@ -10317,7 +10317,68 @@ A tester reported that a member with view permissions only still saw « Add memb
 - **Risk**: hiding only. The server still lets that member invite through another client, as the levels of the room say; raising the `invite` level of the room would close it, and no decision asks for that yet.
 - `src/adapters/matrix/roomPermissions.ts`, `e2e/tests/broadcasts.e2e.ts`.
 
-## D720. The Meet call frame is the Cozy intent alone, the embed frame is removed (asked by Quentin, 2026-11-12; Clément, 2026-11-17; reverses D663; the frame host of D661, the join sites of D664 and the token of D665 stay)
+## D720. Every member sees who may join the room, under the member count (asked by Clément, 2026-11-17; updates D516)
+
+A moderator or a read-only member could not tell whether a room was private: « Who can join » (D516) is offered to who may change it only. The header of the info of a room (`InfoPanel`, both heroes) now shows one line under « N members », read by every member (`AccessLine`, over `roomAccessQuery`): invitation only → « Private · Invite only », on request → « Private · On request », anyone → « Public », a rule of a Space (`restricted`, `knock_restricted`) → « Space members ». The labels are provisional (Clément has not confirmed them). Nothing is drawn in a direct message, in a Space (its card says « Public space » / « Private space », D170: one wording per fact), while the read is pending, or when it fails. A public room that is not listed reads « Public ». Changing the rule stays with who may (D516).
+
+- `readRoomAccess` reads the join rule from the state of the room and also asks the directory for `isListed`: one request each time the info opens, which the member did not pay before. The value is read again at each opening, not live while the info stays open.
+- `private` (« reserved ») and a known room with no rule read as invitation only, as the Matrix spec has it; a room the client does not know reads `other`, nothing is claimed.
+- **Reason**: a member should know what the room is without being able to edit it.
+- **Risk**: the join rule is a state event every member can read, so nothing new is exposed; the texts of ru, vi and de are to be read by a native speaker; a rule changed while the info is open shows at the next opening.
+- `src/ui/AccessLine.tsx`, `src/ui/InfoPanel.tsx`, `src/adapters/matrix/roomAccess.ts`, `info.accessLine.*` of the locales.
+
+## D721. The list of « Move to a Space » scrolls inside its dialog and shows the picture of each Space (reported by Clément, 2026-11-17; updates D170)
+
+The dialog scrolled as a whole (the paper and the content were two scroll zones, the list had no height cap), the rows showed initials where a Space has a picture (the `mxc://` URL went to the avatar unresolved), and the last row touched the bottom edge.
+
+`ds/ListDialog` is a dialog whose paper does not scroll: its content is capped at `min(60vh, 480px)` and is the only scroll zone, so the title and the cross stay in place. `SpaceTree` takes an optional `avatar` node per row, which `MoveToSpaceDialog` fills with `PersonAvatar` (`mxcUrl`, resolved like everywhere else); a Space with no picture keeps its initials, « No space » no avatar. The tree has 24 px under it, as the content has above.
+
+- **Not done**: the « In the space » picker of the creation screen (`ParentSelect`) passes the raw `mxc://` the same way; its spec uses an `https://` URL and needs a decision before it changes.
+- **Not checked** in a browser: the cap on a small screen or a phone, and a horizontal overflow of the paper (`overflow-y: hidden` computes `overflow-x` to `auto`).
+- **Deviation from the rule of twake-mui** (no restyle of a twake-mui component in `ds/`): `ListDialog` sets `overflow-y: hidden` on the paper and a `max-height` on the content of the twake-mui `Dialog`. No prop of that `Dialog` (`scroll="paper"`, `scroll="body"`) gives a content that alone scrolls under a fixed title with a height cap: both were tried and the layout spec still finds two scroll zones (paper and content). Needed upstream in twake-ui: a list dialog with a capped content (a `maxContentHeight`); then `ListDialog` goes. The jsdom spec reads computed styles: in a real browser the flex layout may already scroll the content alone, which no one has seen yet.
+- `src/ds/ListDialog/ListDialog.tsx`, `src/ds/SpaceTree/SpaceLabel.tsx`, `src/ds/SpaceTree/SpaceTree.tsx`, `src/ui/MoveToSpaceDialog.tsx`.
+
+## D722. A visit with no session goes straight to the SSO, no welcome page (asked by Clément, 2026-11-17; updates D4, D39)
+
+Outside Twake Space, a visit with no device from an earlier sign-in and no `no-auto-sign-in` flag showed « Welcome to Twake Chat » and a « Sign in with Twake » button, one click before the SSO. `bootstrap-empty` keeps its branches (a known device and no flag: `redirect-sso`; `session-ended`: the message) and its last fallback, which showed the welcome page, now redirects at once (`redirect-sso`, the user of the last device when there is one) unless the flag is set: that fallback is the only change. The person lands on the SSO portal or on the « Continue » page of Synapse, whichever its redirect shows. The automatic redirect replaces its entry of the history (`replacePage`, `src/app/navigatePage.ts`), so Back from the portal does not land on a page that redirects again; the « Sign in » button assigns (`assignPage`).
+
+The welcome page stays where an automatic redirect would loop or hide something: after a deliberate sign-out (the `no-auto-sign-in` flag, also set when the last account leaves from the bar of Twake), when the session ended on the server (`session-ended`, with its message), and after a failed sign-in (`sign-in-rejected`, rate limit, error), which comes back on the page itself and never re-enters `bootstrap-empty`. In Twake Space nothing changes: a silent sign-in in a hidden frame, then the button and a popup (D39).
+
+- **Risk**: a page reloaded after a rejected sign-in link goes to the SSO again instead of showing the page (no flag is set on that error); a person with a broken SSO sees the portal's error, not ours.
+- **e2e**: the tests that expect the welcome page set the `no-auto-sign-in` flag before loading (`seeNoAutoSignIn` in `e2e/tests/flows.ts`), `reachSsoLogin` accepts a page already at the SSO; written, not run (nightly).
+- `src/app/sessionMachine.ts`, `src/app/navigatePage.ts`, `src/app/session.tsx`, `e2e/tests/flows.ts`, `e2e/scripts/real-devices.mjs`.
+
+## D723. An error of the SDK reaches Sentry with its code, its status and its class (reported through Sentry, 2026-11-17; updates D40, D610)
+
+« Error sending event » was reported 150 times (the count is Clément's, not checked in Sentry) with nothing to tell the causes apart: the shared worker passed only the first text of a log of the SDK, and every SDK error shared one fingerprint (`sdk`, `error`, `Error`).
+
+- `quietLogger` also reads, among the other arguments, a `MatrixError` or `HTTPError` (by `instanceof`, never by name: the build minifies) and passes its Matrix `errcode` (only when it has the shape `M_…` and at most 64 characters, since the server writes it), its HTTP status and its class to the diagnostics (`DiagnosticCause`). `SentryReporting.report` adds them as tags (`errcode`, `http_status`, `error_class`) and to the fingerprint, so two causes are two issues. The message is not in the fingerprint: two different SDK messages with the same cause still share an issue, and an error with no cause stays in the former lump (`sdk`, `error`, `Error`).
+- **Not sent**: the message of that error, its URL, ids and data: the rest of the arguments still carries them (D40: no user is set).
+- **Reason**: a failed send, a rate limit or a permission error must be told apart to be fixed.
+- **Risk**: a `ConnectionError` (network, CORS, timeout) has its class alone as its cause; any other error (a `TypeError`...) still has none; the errcode of a server shows on Sentry once its shape is valid. The Matrix spec lists the `M_*` codes; nothing is added to it.
+- `src/adapters/matrix/quietLogger.ts`, `src/adapters/sentry/SentryReporting.ts`, `src/app/errorReporting.ts`, `src/app/matrixWorker.ts`, `src/application/ports/Diagnostics.ts`.
+
+## D724. The dialog of a service gives its box to its owner once, not at every render (reported through Sentry, 2026-11-17; updates D158)
+
+Sentry showed « Maximum update depth exceeded » thrown from a `ref` right under `IntentDialog`. It could not be reproduced; what is proven is that its `ref` was an inline arrow, which React detaches and attaches again at every render, so `onContainer` (a state setter in `useDrivePicker`, `MailCompose` and `MeetingDialog`) got `null` and then the box each time.
+
+- The `ref` is stable (`useCallback`) and calls the latest `onContainer`, kept in a ref refreshed by a layout effect: a new prop never moves the box.
+- **Not proven**: that this was the loop of Sentry, only that the useless detach is gone. If the error comes back, the component stack of the event or the bundle of its release is what is missing.
+- **Reason**: a ref that calls a setter must not change identity.
+- **Risk**: a dialog that opens in the same commit as a new `onContainer` calls the previous one (the ref reads the `onContainer` of the last committed render); harmless for the state setters the three callers hand over, which never change.
+- `src/ds/IntentDialog/IntentDialog.tsx`.
+
+## D725. The app and matrix-js-sdk share one copy of matrix-sdk-crypto-wasm, so an attachment of an encrypted room goes (reported by Clément, 2026-11-17; updates D19, D218)
+
+In an encrypted room no file could be sent, and a received one could be neither read nor downloaded. The cause is read in the error the bare `catch` of `saveAttachment` hid: « @matrix-org/matrix-sdk-crypto-wasm was used before it was initialized. Call `initAsync` first. » (`Attachment.encrypt`). Dependabot #1184 (`ab72e580`, 2026-11-13, in v0.13.1) put the direct dependency at 19.0.1; `matrix-js-sdk` 43.0.0 (range `^18.7.0`) kept its own nested 18.9.0 and initialises that one only. `matrixAttachments.ts` imports `Attachment` and `EncryptedAttachment` from the direct one, which nobody initialises. The build of ng (`f461a265`, 2026-11-16) has the commit.
+
+- The direct dependency is pinned to 18.9.0, exact, so `npm ls` shows one copy, deduped; Dependabot ignores the package: it follows the version `matrix-js-sdk` uses and is bumped by hand with it. No npm `overrides`.
+- **Proof**: `cryptoWasmSingleCopy.spec.ts` (red with two copies, green with one); `e2e/tests/encrypted-attachments.e2e.ts` is red 4 of 5 with two copies and green 5 of 5 (twice) with one: Alice sends a photo, a file and a PDF in an encrypted room, the server keeps `m.room.encrypted`, Bob on his own device previews, opens and downloads them (`bob-media.mjs`, same bytes).
+- **Reading and downloading**: never seen red in the app (sending failed first, so Bob had nothing to read); `downloadAttachment` uses the same module, so the cause is the same. Proved green, not red.
+- **Risk**: a bump of `matrix-js-sdk` to a version that wants another major of the module needs both changed together; the spec fails if they diverge again. Not fixed here: the viewer of a PDF closing when the room list finishes widening (seen once in `pdf-viewer.e2e.ts`, which also failed on this stack, not investigated), and four perf tests red on this stack (`perf-large`, `perf-pin-jump`, `perf-thread-send`, `room-list-window`), not compared with main.
+- `package.json`, `package-lock.json`, `.github/dependabot.yml`, `src/adapters/matrix/cryptoWasmSingleCopy.spec.ts`, `e2e/tests/encrypted-attachments.e2e.ts`, `e2e/tests/bob-media.mjs`.
+
+## D726. The Meet call frame is the Cozy intent alone, the embed frame is removed (asked by Quentin, 2026-11-12; Clément, 2026-11-17; reverses D663; the frame host of D661, the join sites of D664 and the token of D665 stay)
 
 - **What**: `MeetCallFrame` (the iframe on the `/embed/<room>` page of Meet) and the `meetIntent` switch (`devMeetIntent`) are gone. `pickCallFrame({ meet, workplace })` returns the `CozyIntentCallFrame` when Meet and the workplace are there; the existing `meetIframe` switch turns it on. Without a workplace the call stays native.
 - **Reason**: Quentin refuses the embed. The old frame loads `/embed/<room>` of Meet, a page the dev Meet does not have: an error after about 17 s.

@@ -10,6 +10,8 @@ import {
   bobIsTheAssistant,
   openChildProject,
   openRoom,
+  reachSsoLogin,
+  seeNoAutoSignIn,
   showRoomInfo,
   signIn,
   skipPersonalization
@@ -1757,11 +1759,12 @@ test('a link from Twake Space opens the message after the sign-in, far back in t
   }
 
   // As Twake Space does: a link to Chat, from another origin, signed out
+  await seeNoAutoSignIn(fixtures)
   await app.open(
     `/rooms/${encodeURIComponent(roomId)}?event=${encodeURIComponent(eventId)}`
   )
   await skipPersonalization(fixtures)
-  await screen.getByTestId('sign-in').click()
+  await reachSsoLogin(fixtures)
   await screen.getByLabel('Email Address').fill(alice.username)
   await screen.getByLabel('Password').fill(alice.password)
   await screen.getByRole('button', { name: 'Login' }).click()
@@ -2501,4 +2504,15 @@ test('a user without a camera is told so when they try to scan the code of the o
   } finally {
     other.stop()
   }
+})
+
+test('a fresh visit with no session goes straight to the SSO form, without the welcome page', async fixtures => {
+  const { app, screen } = fixtures
+  // No flag of a sign-out on purpose, no device: the page does not stop
+  await app.open('/')
+  await expect(screen.getByLabel('Email Address')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('login')).toHaveCount(0)
+  await expect(screen.getByTestId('sign-in')).toHaveCount(0)
 })
