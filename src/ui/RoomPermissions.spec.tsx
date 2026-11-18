@@ -192,3 +192,19 @@ describe('RoomPermissions, after « Add admin » (#1206)', () => {
     expect(within(me).queryByText('Admin')).toBeNull()
   })
 })
+
+describe('RoomPermissions, the « Add » button', () => {
+  // Feedback 2026-11-18: the button floats over the list, which showed
+  // through it
+  it('floats on an opaque background, the list never shows through', async () => {
+    setup([member(ME, 'Me')])
+
+    const add = await screen.findByTestId('permissions-add')
+    const background =
+      getComputedStyle(add).getPropertyValue('background-color')
+    // « rgba(r, g, b, .25) » or « rgba(var(--c) / 0.25) »: a fraction of opacity
+    const alpha = /[,/]\s*([\d.]+)\)$/.exec(background)?.[1]
+    expect(['', 'transparent', 'rgba(0, 0, 0, 0)']).not.toContain(background)
+    expect(alpha === undefined ? 1 : Number(alpha)).toBe(1)
+  })
+})

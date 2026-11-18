@@ -1066,7 +1066,7 @@ condition on `TWAKE_SPACE_URL`.
 
 ## D40. Sentry for errors and user feedback (decided, 2026-10-07; ADR 011 of Twake Space)
 
-> Errors no longer wait for the consent, which covers the analytics alone: D727.
+> Errors no longer wait for the consent, which covers the analytics alone: D728.
 
 Under the contract of ADR 011 of
 [twake-space-architecture](https://github.com/linagora/twake-space-architecture)
@@ -6347,7 +6347,7 @@ direct room « Message / Video / Search / More ».
 - The info of a room keeps its own set (D188, D189), on the same tiles.
 - The tiles follow the density (D261): less padding in the compact view.
 - Bob: « When I'm in DMs and open your profile, I see your role. We don't
-  need to show the role in DMs ». The role (read only, D353) shows only for
+  need to show the role in DMs ». The role (read only, D353; a menu where it may change, D727) shows only for
   a member of a group, channel or space: not in a direct room, nor where
   there is no room (Contacts).
 
@@ -10386,8 +10386,18 @@ In an encrypted room no file could be sent, and a received one could be neither 
 - **Reason**: Quentin refuses the embed. The old frame loads `/embed/<room>` of Meet, a page the dev Meet does not have: an error after about 17 s.
 - **Risk**: nothing works on dev until Meet linto-ai/meet#18 and the manifest of Visio cozy/cozy-lasuite-visio#17 are deployed.
 - `src/app/pickCallFrame.ts`, `src/app/wireChatApp.ts`, `src/domain/extensions.ts`, `src/adapters/meet/CozyIntentCallFrame.ts`; deleted `src/adapters/meet/MeetCallFrame.ts`, `src/test/fakes/FakeMeetPage.ts`.
+## D727. The Role row of a profile is a menu for who may change it; the Add button is opaque; the header holds its place while the room loads; the hover reactions leave after a mouse-opened picker (asked by Clément, 2026-11-18; reverses D353 on the role select in a profile, updates D236)
 
-## D727. Errors reach Sentry without a consent, scrubbed; the consent covers the analytics alone; a root error boundary (asked by Clément, 2026-11-18; updates D40, D26, D567)
+Four reports in one batch.
+
+- **Role in a profile**: in a group, the « Role » row of « Contact info » is the same menu as in « Permissions » (`RoleMenu`, `MemberRole`) when `canChangeRole` allows it; for the owner, the user, a higher level or an invited one it stays text. The « admin » role asks the same confirmation. This reverses the « read only » of D353; « Permissions » stays the place that lists roles.
+- **« Add Admins/moderators »**: `variant="contained"`, no longer the translucent ghost over the list.
+- **Header of a conversation**: an avatar and a title skeleton (`PaneHeader titlePlaceholder`) stand where the avatar and name of the room come, so the header does not jump; no avatar skeleton inside Twake Space.
+- **Hover reactions**: a menu or picker opened with the mouse no longer gives the focus back to the bar on closing (a restored focus is `:focus-visible` and kept the bar on screen); the keyboard keeps its restoration.
+- **Risk**: the cause of the reactions bar is read in the code and proved in jsdom, never seen in a browser. The title skeleton is chosen by comparing the title to `common.loading`.
+- `src/ui/MemberRole.tsx`, `src/ui/ProfilePanel.tsx`, `src/ui/RoomPermissions.tsx`, `src/ui/ChatPaneHeader.tsx`, `src/ds/PaneHeader/PaneHeader.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ui/MessageItem.tsx`.
+
+## D728. Errors reach Sentry without a consent, scrubbed; the consent covers the analytics alone; a root error boundary (asked by Clément, 2026-11-18; updates D40, D26, D567)
 
 Users met errors and Sentry had nothing: `beforeSend` dropped every error until the user answered « yes » to the analytics bar, which shows only once the first sync is ready, and nothing before the sign-in left at all. Clément chose option b of the audit: send the errors anyway, anonymous and scrubbed.
 

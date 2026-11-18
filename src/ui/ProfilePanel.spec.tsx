@@ -5,7 +5,11 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { type Contact } from '@/domain/contact'
-import { NO_PERMISSIONS, type RoomMemberDetail } from '@/domain/roomManagement'
+import {
+  NO_PERMISSIONS,
+  type RoomMemberDetail,
+  type RoomPermissions
+} from '@/domain/roomManagement'
 import { MAX_NAME_LENGTH } from '@/domain/text'
 import { aRoom } from '@/test/builders'
 import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
@@ -88,6 +92,7 @@ interface Setup {
   /** The room it is opened from is a direct message with that person. */
   isDirect?: boolean
   canRemove?: boolean
+  permissions?: Partial<RoomPermissions>
   status?: string
   isOnline?: boolean
   contacts?: readonly Contact[]
@@ -129,7 +134,8 @@ function renderPanel(setup: Setup = {}): Rendered {
   rooms.permissions.set('!r', {
     ...NO_PERMISSIONS,
     canRemove: setup.canRemove ?? false,
-    ownPowerLevel: 100
+    ownPowerLevel: 100,
+    ...setup.permissions
   })
   const presence = new InMemoryPresence()
   if (setup.status) presence.statuses.set(userId, setup.status)
@@ -237,6 +243,47 @@ describe('ProfilePanel', () => {
     const shown = await screen.findByTestId('profile-status')
     expect(shown.textContent).toBe(status)
     expect(breaksAnywhere(shown)).toBe(true)
+  })
+
+  // Feedback 2026-11-18: « Role » showed as text, though the user may change
+  // it: the row holds the live selector of « Permissions » (role-select)
+  describe('the role of a member', () => {
+    const mayAssign = { canSetLevels: true, ownPowerLevel: 100 }
+
+    it('is a selector the user can open when they may change it', async () => {
+      renderPanel({ permissions: mayAssign })
+
+      const select = await screen.findByTestId('role-select')
+      fireEvent.click(select)
+      expect(
+        await screen.findByRole('menuitem', { name: 'permissions.moderator' })
+      ).toBeTruthy()
+    })
+
+    it('stays a fixed text for the creator of the room, whoever asks', async () => {
+      renderPanel({
+        shown: member(BOB, 'Bob', {
+          isCreator: true,
+          isOwner: true,
+          powerLevel: 100,
+          role: 'admin'
+        }),
+        permissions: mayAssign
+      })
+
+      expect(await screen.findByText('permissions.owner')).toBeTruthy()
+      expect(screen.queryByTestId('role-select')).toBeNull()
+    })
+
+    it("stays a fixed text for a member of a level as high as the user's", async () => {
+      renderPanel({
+        shown: member(BOB, 'Bob', { powerLevel: 100, role: 'admin' }),
+        permissions: mayAssign
+      })
+
+      expect(await screen.findByText('permissions.admin')).toBeTruthy()
+      expect(screen.queryByTestId('role-select')).toBeNull()
+    })
   })
 })
 
@@ -351,12 +398,13 @@ describe('Profile of an author in a group', () => {
     expect(screen.queryByText('profile.mention')).toBeNull()
   })
 
-  it('reads the role of the member, never changes it here (D353)', async () => {
+  it('reads the role of the member as a text when the user may not change it (D353, D727)', async () => {
     renderPanel({ shown: member(BOB, 'Bob', { role: 'moderator' }) })
 
     const panel = await shown()
     expect(within(panel).getByText('profile.role')).toBeTruthy()
     expect(within(panel).getByText('permissions.moderator')).toBeTruthy()
+    expect(within(panel).queryByTestId('role-select')).toBeNull()
   })
 
   it('shows the creator as Owner in the profile', async () => {

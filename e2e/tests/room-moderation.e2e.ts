@@ -576,3 +576,41 @@ test('Assign roles: one line between the two roles, none after the last, and eve
   expect(gaps?.bottom).toBeGreaterThanOrEqual(31)
   expect(gaps?.bottom).toBeLessThanOrEqual(33)
 })
+
+test('an admin changes the role of a member from his profile, and « Permissions » follows (D727)', async fixtures => {
+  const { screen, app } = fixtures
+  const name = `Profile role ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Hello', [], { roomVersion: '12' })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await app.open(`/rooms/${encodeURIComponent(roomId)}?user=%40bob%3Alocalhost`)
+  const profile = screen.getByTestId('profile-panel')
+  await expect(profile).toBeVisible({ timeout: 30_000 })
+
+  // The « Role » row is the menu of « Permissions »
+  await profile.getByTestId('role-select').click({ timeout: 30_000 })
+  await screen.getByTestId('role-moderator').click()
+  await expect(profile.getByTestId('role-select')).toContainText('Moderator', {
+    timeout: 30_000
+  })
+
+  await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures, { toPermissions: true })
+  await expect(
+    screen.getByTestId('permission-row').filter({ hasText: '@bob:localhost' })
+  ).toContainText('Moderator', { timeout: 30_000 })
+})
+
+test('a member without the right to assign roles sees the role of another in a profile as a text (D727)', async fixtures => {
+  const { screen, app } = fixtures
+  const name = `Profile role text ${String(Date.now())}`
+  const roomId = await bobRoomAliceJoined(name)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await app.open(`/rooms/${encodeURIComponent(roomId)}?user=%40bob%3Alocalhost`)
+  const profile = screen.getByTestId('profile-panel')
+  await expect(profile).toBeVisible({ timeout: 30_000 })
+
+  await expect(profile).toContainText('Owner', { timeout: 30_000 })
+  await expect(profile.getByTestId('role-select')).toHaveCount(0)
+})
