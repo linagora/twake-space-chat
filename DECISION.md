@@ -10456,3 +10456,12 @@ In a Broadcast the dialog and the row of the Members tab say « Invite readers �
 - **Reason**: a feed is a stage, most invitees only listen; the role is chosen where the person is added, not later in « Assign roles ».
 - **Risk**: the role is a second request after the invitation; if it fails the person stays read-only until changed from the Members tab. Translations of de, es, it, ru, vi are mine and unreviewed.
 - `src/ui/AddMembersDialog.tsx`, `src/ui/InviteRoles.tsx`, `src/ui/invitePeople.ts`, `src/ui/RoomMembers.tsx`, `e2e/tests/broadcasts.e2e.ts`.
+
+## D734 — Quieter reaction chips (reported by Clément, 2026-11-18; refines D632)
+
+The « … » chip under a message ("who reacted") shows only when at least one
+emoji has several people: a one-person chip already shows its face and names
+them in its tooltip, so two emojis of one person each need no « … ». The
+« +N » of D632 stays. The user's own reactions are no longer a solid primary
+fill: they are outlined, with a primary border and a translucent primary tint
+(16 %, from `theme.vars`, so dark follows). Proof: `ReactionChips.spec.tsx`.

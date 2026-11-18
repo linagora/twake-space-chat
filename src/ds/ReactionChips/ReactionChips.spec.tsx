@@ -54,6 +54,66 @@ describe('ReactionChips', () => {
     )
   })
 
+  it('offers no « … » when every chip is one person, whose face is shown', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={['❤️', '👍'].map(key => ({
+          key,
+          count: 1,
+          isOwn: false,
+          label: key,
+          names: ['Alice'],
+          avatars: faces(1)
+        }))}
+        onToggle={jest.fn()}
+        moreLabel="Who reacted"
+      />
+    )
+    expect(screen.queryByTestId('reactions-more')).toBeNull()
+  })
+
+  it('offers « … » as soon as one of the emojis has several people', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={[
+          {
+            key: '❤️',
+            count: 2,
+            isOwn: false,
+            label: '❤️',
+            names: ['Alice', 'Bob']
+          },
+          {
+            key: '👍',
+            count: 1,
+            isOwn: false,
+            label: '👍',
+            names: ['Carol'],
+            avatars: faces(1)
+          }
+        ]}
+        onToggle={jest.fn()}
+        moreLabel="Who reacted"
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Who reacted' }))
+    expect(screen.getByTestId('reactions-who').textContent).toBe(
+      '❤️Alice, Bob👍Carol'
+    )
+  })
+
+  it('shows an own reaction as a translucent tint, not a solid filled chip', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={[{ key: '👍', count: 1, isOwn: true, label: '👍' }]}
+        onToggle={jest.fn()}
+      />
+    )
+    const chip = screen.getByTestId('reaction')
+    expect(chip.getAttribute('aria-pressed')).toBe('true')
+    expect(chip.classList.contains('MuiChip-filled')).toBe(false)
+  })
+
   describe('the tooltip of a chip', () => {
     const party = ['Alice', 'Bob', 'Carol', 'Dave', 'Eve']
     const twoChips = (): ReactElement => (
