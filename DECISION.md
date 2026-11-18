@@ -10430,3 +10430,11 @@ rare need.
 ## D730. « Forward » on a tile of an album forwards the whole album (reported by Clément, 2026-11-18; completes D89, D234)
 
 Each image of an album is a message of its own, so « Forward » on a tile sent that image only. Every tile (and the bubble) now opens the forward dialog with all the images of its album, in order (`onForwardMany`, `forwardingAlbum` of `ImageAlbum`). The copies lose their `app.twake.*` batch mark, as any forward, and join again as one album by the same sender, a minute apart at most. Proof: `ImageAlbumForward.spec.tsx`, `e2e/tests/image-album.e2e.ts` (nightly).
+
+## D731 — A pinned channel comes first in its space
+
+A channel pinned (`favourite`) stays in the tree of its space (D2b) and now
+comes first among the channels of that space, as it does at the top of the
+list. The others keep the order of the list (`arrangeRooms`, stable sort);
+a search ignores pins (D238). The pinned rows at the top of the list do not
+name their space under the channel.

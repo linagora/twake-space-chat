@@ -20,8 +20,10 @@ export interface ArrangedRooms<T extends { room: Room }> {
  * two spaces goes under the first one listed; the order of `items` is kept
  * at every level.
  */
-export function arrangeRooms<T extends { room: Room }>(
-  items: readonly T[]
+export function arrangeRooms<T extends { room: Room; tag?: string | null }>(
+  items: readonly T[],
+  /** A search ignores pins (D238): its results keep the order of the list */
+  pinnedFirst = true
 ): ArrangedRooms<T> {
   const byId = new Map(items.map(item => [item.room.id, item]))
   const parentOf = (item: T): string | null =>
@@ -40,8 +42,13 @@ export function arrangeRooms<T extends { room: Room }>(
     placed.add(item.room.id)
     return {
       item,
+      // Pinned channels first; the sort is stable, so the order of `items`
+      // is kept inside each group
       children: (childrenOf.get(item.room.id) ?? [])
         .filter(child => !placed.has(child.room.id))
+        .sort((a, b) =>
+          pinnedFirst ? +(b.tag === 'favourite') - +(a.tag === 'favourite') : 0
+        )
         .map(grow)
     }
   }
