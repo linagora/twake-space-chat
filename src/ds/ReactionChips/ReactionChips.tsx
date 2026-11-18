@@ -1,10 +1,12 @@
 // Local design system: the reactions under a message, as the chips of the
 // Feed of Twake Space: one chip per emoji, with the face of who gave it when
 // they are alone, the count beyond; the user's own are highlighted and a
-// click toggles them. Hovering a chip shows, right above it, its emoji and
+// click toggles them (a translucent primary tint with a primary border, not a
+// solid fill). Hovering a chip shows, right above it, its emoji and
 // up to three names (« +N » beyond); its label for the screen readers keeps
-// every name. With several emojis, a « … » opens who gave what; past 12
-// chips, « +N » takes its place.
+// every name. With several emojis, when at least one has several people (a
+// one-person chip already shows its face), a « … » opens who gave what; past
+// 12 chips, « +N » takes its place.
 // Candidate for twake-ui.
 import { Fragment, useState, type ReactElement, type ReactNode } from 'react'
 
@@ -15,7 +17,8 @@ import {
   ListItem,
   ListItemText,
   Popover,
-  Tooltip
+  Tooltip,
+  type Theme
 } from '@linagora/twake-mui'
 
 import { capitalisedName } from '@/ds/capitalisedName'
@@ -67,6 +70,16 @@ const CHIP = {
   '& .MuiChip-label': { pl: '6px', pr: '8px' },
   // Under the bubble, on the wallpaper: a paper as the bubbles
   '&.MuiChip-outlined': { backgroundColor: 'background.paper' }
+}
+
+/** The user's own reaction: outlined, tinted by the primary colour (follows the dark scheme). */
+const OWN = {
+  '&.MuiChip-outlined': {
+    backgroundColor: (theme: Theme): string =>
+      `rgba(${theme.vars.palette.primary.mainChannel} / 0.16)`,
+    borderColor: 'primary.main',
+    color: 'text.primary'
+  }
 }
 
 /** What a chip shows: the emoji and the face of who gave it alone, else the count. */
@@ -130,7 +143,10 @@ export function ReactionChips({
           onToggle={onToggle}
         />
       ))}
-      {hidden > 0 || (moreLabel !== undefined && reactions.length > 1) ? (
+      {hidden > 0 ||
+      (moreLabel !== undefined &&
+        reactions.length > 1 &&
+        reactions.some(reaction => reaction.count > MAX_AVATARS)) ? (
         <WhoReacted
           reactions={reactions}
           label={hidden > 0 ? `+${formatCount(hidden)}` : '…'}
@@ -159,7 +175,7 @@ function OneReaction({
       <Chip
         size="small"
         data-testid="reaction"
-        sx={CHIP}
+        sx={reaction.isOwn ? [CHIP, OWN] : CHIP}
         label={chipLabel(reaction)}
         aria-label={
           reaction.names
@@ -167,8 +183,7 @@ function OneReaction({
             : reaction.label
         }
         aria-pressed={reaction.isOwn}
-        color={reaction.isOwn ? 'primary' : 'default'}
-        variant={reaction.isOwn ? 'filled' : 'outlined'}
+        variant="outlined"
         onClick={() => {
           onToggle(reaction.key)
         }}
