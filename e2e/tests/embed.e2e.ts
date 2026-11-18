@@ -863,3 +863,52 @@ test('the frame reports the favourite spaces as metadata (#675)', async fixtures
   await aliceTagsFavourite(spaceId, false)
   await expect.poll(favourite, { timeout: 30_000 }).toBe(0)
 })
+
+test('Reload of the new-version dialog leaves no dead dialog on the overlay of Twake Space', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Reload ${stamp}`, `after reload ${stamp}`)
+  await browser.route(`**${SPACE_PAGE}`, route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: spacePage(roomId)
+    })
+  )
+  await browser.route('**/version.json', route =>
+    route.fulfill({ status: 200, json: { build: 'other-build' } })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await app.open(SPACE_PAGE)
+  const chat = browser.frameLocator('iframe[title="Chat"]')
+  const overlay = browser.frameLocator(`iframe[name="${OVERLAY}"]`)
+  await expect(chat.getByTestId('timeline')).toContainText(
+    `after reload ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await browser.evaluate(() => {
+    const frame = document.querySelector<HTMLIFrameElement>(
+      'iframe[title="Chat"]'
+    )
+    frame?.contentWindow?.dispatchEvent(new Event('twake:check-version'))
+  })
+  await expect(overlay.getByTestId('new-version-dialog')).toBeVisible({
+    timeout: 15_000
+  })
+
+  // The reloaded frame is the build the server serves: no check may reopen
+  // the dialog behind the assertions below
+  await browser.unroute('**/version.json')
+  await overlay.getByTestId('new-version-reload').click()
+
+  // The frame reloads; Twake Space keeps the overlay, which holds nothing
+  // of the frame that died
+  await expect(chat.getByTestId('timeline')).toContainText(
+    `after reload ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await expect(overlay.getByTestId('new-version-dialog')).toHaveCount(0)
+  await expect(overlay.locator('.MuiModal-root')).toHaveCount(0)
+})

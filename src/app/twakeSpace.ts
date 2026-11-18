@@ -101,6 +101,21 @@ export function connectChatOverlay(): SpaceOverlay | null {
 }
 
 export function offTheCall(overlay: SpaceOverlay): SpaceOverlay {
+  // Twake Space keeps the overlay when this frame reloads, and what a previous
+  // frame drew there stays, its buttons wired to a page that is gone. Emptied
+  // once, at once: before the region is reported (Twake Space would show the
+  // dead dialog) and before this frame renders anything into it. Called once
+  // per page (`main.tsx`), so the flag cannot wipe a dialog of this frame.
+  let isCleared = false
+  const clear = (): void => {
+    const body = overlay.getBody()
+    if (body === null || isCleared) return
+    isCleared = true
+    body.replaceChildren()
+  }
+  // Taken first: its notification runs before those of the app
+  overlay.subscribe(clear)
+  clear()
   return {
     ...overlay,
     getBody: () => (pageClaims > 0 ? null : overlay.getBody())
