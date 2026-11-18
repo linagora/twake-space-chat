@@ -5,7 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { Icon, Previous, Trash } from '@linagora/twake-icons'
 import { Alert, Button, Link } from '@linagora/twake-mui'
 
-import { canManageMember } from '@/domain/roomManagement'
+import { canChangeRole, canManageMember } from '@/domain/roomManagement'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PanelAction } from '@/ds/PanelCard/PanelCard'
@@ -16,6 +16,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { ContactBookAction, useContactId } from './ContactBookAction'
 import { EditContactDialog } from './EditContactDialog'
 import { EditOwnProfileDialog } from './EditOwnProfileDialog'
+import { MemberRole } from './MemberRole'
 import { ContactTiles, PersonContact, type ContactTile } from './PersonCard'
 import { PersonHero } from './PersonHero'
 import { useChatApp } from './chatAppContext'
@@ -259,13 +260,25 @@ export function ProfilePanel({
           <ContactBookAction userId={userId} name={name} onFailed={report} />
         }
         extraSections={
-          // Read only: roles change in « Assign roles » (D353). None in a
-          // direct room: two people, no role to tell (D355)
+          // None in a direct room: two people, no role to tell (D355). A
+          // menu where the user may change it (as in « Permissions »)
           member && !isDirect
             ? [
                 {
                   title: t('profile.role'),
-                  content: t(roleKey(member))
+                  content:
+                    permissions &&
+                    canChangeRole(member, permissions, isSelf) ? (
+                      <MemberRole
+                        roomId={roomId}
+                        member={member}
+                        members={members}
+                        permissions={permissions}
+                        onFailed={setProblem}
+                      />
+                    ) : (
+                      t(roleKey(member))
+                    )
                 }
               ]
             : []
