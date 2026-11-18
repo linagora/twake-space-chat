@@ -10447,6 +10447,25 @@ D719 hid « Add members » from a member at or below `readOnlyLevel` (`mayOfferI
 - **Risk**: a follower of a broadcast sees « Add members » while the `invite` level is 0 (D719's report); raising that level on the room hides it.
 - `src/adapters/matrix/roomPermissions.ts`, `e2e/tests/broadcasts.e2e.ts`.
 
-## D733. ⌘Z works after a paste in the composer (reported by a colleague, 2026-11-18; completes D332)
+## D733. In a feed, « Add members » becomes « Invite readers », with a role per person (reported and asked by Clément, 2026-11-18; updates D82, D90; D593 stands)
+
+A tester said that people added to a feed became members who write. Cause open, not reproduced: a feed (`broadcast`, `events_default` 50) invites at level 0, Synapse answers 403 `user_level (0) < send_level (50)` to such an invitee, and the Members tab reads « Read-only » for them (`RoomMembers`). Clément confirmed it was a feed; the room was not named, so its levels were not read. What was true: nothing said the invitee is a reader, and no role could be chosen at the invitation.
+
+In a Broadcast the dialog and the row of the Members tab say « Invite readers » (`members.inviteReaders`). Who may change levels (`permissions.canSetLevels`) gets a Read-only / Moderator / Admin choice per person checked (`InviteRoles`, the words of `members.readOnly`), only the roles at or below the user's own level (as `Assign roles`): Read-only writes no level (the room's default), the others are saved with `setMemberRole` once the invitation is done (Admin is level 80, D706). A failed level leaves the invitation done and shows a toast. Elsewhere nothing changes: « Add members », no role. Mismatch left open: the empty broadcast channel of D82 still says « Invite followers » on its button, and the dialog it opens now says « Invite readers »; Clément to choose one word.
+
+- **Reason**: a feed is a stage, most invitees only listen; the role is chosen where the person is added, not later in « Assign roles ».
+- **Risk**: the role is a second request after the invitation; if it fails the person stays read-only until changed from the Members tab. Translations of de, es, it, ru, vi are mine and unreviewed.
+- `src/ui/AddMembersDialog.tsx`, `src/ui/InviteRoles.tsx`, `src/ui/invitePeople.ts`, `src/ui/RoomMembers.tsx`, `e2e/tests/broadcasts.e2e.ts`.
+
+## D734 — Quieter reaction chips (reported by Clément, 2026-11-18; refines D632)
+
+The « … » chip under a message ("who reacted") shows only when at least one
+emoji has several people: a one-person chip already shows its face and names
+them in its tooltip, so two emojis of one person each need no « … ». The
+« +N » of D632 stays. The user's own reactions are no longer a solid primary
+fill: they are outlined, with a primary border and a translucent primary tint
+(16 %, from `theme.vars`, so dark follows). Proof: `ReactionChips.spec.tsx`.
+
+## D735. ⌘Z works after a paste in the composer (reported by a colleague, 2026-11-18; completes D332)
 
 The field of the composer writes its page again after a paste, a new line or a change of the text by the parent, which empties the undo of the browser: ⌘Z did nothing after a pasted link. The field now keeps its own history of texts and selections (`fieldHistory`): ⌘Z, Ctrl+Z, ⇧⌘Z, Ctrl+Y move in it; a native `beforeinput` listener also answers `historyUndo` / `historyRedo` of the Undo menu of the browser (sent by hand in the specs, not seen from a real browser). Typing less than 1 s apart is one step; a paste, a new line or a text set by the parent is a step of its own and gives back the selection it replaced. When the parent empties the field (a send) the history starts again, so ⌘Z never brings a sent message back. 200 steps at most. Proof: `fieldHistory.spec.ts`, `Composer.spec.tsx`, `e2e/tests/composer-undo.e2e.ts` (nightly).
