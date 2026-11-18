@@ -31,6 +31,22 @@ import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 import { useStillFrame } from './useStillFrame'
 
+/** « Forward » on a tile forwards the whole album: one message to its sender. */
+function forwardingAlbum(
+  actions: MessageActions | undefined,
+  messages: readonly Message[]
+): MessageActions | undefined {
+  const { onForwardMany } = actions ?? {}
+  return actions && onForwardMany
+    ? {
+        ...actions,
+        onForward: () => {
+          onForwardMany(messages)
+        }
+      }
+    : actions
+}
+
 /**
  * One image of an album, still a message of its own: its menu of actions,
  * its reactions, its place for a link (`message-<id>`).
@@ -188,7 +204,9 @@ export function ImageAlbum({
   const last = messages.at(-1)
   if (!first || !last) return null
   // Asked once per image: the bubble and the tile of the last one share it
-  const allActions = messages.map(actionsFor)
+  const allActions = messages.map(message =>
+    forwardingAlbum(actionsFor(message), messages)
+  )
   return (
     <MessageBubble
       data-testid="image-album"

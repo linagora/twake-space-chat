@@ -87,6 +87,8 @@ export interface MessageActions {
   onSelect?: () => void
   /** Under « More actions ». */
   onForward?: () => void
+  /** Forwards several messages through one dialog: all the images of an album. */
+  onForwardMany?: (messages: readonly Message[]) => void
   /** Absent without an assistant, and in its own room (D74). */
   onAskAssistant?: (task?: AssistantTask) => void
   onReport?: () => void
@@ -470,6 +472,12 @@ export function useMessageActions(
             ? undefined
             : () => {
                 setMessageDialog({ kind: 'forward', message })
+              },
+        onForwardMany:
+          message.undecryptable || message.notice || message.poll
+            ? undefined
+            : (messages: readonly Message[]) => {
+                setMessageDialog({ kind: 'forward', message, messages })
               },
         onAskAssistant:
           !askAssistant || message.undecryptable || message.notice

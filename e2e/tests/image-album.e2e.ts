@@ -81,3 +81,37 @@ test('two separate sends make two bubbles, not one album (#567)', async fixtures
     screen.getByTestId('image-album').last().getByTestId('album-tile')
   ).toHaveCount(2)
 })
+
+test('forwarding a tile of an album forwards the whole album', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const from = `Album from ${stamp}`
+  const to = `Album to ${stamp}`
+  await createRoom(from, 'Pictures to share')
+  await createRoom(to, 'Waiting for pictures')
+  await signIn(fixtures)
+  await openRoom(fixtures, from)
+
+  const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
+  await screen.getByTestId('composer-file').setInputFiles([photo, photo, photo])
+  await screen.getByTestId('composer-send').click()
+  const tiles = screen.getByTestId('image-album').getByTestId('album-tile')
+  await expect(tiles).toHaveCount(3, { timeout: 30_000 })
+
+  const tile = tiles.nth(1)
+  await tile.hover()
+  await tile.getByTestId('message-more').click()
+  await screen.getByTestId('message-forward').click()
+  await screen.getByTestId('forward-filter').fill(to)
+  await screen
+    .getByTestId('forward-rooms')
+    .getByTestId('forward-room')
+    .filter({ hasText: to })
+    .click()
+  await screen.getByTestId('forward-send').click()
+
+  await openRoom(fixtures, to)
+  await expect(
+    screen.getByTestId('image-album').getByTestId('album-tile')
+  ).toHaveCount(3, { timeout: 30_000 })
+})

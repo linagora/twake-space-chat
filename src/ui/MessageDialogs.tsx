@@ -29,6 +29,8 @@ import { useI18n } from './useI18n'
 export type MessageDialog = {
   kind: 'report' | 'forward' | 'versions' | 'poll'
   message: Message
+  /** Forward only: what goes out, when more than `message` (an album). */
+  messages?: readonly Message[]
 } | null
 
 /**
@@ -76,7 +78,7 @@ export function MessageDialogs({
       return (
         <ForwardDialog
           roomId={roomId}
-          messages={[dialog.message]}
+          messages={dialog.messages ?? [dialog.message]}
           onClose={onClose}
           onDone={onDone}
           onFailed={onFailed}
