@@ -36,8 +36,7 @@ const options = {
   dsn: 'https://key@sentry.test/7',
   environment: 'staging',
   release: '1.2.3',
-  isFeedbackEnabled: false,
-  isConsented: () => false
+  isFeedbackEnabled: false
 }
 
 describe('startSentry', () => {
@@ -88,15 +87,79 @@ describe('startSentry', () => {
     expect(integration.setTheme).not.toHaveBeenCalled()
   })
 
-  it('drops errors before the consent through beforeSend', () => {
-    let isConsented = false
-    startSentry({ ...options, isConsented: () => isConsented })
-    const beforeSend = jest.mocked(init).mock.calls[0]?.[0]
-      ?.beforeSend as (event: { type?: string }) => unknown
+  it('sends an error with no consent given, scrubbed of ids and tokens, with no user', () => {
+    startSentry(options)
+    const beforeSend = jest.mocked(init).mock.calls[0]?.[0]?.beforeSend as (
+      event: object
+    ) => { request?: { url?: string }; user?: unknown } | null
 
-    expect(beforeSend({})).toBe(null)
-    isConsented = true
-    expect(beforeSend({})).not.toBe(null)
+    const sent = beforeSend({
+      request: {
+        url: 'https://chat.test/rooms/!abc:hs.test?loginToken=tok'
+      }
+    })
+
+    expect(sent).not.toBe(null)
+    expect(sent?.request?.url).toBe(
+      'https://chat.test/rooms/[id]?loginToken=[redacted]'
+    )
+    expect(sent).not.toHaveProperty('user')
+  })
+
+  it('sends no Matrix id nor token from the messages, breadcrumbs and headers of an error', () => {
+    startSentry(options)
+    const beforeSend = jest.mocked(init).mock.calls[0]?.[0]?.beforeSend as (
+      event: object
+    ) => object | null
+
+    const sent = beforeSend({
+      message: 'sync of @alice:ex.org failed in !abc:ex.org',
+      exception: {
+        values: [
+          {
+            type: 'Error',
+            value:
+              'Cannot send $Ev3ntId_01234 as @alice:ex.org to !abc:ex.org?access_token=xyz&loginToken=xyz'
+          }
+        ]
+      },
+      breadcrumbs: [
+        { category: 'fetch', message: 'GET !abc:ex.org with access_token=xyz' }
+      ],
+      request: {
+        url: 'https://chat.test/',
+        headers: {
+          Referer: 'https://chat.test/rooms/!abc:ex.org?loginToken=xyz'
+        }
+      }
+    })
+
+    const text = JSON.stringify(sent)
+    expect(text).not.toMatch(/alice|abc|Ev3ntId|xyz/)
+    expect(text).toContain('access_token=[redacted]')
+  })
+
+  it('sends no contact nor room name from a click, nor the code of an OIDC callback', () => {
+    startSentry(options)
+    const opts = jest.mocked(init).mock.calls[0]?.[0]
+    const crumb = opts?.beforeBreadcrumb?.({
+      category: 'ui.click',
+      message:
+        'button.x[aria-label="Alice Martin"][title="Room Secret"][alt="Bob"][name="Carol"]'
+    })
+    const sent = (opts?.beforeSend as (e: object) => object | null)({
+      message: 'at /oidc/callback?code=abc123&state=xyz789',
+      breadcrumbs: [
+        {
+          category: 'ui.input',
+          message: 'input[aria-label="Alice Martin"][name="Carol"]'
+        }
+      ]
+    })
+
+    expect(JSON.stringify([crumb, sent])).not.toMatch(
+      /Alice|Martin|Room Secret|Bob|Carol|abc123|xyz789/
+    )
   })
 
   it('sends through the transport that shrinks the screenshots of a feedback', () => {

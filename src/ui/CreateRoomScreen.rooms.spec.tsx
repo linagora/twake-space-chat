@@ -253,7 +253,7 @@ describe('what a feed, a space and a voice room send', () => {
     expect((await createdRoom(management)).isPublic).toBe(true)
   })
 
-  it('a new Space comes with its first channel, General, suggested', async () => {
+  it('a new Space comes with its first channel, named like the Space, suggested', async () => {
     const management = show('space')
     typeName('Team')
     fireEvent.click(submit())
@@ -261,7 +261,7 @@ describe('what a feed, a space and a voice room send', () => {
       expect(management.created).toHaveLength(2)
     })
     expect(management.created[1]).toMatchObject({
-      name: 'General',
+      name: 'Team',
       kind: 'discussion',
       isSuggested: true
     })

@@ -1066,6 +1066,8 @@ condition on `TWAKE_SPACE_URL`.
 
 ## D40. Sentry for errors and user feedback (decided, 2026-10-07; ADR 011 of Twake Space)
 
+> Errors no longer wait for the consent, which covers the analytics alone: D728.
+
 Under the contract of ADR 011 of
 [twake-space-architecture](https://github.com/linagora/twake-space-architecture)
 (user feedback with Sentry, the same configuration in every app). D26 stays:
@@ -8493,7 +8495,7 @@ The lint took 4 min 15 of the 5 min 30 of a pull request check: the type-aware r
 - Locally: about 6 s for Oxlint and 10 s for ESLint, in place of 4 minutes.
 - Oxlint now sees one deprecated option, `e2ee` of livekit-client: kept, as `encryption` also encrypts the data channel of the call.
 
-## D542. The card of a space lists its channels, and a new space comes with General (asked by Clément, 2026-11-02; completes D170)
+## D542. The card of a space lists its channels, and a new space comes with General (asked by Clément, 2026-11-02; completes D170; updated by D729: the channel is named like the space)
 
 « Y'a rien, on peut pas parler dedans, ça sert pas à grand chose » : the card of a space led nowhere. A space stays no conversation, as D170 and the spec ask (`m.room.message` is discouraged in a space).
 
@@ -9067,7 +9069,7 @@ Feedback with a screenshot: hovering a reaction showed a raw list of every name 
 
 ```` ```code``` ```` on one line, or ```` ```a ```` … ```` b``` ```` across lines, is sent as a code block (`<pre><code>`), as Slack and Discord do: people type it that way, and the toolbar button already makes one. A line that opens and closes a fence is a block of its own; otherwise a later fence line closes it, as before (```` ```js ```` keeps dropping its language); a block closed by text glued to the fence needs text after the opening fence too, so a bare ```` ``` ```` never swallows the lines below it. Risk: CommonMark makes an inline code span of ```` ```code``` ````; another client shows the body as typed, the HTML as a block. `src/adapters/matrix/markdown.ts`, `findFence`.
 
-## D585. The forward list names the space of a channel beside it (asked by Clément, 2026-11-06; adds to D234)
+## D585. The forward list names the space of a channel beside it (asked by Clément, 2026-11-06; adds to D234; updated by D729: a channel named like its space reads once)
 
 Every space created in Chat comes with its « General », so the list of the Forward dialog showed several « General » nobody could tell apart.
 
@@ -10395,6 +10397,36 @@ Four reports in one batch.
 - **Risk**: the cause of the reactions bar is read in the code and proved in jsdom, never seen in a browser. The title skeleton is chosen by comparing the title to `common.loading`.
 - `src/ui/MemberRole.tsx`, `src/ui/ProfilePanel.tsx`, `src/ui/RoomPermissions.tsx`, `src/ui/ChatPaneHeader.tsx`, `src/ds/PaneHeader/PaneHeader.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ui/MessageItem.tsx`.
 
-## D728. « Forward » on a tile of an album forwards the whole album (reported by Clément, 2026-11-18; completes D89, D234)
+## D728. Errors reach Sentry without a consent, scrubbed; the consent covers the analytics alone; a root error boundary (asked by Clément, 2026-11-18; updates D40, D26, D567)
+
+Users met errors and Sentry had nothing: `beforeSend` dropped every error until the user answered « yes » to the analytics bar, which shows only once the first sync is ready, and nothing before the sign-in left at all. Clément chose option b of the audit: send the errors anyway, anonymous and scrubbed.
+
+- Errors are sent whatever the consent: `beforeSend` only scrubs the URL (`scrub.ts`); no `setUser`, no screenshot, no replay, no console breadcrumb, as before. This includes the errors of the shared worker (`reportDiagnostic`) and those before the sign-in. `consentFilter.ts`, `ErrorReportingConsent` and `setErrorReportingConsent` are gone.
+- The consent (`app.twake.chat.analytics_consent`, unchanged key) covers the analytics alone: no bar and no setting without an analytics endpoint (`consentStore` only with `analyticsUrl`); the scopes `errors` and `both` and their texts are removed. A « yes » given before still holds. The feedback form stays the user's own act.
+- `RootErrorBoundary` (`ui/RootErrorBoundary.tsx`, above the query client) shows « Recharger » (`crash.*`) in place of a white page; the error still reaches `onCaughtError` of `createRoot`, so Sentry gets it once. This replaces « there is no error boundary » of D567 for a panel that breaks once drawn.
+- **Risk**: an error message can hold what a user typed or a server answered; `scrubEvent` passes the message, the exception texts, the breadcrumb messages and the URL and Referer of the request through `scrubUrl`, which hides Matrix ids and tokens; the worker also cuts its message at 200 characters. The `aria-label`, `title`, `alt` and `name` attributes of the `ui.*` breadcrumb messages (clicks and inputs) are removed, and `code`, `state` and `id_token` are masked like the other tokens. Known limits: `@scope/pkg` and `a !== b` become `[id]` (over-scrubbing); the local part of an e-mail address is kept (`alice[id]`); free text a user typed that is no id or token is not recognised. The privacy text of the deployment must say that anonymous error reports are sent. The SDK sends no user and no IP of its own (`sendDefaultPii` stays off), but the Sentry server may still record the IP of the request: that is a setting of the project, not checked here. Not done here (next PRs of the audit): the ~270 swallowed `catch`, the handled errors shown as toasts, the search-index and E2EE workers, the service workers, tags and tracing.
+- `src/adapters/sentry/SentryReporting.ts`, `src/adapters/sentry/scrub.ts`, `src/app/errorReporting.ts`, `src/app/wireChatApp.ts`, `src/app/createChatApp.ts`, `src/application/useCases/analyticsConsent.ts`, `src/ui/RootErrorBoundary.tsx`, `src/ui/AnalyticsConsentBar.tsx`, `src/ui/SettingsScreen.tsx`, `src/app/main.tsx`, `src/ui/App.tsx`, `e2e/tests/root-error.e2e.ts`.
+
+## D729. The first channel of a new space is named like the space (asked by Clément, 2026-11-18; updates D542; D129 stands)
+
+A space created in Chat comes with its first channel (`makeCreateRoom`), now
+named as the space, not « General »: with several spaces, the search, the
+notifications and the mentions showed the same « General » N times with no
+context. No field is added to the creation: a new one is a second step for a
+rare need.
+
+- Whoever may send `m.room.name` in that channel (an admin, or a moderator
+  where the power levels say so: `permissions.canEditSettings`) renames it
+  afterwards in its info, as any channel. Nothing special-cases it.
+- `findSpaceGeneral` reads the alias `#twake-space-<id>-general`, never the
+  name, so a rename breaks nothing (D129).
+- The name is copied at creation: renaming the space does not rename the
+  channel.
+- The Forward dialog (D585) reads a channel as « name (space) »: where both
+  names are the same, it reads the name once, never « Alpha (Alpha) »
+  (`roomLabelWithSpace`).
+- The General made by ToM-Bridge for Twake Space keeps its name: that code is
+  not in this repository.
+## D730. « Forward » on a tile of an album forwards the whole album (reported by Clément, 2026-11-18; completes D89, D234)
 
 Each image of an album is a message of its own, so « Forward » on a tile sent that image only. Every tile (and the bubble) now opens the forward dialog with all the images of its album, in order (`onForwardMany`, `forwardingAlbum` of `ImageAlbum`). The copies lose their `app.twake.*` batch mark, as any forward, and join again as one album by the same sender, a minute apart at most. Proof: `ImageAlbumForward.spec.tsx`, `e2e/tests/image-album.e2e.ts` (nightly).

@@ -904,13 +904,14 @@
   "analytics": {
     "title": "Giúp cải thiện Twake Chat?",
     "text": "Đo lường cách dùng ứng dụng, không có nội dung tin nhắn hay tên của bạn. Bạn có thể đổi ý trong phần cài đặt.",
-    "textErrors": "Gửi báo cáo ẩn danh khi ứng dụng gặp lỗi, không kèm nội dung tin nhắn của bạn. Bạn có thể đổi ý trong phần cài đặt.",
-    "textBoth": "Đo mức sử dụng ứng dụng và gửi báo cáo lỗi, không kèm nội dung tin nhắn hay tên của bạn. Bạn có thể đổi ý trong phần cài đặt.",
     "accept": "Đồng ý",
     "refuse": "Từ chối",
-    "setting": "Đo lường sử dụng",
-    "settingErrors": "Báo cáo lỗi",
-    "settingBoth": "Đo mức sử dụng và báo cáo lỗi"
+    "setting": "Đo lường sử dụng"
+  },
+  "crash": {
+    "title": "Đã xảy ra lỗi",
+    "text": "Ứng dụng gặp sự cố. Hãy tải lại trang để tiếp tục.",
+    "reload": "Tải lại"
   },
   "call": {
     "title": "Cuộc gọi",

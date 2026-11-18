@@ -14,6 +14,7 @@ import {
 import { DensityProvider } from '@/ds/Density/Density'
 import { isMiniVideoSrc } from '@/ds/VideoPreview/MiniPlayer'
 import { App } from '@/ui/App'
+import { RootErrorBoundary } from '@/ui/RootErrorBoundary'
 import { useDisplayPreferences, useHighContrast } from '@/ui/displayPreferences'
 import { revokeMediaUrls } from '@/ui/revokeMediaUrls'
 import { followSystemByDefault } from '@/ui/useThemeMode'
@@ -88,13 +89,15 @@ function Root(): ReactElement {
       <TextScale size={textSize}>
         <SpaceOverlayProvider overlay={overlay}>
           <I18nProvider lang={lang}>
-            <QueryClientProvider client={queryClient}>
-              <SessionProvider config={config}>
-                <DensityProvider compact={density === 'compact'}>
-                  <App config={config} />
-                </DensityProvider>
-              </SessionProvider>
-            </QueryClientProvider>
+            <RootErrorBoundary>
+              <QueryClientProvider client={queryClient}>
+                <SessionProvider config={config}>
+                  <DensityProvider compact={density === 'compact'}>
+                    <App config={config} />
+                  </DensityProvider>
+                </SessionProvider>
+              </QueryClientProvider>
+            </RootErrorBoundary>
           </I18nProvider>
         </SpaceOverlayProvider>
       </TextScale>
