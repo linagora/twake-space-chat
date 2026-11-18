@@ -10317,7 +10317,7 @@ A tester reported that a member with view permissions only still saw « Add memb
 - **Risk**: hiding only. The server still lets that member invite through another client, as the levels of the room say; raising the `invite` level of the room would close it, and no decision asks for that yet.
 - `src/adapters/matrix/roomPermissions.ts`, `e2e/tests/broadcasts.e2e.ts`.
 
-## D720. The Meet call frame is the Cozy intent alone, the embed frame is removed (asked by Quentin, 2026-11-12; Clément, 2026-11-17; reverses the iframe of /embed of D657 and D661 to D665 for this part)
+## D720. The Meet call frame is the Cozy intent alone, the embed frame is removed (asked by Quentin, 2026-11-12; Clément, 2026-11-17; reverses D663; the frame host of D661, the join sites of D664 and the token of D665 stay)
 
 - **What**: `MeetCallFrame` (the iframe on the `/embed/<room>` page of Meet) and the `meetIntent` switch (`devMeetIntent`) are gone. `pickCallFrame({ meet, workplace })` returns the `CozyIntentCallFrame` when Meet and the workplace are there; the existing `meetIframe` switch turns it on. Without a workplace the call stays native.
 - **Reason**: Quentin refuses the embed. The old frame loads `/embed/<room>` of Meet, a page the dev Meet does not have: an error after about 17 s.
