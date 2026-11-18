@@ -177,6 +177,7 @@
     "deleteText": "Оно будет удалено для всех участников беседы.",
     "actionFailed": "Не удалось выполнить действие. %{reason}",
     "typingOne": "%{name} печатает…",
+    "typingDirect": "печатает…",
     "typingTwo": "%{first} и %{second} печатают…",
     "typingMany": "Несколько человек печатают…",
     "mentionSuggestions": "Кого упомянуть",

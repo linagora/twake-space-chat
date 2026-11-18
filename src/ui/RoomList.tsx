@@ -483,7 +483,11 @@ export function RoomList(): ReactElement {
       time={describeTime(entry, lang, display.clock)}
       clock={display.clock}
       detail={
-        describeTyping(entry.typing?.map(({ name }) => name) ?? [], t) ??
+        describeTyping(
+          entry.typing?.map(({ name }) => name) ?? [],
+          t,
+          entry.room.kind === 'direct'
+        ) ??
         draftOf(entry.room.id) ??
         (parent ? roomLabel(parent) : undefined)
       }

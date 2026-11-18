@@ -177,6 +177,7 @@
     "deleteText": "It will be removed for everyone in the conversation.",
     "actionFailed": "The action failed. %{reason}",
     "typingOne": "%{name} is typing…",
+    "typingDirect": "is typing…",
     "typingTwo": "%{first} and %{second} are typing…",
     "typingMany": "Several people are typing…",
     "mentionSuggestions": "People to mention",
