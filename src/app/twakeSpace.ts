@@ -101,8 +101,25 @@ export function connectChatOverlay(): SpaceOverlay | null {
 }
 
 export function offTheCall(overlay: SpaceOverlay): SpaceOverlay {
+  // Twake Space keeps the overlay when this frame reloads, and what a previous
+  // frame drew there stays, its buttons wired to a page that is gone. Emptied
+  // once, before this frame renders anything into it.
+  let isCleared = false
+  const body = (): HTMLElement | null => {
+    const found = overlay.getBody()
+    if (found !== null && !isCleared) {
+      isCleared = true
+      found.replaceChildren()
+    }
+    return found
+  }
   return {
     ...overlay,
-    getBody: () => (pageClaims > 0 ? null : overlay.getBody())
+    subscribe: listener =>
+      overlay.subscribe(() => {
+        body()
+        listener()
+      }),
+    getBody: () => (pageClaims > 0 ? null : body())
   }
 }

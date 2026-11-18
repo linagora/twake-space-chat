@@ -10469,3 +10469,13 @@ fill: they are outlined, with a primary border and a translucent primary tint
 ## D735. ⌘Z works after a paste in the composer (reported by a colleague, 2026-11-18; completes D332)
 
 The field of the composer writes its page again after a paste, a new line or a change of the text by the parent, which empties the undo of the browser: ⌘Z did nothing after a pasted link. The field now keeps its own history of texts and selections (`fieldHistory`): ⌘Z, Ctrl+Z, ⇧⌘Z, Ctrl+Y move in it; a native `beforeinput` listener also answers `historyUndo` / `historyRedo` of the Undo menu of the browser (sent by hand in the specs, not seen from a real browser). Typing less than 1 s apart is one step; a paste, a new line or a text set by the parent is a step of its own and gives back the selection it replaced. When the parent empties the field (a send) the history starts again, so ⌘Z never brings a sent message back. 200 steps at most. Proof: `fieldHistory.spec.ts`, `Composer.spec.tsx`, `e2e/tests/composer-undo.e2e.ts` (nightly).
+
+## D736. A frame of Chat that reloads empties the overlay of Twake Space it finds (reported by a colleague on NG, 2026-11-18; completes D111, D684)
+
+« Reload » of the new version dialog reloaded the frame, but the dialog stayed on screen in the overlay of Twake Space, its two buttons dead. The overlay is a frame of its own that Twake Space keeps when the frame of Chat reloads: what the previous page drew there stays, wired to a page that is gone, and the new frame sees its modal and asks Twake Space to show it again. Reproduced on space.linagora.com (build 0.13.7) by forcing the check from the console of the frame; `inFrame` was false and the dialog survived the reload.
+
+`offTheCall` (`src/app/twakeSpace.ts`) now empties the body of the overlay once, when this frame first gets it and before it renders anything there, and never again, so the portals of this frame are kept.
+
+- **Reason**: a reload must start from a clean overlay; one decision, one place.
+- **Risk**: two frames of Chat sharing one overlay would lose each other's dialogs at the second connection; Twake Space gives each frame its own overlay (`<name>:overlay`). Drive, Mail and Calendar overlays likely have the same defect in `connectSpaceOverlay` of twake-mui, left to a ticket there.
+- Proof: `src/app/twakeSpace.spec.ts`, `e2e/tests/embed.e2e.ts` (nightly, not run).
