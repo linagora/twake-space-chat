@@ -904,13 +904,14 @@
   "analytics": {
     "title": "Twake Chat verbessern helfen?",
     "text": "Die Nutzung der App messen, ohne den Inhalt Ihrer Nachrichten und ohne Ihren Namen. Sie können Ihre Wahl in den Einstellungen ändern.",
-    "textErrors": "Einen anonymen Bericht senden, wenn die App einen Fehler hat, ohne den Inhalt Ihrer Nachrichten. Sie können Ihre Meinung in den Einstellungen ändern.",
-    "textBoth": "Die Nutzung der App messen und Fehlerberichte senden, ohne den Inhalt Ihrer Nachrichten und Ihren Namen. Sie können Ihre Meinung in den Einstellungen ändern.",
     "accept": "Annehmen",
     "refuse": "Ablehnen",
-    "setting": "Nutzungsmessung",
-    "settingErrors": "Fehlerberichte",
-    "settingBoth": "Nutzungsmessung und Fehlerberichte"
+    "setting": "Nutzungsmessung"
+  },
+  "crash": {
+    "title": "Es ist ein Fehler aufgetreten",
+    "text": "Die App hat ein Problem festgestellt. Laden Sie die Seite neu, um fortzufahren.",
+    "reload": "Neu laden"
   },
   "call": {
     "title": "Anruf",

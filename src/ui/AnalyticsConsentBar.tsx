@@ -4,7 +4,6 @@ import { useLocation } from 'react-router'
 
 import { Button } from '@linagora/twake-mui'
 
-import { type ConsentScope } from '@/application/useCases/analyticsConsent'
 import { ConsentBar } from '@/ds/ConsentBar/ConsentBar'
 
 import { createVisibleClock, viewOf } from './analyticsCapture'
@@ -14,27 +13,12 @@ import { chatKeys, syncStateQuery } from './queries'
 import { useI18n } from './useI18n'
 import { usePageCapture } from './usePageCapture'
 
-/** The texts of the choice, for what is configured (D40). */
-export function consentTexts(scope: ConsentScope): {
-  text: 'analytics.text' | 'analytics.textErrors' | 'analytics.textBoth'
-  setting:
-    'analytics.setting' | 'analytics.settingErrors' | 'analytics.settingBoth'
-} {
-  if (scope === 'errors') {
-    return { text: 'analytics.textErrors', setting: 'analytics.settingErrors' }
-  }
-  return scope === 'both'
-    ? { text: 'analytics.textBoth', setting: 'analytics.settingBoth' }
-    : { text: 'analytics.text', setting: 'analytics.setting' }
-}
-
 /**
  * The analytics choice, read from the account settings as the sync brings
- * them; `choose` keeps it there. Null without an analytics endpoint nor Sentry.
+ * them; `choose` keeps it there. Null without an analytics endpoint.
  */
 export function useAnalyticsConsent(): {
   choice: boolean | null | undefined
-  scope: ConsentScope
   choose: (isGranted: boolean) => void
 } | null {
   const { app, accountKey } = useChatApp()
@@ -51,7 +35,6 @@ export function useAnalyticsConsent(): {
   if (!consent) return null
   return {
     choice,
-    scope: consent.scope,
     choose: isGranted => {
       queryClient.setQueryData(key, isGranted)
       void consent.choose(isGranted, 'pointer')
@@ -59,7 +42,7 @@ export function useAnalyticsConsent(): {
   }
 }
 
-/** Asks once what may be measured or reported; nothing without a target. */
+/** Asks once what may be measured; nothing without a target. */
 export function AnalyticsConsentBar(): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -74,7 +57,7 @@ export function AnalyticsConsentBar(): ReactElement | null {
   return (
     <ConsentBar
       title={t('analytics.title')}
-      text={t(consentTexts(consent.scope).text)}
+      text={t('analytics.text')}
       actions={
         <>
           <Button

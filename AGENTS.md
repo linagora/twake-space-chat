@@ -310,7 +310,9 @@ control and every `<Dialog>` carries its own static `data-testid` (the shared
 dialogs by a required prop), built from enums only, never a name or an id.
 No `identify()`: the server knows the user by the token. The consent lives in
 the account data (`app.twake.chat.analytics_consent`) and is checked by the
-app: nothing is kept before it. Every event is documented in
+app: nothing is kept before it. It covers the analytics alone: the error
+reports of Sentry ask none, are scrubbed (`adapters/sentry/scrub.ts`), carry
+no user, and leave before sign-in too (D40). Every event is documented in
 `docs/analytics.md` (a test fails when one is missing).
 No file may import `posthog-js` (ESLint).
 

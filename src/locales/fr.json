@@ -904,13 +904,14 @@
   "analytics": {
     "title": "Aider à améliorer Twake Chat ?",
     "text": "Mesurer l’usage de l’application, sans le contenu de vos messages ni votre nom. Vous pouvez changer d’avis dans les paramètres.",
-    "textErrors": "Envoyer un rapport anonyme quand l’application rencontre une erreur, sans le contenu de vos messages. Vous pouvez changer d’avis dans les paramètres.",
-    "textBoth": "Mesurer l’usage de l’application et envoyer des rapports d’erreur, sans le contenu de vos messages ni votre nom. Vous pouvez changer d’avis dans les paramètres.",
     "accept": "Accepter",
     "refuse": "Refuser",
-    "setting": "Mesure d’audience",
-    "settingErrors": "Rapports d’erreur",
-    "settingBoth": "Mesure d’audience et rapports d’erreur"
+    "setting": "Mesure d’audience"
+  },
+  "crash": {
+    "title": "Une erreur est survenue",
+    "text": "L'application a rencontré un problème. Rechargez la page pour continuer.",
+    "reload": "Recharger"
   },
   "call": {
     "title": "Appel",

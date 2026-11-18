@@ -7,7 +7,6 @@ import {
 
 import { type DiagnosticCause } from '@/application/ports/Diagnostics'
 
-import { createConsentFilter } from './consentFilter'
 import { scrubBreadcrumb, scrubEvent } from './scrub'
 import { makeShrinkingTransport } from './shrinkScreenshots'
 
@@ -17,8 +16,6 @@ interface SentryOptions {
   release: string
   /** Adds the feedback integration, without Sentry's own button. */
   isFeedbackEnabled: boolean
-  /** Errors leave only when this says so; feedback always does. */
-  isConsented: () => boolean
 }
 
 /** Texts of the feedback form, by the name of Sentry's label. */
@@ -84,17 +81,13 @@ function captureDiagnostic(
  */
 export function startSentry(options: SentryOptions): StartedSentry {
   const feedback = options.isFeedbackEnabled ? makeFeedbackIntegration() : null
-  const consent = createConsentFilter(options.isConsented)
   init({
     dsn: options.dsn,
     environment: options.environment,
     release: options.release,
     transport: makeShrinkingTransport,
     initialScope: { tags: { app: 'twake-chat' } },
-    beforeSend: event => {
-      const kept = consent(event)
-      return kept && scrubEvent(kept)
-    },
+    beforeSend: scrubEvent,
     beforeBreadcrumb: scrubBreadcrumb,
     // The sync integration, bundled: the async one loads its code from
     // Sentry's CDN, which `script-src 'self'` refuses
