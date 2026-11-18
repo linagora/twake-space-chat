@@ -314,6 +314,89 @@ describe('readMessages', () => {
     })
   })
 
+  describe('the quote of an attachment', () => {
+    const quoteOf = async (
+      quotedContent: object,
+      failDecryption = false
+    ): Promise<unknown> => {
+      const room = makeRoom()
+      const quoted = new MatrixEvent({
+        event_id: '$q',
+        room_id: ROOM_ID,
+        sender: PIERRE,
+        type: EventType.RoomMessage,
+        origin_server_ts: 1,
+        content: quotedContent
+      })
+      if (failDecryption) {
+        jest.spyOn(quoted, 'isDecryptionFailure').mockReturnValue(true)
+      }
+      await room.addLiveEvents(
+        [
+          quoted,
+          new MatrixEvent({
+            event_id: '$a',
+            room_id: ROOM_ID,
+            sender: ME,
+            type: EventType.RoomMessage,
+            origin_server_ts: 2,
+            content: {
+              msgtype: 'm.text',
+              body: 'nice',
+              'm.relates_to': { 'm.in_reply_to': { event_id: '$q' } }
+            }
+          })
+        ],
+        { addToState: false }
+      )
+      return readMessages(room, ME)[1]?.replyTo
+    }
+
+    it('reads the name of an image without caption whose body is empty', async () => {
+      const replyTo = await quoteOf({
+        msgtype: 'm.image',
+        body: '',
+        filename: 'sunset.png',
+        url: 'mxc://twake.app/sunset',
+        info: { mimetype: 'image/png' }
+      })
+
+      expect(replyTo).toMatchObject({ messageId: '$q', text: 'sunset.png' })
+    })
+
+    it('reads the name of an image whose body is its file name', async () => {
+      const replyTo = await quoteOf({
+        msgtype: 'm.image',
+        body: 'sunset.png',
+        url: 'mxc://twake.app/sunset',
+        info: { mimetype: 'image/png' }
+      })
+
+      expect(replyTo).toMatchObject({ text: 'sunset.png' })
+    })
+
+    it('keeps the caption of an image that has one', async () => {
+      const replyTo = await quoteOf({
+        msgtype: 'm.image',
+        body: 'The sunset',
+        filename: 'sunset.png',
+        url: 'mxc://twake.app/sunset',
+        info: { mimetype: 'image/png' }
+      })
+
+      expect(replyTo).toMatchObject({ text: 'The sunset' })
+    })
+
+    it('leaves the quote of a message not decrypted empty', async () => {
+      const replyTo = await quoteOf(
+        { msgtype: 'm.image', body: '', filename: 'sunset.png' },
+        true
+      )
+
+      expect(replyTo).toMatchObject({ messageId: '$q', text: '' })
+    })
+  })
+
   it('shows no thread card on a message that starts no thread', async () => {
     const room = makeRoom()
     await room.addLiveEvents([makeEvent('$1', PIERRE, 'hello')], {

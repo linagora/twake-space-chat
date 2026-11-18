@@ -58,6 +58,11 @@ export interface PaneHeaderProps {
    */
   onTitleClick?: () => void
   titleActionLabel?: string
+  /**
+   * Drawn in place of the title while it is not known; the title stays the
+   * accessible name of the heading, read by screen readers only.
+   */
+  titlePlaceholder?: ReactNode
 }
 
 export function PaneHeader({
@@ -73,7 +78,8 @@ export function PaneHeader({
   isTitleHidden = false,
   isFloating = false,
   onTitleClick,
-  titleActionLabel
+  titleActionLabel,
+  titlePlaceholder
 }: PaneHeaderProps): ReactElement {
   const heading = useRef<HTMLHeadingElement>(null)
   const actionId = useId()
@@ -147,7 +153,14 @@ export function PaneHeader({
                 tabIndex={focusKey === undefined ? undefined : -1}
                 sx={{ '&:focus': { outline: 'none' }, minWidth: 0 }}
               >
-                {onTitleClick ? (
+                {titlePlaceholder ? (
+                  <>
+                    <Box component="span" sx={visuallyHidden}>
+                      {title}
+                    </Box>
+                    {titlePlaceholder}
+                  </>
+                ) : onTitleClick ? (
                   // A button in the heading, not around it: a heading may not
                   // sit in a button; its area stretches over the whole block
                   <Box
