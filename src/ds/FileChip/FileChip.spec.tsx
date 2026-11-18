@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { fireEvent, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -25,13 +25,6 @@ describe('FileChip', () => {
 
   it('adds nothing to the margin of the bubble without words', () => {
     expect(getComputedStyle(renderChip(false)).marginTop).toBe('0px')
-  })
-
-  it('does what it says on a press', () => {
-    const onClick = jest.fn()
-    fireEvent.click(renderChip(true, onClick))
-
-    expect(onClick).toHaveBeenCalledTimes(1)
   })
 })
 

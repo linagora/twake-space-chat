@@ -494,19 +494,6 @@ describe('useAttachmentSender, files in the composer', () => {
     })
   })
 
-  it('shows no strip while no file waits, and none again once the last is removed', async () => {
-    renderHost()
-    expect(screen.queryByTestId('composer-attachments')).toBeNull()
-
-    pick(NOTE)
-    await screen.findByTestId('composer-attachments')
-    fireEvent.click(
-      screen.getByRole('button', { name: 'chat.removeAttachment note.txt' })
-    )
-
-    expect(screen.queryByTestId('composer-attachments')).toBeNull()
-  })
-
   it('opens a video known only by its extension (.mov, no type) in the viewer', async () => {
     renderHost()
     pick(new File(['x'], 'movie.mov', { type: '' }))

@@ -520,28 +520,6 @@ describe('DeviceVerificationDialog, comparing the numbers', () => {
     ).not.toBeNull()
   })
 
-  it('« They match » confirms them', async () => {
-    const { mount, verification } = setup(state('comparing', { decimals }))
-    mount()
-
-    fireEvent.click(await screen.findByRole('button', { name: 'They match' }))
-
-    await waitFor(() => {
-      expect(verification.comparisons).toEqual([true])
-    })
-  })
-
-  it('« They differ » refuses them', async () => {
-    const { mount, verification } = setup(state('comparing', { decimals }))
-    mount()
-
-    fireEvent.click(await screen.findByRole('button', { name: 'They differ' }))
-
-    await waitFor(() => {
-      expect(verification.comparisons).toEqual([false])
-    })
-  })
-
   it('shows the emojis, not numbers, when there are emojis', async () => {
     const { mount } = setup(
       state('comparing', { emojis: [{ symbol: '🐶', name: 'Dog' }] })

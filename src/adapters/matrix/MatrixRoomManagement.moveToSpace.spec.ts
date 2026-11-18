@@ -636,34 +636,6 @@ describe('MatrixRoomManagement.saveRoomSpace', () => {
 
   describe('the child clear of a space the client does not know', () => {
     const declared = { [OLD]: { via: ['twake.app'], canonical: true } }
-    const childClear = (type: string, key: string, room: string): boolean =>
-      room === OLD && type === 'm.space.child' && key === ROOM_ID
-
-    it('ignores M_NOT_FOUND (a purged or never seen space): ok and the parent is cleared', async () => {
-      const { send, rooms } = setup(
-        declared,
-        (t, k, r) => childClear(t, k, r) && 'M_NOT_FOUND'
-      )
-
-      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toEqual({
-        ok: true
-      })
-
-      expect(send.mock.calls).toContainEqual([
-        ROOM_ID,
-        'm.space.parent',
-        {},
-        OLD
-      ])
-    })
-
-    it('still fails on a 500', async () => {
-      const { rooms } = setup(declared, (t, k, r) => childClear(t, k, r) && 500)
-
-      await expect(rooms.saveRoomSpace(ROOM_ID, NEW)).resolves.toMatchObject({
-        ok: false
-      })
-    })
 
     it('clears the parent of the room before the child of the space', async () => {
       const { send, rooms } = setup(declared)

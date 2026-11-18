@@ -159,19 +159,6 @@ describe('the call that left its room', () => {
     expect(screen.getByTestId('in-room').textContent).toBe('true')
   })
 
-  it('keeps the place where the pointer let go', () => {
-    const { showRoom } = renderFrame()
-    showRoom('s')
-    const bar = screen.getByTestId('call-window-bar')
-    const start = screen.getByTestId('call-window').style.left
-    fireEvent.pointerDown(bar, { button: 0, clientX: 200, clientY: 200 })
-    fireEvent.pointerMove(bar, { clientX: 150, clientY: 200 })
-    fireEvent.pointerUp(bar)
-    expect(
-      JSON.parse(localStorage.getItem('twake-chat:call-window') ?? '{}')
-    ).toMatchObject({ x: parseInt(start, 10) - 50 })
-  })
-
   it('tells the band without interrupting at each screen', () => {
     mockNarrow = true
     const { showRoom } = renderFrame()

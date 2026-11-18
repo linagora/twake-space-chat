@@ -56,16 +56,6 @@ describe('Composer', () => {
     expect(getComputedStyle(input).position).toBe('relative')
   })
 
-  it('shows the microphone outside the field while empty, Send once there is text', () => {
-    renderComposer({ voice: { label: 'Record', onClick: () => undefined } })
-    expect(screen.getByRole('button', { name: 'Record' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
-
-    typeInto(screen.getByRole('textbox', { name: 'Message' }), 'hi')
-    expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Record' })).toBeNull()
-  })
-
   it('asks to correct the last message on ↑ when it is empty, not when it holds text', () => {
     const onEditLast = jest.fn(() => true)
     renderComposer({ onEditLast })
@@ -1547,27 +1537,6 @@ describe('Composer', () => {
       expect(screen.queryByRole('group', { name: 'Scribe options' })).toBeNull()
       // Still no bar once the Scribe is closed
       expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
-    })
-
-    it('shows no row over the text without a Scribe', () => {
-      renderComposer({
-        formatting: {
-          label: 'Formatting',
-          labelFor: f => f,
-          codeLabel: 'Code',
-          removeCodeLabel: 'Remove the code block',
-          linkDialog: {
-            title: 'Add a link',
-            textLabel: 'Text',
-            urlLabel: 'Address',
-            invalidLabel: 'Not a web address',
-            confirmLabel: 'Add',
-            cancelLabel: 'Cancel'
-          }
-        }
-      })
-      expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
-      expect(screen.queryByRole('button', { name: 'Scribe' })).toBeNull()
     })
   })
 

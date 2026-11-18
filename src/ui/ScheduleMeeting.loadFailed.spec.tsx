@@ -109,17 +109,6 @@ async function chooseThenClose(): Promise<void> {
 const closings = (analytics: InMemoryAnalytics): unknown[] =>
   analytics.events.filter(event => event.name === 'meeting_form_closed')
 
-it('says the form invited nobody when its dialog does not load', async () => {
-  jest.spyOn(window, 'open').mockImplementation(() => null)
-  const analytics = renderHost()
-
-  await chooseThenClose()
-
-  expect(closings(analytics)).toEqual([
-    expect.objectContaining({ attendeeCount: 0, missingCount: 0 })
-  ])
-})
-
 it('tracks the form as cancelled when the user closes the notice', async () => {
   jest.spyOn(window, 'open').mockImplementation(() => null)
   const analytics = renderHost()

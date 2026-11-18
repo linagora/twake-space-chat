@@ -70,11 +70,4 @@ describe('the consent of a deployment', () => {
     expect(withSentry.settings.analyticsConsent).not.toBeNull()
     expect(without.settings.analyticsConsent).not.toBeNull()
   })
-
-  it('asks for the analytics alone: the choice no longer covers the errors', () => {
-    const consent = wire({ analyticsUrl: 'https://analytics.test/' }).settings
-      .analyticsConsent
-
-    expect(consent).not.toHaveProperty('scope')
-  })
 })

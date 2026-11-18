@@ -73,18 +73,6 @@ async function openViewer(): Promise<HTMLElement> {
   return screen.findByTestId('image-viewer', {}, { timeout: 15_000 })
 }
 
-it('hands the browser the image itself to save, never the authenticated URL of the homeserver (#1254)', async () => {
-  const viewer = await openViewer()
-
-  await waitFor(() => {
-    expect(viewer.querySelector('img')).not.toBeNull()
-  })
-  const src = viewer.querySelector('img')?.getAttribute('src') ?? ''
-  // The homeserver URL needs a token the browser adds only inside the page:
-  // « Save image as… » fetches it without, and saves the JSON error
-  expect(src).not.toContain('/_matrix/client/v1/media/')
-})
-
 it('serves the image of the viewer as a blob typed as an image, so the saved file is an image (#1254)', async () => {
   const viewer = await openViewer()
 

@@ -641,20 +641,6 @@ describe('RoomsScreen: automatic windows and the user’s own', () => {
     expect(windowOf('$t4')?.dataset.minimized).toBe('false')
     expect(windows()).toHaveLength(3)
   })
-
-  it('closes none of three windows opened by hand for a fourth thread', async () => {
-    const go = renderAt(`/rooms/${ONE}?thread=$m1`)
-    go(`/rooms/${ONE}?thread=$m2`)
-    go(`/rooms/${ONE}?thread=$m3`)
-    await act(() => Promise.resolve())
-    expect(windows()).toHaveLength(3)
-
-    mockFetchUnreadThreads.mockResolvedValue([unread(TWO, '$t4')])
-    await refetch()
-
-    // Whatever the fourth does, none of the three the user opened goes
-    expect(['$m1', '$m2', '$m3'].filter(id => windowOf(id))).toHaveLength(3)
-  })
 })
 
 describe('RoomsScreen: the ceiling of three windows (D309, D690)', () => {

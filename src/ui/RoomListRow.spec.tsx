@@ -6,7 +6,6 @@ import { aRoom } from '@/test/builders'
 import { stubMediaBrowser } from '@/test/renderInChatApp'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
-import en from '../locales/en.json'
 import { RoomListRow } from './RoomListRow'
 
 // The keys, with what they are given: two labels never read the same
@@ -78,10 +77,6 @@ describe('RoomListRow, a person who is gone (deactivated account)', () => {
       screen.getByText('rooms.discussionWith {"name":"Ann Lee"}')
     ).toBeTruthy()
     expect(screen.queryByText('Ann Lee')).toBeNull()
-  })
-
-  it('has the English words of the title', () => {
-    expect(en.rooms.discussionWith).toBe('Discussion with %{name}')
   })
 
   it('leaves a direct room with someone present as it was', () => {

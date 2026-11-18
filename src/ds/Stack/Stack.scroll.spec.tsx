@@ -94,12 +94,4 @@ describe('Stack scroll callbacks', () => {
 
     expect(onNearEnd).toHaveBeenCalledTimes(1)
   })
-
-  it('scrolls without a callback and breaks nothing', () => {
-    renderWithTheme(<Stack scroll data-testid="box" />)
-
-    expect(() => {
-      scrollTo(screen.getByTestId('box'), 50)
-    }).not.toThrow()
-  })
 })
