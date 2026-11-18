@@ -28,7 +28,9 @@ describe('the root error boundary', () => {
   let consoleError: jest.SpyInstance
   beforeEach(() => {
     // React logs the error it caught
-    consoleError = jest.spyOn(console, 'error').mockImplementation(() => {})
+    consoleError = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined)
   })
   afterEach(() => {
     consoleError.mockRestore()
@@ -73,7 +75,7 @@ describe('the root error boundary', () => {
     expect(reloadPage).toHaveBeenCalledTimes(1)
   })
 
-  it('lets the error reach onCaughtError of createRoot, for Sentry', async () => {
+  it('lets the error reach onCaughtError of createRoot, for Sentry', () => {
     const onCaughtError = jest.fn()
     const container = document.createElement('div')
     document.body.append(container)
@@ -82,7 +84,7 @@ describe('the root error boundary', () => {
     ).IS_REACT_ACT_ENVIRONMENT = true
     const root = createRoot(container, { onCaughtError })
 
-    await act(() => {
+    act(() => {
       root.render(
         inFrench(
           <RootErrorBoundary>
@@ -96,7 +98,7 @@ describe('the root error boundary', () => {
       expect.objectContaining({ message: 'render failure' }),
       expect.anything()
     )
-    await act(() => {
+    act(() => {
       root.unmount()
     })
     container.remove()

@@ -3,7 +3,6 @@ import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type TwakeServices } from '@/domain/twakeServices'
 
 import { type AppConfig } from './config'
-import { type MatrixServices } from './matrixSession'
 import { wireChatApp } from './wireChatApp'
 
 /*
@@ -20,14 +19,14 @@ const config = {
     environment: 'test',
     isFeedbackEnabled: false
   }
-} as unknown as AppConfig
+} as Partial<AppConfig>
 
 const services = {
   tomServerUrl: null,
   sideServiceUrl: null,
   commonSettings: null,
   suggestionsUserId: null
-} as unknown as TwakeServices
+} as Partial<TwakeServices>
 
 const consentStore: ConsentStore = {
   read: () => Promise.resolve(null),
@@ -39,13 +38,13 @@ function wire(
   twakeServices: Partial<TwakeServices> = {}
 ): ReturnType<typeof wireChatApp>['app'] {
   const { app } = wireChatApp(
-    { ...config, ...appConfig },
+    { ...config, ...appConfig } as AppConfig,
     { userId: '@a:hs.test', accessToken: 't' } as never,
     {
       consentStore,
       session: { getOpenIdToken: jest.fn() }
-    } as never as MatrixServices,
-    { ...services, ...twakeServices },
+    } as never,
+    { ...services, ...twakeServices } as TwakeServices,
     {
       workplace: null,
       isDeployment: true,

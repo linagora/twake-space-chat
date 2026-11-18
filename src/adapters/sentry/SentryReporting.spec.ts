@@ -106,6 +106,39 @@ describe('startSentry', () => {
     expect(sent).not.toHaveProperty('user')
   })
 
+  it('sends no Matrix id nor token from the messages, breadcrumbs and headers of an error', () => {
+    startSentry(options)
+    const beforeSend = jest.mocked(init).mock.calls[0]?.[0]?.beforeSend as (
+      event: object
+    ) => object | null
+
+    const sent = beforeSend({
+      message: 'sync of @alice:ex.org failed in !abc:ex.org',
+      exception: {
+        values: [
+          {
+            type: 'Error',
+            value:
+              'Cannot send $Ev3ntId_01234 as @alice:ex.org to !abc:ex.org?access_token=xyz&loginToken=xyz'
+          }
+        ]
+      },
+      breadcrumbs: [
+        { category: 'fetch', message: 'GET !abc:ex.org with access_token=xyz' }
+      ],
+      request: {
+        url: 'https://chat.test/',
+        headers: {
+          Referer: 'https://chat.test/rooms/!abc:ex.org?loginToken=xyz'
+        }
+      }
+    })
+
+    const text = JSON.stringify(sent)
+    expect(text).not.toMatch(/alice|abc|Ev3ntId|xyz/)
+    expect(text).toContain('access_token=[redacted]')
+  })
+
   it('sends through the transport that shrinks the screenshots of a feedback', () => {
     startSentry({ ...options, isFeedbackEnabled: true })
 

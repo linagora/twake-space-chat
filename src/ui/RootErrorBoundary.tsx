@@ -1,23 +1,42 @@
-import { Component, type ReactElement, type ReactNode } from 'react'
+import {
+  Component,
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useRef
+} from 'react'
 
-import { Button } from '@linagora/twake-mui'
+import { Button, Typography } from '@linagora/twake-mui'
 
 import { reloadPage } from '@/app/reloadPage'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 
 import { useI18n } from './useI18n'
 
-/** The screen shown instead of a white page; a function so that it can use hooks. */
+/**
+ * The screen shown instead of a white page; a function so that it can use
+ * hooks. Its title takes the focus when it appears (a new view focuses its
+ * title): `tabIndex={-1}` lets a heading hold it, `autoFocus` is refused.
+ */
 function CrashScreen(): ReactElement {
   const { t } = useI18n()
+  const title = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    title.current?.focus({ preventScroll: true })
+  }, [])
   return (
-    <CenteredState
-      isPage
-      title={t('crash.title')}
-      text={t('crash.text')}
-      data-testid="crash-screen"
-    >
-      <Button variant="contained" onClick={reloadPage}>
+    <CenteredState isPage data-testid="crash-screen">
+      <Typography variant="h3" component="h1" ref={title} tabIndex={-1}>
+        {t('crash.title')}
+      </Typography>
+      <Typography variant="body2" color="text.secondary">
+        {t('crash.text')}
+      </Typography>
+      <Button
+        variant="contained"
+        onClick={reloadPage}
+        data-testid="crash-reload"
+      >
         {t('crash.reload')}
       </Button>
     </CenteredState>

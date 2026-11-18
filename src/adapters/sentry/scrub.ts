@@ -23,11 +23,36 @@ export function scrubBreadcrumb(crumb: Breadcrumb): Breadcrumb | null {
   return { ...crumb, data: scrubbed }
 }
 
-/** `beforeSend`: scrubs the URL of the request of an event. */
-export function scrubEvent<E extends { request?: { url?: string } }>(
-  event: E
-): E {
-  const url = event.request?.url
-  if (!url) return event
-  return { ...event, request: { ...event.request, url: scrubUrl(url) } }
+interface Texts {
+  message?: string
+  exception?: { values?: { value?: string }[] }
+  breadcrumbs?: { message?: string }[]
+  request?: { url?: string; headers?: Record<string, string> }
+}
+
+const scrubField = <T extends object>(o: T, key: keyof T & string): T =>
+  typeof o[key] === 'string' ? { ...o, [key]: scrubUrl(o[key]) } : o
+
+/** `beforeSend`: scrubs the URL, the Referer and the texts of an event. */
+export function scrubEvent<E extends Texts>(event: E): E {
+  const { exception, breadcrumbs, request } = event
+  const out = { ...scrubField(event, 'message') }
+  if (exception?.values)
+    out.exception = {
+      ...exception,
+      values: exception.values.map(v => scrubField(v, 'value'))
+    }
+  if (breadcrumbs)
+    out.breadcrumbs = breadcrumbs.map(b => scrubField(b, 'message'))
+  if (request) {
+    const scrubbed = scrubField(request, 'url')
+    const headers = request.headers
+    out.request = headers?.Referer
+      ? {
+          ...scrubbed,
+          headers: { ...headers, Referer: scrubUrl(headers.Referer) }
+        }
+      : scrubbed
+  }
+  return out
 }

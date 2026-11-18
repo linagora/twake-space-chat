@@ -49,3 +49,38 @@ describe('scrubEvent', () => {
     expect(scrubEvent({})).toEqual({})
   })
 })
+
+describe('scrubEvent, the texts of an event', () => {
+  const event = {
+    message: 'failed for @alice:ex.org in !abc:ex.org',
+    exception: {
+      values: [
+        { type: 'Error', value: 'bad $Ev3ntId_01234 access_token=xyz' },
+        { type: 'Error', value: 'loginToken=xyz on @alice:ex.org' }
+      ]
+    },
+    breadcrumbs: [
+      { category: 'fetch', message: 'GET !abc:ex.org?loginToken=xyz' }
+    ],
+    request: {
+      headers: { Referer: 'https://a.test/rooms/!abc:ex.org?access_token=xyz' }
+    }
+  }
+
+  it('hides ids and tokens in the message, the exceptions, the breadcrumbs and the Referer', () => {
+    const out = scrubEvent(event)
+    expect(JSON.stringify(out)).not.toMatch(/alice|abc|Ev3ntId|xyz/)
+    expect(out.exception.values[0]?.value).toBe(
+      'bad [id] access_token=[redacted]'
+    )
+    expect(out.request.headers.Referer).toBe(
+      'https://a.test/rooms/[id]?access_token=[redacted]'
+    )
+  })
+
+  it('keeps the other fields', () => {
+    const out = scrubEvent(event)
+    expect(out.exception.values[0]?.type).toBe('Error')
+    expect(out.breadcrumbs[0]?.category).toBe('fetch')
+  })
+})

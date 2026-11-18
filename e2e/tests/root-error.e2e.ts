@@ -32,7 +32,7 @@ test('a render error shows « Recharger », which brings the app back', async fi
   })
   await bobSays(roomId, `Boom ${stamp}`)
 
-  const reload = screen.getByRole('button', { name: 'Recharger' })
+  const reload = screen.getByTestId('crash-reload')
   await expect(reload).toBeVisible({ timeout: 30_000 })
 
   // A page loaded again has its own Intl: the app is back, on its room

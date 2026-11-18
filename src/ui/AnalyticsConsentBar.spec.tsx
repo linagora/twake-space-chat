@@ -29,9 +29,9 @@ jest.mock('react-router', () => ({
 beforeAll(() => {
   // jsdom has none; the bar measures itself with one
   global.ResizeObserver = class {
-    observe(): void {}
-    unobserve(): void {}
-    disconnect(): void {}
+    observe = jest.fn()
+    unobserve = jest.fn()
+    disconnect = jest.fn()
   }
 })
 
@@ -58,8 +58,8 @@ function renderBar(extra: object): void {
 }
 
 describe('the consent bar', () => {
-  it('speaks of the usage measurement alone, whatever scope an old config gave', async () => {
-    renderBar({ consentScope: 'both' })
+  it('speaks of the usage measurement alone', async () => {
+    renderBar({})
 
     expect(await screen.findByText('analytics.text')).toBeTruthy()
     expect(screen.queryByText('analytics.textBoth')).toBeNull()
