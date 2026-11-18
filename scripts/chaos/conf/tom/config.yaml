@@ -48,6 +48,8 @@ features:
     enabled: true
 
 urls:
+  # required by the invitations (InvitationService builds the invitation link from it: Invalid URL without), as the e2e
+  signup: http://127.0.0.1:@CHAOS_APP_PORT@/signup
   chat: http://127.0.0.1:@CHAOS_APP_PORT@/
   invitation_redirect: http://127.0.0.1:@CHAOS_APP_PORT@/
 
