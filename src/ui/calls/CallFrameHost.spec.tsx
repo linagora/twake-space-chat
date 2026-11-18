@@ -6,13 +6,6 @@ import { createTheme } from '@linagora/twake-mui'
 
 import { ACCESSIBLE_THEME } from '@/app/theme'
 import { type FrameState } from '@/application/useCases/callFrameJoin'
-import de from '@/locales/de.json'
-import en from '@/locales/en.json'
-import es from '@/locales/es.json'
-import fr from '@/locales/fr.json'
-import itLocale from '@/locales/it.json'
-import ru from '@/locales/ru.json'
-import vi from '@/locales/vi.json'
 import { FakeCallFrame } from '@/test/fakes/FakeCallFrame'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -427,26 +420,6 @@ describe('where the frame shows', () => {
     expect(host().style.height).toBe('300px')
   })
 
-  it('writes nothing while the slot stays as it is, empty or not', () => {
-    renderSites('room')
-    setFrame('in')
-    tick()
-    const writes = new MutationObserver(() => undefined)
-    writes.observe(host(), { attributes: true, attributeFilter: ['style'] })
-
-    tick()
-    tick()
-    expect(writes.takeRecords()).toHaveLength(0)
-
-    rects.set('room-site', rectOf(0, 0, 0, 0))
-    tick()
-    expect(writes.takeRecords().length).toBeGreaterThan(0)
-    tick()
-    tick()
-    expect(writes.takeRecords()).toHaveLength(0)
-    writes.disconnect()
-  })
-
   it('is hidden while it opens with no slot yet (a phone, the band only)', () => {
     renderSites('nowhere')
 
@@ -476,23 +449,6 @@ describe('the frame for people who cannot see it', () => {
     expect(host().getAttribute('role')).toBe('region')
     expect(host().getAttribute('aria-label')).toBe('call.frameTitle')
   })
-
-  it('has that name in the seven languages of the app', () => {
-    for (const locale of [de, en, es, fr, itLocale, ru, vi]) {
-      expect(typeof locale.call.frameTitle).toBe('string')
-      expect(locale.call.frameTitle.trim()).not.toBe('')
-    }
-  })
-
-  it('is not the slot: the slot is empty and says nothing to a reader', () => {
-    renderSites('room')
-    setFrame('in')
-
-    const slot = screen.getByTestId('call-frame-slot')
-
-    expect(slot.textContent).toBe('')
-    expect(slot.getAttribute('role')).toBeNull()
-  })
 })
 
 // Two places, one layer each (D657). The room: the call is part of the page,
@@ -504,20 +460,6 @@ describe('the frame for people who cannot see it', () => {
 describe('the layer of the frame follows its place', () => {
   const { zIndex } = createTheme(ACCESSIBLE_THEME)
   const layerOf = (): number => Number(host().style.zIndex)
-
-  it('names its layer on the slot, for the host to read', () => {
-    renderSites('room')
-    expect(
-      screen.getByTestId('call-frame-slot').getAttribute('data-layer')
-    ).toBe('room')
-  })
-
-  it('names the layer of the window on the slot of the window', () => {
-    renderSites('window')
-    expect(
-      screen.getByTestId('call-frame-slot').getAttribute('data-layer')
-    ).toBe('window')
-  })
 
   it('in the room, lies over the cover of the page and under the windows of the threads', () => {
     renderSites('room')

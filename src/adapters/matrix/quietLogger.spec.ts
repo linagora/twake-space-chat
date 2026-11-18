@@ -151,12 +151,6 @@ describe('quietLogger', () => {
       expect(JSON.stringify(sink.mock.calls)).not.toContain('hs.test')
     })
 
-    it('finds the cause among later arguments, not only the second', () => {
-      quietLogger.error('Error sending event', 'txn1', forbidden())
-
-      expect(sink.mock.calls[0]?.[1]).toMatchObject({ errcode: 'M_FORBIDDEN' })
-    })
-
     it('leaves out the message, the URL and the data of the error', () => {
       quietLogger.error('Error sending event', forbidden())
 

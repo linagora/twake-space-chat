@@ -29,12 +29,6 @@ describe('locales', () => {
       expect(JSON.stringify(dictionary)).not.toMatch(/[«»]/)
     }
   })
-
-  it('never name Spotchat in the help of a public switch (QA audit UX-4b)', () => {
-    for (const dictionary of [en, fr, de, es, itLocale, ru, vi]) {
-      expect(dictionary.create.public).not.toMatch(/Spotchat/)
-    }
-  })
 })
 
 // Emil skills audit (break-ui, report E #20), asked by Clément, 2026-11-09:

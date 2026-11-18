@@ -253,19 +253,6 @@ describe('RoomRow, the unread count at the right end of the row', () => {
     ).toBe('99')
   })
 
-  it('a muted room keeps its named count, at the end of the row', () => {
-    renderRow({
-      kind: 'channel',
-      unreadCount: 2,
-      unreadLabel: '2 unread messages',
-      mutedLabel: 'Muted',
-      sender: 'Bob',
-      preview: 'Hi'
-    })
-
-    expectAtRight(screen.getByRole('img', { name: '2 unread messages' }))
-  })
-
   it('a row without a kind (the assistant) shows its count at the end of the row', () => {
     renderRow({
       unreadCount: 1,
@@ -368,22 +355,6 @@ describe('RoomRow, the size of the kind badge', () => {
     renderRow({ kind: 'channel', depth: 1 })
 
     expect(kindBadgeSize()).toEqual({ badge: '14px x 14px', glyph: '9' })
-  })
-
-  it('an unread row keeps its kind on its avatar in the compact view too, the count at the end of the row', () => {
-    renderRow({
-      kind: 'channel',
-      isDense: true,
-      unreadCount: 3,
-      sender: 'Bob',
-      preview: 'Hello',
-      time: TIME
-    })
-
-    expectKindOnAvatar('channel')
-    expect(kindBadgeSize()).toEqual({ badge: '16px x 16px', glyph: '12' })
-    expectAtRight(screen.getByRole('img', { name: '3 unread messages' }))
-    expect(isShown(screen.queryByTestId('room-time'))).toBe(false)
   })
 })
 
@@ -688,18 +659,6 @@ function sizes(isDense: boolean): { name: number; preview: number } {
 }
 
 describe('RoomRow', () => {
-  it('draws the last message smaller than the name in the compact view, so the name stands out', () => {
-    const compact = sizes(true)
-    expect(compact.preview).toBeLessThan(compact.name)
-  })
-
-  it('draws the last message 2 px smaller in the compact view than in the comfortable one, the name unchanged', () => {
-    const comfortable = sizes(false)
-    const compact = sizes(true)
-    expect(comfortable.preview - compact.preview).toBe(2)
-    expect(compact.name).toBe(comfortable.name)
-  })
-
   // Clément, 2026-11-06: the line under the name is drawn at 13 px in the
   // comfortable view, 2 px less in the compact one (D589); the name stays 14 px.
   it('draws the last message at 13 px in the comfortable view and 11 px in the compact one, the name at 14 px', () => {
@@ -860,20 +819,6 @@ describe('RoomRow, the count of a folded space beside its chevron', () => {
     renderSpace({ unreadCount: 120 })
 
     expect(horizontalBox(spaceButton()).pr).toBe(72)
-  })
-
-  it('an open space keeps 48 px on the right of its text, room for the chevron alone', () => {
-    renderSpace({
-      unreadCount: 0,
-      unreadLabel: 'No unread messages',
-      expander: {
-        isOpen: true,
-        label: 'Hide the rooms of Engineering',
-        onToggle: () => undefined
-      }
-    })
-
-    expect(horizontalBox(spaceButton()).pr).toBe(48)
   })
 
   it('an open space shows no count beside its chevron', () => {

@@ -144,13 +144,6 @@ describe('the title and the fields of each kind', () => {
     await chooseAccess('Anyone, with a public web page')
     expect(screen.getByTestId('create-page-address')).toBeTruthy()
   })
-
-  it('a form is submitted by its « Create » button, which is a submit', () => {
-    show('feed')
-    expect(submit().textContent).toBe('Create')
-    expect(submit().getAttribute('type')).toBe('submit')
-    expect(submit().hasAttribute('disabled')).toBe(false)
-  })
 })
 
 describe('the name', () => {

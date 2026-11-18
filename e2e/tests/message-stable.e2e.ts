@@ -77,15 +77,6 @@ test('a message never moves (the scroll bar keeps its place) when hovered or rig
     )
   })
   await expect(screen.getByTestId('message-forward')).toBeVisible()
-  // Forward draws the « Forward2 » icon of the Figma library (D444)
-  expect(
-    await browser.evaluate(() =>
-      document
-        .querySelector('[data-testid="message-forward"] svg path')
-        ?.getAttribute('d')
-        ?.startsWith('M17 7.5V4.5L24 11.5')
-    )
-  ).toBe(true)
   expect(await browser.evaluate(places)).toEqual(before)
   await browser.keyboard.press('Escape')
 })

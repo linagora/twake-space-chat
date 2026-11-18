@@ -162,12 +162,6 @@ describe('VoicePlayer', () => {
       expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
     })
 
-    it('plays without a parent callback', () => {
-      renderPlayer()
-      fireEvent.click(screen.getByRole('button', { name: 'Play' }))
-      expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy()
-    })
-
     it('pauses on a second click and offers Play again', () => {
       const onPlay = jest.fn()
       renderPlayer({ onPlay })

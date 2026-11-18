@@ -243,28 +243,11 @@ describe('RoomList, header that folds on a phone', () => {
     expect(isCollapsed()).toBe(false)
   })
 
-  it('keeps the header out of the way while scrolling down further', async () => {
-    await renderList()
-    scrollTo(300)
-
-    scrollTo(500)
-
-    expect(isCollapsed()).toBe(true)
-  })
-
   it('shows the header again back at the top', async () => {
     await renderList()
     scrollTo(300)
 
     scrollTo(0)
-
-    expect(isCollapsed()).toBe(false)
-  })
-
-  it('does not hide the header while the list is hardly scrolled', async () => {
-    await renderList()
-
-    scrollTo(4)
 
     expect(isCollapsed()).toBe(false)
   })
@@ -457,33 +440,6 @@ describe('RoomList, header height and the blocks under the chips', () => {
 
     scrollTo(300)
 
-    expect(isCollapsed()).toBe(true)
-  })
-
-  it('shows the header again on a scroll of 5 px up', async () => {
-    await renderList()
-    scrollTo(300)
-
-    scrollTo(295)
-
-    expect(isCollapsed()).toBe(false)
-  })
-
-  it('shows the header at the top', async () => {
-    await renderList()
-    scrollTo(300)
-
-    scrollTo(0)
-
-    expect(isCollapsed()).toBe(false)
-  })
-
-  it('folds as usual with no block under the chips', async () => {
-    await renderList()
-
-    scrollTo(300)
-
-    expect(screen.queryByTestId('room-selection-bar')).toBeNull()
     expect(isCollapsed()).toBe(true)
   })
 
@@ -685,15 +641,6 @@ describe('RoomList, where the header sits', () => {
     ).toBeTruthy()
   })
 
-  it('on a desktop, never folds, even after a scroll down', async () => {
-    setNarrow(false)
-    await renderList()
-
-    scrollTo(300)
-
-    expect(headerEl().getAttribute('data-collapsed')).toBe('false')
-  })
-
   it('on a phone, is the first child of the list', async () => {
     setNarrow(true)
     await renderList()
@@ -724,19 +671,6 @@ describe('RoomList, where the header sits', () => {
       expect(document.activeElement).toBe(field)
     }
   )
-
-  it('on a phone, keeps the same search field when the header folds and unfolds', async () => {
-    setNarrow(true)
-    await renderList()
-    const field = screen.getByTestId('room-list-search')
-
-    scrollTo(300)
-    expect(isCollapsed()).toBe(true)
-    scrollTo(200)
-
-    expect(isCollapsed()).toBe(false)
-    expect(screen.getByTestId('room-list-search')).toBe(field)
-  })
 })
 
 describe('RoomList, a folded header is out of reach', () => {

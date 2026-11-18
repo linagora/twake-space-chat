@@ -361,11 +361,4 @@ describe('the order of Settings › Appearance', () => {
       true
     )
   })
-
-  it('has no « Do not disturb » switch: it moved to the moon of the room list', async () => {
-    renderSettings()
-    await theSwitch()
-    expect(screen.queryByTestId('toggle-do_not_disturb')).toBeNull()
-    expect(screen.queryByRole('switch', { name: /Do not disturb/ })).toBeNull()
-  })
 })

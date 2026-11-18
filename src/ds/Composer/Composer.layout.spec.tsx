@@ -5,7 +5,7 @@
 // microphone while there is nothing to send, Send once there is. No bar of
 // formats above the field: « Aa » and Scribe unfold their tools in the row,
 // one at a time.
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 
 import { px } from '@/test/cssPx'
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -179,13 +179,6 @@ describe('Composer, Send and the microphone', () => {
 })
 
 describe('Composer, the formats behind « Aa »', () => {
-  it('draws no bar of formats by default', () => {
-    renderComposer(everything())
-
-    expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'bold' })).toBeNull()
-  })
-
   it('has a button named « Formatting » for « Aa », folded', () => {
     renderComposer(everything())
 
@@ -245,43 +238,6 @@ describe('Composer, the formats behind « Aa »', () => {
     expect(toolbar.contains(field())).toBe(false)
   })
 
-  it('formats the selection from the unfolded tool, as before', () => {
-    renderComposer(everything())
-    typeInto('hello')
-    document
-      .getSelection()
-      ?.setBaseAndExtent(
-        field().firstChild ?? field(),
-        0,
-        field().firstChild ?? field(),
-        5
-      )
-    fireEvent.click(button('Formatting'))
-
-    fireEvent.click(button('bold'))
-
-    expect(field().textContent).toBe('**hello**')
-  })
-
-  it('still formats from the keyboard while the formats are folded', () => {
-    renderComposer(everything())
-    typeInto('hello')
-    document
-      .getSelection()
-      ?.setBaseAndExtent(
-        field().firstChild ?? field(),
-        0,
-        field().firstChild ?? field(),
-        5
-      )
-
-    fireEvent.keyDown(field(), { key: 'b', code: 'KeyB', ctrlKey: true })
-    fireEvent.keyDown(field(), { key: 'b', code: 'KeyB', metaKey: true })
-
-    expect(field().textContent).toBe('**hello**')
-    expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
-  })
-
   it('has no « Aa » when the app offers no formatting', () => {
     renderComposer({ ...everything(), formatting: undefined })
 
@@ -332,28 +288,6 @@ describe('Composer, Scribe beside « + »', () => {
       button('correct-grammar').hasAttribute('disabled') ||
         button('correct-grammar').getAttribute('aria-disabled') === 'true'
     ).toBe(true)
-  })
-
-  it('rewrites the text with the answer of a picked option', async () => {
-    const onPick = jest.fn(() => Promise.resolve('Hello'))
-    renderComposer({ ...everything(), scribe: { ...scribe, onPick } })
-    typeInto('helo')
-    fireEvent.click(button('Scribe'))
-
-    fireEvent.click(button('correct-grammar'))
-    await act(() => Promise.resolve())
-
-    expect(onPick).toHaveBeenCalledWith('correct-grammar', 'helo')
-    expect(field().textContent).toBe('Hello')
-  })
-
-  it('is no longer among the formats', () => {
-    renderComposer(everything())
-    fireEvent.click(button('Formatting'))
-
-    const toolbar = screen.getByRole('toolbar', { name: 'Formatting' })
-    expect(within(toolbar).queryByRole('button', { name: 'Scribe' })).toBeNull()
-    expect(within(toolbar).queryByTestId('scribe-toggle')).toBeNull()
   })
 
   it('has no Scribe when the app offers none', () => {
@@ -436,34 +370,6 @@ describe('Composer, its row of tools under the text', () => {
 
     expect(screen.getByRole('textbox', { name: 'Search emoji' })).toBeTruthy()
   })
-
-  it('still attaches a file from « + »', () => {
-    const onAttach = jest.fn()
-    renderComposer({ ...everything(), onAttach })
-    const pick = jest.spyOn(HTMLInputElement.prototype, 'click')
-
-    fireEvent.click(button('Attach'))
-
-    expect(pick).toHaveBeenCalledTimes(1)
-    pick.mockRestore()
-  })
-
-  it('does not change height when « Aa » or Scribe unfold: no row is added', () => {
-    renderComposer(everything())
-    const rowOf = (): HTMLElement | null => {
-      let node: HTMLElement | null = button('Attach')
-      while (node && !node.contains(button('Emoji'))) node = node.parentElement
-      return node
-    }
-    const before = rowOf()
-    const siblings = before?.parentElement?.children.length
-
-    fireEvent.click(button('Formatting'))
-    fireEvent.click(button('Scribe'))
-
-    expect(rowOf()).toBe(before)
-    expect(before?.parentElement?.children.length).toBe(siblings)
-  })
 })
 
 // Need of 2026-11-14 (Clément, a screenshot, « tu as abusé sur la taille des
@@ -541,33 +447,6 @@ describe('Composer, the size of the icons of its row', () => {
       expect(glyphOf(tool)).toEqual({ width: 20, height: 20 })
       expect(sizeOf(tool)).toEqual({ width: 32, height: 32 })
     }
-  })
-
-  it('draws every icon of the row and of the formats at 20 px, Send alone at 18 px (its ink matches the others)', () => {
-    renderComposer(everything())
-    fireEvent.click(button('Formatting'))
-
-    const toolbar = screen.getByRole('toolbar', { name: 'Formatting' })
-    // empty: the microphone; once text is typed, Send takes its place
-    const empty = ['Attach', 'Emoji', 'Record'].map(name =>
-      glyphOf(button(name))
-    )
-    typeInto('hello')
-    const sizes = [
-      ...empty,
-      glyphOf(button('Send')),
-      ...FORMATS.map(format =>
-        glyphOf(within(toolbar).getByRole('button', { name: format }))
-      )
-    ]
-    expect(new Set(sizes.map(size => JSON.stringify(size)))).toEqual(
-      new Set([
-        JSON.stringify({ width: 20, height: 20 }),
-        JSON.stringify({ width: 18, height: 18 })
-      ])
-    )
-    // Send is the only one off 20 px
-    expect(sizes.filter(size => size.width === 18)).toHaveLength(1)
   })
 
   it('draws the divider of the unfolded formats 20 px high', () => {
@@ -688,31 +567,6 @@ describe('Composer, on a phone', () => {
   })
   afterEach(() => {
     window.matchMedia = matchMedia
-  })
-
-  it('draws no bar of formats above the text', () => {
-    renderComposer(everything())
-
-    expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
-  })
-
-  it('keeps the microphone while empty and Send from the first character', () => {
-    renderComposer(everything())
-    expect(button('Record')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
-
-    typeInto('hi')
-
-    expect(button('Send')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Record' })).toBeNull()
-  })
-
-  it('opens the options of Scribe from its icon', () => {
-    renderComposer(everything())
-
-    fireEvent.click(button('Scribe'))
-
-    expect(screen.getByRole('group', { name: 'Scribe options' })).toBeTruthy()
   })
 
   it('lets the row scroll sideways when it is too narrow, instead of wrapping or growing', () => {

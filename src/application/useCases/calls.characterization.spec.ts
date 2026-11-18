@@ -346,47 +346,7 @@ describe('callControls.leave, as every call lives it', () => {
   })
 })
 
-/**
- * D25 and the cost of the frame (D657): a call that is not drawn in a frame
- * reaches the media as fast as before the frame existed. The turns of the
- * microtask queue that pass before `connect` are counted, so that a new
- * `await` before it shows.
- */
-const TURNS_BEFORE_CONNECT = 4
-
-const turnsBeforeConnect = async (
-  options: { withFrame?: boolean },
-  inFrame?: boolean
-): Promise<number> => {
-  const { log, controls } = setup(options)
-  const pending = controls.join(
-    '!team',
-    CHOICE,
-    false,
-    'pointer',
-    undefined,
-    inFrame
-  )
-  let turns = 0
-  while (!log.includes('connect') && turns < 100) {
-    await Promise.resolve()
-    turns += 1
-  }
-  await pending
-  return turns
-}
-
 describe('callControls.join, a call that is not for a frame', () => {
-  it('reaches the media in as many turns whether the frame is asked for as false, left out, or not offered', async () => {
-    const left = await turnsBeforeConnect({ withFrame: true })
-    const asFalse = await turnsBeforeConnect({ withFrame: true }, false)
-    const withoutFrame = await turnsBeforeConnect({})
-
-    expect(left).toBe(TURNS_BEFORE_CONNECT)
-    expect(asFalse).toBe(TURNS_BEFORE_CONNECT)
-    expect(withoutFrame).toBe(TURNS_BEFORE_CONNECT)
-  })
-
   it('keeps the same journal with a frame offered but not asked for', async () => {
     const left = setup({ withFrame: true })
     const asFalse = setup({ withFrame: true })

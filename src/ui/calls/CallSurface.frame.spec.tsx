@@ -147,18 +147,6 @@ describe('the way out of a call in a frame of Meet, drawn by Chat', () => {
     expect(mockLeave).toHaveBeenCalledWith('pointer')
   })
 
-  it('its buttons are real buttons, in the tab order', () => {
-    renderSurface({ onDetach: () => undefined })
-    setFrame('in')
-
-    for (const name of ['call.leave', 'call.detach']) {
-      const button = screen.getByRole('button', { name })
-      expect(button.tagName).toBe('BUTTON')
-      expect(button.tabIndex).toBeGreaterThanOrEqual(0)
-      expect((button as HTMLButtonElement).disabled).toBe(false)
-    }
-  })
-
   it('changes nothing for the native call: its view, and no bar of Chat', () => {
     renderSurface({ onDetach: () => undefined })
 

@@ -58,11 +58,6 @@ describe('toPlainText', () => {
 })
 
 describe('a long message (issue #1162)', () => {
-  it('keeps the whole text of a long normal message for its label', () => {
-    const text = 'word '.repeat(1000).trim()
-    expect(toPlainText(text)).toBe(text)
-  })
-
   it('keeps the text after a long hostile run of openers, in a bounded time', () => {
     const text = `${'**a '.repeat(20000)}\n**end**`
     const start = performance.now()

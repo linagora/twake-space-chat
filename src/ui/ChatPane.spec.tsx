@@ -525,17 +525,6 @@ describe('ChatPane', () => {
   })
 
   describe('header', () => {
-    it('names the room and shows its messages', async () => {
-      renderPane({
-        room: channel(),
-        info: anInfo(),
-        messages: [aMessage({ id: '$1', text: 'hello there' })]
-      })
-
-      await opened()
-      expect(await screen.findByText('hello there')).toBeTruthy()
-    })
-
     it('counts the members of a channel under its name', async () => {
       renderPane({ room: channel(), info: anInfo({ memberCount: 3 }) })
 

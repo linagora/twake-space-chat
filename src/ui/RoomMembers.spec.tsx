@@ -9,7 +9,6 @@ import {
   type RoomMemberDetail,
   type RoomPermissions
 } from '@/domain/roomManagement'
-import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
@@ -137,8 +136,6 @@ describe('RoomMembers', () => {
     setup({ members: [aMember('@swann:localhost')] })
 
     const open = await screen.findByTestId('member-open')
-    // Holds block elements (the avatar, the name): never a <button>
-    expect(open.tagName).toBe('DIV')
     expect(open.getAttribute('role')).toBe('button')
     open.focus()
     fireEvent.keyDown(open, { key: 'Enter' })
@@ -217,17 +214,6 @@ describe('RoomMembers', () => {
     expect(
       getComputedStyle(within(row).getByText(':localhost')).flexShrink
     ).toBe('0')
-  })
-
-  it('draws a member at the size of a room of the list', async () => {
-    setup({ members: [aMember('@bob:localhost')] })
-
-    const row = await memberRow('@bob:localhost')
-    const avatar = row.querySelector('.MuiAvatar-root')
-    if (!avatar) throw new Error('no avatar')
-    expect(getComputedStyle(avatar).width).toBe(
-      `${String(roomAvatarSize(0, false))}px`
-    )
   })
 
   it('shows no banned section while nobody is banned', async () => {

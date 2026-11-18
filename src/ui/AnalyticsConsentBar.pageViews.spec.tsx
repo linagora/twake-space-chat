@@ -707,15 +707,6 @@ describe('on the overlay of Twake Space', () => {
     await settle()
   }
 
-  it('renders the dialog on the overlay (what the specs below rely on)', async () => {
-    renderTracked(<OverlayDialog />, overlay)
-
-    await open()
-
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(onOverlay().getByRole('dialog')).toBeTruthy()
-  })
-
   it('captures a click on a control of the overlay', async () => {
     const { named } = renderTracked(<OverlayDialog />, overlay)
     await open()

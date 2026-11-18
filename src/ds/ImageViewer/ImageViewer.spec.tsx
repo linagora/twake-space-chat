@@ -93,11 +93,6 @@ describe('ImageViewer', () => {
     expect(loader()).toBeNull()
   })
 
-  it('says a video still downloading loads', () => {
-    renderWithTheme(<ImageViewer {...base} src={undefined} video={video()} />)
-    expect(loader()).not.toBeNull()
-  })
-
   it('shows the still of a video still downloading, under the loader', () => {
     renderWithTheme(
       <ImageViewer

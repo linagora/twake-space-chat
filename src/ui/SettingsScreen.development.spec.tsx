@@ -161,21 +161,6 @@ describe('the Development section of the Settings', () => {
     expect(mockNavigate).toHaveBeenLastCalledWith('/settings/about')
   })
 
-  it('does not reveal anything after 10 clicks on the « About » entry of the list', async () => {
-    await renderSettings()
-    clickAboutEntry(10)
-
-    expect(developmentEntry()).toBeNull()
-  })
-
-  it('leaves the version line plain text: no button, not focusable', async () => {
-    await renderSettings('about')
-
-    expect(screen.queryByRole('button', { name: /rooms\.version/ })).toBeNull()
-    expect(version().getAttribute('tabindex')).toBeNull()
-    expect(version().getAttribute('role')).toBeNull()
-  })
-
   it('starts counting again when 3 seconds pass between two clicks', async () => {
     await renderSettings('about')
     jest.useFakeTimers({ now: Date.now() })

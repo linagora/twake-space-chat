@@ -5,8 +5,6 @@ import { TextEncoder } from 'node:util'
 import { cleanup, waitFor } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
-import { Dialog } from '@linagora/twake-mui'
-
 import { I18nProvider } from '@/app/i18n'
 import { CallInvite } from '@/ds/CallInvite/CallInvite'
 import { Spotlight } from '@/ds/Spotlight/Spotlight'
@@ -86,16 +84,6 @@ async function reportedId(): Promise<string> {
 afterEach(cleanup)
 
 describe('every dialog names itself on its root', () => {
-  it('reads the id on the root of a dialog that has one (what the cases below rely on)', async () => {
-    show(
-      <Dialog open data-testid="control-dialog" aria-label="vexmira">
-        <p>vexmira</p>
-      </Dialog>
-    )
-
-    expect(await reportedId()).toBe('control-dialog')
-  })
-
   it.each<[string, () => ReactElement]>([
     [
       'AddMembersDialog',

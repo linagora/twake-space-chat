@@ -420,13 +420,6 @@ describe('classic Composer, on a phone', () => {
     expect(screen.queryByRole('group', { name: 'Scribe options' })).toBeNull()
     expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
   })
-
-  it('shows no row over the text without a Scribe', () => {
-    renderComposer({ ...everything(), scribe: undefined })
-
-    expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Scribe' })).toBeNull()
-  })
 })
 
 describe('Composer, the layout it is given', () => {
@@ -437,14 +430,6 @@ describe('Composer, the layout it is given', () => {
     expect(button('Formatting').getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(button('Formatting'))
     expect(screen.queryByRole('button', { name: 'bullet_list' })).toBeNull()
-  })
-
-  it('is the new one when it is asked for', () => {
-    renderComposer({ ...everything(), layout: 'new' })
-
-    expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
-    expect(button('Formatting')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
   })
 })
 

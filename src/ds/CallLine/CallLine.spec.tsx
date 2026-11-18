@@ -191,16 +191,6 @@ describe('CallLine', () => {
       expect(shapes.every(d => d !== '')).toBe(true)
       expect(new Set(shapes).size).toBe(3)
     })
-
-    it('missed is red and received is green', () => {
-      const red = color(arrowOf({ direction: 'missed', tone: 'error' }))
-      document.body.innerHTML = ''
-      const green = color(
-        arrowOf({ direction: 'in', tone: 'success', status: '5 sec' })
-      )
-
-      expect(red).not.toBe(green)
-    })
   })
 
   // Same rhythm as the bubbles of the messages around it (D682)

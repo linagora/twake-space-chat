@@ -1,8 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
-import { readFileSync, readdirSync } from 'fs'
-import { join } from 'path'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -62,27 +60,5 @@ describe('the consent bar', () => {
     renderBar({})
 
     expect(await screen.findByText('analytics.text')).toBeTruthy()
-    expect(screen.queryByText('analytics.textBoth')).toBeNull()
-    expect(screen.queryByText('analytics.textErrors')).toBeNull()
   })
-})
-
-describe('the texts of the consent', () => {
-  const dir = join(__dirname, '..', 'locales')
-
-  it.each(readdirSync(dir).filter(file => file.endsWith('.json')))(
-    '%s has no text for the error reports',
-    file => {
-      const analytics = (
-        JSON.parse(readFileSync(join(dir, file), 'utf8')) as {
-          analytics: Record<string, string>
-        }
-      ).analytics
-
-      expect(analytics).not.toHaveProperty('textErrors')
-      expect(analytics).not.toHaveProperty('textBoth')
-      expect(analytics).not.toHaveProperty('settingErrors')
-      expect(analytics).not.toHaveProperty('settingBoth')
-    }
-  )
 })

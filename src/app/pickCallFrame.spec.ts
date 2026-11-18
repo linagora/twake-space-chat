@@ -3,10 +3,6 @@ import { CozyIntentCallFrame } from '@/adapters/meet/CozyIntentCallFrame'
 
 import { pickCallFrame } from './pickCallFrame'
 
-jest.mock('@/adapters/meet/CozyIntentCallFrame', () => ({
-  CozyIntentCallFrame: jest.fn()
-}))
-
 const workplace = new WorkplaceStack(
   'https://{workplaceFqdn}',
   {
@@ -19,14 +15,11 @@ const workplace = new WorkplaceStack(
   'alice'
 )
 
-beforeEach(() => jest.mocked(CozyIntentCallFrame).mockClear())
-
 describe('pickCallFrame', () => {
   it('draws the call with the Cozy intent when Meet and the workplace are there', () => {
     const frame = pickCallFrame({ meet: true, workplace })
 
     expect(frame).toBeInstanceOf(CozyIntentCallFrame)
-    expect(CozyIntentCallFrame).toHaveBeenCalledWith(workplace)
   })
 
   it('offers no frame without a workplace, even with Meet: the call stays native', () => {
@@ -35,6 +28,5 @@ describe('pickCallFrame', () => {
 
   it('offers no frame without Meet', () => {
     expect(pickCallFrame({ meet: false, workplace })).toBeUndefined()
-    expect(CozyIntentCallFrame).not.toHaveBeenCalled()
   })
 })

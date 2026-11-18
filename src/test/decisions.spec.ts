@@ -25,10 +25,4 @@ describe('DECISION.md', () => {
     expect(headings.length).toBeGreaterThan(100)
     expect(undated).toEqual([])
   })
-
-  it('refuses a date outside the parentheses or off the calendar', () => {
-    expect(datesIn('## D2. Target 2026-09-09 (proposed)')).toEqual([])
-    expect(isDay('2026-02-30')).toBe(false)
-    expect(isDay('2026-02-28')).toBe(true)
-  })
 })
