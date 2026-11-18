@@ -255,7 +255,6 @@ export const STORAGE_KEYS = {
   /** Trial switch of this device, the Meet call in a frame (D658): `'true'`. */
   devMeetIframe: 'twake-chat.dev.meetIframe',
   /** Trial switch of this device, the Meet call as a Cozy intent: `'true'`. */
-  devMeetIntent: 'twake-chat.dev.meetIntent',
   recentEmojis: 'twake-chat.recent-emojis',
   personalized: 'twake-chat.personalized',
   seenDevices: 'twake-chat.seenDevices:',

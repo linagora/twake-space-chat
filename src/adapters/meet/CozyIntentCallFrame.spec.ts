@@ -3,10 +3,12 @@ import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import { sso, stackAnswer, TOKEN_EXCHANGE } from '@/adapters/drive/testing'
 import {
   CALL_FRAME_CONTAINER_WAIT_MS,
+  type CallFrame,
   type CallFrameHandlers,
   type CallFrameOptions
 } from '@/application/ports/CallFrame'
 import {
+  describeCallFrameContract,
   MEET_ROOM,
   MEET_TOKEN
 } from '@/application/ports/contracts/CallFrame.contract'
@@ -125,6 +127,54 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
+describe('CozyIntentCallFrame keeps the contract of CallFrame', () => {
+  describeCallFrameContract(() => {
+    const { frame } = frameOf()
+    let unreachable = false
+    let closes = 0
+    const last = (): Started | undefined => started[started.length - 1]
+    const say = (event: unknown): Promise<void> => {
+      last()?.onResult(event)
+      return Promise.resolve()
+    }
+    const port: CallFrame = {
+      attach: container => {
+        frame.attach(container)
+      },
+      open: async (opened, on) => {
+        // A token that tells no room: the service cannot be addressed
+        const asked = unreachable
+          ? { ...opened, server: { ...opened.server, token: 'garbage' } }
+          : opened
+        const result = await frame.open(asked, on)
+        if (!result.ok) return result
+        return {
+          ok: true,
+          close: () => {
+            closes += 1
+            result.close()
+          }
+        }
+      }
+    }
+    return Promise.resolve({
+      port,
+      joined: () => say({ event: 'joined' }),
+      left: () => say({ event: 'left' }),
+      fail: code => say({ event: 'error', code }),
+      makeUnreachable: () => {
+        unreachable = true
+      },
+      closed: () => closes,
+      makeContainer: () => document.createElement('div'),
+      drawnIn: () => {
+        const live = last()
+        return live?.stop.mock.calls.length === 0 ? live.container : null
+      }
+    })
+  })
+})
+
 describe('CozyIntentCallFrame', () => {
   it('asks the stack for an OPEN of io.cozy.visio.rooms with the Meet room of the token, the token, the devices and no name, and no LiveKit token in any URL', async () => {
     const { result } = await opened()
@@ -160,7 +210,7 @@ describe('CozyIntentCallFrame', () => {
     ['garbage', 'garbage'],
     ['a token with no room', `e30.${btoa(JSON.stringify({ video: {} }))}.sig`]
   ])(
-    "answers 'frame_unavailable', as MeetCallFrame, when the token is %s",
+    "answers 'frame_unavailable', when the token is %s",
     async (_name, token) => {
       const { frame } = frameOf()
       frame.attach(document.createElement('div'))
