@@ -718,6 +718,32 @@ describe('ChatPane', () => {
   })
 
   describe('waiting for the room', () => {
+    // Feedback 2026-11-18: the header jumped when the room came (no avatar,
+    // a « Loading » title, then both): its place is held meanwhile
+    it('holds the place of the avatar and of the name in the header while the room has not come', async () => {
+      renderPane({ syncState: 'initial' })
+
+      const header = await screen.findByTestId('pane-header')
+      expect(within(header).getByTestId('header-skeleton-avatar')).toBeTruthy()
+      expect(within(header).getByTestId('header-skeleton-title')).toBeTruthy()
+    })
+
+    it('holds the place of the avatar while the room is known by name but its view is late', async () => {
+      renderPane({ room: channel(), info: anInfo(), isViewPending: true })
+
+      const header = await screen.findByTestId('pane-header')
+      expect(within(header).getByTestId('header-skeleton-avatar')).toBeTruthy()
+    })
+
+    it('draws no skeleton in the header once the room has come', async () => {
+      renderPane({ room: channel(), info: anInfo() })
+
+      await opened()
+      const header = screen.getByTestId('pane-header')
+      expect(within(header).queryByTestId('header-skeleton-avatar')).toBeNull()
+      expect(within(header).queryByTestId('header-skeleton-title')).toBeNull()
+    })
+
     it('shows the skeleton while the first sync runs, the composer under it', async () => {
       renderPane({ syncState: 'initial' })
 

@@ -1,6 +1,7 @@
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Assistant, Icon, Magnifier } from '@linagora/twake-icons'
+import { Skeleton } from '@linagora/twake-mui'
 
 import { type RoomInfo } from '@/domain/message'
 import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
@@ -95,9 +96,27 @@ export function ChatPaneHeader(props: ChatPaneHeaderProps): ReactElement {
             isGone={props.isPeerGone}
             presenceOf={props.isDirect ? props.peerId : null}
           />
-        ) : null
+        ) : isEmbedded ? null : (
+          // Holds the place of the avatar: the header does not jump when the
+          // room comes
+          <Skeleton
+            variant="circular"
+            width={32}
+            height={32}
+            data-testid="header-skeleton-avatar"
+          />
+        )
       }
       title={props.title}
+      titlePlaceholder={
+        props.title === t('common.loading') ? (
+          <Skeleton
+            variant="text"
+            width={140}
+            data-testid="header-skeleton-title"
+          />
+        ) : undefined
+      }
       titleBadge={
         props.hasAssistant && !isEmbedded ? (
           <AssistantMark

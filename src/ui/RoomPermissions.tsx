@@ -63,7 +63,7 @@ import { roleKey } from './roleKey'
 import { useI18n } from './useI18n'
 
 /** Applies a role: « Read only » is a level below the one that posts. */
-function useApplyRole(roomId: string) {
+export function useApplyRole(roomId: string) {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   return async (
@@ -88,7 +88,7 @@ function useApplyRole(roomId: string) {
   }
 }
 
-function RoleMenu({
+export function RoleMenu({
   member,
   permissions,
   onPick
@@ -267,9 +267,11 @@ export function RoomPermissions({
       </List>
       {permissions.canSetLevels ? (
         <FabDock>
-          {/* Library Twake button (ghost, medium) (the shadow is the dock's) */}
+          {/* Library Twake button (filled, medium): it floats over the list,
+              which a translucent ghost let show through (the shadow is the
+              dock's) */}
           <Button
-            variant="ghost"
+            variant="contained"
             startIcon={<Icon icon={PersonAdd} size={18} />}
             data-testid="permissions-add"
             onClick={() => {

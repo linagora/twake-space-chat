@@ -229,6 +229,10 @@ export function MessageToolbarFor({
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const isPickerBuilt = useOpenedOnce(menuAnchor !== null)
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
+  // A menu or picker opened with the mouse must not give the focus back to
+  // the bar on closing: a restored focus counts as :focus-visible and keeps
+  // the hover reactions on screen. The keyboard keeps its restoration.
+  const [isPointer, setIsPointer] = useState(false)
   // Where a right click opened the menu: under the pointer (D234)
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
   const moreButton = useRef<HTMLButtonElement>(null)
@@ -439,7 +443,8 @@ export function MessageToolbarFor({
   // opening the picker on itself; hidden while the menu that holds it is open
   const hoverReactions = [
     ...quick,
-    moreReactions('hover-more-reactions', anchor => {
+    moreReactions('hover-more-reactions', (anchor, byPointer) => {
+      setIsPointer(byPointer)
       setMenuAnchor(anchor)
     })
   ]
@@ -473,6 +478,7 @@ export function MessageToolbarFor({
         aria-haspopup="menu"
         aria-expanded={moreAnchor !== null || menuAnchor !== null}
         onClick={event => {
+          setIsPointer(event.detail > 0)
           setPoint(null)
           setMoreAnchor(event.currentTarget)
         }}
@@ -480,6 +486,7 @@ export function MessageToolbarFor({
         onContextMenu={event => {
           event.preventDefault()
           event.stopPropagation()
+          setIsPointer(true)
           setPoint({ top: event.clientY, left: event.clientX })
           setMoreAnchor(event.currentTarget)
         }}
@@ -490,6 +497,7 @@ export function MessageToolbarFor({
         label={t('chat.actions')}
         anchor={moreAnchor}
         point={point}
+        disableRestoreFocus={isPointer}
         header={
           <MessageToolbar label={t('chat.actions')} actions={toolbarActions} />
         }
@@ -503,6 +511,7 @@ export function MessageToolbarFor({
         <Popover
           anchorEl={menuAnchor}
           open={menuAnchor !== null}
+          disableRestoreFocus={isPointer}
           anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
           transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
           onClose={() => {
