@@ -10439,6 +10439,14 @@ list. The others keep the order of the list (`arrangeRooms`, stable sort);
 a search ignores pins (D238). The pinned rows at the top of the list do not
 name their space under the channel.
 
-## D732. ⌘Z works after a paste in the composer (reported by a colleague, 2026-11-18; completes D332)
+## D732. A read-only member is offered « Add members » again (asked by Clément, 2026-11-18; cancels D719)
+
+D719 hid « Add members » from a member at or below `readOnlyLevel` (`mayOfferInvite`). It was wrong: anyone can join a public room, and a read-only member may invite people to a private one too. `readPermissions` is back to `canInvite = !isManagedBySpace && room.canInvite(userId)`: the levels of the room decide, as the Matrix spec says. `mayOfferInvite` is removed.
+
+- **Reason**: the right panel offers what the room's levels allow; hiding it removed a legitimate action.
+- **Risk**: a follower of a broadcast sees « Add members » while the `invite` level is 0 (D719's report); raising that level on the room hides it.
+- `src/adapters/matrix/roomPermissions.ts`, `e2e/tests/broadcasts.e2e.ts`.
+
+## D733. ⌘Z works after a paste in the composer (reported by a colleague, 2026-11-18; completes D332)
 
 The field of the composer writes its page again after a paste, a new line or a change of the text by the parent, which empties the undo of the browser: ⌘Z did nothing after a pasted link. The field now keeps its own history of texts and selections (`fieldHistory`): ⌘Z, Ctrl+Z, ⇧⌘Z, Ctrl+Y move in it; a native `beforeinput` listener also answers `historyUndo` / `historyRedo` of the Undo menu of the browser (sent by hand in the specs, not seen from a real browser). Typing less than 1 s apart is one step; a paste, a new line or a text set by the parent is a step of its own and gives back the selection it replaced. When the parent empties the field (a send) the history starts again, so ⌘Z never brings a sent message back. 200 steps at most. Proof: `fieldHistory.spec.ts`, `Composer.spec.tsx`, `e2e/tests/composer-undo.e2e.ts` (nightly).
