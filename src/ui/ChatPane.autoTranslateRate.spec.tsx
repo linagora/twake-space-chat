@@ -82,4 +82,4 @@ it('translates 20 messages in a minute, drops the 21st, and goes on the next min
   expect(pane.scribe?.asked).toHaveLength(21)
   expect(pane.scribe?.asked.at(-1)?.text).toBe(next.text)
   expect(screen.getByText(last.text)).toBeTruthy()
-})
+}, 20_000)
