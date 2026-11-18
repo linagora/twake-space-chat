@@ -10394,3 +10394,7 @@ Four reports in one batch.
 - **Hover reactions**: a menu or picker opened with the mouse no longer gives the focus back to the bar on closing (a restored focus is `:focus-visible` and kept the bar on screen); the keyboard keeps its restoration.
 - **Risk**: the cause of the reactions bar is read in the code and proved in jsdom, never seen in a browser. The title skeleton is chosen by comparing the title to `common.loading`.
 - `src/ui/MemberRole.tsx`, `src/ui/ProfilePanel.tsx`, `src/ui/RoomPermissions.tsx`, `src/ui/ChatPaneHeader.tsx`, `src/ds/PaneHeader/PaneHeader.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ui/MessageItem.tsx`.
+
+## D728. « Forward » on a tile of an album forwards the whole album (reported by Clément, 2026-11-18; completes D89, D234)
+
+Each image of an album is a message of its own, so « Forward » on a tile sent that image only. Every tile (and the bubble) now opens the forward dialog with all the images of its album, in order (`onForwardMany`, `forwardingAlbum` of `ImageAlbum`). The copies lose their `app.twake.*` batch mark, as any forward, and join again as one album by the same sender, a minute apart at most. Proof: `ImageAlbumForward.spec.tsx`, `e2e/tests/image-album.e2e.ts` (nightly).
