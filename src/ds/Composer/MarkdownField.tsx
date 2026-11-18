@@ -18,6 +18,7 @@ import { Box, useTheme } from '@linagora/twake-mui'
 import { mentionPill } from '@/ds/mentionPill'
 import { rem, typedTextSize } from '@/ds/rem'
 
+import { createHistory, inputDirection, keyDirection } from './fieldHistory'
 import { FIELD_MAX_VAR } from './fieldMax'
 
 /** What the composer reads and moves in a field: a textarea, or this one. */
@@ -188,8 +189,10 @@ const fieldPadding = (isCompact: boolean): Record<string, string | number> =>
  * would format (⌘B of the browser, a paste of HTML) never reaches it.
  *
  * ponytail: writing the page again after a change of the chips (or a
- * paste, a new line) empties the undo of the browser; keep a history of
- * our own if people miss ⌘Z there
+ * paste, a new line) empties the undo of the browser, so the field keeps
+ * its own history (`fieldHistory`): whole texts, no diff, 200 steps at most.
+ * It answers ⌘Z, Ctrl+Z, ⇧⌘Z, Ctrl+Y and the Undo of the menu of the browser;
+ * upgrade to diffs only if a very long draft makes it heavy
  */
 export function MarkdownField({
   value,
@@ -234,6 +237,7 @@ export function MarkdownField({
   const [isComposingText, setIsComposingText] = useState(false)
   const onSelectRef = useRef(onSelect)
   onSelectRef.current = onSelect
+  const [history] = useState(() => createHistory(value))
 
   // The page follows the text: written again only where it differs
   // The pattern as an argument: the effect below lists it, not this function
@@ -255,9 +259,20 @@ export function MarkdownField({
     const root = ref.current
     if (!root || composing.current) return
     const hasFocus = document.activeElement === root
+    // Read before the page is written again: it is the selection the change
+    // (a paste of a link, a clear after a send) replaces
+    const before = hasFocus ? selectionIn(root) : undefined
     render(value, hasFocus ? selectionIn(root)[0] : null, mentionPattern)
+    // A text the parent changed is a step of undo; one we reported is known
+    history.push(
+      {
+        text: value,
+        selection: hasFocus ? selectionIn(root) : [value.length, value.length]
+      },
+      before
+    )
     // A name picked or erased marks the text again
-  }, [value, mentionPattern])
+  }, [value, mentionPattern, history])
 
   useEffect(() => {
     const root = ref.current
@@ -304,7 +319,18 @@ export function MarkdownField({
     const caret = start + inserted.length
     root.innerHTML = markdownHtml(next, mentionPattern)
     select(root, caret, caret)
+    history.push({ text: next, selection: [caret, caret] }, [start, end])
     onChange(next, caret)
+  }
+
+  // Back or forth one step, with the selection that step had
+  const move = (delta: 1 | -1): void => {
+    const root = ref.current
+    const step = root && history.move(delta)
+    if (!root || !step) return
+    root.innerHTML = markdownHtml(step.text, mentionPattern)
+    select(root, step.selection[0], step.selection[1])
+    onChange(step.text, step.selection[1])
   }
 
   const read = (): void => {
@@ -313,6 +339,7 @@ export function MarkdownField({
     const next = textOf(root)
     const [caret] = selectionIn(root)
     render(next, caret, mentionPattern)
+    history.push({ text: next, selection: [caret, caret] }, undefined, true)
     onChange(next, caret)
   }
 
@@ -336,7 +363,11 @@ export function MarkdownField({
         // React may hand a textInput or keypress here, without inputType
         const { inputType = '', data } =
           event.nativeEvent as Partial<InputEvent>
-        if (
+        const direction = inputDirection(inputType)
+        if (direction !== 0) {
+          event.preventDefault()
+          move(direction)
+        } else if (
           inputType === 'insertParagraph' ||
           inputType === 'insertLineBreak'
         ) {
@@ -376,7 +407,12 @@ export function MarkdownField({
           event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n')
         )
       }}
-      onKeyDown={onKeyDown}
+      onKeyDown={event => {
+        const direction = composing.current ? 0 : keyDirection(event)
+        if (direction === 0) return onKeyDown?.(event)
+        event.preventDefault()
+        move(direction)
+      }}
       onFocus={onFocus}
       onBlur={() => {
         // A browser may drop compositionend when the focus leaves mid-way:

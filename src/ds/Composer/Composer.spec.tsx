@@ -1761,3 +1761,84 @@ describe('Composer, Enter and the IME in the list of suggestions', () => {
     expect(onSend).not.toHaveBeenCalled()
   })
 })
+
+// ⌘Z after a paste (reported 2026-11-18): the field writes the page again on
+// a paste, which empties the undo of the browser, so ⌘Z did nothing
+describe('Composer undo after a paste', () => {
+  const matchMedia = window.matchMedia
+  beforeEach(() => {
+    window.matchMedia = jest.fn().mockReturnValue(everyMedia)
+  })
+  afterEach(() => {
+    window.matchMedia = matchMedia
+  })
+  const field = (): HTMLElement =>
+    screen.getByRole('textbox', { name: 'Message' })
+  const pasteText = (target: HTMLElement, text: string): void => {
+    fireEvent.paste(target, {
+      clipboardData: { getData: () => text, files: [] }
+    })
+  }
+  const undo = (target: HTMLElement, mod: 'metaKey' | 'ctrlKey'): void => {
+    fireEvent.keyDown(target, { key: 'z', [mod]: true })
+  }
+  const redo = (target: HTMLElement, mod: 'metaKey' | 'ctrlKey'): void => {
+    fireEvent.keyDown(target, { key: 'z', [mod]: true, shiftKey: true })
+  }
+
+  it.each([['metaKey'], ['ctrlKey']] as const)(
+    'gives back the text from before a pasted link on %s+Z, and puts the link back on Shift+Z',
+    mod => {
+      renderComposer()
+      const input = field()
+      typeInto(input, 'bonjour ')
+      pasteText(input, 'https://example.com')
+      expect(input.textContent).toBe('bonjour https://example.com')
+
+      undo(input, mod)
+      expect(input.textContent).toBe('bonjour ')
+
+      redo(input, mod)
+      expect(input.textContent).toBe('bonjour https://example.com')
+    }
+  )
+
+  it('gives back the selected text after a link was pasted over it', () => {
+    renderComposer()
+    const input = field()
+    typeInto(input, 'see docs')
+    selectIn(input, 4, 8)
+    pasteText(input, 'https://example.com/docs')
+    expect(input.textContent).toBe('see [docs](https://example.com/docs)')
+
+    undo(input, 'metaKey')
+    expect(input.textContent).toBe('see docs')
+    expect(document.getSelection()?.toString()).toBe('docs')
+  })
+
+  it('takes the typing back with a second undo, then does nothing on an empty field', () => {
+    renderComposer()
+    const input = field()
+    typeInto(input, 'bonjour ')
+    pasteText(input, 'https://example.com')
+
+    undo(input, 'metaKey')
+    undo(input, 'metaKey')
+    expect(input.textContent).toBe('')
+
+    expect(() => {
+      undo(input, 'metaKey')
+      redo(input, 'metaKey')
+      redo(input, 'metaKey')
+    }).not.toThrow()
+  })
+
+  it('does nothing on ⌘Z in a field never typed in', () => {
+    renderComposer()
+    const input = field()
+    expect(() => {
+      undo(input, 'metaKey')
+    }).not.toThrow()
+    expect(input.textContent).toBe('')
+  })
+})
