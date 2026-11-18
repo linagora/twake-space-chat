@@ -10438,3 +10438,11 @@ comes first among the channels of that space, as it does at the top of the
 list. The others keep the order of the list (`arrangeRooms`, stable sort);
 a search ignores pins (D238). The pinned rows at the top of the list do not
 name their space under the channel.
+
+## D732. A read-only member is offered « Add members » again (asked by Clément, 2026-11-18; cancels D719)
+
+D719 hid « Add members » from a member at or below `readOnlyLevel` (`mayOfferInvite`). It was wrong: anyone can join a public room, and a read-only member may invite people to a private one too. `readPermissions` is back to `canInvite = !isManagedBySpace && room.canInvite(userId)`: the levels of the room decide, as the Matrix spec says. `mayOfferInvite` is removed.
+
+- **Reason**: the right panel offers what the room's levels allow; hiding it removed a legitimate action.
+- **Risk**: a follower of a broadcast sees « Add members » while the `invite` level is 0 (D719's report); raising that level on the room hides it.
+- `src/adapters/matrix/roomPermissions.ts`, `e2e/tests/broadcasts.e2e.ts`.

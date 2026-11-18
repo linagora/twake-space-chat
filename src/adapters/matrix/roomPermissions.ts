@@ -192,20 +192,6 @@ function ownershipPermissions(
   }
 }
 
-/**
- * `invite` is 0 by default, so a follower of a broadcast could « invite »: the
- * UI does not offer it to who cannot post; the server keeps its levels. A
- * Space where nobody posts has events_default 100: its members are not
- * read-only.
- */
-function mayOfferInvite(
-  room: Room,
-  level: number,
-  readOnlyLevel: number
-): boolean {
-  return room.isSpaceRoom() || level > readOnlyLevel
-}
-
 export function readPermissions(
   room: Room | null,
   userId: string
@@ -217,10 +203,7 @@ export function readPermissions(
   const readOnlyLevel =
     readPowerLevel(powerLevelsOf(room), 'events_default') - 1
   return {
-    canInvite:
-      !isManagedBySpace &&
-      mayOfferInvite(room, level, readOnlyLevel) &&
-      room.canInvite(userId),
+    canInvite: !isManagedBySpace && room.canInvite(userId),
     canRemove:
       !isManagedBySpace && state.hasSufficientPowerLevelFor('kick', level),
     canBan: !isManagedBySpace && state.hasSufficientPowerLevelFor('ban', level),
