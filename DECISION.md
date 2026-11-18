@@ -10367,3 +10367,13 @@ Sentry showed « Maximum update depth exceeded » thrown from a `ref` right unde
 - **Reason**: a ref that calls a setter must not change identity.
 - **Risk**: a dialog that opens in the same commit as a new `onContainer` calls the previous one (the ref reads the `onContainer` of the last committed render); harmless for the state setters the three callers hand over, which never change.
 - `src/ds/IntentDialog/IntentDialog.tsx`.
+
+## D725. The app and matrix-js-sdk share one copy of matrix-sdk-crypto-wasm, so an attachment of an encrypted room goes (reported by Clément, 2026-11-17; updates D19, D218)
+
+In an encrypted room no file could be sent, and a received one could be neither read nor downloaded. The cause is read in the error the bare `catch` of `saveAttachment` hid: « @matrix-org/matrix-sdk-crypto-wasm was used before it was initialized. Call `initAsync` first. » (`Attachment.encrypt`). Dependabot #1184 (`ab72e580`, 2026-11-13, in v0.13.1) put the direct dependency at 19.0.1; `matrix-js-sdk` 43.0.0 (range `^18.7.0`) kept its own nested 18.9.0 and initialises that one only. `matrixAttachments.ts` imports `Attachment` and `EncryptedAttachment` from the direct one, which nobody initialises. The build of ng (`f461a265`, 2026-11-16) has the commit.
+
+- The direct dependency is pinned to 18.9.0, exact, so `npm ls` shows one copy, deduped; Dependabot ignores the package: it follows the version `matrix-js-sdk` uses and is bumped by hand with it. No npm `overrides`.
+- **Proof**: `cryptoWasmSingleCopy.spec.ts` (red with two copies, green with one); `e2e/tests/encrypted-attachments.e2e.ts` is red 4 of 5 with two copies and green 5 of 5 (twice) with one: Alice sends a photo, a file and a PDF in an encrypted room, the server keeps `m.room.encrypted`, Bob on his own device previews, opens and downloads them (`bob-media.mjs`, same bytes).
+- **Reading and downloading**: never seen red in the app (sending failed first, so Bob had nothing to read); `downloadAttachment` uses the same module, so the cause is the same. Proved green, not red.
+- **Risk**: a bump of `matrix-js-sdk` to a version that wants another major of the module needs both changed together; the spec fails if they diverge again. Not fixed here: the viewer of a PDF closing when the room list finishes widening (seen once in `pdf-viewer.e2e.ts`, which also failed on this stack, not investigated), and four perf tests red on this stack (`perf-large`, `perf-pin-jump`, `perf-thread-send`, `room-list-window`), not compared with main.
+- `package.json`, `package-lock.json`, `.github/dependabot.yml`, `src/adapters/matrix/cryptoWasmSingleCopy.spec.ts`, `e2e/tests/encrypted-attachments.e2e.ts`, `e2e/tests/bob-media.mjs`.
