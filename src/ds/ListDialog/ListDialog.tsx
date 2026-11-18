@@ -10,6 +10,7 @@ import { Dialog } from '@linagora/twake-mui'
 export function ListDialog(props: ComponentProps<typeof Dialog>): ReactElement {
   return (
     <Dialog
+      data-testid="list-dialog"
       {...props}
       slotProps={{
         paper: {
