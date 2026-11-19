@@ -285,8 +285,8 @@ export function MessageToolbarFor({
           }
         ]
       : []
-  // Under « Seen », not in a direct room (its bubble says it): a row per person
-  const reactors = !isDirect && reactions ? reactionRows(reactions) : []
+  // Under « Seen », a direct room too: a row per person
+  const reactors = reactions ? reactionRows(reactions) : []
   const reactionsItem: MessageToolbarMenuItem[] =
     reactors.length > 0
       ? [
@@ -598,6 +598,7 @@ function reactionRows(
     key: userId,
     label: name,
     trailing: <span aria-hidden>{emojis.join('')}</span>,
+    'data-testid': 'message-reaction-row',
     onClick: () => undefined
   }))
 }
@@ -993,7 +994,10 @@ function MessageItemView({
                 emoji: reaction.key,
                 smart_count: reaction.count
               }),
-              names: reaction.senders.map(sender => sender.name)
+              reactors: reaction.senders.map(sender => ({
+                id: sender.userId ?? sender.name,
+                name: sender.name
+              }))
             }))}
             onToggle={actions.onReact}
           />

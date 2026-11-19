@@ -4,6 +4,7 @@
 // user's own are tinted by the primary colour. Hovering the pill names who
 // reacted, each person once (all up to 6, else the first 5 and « +N »); who
 // gave which emoji is in the « Reactions » row of the menu of the message.
+// Past 12 emojis, « +N » takes the place of the others (D632).
 // Candidate for twake-ui.
 import { Fragment, type ReactElement } from 'react'
 
@@ -11,6 +12,7 @@ import { Box, Tooltip, type Theme } from '@linagora/twake-mui'
 
 import { capitalisedName } from '@/ds/capitalisedName'
 import { rem } from '@/ds/rem'
+import { formatCount, tabularNums } from '@/ds/text'
 
 export interface ReactionChip {
   key: string
@@ -18,9 +20,17 @@ export interface ReactionChip {
   isOwn: boolean
   /** « React with 👍 (2) », « Remove your 👍 ». */
   label: string
-  /** Who gave it (« Pierre », « Marie »): named on hover over the pill. */
-  names?: readonly string[]
+  /** Who gave it, by id: counted once in the total, named on hover over the pill. */
+  reactors?: readonly Reactor[]
 }
+
+export interface Reactor {
+  id: string
+  name: string
+}
+
+/** The emojis of the pill; the others are counted in « +N » (D632). */
+const MAX_CHIPS = 12
 
 /** Up to this many people are all named; beyond, the first ones and « +N ». */
 const MAX_NAMES = 6
@@ -39,7 +49,9 @@ const PILL = {
   backgroundColor: 'background.paper',
   fontSize: rem(13),
   fontWeight: 500,
-  lineHeight: 1
+  lineHeight: 1,
+  // 1 → 2: the pill keeps its width
+  ...tabularNums
 }
 
 /** One emoji: a 24 px target, tinted when it is the user's own. */
@@ -61,9 +73,13 @@ const EMOJI = {
   }
 }
 
-/** Each person once: two emojis from one person name them once. */
-function uniqueNames(reactions: readonly ReactionChip[]): string[] {
-  return [...new Set(reactions.flatMap(reaction => reaction.names ?? []))]
+/** Each person once, by id: two emojis from one person count them once. */
+function uniqueReactors(reactions: readonly ReactionChip[]): Reactor[] {
+  const byId = new Map<string, Reactor>()
+  for (const reaction of reactions)
+    for (const reactor of reaction.reactors ?? [])
+      if (!byId.has(reactor.id)) byId.set(reactor.id, reactor)
+  return [...byId.values()]
 }
 
 /** The names, each with its capital (D209): `::first-letter` needs a box. */
@@ -98,7 +114,15 @@ export function ReactionChips({
   onToggle: (key: string) => void
 }): ReactElement | null {
   if (reactions.length === 0) return null
-  const names = uniqueNames(reactions)
+  const reactors = uniqueReactors(reactions)
+  const names = reactors.map(reactor => reactor.name)
+  // Without the people (not known), the counts add up
+  const total =
+    reactors.length > 0
+      ? reactors.length
+      : reactions.reduce((sum, reaction) => sum + reaction.count, 0)
+  const shown = reactions.slice(0, MAX_CHIPS)
+  const hidden = reactions.length - shown.length
   return (
     <Tooltip
       title={names.length > 0 ? <Names names={names} /> : ''}
@@ -110,7 +134,7 @@ export function ReactionChips({
       describeChild
     >
       <Box data-testid="reactions" sx={PILL}>
-        {reactions.map(reaction => (
+        {shown.map(reaction => (
           <Box
             key={reaction.key}
             component="button"
@@ -126,8 +150,13 @@ export function ReactionChips({
             {reaction.key}
           </Box>
         ))}
+        {hidden > 0 ? (
+          <Box component="span" sx={{ pl: 0.25 }}>
+            {`+${formatCount(hidden)}`}
+          </Box>
+        ) : null}
         <Box component="span" sx={{ pl: 0.25, pr: 0.5 }}>
-          {reactions.reduce((total, reaction) => total + reaction.count, 0)}
+          {formatCount(total)}
         </Box>
       </Box>
     </Tooltip>

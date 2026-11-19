@@ -142,7 +142,10 @@ function AlbumTile({
                 emoji: reaction.key,
                 smart_count: reaction.count
               }),
-              names: reaction.senders.map(sender => sender.name)
+              reactors: reaction.senders.map(sender => ({
+                id: sender.userId ?? sender.name,
+                name: sender.name
+              }))
             }))}
             onToggle={actions.onReact}
           />

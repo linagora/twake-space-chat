@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 // Messenger-like reactions (2026-11-19): the « … » menu of a message with
-// reactions has a « Reactions » row under « Seen » (not in a direct room),
+// reactions has a « Reactions » row under « Seen » (direct room too),
 // which opens on hover a row per person with their emojis at the end.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
@@ -115,9 +115,22 @@ describe('the « Reactions » row of the menu of a message', () => {
     expect(screen.queryByTestId('message-reactions')).toBeNull()
   })
 
-  it('is not there in a direct room, as « Seen »', async () => {
+  it('is there in a direct room too', async () => {
     renderToolbar([reaction('😲', ['Alice'])], 'direct')
     await openMenu()
-    expect(screen.queryByTestId('message-reactions')).toBeNull()
+    expect(screen.getByTestId('message-reactions')).toBeTruthy()
+  })
+
+  it('has rows of its own test id, not the one of the « Seen » rows', async () => {
+    jest.useFakeTimers()
+    renderToolbar([reaction('😲', ['Alice', 'Bob']), reaction('❤️', ['Bob'])])
+    await openMenu()
+    fireEvent.mouseEnter(screen.getByTestId('message-reactions'))
+    act(() => {
+      jest.advanceTimersByTime(300)
+    })
+    expect(screen.getAllByTestId('message-reaction-row')).toHaveLength(2)
+    expect(screen.queryByTestId('message-seen-row')).toBeNull()
+    jest.useRealTimers()
   })
 })

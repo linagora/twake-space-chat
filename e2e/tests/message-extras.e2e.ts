@@ -810,7 +810,7 @@ test('reactions are one Messenger pill: emojis side by side, one total, names on
   const message = screen.getByTestId('message').filter({
     hasText: 'react to me'
   })
-  // One pill, no face, no « … »
+  // One pill, no face, no « … »; the total counts people (Bob twice = 1)
   await expect(message.getByTestId('reactions')).toHaveText(/😲\s*1/, {
     timeout: 30_000
   })
@@ -819,7 +819,7 @@ test('reactions are one Messenger pill: emojis side by side, one total, names on
 
   await message.getByTestId('reaction').filter({ hasText: '😲' }).click()
   await bobReacts(roomId, eventId, '❤️')
-  await expect(message.getByTestId('reactions')).toHaveText(/😲\s*❤️\s*3/, {
+  await expect(message.getByTestId('reactions')).toHaveText(/😲\s*❤️\s*2/, {
     timeout: 30_000
   })
   expect(await message.getByTestId('reactions').count()).toBe(1)
@@ -832,7 +832,9 @@ test('reactions are one Messenger pill: emojis side by side, one total, names on
   await message.getByTestId('message-hover').hover()
   await message.getByTestId('message-more').click()
   await screen.getByTestId('message-reactions').hover()
-  const bob = screen.getByRole('menuitem', { name: /Bob/ })
+  const bob = screen
+    .getByTestId('message-reaction-row')
+    .filter({ hasText: 'Bob' })
   await expect(bob).toContainText('😲')
   await expect(bob).toContainText('❤️')
   await expectNoAxeViolations(browser)
