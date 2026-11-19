@@ -10535,8 +10535,7 @@ The title of a thread window is the text of its root message, large, with « Thr
 - The « Role » of a member and its value are on one line, as the list of admins (`PanelSection isInline`).
 - The banner and the menu entry to add a person to the contacts say « Add to contacts », without the name (`header.addContact`; `header.addToContacts` is gone).
 - The avatar of « Group info » and « Contact info » share one size, `HERO_AVATAR_SIZE` (112 px); both were already 112 px, nothing was seen to differ.
-- Dragging a folder (Settings › Folders) drags the visible button, not the whole row. Not seen in a browser beyond the element sizes.
 
 - **Reason**: feedback on the info screens.
-- **Risk**: the folder ghost still looks almost the full width; to be reported again if still too large.
-- `src/ui/ProfilePanel.tsx`, `src/ds/PanelCard/PanelCard.tsx`, `src/ui/DirectBanners.tsx`, `src/ds/heroAvatar.ts`, `src/ui/FolderSettings.tsx`.
+- **Risk**: none. The oversized selection when dragging a folder (Settings › Folders) was reported as minor and is left for later: the drag works.
+- `src/ui/ProfilePanel.tsx`, `src/ds/PanelCard/PanelCard.tsx`, `src/ui/DirectBanners.tsx`, `src/ds/heroAvatar.ts`.
