@@ -10506,7 +10506,7 @@ Who gave what moved to the menu of the message (« … » and right click): a «
 Feedback: the divider ran edge to edge, the selected row touched both edges with square corners, and the kind badges (group, space, public) were outlines.
 
 - The divider starts where the name starts and ends where the time ends (`RoomRow`, 16 px padding + avatar + 8 px gap, 16 px on the right), plus the 8 px inset of the row. None in the compact view, as before (Figma).
-- The row keeps 8 px on each side and its selected and hover fill has 12 px corners (a pill, as WhatsApp). The scroller of the list reserves the gutter on both edges (`scrollbar-gutter: stable both-edges`, `Stack scrollbarGutter`, the room list only) so that the left gap equals the one the scrollbar makes on the right. This reverses « the colours reach the edges of the list » (D230).
+- The row keeps 8 px on each side and its selected and hover fill has 12 px corners (a pill, as WhatsApp). The scroller of the list reserves the gutter on both edges (`scrollbar-gutter: stable both-edges`, `Stack scrollbarGutter`, the room list only) so that the left gap equals the one the scrollbar makes on the right. This reverses D603 (« the selected row reaches the edges of the column »).
 - The `space`, `channel` and `public` badges are solid (`ds/icons.tsx`: `WorkspacesFilled` is the Space cube of the Library Twake, node 18050:10651; `GroupsFilled` is the « group fill on 16px » of the Library Twake, node 11175:15192; `PublicFilled` is a Material solid): `twake-icons` has outlines only for these.
 
 - **Reason**: the product feedback above; the inset keeps the pill off the scrollbar.
