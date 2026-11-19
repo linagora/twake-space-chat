@@ -34,7 +34,7 @@ components:
     # 30 s: a paused primary measured 21-23 s by hand, and 27 s left every call at 500 in the first run (Synapse also
     # fails one request per pooled connection the load balancer cut): 25 s was too tight
     failoverSeconds: 30
-    downImpact: "No Service; only the static web app still loads"
+    downImpact: 'No Service; only the static web app still loads'
     failFast: true
     accidentRecovery: live
     requiredOnStartup: true
@@ -57,7 +57,7 @@ components:
   redis:
     faultTolerance: 1
     failoverSeconds: 20
-    downImpact: "No new message, reply, thread reply, reaction, edit, deletion, image post or room (nor what needs one first: a read receipt on a new message, the search of a new message, a new public room): each waits on Redis (15 s or more, or no answer) until it is back; reading rooms and messages, sign-in, account settings, presence, encryption keys, media downloads and ToM (contacts, address book, invitations) keep working"
+    downImpact: 'No new message, reply, thread reply, reaction, edit, deletion, image post or room (nor what needs one first: a read receipt on a new message, the search of a new message, a new public room): each waits on Redis (15 s or more, or no answer) until it is back; reading rooms and messages, sign-in, account settings, presence, encryption keys, media downloads and ToM (contacts, address book, invitations) keep working'
     failFast: false
     accidentRecovery: live
     requiredOnStartup: false
@@ -65,12 +65,12 @@ components:
   # for the store, an upload fails with it), with a copy on Synapse's disk that reads are served from first (the provider
   # cannot run with enable_local_media_storage: false, see conf/synapse/homeserver.yaml).
   s3:
-    downImpact: "Cannot upload media (files, images, voice messages, avatars); media already uploaded still download; messages and rooms keep working"
+    downImpact: 'Cannot upload media (files, images, voice messages, avatars); media already uploaded still download; messages and rooms keep working'
     accidentRecovery: live
     requiredOnStartup: false
   # LDAP holds the accounts: LemonLDAP checks the passwords of the SSO there, ToM reads its address book there (UserDBLDAP,
   # a new client per search). ToM tests the connection when it starts (userdb/ldap.ts `ready`) and does not start without it.
   ldap:
-    downImpact: "No new sign-in through the SSO; no contact search (ToM); signed-in sessions and invitations by e-mail keep working"
+    downImpact: 'No new sign-in through the SSO; no contact search (ToM); signed-in sessions and invitations by e-mail keep working'
     accidentRecovery: live
     requiredOnStartup: true

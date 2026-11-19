@@ -1,4 +1,3 @@
-
 # --- Appended to homeserver.yaml by scripts/start.sh when SYNAPSE_SYNC_WORKERS=1
 # (docker/synapse/workers.yaml): the main process and its sync worker
 # (synapse-sync-1, sync-worker.yaml) talk through the replication listener of

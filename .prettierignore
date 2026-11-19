@@ -8,3 +8,5 @@ e2e/.data/
 public/lottie/*.json
 # Written by ESLint itself (--suppress-rule, --prune-suppressions, D582)
 eslint-suppressions.json
+# Templates with @PLACEHOLDER@ values, filled by scripts/chaos/build.sh: not valid YAML
+scripts/chaos/conf/
