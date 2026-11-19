@@ -21,9 +21,12 @@ jest.mock('./useI18n', () => ({
 function setup(
   roomId: string,
   via: readonly string[] = [],
-  ban?: ArchivedRoom['ban']
+  ban?: ArchivedRoom['ban'],
+  /** The rooms the user asked to join before (knock). */
+  knocked: readonly string[] = []
 ): { rooms: InMemoryRoomManagement } {
   const rooms = new InMemoryRoomManagement()
+  rooms.knocked.push(...knocked)
   // The rooms the homeserver can describe, its own or of another server
   rooms.publicRooms = [
     {
@@ -112,7 +115,8 @@ describe('RoomUnavailable, a link by address', () => {
   it('offers to join an address no server describes', async () => {
     const { rooms } = setup('#secret:localhost')
 
-    expect(await screen.findByText('chat.unavailable')).toBeTruthy()
+    // The server answers alike for a private room and a missing one
+    expect(await screen.findByText('chat.privateOrMissing')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'chat.tryJoin' }))
 
     await waitFor(() => {
@@ -134,6 +138,15 @@ describe('RoomUnavailable, what stops a join', () => {
     expect(rooms.joined).toEqual([])
   })
 
+  it('still says it asked when the user comes back to the link', async () => {
+    setup('#club:localhost', [], undefined, ['!club'])
+
+    expect((await screen.findByRole('status')).textContent).toBe(
+      'switcher.asked'
+    )
+    expect(screen.queryByRole('button', { name: 'switcher.ask' })).toBeNull()
+  })
+
   it('says when the join fails', async () => {
     const { rooms } = setup('#general:localhost')
     rooms.failWith('forbidden')
@@ -145,6 +158,20 @@ describe('RoomUnavailable, what stops a join', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'chat.joinFailed'
     )
+  })
+
+  it('says when the request to join fails, and lets the user ask again', async () => {
+    const { rooms } = setup('#club:localhost')
+    rooms.failWith('forbidden')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'switcher.ask' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'chat.joinFailed'
+    )
+    expect(screen.getByRole('button', { name: 'switcher.ask' })).toBeTruthy()
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(rooms.knocked).toEqual([])
   })
 
   it('tells a banned user who banned them and why, with no join', () => {

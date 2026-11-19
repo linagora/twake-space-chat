@@ -1,5 +1,7 @@
 // The matrix.to links: a person, a room or a message; and the links of
 // Twake Chat to a message (D157).
+import { type RoomInfo } from './message'
+
 const BASE = 'https://matrix.to/#/'
 const APP_ROOM = /^\/rooms\/([^/?#]+)$/
 
@@ -12,9 +14,31 @@ export function messageLink(
   return `${origin}/rooms/${encodeURIComponent(roomId)}?event=${encodeURIComponent(eventId)}`
 }
 
-/** A link Twake Chat, served at `origin`, opens at the room. */
-export function roomLink(origin: string, roomId: string): string {
-  return `${origin}/rooms/${encodeURIComponent(roomId)}`
+/**
+ * A link Twake Chat, served at `origin`, opens at the room, joined through
+ * the servers of `via` (D581).
+ */
+export function roomLink(
+  origin: string,
+  roomId: string,
+  via: readonly string[] = []
+): string {
+  const query = new URLSearchParams(via.map(server => ['via', server]))
+  const search = via.length > 0 ? `?${query.toString()}` : ''
+  return `${origin}/rooms/${encodeURIComponent(roomId)}${search}`
+}
+
+/**
+ * The link to share a room: by its alias, else by its id with the servers to
+ * join through, since a room id names no server from room version 12 (D749).
+ */
+export function shareLinkOf(
+  origin: string,
+  info: Pick<RoomInfo, 'roomId' | 'shareAlias' | 'shareVia'>
+): string {
+  return info.shareAlias
+    ? roomLink(origin, info.shareAlias)
+    : roomLink(origin, info.roomId, info.shareVia)
 }
 
 /** A link any Matrix client opens at a person. */

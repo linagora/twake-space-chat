@@ -20,7 +20,8 @@ import { useI18n } from './useI18n'
 /**
  * A link to a room this account is not in: its name, topic and members as
  * the homeserver describes it, asking the servers of the link for a room of
- * another server (MSC3266), else say so; offer to join through them. A user
+ * another server (MSC3266), else say it is private or missing; offer to join
+ * through them, or say the user already asked to join one on approval. A user
  * banned from it is told so, with no offer: a ban is lifted by a moderator.
  */
 export function RoomUnavailable({
@@ -78,7 +79,6 @@ function RoomOutside({
   const { data: preview } = useQuery(
     roomPreviewQuery(app, accountKey, roomId, via)
   )
-  const isApproval = preview?.access === 'approval'
   const join = useJoin(roomId, via, preview)
   return (
     <Stack
@@ -89,7 +89,7 @@ function RoomOutside({
       data-testid="room-unavailable"
     >
       <PreviewText preview={preview} />
-      {join.data?.ok && isApproval ? (
+      {hasAsked(preview, join.data?.ok === true) ? (
         <Typography variant="body2" role="status">
           {t('switcher.asked')}
         </Typography>
@@ -143,6 +143,16 @@ function useJoin(
   })
 }
 
+/** Asked to join on approval: before (the summary says knock, D749) or just now. */
+function hasAsked(
+  preview: RoomPreview | null | undefined,
+  isJoinDone: boolean
+): boolean {
+  return (
+    preview?.hasAsked === true || (isJoinDone && preview?.access === 'approval')
+  )
+}
+
 /** Join, ask to join on approval, or try an address no server describes. */
 function joinLabel(
   t: ReturnType<typeof useI18n>['t'],
@@ -162,7 +172,8 @@ function PreviewText({
 }): ReactElement {
   const { t } = useI18n()
   if (!preview)
-    return <Typography variant="body1">{t('chat.unavailable')}</Typography>
+    // The server answers alike for a private room and a missing one (D749)
+    return <Typography variant="body1">{t('chat.privateOrMissing')}</Typography>
   return (
     <>
       <Typography variant="h6" component="p">

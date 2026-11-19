@@ -531,7 +531,9 @@ export class InMemoryRoomManagement implements RoomManagement {
             // Joined by its id or by its address, as the adapter knows both
             isJoined:
               this.#inRooms.has(room.roomId) ||
-              (room.alias !== null && this.#inRooms.has(room.alias))
+              (room.alias !== null && this.#inRooms.has(room.alias)),
+            // Asked to join (knock), as the summary of the server says
+            ...(this.knocked.includes(room.roomId) && { hasAsked: true })
           }
         : null
     )

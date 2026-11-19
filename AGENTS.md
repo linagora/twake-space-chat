@@ -18,7 +18,7 @@ hides the history for the user alone in the account data
 `app.twake.chat.deleted_chats`, and Block user, D186; DECISION.md D75, on the « Contact info » template, D188: header with back arrow, title and
 « Edit »; avatar, name, member count (for a direct message, the person card of the author profile: status and presence on two lines, bot and « verified by Twake » badges, `ui/PersonHero`, `ui/PersonCard`, D639), tiles Message (a generic bubble) / Video / Search (turns the panel into the search, advanced search hidden) /
 More (notification levels, date, links, e-mail, report; reverses D121; D162),
-description, « Edit », a view of the panel closed by « Done » (D236), to change picture, name and description, to turn encryption on for good, the per-room switches of the owner and the roles (« Assign roles » › « Permissions », and the « Role » row of a profile where one may change it, D727) (D104, D203; a direct message, in the clear by default, edits the name of the person when in the address book and gets the encryption switch), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Share contact » and « Block user », which does not leave the room (reverses D109 on leaving; no « Leave chat » there, D225)). Light and dark
+description, « Edit », a view of the panel closed by « Done » (D236), to change picture, name and description, to turn encryption on for good, the per-room switches of the owner and the roles (« Assign roles » › « Permissions », and the « Role » row of a profile where one may change it, D727) (D104, D203; a direct message, in the clear by default, edits the name of the person when in the address book and gets the encryption switch), share link with copy in every room but a direct one (its address, never the alias of the bridge of Space, D162, else its id with `?via=`, D749), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Share contact » and « Block user », which does not leave the room (reverses D109 on leaving; no « Leave chat » there, D225)). Light and dark
 themes. The info pane is a 360 px column beside the
 conversation from 769 px up, as wide as the list (`ds/ChatShell/layout.ts`); where
 the conversation would keep less than 360 px it floats over it (D220). Around them, Chat always draws its own frame, whatever
@@ -110,7 +110,7 @@ settled in silence (D620).
   events it holds, and sliding sync brings 20 per room: after a gap on a room
   with unread messages, `adapters/matrix/participatedThreads.ts` asks the
   server for the threads the user takes part in, and loads again the held
-  ones the gap emptied (D749); never in a read.
+  ones the gap emptied (D750); never in a read.
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
   the Create page `/new` (`/rooms/:id/new` from a room, which stays open in the centre while Create replaces the list) (`ui/CreatePage`: group chat, feed, space, broadcast,
   then the contacts A to Z, each opening its direct room); the folder opens

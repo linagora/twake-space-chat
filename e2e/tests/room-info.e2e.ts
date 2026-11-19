@@ -416,6 +416,25 @@ test('a user copies the link of a room from the menu of its info', async fixture
   )
 })
 
+// Every group shares a link, an alias or not: by its id, through the own
+// server (a room version 12 id names no server); invite only, it says so
+test('the info of a group without an alias shares a link to it by its id', async fixtures => {
+  const { screen } = fixtures
+  const name = `No alias ${String(Date.now())}`
+  // No alias, invite only
+  await createRoom(name, 'link me')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  const info = screen.getByTestId('info-panel')
+  await expect(info.getByTestId('share-link')).toHaveText(
+    /^https?:\/\/[^/]+\/rooms\/[^?]+\?via=localhost$/,
+    { timeout: 30_000 }
+  )
+  await expect(info.getByText('Only people invited can open it.')).toBeVisible()
+})
+
 // Clément, 2026-11-09 (D646): the hover and the press of the title of a room
 // cover its avatar, its name and its subtitle, not the whole row up to the
 // buttons, and stay clear of the bottom border of the header
