@@ -3,6 +3,7 @@ import {
   EventStatus,
   EventType,
   Filter,
+  JoinRule,
   RelationType,
   type EventTimeline,
   type MatrixClient,
@@ -734,6 +735,12 @@ export function readRoomAvatar(room: Room): string | null {
   return member?.getMxcAvatarUrl() ?? null
 }
 
+/** The servers a link by the room id joins through. */
+function shareViaOf(room: Room): string[] {
+  const domain = room.client.getDomain()
+  return domain ? [domain] : []
+}
+
 export function readRoomInfo(
   room: Room,
   notificationLevel: NotificationLevel
@@ -753,6 +760,10 @@ export function readRoomInfo(
     description: typeof topic === 'string' && topic !== '' ? topic : null,
     // The alias the bridge of Twake Space gives is no link to share (D162)
     shareAlias: isSpaceManaged(alias) ? null : alias,
+    // ponytail: the own server alone; the routing appendix of the spec
+    // names up to three, worth it once links cross servers often (D749)
+    shareVia: shareViaOf(room),
+    ...(room.getJoinRule() === JoinRule.Invite ? { isInviteOnly: true } : {}),
     notificationLevel,
     replacedBy: readReplacementRoom(room),
     predecessor: readPredecessorRoom(room),

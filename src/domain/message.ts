@@ -190,6 +190,13 @@ export interface RoomInfo {
   description: string | null
   /** What the share link shows, e.g. `#stayinparis:matrix.org`. */
   shareAlias: string | null
+  /**
+   * The servers a link by the room id joins through (`?via=`): a room id
+   * names no server since room version 12. Used when there is no alias.
+   */
+  shareVia?: readonly string[]
+  /** Only people invited may join it (join rule `invite`). */
+  isInviteOnly?: true
   /** Notifications of the room are off for the user. */
   notificationLevel: NotificationLevel
   /** The room was upgraded (`m.room.tombstone`): the id of the room that replaces it. */

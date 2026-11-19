@@ -260,6 +260,32 @@ describe('fetchRoomPreview', () => {
     ).resolves.toMatchObject({ isJoined: true })
   })
 
+  // Asked to join (knock): still asked after a reload, not offered again
+  it('tells a room the user asked to join', async () => {
+    const client = clientWith()
+    jest
+      .spyOn(client, 'getRoomSummary')
+      .mockResolvedValue({ ...summary, membership: 'knock' } as never)
+
+    await expect(
+      new MatrixRoomManagement(client).fetchRoomPreview('!r:other.org', [])
+    ).resolves.toMatchObject({ isJoined: false, hasAsked: true })
+  })
+
+  it('does not tell a room the user left as asked', async () => {
+    const client = clientWith()
+    jest
+      .spyOn(client, 'getRoomSummary')
+      .mockResolvedValue({ ...summary, membership: 'leave' } as never)
+
+    const preview = await new MatrixRoomManagement(client).fetchRoomPreview(
+      '!r:other.org',
+      []
+    )
+
+    expect(preview?.hasAsked).toBeUndefined()
+  })
+
   it.each([403, 404])(
     'gives no preview of a room the homeserver answers %s for',
     async status => {

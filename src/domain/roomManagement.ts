@@ -422,6 +422,8 @@ export interface PublicRoom {
  */
 export interface RoomPreview extends PublicRoom {
   isJoined: boolean
+  /** The user asked to join it and waits for an answer (knock). */
+  hasAsked?: true
 }
 
 /** A Broadcast of the public directory: open, or followed on approval. */

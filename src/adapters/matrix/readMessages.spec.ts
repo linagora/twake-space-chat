@@ -1128,6 +1128,38 @@ describe('readRoomInfo', () => {
     expect(readRoomInfo(room, 'all').shareAlias).toBe(null)
   })
 
+  // Every room but a direct one has a link to share: without an alias, its
+  // id names no server (room version 12), the link joins through the own one
+  it('shares a room through the own server', () => {
+    expect(readRoomInfo(makeRoom(), 'all').shareVia).toEqual(['twake.app'])
+  })
+
+  it.each([
+    ['invite', true],
+    ['public', undefined],
+    ['knock', undefined]
+  ])(
+    'with the join rule %s, says the room is invite only: %s',
+    (rule, said) => {
+      const room = makeRoom()
+      room
+        .getLiveTimeline()
+        .getState(EventTimeline.FORWARDS)
+        ?.setStateEvents([
+          new MatrixEvent({
+            type: 'm.room.join_rules',
+            state_key: '',
+            sender: ME,
+            event_id: '$rule',
+            room_id: ROOM_ID,
+            content: { join_rule: rule }
+          })
+        ])
+
+      expect(readRoomInfo(room, 'all').isInviteOnly).toBe(said)
+    }
+  )
+
   it('does not count the bridge of Twake Space among the members', () => {
     const room = makeSpaceRoom('@matrixadmin:twake.app', [ME])
     jest.spyOn(room, 'getJoinedMemberCount').mockReturnValue(2)
