@@ -279,6 +279,8 @@ export function groupAlbums(
       isAlbumImage(message, hidesGifs) &&
       message.replyTo === null &&
       previous.attachment?.batch === message.attachment?.batch &&
+      // An album says it is forwarded as a whole (D745)
+      previous.isForwarded === message.isForwarded &&
       previous.senderId === message.senderId &&
       message.sentAt - previous.sentAt <= ALBUM_GAP_MS &&
       !startsDay(messages, index)
