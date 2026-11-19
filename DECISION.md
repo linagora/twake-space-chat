@@ -10572,6 +10572,17 @@ A forward copied the content of the message as it was: the copy read as if the f
 - **Left open**: the bubble of an album has no accessible name of its own, so a screen reader does not hear the mark there.
 - `src/adapters/matrix/forwarded.ts`, `src/adapters/matrix/readMessages.ts`, `src/ds/MessageBubble/ForwardedMark.tsx`, `src/ui/MessageItem.tsx`, `src/ui/ImageAlbum.tsx`, `src/ui/messageLabel.ts`; specs `readMessages.forwarded.spec.ts`, `MessageSender.contract.ts`, `MessageBubble.spec.tsx`, `MessageItem.forwarded.spec.tsx`; e2e `message-extras.e2e.ts`, `image-album.e2e.ts` (nightly).
 
+## D746. The reaction pill: room for the time, tinted whole, no « 1 », one emoji clickable everywhere (asked by Clément, 2026-11-19; updates D738)
+
+Clément, on the pill of D738: it covered the time and the read ticks; only the emoji was light blue, not the pill; « 💜 1 » says nothing more than « 💜 »; only the emoji took the click.
+
+- **Room**: a bubble with reactions gets 12 px more at its foot, the height the pill takes over it, so the time and the ticks stay clear. This reverses « adding a reaction never resizes the bubble » of D738: the bubble keeps its width and grows 12 px when the first reaction comes.
+- **Tint**: the whole pill is light blue (16 % of the primary colour mixed with the paper, opaque since it sits over the bubble) and has a blue border (the primary colour; on an own bubble, itself 12 % primary, the tint alone barely shows) when one of its emojis is the user's own, one folded behind « +N » too (confirmed by Clément). The emoji has no tint of its own; it stays a button with `aria-pressed`.
+- **Count**: none when one person reacted (« 💜 », also for one person with two emojis); from two people, as before. « +N » is unchanged.
+- **Click**: a pill of one emoji toggles it from anywhere on it (emoji, count, padding), once per click. With several emojis each emoji stays its own target and the count toggles nothing: it would not say which.
+- **Risk**: the list moves by 12 px when the first reaction comes on a message on screen.
+- `src/ds/ReactionChips/ReactionChips.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`; their specs; e2e `chat.e2e.ts`, `message-extras.e2e.ts`, `message-stable.e2e.ts`.
+
 ## D748. Scroll bars of the panes: hidden at rest, shown while scrolling (asked by Clément, 2026-11-19; reverses the scroll bar of D255; updates D244)
 
 Clément: the conversation showed no scroll bar at all, not even while scrolling (hidden by D255), and the room list showed its own all the time; both should show theirs when a scroll starts.

@@ -838,19 +838,51 @@ test('reactions are one Messenger pill: emojis side by side, one total, names on
   const message = screen.getByTestId('message').filter({
     hasText: 'react to me'
   })
-  // One pill, no face, no « … »; the total counts people (Bob twice = 1)
-  await expect(message.getByTestId('reactions')).toHaveText(/😲\s*1/, {
+  // One pill, no face, no « … »; one person: the emoji alone, no « 1 »
+  await expect(message.getByTestId('reactions')).toHaveText(/^\s*😲\s*$/, {
     timeout: 30_000
   })
   await expect(message.getByTestId('reaction-avatars')).toHaveCount(0)
   await expect(message.getByTestId('reactions-more')).toHaveCount(0)
+  // Nothing of her own yet: the pill is on the paper of the bubbles
+  const pillPaint = (): string[] => {
+    // The one pill of the room: [its colour, its background image, the
+    // colour of the user's own emoji, the colour of its border]
+    const pill = document.querySelector<HTMLElement>(
+      '[data-testid="reactions"]'
+    )
+    const own = pill?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    return [
+      pill ? getComputedStyle(pill).backgroundColor : '',
+      pill ? getComputedStyle(pill).backgroundImage : '',
+      own ? getComputedStyle(own).backgroundColor : '',
+      pill ? getComputedStyle(pill).borderTopColor : ''
+    ]
+  }
+  const paper = await browser.evaluate(pillPaint)
 
-  await message.getByTestId('reaction').filter({ hasText: '😲' }).click()
+  // One emoji: the whole pill is the target, its edge beside the emoji too
+  const pillBox = (await message.getByTestId('reactions').boundingBox())!
+  await browser.mouse.click(pillBox.x + 2, pillBox.y + pillBox.height / 2)
   await bobReacts(roomId, eventId, '❤️')
+  // Two people: the count shows
   await expect(message.getByTestId('reactions')).toHaveText(/😲\s*❤️\s*2/, {
     timeout: 30_000
   })
   expect(await message.getByTestId('reactions').count()).toBe(1)
+  // Her own 😲: the whole pill turns light blue, opaque over the bubble, and
+  // the emoji has no tint of its own
+  await expect(
+    message.getByTestId('reaction').filter({ hasText: '😲' })
+  ).toHaveAttribute('aria-pressed', 'true')
+  await browser.mouse.move(0, 0)
+  const [colour, image, ownEmoji, edge] = await browser.evaluate(pillPaint)
+  expect([colour, image]).not.toEqual(paper.slice(0, 2))
+  // Its border turns blue too: the tint alone barely shows on an own bubble
+  expect(edge).not.toBe(paper[3])
+  expect(colour).toMatch(/^(rgb|color)\(/)
+  expect(colour).not.toMatch(/rgba|\/\s*0?\.\d/)
+  expect(ownEmoji).toBe('rgba(0, 0, 0, 0)')
 
   // Hover: the names
   await message.getByTestId('reactions').hover()
