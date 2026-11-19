@@ -37,6 +37,43 @@ test('a user copies the recovery key ToM keeps, after a warning', async fixtures
   )
 })
 
+test('the recovery key row fits a 360 px window, Copy included', async fixtures => {
+  const { screen, browser } = fixtures
+  await browser.setViewport({ width: 360, height: 700 })
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await browser.goto('/settings/security')
+  const row = screen.getByTestId('recovery-key')
+  await expect(row).toContainText('•'.repeat(4), { timeout: 30_000 })
+  await expect(row.getByTestId('recovery-key-copy')).toBeVisible()
+
+  // The button and the masked key themselves, not their scrolling ancestors:
+  // the bullets once ran past the window behind an overflow-hidden parent
+  const rights = await browser.evaluate(() => {
+    const row = document.querySelector('[data-testid="recovery-key"]')
+    const copy = document.querySelector('[data-testid="recovery-key-copy"]')
+    if (!row || !copy) return null
+    const key = [...row.querySelectorAll('*')].find(el =>
+      el.textContent?.startsWith('\u2022')
+    )
+    return {
+      width: window.innerWidth,
+      copy: copy.getBoundingClientRect().right,
+      key: key?.getBoundingClientRect().right ?? 9999,
+      widest: Math.max(
+        ...[...document.querySelectorAll('*')].map(
+          el => el.getBoundingClientRect().right
+        )
+      )
+    }
+  })
+  expect(rights).not.toBeNull()
+  expect(rights?.width).toBe(360)
+  expect(rights?.copy).toBeLessThanOrEqual(360)
+  expect(rights?.key).toBeLessThanOrEqual(360)
+  expect(rights?.widest).toBeLessThanOrEqual(361)
+})
+
 test('the device of this browser is listed by name, not by its id', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)

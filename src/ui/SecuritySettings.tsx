@@ -372,7 +372,10 @@ function RecoveryKeyRow({
     <SettingsSection title={t('recoveryKey.title')} data-testid="recovery-key">
       <SettingHelper>{t('recoveryKey.explain')}</SettingHelper>
       <Stack direction="row" gap={2} align="center">
-        <Typography aria-hidden="true">{'\u2022'.repeat(32)}</Typography>
+        {/* Groups of four bullets, so that the row wraps and Copy stays on screen at 360 px */}
+        <Typography aria-hidden="true">
+          {Array.from({ length: 8 }, () => '\u2022'.repeat(4)).join(' ')}
+        </Typography>
         <Button
           size="small"
           data-testid="recovery-key-copy"
