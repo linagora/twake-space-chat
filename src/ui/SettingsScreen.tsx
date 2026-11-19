@@ -319,6 +319,9 @@ export function SettingsScreen(): ReactElement {
             })
             void navigate(`/settings/${id}`)
           }}
+          onOpenProfile={() => {
+            void navigate('/settings/account')
+          }}
           signOutLabel={t('rooms.signOut')}
           signOutIcon={<Icon icon={Logout} />}
           onSignOut={() => {

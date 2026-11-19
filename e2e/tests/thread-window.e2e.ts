@@ -297,3 +297,32 @@ test('on a phone, the folded thread tab leaves the composer and its send button 
   // The tab lies above the composer, never over it
   expect(tab.y + tab.height).toBeLessThanOrEqual(field.y + 1)
 })
+
+test('a thread window is titled by its root message, « Thread » small under it, and a press on a card opens it', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const room = `Window title ${stamp}`
+  const root = `Title root ${stamp}`
+  await createRoom(room, root, [`Title reply ${stamp}`])
+  await signIn(fixtures)
+  await openRoom(fixtures, room)
+
+  // A press on the text of the card, not on its arrow
+  await screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('thread-card')
+    .getByText(/message/)
+    .click({ timeout: 30_000 })
+  const threadWindow = screen.getByTestId('thread-panel')
+  await expect(threadWindow.getByRole('heading', { name: root })).toBeVisible()
+  await expect(threadWindow.getByTestId('pane-subtitle')).toHaveText('Thread')
+
+  // Folded, a press on its title opens it again
+  await threadWindow
+    .getByRole('button', { name: 'Minimize the thread' })
+    .click()
+  await expect(threadWindow).toHaveAttribute('data-minimized', 'true')
+  await threadWindow.getByRole('heading', { name: root }).click()
+  await expect(threadWindow).toHaveAttribute('data-minimized', 'false')
+})

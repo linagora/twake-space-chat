@@ -21,6 +21,7 @@ import { isolatesText } from '@/test/isolatesText'
 import { transitionsOf } from '@/test/motion'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
+import { GroupsFilled, PublicFilled, WorkspacesFilled } from '../icons'
 import { EASE_OUT } from '../motion'
 import { RoomRow, type RoomRowProps } from './RoomRow'
 
@@ -869,5 +870,24 @@ describe('RoomRow, the size of the unread badge follows the density', () => {
     })
     const dot = getComputedStyle(screen.getByTestId('unread-dot'))
     expect([px(dot.width), px(dot.height)]).toEqual([8, 8])
+  })
+})
+
+describe('RoomRow kind badge icons are filled', () => {
+  // Feedback 2026-11-19: the type icons of the room list are solid, not
+  // outlined. The badge draws the filled path of ds/icons.
+  const pathOf = (root: ParentNode): string | null | undefined =>
+    root.querySelector('svg path')?.getAttribute('d')
+
+  it.each([
+    ['space', WorkspacesFilled],
+    ['channel', GroupsFilled],
+    ['public', PublicFilled]
+  ] as const)('a %s draws its filled icon', (kind, Filled) => {
+    renderRow({ kind })
+    const expected = pathOf(renderWithTheme(<Filled />).container)
+
+    expect(expected).toBeTruthy()
+    expect(pathOf(screen.getByTestId('room-kind-badge'))).toBe(expected)
   })
 })

@@ -7,16 +7,7 @@
 // Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import {
-  Cube,
-  Globe,
-  Icon,
-  Image,
-  Peoples,
-  Pin,
-  Key,
-  Videos
-} from '@linagora/twake-icons'
+import { Icon, Image, Pin, Key, Videos } from '@linagora/twake-icons'
 import {
   Box,
   Checkbox,
@@ -34,7 +25,15 @@ import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { capitalisedName } from '@/ds/capitalisedName'
 import { CAN_HOVER, CANNOT_HOVER } from '@/ds/hover'
-import { Campaign, ExpandMore, Mic, VolumeOff } from '@/ds/icons'
+import {
+  Campaign,
+  ExpandMore,
+  GroupsFilled,
+  Mic,
+  PublicFilled,
+  VolumeOff,
+  WorkspacesFilled
+} from '@/ds/icons'
 import { CHEVRON_TURN } from '@/ds/motion'
 import { rem } from '@/ds/rem'
 import { tabularNums } from '@/ds/text'
@@ -47,9 +46,9 @@ export type RoomKindBadge =
 const STATUS_ICON_SIZE = 12
 
 const KIND_ICONS = {
-  space: Cube,
-  channel: Peoples,
-  public: Globe,
+  space: WorkspacesFilled,
+  channel: GroupsFilled,
+  public: PublicFilled,
   broadcast: Campaign,
   voice: Mic
 } satisfies Record<RoomKindBadge, unknown>
@@ -715,8 +714,10 @@ export function RoomRow({
               content: '""',
               position: 'absolute',
               top: 0,
-              left: 8,
-              right: 8,
+              // From the start of the name (button padding 16 + avatar + gap
+              // 8) to the right padding of the button (16), in px
+              left: 24 + AVATAR_SIZE.top,
+              right: 16,
               borderTop: 1,
               borderColor: 'divider'
             }

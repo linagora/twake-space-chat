@@ -266,6 +266,7 @@ export function ProfilePanel({
             ? [
                 {
                   title: t('profile.role'),
+                  isInline: true,
                   content:
                     permissions &&
                     canChangeRole(member, permissions, isSelf) ? (

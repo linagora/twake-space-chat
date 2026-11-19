@@ -32,9 +32,15 @@ import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { ConfirmDialog } from './ConfirmDialog'
 import { DeviceRow } from './DeviceRow'
 import { NotificationServices } from './NotificationServices'
+import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
-import { chatKeys, ignoredUsersQuery, refreshAccount } from './queries'
+import {
+  chatKeys,
+  ignoredUsersQuery,
+  personQuery,
+  refreshAccount
+} from './queries'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 
@@ -456,6 +462,24 @@ function RenameDialog({
   )
 }
 
+/** A blocked person as a row of the contact list: avatar, name, Matrix id. */
+function IgnoredPerson({ userId }: { userId: string }): ReactElement {
+  const { app, accountKey } = useChatApp()
+  const { data: person } = useQuery(personQuery(app, accountKey, userId))
+  // The directory may not know them: the Matrix id stands for the name
+  const name = person?.displayName ?? userId
+  return (
+    <Stack direction="row" align="center" grow gap={2}>
+      <PersonAvatar name={name} mxcUrl={person?.avatarUrl ?? null} size={40} />
+      <ListItemText
+        primary={name}
+        secondary={userId}
+        slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
+      />
+    </Stack>
+  )
+}
+
 /** The people whose messages the user hides, as Flutter lists them. */
 function IgnoredPeople({
   onProblem
@@ -492,12 +516,7 @@ function IgnoredPeople({
               data-testid="ignored-person"
               gutters="disabled"
             >
-              <Stack grow>
-                <ListItemText
-                  primary={userId}
-                  slotProps={{ primary: { noWrap: true, title: userId } }}
-                />
-              </Stack>
+              <IgnoredPerson userId={userId} />
               <Button
                 size="small"
                 disabled={unignore.isPending}

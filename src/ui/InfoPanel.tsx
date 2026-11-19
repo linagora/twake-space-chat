@@ -49,6 +49,7 @@ import { ClampedText, PanelCard, PanelSurface } from '@/ds/PanelCard/PanelCard'
 import { HeroName } from '@/ds/PanelHero/PanelHero'
 import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
+import { HERO_AVATAR_SIZE } from '@/ds/heroAvatar'
 import { NotificationsOff } from '@/ds/icons'
 
 import { AccessLine } from './AccessLine'
@@ -421,7 +422,7 @@ export function InfoPanel({
                 <PersonAvatar
                   name={info.name}
                   mxcUrl={info.avatarUrl}
-                  size={112}
+                  size={HERO_AVATAR_SIZE}
                   inButton
                 />
               </PhotoButton>
@@ -429,7 +430,7 @@ export function InfoPanel({
               <PersonAvatar
                 name={info.name}
                 mxcUrl={info.avatarUrl}
-                size={112}
+                size={HERO_AVATAR_SIZE}
                 isAssistant={assistant.isRoom(info.roomId)}
               />
             )}
