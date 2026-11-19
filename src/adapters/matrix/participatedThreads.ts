@@ -96,7 +96,11 @@ async function loadThreads(
     client.getSafeUserId(),
     chunk.map(client.getEventMapper())
   )
-  const held = roots.flatMap(root => room.getThread(root.getId() ?? '') ?? [])
+  // A thread still in its first fetch is the SDK's: a second page beside
+  // its own leaves the timeline empty, whichever answers last
+  const held = roots
+    .flatMap(root => room.getThread(root.getId() ?? '') ?? [])
+    .filter(thread => thread.initialEventsFetched)
   const fresh = roots.filter(root => !room.getThread(root.getId() ?? ''))
   if (fresh.length) room.processThreadRoots(fresh, true)
   try {
