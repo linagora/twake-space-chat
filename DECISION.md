@@ -10572,7 +10572,38 @@ A forward copied the content of the message as it was: the copy read as if the f
 - **Left open**: the bubble of an album has no accessible name of its own, so a screen reader does not hear the mark there.
 - `src/adapters/matrix/forwarded.ts`, `src/adapters/matrix/readMessages.ts`, `src/ds/MessageBubble/ForwardedMark.tsx`, `src/ui/MessageItem.tsx`, `src/ui/ImageAlbum.tsx`, `src/ui/messageLabel.ts`; specs `readMessages.forwarded.spec.ts`, `MessageSender.contract.ts`, `MessageBubble.spec.tsx`, `MessageItem.forwarded.spec.tsx`; e2e `message-extras.e2e.ts`, `image-album.e2e.ts` (nightly).
 
-## D746. After a gap of the sync, the client asks the server for the threads the user takes part in (bug reported by Clément on ng, 2026-11-19; completes D692)
+## D746. The reaction pill: room for the time, tinted whole, no « 1 », one emoji clickable everywhere (asked by Clément, 2026-11-19; updates D738)
+
+Clément, on the pill of D738: it covered the time and the read ticks; only the emoji was light blue, not the pill; « 💜 1 » says nothing more than « 💜 »; only the emoji took the click.
+
+- **Room**: a bubble with reactions gets 12 px more at its foot, the height the pill takes over it, so the time and the ticks stay clear. This reverses « adding a reaction never resizes the bubble » of D738: the bubble keeps its width and grows 12 px when the first reaction comes.
+- **Tint**: the whole pill is light blue (16 % of the primary colour mixed with the paper, opaque since it sits over the bubble) and has a blue border (the primary colour; on an own bubble, itself 12 % primary, the tint alone barely shows) when one of its emojis is the user's own, one folded behind « +N » too (confirmed by Clément). The emoji has no tint of its own; it stays a button with `aria-pressed`.
+- **Count**: none when one person reacted (« 💜 », also for one person with two emojis); from two people, as before. « +N » is unchanged.
+- **Click**: a pill of one emoji toggles it from anywhere on it (emoji, count, padding), once per click. With several emojis each emoji stays its own target and the count toggles nothing: it would not say which.
+- **Risk**: the list moves by 12 px when the first reaction comes on a message on screen.
+- `src/ds/ReactionChips/ReactionChips.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`; their specs; e2e `chat.e2e.ts`, `message-extras.e2e.ts`, `message-stable.e2e.ts`.
+
+## D747. A right click keeps the browser menu only on the selected text (reported by Clément, 2026-11-19; updates D653)
+
+Clément: a right click on a message opened the browser menu, not the menu of the message. Any text selected anywhere in the page, in another message or elsewhere in the same bubble, kept the browser menu (D653 read « is there a selection », not « is the click on it »).
+
+- **Rule**: the browser menu (Copy) is kept only when the right press lands on the selected text: the pointer in one of the rectangles of the selection (`Range.getClientRects`, one per line, never the box around them) or in the gap between two consecutive lines (the rectangles of two lines do not touch, 4 px apart at 14px/1.5 in Chrome 157, while the highlight is painted whole: a gap smaller than the line above it, within the width the two lines share), tested when the button goes down, before macOS moves the selection to the word under the pointer. A selection anywhere else is cleared and the menu of the message opens at the pointer (`ds/menuAtPointer`, messages and album tiles).
+- **Kept**: the menu key of the keyboard, which has no pointer, keeps the browser menu while a text is selected; the viewer, a phone number and a long press as in D653.
+- **Risk**: not confirmed on Clément's screen that a selection was the cause of his report; the rule is right either way. A selection of the whole page compares its rectangles two by two on each right click.
+- `src/ds/menuAtPointer.ts`; spec `src/ui/MessageItem.contextMenu.spec.tsx`; e2e `message-extras.e2e.ts`.
+
+## D748. Scroll bars of the panes: hidden at rest, shown while scrolling (asked by Clément, 2026-11-19; reverses the scroll bar of D255; updates D244)
+
+Clément: the conversation showed no scroll bar at all, not even while scrolling (hidden by D255), and the room list showed its own all the time; both should show theirs when a scroll starts.
+
+- **Rule**: the conversation (main and thread timelines), the room list and the side pane keep the place of their scroll bar (`scrollbar-gutter: stable`, thin) and paint it only from the first scroll until 1.5 s after the last one. Only the colour of the bar changes, never its width, so the messages do not move: measured in Chrome 157 on a static page, the content is as wide at rest, while scrolling and after (D244 and D255 hid the bar because showing it on hover moved the messages).
+- **How**: a passive scroll listener sets `data-scrolling` on the scroller itself, no React state and no render (`ds/scrollbarOnScroll`; 1.4 µs per call of the marker, measured on a copy of it in Chrome); the styles read the attribute. A scroll made by the app (a room opening, a message coming in at the bottom) shows the bar too. Hover alone shows nothing.
+- **Kept**: every other scroller (dialogs, menus, code blocks, fields, the Create pages) keeps its bar as before.
+- **Cost**: with classic scroll bars (a mouse plugged in) the messages lose the width of the bar, 11 px, for good; with the overlay bars of macOS nothing changes in width.
+- **Risk**: checked in the running app only by injecting the same rules into another build (Chrome 157, classic bars): the bubbles keep the same left and right edges at rest, while scrolling and after; the branch itself was not seen running. The « messages moving on hover » of D255 came from `content-visibility`, found later (PR #780, #922), not from the gutter. Older Safari, which ignores `scrollbar-color`, gets the same rule on its webkit thumb, untested.
+- `src/ds/scrollbarOnScroll.ts`, `src/ds/Timeline/Timeline.tsx`, `src/ds/Stack/Stack.tsx` (`barOnScroll`), `src/ds/ChatShell/ChatShell.tsx`, `src/ui/RoomList.tsx`; their specs and `src/test/barShownOnScroll.ts`; e2e `message-stable.e2e.ts`.
+
+## D749. After a gap of the sync, the client asks the server for the threads the user takes part in (bug reported by Clément on ng, 2026-11-19; completes D692)
 
 On ng, threads with new replies did not open their window (D692). Two causes, both reproduced on a real Synapse (`unreadThreadWindow.integration.spec.ts`); a reply that arrives live was never the problem.
 

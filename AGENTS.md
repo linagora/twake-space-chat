@@ -110,7 +110,7 @@ settled in silence (D620).
   events it holds, and sliding sync brings 20 per room: after a gap on a room
   with unread messages, `adapters/matrix/participatedThreads.ts` asks the
   server for the threads the user takes part in, and loads again the held
-  ones the gap emptied (D746); never in a read.
+  ones the gap emptied (D749); never in a read.
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
   the Create page `/new` (`/rooms/:id/new` from a room, which stays open in the centre while Create replaces the list) (`ui/CreatePage`: group chat, feed, space, broadcast,
   then the contacts A to Z, each opening its direct room); the folder opens

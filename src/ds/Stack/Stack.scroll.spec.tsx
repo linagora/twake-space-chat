@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen } from '@testing-library/react'
 
+import { scrollbarStyles } from '@/test/barShownOnScroll'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { Stack } from './Stack'
@@ -82,6 +83,23 @@ describe('Stack scroll callbacks', () => {
     scrollTo(box, 700)
 
     expect(onNearEnd).toHaveBeenCalledTimes(1)
+  })
+
+  // Clément, 2026-11-19: only the conversation, the room list and the side
+  // pane hide their bar at rest; the scrolling box of a dialog or a menu
+  // keeps its bar as before
+  it('leaves a plain scrolling box alone: no mark of a scroll, its bar always there', () => {
+    renderWithTheme(<Stack scroll data-testid="box" />)
+    const box = screen.getByTestId('box')
+
+    scrollTo(box, 40)
+
+    expect(box.hasAttribute('data-scrolling')).toBe(false)
+    const styles = scrollbarStyles(box)
+    expect(styles.rest).toMatch(/overflow-y:\s*auto/)
+    expect(styles.rest).not.toMatch(
+      /scrollbar-color:\s*transparent transparent/
+    )
   })
 
   it('still calls onNearEnd alone near the bottom', () => {

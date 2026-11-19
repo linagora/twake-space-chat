@@ -17,6 +17,7 @@ import { CANNOT_HOVER } from '@/ds/hover'
 import { IconAction } from '../IconAction/IconAction'
 import { LiveStatus } from '../LiveStatus/LiveStatus'
 import { ExpandMore } from '../icons'
+import { barShownOnScroll, showBarOnScroll } from '../scrollbarOnScroll'
 import { wallpaper } from '../wallpaper'
 
 // A zoomed screen scrolls by fractions of a pixel; a reader a few pixels
@@ -147,8 +148,11 @@ export function Timeline({
     })
     observer.observe(element)
     observer.observe(content.current)
+    // Its scroll bar shows while it scrolls: a mark on the element, no render
+    const hideBar = showBarOnScroll(element)
     return () => {
       observer.disconnect()
+      hideBar()
     }
   }, [scroller, atBottom])
 
@@ -195,10 +199,9 @@ export function Timeline({
           minHeight: 0,
           overflowY: 'auto',
           py: 2,
-          // No scroll bar: it took room on hover and moved the messages. The
-          // wheel, keys and touch still scroll
-          scrollbarWidth: 'none',
-          '&::-webkit-scrollbar': { display: 'none' },
+          // The scroll bar keeps its place and its width, painted only while
+          // the list scrolls: a bar that came and went moved the messages
+          ...barShownOnScroll,
           // The white bubbles of others stand out on it
           ...wallpaper(theme),
           // Inside Twake Space what scrolls keeps 16 px from the edges of the
