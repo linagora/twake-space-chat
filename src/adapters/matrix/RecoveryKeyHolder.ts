@@ -22,10 +22,12 @@ export class RecoveryKeyHolder {
   readonly getSecretStorageKey = (opts: {
     keys: Record<string, unknown>
   }): Promise<[string, Uint8Array<ArrayBuffer>] | null> => {
-    const keyId =
-      this.#keyId !== null && this.#keyId in opts.keys
-        ? this.#keyId
-        : Object.keys(opts.keys)[0]
+    // A key known to open one storage key is never given for another: a write
+    // under the default key would replace the secret with a wrong encryption
+    if (this.#keyId !== null && !(this.#keyId in opts.keys)) {
+      return Promise.resolve(null)
+    }
+    const keyId = this.#keyId ?? Object.keys(opts.keys)[0]
     return Promise.resolve(
       this.#key && keyId ? [keyId, new Uint8Array(this.#key)] : null
     )

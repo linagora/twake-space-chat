@@ -59,11 +59,90 @@ describe('RecoveryKeyHolder, a secret stored under several keys', () => {
     expect(await storage.get('m.cross_signing.master')).toBe(SECRET)
   })
 
-  it('falls back on the first entry when the id held is not among those asked', async () => {
+  it('refuses a key whose id is not among those asked', async () => {
     const holder = new RecoveryKeyHolder()
     const storage = await storageWithTwoKeys(holder)
     holder.hold(KEY_A, 'unknown')
 
-    expect(await storage.get('m.cross_signing.master')).toBe(SECRET)
+    await expect(storage.get('m.cross_signing.master')).rejects.toThrow(
+      'getSecretStorageKey callback returned falsey'
+    )
+  })
+})
+
+// Need: an account whose default key D holds no secret, the secrets being
+// encrypted under key Q alone, and the user's key opens Q. Writing without a
+// key list targets the default key D: it must never encrypt under D with the
+// key typed for Q, nor replace the `encrypted` map of the secret.
+describe('RecoveryKeyHolder, default key D without secret, secrets under Q', () => {
+  const KEY_D = new Uint8Array(32).fill(3)
+  const KEY_Q = new Uint8Array(32).fill(5)
+  const NAME = 'm.cross_signing.master'
+
+  async function account(holder: RecoveryKeyHolder) {
+    const data = new Map<string, unknown>()
+    // eslint-disable-next-line no-restricted-syntax -- account data is all the secret storage asks of a client
+    const adapter = {
+      getAccountDataFromServer: (type: string) =>
+        Promise.resolve(data.get(type) ?? null),
+      setAccountData: (type: string, content: unknown) => {
+        data.set(type, content)
+        return Promise.resolve({})
+      }
+    } as unknown as AccountDataClient
+    const privateKeys: Record<string, Uint8Array> = { D: KEY_D, Q: KEY_Q }
+    const writer = new ServerSideSecretStorageImpl(adapter, {
+      getSecretStorageKey: ({ keys }) => {
+        const id = Object.keys(keys)[0] ?? ''
+        return Promise.resolve([id, new Uint8Array(privateKeys[id] ?? [])])
+      }
+    })
+    await writer.addKey(AES, { key: KEY_D }, 'D')
+    await writer.addKey(AES, { key: KEY_Q }, 'Q')
+    await writer.setDefaultKeyId('D')
+    await writer.store(NAME, SECRET, ['Q'])
+    const storage = new ServerSideSecretStorageImpl(adapter, {
+      getSecretStorageKey: holder.getSecretStorageKey
+    })
+    return { storage, data }
+  }
+
+  it('reads a secret stored under Q with the key of Q', async () => {
+    const holder = new RecoveryKeyHolder()
+    const { storage } = await account(holder)
+    holder.hold(KEY_Q, 'Q')
+
+    expect(await storage.get(NAME)).toBe(SECRET)
+  })
+
+  it('refuses to store without a key list, and leaves the secret as it was', async () => {
+    const holder = new RecoveryKeyHolder()
+    const { storage, data } = await account(holder)
+    holder.hold(KEY_Q, 'Q')
+    const before = structuredClone(data.get(NAME))
+
+    await expect(storage.store(NAME, 'another secret')).rejects.toThrow()
+
+    expect(data.get(NAME)).toEqual(before)
+    expect(
+      Object.keys((data.get(NAME) as { encrypted: object }).encrypted)
+    ).toEqual(['Q'])
+  })
+
+  it('answers no key when the id held is not among those asked', async () => {
+    const holder = new RecoveryKeyHolder()
+    holder.hold(KEY_Q, 'Q')
+
+    expect(await holder.getSecretStorageKey({ keys: { D: {} } })).toBeNull()
+  })
+
+  it('keeps the first entry when the key is held with no id', async () => {
+    const holder = new RecoveryKeyHolder()
+    holder.hold(KEY_Q)
+
+    const answer = await holder.getSecretStorageKey({ keys: { Q: {}, D: {} } })
+
+    expect(answer?.[0]).toBe('Q')
+    expect(answer?.[1]).toEqual(KEY_Q)
   })
 })
