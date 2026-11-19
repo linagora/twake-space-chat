@@ -10561,7 +10561,18 @@ Clément asked for the release notes in the dialog that offers a reload. `@linag
 - **Risk**: a build made without updating the file shows the notes of the release before (`{}` shows none). The file holds one release: an instance that skips several (ng) reads the last one only. The other languages of the app read the English notes.
 - `release-notes.json`, `src/app/versionFile.ts`, `rsbuild.config.ts`; e2e `new-version.e2e.ts`.
 
-## Dxxx. Scroll bars of the panes: hidden at rest, shown while scrolling (asked by Clément, 2026-11-19; reverses the scroll bar of D255; updates D244)
+## D745. A forwarded message says so in its bubble (asked by Clément, 2026-11-19; adds to D234, D418)
+
+A forward copied the content of the message as it was: the copy read as if the forwarder had written it. The copy now shows « Forwarded message » with the forward icon (D444) at the top of its bubble, under the name of the author and above a quote, a text, a picture or a file, for every reader, in a thread too. An album forwarded (D730) says it once, on the album. A forwarded image and one its sender wrote never share an album (`groupAlbums`), so the album never says it of an image that is not. A screen reader hears it after the author (`messageLabel`).
+
+- **On the wire**: the copy carries `app.twake.chat.forwarded: {}` (`FORWARDED_KEY`), set by `toForwardedContent`. It says nothing of the origin: neither the room nor the author of the original.
+- **Deviation from an MSC (D418)**: the Matrix spec has no mark for a forward. MSC2723 (open since 2020, `needs-implementation`) adds `m.forwarded`, unstable `com.famedly.app.forwarded`, with `room_id`, `sender` and `origin_server_ts` required: writing it would tell the readers of the copy which private room and which person the message comes from. We read both names as a forward (`isForwarded`), never write them, and drop them from a copy, so that a forward of a forward does not pass an origin on.
+- **Edited copy**: the mark is read from the first content of the event (`getOriginalContent`), since an edit replaces the content read: an edited forward still says it is one.
+- **Risk**: a client that does not know the key (the Flutter client, Element) shows the copy as before, with no mark; no fallback is added to the body. Anyone can set the key on a message they write: it claims nothing about an origin, so there is nothing to forge. To move to `m.forwarded` if the MSC merges with the origin optional.
+- **Left open**: the bubble of an album has no accessible name of its own, so a screen reader does not hear the mark there.
+- `src/adapters/matrix/forwarded.ts`, `src/adapters/matrix/readMessages.ts`, `src/ds/MessageBubble/ForwardedMark.tsx`, `src/ui/MessageItem.tsx`, `src/ui/ImageAlbum.tsx`, `src/ui/messageLabel.ts`; specs `readMessages.forwarded.spec.ts`, `MessageSender.contract.ts`, `MessageBubble.spec.tsx`, `MessageItem.forwarded.spec.tsx`; e2e `message-extras.e2e.ts`, `image-album.e2e.ts` (nightly).
+
+## D748. Scroll bars of the panes: hidden at rest, shown while scrolling (asked by Clément, 2026-11-19; reverses the scroll bar of D255; updates D244)
 
 Clément: the conversation showed no scroll bar at all, not even while scrolling (hidden by D255), and the room list showed its own all the time; both should show theirs when a scroll starts.
 

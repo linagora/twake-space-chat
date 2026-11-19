@@ -238,6 +238,7 @@
     "assistantMeeting": "Crear una reunión",
     "forwardTitle": "Reenviar a…",
     "forwarded": "Reenviado a %{name}",
+    "forwardedMessage": "Mensaje reenviado",
     "pin": "Fijar",
     "unpin": "Dejar de fijar",
     "save": "Guardar",

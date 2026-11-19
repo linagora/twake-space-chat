@@ -176,6 +176,25 @@ export function describeMessageSenderContract(
     expect(told.length).toBeGreaterThan(0)
   })
 
+  // Clément, 2026-11-19: a forward arrived as if the forwarder had written it
+  it('shows a forwarded message as forwarded where it arrives, the original as written', async () => {
+    const original = await sendText('worth forwarding')
+
+    expect(
+      await sender.saveForward(subject.roomId, original.id, subject.roomId)
+    ).toEqual({ ok: true })
+    const copy = await shown(
+      message =>
+        message.text === 'worth forwarding' && message.id !== original.id
+    )
+
+    expect(copy.isForwarded).toBe(true)
+    expect(
+      (await messages()).find(message => message.id === original.id)
+        ?.isForwarded
+    ).toBeUndefined()
+  })
+
   // Real on the adapter (`room_not_found`), absent from the fake: its writes
   // never look at the room, and the use case specs send to any id (sendMessage,
   // assistant, messageActions: about 40 cases break when it refuses). Issue #740.

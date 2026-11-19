@@ -238,6 +238,7 @@
     "assistantMeeting": "Create a meeting",
     "forwardTitle": "Forward to…",
     "forwarded": "Forwarded to %{name}",
+    "forwardedMessage": "Forwarded message",
     "pin": "Pin",
     "unpin": "Unpin",
     "save": "Save",
