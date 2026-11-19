@@ -544,4 +544,56 @@ describe('ReactionChips, the tint of an own reaction', () => {
     expect(own).not.toBe(plain)
     expect(own).toContain('primary')
   })
+
+  // On an own bubble the tint alone barely shows: the pill with an own emoji
+  // also takes a border of the primary colour (Clément, 2026-11-19).
+  // jsdom computes no border colour from a `var()`: the colour is read from
+  // the rules of the page that apply to the pill, the last one winning.
+  const border = (element: HTMLElement): string => {
+    const classes = [...element.classList]
+    return (
+      [...document.styleSheets]
+        .flatMap(sheet => [...sheet.cssRules])
+        .filter(
+          (rule): rule is CSSStyleRule =>
+            rule instanceof CSSStyleRule &&
+            classes.some(name => rule.selectorText === `.${name}`)
+        )
+        .map(
+          rule =>
+            rule.style.getPropertyValue('border-color') ||
+            rule.style.getPropertyValue('border-top-color')
+        )
+        .filter(colour => colour !== '')
+        .at(-1) ?? ''
+    )
+  }
+
+  it('keeps the divider border when no emoji is the own one', () => {
+    const pill = renderPill([chip('😲'), chip('❤️')])
+    expect(border(pill)).toMatch(/palette-divider\)$/)
+  })
+
+  it('borders the pill with the primary colour when one emoji is the own one', () => {
+    const plain = border(renderPill([chip('😲'), chip('❤️')]))
+    const own = border(renderPill([chip('😲'), chip('❤️', { isOwn: true })]))
+    expect(own).not.toBe(plain)
+    expect(own).toMatch(/palette-primary-main\)$/)
+  })
+
+  it('borders the pill with the primary colour when the own emoji is among those folded into « +N »', () => {
+    const keys = Array.from({ length: 13 }, (_, index) =>
+      chip(`k${String(index)}`)
+    )
+    const plain = border(renderPill(keys))
+    const own = border(
+      renderPill(
+        keys.map((reaction, index) =>
+          index === 12 ? { ...reaction, isOwn: true } : reaction
+        )
+      )
+    )
+    expect(own).not.toBe(plain)
+    expect(own).toMatch(/palette-primary-main\)$/)
+  })
 })

@@ -3,7 +3,8 @@
 // (« 😲 ❤️ 2 »; no number for one person: « 💜 »). Each emoji is a button
 // that toggles the user's own; a pill of one emoji toggles it from anywhere
 // on it, its count and padding too. The whole pill is light blue (the primary
-// tint) when one of its emojis is the user's own, a folded one too. Hovering
+// tint) with a blue border when one of its emojis is the user's own, a folded
+// one too. Hovering
 // the pill names who reacted, each person once (all up to 6, else the first 5
 // and « +N »); who gave which emoji is in the « Reactions » row of the menu of
 // the message. Past 12 emojis, « +N » takes the place of the others (D632).
@@ -57,10 +58,12 @@ const PILL = {
 }
 
 /**
- * The pill holding an emoji of the user: light blue, as an own bubble. Opaque
- * (mixed with the paper, not a see-through colour): it sits over the bubble.
+ * The pill holding an emoji of the user: light blue, as an own bubble, with a
+ * border of the primary colour in place of the divider. Opaque (mixed with the
+ * paper, not a see-through colour): it sits over the bubble.
  */
 const OWN_PILL = {
+  borderColor: 'primary.main',
   backgroundColor: (theme: Theme): string =>
     `color-mix(in srgb, ${theme.vars.palette.primary.main} 16%, ${theme.vars.palette.background.paper})`
 }

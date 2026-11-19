@@ -819,7 +819,7 @@ test('reactions are one Messenger pill: emojis side by side, one total, names on
   // Nothing of her own yet: the pill is on the paper of the bubbles
   const pillPaint = (): string[] => {
     // The one pill of the room: [its colour, its background image, the
-    // colour of the user's own emoji]
+    // colour of the user's own emoji, the colour of its border]
     const pill = document.querySelector<HTMLElement>(
       '[data-testid="reactions"]'
     )
@@ -827,7 +827,8 @@ test('reactions are one Messenger pill: emojis side by side, one total, names on
     return [
       pill ? getComputedStyle(pill).backgroundColor : '',
       pill ? getComputedStyle(pill).backgroundImage : '',
-      own ? getComputedStyle(own).backgroundColor : ''
+      own ? getComputedStyle(own).backgroundColor : '',
+      pill ? getComputedStyle(pill).borderTopColor : ''
     ]
   }
   const paper = await browser.evaluate(pillPaint)
@@ -847,8 +848,10 @@ test('reactions are one Messenger pill: emojis side by side, one total, names on
     message.getByTestId('reaction').filter({ hasText: '😲' })
   ).toHaveAttribute('aria-pressed', 'true')
   await browser.mouse.move(0, 0)
-  const [colour, image, ownEmoji] = await browser.evaluate(pillPaint)
+  const [colour, image, ownEmoji, edge] = await browser.evaluate(pillPaint)
   expect([colour, image]).not.toEqual(paper.slice(0, 2))
+  // Its border turns blue too: the tint alone barely shows on an own bubble
+  expect(edge).not.toBe(paper[3])
   expect(colour).toMatch(/^(rgb|color)\(/)
   expect(colour).not.toMatch(/rgba|\/\s*0?\.\d/)
   expect(ownEmoji).toBe('rgba(0, 0, 0, 0)')
