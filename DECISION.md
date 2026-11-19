@@ -10501,7 +10501,7 @@ Who gave what moved to the menu of the message (« … » and right click): a «
 - **Risk**: the overlap clips nothing (the clip margin of D410 is 48 px) but the pill can cover the last pixels of a short bubble or its tail.
 - `src/ds/ReactionChips/ReactionChips.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ui/MessageItem.tsx`, `src/ui/ImageAlbum.tsx`; e2e `e2e/tests/message-extras.e2e.ts`.
 
-## D739. Room list: inset selected row, inset divider, filled kind badges (asked by Clément, 2026-11-19; updates D230, D416)
+## D739. Room list: inset selected row, inset divider, filled kind badges (asked by Clément, 2026-11-19; reverses D603; updates D230)
 
 Feedback: the divider ran edge to edge, the selected row touched both edges with square corners, and the kind badges (group, space, public) were outlines.
 
