@@ -277,7 +277,7 @@ test('an undecryptable message gives a help line that fits the device', async fi
   )
 })
 
-test('a bubble keeps its size when a reaction comes', async fixtures => {
+test('a bubble keeps its width and grows 12 px at its foot when a reaction comes, the pill clear of its time', async fixtures => {
   const { screen } = fixtures
   const name = `React size ${String(Date.now())}`
   const roomId = await createRoom(name, 'First')
@@ -294,8 +294,12 @@ test('a bubble keeps its size when a reaction comes', async fixtures => {
   await expect(message.getByTestId('reactions')).toBeVisible({
     timeout: 30_000
   })
-  // The reactions stand under the bubble: neither its width nor its height moves
+  // The pill stands 12 px up over the foot of the bubble: the bubble keeps
+  // its width and gets those 12 px under its time and ticks (updates D738)
   const after = await bubble.boundingBox()
   expect(after?.width).toBe(before?.width)
-  expect(after?.height).toBe(before?.height)
+  expect(after?.height).toBe((before?.height ?? 0) + 12)
+  const pill = await message.getByTestId('reactions').boundingBox()
+  const time = await bubble.getByText(/^\d{1,2}:\d{2}/).boundingBox()
+  expect((time?.y ?? 0) + (time?.height ?? 0)).toBeLessThanOrEqual(pill?.y ?? 0)
 })
