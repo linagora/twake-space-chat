@@ -167,7 +167,7 @@
     "moreReactions": "Thêm cảm xúc",
     "quickReactions": "Cảm xúc nhanh",
     "reaction": "%{emoji}: %{smart_count} lượt bày tỏ cảm xúc",
-    "whoReacted": "Ai đã bày tỏ cảm xúc",
+    "reactions": "Cảm xúc",
     "replyingTo": "Đang trả lời %{name}",
     "editing": "Đang chỉnh sửa tin nhắn",
     "edited": "(đã chỉnh sửa)",

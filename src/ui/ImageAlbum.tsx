@@ -117,6 +117,7 @@ function AlbumTile({
             roomId={roomId}
             messageId={message.id}
             actions={actions}
+            reactions={message.reactions}
             onOpenProfile={onOpenProfile}
             hoverAlign={column}
             onStartThread={
@@ -141,19 +142,9 @@ function AlbumTile({
                 emoji: reaction.key,
                 smart_count: reaction.count
               }),
-              names: reaction.senders.map(sender => sender.name),
-              avatars: reaction.senders.map((sender, index) => (
-                <PersonAvatar
-                  key={index}
-                  name={sender.name}
-                  mxcUrl={sender.avatarUrl}
-                  size={18}
-                  inButton
-                />
-              ))
+              names: reaction.senders.map(sender => sender.name)
             }))}
             onToggle={actions.onReact}
-            moreLabel={t('chat.whoReacted')}
           />
         ) : undefined
       }

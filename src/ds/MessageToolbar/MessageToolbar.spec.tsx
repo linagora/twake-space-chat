@@ -140,6 +140,50 @@ describe('MessageToolbarMenu', () => {
   })
 })
 
+describe('MessageToolbarMenu, a row of a submenu', () => {
+  it('shows what the row carries at its end', async () => {
+    const anchor = document.createElement('button')
+    document.body.append(anchor)
+    renderWithTheme(
+      <MessageToolbarMenu
+        anchor={anchor}
+        placement="below"
+        onClose={jest.fn()}
+        items={[
+          {
+            label: 'Reactions',
+            icon: null,
+            onClick: jest.fn(),
+            submenu: {
+              label: 'Who reacted',
+              rows: [
+                {
+                  key: 'a',
+                  label: 'Marie',
+                  onClick: jest.fn(),
+                  trailing: <span data-testid="row-end">😲❤️</span>
+                },
+                { key: 'b', label: 'Pierre', onClick: jest.fn() }
+              ]
+            }
+          }
+        ]}
+      />
+    )
+
+    fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Reactions' }), {
+      key: 'ArrowRight'
+    })
+    const marie = await screen.findByRole('menuitem', { name: /Marie/ })
+    expect(within(marie).getByTestId('row-end').textContent).toBe('😲❤️')
+    expect(
+      within(screen.getByRole('menuitem', { name: 'Pierre' })).queryByTestId(
+        'row-end'
+      )
+    ).toBeNull()
+  })
+})
+
 describe('MessageToolbarMenu, closed', () => {
   it('builds no menu until it has an anchor', () => {
     const anchor = document.createElement('button')
