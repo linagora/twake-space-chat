@@ -41,7 +41,9 @@ export class TomRecoveryVault implements RecoveryVault {
     if (response.status === 404) return null
     if (!response.ok) throw new Error(`ToM answered ${String(response.status)}`)
     const body: unknown = await response.json()
-    return isRecord(body) ? readText(body, 'words') : null
+    const words = isRecord(body) ? readText(body, 'words') : null
+    // Blank words are no key
+    return words?.trim() ? words : null
   }
 
   async saveRecoveryKey(

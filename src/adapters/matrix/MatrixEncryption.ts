@@ -22,32 +22,9 @@ import {
 import { type Device, type DeviceSecurity } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
-/**
- * Holds the recovery key for the time of one verification: the SDK asks for
- * it through a callback, and it is never kept (twake-react-app section 8: no
- * secret in web storage).
- */
-export class RecoveryKeyHolder {
-  #key: Uint8Array | null = null
+import { RecoveryKeyHolder } from './RecoveryKeyHolder'
 
-  hold(key: Uint8Array): void {
-    this.#key = key
-  }
-
-  forget(): void {
-    this.#key = null
-  }
-
-  /** The `getSecretStorageKey` callback of the SDK. */
-  readonly getSecretStorageKey = (opts: {
-    keys: Record<string, unknown>
-  }): Promise<[string, Uint8Array<ArrayBuffer>] | null> => {
-    const keyId = Object.keys(opts.keys)[0]
-    return Promise.resolve(
-      this.#key && keyId ? [keyId, new Uint8Array(this.#key)] : null
-    )
-  }
-}
+export { RecoveryKeyHolder }
 
 /** How long a device of another user may take to be tracked after a join. */
 const TRACKING_ATTEMPTS = 40
@@ -150,15 +127,15 @@ export class MatrixEncryption implements Encryption {
     this.#recoveryKey.hold(key)
     try {
       await this.#putBackSetAsideStorage(key)
-      // A wrong key fails the check of the secret storage key; reading a
-      // secret with it fails like a storage still being written would
-      const storageKey = await this.#client.secretStorage.getKey()
-      if (
-        storageKey &&
-        !(await this.#client.secretStorage.checkKey(key, storageKey[1]))
-      ) {
+      // A wrong key opens none of the keys holding the master secret;
+      // reading a secret with it fails like a storage still being written
+      // would. An account with no stored key is not refused
+      const opening = await this.#findOpenedStorageKey(key)
+      if (opening.stored && opening.keyId === null) {
         return { ok: false, error: 'invalid_key' }
       }
+      // The secrets are read with the key this one opens
+      this.#recoveryKey.hold(key, opening.keyId)
       // The backup may have been created a moment ago by another device: the
       // crypto only learns of it by asking the server
       await crypto.checkKeyBackupAndEnable().catch(() => null)
@@ -167,7 +144,9 @@ export class MatrixEncryption implements Encryption {
       // here and when a missing backup is made
       const userId = this.#client.getUserId()
       if (userId) await crypto.userHasCrossSigningKeys(userId, true)
-      const opened = await this.#openBackupKey(crypto, options)
+      const opened = await this.#openBackupKey(crypto, {
+        createMissingBackup: await this.#mayMakeBackup(opening.keyId, options)
+      })
       if (!opened.ok) return opened
       await crypto.bootstrapCrossSigning({})
       await crypto.crossSignDevice(deviceId)
@@ -187,6 +166,21 @@ export class MatrixEncryption implements Encryption {
     } finally {
       this.#recoveryKey.forget()
     }
+  }
+
+  /**
+   * A new backup is stored under the default key: with a key that opens
+   * another one it would be made on the server and its key lost.
+   */
+  async #mayMakeBackup(
+    openedKeyId: string | null,
+    options?: { createMissingBackup: boolean }
+  ): Promise<boolean> {
+    if (!options?.createMissingBackup) return false
+    return (
+      openedKeyId === null ||
+      openedKeyId === (await this.#client.secretStorage.getDefaultKeyId())
+    )
   }
 
   /**
@@ -212,13 +206,32 @@ export class MatrixEncryption implements Encryption {
   async #putBackSetAsideStorage(key: Uint8Array): Promise<void> {
     const storage = this.#client.secretStorage
     if (await storage.getDefaultKeyId()) return
-    const keys = await storage.isStored('m.cross_signing.master')
-    for (const [keyId, info] of Object.entries(keys ?? {})) {
-      if (await storage.checkKey(key, info)) {
-        await this.#saveDefaultStorageKey(keyId)
-        return
-      }
+    const { keyId } = await this.#findOpenedStorageKey(key)
+    if (keyId !== null) await this.#saveDefaultStorageKey(keyId)
+  }
+
+  /**
+   * The key of the secret storage that holds the master secret and that
+   * `key` opens (not always the default one); `stored` tells whether any key
+   * holds it
+   * (the default key when none is listed).
+   */
+  async #findOpenedStorageKey(
+    key: Uint8Array
+  ): Promise<{ stored: boolean; keyId: string | null }> {
+    const storage = this.#client.secretStorage
+    const keys = Object.entries(
+      (await storage.isStored('m.cross_signing.master')) ?? {}
+    )
+    for (const [keyId, info] of keys) {
+      if (await storage.checkKey(key, info)) return { stored: true, keyId }
     }
+    if (keys.length > 0) return { stored: true, keyId: null }
+    // Nothing lists the master secret: the default key is all there is to check
+    const defaultKey = await storage.getKey()
+    if (!defaultKey) return { stored: false, keyId: null }
+    const opens = await storage.checkKey(key, defaultKey[1])
+    return { stored: true, keyId: opens ? defaultKey[0] : null }
   }
 
   /**
