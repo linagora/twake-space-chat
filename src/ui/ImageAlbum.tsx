@@ -257,7 +257,7 @@ export function ImageAlbum({
           />
         ) : null
       }
-      // Once for the album, never per tile; a mixed album says nothing
+      // Once for the album, never per tile: its images are all forwarded or none is (`groupAlbums`)
       forwardedLabel={
         messages.every(message => message.isForwarded)
           ? t('chat.forwardedMessage')
