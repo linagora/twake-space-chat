@@ -105,8 +105,12 @@ settled in silence (D620).
   fully on screen, to its latest event at its end, a thread only from its window,
   while the page is visible, used in the last 30 s and focused (in the frame of
   Twake Space, used alone). An unread reply in a thread the user takes part in
-  folds its window at the bottom right, with the count, on every screen (D690,
-  `app.threads.fetchUnreadThreads`).
+  folds its window at the bottom right, with the count, on every screen (D692,
+  `app.threads.fetchUnreadThreads`). The client knows a thread only by the
+  events it holds, and sliding sync brings 20 per room: after a gap on a room
+  with unread messages, `adapters/matrix/participatedThreads.ts` asks the
+  server for the threads the user takes part in, and loads again the held
+  ones the gap emptied (D750); never in a read.
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
   the Create page `/new` (`/rooms/:id/new` from a room, which stays open in the centre while Create replaces the list) (`ui/CreatePage`: group chat, feed, space, broadcast,
   then the contacts A to Z, each opening its direct room); the folder opens

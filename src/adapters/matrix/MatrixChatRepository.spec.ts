@@ -242,6 +242,45 @@ describe('MatrixChatRepository', () => {
     expect(told).toHaveBeenCalledTimes(1)
   })
 
+  it('asks for the threads of a room with a gap once the whole response is read, not before (D750)', async () => {
+    const { client, repository, receive, slidingSync } = setup()
+    const room = new Room(ROOM_ID, client, '@alice:twake.app')
+    await room.addLiveEvents(
+      [
+        new MatrixEvent({
+          event_id: '$unread',
+          room_id: ROOM_ID,
+          sender: '@bob:twake.app',
+          type: EventType.RoomMessage,
+          origin_server_ts: 1,
+          content: { msgtype: 'm.text', body: 'hello' }
+        })
+      ],
+      { addToState: false }
+    )
+    client.store.storeRoom(room)
+    const threadList = jest
+      .spyOn(client, 'createThreadListMessagesRequest')
+      .mockResolvedValue({ chunk: [] })
+    const register = jest.spyOn(slidingSync, 'registerExtension')
+    repository.watchResponses()
+    const extension = register.mock.calls[0]?.[0]
+
+    receive(ROOM_ID, { limited: true, required_state: [], timeline: [] })
+    slidingSync.emit(
+      SlidingSyncEvent.Lifecycle,
+      SlidingSyncState.Complete,
+      RESPONSE
+    )
+    await new Promise(resolve => setTimeout(resolve, 0))
+    // The receipts of the response are not read yet
+    expect(threadList).not.toHaveBeenCalled()
+
+    await extension?.onResponseComplete?.()
+
+    expect(threadList.mock.calls.map(([roomId]) => roomId)).toEqual([ROOM_ID])
+  })
+
   it('lists the rooms of a space from the sliding sync responses', async () => {
     const { repository, receive } = setup()
 
