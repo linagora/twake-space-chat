@@ -547,8 +547,11 @@ test('a user opens a thread from its card and replies in it', async fixtures => 
   await mine.getByTestId('message-more').click()
   await screen.getByRole('button', { name: /👍/ }).click()
   await expect(mine.getByTestId('reaction')).toContainText('👍')
-  // The face of who reacted stands for the count while they are few
-  await expect(mine.getByTestId('reaction-avatars')).toBeVisible()
+  // One pill: the emoji and the total, no face; the names show on hover
+  await expect(mine.getByTestId('reactions')).toHaveText(/👍\s*1/)
+  await expect(mine.getByTestId('reaction-avatars')).toHaveCount(0)
+  await mine.getByTestId('reactions').hover()
+  await expect(screen.getByRole('tooltip')).toBeVisible({ timeout: 2_000 })
   await mine.getByTestId('message-hover').hover()
   await mine.getByTestId('message-more').click()
   await screen.getByTestId('message-edit').click()

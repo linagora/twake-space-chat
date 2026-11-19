@@ -10488,3 +10488,15 @@ While a message is being edited the composer offers no file: no « From my compu
 
 - **Reason**: a product choice, the default until decided otherwise. The spec lets a replacement change `msgtype` (Matrix client-server API, « Validity of replacement events »: only room, sender and `type` must match), so an `m.text` could become an `m.image` by edit; it says nothing of media in an edit, and the clients render that case unevenly (not checked). An edit changes the text, a file goes out as its own message, one rule for every client.
 - **Risk**: someone who wants to add a picture to a sent message must finish the edit, then send the picture. Reversible: adding one file to an edit would be a new decision.
+
+## D738. The reactions are one Messenger-style pill over the foot of the bubble (asked by Clément, 2026-11-19; reverses D118; updates D168, D524, D583, D632, D734; completes D486)
+
+Feedback: the reactions were too invasive (a chip per emoji, faces of who gave it, a « … » popover).
+
+One pill (`ds/ReactionChips`) straddles the bottom edge of the bubble, 12 px up over it and 12 px below, 12 px in from its corner (the left one, the right one for an own message on the right, `MessageBubble`); 4 px stay free under it so that it never touches the next message. It shows the emojis side by side, then the total of the people, each counted once by Matrix id, so one person with two emojis is 1 (« 😲 ❤️ 2 »; the sum of the counts when the people are not known): no avatar, no count per emoji. At most 12 emojis are drawn, then « +N » counts the others (D632); the total stays that of everyone. Each emoji stays a button that toggles the user's own, tinted by the primary colour. Hovering the pill names the people, each once (an emoji pair from one person names them once): all up to 6, else the first 5 and « +N » (after half a second, not the second of the theme: the names are the point of the pill). The « … » popover (`chat.whoReacted`) is gone.
+
+Who gave what moved to the menu of the message (« … » and right click): a « Reactions » row (`chat.reactions`, `message-reactions`) right under « Seen », absent without reactions. Unlike « Seen » (absent in a direct room, D501), it exists in a direct room too: the faces that said who reacted are gone. Its rows carry `message-reaction-row`. Its submenu opens on hover and lists one row per person, their emojis at the end (`MessageToolbarSubmenuRow.trailing`). `MessageToolbarFor` takes `reactions`, passed by `MessageItem` and `ImageAlbum`.
+
+- **Reason**: Messenger draws reactions this way; the footprint under the bubble drops to a few pixels.
+- **Risk**: the overlap clips nothing (the clip margin of D410 is 48 px) but the pill can cover the last pixels of a short bubble or its tail.
+- `src/ds/ReactionChips/ReactionChips.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ui/MessageItem.tsx`, `src/ui/ImageAlbum.tsx`; e2e `e2e/tests/message-extras.e2e.ts`.

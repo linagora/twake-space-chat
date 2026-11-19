@@ -695,8 +695,17 @@ function MessageBubbleView({
           {reactions ? (
             <Box
               sx={{
-                // Under the bubble, past the place of the avatar
-                ml: onRight ? 0 : `${String(AVATAR_SIZE + AVATAR_GAP)}px`
+                // Past the place of the avatar, over the bottom edge of the
+                // bubble (Messenger): 12 px up over it, 12 px down, the 4 px
+                // of gap and the 4 px under it keeping the next message clear
+                // 12 px in from the corner
+                [onRight ? 'mr' : 'ml']: onRight
+                  ? '12px'
+                  : `${String(AVATAR_SIZE + AVATAR_GAP + 12)}px`,
+                mt: '-16px',
+                mb: '4px',
+                position: 'relative',
+                zIndex: 1
               }}
             >
               {reactions}

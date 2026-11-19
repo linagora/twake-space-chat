@@ -167,7 +167,7 @@
     "moreReactions": "More reactions",
     "quickReactions": "Quick reactions",
     "reaction": "%{emoji}: %{smart_count} reaction |||| %{emoji}: %{smart_count} reactions",
-    "whoReacted": "Who reacted",
+    "reactions": "Reactions",
     "replyingTo": "Replying to %{name}",
     "editing": "Editing your message",
     "edited": "(edited)",

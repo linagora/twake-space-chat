@@ -33,7 +33,6 @@ import {
   FloatingWindow,
   FloatingWindowStack
 } from '@/ds/FloatingWindow/FloatingWindow'
-import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
@@ -464,8 +463,8 @@ describe('a dialog, as a page viewed', () => {
 
 /*
  * Only a dialog of MUI is a page viewed. A floating window (a thread, a
- * call) has `role=dialog` but stays beside the page, and a popover whose
- * paper is a dialog (who reacted) is a menu: neither sends `dialog_left`.
+ * call) has `role=dialog` but stays beside the page: it sends no
+ * `dialog_left`.
  * Each case moves the clock and hides the page, when a dialog open would
  * report, with a real dialog beside it that does.
  */
@@ -582,55 +581,6 @@ describe('what is not a dialog', () => {
 
     expect(named('dialog_left')).toEqual([
       expect.objectContaining({ dialog: 'control-dialog', durationMs: 2000 })
-    ])
-  })
-
-  it('who reacted, a popover drawn as a dialog, sends no dialog_left', async () => {
-    const at = clockAt()
-    const { named } = renderTracked(
-      <>
-        <ReactionChips
-          reactions={['❤️', '👍'].map(key => ({
-            key,
-            count: 2,
-            isOwn: false,
-            label: key,
-            names: ['Alice', 'Bob']
-          }))}
-          onToggle={() => undefined}
-          moreLabel="Who reacted"
-        />
-        <Control />
-      </>
-    )
-
-    at(1000)
-    fireEvent.click(screen.getByRole('button', { name: 'Who reacted' }))
-    const popover = await screen.findByRole('dialog', { name: 'Who reacted' })
-    await settle()
-    at(3000)
-    setHidden(true)
-    at(4000)
-    setHidden(false)
-    at(6000)
-    fireEvent.keyDown(popover, { key: 'Escape' })
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Who reacted' })).toBeNull()
-    })
-    await settle()
-    // The control: a dialog opened now, closed 1 s later, is reported
-    fireEvent.click(screen.getByRole('button', { name: 'Open control' }))
-    const control = await screen.findByRole('dialog', { name: 'Control' })
-    await settle()
-    at(7000)
-    fireEvent.keyDown(control, { key: 'Escape' })
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Control' })).toBeNull()
-    })
-    await settle()
-
-    expect(named('dialog_left')).toEqual([
-      expect.objectContaining({ dialog: 'control-dialog', durationMs: 1000 })
     ])
   })
 })
