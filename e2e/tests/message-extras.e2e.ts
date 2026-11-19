@@ -911,6 +911,65 @@ test('a right click on a message opens its menu: a pill of quick actions, the me
   await expect(screen.getByTestId('message-copy-link')).toHaveCount(0)
 })
 
+test('a right click away from a selected text opens the menu of the message, one on the selected text keeps the menu of the browser', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Right click selection ${String(Date.now())}`
+  await createRoom(name, 'right click me')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({
+    hasText: 'right click me'
+  })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+  // The runner has no right click: « right » is selected as a reader does,
+  // then the press and the contextmenu a mouse would send at the middle of
+  // `word`. True when the page took the menu from the browser.
+  const rightClickOn = (word: string): Promise<boolean> =>
+    browser.evaluate(clicked => {
+      const bubble = [
+        ...document.querySelectorAll('[data-testid="message-bubble"]')
+      ].at(-1)
+      if (!bubble) throw new Error('no bubble')
+      const rangeOf = (text: string): Range => {
+        const walker = document.createTreeWalker(bubble, NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const start = node.textContent?.indexOf(text) ?? -1
+          if (start < 0) continue
+          const range = document.createRange()
+          range.setStart(node, start)
+          range.setEnd(node, start + text.length)
+          return range
+        }
+        throw new Error(`no ${text}`)
+      }
+      const selection = getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(rangeOf('right'))
+      if (selection?.toString() !== 'right') throw new Error('not selected')
+      const box = rangeOf(clicked).getBoundingClientRect()
+      const point = {
+        clientX: box.left + box.width / 2,
+        clientY: box.top + box.height / 2
+      }
+      const target = document.elementFromPoint(point.clientX, point.clientY)
+      if (!target || !bubble.contains(target)) throw new Error('off the bubble')
+      const init = { bubbles: true, cancelable: true, button: 2, ...point }
+      target.dispatchEvent(new MouseEvent('mousedown', { ...init, buttons: 2 }))
+      return !target.dispatchEvent(new MouseEvent('contextmenu', init))
+    }, word)
+
+  // On « me », two words away from the selected « right »
+  expect(await rightClickOn('me')).toBe(true)
+  await expect(screen.getByTestId('message-copy-link')).toBeVisible()
+  await expectNoAxeViolations(browser)
+  await browser.keyboard.press('Escape')
+  await expect(screen.getByTestId('message-copy-link')).toHaveCount(0)
+
+  // On the selected « right »: Copy of the browser
+  expect(await rightClickOn('right')).toBe(false)
+  await expect(screen.getByTestId('message-copy-link')).toHaveCount(0)
+})
+
 test('the emoji picker opens on the emojis used lately, and a quick reaction is never offered twice', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Recent ${String(Date.now())}`

@@ -9,14 +9,17 @@ type Handler = (event: ReactMouseEvent<HTMLElement>) => void
  * Sends a right click on an element to the menu button `findMenu` finds in
  * it, so that its menu opens at the pointer instead of the browser menu.
  *
- * How it works: macOS (Chrome, Arc) selects the word under the pointer when
- * the right button goes down, before the `contextmenu` event. So the
- * selection is read when the button goes down, in the capture phase, before
- * the browser changes it, and kept in a ref (no render needed). A selection
- * that was there before keeps the browser menu (Copy); one made by the click
- * itself is cleared and the app menu opens. An event from a portal (the
- * viewer of an image) and one already taken (a phone link and its own menu)
- * keep theirs.
+ * How it works: the browser menu (Copy) is kept only when the right press
+ * lands on the selected text (Dxxx, updates D653); a selection elsewhere, in the page or
+ * in the same bubble, gives the app menu. macOS (Chrome, Arc) selects the
+ * word under the pointer when the right button goes down, before the
+ * `contextmenu` event. So the press is tested against the selection when the
+ * button goes down, in the capture phase, before the browser changes it, and
+ * the answer is kept in a ref (no render needed). Any other selection is
+ * cleared and the app menu opens. With no press (the keyboard menu key)
+ * nothing says where the pointer is: any selected text keeps the browser
+ * menu. An event from a portal (the viewer of an image) and one already
+ * taken (a phone link and its own menu) keep theirs.
  *
  * Used by: MessageBubble (a message, the caption of an album) and AlbumTile
  * (an image of an album).
@@ -27,20 +30,21 @@ type Handler = (event: ReactMouseEvent<HTMLElement>) => void
 export function useMenuAtPointer(
   findMenu: (root: HTMLElement) => HTMLElement | null | undefined
 ): { onMouseDownCapture: Handler; onContextMenu: Handler } {
-  // The selection when the right button went down; null after any other
-  // press, or with no press at all (the keyboard menu key): then the
-  // selection at the contextmenu decides
-  const selectionAtPress = useRef<string | null>(null)
+  // Whether the right press landed on the selected text; null after any
+  // other press, or with no press at all (the keyboard menu key): then any
+  // selection at the contextmenu keeps the browser menu
+  const pressedOnSelection = useRef<boolean | null>(null)
   return {
     onMouseDownCapture: event => {
-      // A Ctrl click is the right click of a one-button Mac
-      selectionAtPress.current =
-        event.button === 2 || event.ctrlKey ? selectedText() : null
+      pressedOnSelection.current = isRightPress(event)
+        ? isOnSelection(getSelection(), event.clientX, event.clientY)
+        : null
     },
     onContextMenu: event => {
-      const selected = selectionAtPress.current ?? selectedText()
-      selectionAtPress.current = null
-      if (selected || !isOwnEvent(event)) return
+      const keepsBrowserMenu =
+        pressedOnSelection.current ?? getSelection()?.toString() !== ''
+      pressedOnSelection.current = null
+      if (keepsBrowserMenu || !isOwnEvent(event)) return
       const menu = findMenu(event.currentTarget)
       if (!menu) return
       event.preventDefault()
@@ -57,7 +61,36 @@ export function useMenuAtPointer(
   }
 }
 
-const selectedText = (): string => getSelection()?.toString() ?? ''
+/** A Ctrl click is the right click of a one-button Mac. */
+const isRightPress = (event: ReactMouseEvent<HTMLElement>): boolean =>
+  event.button === 2 || event.ctrlKey
+
+/**
+ * Whether the point (viewport coordinates) is on the selected text.
+ *
+ * How it works: a selection over several lines is drawn as one rectangle
+ * per line (`Range.getClientRects`); the point is tested against each of
+ * them, never against the box around them all, which also covers the empty
+ * space beside a first or last line.
+ *
+ * Used by: useMenuAtPointer.
+ */
+function isOnSelection(
+  selection: Selection | null,
+  x: number,
+  y: number
+): boolean {
+  if (!selection || selection.isCollapsed) return false
+  for (let index = 0; index < selection.rangeCount; index++) {
+    for (const rect of selection.getRangeAt(index).getClientRects()) {
+      if (isInRect(rect, x, y)) return true
+    }
+  }
+  return false
+}
+
+const isInRect = (rect: DOMRect, x: number, y: number): boolean =>
+  x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
 
 /** Not taken yet, and from the element itself, not from one of its portals. */
 const isOwnEvent = (event: ReactMouseEvent<HTMLElement>): boolean =>

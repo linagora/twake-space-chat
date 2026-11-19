@@ -3,8 +3,10 @@
 // pointer (D171, D234; Clément, 2026-11-10). On macOS the browser selects the
 // word under the pointer between the press of the right button and the
 // contextmenu event: that selection is the browser's, not the reader's, and
-// must not give the menu back to the browser. Only a text selected before
-// the right button went down keeps the menu of the browser. An album is one
+// must not give the menu back to the browser. Only a right click on a text
+// selected before the button went down keeps the menu of the browser (Copy):
+// a selection elsewhere, in the same bubble or in the page, does not
+// (Clément, 2026-11-19). An album is one
 // bubble whose caption goes with its last image (D89): a right click on the
 // caption or the name opens the menu of that last image.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -36,6 +38,35 @@ const TEXT = 'Lunch is ready downstairs'
 const CAPTION = 'Our holiday by the sea'
 const AUTHOR = 'Alice'
 const POINT = { clientX: 120, clientY: 200 }
+/** A text of the page outside the message. */
+const ELSEWHERE_ID = 'text-elsewhere'
+
+interface Box {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+/** A selected word drawn under the pointer. */
+const UNDER_POINTER: Box = { left: 100, top: 190, width: 50, height: 20 }
+/** A selected word drawn far from the pointer. */
+const AWAY: Box = { left: 400, top: 500, width: 50, height: 20 }
+
+/**
+ * jsdom has no layout and no `Range.getClientRects`: the boxes the browser
+ * would draw the selection in, one per line, as `getClientRects` of each
+ * range of the selection answers them.
+ */
+let selectionBoxes: Box[] = []
+
+function clientRectsOfSelection(): DOMRectList {
+  const rects = selectionBoxes.map(
+    box => new DOMRect(box.left, box.top, box.width, box.height)
+  )
+  return Object.assign(rects, {
+    item: (index: number) => rects[index] ?? null
+  })
+}
 
 const photo: Attachment = {
   kind: 'image',
@@ -119,8 +150,15 @@ function pressRightButton(target: Element): void {
 const openContextMenu = (target: Element): boolean =>
   fireEvent.contextMenu(target, { button: 2, ...POINT })
 
-/** Selects `word` in the text of `element`, as the browser does. */
-function selectWord(element: Element, word: string): void {
+/**
+ * Selects `word` in the text of `element`, as the browser does, drawn in
+ * `boxes` (under the pointer unless told).
+ */
+function selectWord(
+  element: Element,
+  word: string,
+  boxes: Box[] = [UNDER_POINTER]
+): void {
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const start = node.textContent?.indexOf(word) ?? -1
@@ -132,6 +170,13 @@ function selectWord(element: Element, word: string): void {
     selection?.removeAllRanges()
     selection?.addRange(range)
     expect(selection?.toString()).toBe(word)
+    selectionBoxes = boxes
+    // The selection is drawn where the test says
+    const [drawn] = selection?.getRangeAt(0).getClientRects() ?? []
+    expect(drawn).toMatchObject({
+      left: boxes[0]?.left,
+      right: (boxes[0]?.left ?? 0) + (boxes[0]?.width ?? 0)
+    })
     return
   }
   throw new Error(`no « ${word} » in the element`)
@@ -174,9 +219,13 @@ const isOpen = (more: HTMLElement): string | null =>
 
 beforeEach(() => {
   stubMediaBrowser()
+  selectionBoxes = []
+  Range.prototype.getClientRects = clientRectsOfSelection
 })
 afterEach(() => {
   document.getSelection()?.removeAllRanges()
+  delete (Range.prototype as Partial<Range>).getClientRects
+  document.getElementById(ELSEWHERE_ID)?.remove()
 })
 
 it('a right click on the text of a message opens its menu even when the browser selects the word under the pointer', () => {
@@ -191,12 +240,99 @@ it('a right click on the text of a message opens its menu even when the browser 
   expect(actionsMenu()).not.toBeNull()
 })
 
-it('a text the reader selected before the right click keeps the menu of the browser', () => {
+it('a right click on a text the reader selected before keeps the menu of the browser', () => {
   renderTextMessage()
   const text = screen.getByText(TEXT)
 
-  selectWord(text, 'ready')
+  selectWord(text, 'ready', [UNDER_POINTER])
   pressRightButton(text)
+
+  expect(openContextMenu(text)).toBe(true)
+  expect(actionsMenu()).toBeNull()
+})
+
+it('a right click on the second line of a selected text keeps the menu of the browser', () => {
+  renderTextMessage()
+  const text = screen.getByText(TEXT)
+
+  // Two lines: the end of the first, the start of the second under the pointer
+  selectWord(text, 'ready downstairs', [
+    { left: 300, top: 175, width: 200, height: 20 },
+    { left: 20, top: 195, width: 150, height: 20 }
+  ])
+  pressRightButton(text)
+
+  expect(openContextMenu(text)).toBe(true)
+  expect(actionsMenu()).toBeNull()
+})
+
+it('a right click away from a text selected in the same message opens the menu of the message', () => {
+  renderTextMessage()
+  const text = screen.getByText(TEXT)
+
+  selectWord(text, 'Lunch', [AWAY])
+  pressRightButton(text)
+
+  expect(openContextMenu(text)).toBe(false)
+  expect(actionsMenu()).not.toBeNull()
+})
+
+it('a right click on a message opens its menu when the selected text is elsewhere in the page', () => {
+  renderTextMessage()
+  const elsewhere = document.createElement('p')
+  elsewhere.id = ELSEWHERE_ID
+  elsewhere.textContent = 'A draft in the composer'
+  document.body.append(elsewhere)
+  const text = screen.getByText(TEXT)
+
+  selectWord(elsewhere, 'draft', [AWAY])
+  pressRightButton(text)
+
+  expect(openContextMenu(text)).toBe(false)
+  expect(actionsMenu()).not.toBeNull()
+})
+
+it('a right click on a message opens its menu when the browser moves a selection made elsewhere to the word under the pointer', () => {
+  renderTextMessage()
+  const elsewhere = document.createElement('p')
+  elsewhere.id = ELSEWHERE_ID
+  elsewhere.textContent = 'A draft in the composer'
+  document.body.append(elsewhere)
+  const text = screen.getByText(TEXT)
+
+  selectWord(elsewhere, 'draft', [AWAY])
+  pressRightButton(text)
+  // macOS replaces the selection by the word under the pointer
+  selectWord(text, 'ready', [UNDER_POINTER])
+
+  expect(openContextMenu(text)).toBe(false)
+  expect(actionsMenu()).not.toBeNull()
+  // No word stays highlighted under the menu
+  expect(document.getSelection()?.toString()).toBe('')
+})
+
+it('a right click beside the lines of a selected text, in none of them, opens the menu of the message', () => {
+  renderTextMessage()
+  const text = screen.getByText(TEXT)
+
+  // The pointer is left of the end of the first line and above the second:
+  // inside the box around the two lines, on no selected text
+  selectWord(text, 'ready downstairs', [
+    { left: 300, top: 190, width: 200, height: 20 },
+    { left: 20, top: 210, width: 150, height: 20 }
+  ])
+  pressRightButton(text)
+
+  expect(openContextMenu(text)).toBe(false)
+  expect(actionsMenu()).not.toBeNull()
+})
+
+it('the menu key of the keyboard keeps the menu of the browser while a text is selected', () => {
+  renderTextMessage()
+  const text = screen.getByText(TEXT)
+
+  // No press of a button: nothing says where the pointer is
+  selectWord(text, 'ready', [AWAY])
 
   expect(openContextMenu(text)).toBe(true)
   expect(actionsMenu()).toBeNull()
@@ -277,4 +413,16 @@ it('a right click on an image of an album opens its menu even when the browser s
 
   expect(openContextMenu(firstImage)).toBe(false)
   expect(isOpen(firstMenu)).toBe('true')
+})
+
+it('a right click on an image of an album opens its menu when the selected text is in the caption', async () => {
+  renderAlbum()
+  const { firstMenu, lastMenu, firstImage } = await albumShown()
+
+  selectWord(screen.getByText(CAPTION), 'sea', [AWAY])
+  pressRightButton(firstImage)
+
+  expect(openContextMenu(firstImage)).toBe(false)
+  expect(isOpen(firstMenu)).toBe('true')
+  expect(isOpen(lastMenu)).toBe('false')
 })
