@@ -10557,5 +10557,6 @@ Clément asked for the release notes in the dialog that offers a reload. `@linag
 
 - The notes live in `release-notes.json` at the root of the repo, one text per language (`en`, `fr`); `{}` means no notes. The build copies its non-empty entries into `/version.json` (`versionFileContent` of `src/app/versionFile.ts`, called by the plugin of `rsbuild.config.ts`); without any, the file stays `{ "build": "<id>" }` and the dialog shows its usual sentence.
 - The file is written with the release note posted in the rooms, by a pull request merged before the image is built: same words, shortened to a list.
-- **Risk**: a build made without updating the file shows the notes of the release before. The other languages of the app read the English notes.
+- **Who sees them**: the dialog is drawn by the tab's own bundle, the old one. A tab still on 1.1.1 ignores the notes: they show from the first deployment made over a build that has 1.2.0. The file starts as `{}`.
+- **Risk**: a build made without updating the file shows the notes of the release before (`{}` shows none). The file holds one release: an instance that skips several (ng) reads the last one only. The other languages of the app read the English notes.
 - `release-notes.json`, `src/app/versionFile.ts`, `rsbuild.config.ts`; e2e `new-version.e2e.ts`.
