@@ -10583,6 +10583,15 @@ Clément, on the pill of D738: it covered the time and the read ticks; only the 
 - **Risk**: the list moves by 12 px when the first reaction comes on a message on screen.
 - `src/ds/ReactionChips/ReactionChips.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`; their specs; e2e `chat.e2e.ts`, `message-extras.e2e.ts`, `message-stable.e2e.ts`.
 
+## D747. A right click keeps the browser menu only on the selected text (reported by Clément, 2026-11-19; updates D653)
+
+Clément: a right click on a message opened the browser menu, not the menu of the message. Any text selected anywhere in the page, in another message or elsewhere in the same bubble, kept the browser menu (D653 read « is there a selection », not « is the click on it »).
+
+- **Rule**: the browser menu (Copy) is kept only when the right press lands on the selected text: the pointer in one of the rectangles of the selection (`Range.getClientRects`, one per line, never the box around them) or in the gap between two consecutive lines (the rectangles of two lines do not touch, 4 px apart at 14px/1.5 in Chrome 157, while the highlight is painted whole: a gap smaller than the line above it, within the width the two lines share), tested when the button goes down, before macOS moves the selection to the word under the pointer. A selection anywhere else is cleared and the menu of the message opens at the pointer (`ds/menuAtPointer`, messages and album tiles).
+- **Kept**: the menu key of the keyboard, which has no pointer, keeps the browser menu while a text is selected; the viewer, a phone number and a long press as in D653.
+- **Risk**: not confirmed on Clément's screen that a selection was the cause of his report; the rule is right either way. A selection of the whole page compares its rectangles two by two on each right click.
+- `src/ds/menuAtPointer.ts`; spec `src/ui/MessageItem.contextMenu.spec.tsx`; e2e `message-extras.e2e.ts`.
+
 ## D748. Scroll bars of the panes: hidden at rest, shown while scrolling (asked by Clément, 2026-11-19; reverses the scroll bar of D255; updates D244)
 
 Clément: the conversation showed no scroll bar at all, not even while scrolling (hidden by D255), and the room list showed its own all the time; both should show theirs when a scroll starts.
