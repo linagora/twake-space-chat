@@ -1,7 +1,8 @@
 /** @jest-environment jsdom */
-import { fireEvent, screen } from '@testing-library/react'
-import { createRef } from 'react'
+import { act, fireEvent, screen } from '@testing-library/react'
+import { createRef, Profiler } from 'react'
 
+import { itShowsItsBarWhileScrolling } from '@/test/barShownOnScroll'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { Timeline } from './Timeline'
@@ -181,6 +182,43 @@ describe('Timeline', () => {
     size.scrollHeight = 1200
     fireEvent.scroll(element)
     expect(atBottom.current).toBe(false)
+  })
+
+  // Clément, 2026-11-19 (reverses the timeline part of D255): the bar of the
+  // conversation is no longer hidden for good, it shows while it scrolls
+  itShowsItsBarWhileScrolling(() => {
+    renderTimeline(null)
+    return screen.getByRole('log', { name: 'Messages' })
+  })
+
+  // The scroll of the timeline is a hot path: showing the bar is no render
+  it('draws nothing again when it scrolls, nor when its bar goes', () => {
+    const onRender = jest.fn()
+    renderWithTheme(
+      <Profiler id="timeline" onRender={onRender}>
+        <Timeline
+          label="Messages"
+          scroller={createRef()}
+          atBottom={{ current: true }}
+        >
+          <p>hello</p>
+        </Timeline>
+      </Profiler>
+    )
+    onRender.mockClear()
+    jest.useFakeTimers()
+    try {
+      const timeline = screen.getByRole('log', { name: 'Messages' })
+      fireEvent.scroll(timeline)
+      fireEvent.scroll(timeline)
+      act(() => {
+        jest.advanceTimersByTime(2000)
+      })
+    } finally {
+      jest.useRealTimers()
+    }
+
+    expect(onRender).not.toHaveBeenCalled()
   })
 
   it('counts the messages that came below', () => {

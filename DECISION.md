@@ -10560,3 +10560,14 @@ Clément asked for the release notes in the dialog that offers a reload. `@linag
 - **Who sees them**: the dialog is drawn by the tab's own bundle, the old one. A tab still on 1.1.1 ignores the notes: they show from the first deployment made over a build that has 1.2.0. The file starts as `{}`.
 - **Risk**: a build made without updating the file shows the notes of the release before (`{}` shows none). The file holds one release: an instance that skips several (ng) reads the last one only. The other languages of the app read the English notes.
 - `release-notes.json`, `src/app/versionFile.ts`, `rsbuild.config.ts`; e2e `new-version.e2e.ts`.
+
+## Dxxx. Scroll bars of the panes: hidden at rest, shown while scrolling (asked by Clément, 2026-11-19; reverses the scroll bar of D255; updates D244)
+
+Clément: the conversation showed no scroll bar at all, not even while scrolling (hidden by D255), and the room list showed its own all the time; both should show theirs when a scroll starts.
+
+- **Rule**: the conversation (main and thread timelines), the room list and the side pane keep the place of their scroll bar (`scrollbar-gutter: stable`, thin) and paint it only from the first scroll until 1.5 s after the last one. Only the colour of the bar changes, never its width, so the messages do not move: measured in Chrome 157 on a static page, the content is as wide at rest, while scrolling and after (D244 and D255 hid the bar because showing it on hover moved the messages).
+- **How**: a passive scroll listener sets `data-scrolling` on the scroller itself, no React state and no render (`ds/scrollbarOnScroll`, 1.4 µs per scroll event measured); the styles read the attribute. A scroll made by the app (a room opening, a message coming in at the bottom) shows the bar too. Hover alone shows nothing.
+- **Kept**: every other scroller (dialogs, menus, code blocks, fields, the Create pages) keeps its bar as before.
+- **Cost**: with classic scroll bars (a mouse plugged in) the messages lose the width of the bar, 11 px, for good; with the overlay bars of macOS nothing changes in width.
+- **Risk**: not seen in the real app (the dev server is behind the SSO), only on a static page and in the specs; why the gutter of PR 496 still moved the messages (D255) was not found, so the e2e keeps the check that hover and right click move nothing. Older Safari, which ignores `scrollbar-color`, gets the same rule on its webkit thumb, untested.
+- `src/ds/scrollbarOnScroll.ts`, `src/ds/Timeline/Timeline.tsx`, `src/ds/Stack/Stack.tsx` (`barOnScroll`), `src/ds/ChatShell/ChatShell.tsx`, `src/ui/RoomList.tsx`; their specs and `src/test/barShownOnScroll.ts`; e2e `message-stable.e2e.ts`.

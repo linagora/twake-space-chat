@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen } from '@testing-library/react'
 
+import { itShowsItsBarWhileScrolling } from '@/test/barShownOnScroll'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { ChatShell } from './ChatShell'
@@ -65,6 +66,38 @@ describe('ChatShell', () => {
       fireEvent.keyDown(document.activeElement ?? document.body, { key: 'F6' })
       expect(document.activeElement).toBe(next)
     }
+  })
+
+  // Clément, 2026-11-19: the side pane shows its scroll bar as the
+  // conversation and the room list do, while it scrolls
+  itShowsItsBarWhileScrolling(() => {
+    renderWithTheme(
+      <ChatShell
+        labels={labels}
+        start={<span>list</span>}
+        main={<span>chat</span>}
+        end={<span>details</span>}
+      />
+    )
+    return screen.getByRole('complementary', { name: 'Details' })
+  })
+
+  // The room list has a scroller of its own inside the start pane: the pane
+  // around it is not one of the three
+  it('does not mark the pane of the list as scrolling', () => {
+    renderWithTheme(
+      <ChatShell
+        labels={labels}
+        start={<span>list</span>}
+        main={<span>chat</span>}
+        end={<span>details</span>}
+      />
+    )
+    const start = screen.getByRole('navigation', { name: 'Conversations' })
+
+    fireEvent.scroll(start)
+
+    expect(start.hasAttribute('data-scrolling')).toBe(false)
   })
 
   it('draws neither the app bar nor the bottom bar when it is given none', () => {
