@@ -3,6 +3,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { defineConfig, type RsbuildPlugin } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
 
+import { versionFileContent } from './src/app/versionFile'
+
 // ponytail: plain @rsbuild/core until rsbuild-config-twake-app is published
 // (twake-react-app section 3), then switch
 // The version of package.json, in the app (analytics, settings): one
@@ -33,13 +35,24 @@ if (livekitDependencies['@mediapipe/tasks-vision'] !== mediapipeVersion) {
 const buildFromEnv = process.env.BUILD_ID ?? ''
 const buildId = buildFromEnv !== '' ? buildFromEnv : Date.now().toString(36)
 
+// The notes of the release (D744): none while the file is missing or broken
+const readNotes = (): unknown => {
+  try {
+    return JSON.parse(readFileSync('release-notes.json', 'utf8'))
+  } catch {
+    return undefined
+  }
+}
+
 const pluginVersionFile: RsbuildPlugin = {
   name: 'twake-version-file',
   setup: api => {
     api.processAssets({ stage: 'additional' }, ({ compilation, sources }) => {
       compilation.emitAsset(
         'version.json',
-        new sources.RawSource(JSON.stringify({ build: buildId }))
+        new sources.RawSource(
+          JSON.stringify(versionFileContent(buildId, readNotes()))
+        )
       )
     })
   }
