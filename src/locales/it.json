@@ -167,7 +167,7 @@
     "moreReactions": "Altre reazioni",
     "quickReactions": "Reazioni rapide",
     "reaction": "%{emoji}: %{smart_count} reazione |||| %{emoji}: %{smart_count} reazioni",
-    "whoReacted": "Chi ha reagito",
+    "reactions": "Reazioni",
     "replyingTo": "Risposta a %{name}",
     "editing": "Modifica del messaggio",
     "edited": "(modificato)",

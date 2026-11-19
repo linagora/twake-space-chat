@@ -206,6 +206,8 @@ export interface MessageToolbarSubmenuRow {
   secondary?: string
   /** A person shows one; an option may go without. */
   avatar?: ReactNode
+  /** Drawn at the end of the row (the emojis of a person who reacted). */
+  trailing?: ReactNode
   onClick: () => void
   /** Of the row, for the tests and the analytics; a reader by default. */
   'data-testid'?: string
@@ -326,6 +328,7 @@ function Submenu({
                 secondary={row.secondary}
                 slotProps={{ primary: { variant: 'body2' } }}
               />
+              {row.trailing}
             </MenuItem>
           ))}
         </MenuList>
