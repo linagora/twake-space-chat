@@ -5,24 +5,24 @@ project: chat-chaos
 app:
   # Synapse (the homeserver), ToM-Server (in Synapse's network namespace) and the web app
   services: [synapse, tom, app]
-  healthcheck: "curl -sf -o /dev/null http://127.0.0.1:$CHAOS_SYNAPSE_PORT/health && curl -sf -o /dev/null http://127.0.0.1:$CHAOS_TOM_PORT/_matrix/identity/v2 && curl -sf -o /dev/null http://127.0.0.1:$CHAOS_APP_PORT/healthz"
+  healthcheck: 'curl -sf -o /dev/null http://127.0.0.1:$CHAOS_SYNAPSE_PORT/health && curl -sf -o /dev/null http://127.0.0.1:$CHAOS_TOM_PORT/_matrix/identity/v2 && curl -sf -o /dev/null http://127.0.0.1:$CHAOS_APP_PORT/healthz'
 components:
   postgresql:
     services: [pg1, pg2, pg3]
     # a leader and 2 replicas streaming with no lag in its synchronous quorum, the 3 etcd members healthy, the load
     # balancer on that leader (common.sh); after a failover the leader may be another node, whole as well
-    healthy: "pg_healthy"
+    healthy: 'pg_healthy'
   redis:
     services: [redis1, redis2, redis3]
     # the 3 sentinels agree on an up master and see each other (none in TILT), the master has its 2 replicas online,
     # the load balancer on that master (common.sh); after a failover the master may be another node, whole as well
-    healthy: "redis_healthy"
+    healthy: 'redis_healthy'
   s3:
     services: [s3]
-    healthy: "compose exec -T s3 curl -fsS -o /dev/null http://localhost:9000/minio/health/live"
+    healthy: 'compose exec -T s3 curl -fsS -o /dev/null http://localhost:9000/minio/health/live'
   ldap:
     services: [ldap]
-    healthy: "compose exec -T ldap ldapwhoami -x -H ldap://localhost -D cn=admin,dc=twake,dc=test -w admin"
+    healthy: 'compose exec -T ldap ldapwhoami -x -H ldap://localhost -D cn=admin,dc=twake,dc=test -w admin'
 # not claimed, part of the stack: never faulted. lb: the one address of the PostgreSQL primary and of the Redis master
 # (Synapse and ToM take one host of each).
 support: [lb, sso, mail]
