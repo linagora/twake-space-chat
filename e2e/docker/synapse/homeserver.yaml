@@ -29,6 +29,14 @@ listeners:
   - port: 9000
     type: metrics
     bind_addresses: ['0.0.0.0']
+  # Replication, for the sync worker of the load runs (SYNAPSE_SYNC_WORKERS=1:
+  # workers.yaml, appended by scripts/start.sh, then names it in instance_map).
+  # Unused without a worker
+  - port: 9093
+    type: http
+    bind_addresses: ['0.0.0.0']
+    resources:
+      - names: [replication]
 
 enable_metrics: true
 

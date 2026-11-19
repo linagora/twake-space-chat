@@ -36,6 +36,13 @@ MEET_REF="${MEET_REF:-v1.25}"
 SIDE_REPO="${SIDE_REPO:-https://github.com/linagora/twake-chat-side-service.git}"
 SIDE_REF="${SIDE_REF:-main}"
 
+# SYNAPSE_SYNC_WORKERS=1: Synapse with a sync worker behind synapse-router
+# (e2e/docker/synapse/sync-worker.yaml), for the load runs; the gateway then
+# forwards 127.0.0.1:8008 to the router
+if [ "${SYNAPSE_SYNC_WORKERS:-0}" = 1 ]; then
+  export COMPOSE_PROFILES="${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}sync-workers" SYNAPSE_ENTRY=synapse-router
+fi
+
 compose() {
   docker compose -f "$E2E_DIR/docker/docker-compose.yaml" \
     -f "$SCRIPT_DIR/docker-compose.qa.yaml" "$@"

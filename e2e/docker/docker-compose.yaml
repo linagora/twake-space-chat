@@ -133,6 +133,46 @@ services:
       timeout: 3s
       retries: 40
 
+  # The sync worker and its router, for the load runs only
+  # (SYNAPSE_SYNC_WORKERS=1, which sets COMPOSE_PROFILES=sync-workers): see
+  # synapse/sync-worker.yaml and synapse-router/nginx.conf
+  synapse-sync-1:
+    image: ghcr.io/element-hq/synapse:latest
+    profiles: [sync-workers]
+    user: '${E2E_UID:-1000}:${E2E_GID:-1000}'
+    entrypoint:
+      - python
+      - -m
+      - synapse.app.generic_worker
+      - --config-path=/data/homeserver.yaml
+      - --config-path=/data/sync-worker.yaml
+    depends_on:
+      synapse:
+        condition: service_healthy
+    volumes:
+      - ../.data/synapse:/data
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:8083/health']
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  synapse-router:
+    image: nginx:1.27-alpine
+    profiles: [sync-workers]
+    depends_on:
+      synapse:
+        condition: service_healthy
+      synapse-sync-1:
+        condition: service_healthy
+    volumes:
+      - ./synapse-router/nginx.conf:/etc/nginx/nginx.conf:ro
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:8008/health']
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
   # Built from the sources: no public image. The local clone, branch
   # feat/twake-chat-calls (the token service of the calls, D30), until it is
   # merged: then a commit of github.com/linagora/ToM-Server.git again.

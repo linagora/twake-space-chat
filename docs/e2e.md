@@ -54,3 +54,31 @@ left from before the harness: a profile on `@hermes_demo:localhost`
 `e2e/scripts/hermes-env.mjs`) and `e2e/scripts/hermes-commands.mjs`, which
 announces its commands in every room it joins (MSC4332). Without the key the
 bot tests skip.
+
+## Synapse with a sync worker (load runs)
+
+By default Synapse is one process. A Synapse process does its Python work on
+about one core (the GIL): in a reconnection peak, where every client opens the
+app at once, the first sliding sync windows of all the openings queue in it.
+With `SYNAPSE_SYNC_WORKERS=1` (for `e2e/scripts/start.sh` and the QA
+environment, `scripts/qa-environment`), the stack runs the topology of a
+deployment with workers instead:
+
+- `synapse`: the main process, unchanged on 8008 and 8448 (the event
+  persister and everything not listed below). Its replication listener (9093)
+  and Redis (`redis`) connect it to the worker: `start.sh` appends
+  `e2e/docker/synapse/workers.yaml` (`instance_map`, `redis`) to its
+  configuration.
+- `synapse-sync-1`: a `synapse.app.generic_worker`
+  (`e2e/docker/synapse/sync-worker.yaml`) that serves `/sync`, sliding sync
+  (`/_matrix/client/unstable/org.matrix.simplified_msc3575/sync`), `/events`
+  and `initialSync`. Its metrics are on port 9001.
+- `synapse-router`: nginx (`e2e/docker/synapse-router/nginx.conf`) on
+  `synapse-router:8008`, which routes those paths to the worker and the rest to
+  the main process. The QA gateway forwards `127.0.0.1:8008` to it; the port
+  8008 published on the host stays the main process's.
+
+The services are in the compose profile `sync-workers`, which
+`SYNAPSE_SYNC_WORKERS=1` turns on (`COMPOSE_PROFILES`). A load test reaches the
+homeserver at `http://synapse-router:8008` then. Run the same load with and
+without it to compare.

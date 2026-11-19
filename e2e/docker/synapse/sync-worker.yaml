@@ -1,0 +1,22 @@
+# The sync worker of the load runs (SYNAPSE_SYNC_WORKERS=1, service
+# synapse-sync-1), read after homeserver.yaml: synapse-router sends it /sync,
+# sliding sync, /events and initialSync, the main process keeps the rest.
+# A Synapse process does its Python work on about one core (the GIL): under a
+# reconnection peak, the first windows of every opening of the app queued in
+# the one process of the stack.
+worker_app: synapse.app.generic_worker
+worker_name: sync1
+worker_pid_file: /data/sync1.pid
+worker_log_config: /data/log.config
+
+worker_listeners:
+  - type: http
+    port: 8083
+    x_forwarded: true
+    bind_addresses: ['0.0.0.0']
+    resources:
+      - names: [client]
+  # Its Prometheus metrics, as the main process has on 9000
+  - type: metrics
+    port: 9001
+    bind_addresses: ['0.0.0.0']
