@@ -772,95 +772,101 @@ function requestsOf(wire: Wire, user: ChatUser): Record<Family, string[]> {
 }
 
 describe('the cost of a start in a room with unread messages and buried threads (D746)', () => {
+  // Five buried threads the user takes part in, the latest reply of each of
+  // the other: four read by the user, the fifth not
   const users: ChatUser[] = []
   let wire: Wire | undefined
-  afterEach(() => {
+  let requests: Record<Family, string[]>
+  let offered: { thread: number; unreadCount: number }[]
+  let mainUnread: number | undefined
+  let ofUnreadThread: (url: string) => boolean
+
+  beforeAll(async () => {
+    const pair = await makePair()
+    users.push(pair.me, pair.other)
+    const { client } = pair.other.chat
+    const rootIds: string[] = []
+    for (let i = 0; i < 5; i += 1) {
+      const rootId = (
+        await client.sendTextMessage(pair.roomId, `root ${String(i)}`)
+      ).event_id
+      rootIds.push(rootId)
+      await sees(pair.me, pair.roomId, rootId)
+      await replyInThread(pair.me.chat.client, pair.roomId, rootId, 'I am in')
+      // Only the receipt of the user tells a read thread from an unread one
+      const replyId = await replyInThread(client, pair.roomId, rootId, 'reply')
+      if (i === 4) continue
+      await sees(pair.me, pair.roomId, replyId)
+      expect(
+        await pair.me.chat.repository.saveReadReceipts(pair.roomId, [
+          { threadId: rootId, eventId: replyId }
+        ])
+      ).toEqual({ ok: true })
+    }
+    const unreadRootId = rootIds[4] ?? ''
+    ofUnreadThread = url => url.includes(encodeURIComponent(unreadRootId))
+    await bury(client, pair.roomId)
+
+    wire = watchWire()
+    const again = await startAgain(pair)
+    users.push(again)
+    await listsRoom(again, pair.roomId)
+    await wait(SETTLE_MS)
+
+    requests = requestsOf(wire, again)
+    offered = (await again.app.threads.fetchUnreadThreads())
+      .filter(thread => thread.roomId === pair.roomId)
+      .map(thread => ({
+        thread: rootIds.indexOf(thread.threadId),
+        unreadCount: thread.unreadCount
+      }))
+    mainUnread = (await again.chat.roomList.fetchRoomReadStates()).find(
+      entry => entry.roomId === pair.roomId
+    )?.state?.main.unreadCount
+    // The numbers of the run: the report compares them with those of the
+    // commit before
+    console.info(
+      [
+        'the cost of a start (D746)',
+        `main unread ${String(mainUnread)}, offered ${JSON.stringify(offered)}`,
+        ...Object.entries(requests).map(
+          ([family, urls]) => `${family}: ${String(urls.length)}`
+        ),
+        `relations of the unread thread: ${String(requests.relations.filter(ofUnreadThread).length)}`,
+        `event of the unread thread: ${String(requests.event.filter(ofUnreadThread).length)}`,
+        ...[...requests.relations, ...requests.event, ...requests.messages]
+      ].join('\n')
+    )
+  }, TEST_TIMEOUT_MS)
+
+  afterAll(() => {
     wire?.stop()
     for (const user of users.splice(0)) user.chat.stop()
   })
 
-  it(
-    'five buried threads the user takes part in, four read and one with an unread reply: one list of threads, then the root and one page of the unread thread alone',
-    async () => {
-      const pair = await makePair()
-      users.push(pair.me, pair.other)
-      const { client } = pair.other.chat
-      const rootIds: string[] = []
-      for (let i = 0; i < 5; i += 1) {
-        const rootId = (
-          await client.sendTextMessage(pair.roomId, `root ${String(i)}`)
-        ).event_id
-        rootIds.push(rootId)
-        await sees(pair.me, pair.roomId, rootId)
-        await replyInThread(pair.me.chat.client, pair.roomId, rootId, 'I am in')
-        // The latest reply of every thread is of the other: only the
-        // receipt of the user tells a read thread from an unread one
-        const replyId = await replyInThread(
-          client,
-          pair.roomId,
-          rootId,
-          'reply'
-        )
-        if (i === 4) continue
-        await sees(pair.me, pair.roomId, replyId)
-        expect(
-          await pair.me.chat.repository.saveReadReceipts(pair.roomId, [
-            { threadId: rootId, eventId: replyId }
-          ])
-        ).toEqual({ ok: true })
-      }
-      const unreadRootId = rootIds[4] ?? ''
-      await bury(client, pair.roomId)
-
-      wire = watchWire()
-      const again = await startAgain(pair)
-      users.push(again)
-      await listsRoom(again, pair.roomId)
-      await wait(SETTLE_MS)
-
-      const requests = requestsOf(wire, again)
-      const offered = (await again.app.threads.fetchUnreadThreads())
-        .filter(thread => thread.roomId === pair.roomId)
-        .map(thread => ({
-          thread: rootIds.indexOf(thread.threadId),
-          unreadCount: thread.unreadCount
-        }))
-      const mainUnread = (await again.chat.roomList.fetchRoomReadStates()).find(
-        entry => entry.roomId === pair.roomId
-      )?.state?.main.unreadCount
-      const ofUnreadThread = (url: string): boolean =>
-        url.includes(encodeURIComponent(unreadRootId))
-      // The numbers of the run, printed before any assertion: the report
-      // compares them with those of the commit before
-      console.info(
-        [
-          expect.getState().currentTestName,
-          `main unread ${String(mainUnread)}, offered ${JSON.stringify(offered)}`,
-          ...Object.entries(requests).map(
-            ([family, urls]) => `${family}: ${String(urls.length)}`
-          ),
-          `relations of the unread thread: ${String(requests.relations.filter(ofUnreadThread).length)}`,
-          `event of the unread thread: ${String(requests.event.filter(ofUnreadThread).length)}`,
-          ...[...requests.relations, ...requests.event, ...requests.messages]
-        ].join('\n')
-      )
-
+  it('asks one list of threads, offers the unread thread alone, and asks nothing of the four read ones', () => {
+    expect({
       // The scene: more unread messages than the sync brings
-      expect(mainUnread).toBeGreaterThanOrEqual(20)
-      // What is learnt: the unread thread alone, never a read one
-      expect(offered).toEqual([{ thread: 4, unreadCount: 1 }])
-      expect({
-        threads: requests.threads.length,
-        ofReadThreads: [...requests.relations, ...requests.event].filter(
-          url => !ofUnreadThread(url)
-        )
-      }).toEqual({ threads: 1, ofReadThreads: [] })
-      // « root and page for a new one »
-      expect(requests.event.length).toBeLessThanOrEqual(1)
-      expect(requests.relations.length).toBeLessThanOrEqual(1)
-    },
-    TEST_TIMEOUT_MS
-  )
+      isBuried: (mainUnread ?? 0) >= 20,
+      offered,
+      threads: requests.threads.length,
+      ofReadThreads: [...requests.relations, ...requests.event].filter(
+        url => !ofUnreadThread(url)
+      )
+    }).toEqual({
+      isBuried: true,
+      offered: [{ thread: 4, unreadCount: 1 }],
+      threads: 1,
+      ofReadThreads: []
+    })
+  })
+
+  it('asks the root and one page of the unread thread, once each (« root and page for a new one »)', () => {
+    expect({
+      event: requests.event.length,
+      relations: requests.relations.length
+    }).toEqual({ event: 1, relations: 1 })
+  })
 })
 
 // ---------------------------------------------------------------------------
