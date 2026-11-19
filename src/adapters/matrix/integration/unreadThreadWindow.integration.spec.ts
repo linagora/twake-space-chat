@@ -749,7 +749,7 @@ describe('a thread the user takes part in, older than what the sync brings (D692
 })
 
 // ---------------------------------------------------------------------------
-// D749, « Cost »: one list of threads per room with a gap and something
+// D750, « Cost »: one list of threads per room with a gap and something
 // unread, « plus the requests of the threads that may be unread only (for a
 // new one its root, which the SDK asks twice, and a page; a page for a stale
 // one), never those of a thread already read ». Counted on
@@ -785,7 +785,7 @@ function requestsOf(wire: Wire, user: ChatUser): Record<Family, string[]> {
   return byFamily
 }
 
-describe('the cost of a start in a room with unread messages and buried threads (D749)', () => {
+describe('the cost of a start in a room with unread messages and buried threads (D750)', () => {
   // Five buried threads the user takes part in, the latest reply of each of
   // the other: four read by the user, the fifth not
   const users: ChatUser[] = []
@@ -842,7 +842,7 @@ describe('the cost of a start in a room with unread messages and buried threads 
     // commit before
     console.info(
       [
-        'the cost of a start (D749)',
+        'the cost of a start (D750)',
         `main unread ${String(mainUnread)}, offered ${JSON.stringify(offered)}`,
         ...Object.entries(requests).map(
           ([family, urls]) => `${family}: ${String(urls.length)}`
@@ -897,7 +897,7 @@ describe('the cost of a start in a room with unread messages and buried threads 
 // answers held: the SDK empties a thread it just made while it loads its
 // first page, and the list of the threads answers at that moment.
 
-describe('a thread the sync brings by its newest reply, loaded by the SDK while the list of the threads answers (D749)', () => {
+describe('a thread the sync brings by its newest reply, loaded by the SDK while the list of the threads answers (D750)', () => {
   const users: ChatUser[] = []
   const realFetch = globalThis.fetch
   afterEach(() => {

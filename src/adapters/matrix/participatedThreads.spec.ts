@@ -554,7 +554,7 @@ describe('a thread the room held, emptied by the gap', () => {
     expect(paginate).toHaveBeenCalledTimes(1)
   })
 
-  // D749, « Risk »: a thread the SDK is loading for the first time is left
+  // D750, « Risk »: a thread the SDK is loading for the first time is left
   // to it, since a second page beside the SDK's own left its timeline empty:
   // its first fetch is waited for, 10 s at most, and the thread is loaded by
   // us only if it still misses its latest reply then (the SDK never tries a
