@@ -123,6 +123,17 @@ function Names({ names }: { names: readonly string[] }): ReactElement {
   )
 }
 
+/** The click of the pill: toggles its only emoji; none when it holds several. */
+function pillClick(
+  only: ReactionChip | undefined,
+  onToggle: (key: string) => void
+): (() => void) | undefined {
+  if (!only) return undefined
+  return () => {
+    onToggle(only.key)
+  }
+}
+
 /**
  * The reactions of a message, as one pill.
  *
@@ -166,13 +177,7 @@ export function ReactionChips({
       <Box
         data-testid="reactions"
         sx={[PILL, hasOwn && OWN_PILL, only !== undefined && POINTER]}
-        onClick={
-          only
-            ? () => {
-                onToggle(only.key)
-              }
-            : undefined
-        }
+        onClick={pillClick(only, onToggle)}
       >
         {shown.map(reaction => (
           <Box
