@@ -131,3 +131,48 @@ describe('MessageBubble, room for the reactions at its foot', () => {
     expect(bare.bottom).toBe(8)
   })
 })
+
+// Clément, 2026-11-19: a forwarded message read as written by the forwarder.
+// It says « Forwarded message », with a small icon, at the top of its bubble.
+describe('MessageBubble, a forwarded message', () => {
+  it.each([
+    ['of someone else', false],
+    ['of the user', true]
+  ])('a forwarded message %s says so in its bubble', (_whose, isOwn) => {
+    renderBubble({ isOwn, forwardedLabel: 'Forwarded message' })
+
+    expect(screen.getByText('Forwarded message')).toBeTruthy()
+    expect(screen.getByTestId('message-forwarded-mark').textContent).toBe(
+      'Forwarded message'
+    )
+  })
+
+  it('the mark comes before the words of the message', () => {
+    renderBubble({ content: 'the news', forwardedLabel: 'Forwarded message' })
+
+    const mark = screen.getByTestId('message-forwarded-mark')
+    expect(
+      mark.compareDocumentPosition(screen.getByText('the news')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('its icon is decoration: a screen reader hears the words alone', () => {
+    renderBubble({ forwardedLabel: 'Forwarded message' })
+
+    const icon = screen
+      .getByTestId('message-forwarded-mark')
+      .querySelector('svg')
+    expect(icon).not.toBe(null)
+    expect(icon?.closest('[aria-hidden="true"]')).not.toBe(null)
+  })
+
+  it.each([
+    ['without a label', {}],
+    ['with a null label', { forwardedLabel: null }]
+  ])('a message somebody wrote, %s, has no mark', (_case, props) => {
+    renderBubble(props)
+
+    expect(screen.queryByTestId('message-forwarded-mark')).toBe(null)
+  })
+})

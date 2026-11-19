@@ -788,8 +788,11 @@ function MessageItemView({
     actions?.autoTranslate
   )
   const time = formatTime(message.sentAt, lang, display.clock)
+  // Shown in the bubble and read by a screen reader, right after the author
+  const forwardedLabel = message.isForwarded ? t('chat.forwardedMessage') : null
   const label = messageLabel({
     author: message.senderName,
+    forwarded: forwardedLabel,
     body: message.undecryptable
       ? t('chat.undecryptable')
       : message.notice
@@ -946,6 +949,7 @@ function MessageItemView({
             }
           : null
       }
+      forwardedLabel={forwardedLabel}
       editedLabel={message.isEdited ? t('chat.edited') : null}
       // A message not on the server yet takes no action but its own
       toolbar={

@@ -1166,7 +1166,8 @@ describe('toForwardedContent', () => {
       body: 'answer',
       formatted_body: 'answer',
       format: 'org.matrix.custom.html',
-      'm.mentions': {}
+      'm.mentions': {},
+      'app.twake.chat.forwarded': {}
     })
   })
 
@@ -1179,7 +1180,58 @@ describe('toForwardedContent', () => {
         'app.twake.assistant.question': { id: 'q1' },
         'org.matrix.msc4332.command': { command: 'reset' }
       })
-    ).toEqual({ msgtype: 'm.text', body: 'Call', 'm.mentions': {} })
+    ).toEqual({
+      msgtype: 'm.text',
+      body: 'Call',
+      'm.mentions': {},
+      'app.twake.chat.forwarded': {}
+    })
+  })
+
+  it('marks the copy as forwarded, without saying where it comes from', () => {
+    expect(
+      toForwardedContent({ msgtype: 'm.text', body: 'news' })
+    ).toHaveProperty(['app.twake.chat.forwarded'], {})
+  })
+
+  // MSC2723 names: they hold the room and the sender of the original
+  it.each(['m.forwarded', 'com.famedly.app.forwarded'])(
+    'never passes on the origin another client wrote in « %s »',
+    key => {
+      const forwarded = toForwardedContent({
+        msgtype: 'm.text',
+        body: 'news',
+        [key]: {
+          event_id: '$origin',
+          room_id: '!secret:twake.app',
+          sender: '@pierre:twake.app',
+          origin_server_ts: 1
+        }
+      })
+
+      expect(forwarded).toEqual({
+        msgtype: 'm.text',
+        body: 'news',
+        'm.mentions': {},
+        'app.twake.chat.forwarded': {}
+      })
+      expect(JSON.stringify(forwarded)).not.toContain('!secret:twake.app')
+    }
+  )
+
+  it('forwards a forwarded message with an empty mark, whatever the first one held', () => {
+    expect(
+      toForwardedContent({
+        msgtype: 'm.text',
+        body: 'news',
+        'app.twake.chat.forwarded': { room_id: '!secret:twake.app' }
+      })
+    ).toEqual({
+      msgtype: 'm.text',
+      body: 'news',
+      'm.mentions': {},
+      'app.twake.chat.forwarded': {}
+    })
   })
 
   it('keeps the key of an encrypted file', () => {

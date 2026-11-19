@@ -277,6 +277,34 @@ test('a user forwards a message to another conversation', async fixtures => {
     .poll(() => bobReads(toRoomId))
     .toContain(`worth sharing ${stamp}`)
   await expect(notice).toHaveCount(0, { timeout: 10_000 })
+
+  // The original stays a message somebody wrote
+  await expect(message.getByTestId('message-forwarded-mark')).toHaveCount(0)
+  // Every reader is told: the mark goes with the message, and says nothing
+  // of where it comes from (MSC2723 names the room and the sender)
+  await expect
+    .poll(() => bobReadsLastContent(toRoomId))
+    .toMatchObject({ 'app.twake.chat.forwarded': {} })
+  await expect
+    .poll(async () => {
+      const sent = await bobReadsLastContent(toRoomId)
+      return 'm.forwarded' in sent || 'com.famedly.app.forwarded' in sent
+    })
+    .toBe(false)
+  // Where it arrives, the copy says it is forwarded
+  await openRoom(fixtures, to)
+  const copy = screen.getByTestId('message').filter({
+    hasText: `worth sharing ${stamp}`
+  })
+  await expect(copy.getByTestId('message-forwarded-mark')).toContainText(
+    'Forwarded message'
+  )
+  await expect(
+    screen
+      .getByTestId('message')
+      .filter({ hasText: 'waiting for news' })
+      .getByTestId('message-forwarded-mark')
+  ).toHaveCount(0)
 })
 
 test('a user forwards a message to several conversations at once (D234)', async fixtures => {

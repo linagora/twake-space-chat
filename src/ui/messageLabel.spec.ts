@@ -19,6 +19,32 @@ describe('messageLabel', () => {
     )
   })
 
+  it('says a message is forwarded right after its author, before the text', () => {
+    expect(
+      messageLabel({
+        author: 'Alice',
+        forwarded: 'Forwarded message',
+        body: 'the news',
+        time: '10:02',
+        status: 'Read',
+        quote: 'In reply to Bob: Hi'
+      })
+    ).toBe(
+      'Alice, Forwarded message, the news, 10:02, Read, In reply to Bob: Hi'
+    )
+  })
+
+  it('says nothing of a forward for a message somebody wrote', () => {
+    expect(
+      messageLabel({
+        author: 'Alice',
+        forwarded: null,
+        body: 'the news',
+        time: '10:02'
+      })
+    ).toBe('Alice, the news, 10:02')
+  })
+
   it('cuts a long quote', () => {
     expect(shortQuote('x'.repeat(200)).length).toBe(81)
   })
