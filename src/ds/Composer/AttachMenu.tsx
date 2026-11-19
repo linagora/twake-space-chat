@@ -10,7 +10,7 @@ import {
   type RefObject
 } from 'react'
 
-import { Calendar, Drive, Icon, Laptop } from '@linagora/twake-icons'
+import { CalendarApp, Drive, Icon, Laptop } from '@linagora/twake-icons'
 import { Box } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -90,7 +90,7 @@ export function AttachMenu({
   const dialogItems = [
     ...dialogItem(drive, Drive, 'composer-drive'),
     ...dialogItem(poll, Poll, 'composer-poll'),
-    ...dialogItem(meeting, Calendar, 'composer-meeting')
+    ...dialogItem(meeting, CalendarApp, 'composer-meeting')
   ]
   // With another source, the « + » opens a menu; alone, it picks a file
   const hasMenu = dialogItems.length > 0
