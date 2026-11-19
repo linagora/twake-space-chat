@@ -79,7 +79,10 @@ describe('RecoveryKeyHolder, default key D without secret, secrets under Q', () 
   const KEY_Q = new Uint8Array(32).fill(5)
   const NAME = 'm.cross_signing.master'
 
-  async function account(holder: RecoveryKeyHolder) {
+  async function account(holder: RecoveryKeyHolder): Promise<{
+    storage: ServerSideSecretStorageImpl
+    data: Map<string, unknown>
+  }> {
     const data = new Map<string, unknown>()
     // eslint-disable-next-line no-restricted-syntax -- account data is all the secret storage asks of a client
     const adapter = {

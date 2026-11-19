@@ -92,3 +92,128 @@ describe('MatrixEncryption, the recovery key of an account with several secret s
     ).not.toEqual({ ok: false, error: 'invalid_key' })
   })
 })
+
+// A backup made with a key that opens another storage key would be written on
+// the server, then stored under the default key with the wrong key.
+describe('MatrixEncryption, a missing key backup and the secret storage key the recovery key opens', () => {
+  const DEFAULT: [string, StorageKeyInfo] = ['default', { opensWith: 1 }]
+  const OTHER: StorageKeyInfo = { opensWith: 2 }
+
+  function setupMissingBackup(
+    masterKeys: Record<string, StorageKeyInfo>,
+    defaultKey: [string, StorageKeyInfo] | null,
+    defaultKeyId: string | null = null
+  ): {
+    encryption: MatrixEncryption
+    resetKeyBackup: jest.Mock
+    bootstrap: jest.Mock
+  } {
+    let loads = 0
+    const resetKeyBackup = jest.fn(() => Promise.resolve())
+    const bootstrap = jest.fn(() => Promise.resolve())
+    const crypto = {
+      checkKeyBackupAndEnable: () => Promise.resolve(null),
+      userHasCrossSigningKeys: () => Promise.resolve(true),
+      // Fails until a backup is made, with a generic error
+      loadSessionBackupPrivateKeyFromSecretStorage: () =>
+        ++loads === 1
+          ? Promise.reject(new Error('no backup key'))
+          : Promise.resolve(),
+      bootstrapCrossSigning: bootstrap,
+      resetKeyBackup,
+      crossSignDevice: () => Promise.resolve(),
+      getUserDeviceInfo: () => Promise.resolve(new Map()),
+      restoreKeyBackup: () => Promise.resolve({})
+    }
+    // eslint-disable-next-line no-restricted-syntax -- a client of the few calls the verification makes
+    const client = {
+      getCrypto: () => crypto,
+      getDeviceId: () => 'DEVICE',
+      getUserId: () => '@a:localhost',
+      secretStorage: {
+        getDefaultKeyId: () => Promise.resolve(defaultKey?.[0] ?? defaultKeyId),
+        getKey: () => Promise.resolve(defaultKey ?? undefined),
+        get: () => Promise.resolve('secret'),
+        isStored: () => Promise.resolve(masterKeys),
+        checkKey: (key: Uint8Array, info: StorageKeyInfo) =>
+          Promise.resolve(key[0] === info.opensWith)
+      }
+    } as unknown as MatrixClient
+    return {
+      encryption: new MatrixEncryption(client, new RecoveryKeyHolder()),
+      resetKeyBackup,
+      bootstrap
+    }
+  }
+
+  it('makes no backup with a key that opens another key than the default one', async () => {
+    const { encryption, resetKeyBackup, bootstrap } = setupMissingBackup(
+      { other: OTHER },
+      DEFAULT
+    )
+
+    const result = await encryption.saveDeviceVerification(recoveryKeyOf(2), {
+      createMissingBackup: true
+    })
+
+    expect(result).toEqual({ ok: false, error: 'backup_not_ready' })
+    expect(resetKeyBackup).not.toHaveBeenCalled()
+    expect(bootstrap).not.toHaveBeenCalled()
+  })
+
+  it('makes a backup with a key that opens the default key', async () => {
+    const { encryption, resetKeyBackup } = setupMissingBackup(
+      { default: DEFAULT[1] },
+      DEFAULT
+    )
+
+    const result = await encryption.saveDeviceVerification(recoveryKeyOf(1), {
+      createMissingBackup: true
+    })
+
+    expect(result).toEqual({ ok: true })
+    expect(resetKeyBackup).toHaveBeenCalledTimes(1)
+  })
+
+  it('makes a backup when no key is stored at all', async () => {
+    const { encryption, resetKeyBackup } = setupMissingBackup({}, null)
+
+    const result = await encryption.saveDeviceVerification(recoveryKeyOf(1), {
+      createMissingBackup: true
+    })
+
+    expect(result).toEqual({ ok: true })
+    expect(resetKeyBackup).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses the key of the default key when only another key encrypts the master key', async () => {
+    const { encryption, resetKeyBackup } = setupMissingBackup(
+      { other: OTHER },
+      DEFAULT
+    )
+
+    const result = await encryption.saveDeviceVerification(recoveryKeyOf(1), {
+      createMissingBackup: true
+    })
+
+    expect(result).toEqual({ ok: false, error: 'invalid_key' })
+    expect(resetKeyBackup).not.toHaveBeenCalled()
+  })
+
+  // The default key is named but its description is missing: nothing says the
+  // key opens another one, so the backup is made as for an account with none
+  it('makes a backup when the default key is named but no key can be read', async () => {
+    const { encryption, resetKeyBackup } = setupMissingBackup(
+      {},
+      null,
+      'default'
+    )
+
+    const result = await encryption.saveDeviceVerification(recoveryKeyOf(1), {
+      createMissingBackup: true
+    })
+
+    expect(result).toEqual({ ok: true })
+    expect(resetKeyBackup).toHaveBeenCalledTimes(1)
+  })
+})

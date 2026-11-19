@@ -144,7 +144,9 @@ export class MatrixEncryption implements Encryption {
       // here and when a missing backup is made
       const userId = this.#client.getUserId()
       if (userId) await crypto.userHasCrossSigningKeys(userId, true)
-      const opened = await this.#openBackupKey(crypto, options)
+      const opened = await this.#openBackupKey(crypto, {
+        createMissingBackup: await this.#mayMakeBackup(opening.keyId, options)
+      })
       if (!opened.ok) return opened
       await crypto.bootstrapCrossSigning({})
       await crypto.crossSignDevice(deviceId)
@@ -164,6 +166,21 @@ export class MatrixEncryption implements Encryption {
     } finally {
       this.#recoveryKey.forget()
     }
+  }
+
+  /**
+   * A new backup is stored under the default key: with a key that opens
+   * another one it would be made on the server and its key lost.
+   */
+  async #mayMakeBackup(
+    openedKeyId: string | null,
+    options?: { createMissingBackup: boolean }
+  ): Promise<boolean> {
+    if (!options?.createMissingBackup) return false
+    return (
+      openedKeyId === null ||
+      openedKeyId === (await this.#client.secretStorage.getDefaultKeyId())
+    )
   }
 
   /**
