@@ -71,7 +71,10 @@ const isRightPress = (event: ReactMouseEvent<HTMLElement>): boolean =>
  * How it works: a selection over several lines is drawn as one rectangle
  * per line (`Range.getClientRects`); the point is tested against each of
  * them, never against the box around them all, which also covers the empty
- * space beside a first or last line.
+ * space beside a first or last line. The rectangles of two consecutive
+ * lines do not touch (Chrome 157, 14px/1.5: 17 px high, 4 px apart) while
+ * the browser paints the highlight with no gap: the point also counts when
+ * it is in the gap between two of them (`isInGap`).
  *
  * Used by: useMenuAtPointer.
  */
@@ -81,16 +84,38 @@ function isOnSelection(
   y: number
 ): boolean {
   if (!selection || selection.isCollapsed) return false
-  for (let index = 0; index < selection.rangeCount; index++) {
-    for (const rect of selection.getRangeAt(index).getClientRects()) {
-      if (isInRect(rect, x, y)) return true
-    }
-  }
-  return false
+  const rects = Array.from({ length: selection.rangeCount }, (_, index) =>
+    Array.from(selection.getRangeAt(index).getClientRects())
+  ).flat()
+  // Every pair is compared: bold or a link gives several rectangles for one
+  // line, so the next rectangle is not always the next line. A selection
+  // has a handful of them
+  return rects.some(
+    rect =>
+      isInRect(rect, x, y) || rects.some(lower => isInGap(rect, lower, x, y))
+  )
 }
 
 const isInRect = (rect: DOMRect, x: number, y: number): boolean =>
   x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+
+/**
+ * Whether the point is between two consecutive lines of the selection: in
+ * the vertical gap between `upper` and `lower`, a gap smaller than the
+ * height of `upper` (a line or more apart, they are not neighbours), and
+ * within the horizontal extent the two share.
+ */
+const isInGap = (
+  upper: DOMRect,
+  lower: DOMRect,
+  x: number,
+  y: number
+): boolean =>
+  lower.top - upper.bottom < upper.height &&
+  y > upper.bottom &&
+  y < lower.top &&
+  x >= Math.max(upper.left, lower.left) &&
+  x <= Math.min(upper.right, lower.right)
 
 /** Not taken yet, and from the element itself, not from one of its portals. */
 const isOwnEvent = (event: ReactMouseEvent<HTMLElement>): boolean =>

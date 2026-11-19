@@ -137,18 +137,55 @@ function renderAlbum(): void {
   )
 }
 
-/** The right button goes down on `target`, as a mouse does it. */
-function pressRightButton(target: Element): void {
-  const init = { bubbles: true, cancelable: true, button: 2, buttons: 2 }
-  const down = new MouseEvent('pointerdown', { ...init, ...POINT })
+interface Point {
+  clientX: number
+  clientY: number
+}
+
+/** A press of the mouse on `target`: its pointerdown, then its mousedown. */
+function pressMouse(target: Element, init: MouseEventInit): void {
+  const all = { bubbles: true, cancelable: true, ...init }
+  const down = new MouseEvent('pointerdown', all)
   Object.defineProperty(down, 'pointerType', { value: 'mouse' })
   fireEvent(target, down)
-  fireEvent.mouseDown(target, { ...init, ...POINT })
+  fireEvent.mouseDown(target, all)
+}
+
+/** The right button goes down on `target`, as a mouse does it. */
+function pressRightButton(target: Element, point: Point = POINT): void {
+  pressMouse(target, { button: 2, buttons: 2, ...point })
 }
 
 /** The contextmenu of the right click; false when the page took it. */
-const openContextMenu = (target: Element): boolean =>
-  fireEvent.contextMenu(target, { button: 2, ...POINT })
+const openContextMenu = (target: Element, point: Point = POINT): boolean =>
+  fireEvent.contextMenu(target, { button: 2, ...point })
+
+/** Ctrl with the one button of a Mac mouse: its right click. */
+const CTRL_CLICK = { button: 0, ctrlKey: true, ...POINT }
+
+function pressWithCtrl(target: Element): void {
+  pressMouse(target, { ...CTRL_CLICK, buttons: 1 })
+}
+
+const openContextMenuWithCtrl = (target: Element): boolean =>
+  fireEvent.contextMenu(target, CTRL_CLICK)
+
+/**
+ * Four lines of one selected paragraph, as Chrome 157 answers them for a
+ * wrapped text at 14px/1.5: [top, bottom] = [10, 27], [31, 48], [52, 69],
+ * [73, 90]. The lines are 17 px high and 4 px apart, while the browser
+ * paints the highlight with no gap between them.
+ */
+const LINE_HEIGHT = 17
+const LINE_TOPS = [10, 31, 52, 73]
+const PARAGRAPH: Box[] = LINE_TOPS.map(top => ({
+  left: 20,
+  top,
+  width: 300,
+  height: LINE_HEIGHT
+}))
+/** Over the selected lines, left to right. */
+const IN_LINES = 120
 
 /**
  * Selects `word` in the text of `element`, as the browser does, drawn in
@@ -325,6 +362,112 @@ it('a right click beside the lines of a selected text, in none of them, opens th
 
   expect(openContextMenu(text)).toBe(false)
   expect(actionsMenu()).not.toBeNull()
+})
+
+it('a right click between two lines of a selected paragraph keeps the menu of the browser', () => {
+  renderTextMessage()
+  const text = screen.getByText(TEXT)
+  // In the 4 px between the first line (bottom 27) and the second (top 31)
+  const point = { clientX: IN_LINES, clientY: 29 }
+
+  selectWord(text, TEXT, PARAGRAPH)
+  pressRightButton(text, point)
+
+  expect(openContextMenu(text, point)).toBe(true)
+  expect(actionsMenu()).toBeNull()
+  // The paragraph stays selected
+  expect(document.getSelection()?.toString()).toBe(TEXT)
+})
+
+// The selection starts at the end of the first line (x 200 to 320) and ends
+// early on the second (x 20 to 250): the two share x 200 to 250 only
+it.each([
+  ['under the second line only', 100],
+  ['over the first line only', 280]
+])(
+  'a right click between two selected lines, beside the part they share (%s), opens the menu of the message',
+  (_side, clientX) => {
+    renderTextMessage()
+    const text = screen.getByText(TEXT)
+    const point = { clientX, clientY: 29 }
+
+    selectWord(text, 'ready downstairs', [
+      { left: 200, top: 10, width: 120, height: LINE_HEIGHT },
+      { left: 20, top: 31, width: 230, height: LINE_HEIGHT }
+    ])
+    pressRightButton(text, point)
+
+    expect(openContextMenu(text, point)).toBe(false)
+    expect(actionsMenu()).not.toBeNull()
+  }
+)
+
+it('a right click just above the first line of a selected paragraph opens the menu of the message', () => {
+  renderTextMessage()
+  const text = screen.getByText(TEXT)
+  // 2 px above the first line (top 10): closer than the lines are apart
+  const point = { clientX: IN_LINES, clientY: 8 }
+
+  selectWord(text, TEXT, PARAGRAPH)
+  pressRightButton(text, point)
+
+  expect(openContextMenu(text, point)).toBe(false)
+  expect(actionsMenu()).not.toBeNull()
+})
+
+it('a right click just below the last line of a selected paragraph opens the menu of the message', () => {
+  renderTextMessage()
+  const text = screen.getByText(TEXT)
+  // 2 px below the last line (bottom 90)
+  const point = { clientX: IN_LINES, clientY: 92 }
+
+  selectWord(text, TEXT, PARAGRAPH)
+  pressRightButton(text, point)
+
+  expect(openContextMenu(text, point)).toBe(false)
+  expect(actionsMenu()).not.toBeNull()
+})
+
+it('a right click between two selected lines a line apart or more opens the menu of the message', () => {
+  renderTextMessage()
+  const text = screen.getByText(TEXT)
+  // Lines are consecutive when the gap is smaller than the height of the
+  // line above. Here a line is skipped between the two (bottom 27, top 52):
+  // 25 px apart for a line of 17 px, the press in the middle is on no text
+  const point = { clientX: IN_LINES, clientY: 40 }
+
+  selectWord(text, TEXT, [
+    { left: 20, top: 10, width: 300, height: LINE_HEIGHT },
+    { left: 20, top: 52, width: 300, height: LINE_HEIGHT }
+  ])
+  pressRightButton(text, point)
+
+  expect(openContextMenu(text, point)).toBe(false)
+  expect(actionsMenu()).not.toBeNull()
+})
+
+it('a Ctrl click on a text the reader selected before keeps the menu of the browser', () => {
+  renderTextMessage()
+  const text = screen.getByText(TEXT)
+
+  selectWord(text, 'ready', [UNDER_POINTER])
+  pressWithCtrl(text)
+
+  expect(openContextMenuWithCtrl(text)).toBe(true)
+  expect(actionsMenu()).toBeNull()
+  expect(document.getSelection()?.toString()).toBe('ready')
+})
+
+it('a Ctrl click away from a selected text opens the menu of the message', () => {
+  renderTextMessage()
+  const text = screen.getByText(TEXT)
+
+  selectWord(text, 'Lunch', [AWAY])
+  pressWithCtrl(text)
+
+  expect(openContextMenuWithCtrl(text)).toBe(false)
+  expect(actionsMenu()).not.toBeNull()
+  expect(document.getSelection()?.toString()).toBe('')
 })
 
 it('the menu key of the keyboard keeps the menu of the browser while a text is selected', () => {
