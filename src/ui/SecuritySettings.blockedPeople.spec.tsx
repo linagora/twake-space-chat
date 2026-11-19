@@ -121,7 +121,8 @@ describe('SecuritySettings, the blocked people', () => {
     setup([id])
 
     const person = await firstPerson()
-    const idElement = within(person).getAllByText(id)[0] as HTMLElement
+    const [idElement] = within(person).getAllByText(id)
+    if (!idElement) throw new Error('id not shown')
     for (
       let el: HTMLElement | null = idElement;
       el && el !== person;
