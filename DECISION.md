@@ -10500,3 +10500,13 @@ Who gave what moved to the menu of the message (« … » and right click): a «
 - **Reason**: Messenger draws reactions this way; the footprint under the bubble drops to a few pixels.
 - **Risk**: the overlap clips nothing (the clip margin of D410 is 48 px) but the pill can cover the last pixels of a short bubble or its tail.
 - `src/ds/ReactionChips/ReactionChips.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ui/MessageItem.tsx`, `src/ui/ImageAlbum.tsx`; e2e `e2e/tests/message-extras.e2e.ts`.
+
+## D739. A recovery key opens any key holding the master secret, not only the default one (reported by a user, 2026-11-19; completes D14, D281)
+
+A user's account holds five secret storage keys (`m.secret_storage.key.*`), the default one being a recent one. The recovery key his mobile and the former client give is right for them, yet Twake Chat answered « not the recovery key of your account » (`invalid_key`): `saveDeviceVerification` compared the key typed to the default key alone, while the SDK reads each secret with the key that encrypts it (`getSecretStorageKey` hands the key held to whichever key id it is asked for).
+
+The key typed is accepted when it opens one of the keys that encrypt `m.cross_signing.master` (`isStored`), one function for that check (`#findOpenedStorageKey`, also used to put a set-aside storage back). Where nothing lists the master secret, it is still compared with the default key, as before. The recovery key kept by ToM (D14) is read as no key when its `words` are blank, so that the row « Recovery key » of the settings never offers to copy nothing.
+
+- **Reason**: the account is not changed (the default key is left alone); only the check that refused a right key.
+- **Risk**: not proved on the account itself (the key ids that encrypt its master secret were not read yet). Left open: after a verification by a device that sends no secrets, this device holds no private key (`no private device signing key`); `onDone` waits for them and never asks.
+- `src/adapters/matrix/MatrixEncryption.ts`, `src/adapters/tom/TomRecoveryVault.ts`; specs `MatrixEncryption.recoveryKey.spec.ts`, `TomRecoveryVault.spec.ts`, `SecuritySettings.recoveryKey.spec.tsx`.

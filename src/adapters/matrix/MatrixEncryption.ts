@@ -150,13 +150,11 @@ export class MatrixEncryption implements Encryption {
     this.#recoveryKey.hold(key)
     try {
       await this.#putBackSetAsideStorage(key)
-      // A wrong key fails the check of the secret storage key; reading a
-      // secret with it fails like a storage still being written would
-      const storageKey = await this.#client.secretStorage.getKey()
-      if (
-        storageKey &&
-        !(await this.#client.secretStorage.checkKey(key, storageKey[1]))
-      ) {
+      // A wrong key opens none of the keys holding the master secret;
+      // reading a secret with it fails like a storage still being written
+      // would. An account with no stored key is not refused
+      const opening = await this.#findOpenedStorageKey(key)
+      if (opening.stored && opening.keyId === null) {
         return { ok: false, error: 'invalid_key' }
       }
       // The backup may have been created a moment ago by another device: the
@@ -212,13 +210,32 @@ export class MatrixEncryption implements Encryption {
   async #putBackSetAsideStorage(key: Uint8Array): Promise<void> {
     const storage = this.#client.secretStorage
     if (await storage.getDefaultKeyId()) return
-    const keys = await storage.isStored('m.cross_signing.master')
-    for (const [keyId, info] of Object.entries(keys ?? {})) {
-      if (await storage.checkKey(key, info)) {
-        await this.#saveDefaultStorageKey(keyId)
-        return
-      }
+    const { keyId } = await this.#findOpenedStorageKey(key)
+    if (keyId !== null) await this.#saveDefaultStorageKey(keyId)
+  }
+
+  /**
+   * The key of the secret storage that holds the master secret and that
+   * `key` opens (not always the default one); `stored` tells whether any key
+   * holds it
+   * (the default key when none is listed).
+   */
+  async #findOpenedStorageKey(
+    key: Uint8Array
+  ): Promise<{ stored: boolean; keyId: string | null }> {
+    const storage = this.#client.secretStorage
+    const keys = Object.entries(
+      (await storage.isStored('m.cross_signing.master')) ?? {}
+    )
+    for (const [keyId, info] of keys) {
+      if (await storage.checkKey(key, info)) return { stored: true, keyId }
     }
+    if (keys.length > 0) return { stored: true, keyId: null }
+    // Nothing lists the master secret: the default key is all there is to check
+    const defaultKey = await storage.getKey()
+    if (!defaultKey) return { stored: false, keyId: null }
+    const opens = await storage.checkKey(key, defaultKey[1])
+    return { stored: true, keyId: opens ? defaultKey[0] : null }
   }
 
   /**
