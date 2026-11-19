@@ -1,6 +1,7 @@
 import {
   Direction,
   THREAD_RELATION_TYPE,
+  ThreadEvent,
   ThreadFilterType,
   type IThreadBundledRelationship,
   type MatrixClient,
@@ -43,6 +44,53 @@ async function reloadThread(
 ): Promise<void> {
   thread.timelineSet.resetLiveTimeline()
   await client.paginateEventTimeline(thread.liveTimeline, { backwards: true })
+  // Its newest page is held, as after the SDK's own first fetch: a thread
+  // whose first fetch failed is not waited for again at the next gap
+  thread.initialEventsFetched = true
+}
+
+/** How long a first fetch of the SDK is waited for before loading anyway. */
+const FIRST_FETCH_WAIT_MS = 10_000
+
+/**
+ * The end of the first fetch of the thread, or a while later. The thread
+ * says `Update` for more than that end (a redacted reply, an edit), and a
+ * failed fetch says nothing the client can read: only the delay ends it.
+ */
+function firstFetchEnd(thread: Thread): Promise<void> {
+  return new Promise(resolve => {
+    const done = (): void => {
+      clearTimeout(timer)
+      thread.off(ThreadEvent.Update, look)
+      resolve()
+    }
+    const look = (): void => {
+      if (thread.initialEventsFetched) done()
+    }
+    const timer = setTimeout(done, FIRST_FETCH_WAIT_MS)
+    thread.on(ThreadEvent.Update, look)
+  })
+}
+
+/**
+ * A held thread that misses its latest reply loads its newest page again.
+ * One still in its first fetch is the SDK's: a second page beside its own
+ * leaves the timeline empty, whichever answers last. That fetch is waited
+ * for, 10 s at most (the SDK never tries a failed one again), then the
+ * thread is looked at again.
+ */
+async function reloadIfStale(
+  client: MatrixClient,
+  room: Room,
+  root: MatrixEvent
+): Promise<void> {
+  const thread = room.getThread(root.getId() ?? '')
+  const latestId = root.getServerAggregatedRelation<IThreadBundledRelationship>(
+    THREAD_RELATION_TYPE.name
+  )?.latest_event.event_id
+  if (!thread || !latestId) return
+  if (!thread.initialEventsFetched) await firstFetchEnd(thread)
+  if (!thread.findEventById(latestId)) await reloadThread(client, thread)
 }
 
 /**
@@ -96,15 +144,11 @@ async function loadThreads(
     client.getSafeUserId(),
     chunk.map(client.getEventMapper())
   )
-  // A thread still in its first fetch is the SDK's: a second page beside
-  // its own leaves the timeline empty, whichever answers last
-  const held = roots
-    .flatMap(root => room.getThread(root.getId() ?? '') ?? [])
-    .filter(thread => thread.initialEventsFetched)
+  const held = roots.filter(root => room.getThread(root.getId() ?? ''))
   const fresh = roots.filter(root => !room.getThread(root.getId() ?? ''))
   if (fresh.length) room.processThreadRoots(fresh, true)
   try {
-    await Promise.all(held.map(thread => reloadThread(client, thread)))
+    await Promise.all(held.map(root => reloadIfStale(client, room, root)))
   } finally {
     // The threads just made are to be read, whatever a reload did
     onLoaded(roomId)

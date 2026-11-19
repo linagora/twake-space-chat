@@ -1,13 +1,15 @@
 import {
   createClient,
   EventType,
+  FeatureSupport,
   MatrixEvent,
+  MatrixEventEvent,
   ReceiptType,
   Room,
+  Thread,
   ThreadFilterType,
   type IEvent,
-  type MatrixClient,
-  type Thread
+  type MatrixClient
 } from 'matrix-js-sdk'
 
 import {
@@ -85,12 +87,15 @@ const settle = (): Promise<void> =>
 const defer = <T>(): {
   promise: Promise<T>
   resolve: (value: T) => void
+  reject: (reason: Error) => void
 } => {
   let settleWith: (value: T) => void = () => undefined
-  const promise = new Promise<T>(resolve => {
+  let failWith: (reason: Error) => void = () => undefined
+  const promise = new Promise<T>((resolve, reject) => {
     settleWith = resolve
+    failWith = reject
   })
-  return { promise, resolve: settleWith }
+  return { promise, resolve: settleWith, reject: failWith }
 }
 
 type Page = Awaited<ReturnType<MatrixClient['createThreadListMessagesRequest']>>
@@ -550,88 +555,277 @@ describe('a thread the room held, emptied by the gap', () => {
   })
 
   // D749, « Risk »: a thread the SDK is loading for the first time is left
-  // to it; a second page beside the SDK's own left its timeline empty.
+  // to it, since a second page beside the SDK's own left its timeline empty:
+  // its first fetch is waited for, 10 s at most, and the thread is loaded by
+  // us only if it still misses its latest reply then (the SDK never tries a
+  // failed first fetch again).
+  describe('while the SDK loads it for the first time', () => {
+    // A server that has threads: the SDK loads the first page of a thread
+    beforeAll(() => {
+      Thread.hasServerSideSupport = FeatureSupport.Stable
+    })
+    afterAll(() => {
+      Thread.hasServerSideSupport = FeatureSupport.None
+    })
+    afterEach(() => {
+      jest.useRealTimers()
+    })
 
-  /**
-   * A thread the room holds, the SDK in its first fetch of it: its timeline
-   * reset and its first page asked, not back until `firstPage` is resolved.
-   */
-  const holdThreadInFirstFetch = async (
-    room: Room,
-    paginate: Scene['paginate'],
-    rootId = '$root'
-  ): Promise<{
-    thread: Thread
-    firstPage: { resolve: (ok: boolean) => void }
-  }> => {
-    const firstPage = defer<boolean>()
-    paginate.mockReturnValueOnce(firstPage.promise)
-    const thread = holdThread(room, rootId)
-    // As the SDK makes a thread on a server that has threads
-    thread.initialEventsFetched = false
-    await settle()
-    expect(thread.initialEventsFetched).toBe(false)
-    expect(paginate).toHaveBeenCalledTimes(1)
-    expect(paginate.mock.calls[0]?.[0]).toBe(thread.liveTimeline)
-    return { thread, firstPage }
-  }
+    /**
+     * A thread the room holds, the SDK in its first fetch of it: its timeline
+     * reset and its first page asked, not back until `firstPage` is settled.
+     */
+    const holdThreadInFirstFetch = async (
+      room: Room,
+      paginate: Scene['paginate'],
+      rootId = '$root'
+    ): Promise<{
+      thread: Thread
+      firstPage: ReturnType<typeof defer<boolean>>
+    }> => {
+      const firstPage = defer<boolean>()
+      paginate.mockReturnValueOnce(firstPage.promise)
+      // The root with its reply bundled, as a server that has threads sends
+      // it: the SDK asks the root again, then the first page
+      const root = rawRoot(rootId, { eventId: '$held', sender: ALICE })
+      jest.spyOn(room.client, 'fetchRoomEvent').mockResolvedValue(root)
+      // Made without `room.createThread`, whose second wait for the first
+      // fetch is outside the `try` of the SDK: a failed fetch would come out
+      // of it as an unhandled rejection, which fails a test whatever we do
+      const thread = new Thread(rootId, new MatrixEvent(root), {
+        room,
+        client: room.client
+      })
+      const held = room.getThread.bind(room)
+      jest
+        .spyOn(room, 'getThread')
+        .mockImplementation(id => (id === rootId ? thread : held(id)))
+      await settle()
+      expect(thread.initialEventsFetched).toBe(false)
+      expect(paginate).toHaveBeenCalledTimes(1)
+      expect(paginate.mock.calls[0]?.[0]).toBe(thread.liveTimeline)
+      return { thread, firstPage }
+    }
 
-  it('is left to the SDK while its first fetch is not done, though its latest reply is gone and not read: no reset, no page', async () => {
-    const { room, paginate, onLoaded, gap } = await setup([
-      rawRoot('$root', latestOfAlice)
-    ])
-    const { thread } = await holdThreadInFirstFetch(room, paginate)
-    const ofTheSdk = thread.liveTimeline
+    /** The page of the SDK comes back, with these replies of Alice. */
+    const firstPageBack = async (
+      thread: Thread,
+      firstPage: { resolve: (ok: boolean) => void },
+      ...replyIds: string[]
+    ): Promise<void> => {
+      thread.timelineSet.addEventsToTimeline(
+        replyIds.map(id => new MatrixEvent(rawMessage(id, ALICE, thread.id))),
+        true,
+        false,
+        thread.liveTimeline,
+        null
+      )
+      firstPage.resolve(true)
+      await settle()
+    }
 
-    await gap()
+    it('gets no reset and no page of ours while the page of the SDK is not back, and the room is not said loaded yet', async () => {
+      const { room, paginate, onLoaded, gap } = await setup([
+        rawRoot('$root', latestOfAlice)
+      ])
+      const { thread, firstPage } = await holdThreadInFirstFetch(room, paginate)
+      const ofTheSdk = thread.liveTimeline
 
-    // The page of the SDK alone, on the timeline it is awaited for
-    expect(paginate).toHaveBeenCalledTimes(1)
-    expect(thread.liveTimeline).toBe(ofTheSdk)
-    // The new threads of the page are still to be read
-    expect(onLoaded.mock.calls).toEqual([[ROOM_ID]])
-  })
+      await gap()
 
-  it('is loaded again at the next gap, once its first fetch is done', async () => {
-    const { room, paginate, gap } = await setup([
-      rawRoot('$root', latestOfAlice)
-    ])
-    const { thread, firstPage } = await holdThreadInFirstFetch(room, paginate)
-    await gap()
-    const ofTheSdk = thread.liveTimeline
-    firstPage.resolve(true)
-    await settle()
-    expect(thread.initialEventsFetched).toBe(true)
-    expect(paginate).toHaveBeenCalledTimes(1)
+      // The page of the SDK alone, on the timeline it is awaited for
+      expect(paginate).toHaveBeenCalledTimes(1)
+      expect(thread.liveTimeline).toBe(ofTheSdk)
+      expect(onLoaded).not.toHaveBeenCalled()
 
-    await gap()
+      await firstPageBack(thread, firstPage, '$latest')
+    })
 
-    expect(paginate).toHaveBeenCalledTimes(2)
-    const [timeline, options] = paginate.mock.calls[1] ?? []
-    expect(timeline).toBe(thread.liveTimeline)
-    expect(timeline).not.toBe(ofTheSdk)
-    expect(options).toEqual({ backwards: true })
-  })
+    it('gets no page of ours at all when the page of the SDK brings its latest reply, and the room is then said loaded', async () => {
+      const { room, paginate, onLoaded, gap } = await setup([
+        rawRoot('$root', latestOfAlice)
+      ])
+      const { thread, firstPage } = await holdThreadInFirstFetch(room, paginate)
+      const ofTheSdk = thread.liveTimeline
+      await gap()
 
-  it('leaves the thread in its first fetch and loads again the other held one of the same page', async () => {
-    const { room, paginate, gap } = await setup([
-      rawRoot('$loading', { eventId: '$loadingLatest', sender: ALICE }),
-      rawRoot('$root', latestOfAlice)
-    ])
-    const { thread: loading } = await holdThreadInFirstFetch(
-      room,
-      paginate,
-      '$loading'
-    )
-    const ofTheSdk = loading.liveTimeline
-    const done = holdThread(room)
-    expect(done.initialEventsFetched).toBe(true)
+      await firstPageBack(thread, firstPage, '$latest')
 
-    await gap()
+      expect(thread.initialEventsFetched).toBe(true)
+      expect(paginate).toHaveBeenCalledTimes(1)
+      expect(thread.liveTimeline).toBe(ofTheSdk)
+      expect(thread.findEventById('$latest')).toBeDefined()
+      expect(onLoaded.mock.calls).toEqual([[ROOM_ID]])
+    })
 
-    expect(paginate).toHaveBeenCalledTimes(2)
-    expect(paginate.mock.calls[1]?.[0]).toBe(done.liveTimeline)
-    expect(loading.liveTimeline).toBe(ofTheSdk)
+    it('is loaded by us, one page, when the page of the SDK came back without its latest reply', async () => {
+      const { room, paginate, onLoaded, gap } = await setup([
+        rawRoot('$root', latestOfAlice)
+      ])
+      const { thread, firstPage } = await holdThreadInFirstFetch(room, paginate)
+      const ofTheSdk = thread.liveTimeline
+      await gap()
+
+      await firstPageBack(thread, firstPage, '$older')
+
+      expect(paginate).toHaveBeenCalledTimes(2)
+      const [timeline, options] = paginate.mock.calls[1] ?? []
+      expect(timeline).toBe(thread.liveTimeline)
+      expect(timeline).not.toBe(ofTheSdk)
+      expect(options).toEqual({ backwards: true })
+      expect(onLoaded.mock.calls).toEqual([[ROOM_ID]])
+    })
+
+    // A failed first fetch says nothing the client can read: the delay ends
+    // the wait
+    it('gets no page of ours before 10 s when the first fetch of the SDK fails, one page at 10 s, and the room is then said loaded', async () => {
+      const { room, paginate, onLoaded, watch } = await setup([
+        rawRoot('$root', latestOfAlice)
+      ])
+      const { thread, firstPage } = await holdThreadInFirstFetch(room, paginate)
+      const ofTheSdk = thread.liveTimeline
+      jest.useFakeTimers()
+      watch.noteRoomData(ROOM_ID, { limited: true })
+      watch.flush()
+      await jest.advanceTimersByTimeAsync(0)
+
+      firstPage.reject(new Error('network cut'))
+      await jest.advanceTimersByTimeAsync(9_999)
+
+      expect(paginate).toHaveBeenCalledTimes(1)
+      expect(thread.liveTimeline).toBe(ofTheSdk)
+      expect(onLoaded).not.toHaveBeenCalled()
+
+      await jest.advanceTimersByTimeAsync(1)
+
+      // The SDK does not try again: the second page is ours
+      expect(paginate).toHaveBeenCalledTimes(2)
+      const [timeline, options] = paginate.mock.calls[1] ?? []
+      expect(timeline).toBe(thread.liveTimeline)
+      expect(timeline).not.toBe(ofTheSdk)
+      expect(options).toEqual({ backwards: true })
+      expect(onLoaded.mock.calls).toEqual([[ROOM_ID]])
+      expect(unhandled).not.toHaveBeenCalled()
+    })
+
+    it('is loaded at once, without 10 s more, at the next gap that finds it stale, once we loaded it after a failed first fetch', async () => {
+      const { room, paginate, onLoaded, watch, gap } = await setup([
+        rawRoot('$root', latestOfAlice)
+      ])
+      const { thread, firstPage } = await holdThreadInFirstFetch(room, paginate)
+      firstPage.reject(new Error('network cut'))
+      await settle()
+      jest.useFakeTimers()
+      watch.noteRoomData(ROOM_ID, { limited: true })
+      watch.flush()
+      await jest.advanceTimersByTimeAsync(10_000)
+      jest.useRealTimers()
+      expect(paginate).toHaveBeenCalledTimes(2)
+
+      await gap()
+
+      expect(paginate).toHaveBeenCalledTimes(3)
+      expect(paginate.mock.calls[2]?.[0]).toBe(thread.liveTimeline)
+      expect(onLoaded).toHaveBeenCalledTimes(2)
+    })
+
+    it('is loaded by us after 10 s, not before, when the SDK never says its first fetch ended', async () => {
+      const { room, paginate, onLoaded, watch } = await setup([
+        rawRoot('$root', latestOfAlice)
+      ])
+      const { thread, firstPage } = await holdThreadInFirstFetch(room, paginate)
+      const ofTheSdk = thread.liveTimeline
+      jest.useFakeTimers()
+      watch.noteRoomData(ROOM_ID, { limited: true })
+      watch.flush()
+
+      await jest.advanceTimersByTimeAsync(9_999)
+
+      expect(paginate).toHaveBeenCalledTimes(1)
+      expect(thread.liveTimeline).toBe(ofTheSdk)
+      expect(onLoaded).not.toHaveBeenCalled()
+
+      await jest.advanceTimersByTimeAsync(1)
+
+      expect(paginate).toHaveBeenCalledTimes(2)
+      expect(paginate.mock.calls[1]?.[0]).toBe(thread.liveTimeline)
+      expect(thread.liveTimeline).not.toBe(ofTheSdk)
+      expect(onLoaded.mock.calls).toEqual([[ROOM_ID]])
+
+      firstPage.resolve(true)
+    })
+
+    it('is loaded by us within 10 s when the first fetch of the SDK had failed before the gap', async () => {
+      const { room, paginate, onLoaded, watch } = await setup([
+        rawRoot('$root', latestOfAlice)
+      ])
+      const { thread, firstPage } = await holdThreadInFirstFetch(room, paginate)
+      firstPage.reject(new Error('network cut'))
+      await settle()
+      expect(thread.initialEventsFetched).toBe(false)
+      jest.useFakeTimers()
+      watch.noteRoomData(ROOM_ID, { limited: true })
+      watch.flush()
+
+      await jest.advanceTimersByTimeAsync(10_000)
+
+      expect(paginate).toHaveBeenCalledTimes(2)
+      expect(paginate.mock.calls[1]?.[0]).toBe(thread.liveTimeline)
+      expect(onLoaded.mock.calls).toEqual([[ROOM_ID]])
+    })
+
+    // The thread says it changed for other reasons than the end of its first
+    // fetch: a reply redacted is one
+    it('gets no page of ours when a reply of it is redacted while the page of the SDK is not back', async () => {
+      const { room, paginate, gap } = await setup([
+        rawRoot('$root', latestOfAlice)
+      ])
+      const { thread, firstPage } = await holdThreadInFirstFetch(room, paginate)
+      const ofTheSdk = thread.liveTimeline
+      await gap()
+
+      room.emit(
+        MatrixEventEvent.BeforeRedaction,
+        new MatrixEvent(rawMessage('$redacted', ALICE, '$root')),
+        new MatrixEvent({
+          type: EventType.RoomRedaction,
+          room_id: ROOM_ID,
+          sender: ALICE,
+          redacts: '$redacted'
+        })
+      )
+      await settle()
+
+      expect(paginate).toHaveBeenCalledTimes(1)
+      expect(thread.liveTimeline).toBe(ofTheSdk)
+
+      await firstPageBack(thread, firstPage, '$latest')
+    })
+
+    it('does not hold back the other held thread of the same page, loaded again at once', async () => {
+      const { room, paginate, gap } = await setup([
+        rawRoot('$loading', { eventId: '$loadingLatest', sender: ALICE }),
+        rawRoot('$root', latestOfAlice)
+      ])
+      const { thread: loading, firstPage } = await holdThreadInFirstFetch(
+        room,
+        paginate,
+        '$loading'
+      )
+      const ofTheSdk = loading.liveTimeline
+      const done = holdThread(room)
+      await settle()
+      expect(done.initialEventsFetched).toBe(true)
+      expect(paginate).toHaveBeenCalledTimes(2)
+
+      await gap()
+
+      expect(paginate).toHaveBeenCalledTimes(3)
+      expect(paginate.mock.calls[2]?.[0]).toBe(done.liveTimeline)
+      expect(loading.liveTimeline).toBe(ofTheSdk)
+
+      await firstPageBack(loading, firstPage, '$loadingLatest')
+    })
   })
 
   it('is left alone when its root comes with no bundled reply', async () => {
