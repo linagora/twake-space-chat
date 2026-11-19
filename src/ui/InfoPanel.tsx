@@ -32,7 +32,7 @@ import {
 
 import { mayPostIn } from '@/domain/conversationView'
 import { type NotificationLevel } from '@/domain/notifications'
-import { roomLink } from '@/domain/permalink'
+import { shareLinkOf } from '@/domain/permalink'
 import { Arriving } from '@/ds/Arriving/Arriving'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import {
@@ -235,9 +235,9 @@ export function InfoPanel({
     view?.info && contactId !== undefined && contactEntry?.displayName
       ? { ...view.info, name: contactEntry.displayName }
       : view?.info
-  const shareLink = info?.shareAlias
-    ? roomLink(window.location.origin, info.shareAlias)
-    : null
+  // Every room but a direct one: by its alias, else by its id (D749)
+  const shareLink =
+    info && !isDirect ? shareLinkOf(window.location.origin, info) : null
   // A press on the picture shows it across the pane (Telegram mockup)
   const largePhoto = useMediaUrl(
     isPhotoLarge ? (info?.avatarUrl ?? null) : null,
@@ -532,14 +532,26 @@ export function InfoPanel({
                   />
                 )
               },
-              // A link that opens the room in Chat by its address, or its
-              // preview to join it; never the bare #address (D517)
+              // A link that opens the room in Chat by its address or its id,
+              // or its preview to join it; never the bare #address (D517, D749)
               ...(shareLink
                 ? [
                     {
                       title: t('info.shareLink'),
                       content: (
-                        <span data-testid="share-link">{shareLink}</span>
+                        <>
+                          <span data-testid="share-link">{shareLink}</span>
+                          {/* The link alone lets nobody in (D749) */}
+                          {info.isInviteOnly ? (
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                              component="p"
+                            >
+                              {t('info.shareLinkInviteOnly')}
+                            </Typography>
+                          ) : null}
+                        </>
                       ),
                       action: (
                         <CopyAction
@@ -685,7 +697,7 @@ export function InfoPanel({
               roomId,
               input: 'pointer'
             })
-            void copy(roomLink(window.location.origin, roomId)).then(done => {
+            void copy(shareLinkOf(window.location.origin, info)).then(done => {
               showToast({
                 message: done ? t('info.linkCopied') : t('info.linkRefused'),
                 isError: !done,

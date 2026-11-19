@@ -3,6 +3,7 @@ import {
   parsePermalink,
   parseRoomAddress,
   roomLink,
+  shareLinkOf,
   userPermalink
 } from './permalink'
 
@@ -102,6 +103,41 @@ describe('parsePermalink, the servers to join through', () => {
     expect(
       parsePermalink(`${CHAT}/rooms/!a?event=%24b&via=t.org`, CHAT)
     ).toMatchObject({ roomId: '!a', eventId: '$b', via: ['t.org'] })
+  })
+})
+
+// The share link of the info of a room: every room but a direct one has one,
+// by its alias, else by its id with the servers to join through (a room
+// version 12 id names no server)
+describe('the share link of a room', () => {
+  it('names the servers to join through, one via each', () => {
+    const link = roomLink(CHAT, '!opaque', ['a.org', 'b.org'])
+
+    expect(link).toBe(`${CHAT}/rooms/!opaque?via=a.org&via=b.org`)
+    expect(parsePermalink(link, CHAT)).toMatchObject({
+      roomId: '!opaque',
+      via: ['a.org', 'b.org']
+    })
+  })
+
+  it('opens a room with an alias by its alias, with no via', () => {
+    expect(
+      shareLinkOf(CHAT, {
+        roomId: '!opaque',
+        shareAlias: '#general:twake.app',
+        shareVia: ['twake.app']
+      })
+    ).toBe(`${CHAT}/rooms/%23general%3Atwake.app`)
+  })
+
+  it('opens a room without an alias by its id, through its servers', () => {
+    expect(
+      shareLinkOf(CHAT, {
+        roomId: '!opaque',
+        shareAlias: null,
+        shareVia: ['twake.app']
+      })
+    ).toBe(`${CHAT}/rooms/!opaque?via=twake.app`)
   })
 })
 

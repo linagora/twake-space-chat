@@ -130,7 +130,10 @@ export async function readRoomPreview(
     )
     return {
       ...toPublicRoom(summary),
-      isJoined: summary.membership === KnownMembership.Join
+      isJoined: summary.membership === KnownMembership.Join,
+      ...(summary.membership === KnownMembership.Knock
+        ? { hasAsked: true }
+        : {})
     }
   } catch (error) {
     // A room the homeserver cannot describe (unknown, private): no preview
