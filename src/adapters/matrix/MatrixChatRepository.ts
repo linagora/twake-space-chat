@@ -58,6 +58,7 @@ import {
 } from './normalizeSlidingSyncRoom'
 import { watchParticipatedThreads } from './participatedThreads'
 import { readActivity, readRoomThreads, type Activity } from './readActivity'
+import { readMainState } from './readMainState'
 import {
   fetchRoomIndex,
   findIndexedRooms,
@@ -93,6 +94,8 @@ export class MatrixChatRepository implements ChatRepository {
   #isNotifyScheduled = false
   /** A response is being read: the receipts may not be held yet (D518). */
   #isResponseOpen = false
+  /** Asks for the threads of the rooms with a gap, once a response is read. */
+  readonly #flushParticipated: () => void
   /** The room open on screen, subscribed to with the rooms caught up. */
   #openRoomId: string | null = null
   /** A room was opened and the response that brings it is not in yet. */
@@ -233,15 +236,22 @@ export class MatrixChatRepository implements ChatRepository {
       }
       note('timeline', room.roomId)
     })
-    const participated = watchParticipatedThreads(client, roomId => {
-      this.#scheduleNotify({ kind: 'timeline', roomId })
-    })
-    // After the room, its events and the receipts of the extensions are made
-    slidingSync.on(SlidingSyncEvent.Lifecycle, state => {
-      if (state === SlidingSyncState.Complete) {
-        setTimeout(participated.flush, 0)
-      }
-    })
+    // Flushed by `watchResponses`: after the room, its events and the
+    // receipts of the extensions are made
+    const participated = watchParticipatedThreads(
+      client,
+      roomId => {
+        this.#scheduleNotify({ kind: 'timeline', roomId })
+      },
+      room =>
+        readMainState(
+          room,
+          client.getSafeUserId(),
+          this.#readMarks.get(room.roomId)?.get(MAIN_TIMELINE) ?? null,
+          userId => this.accountPrefs.isIgnored(userId)
+        ).unreadCount > 0
+    )
+    this.#flushParticipated = participated.flush
     slidingSync.on(SlidingSyncEvent.RoomData, (roomId, roomData) => {
       participated.noteRoomData(roomId, roomData)
       this.#snapshots.set(
@@ -415,6 +425,7 @@ export class MatrixChatRepository implements ChatRepository {
         this.#syncState = 'ready'
         this.roomList.continueFilling()
         this.#scheduleNotify({ kind: 'sync' })
+        this.#flushParticipated()
         return Promise.resolve()
       }
     })

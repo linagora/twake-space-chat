@@ -16,12 +16,13 @@ import { readMainState } from './readMainState'
 const THREADS_LIMIT = 10
 
 /**
- * A gap empties the live timeline of every thread the room holds (the SDK
- * resets them with a token nobody follows): a held thread whose latest reply
- * (bundled in its root) is gone, neither the user's nor what they read, has
- * to load its newest page again.
+ * Whether a thread of `/threads` may hold something unread, the one decision
+ * before any request: its latest reply (bundled in its root) exists, is not
+ * held by the client, is not the user's, and is not the event of the user's
+ * own receipt of the thread. A thread that fails it is left alone: the SDK
+ * would fetch its root and a page for nothing.
  */
-export function shouldReloadThread(
+export function mayHaveUnreadReply(
   latest: { event_id: string; sender: string } | undefined,
   isHeld: boolean,
   userId: string,
@@ -44,35 +45,38 @@ async function reloadThread(
   await client.paginateEventTimeline(thread.liveTimeline, { backwards: true })
 }
 
-async function reloadBuriedThreads(
-  client: MatrixClient,
+/**
+ * The roots worth loading. The receipt of a thread the room holds is on the
+ * thread; for one it does not hold, the SDK keeps them in
+ * `cachedThreadReadReceipts`, in the order they came: the last of the user is
+ * the latest.
+ */
+function unreadRoots(
   room: Room,
+  userId: string,
   roots: MatrixEvent[]
-): Promise<void> {
-  const userId = client.getSafeUserId()
-  await Promise.all(
-    roots.map(async root => {
-      const thread = room.getThread(root.getId() ?? '')
-      const latest =
-        root.getServerAggregatedRelation<IThreadBundledRelationship>(
-          THREAD_RELATION_TYPE.name
-        )?.latest_event
-      if (
-        thread &&
-        shouldReloadThread(
-          latest,
-          !!latest && !!thread.findEventById(latest.event_id),
-          userId,
-          thread.getReadReceiptForUserId(userId)?.eventId
-        )
-      ) {
-        await reloadThread(client, thread)
-      }
-    })
-  )
+): MatrixEvent[] {
+  return roots.filter(root => {
+    const id = root.getId() ?? ''
+    const thread = room.getThread(id)
+    const latest = root.getServerAggregatedRelation<IThreadBundledRelationship>(
+      THREAD_RELATION_TYPE.name
+    )?.latest_event
+    const readEventId = thread
+      ? thread.getReadReceiptForUserId(userId)?.eventId
+      : room.cachedThreadReadReceipts
+          .get(id)
+          ?.findLast(receipt => receipt.userId === userId)?.eventId
+    return mayHaveUnreadReply(
+      latest,
+      !!latest && !!thread?.findEventById(latest.event_id),
+      userId,
+      readEventId
+    )
+  })
 }
 
-/** One page of the threads of the room, then the held ones gone stale. */
+/** One page of the threads of the room: the new ones made, the stale ones loaded again. */
 async function loadThreads(
   client: MatrixClient,
   roomId: string,
@@ -87,11 +91,16 @@ async function loadThreads(
   )
   const room = client.getRoom(roomId)
   if (!room) return
-  const roots = chunk.map(client.getEventMapper())
-  const held = roots.filter(root => room.getThread(root.getId() ?? ''))
-  room.processThreadRoots(roots, true)
+  const roots = unreadRoots(
+    room,
+    client.getSafeUserId(),
+    chunk.map(client.getEventMapper())
+  )
+  const held = roots.flatMap(root => room.getThread(root.getId() ?? '') ?? [])
+  const fresh = roots.filter(root => !room.getThread(root.getId() ?? ''))
+  if (fresh.length) room.processThreadRoots(fresh, true)
   try {
-    await reloadBuriedThreads(client, room, held)
+    await Promise.all(held.map(thread => reloadThread(client, thread)))
   } finally {
     // The threads just made are to be read, whatever a reload did
     onLoaded(roomId)
@@ -105,9 +114,12 @@ async function loadThreads(
  * `/threads`), which makes the SDK create them, then tells the repository.
  * The unread is the client's: Synapse sends `notification_count` 0 with
  * sliding sync (readMainState).
- * `noteRoomData` keeps the rooms with a gap (`limited`); `flush` runs when
- * the sync response is done, the SDK having made the room and its events by
- * then (its own listener of the room data runs beside ours). Never in a
+ * Only the threads that may be unread are made or loaded again
+ * (`mayHaveUnreadReply`): a read one costs no request, so a buried thread
+ * already read stays unknown to the client.
+ * `noteRoomData` keeps the rooms with a gap (`limited`); `flush` runs at the
+ * very end of the sync response (the extension of `watchResponses`, after the
+ * receipts), the SDK having made the room and its events by then. Never in a
  * read. One request at a time per room: a gap that comes meanwhile waits for
  * the next flush. A failure is not tried again, the next gap asks again.
  * ponytail: a gap of thread replies alone, with the main timeline read, asks
@@ -116,7 +128,10 @@ async function loadThreads(
  */
 export function watchParticipatedThreads(
   client: MatrixClient,
-  onLoaded: (roomId: string) => void
+  onLoaded: (roomId: string) => void,
+  /** The unread of the main timeline as the app counts it (marks, ignored). */
+  hasUnread: (room: Room) => boolean = room =>
+    readMainState(room, client.getSafeUserId()).unreadCount > 0
 ): {
   noteRoomData: (roomId: string, data: Partial<MSC3575RoomData>) => void
   flush: () => void
@@ -140,8 +155,7 @@ export function watchParticipatedThreads(
       return
     }
     const room = client.getRoom(roomId)
-    if (room && readMainState(room, client.getSafeUserId()).unreadCount > 0)
-      void load(roomId)
+    if (room && hasUnread(room)) void load(roomId)
   }
   return {
     noteRoomData: (roomId, data) => {
