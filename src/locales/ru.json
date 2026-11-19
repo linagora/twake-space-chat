@@ -238,6 +238,7 @@
     "assistantMeeting": "Создать встречу",
     "forwardTitle": "Переслать в…",
     "forwarded": "Переслано в %{name}",
+    "forwardedMessage": "Пересланное сообщение",
     "pin": "Закрепить",
     "unpin": "Открепить",
     "save": "Сохранить",
