@@ -11,7 +11,9 @@ import {
   type RoomPermissions
 } from '@/domain/roomManagement'
 import { MAX_NAME_LENGTH } from '@/domain/text'
+import { HERO_AVATAR_SIZE } from '@/ds/heroAvatar'
 import { aRoom } from '@/test/builders'
+import { px } from '@/test/cssPx'
 import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
@@ -213,6 +215,27 @@ beforeEach(() => {
   mockComposeMail.mockClear()
 })
 
+/**
+ * The label and the value share a row: their closest common ancestor is a
+ * flex row that does not wrap, which puts the value after the label.
+ */
+function expectOnOneLine(label: HTMLElement, value: HTMLElement): void {
+  let row: HTMLElement | null = label.parentElement
+  while (row && !row.contains(value)) row = row.parentElement
+  if (!row) throw new Error('label and value share no ancestor')
+  // The label and the value are each a direct child of the row
+  const own = (el: HTMLElement): HTMLElement => {
+    let at: HTMLElement = el
+    while (at.parentElement && at.parentElement !== row) at = at.parentElement
+    return at
+  }
+  const style = getComputedStyle(row)
+  expect(style.display).toBe('flex')
+  expect(['row', '']).toContain(style.flexDirection)
+  expect(style.flexWrap).not.toBe('wrap')
+  expect(own(label)).not.toBe(own(value))
+}
+
 describe('ProfilePanel', () => {
   it('offers to remove a member just before blocking, not first', async () => {
     renderProfile()
@@ -258,6 +281,26 @@ describe('ProfilePanel', () => {
       expect(
         await screen.findByRole('menuitem', { name: 'permissions.moderator' })
       ).toBeTruthy()
+    })
+
+    // Feedback 2026-11-19: « Role » and its value (« Member ▾ ») must sit on
+    // ONE line, label at the start and value at the end, as in the list of
+    // admins of the chat, never the value under the label.
+    it('shows « Role » and its selector on one line, not the value under the label', async () => {
+      renderPanel({ permissions: mayAssign })
+
+      const select = await screen.findByTestId('role-select')
+      expectOnOneLine(await screen.findByText('profile.role'), select)
+    })
+
+    it('shows « Role » and a fixed value on one line too', async () => {
+      renderPanel({
+        shown: member(BOB, 'Bob', { powerLevel: 100, role: 'admin' }),
+        permissions: mayAssign
+      })
+
+      const value = await screen.findByText('permissions.admin')
+      expectOnOneLine(await screen.findByText('profile.role'), value)
     })
 
     it('stays a fixed text for the creator of the room, whoever asks', async () => {
@@ -853,5 +896,18 @@ describe('the toast of a contact added from a profile', () => {
     expect(screen.queryByText('profile.contactAdded')).not.toBe(null)
     await wait(1000)
     expect(screen.queryByText('profile.contactAdded')).toBe(null)
+  })
+})
+
+describe('Contact info hero avatar', () => {
+  // Feedback 2026-11-19: same size as the avatar of Group info.
+  it('is drawn at the size shared with the group info', async () => {
+    renderProfile()
+    await shown()
+
+    const widths = Array.from(
+      document.querySelectorAll<HTMLElement>('.MuiAvatar-root')
+    ).map(el => px(getComputedStyle(el).width))
+    expect(Math.max(...widths)).toBe(HERO_AVATAR_SIZE)
   })
 })

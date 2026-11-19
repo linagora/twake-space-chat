@@ -26,6 +26,8 @@ export interface PanelSection {
   action?: ReactNode
   /** A control on a line of its own under the content, at the right. */
   footer?: ReactNode
+  /** The title at the start and the content at the end, on one line. */
+  isInline?: boolean
 }
 
 const oneLine = {
@@ -158,12 +160,28 @@ export function PanelCard({
                 {section.icon}
               </Box>
             ) : null}
-            <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Box
+              sx={{
+                flex: 1,
+                minWidth: 0,
+                ...(section.isInline && {
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 1
+                })
+              }}
+            >
               <Typography variant="body2" color="text.secondary" component="h3">
                 {section.title}
               </Typography>
               <Box
-                sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  mt: section.isInline ? 0 : 0.5
+                }}
               >
                 <Box
                   sx={{

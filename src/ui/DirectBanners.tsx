@@ -135,7 +135,7 @@ export function useAddContactBanner({
   const book = useQuery({ ...addressBookQuery(app, accountKey), enabled: isOn })
   const [isClosed, setIsClosed] = useState(false)
   const { addNow, isPending, problem } = useAddContact(userId, name, isInMenu)
-  const label = t('header.addToContacts', { name })
+  const label = t('header.addContact')
   const canAdd = app.contacts.addContact !== null
   if (!isOffered({ isOn, isClosed, canAdd, book, userId })) {
     return { item: null, menuAction: null }

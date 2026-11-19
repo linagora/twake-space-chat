@@ -57,6 +57,12 @@ export interface PaneHeaderProps {
    * (the info of a room); `titleActionLabel` says what a press does.
    */
   onTitleClick?: () => void
+  /**
+   * A press on the empty part of the bar calls `onTitleClick` too (a folded
+   * thread window). Off by default: the header of a room has an
+   * `onTitleClick` that must not fire beside its title.
+   */
+  isBarClickable?: boolean
   titleActionLabel?: string
   /**
    * Drawn in place of the title while it is not known; the title stays the
@@ -78,6 +84,7 @@ export function PaneHeader({
   isTitleHidden = false,
   isFloating = false,
   onTitleClick,
+  isBarClickable = false,
   titleActionLabel,
   titlePlaceholder
 }: PaneHeaderProps): ReactElement {
@@ -89,10 +96,29 @@ export function PaneHeader({
     if (focusKey !== undefined) heading.current?.focus({ preventScroll: true })
   }, [focusKey])
 
+  const isBarPress = isBarClickable && onTitleClick !== undefined
   const header = (
     <Box
       data-testid="pane-header"
+      // The empty part of the bar acts as the title does (a mouse shortcut:
+      // the keyboard has the title button). A press on any button, link or
+      // menu inside keeps its own action, so nothing toggles twice. A target
+      // outside the header (a MUI menu backdrop in a portal bubbles through
+      // the React tree) is ignored.
+      onClick={
+        isBarPress
+          ? event => {
+              const target = event.target as Element
+              if (
+                event.currentTarget.contains(target) &&
+                !target.closest('button, a, [role=menu]')
+              )
+                onTitleClick()
+            }
+          : undefined
+      }
       sx={{
+        ...(isBarPress ? { cursor: 'pointer' } : {}),
         display: 'flex',
         alignItems: 'center',
         gap: 1,

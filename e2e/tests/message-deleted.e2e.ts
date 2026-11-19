@@ -65,7 +65,9 @@ test('a thread whose root is formatted is titled in plain text', async fixtures 
     .getByTestId('thread-card')
     .click({ timeout: 30_000 })
   const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
-  await expect(threadWindow.getByTestId('pane-subtitle')).toHaveText('bold', {
-    timeout: 30_000
-  })
+  // Titled by its root message (markdown stripped), « Thread » small under it
+  await expect(threadWindow.getByRole('heading', { name: 'bold' })).toBeVisible(
+    { timeout: 30_000 }
+  )
+  await expect(threadWindow.getByTestId('pane-subtitle')).toHaveText('Thread')
 })

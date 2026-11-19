@@ -1354,7 +1354,6 @@
     "block": "Bloquer",
     "deleteTitle": "Supprimer cette conversation ?",
     "deleteText": "Elle disparaît de votre liste et son historique est masqué pour vous ; les autres membres la gardent. Vous en restez membre : elle revient au prochain message. Pour ne plus la recevoir, quittez la discussion.",
-    "addToContacts": "Ajouter %{name} aux contacts",
     "unavailable": "Cet utilisateur n'est plus disponible.",
     "disabled": "Les messages et les interactions sont désactivés.",
     "congrats": "Félicitations pour votre nouvelle conversation !",

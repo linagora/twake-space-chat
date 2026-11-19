@@ -60,7 +60,11 @@ export function InviteRoles({
             }}
           >
             {offered.map(role => (
-              <MenuItem key={role} value={role}>
+              <MenuItem
+                key={role}
+                value={role}
+                data-testid={`invite-role-${role}`}
+              >
                 {t(
                   role === 'reader' ? 'members.readOnly' : `permissions.${role}`
                 )}

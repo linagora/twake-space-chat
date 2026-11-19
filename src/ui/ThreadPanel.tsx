@@ -176,10 +176,23 @@ export function ThreadPanel({
     networkMode: LOCAL_READ
   })
 
+  const toggleFolded = (): void => {
+    app.tracking.trackUiAction({
+      name: 'thread_window_minimized',
+      roomId,
+      isMinimized: !isMinimized,
+      input: 'pointer'
+    })
+    onToggleFolded()
+  }
+  // An empty text (a picture alone) leaves the title to « Thread »
+  const rootText = toPlainText(messages?.[0]?.text ?? '') || undefined
+
   const header = (
     <PaneHeader
       focusKey={threadId}
-      title={t('chat.thread')}
+      // Titled like a chat, by what it is about; « Thread » small under it
+      title={rootText ?? t('chat.thread')}
       titleMark={
         <>
           {isResolved ? (
@@ -195,7 +208,11 @@ export function ThreadPanel({
           ) : null}
         </>
       }
-      subtitle={messages?.[0] ? toPlainText(messages[0].text) : undefined}
+      subtitle={rootText ? t('chat.thread') : undefined}
+      // A folded window opens from a press anywhere on its title
+      onTitleClick={isMinimized ? toggleFolded : undefined}
+      isBarClickable={isMinimized}
+      titleActionLabel={isMinimized ? t('chat.restoreThread') : undefined}
       actions={
         <>
           {/* Resolve, follow and mute: rarer, in the menu */}
@@ -237,15 +254,7 @@ export function ThreadPanel({
                 isMinimized ? t('chat.restoreThread') : t('chat.minimizeThread')
               }
               data-testid="thread-minimize"
-              onClick={() => {
-                app.tracking.trackUiAction({
-                  name: 'thread_window_minimized',
-                  roomId,
-                  isMinimized: !isMinimized,
-                  input: 'pointer'
-                })
-                onToggleFolded()
-              }}
+              onClick={toggleFolded}
             >
               <Icon icon={isMinimized ? Up : Dash} />
             </IconAction>

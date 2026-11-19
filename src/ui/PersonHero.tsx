@@ -8,6 +8,7 @@ import { HeroPhoto, PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
 import { BotBadge } from '@/ds/MessageBubble/MessageBubble'
 import { HeroName, PanelHero } from '@/ds/PanelHero/PanelHero'
 import { Stack } from '@/ds/Stack/Stack'
+import { HERO_AVATAR_SIZE } from '@/ds/heroAvatar'
 
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
@@ -123,7 +124,7 @@ function HeroAvatar({
       <PersonAvatar
         name={name}
         mxcUrl={avatarUrl}
-        size={112}
+        size={HERO_AVATAR_SIZE}
         inButton
         presenceOf={userId}
       />
@@ -132,7 +133,7 @@ function HeroAvatar({
     <PersonAvatar
       name={name}
       mxcUrl={avatarUrl}
-      size={112}
+      size={HERO_AVATAR_SIZE}
       isAssistant={isAssistant}
       presenceOf={userId}
     />

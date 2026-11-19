@@ -1354,7 +1354,6 @@
     "block": "Chặn",
     "deleteTitle": "Xóa cuộc trò chuyện này?",
     "deleteText": "Cuộc trò chuyện biến mất khỏi danh sách và lịch sử bị ẩn với bạn; các thành viên khác vẫn giữ nó. Bạn vẫn là thành viên nên nó sẽ quay lại khi có tin nhắn mới. Để không nhận nữa, hãy rời cuộc trò chuyện.",
-    "addToContacts": "Thêm %{name} vào danh bạ",
     "unavailable": "Người dùng này không còn khả dụng.",
     "disabled": "Tin nhắn và tương tác đã bị tắt.",
     "congrats": "Chúc mừng cuộc trò chuyện mới của bạn!",
