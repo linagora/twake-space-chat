@@ -655,6 +655,13 @@ describe('a thread the user takes part in, older than what the sync brings (D692
       // The running client holds the thread, read to its end
       await replyThenRead(pair, rootId)
       const { client } = pair.other.chat
+      const pagesOfThread = `/relations/${encodeURIComponent(rootId)}`
+      const pagesAsked = (): number =>
+        wire.calls.filter(
+          call =>
+            call.token === tokenOf(pair.me) && call.url.includes(pagesOfThread)
+        ).length
+      const pagesAtCut = pagesAsked()
       wire.cut(tokenOf(pair.me))
       const replyId = await replyInThread(
         client,
@@ -677,6 +684,12 @@ describe('a thread the user takes part in, older than what the sync brings (D692
       await sees(pair.me, pair.roomId, lastId)
       const { told, direct } = await watch.settle()
       journalSync(wire, pair.me, pair.roomId)
+      // For the journal only: a page never asked, or asked and not back yet,
+      // tells a slow run from a wrong state
+      const held = pair.me.chat.client.getRoom(pair.roomId)?.getThread(rootId)
+      console.info(
+        `pages of the thread asked since the cut: ${String(pagesAsked() - pagesAtCut)}, first fetch done: ${String(held?.initialEventsFetched)}, events held: ${String(held?.events.length)}`
+      )
 
       expect({ direct, told }).toEqual({ direct: ONE_UNREAD, told: ONE_UNREAD })
     },
@@ -736,9 +749,10 @@ describe('a thread the user takes part in, older than what the sync brings (D692
 })
 
 // ---------------------------------------------------------------------------
-// D746, « Cost »: one list of threads per room with a gap and something
-// unread, « plus the requests of the threads that may be unread only (root
-// and page for a new one), never those of a thread already read ». Counted on
+// D749, « Cost »: one list of threads per room with a gap and something
+// unread, « plus the requests of the threads that may be unread only (for a
+// new one its root, which the SDK asks twice, and a page; a page for a stale
+// one), never those of a thread already read ». Counted on
 // the wire, every request of the new client, from its start until settled.
 
 const FAMILIES = [
@@ -771,7 +785,7 @@ function requestsOf(wire: Wire, user: ChatUser): Record<Family, string[]> {
   return byFamily
 }
 
-describe('the cost of a start in a room with unread messages and buried threads (D746)', () => {
+describe('the cost of a start in a room with unread messages and buried threads (D749)', () => {
   // Five buried threads the user takes part in, the latest reply of each of
   // the other: four read by the user, the fifth not
   const users: ChatUser[] = []
@@ -780,6 +794,8 @@ describe('the cost of a start in a room with unread messages and buried threads 
   let offered: { thread: number; unreadCount: number }[]
   let mainUnread: number | undefined
   let ofUnreadThread: (url: string) => boolean
+  /** The receipts of the scene the server took: checked in a test. */
+  let threadsRead = 0
 
   beforeAll(async () => {
     const pair = await makePair()
@@ -797,11 +813,10 @@ describe('the cost of a start in a room with unread messages and buried threads 
       const replyId = await replyInThread(client, pair.roomId, rootId, 'reply')
       if (i === 4) continue
       await sees(pair.me, pair.roomId, replyId)
-      expect(
-        await pair.me.chat.repository.saveReadReceipts(pair.roomId, [
-          { threadId: rootId, eventId: replyId }
-        ])
-      ).toEqual({ ok: true })
+      const read = await pair.me.chat.repository.saveReadReceipts(pair.roomId, [
+        { threadId: rootId, eventId: replyId }
+      ])
+      if (read.ok) threadsRead += 1
     }
     const unreadRootId = rootIds[4] ?? ''
     ofUnreadThread = url => url.includes(encodeURIComponent(unreadRootId))
@@ -827,7 +842,7 @@ describe('the cost of a start in a room with unread messages and buried threads 
     // commit before
     console.info(
       [
-        'the cost of a start (D746)',
+        'the cost of a start (D749)',
         `main unread ${String(mainUnread)}, offered ${JSON.stringify(offered)}`,
         ...Object.entries(requests).map(
           ([family, urls]) => `${family}: ${String(urls.length)}`
@@ -846,7 +861,8 @@ describe('the cost of a start in a room with unread messages and buried threads 
 
   it('asks one list of threads, offers the unread thread alone, and asks nothing of the four read ones', () => {
     expect({
-      // The scene: more unread messages than the sync brings
+      // The scene: four threads read, more unread messages than the sync brings
+      threadsRead,
       isBuried: (mainUnread ?? 0) >= 20,
       offered,
       threads: requests.threads.length,
@@ -854,6 +870,7 @@ describe('the cost of a start in a room with unread messages and buried threads 
         url => !ofUnreadThread(url)
       )
     }).toEqual({
+      threadsRead: 4,
       isBuried: true,
       offered: [{ thread: 4, unreadCount: 1 }],
       threads: 1,
@@ -861,11 +878,16 @@ describe('the cost of a start in a room with unread messages and buried threads 
     })
   })
 
-  it('asks the root and one page of the unread thread, once each (« root and page for a new one »)', () => {
+  it('asks of the unread thread its root, twice at most, and one page (« its root, which the SDK asks twice, and a page »)', () => {
+    const roots = requests.event.filter(ofUnreadThread).length
     expect({
-      event: requests.event.length,
-      relations: requests.relations.length
-    }).toEqual({ event: 1, relations: 1 })
+      // Every root and every page asked is of the unread thread
+      otherRoots: requests.event.length - roots,
+      pages: requests.relations.filter(ofUnreadThread).length,
+      allPages: requests.relations.length
+    }).toEqual({ otherRoots: 0, pages: 1, allPages: 1 })
+    expect(roots).toBeGreaterThanOrEqual(1)
+    expect(roots).toBeLessThanOrEqual(2)
   })
 })
 
@@ -875,7 +897,7 @@ describe('the cost of a start in a room with unread messages and buried threads 
 // answers held: the SDK empties a thread it just made while it loads its
 // first page, and the list of the threads answers at that moment.
 
-describe('a thread the sync brings by its newest reply, loaded by the SDK while the list of the threads answers (D746)', () => {
+describe('a thread the sync brings by its newest reply, loaded by the SDK while the list of the threads answers (D749)', () => {
   const users: ChatUser[] = []
   const realFetch = globalThis.fetch
   afterEach(() => {

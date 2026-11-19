@@ -242,7 +242,7 @@ describe('MatrixChatRepository', () => {
     expect(told).toHaveBeenCalledTimes(1)
   })
 
-  it('asks for the threads of a room with a gap once the whole response is read, not before (D746)', async () => {
+  it('asks for the threads of a room with a gap once the whole response is read, not before (D749)', async () => {
     const { client, repository, receive, slidingSync } = setup()
     const room = new Room(ROOM_ID, client, '@alice:twake.app')
     await room.addLiveEvents(

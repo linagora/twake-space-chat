@@ -549,6 +549,91 @@ describe('a thread the room held, emptied by the gap', () => {
     expect(paginate).toHaveBeenCalledTimes(1)
   })
 
+  // D749, « Risk »: a thread the SDK is loading for the first time is left
+  // to it; a second page beside the SDK's own left its timeline empty.
+
+  /**
+   * A thread the room holds, the SDK in its first fetch of it: its timeline
+   * reset and its first page asked, not back until `firstPage` is resolved.
+   */
+  const holdThreadInFirstFetch = async (
+    room: Room,
+    paginate: Scene['paginate'],
+    rootId = '$root'
+  ): Promise<{
+    thread: Thread
+    firstPage: { resolve: (ok: boolean) => void }
+  }> => {
+    const firstPage = defer<boolean>()
+    paginate.mockReturnValueOnce(firstPage.promise)
+    const thread = holdThread(room, rootId)
+    // As the SDK makes a thread on a server that has threads
+    thread.initialEventsFetched = false
+    await settle()
+    expect(thread.initialEventsFetched).toBe(false)
+    expect(paginate).toHaveBeenCalledTimes(1)
+    expect(paginate.mock.calls[0]?.[0]).toBe(thread.liveTimeline)
+    return { thread, firstPage }
+  }
+
+  it('is left to the SDK while its first fetch is not done, though its latest reply is gone and not read: no reset, no page', async () => {
+    const { room, paginate, onLoaded, gap } = await setup([
+      rawRoot('$root', latestOfAlice)
+    ])
+    const { thread } = await holdThreadInFirstFetch(room, paginate)
+    const ofTheSdk = thread.liveTimeline
+
+    await gap()
+
+    // The page of the SDK alone, on the timeline it is awaited for
+    expect(paginate).toHaveBeenCalledTimes(1)
+    expect(thread.liveTimeline).toBe(ofTheSdk)
+    // The new threads of the page are still to be read
+    expect(onLoaded.mock.calls).toEqual([[ROOM_ID]])
+  })
+
+  it('is loaded again at the next gap, once its first fetch is done', async () => {
+    const { room, paginate, gap } = await setup([
+      rawRoot('$root', latestOfAlice)
+    ])
+    const { thread, firstPage } = await holdThreadInFirstFetch(room, paginate)
+    await gap()
+    const ofTheSdk = thread.liveTimeline
+    firstPage.resolve(true)
+    await settle()
+    expect(thread.initialEventsFetched).toBe(true)
+    expect(paginate).toHaveBeenCalledTimes(1)
+
+    await gap()
+
+    expect(paginate).toHaveBeenCalledTimes(2)
+    const [timeline, options] = paginate.mock.calls[1] ?? []
+    expect(timeline).toBe(thread.liveTimeline)
+    expect(timeline).not.toBe(ofTheSdk)
+    expect(options).toEqual({ backwards: true })
+  })
+
+  it('leaves the thread in its first fetch and loads again the other held one of the same page', async () => {
+    const { room, paginate, gap } = await setup([
+      rawRoot('$loading', { eventId: '$loadingLatest', sender: ALICE }),
+      rawRoot('$root', latestOfAlice)
+    ])
+    const { thread: loading } = await holdThreadInFirstFetch(
+      room,
+      paginate,
+      '$loading'
+    )
+    const ofTheSdk = loading.liveTimeline
+    const done = holdThread(room)
+    expect(done.initialEventsFetched).toBe(true)
+
+    await gap()
+
+    expect(paginate).toHaveBeenCalledTimes(2)
+    expect(paginate.mock.calls[1]?.[0]).toBe(done.liveTimeline)
+    expect(loading.liveTimeline).toBe(ofTheSdk)
+  })
+
   it('is left alone when its root comes with no bundled reply', async () => {
     const { room, paginate, onLoaded, gap } = await setup([rawRoot('$root')])
     const thread = holdThread(room)
