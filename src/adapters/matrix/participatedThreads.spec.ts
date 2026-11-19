@@ -11,7 +11,7 @@ import {
 } from 'matrix-js-sdk'
 
 import {
-  shouldReloadThread,
+  mayHaveUnreadReply,
   watchParticipatedThreads
 } from './participatedThreads'
 
@@ -59,14 +59,18 @@ const rawRoot = (
   })
 })
 
-const makeReceipt = (eventId: string, threadId?: string): MatrixEvent =>
+const makeReceipt = (
+  eventId: string,
+  threadId?: string,
+  userId = ME
+): MatrixEvent =>
   new MatrixEvent({
     type: EventType.Receipt,
     room_id: ROOM_ID,
     content: {
       [eventId]: {
         [ReceiptType.Read]: {
-          [ME]: { ts: 2, ...(threadId && { thread_id: threadId }) }
+          [userId]: { ts: 2, ...(threadId && { thread_id: threadId }) }
         }
       }
     }
@@ -102,12 +106,17 @@ const makeClient = (): MatrixClient => {
   return client
 }
 
+/** The latest reply of a thread, of Alice, that the client never had. */
+const LATEST_OF_ALICE = { eventId: '$latest', sender: ALICE }
+
 /**
  * A room the client knows, with one message of Alice not read in its main
- * timeline unless `main` says otherwise, the server answering `roots`.
+ * timeline unless `main` says otherwise, the server answering `roots`: one
+ * thread with a reply of Alice unless told otherwise.
  */
 interface Scene {
   room: Room
+  getRoom: jest.SpiedFunction<MatrixClient['getRoom']>
   request: jest.SpiedFunction<MatrixClient['createThreadListMessagesRequest']>
   paginate: jest.SpiedFunction<MatrixClient['paginateEventTimeline']>
   processThreadRoots: jest.SpiedFunction<Room['processThreadRoots']>
@@ -117,13 +126,14 @@ interface Scene {
 }
 
 const setup = async (
-  roots: Raw[] = [rawRoot('$root')],
-  main: MatrixEvent[] = [new MatrixEvent(rawMessage('$m1', ALICE))]
+  roots: Raw[] = [rawRoot('$root', LATEST_OF_ALICE)],
+  main: MatrixEvent[] = [new MatrixEvent(rawMessage('$m1', ALICE))],
+  hasUnread?: (room: Room) => boolean
 ): Promise<Scene> => {
   const client = makeClient()
   const room = new Room(ROOM_ID, client, ME)
   await room.addLiveEvents(main, { addToState: false })
-  jest
+  const getRoom = jest
     .spyOn(client, 'getRoom')
     .mockImplementation(roomId => (roomId === ROOM_ID ? room : null))
   const request = jest
@@ -134,7 +144,9 @@ const setup = async (
     .mockResolvedValue(true)
   const processThreadRoots = jest.spyOn(room, 'processThreadRoots')
   const onLoaded = jest.fn<undefined, [string]>()
-  const watch = watchParticipatedThreads(client, onLoaded)
+  const watch = hasUnread
+    ? watchParticipatedThreads(client, onLoaded, hasUnread)
+    : watchParticipatedThreads(client, onLoaded)
   const gap = async (): Promise<void> => {
     watch.noteRoomData(ROOM_ID, { limited: true })
     watch.flush()
@@ -142,6 +154,7 @@ const setup = async (
   }
   return {
     room,
+    getRoom,
     request,
     paginate,
     processThreadRoots,
@@ -162,6 +175,18 @@ const holdThread = (room: Room, rootId = '$root'): Thread => {
   thread.addEvents([new MatrixEvent(rawMessage('$held', ALICE, rootId))], false)
   return thread
 }
+
+/** `flush` returns nothing: a failure it lets out shows here only. */
+const unhandled = jest.fn()
+beforeAll(() => {
+  process.on('unhandledRejection', unhandled)
+})
+afterAll(() => {
+  process.off('unhandledRejection', unhandled)
+})
+beforeEach(() => {
+  unhandled.mockClear()
+})
 
 describe('the threads the user takes part in, after a gap of the sync', () => {
   it('asks the server once, gives the roots to the room, then says the room is loaded', async () => {
@@ -246,8 +271,8 @@ describe('the threads the user takes part in, after a gap of the sync', () => {
     expect(onLoaded).toHaveBeenCalledTimes(2)
   })
 
-  it('keeps one request in flight for a room whose gap is noted again meanwhile', async () => {
-    const { request, onLoaded, gap } = await setup()
+  it('keeps one request in flight for a room, and asks for a gap noted meanwhile at the next flush after it ends, once', async () => {
+    const { request, onLoaded, watch, gap } = await setup()
     const pending = defer<Page>()
     request.mockReturnValueOnce(pending.promise)
     await gap()
@@ -256,9 +281,77 @@ describe('the threads the user takes part in, after a gap of the sync', () => {
 
     expect(request).toHaveBeenCalledTimes(1)
     expect(onLoaded).not.toHaveBeenCalled()
-    pending.resolve(page(rawRoot('$root')))
+    pending.resolve(page(rawRoot('$root', LATEST_OF_ALICE)))
     await settle()
+    // The end of the request asks nothing by itself
+    expect(request).toHaveBeenCalledTimes(1)
     expect(onLoaded.mock.calls).toEqual([[ROOM_ID]])
+
+    watch.flush()
+    await settle()
+    expect(request).toHaveBeenCalledTimes(2)
+
+    watch.flush()
+    await settle()
+    expect(request).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks at the next flush for a gap noted, not flushed, while the request was in flight', async () => {
+    const { request, watch, gap } = await setup()
+    const pending = defer<Page>()
+    request.mockReturnValueOnce(pending.promise)
+    await gap()
+    watch.noteRoomData(ROOM_ID, { limited: true })
+    pending.resolve(page())
+    await settle()
+    expect(request).toHaveBeenCalledTimes(1)
+
+    watch.flush()
+    await settle()
+
+    expect(request).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ['nothing is unread for it, in a room with an unread message', false, 0],
+    ['something is unread for it, in a room read to its end', true, 1]
+  ])(
+    'lets the caller say what is unread: %s',
+    async (_label, isUnread, requests) => {
+      const { room, request, gap } = await setup(
+        undefined,
+        undefined,
+        () => isUnread
+      )
+      if (isUnread) room.addReceipt(makeReceipt('$m1'))
+
+      await gap()
+
+      expect(request).toHaveBeenCalledTimes(requests)
+    }
+  )
+
+  it('gives the room to the caller that says what is unread', async () => {
+    const hasUnread = jest.fn(() => true)
+    const { room, gap } = await setup(undefined, undefined, hasUnread)
+
+    await gap()
+
+    expect(hasUnread.mock.calls).toEqual([[room]])
+  })
+
+  it('says nothing, and does not throw, when the room is gone once the list is there', async () => {
+    const { request, getRoom, onLoaded, gap } = await setup()
+    const pending = defer<Page>()
+    request.mockReturnValueOnce(pending.promise)
+    await gap()
+
+    getRoom.mockReturnValue(null)
+    pending.resolve(page(rawRoot('$root', LATEST_OF_ALICE)))
+    await settle()
+
+    expect(onLoaded).not.toHaveBeenCalled()
+    expect(unhandled).not.toHaveBeenCalled()
   })
 
   it('does not throw nor say loaded when the request fails, and asks again at the next gap', async () => {
@@ -278,8 +371,100 @@ describe('the threads the user takes part in, after a gap of the sync', () => {
   })
 })
 
+// A thread left unknown costs nothing: the SDK only asks for the root and the
+// replies of a thread it made. The requests themselves are counted on a real
+// Synapse (unreadThreadWindow.integration.spec.ts): without a server the SDK
+// asks nothing for a thread, made or not.
+describe('a thread the room does not hold', () => {
+  it('is made when its latest reply is of someone else and not read', async () => {
+    const { room, onLoaded, gap } = await setup()
+
+    await gap()
+
+    expect(room.getThread('$root')).not.toBeNull()
+    expect(onLoaded.mock.calls).toEqual([[ROOM_ID]])
+  })
+
+  it('is made when the user read an older reply, though someone else read the latest', async () => {
+    const { room, gap } = await setup()
+    room.addReceipt(makeReceipt('$old', '$root'))
+    room.addReceipt(makeReceipt('$latest', '$root', ALICE))
+
+    await gap()
+
+    expect(room.getThread('$root')).not.toBeNull()
+  })
+
+  it('is made when only someone else has a receipt in it', async () => {
+    const { room, onLoaded, gap } = await setup()
+    room.addReceipt(makeReceipt('$latest', '$root', ALICE))
+
+    await gap()
+
+    expect(room.getThread('$root')).not.toBeNull()
+    expect(onLoaded.mock.calls).toEqual([[ROOM_ID]])
+  })
+
+  it('is left unknown when its latest reply is the event of the last receipt of the user', async () => {
+    const { room, request, gap } = await setup()
+    // As the sync brings them for a thread the room does not hold
+    room.addReceipt(makeReceipt('$old', '$root'))
+    room.addReceipt(makeReceipt('$latest', '$root'))
+    room.addReceipt(makeReceipt('$other', '$root', ALICE))
+    expect(room.cachedThreadReadReceipts.get('$root')).toHaveLength(3)
+
+    await gap()
+
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(room.getThread('$root')).toBeNull()
+  })
+
+  it('is made when the latest reply is the event of an earlier receipt of the user only', async () => {
+    const { room, gap } = await setup()
+    room.addReceipt(makeReceipt('$latest', '$root'))
+    room.addReceipt(makeReceipt('$newer', '$root'))
+
+    await gap()
+
+    expect(room.getThread('$root')).not.toBeNull()
+  })
+
+  it('is left unknown when its latest reply is the one of the user', async () => {
+    const { room, gap } = await setup([
+      rawRoot('$root', { eventId: '$latest', sender: ME })
+    ])
+
+    await gap()
+
+    expect(room.getThread('$root')).toBeNull()
+  })
+
+  it('is left unknown when its root comes with no bundled reply', async () => {
+    const { room, gap } = await setup([rawRoot('$root')])
+
+    await gap()
+
+    expect(room.getThread('$root')).toBeNull()
+  })
+
+  it('is the only one made of a page that also brings threads already read', async () => {
+    const { room, gap } = await setup([
+      rawRoot('$mine', { eventId: '$mineLatest', sender: ME }),
+      rawRoot('$unread', { eventId: '$unreadLatest', sender: ALICE }),
+      rawRoot('$read', { eventId: '$readLatest', sender: ALICE })
+    ])
+    room.addReceipt(makeReceipt('$readLatest', '$read'))
+
+    await gap()
+
+    expect(
+      ['$mine', '$unread', '$read'].filter(id => room.getThread(id))
+    ).toEqual(['$unread'])
+  })
+})
+
 describe('a thread the room held, emptied by the gap', () => {
-  const latestOfAlice = { eventId: '$latest', sender: ALICE }
+  const latestOfAlice = LATEST_OF_ALICE
 
   it('loads its newest page again, before the room is said loaded, when its latest reply is gone', async () => {
     const { room, paginate, onLoaded, gap } = await setup([
@@ -403,9 +588,25 @@ describe('a thread the room held, emptied by the gap', () => {
     ])
     expect(onLoaded.mock.calls).toEqual([[ROOM_ID]])
   })
+
+  it('says the room loaded, without throwing, when loading it again fails: the new threads of the page are to be read', async () => {
+    const { room, paginate, onLoaded, gap } = await setup([
+      rawRoot('$new', { eventId: '$newLatest', sender: ALICE }),
+      rawRoot('$root', latestOfAlice)
+    ])
+    holdThread(room)
+    paginate.mockRejectedValueOnce(new Error('M_LIMIT_EXCEEDED'))
+
+    await gap()
+
+    expect(paginate).toHaveBeenCalledTimes(1)
+    expect(room.getThread('$new')).not.toBeNull()
+    expect(onLoaded.mock.calls).toEqual([[ROOM_ID]])
+    expect(unhandled).not.toHaveBeenCalled()
+  })
 })
 
-describe('shouldReloadThread', () => {
+describe('mayHaveUnreadReply', () => {
   const latest = { event_id: '$latest', sender: ALICE }
 
   it.each([
@@ -424,7 +625,7 @@ describe('shouldReloadThread', () => {
   ])(
     'the latest reply is %s',
     (_label, bundled, isHeld, readEventId, expected) => {
-      expect(shouldReloadThread(bundled, isHeld, ME, readEventId)).toBe(
+      expect(mayHaveUnreadReply(bundled, isHeld, ME, readEventId)).toBe(
         expected
       )
     }

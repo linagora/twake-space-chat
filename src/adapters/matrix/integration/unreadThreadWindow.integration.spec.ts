@@ -734,3 +734,212 @@ describe('a thread the user takes part in, older than what the sync brings (D692
     TEST_TIMEOUT_MS
   )
 })
+
+// ---------------------------------------------------------------------------
+// D746, « Cost »: one list of threads per room with a gap and something
+// unread, « plus the requests of the threads that may be unread only (root
+// and page for a new one), never those of a thread already read ». Counted on
+// the wire, every request of the new client, from its start until settled.
+
+const FAMILIES = [
+  ['sync', /\/sync(\?|$)/],
+  ['threads', THREAD_LIST],
+  ['relations', /\/rooms\/[^/]+\/relations\//],
+  ['event', /\/rooms\/[^/]+\/event\//],
+  ['messages', /\/rooms\/[^/]+\/messages(\?|$)/]
+] as const
+
+type Family = (typeof FAMILIES)[number][0] | 'others'
+
+const familyOf = (url: string): Family =>
+  FAMILIES.find(([, pattern]) => pattern.test(url))?.[0] ?? 'others'
+
+/** Every request of the session, by family, with the urls of each. */
+function requestsOf(wire: Wire, user: ChatUser): Record<Family, string[]> {
+  const byFamily: Record<Family, string[]> = {
+    sync: [],
+    threads: [],
+    relations: [],
+    event: [],
+    messages: [],
+    others: []
+  }
+  for (const call of wire.calls) {
+    if (call.token === tokenOf(user))
+      byFamily[familyOf(call.url)].push(call.url)
+  }
+  return byFamily
+}
+
+describe('the cost of a start in a room with unread messages and buried threads (D746)', () => {
+  const users: ChatUser[] = []
+  let wire: Wire | undefined
+  afterEach(() => {
+    wire?.stop()
+    for (const user of users.splice(0)) user.chat.stop()
+  })
+
+  it(
+    'five buried threads the user takes part in, four read and one with an unread reply: one list of threads, then the root and one page of the unread thread alone',
+    async () => {
+      const pair = await makePair()
+      users.push(pair.me, pair.other)
+      const { client } = pair.other.chat
+      const rootIds: string[] = []
+      for (let i = 0; i < 5; i += 1) {
+        const rootId = (
+          await client.sendTextMessage(pair.roomId, `root ${String(i)}`)
+        ).event_id
+        rootIds.push(rootId)
+        await sees(pair.me, pair.roomId, rootId)
+        await replyInThread(pair.me.chat.client, pair.roomId, rootId, 'I am in')
+        // The latest reply of every thread is of the other: only the
+        // receipt of the user tells a read thread from an unread one
+        const replyId = await replyInThread(
+          client,
+          pair.roomId,
+          rootId,
+          'reply'
+        )
+        if (i === 4) continue
+        await sees(pair.me, pair.roomId, replyId)
+        expect(
+          await pair.me.chat.repository.saveReadReceipts(pair.roomId, [
+            { threadId: rootId, eventId: replyId }
+          ])
+        ).toEqual({ ok: true })
+      }
+      const unreadRootId = rootIds[4] ?? ''
+      await bury(client, pair.roomId)
+
+      wire = watchWire()
+      const again = await startAgain(pair)
+      users.push(again)
+      await listsRoom(again, pair.roomId)
+      await wait(SETTLE_MS)
+
+      const requests = requestsOf(wire, again)
+      const offered = (await again.app.threads.fetchUnreadThreads())
+        .filter(thread => thread.roomId === pair.roomId)
+        .map(thread => ({
+          thread: rootIds.indexOf(thread.threadId),
+          unreadCount: thread.unreadCount
+        }))
+      const mainUnread = (await again.chat.roomList.fetchRoomReadStates()).find(
+        entry => entry.roomId === pair.roomId
+      )?.state?.main.unreadCount
+      const ofUnreadThread = (url: string): boolean =>
+        url.includes(encodeURIComponent(unreadRootId))
+      // The numbers of the run, printed before any assertion: the report
+      // compares them with those of the commit before
+      console.info(
+        [
+          expect.getState().currentTestName,
+          `main unread ${String(mainUnread)}, offered ${JSON.stringify(offered)}`,
+          ...Object.entries(requests).map(
+            ([family, urls]) => `${family}: ${String(urls.length)}`
+          ),
+          `relations of the unread thread: ${String(requests.relations.filter(ofUnreadThread).length)}`,
+          `event of the unread thread: ${String(requests.event.filter(ofUnreadThread).length)}`,
+          ...[...requests.relations, ...requests.event, ...requests.messages]
+        ].join('\n')
+      )
+
+      // The scene: more unread messages than the sync brings
+      expect(mainUnread).toBeGreaterThanOrEqual(20)
+      // What is learnt: the unread thread alone, never a read one
+      expect(offered).toEqual([{ thread: 4, unreadCount: 1 }])
+      expect({
+        threads: requests.threads.length,
+        ofReadThreads: [...requests.relations, ...requests.event].filter(
+          url => !ofUnreadThread(url)
+        )
+      }).toEqual({ threads: 1, ofReadThreads: [] })
+      // « root and page for a new one »
+      expect(requests.event.length).toBeLessThanOrEqual(1)
+      expect(requests.relations.length).toBeLessThanOrEqual(1)
+    },
+    TEST_TIMEOUT_MS
+  )
+})
+
+// ---------------------------------------------------------------------------
+// The flake of « the reply came while no client ran, the root and the own
+// reply out of the sync » (red about 1 run in 3), with the order of the
+// answers held: the SDK empties a thread it just made while it loads its
+// first page, and the list of the threads answers at that moment.
+
+describe('a thread the sync brings by its newest reply, loaded by the SDK while the list of the threads answers (D746)', () => {
+  const users: ChatUser[] = []
+  const realFetch = globalThis.fetch
+  afterEach(() => {
+    globalThis.fetch = realFetch
+    for (const user of users.splice(0)) user.chat.stop()
+  })
+
+  const HOLD_MS = 5_000
+  const gate = (): { open: () => void; opened: Promise<void> } => {
+    let open: () => void = () => undefined
+    const opened = new Promise<void>(resolve => {
+      open = resolve
+    })
+    return { open, opened }
+  }
+  /** Never holds an answer for good: a gate nobody opens gives up. */
+  const until = (opened: Promise<void>): Promise<void> =>
+    Promise.race([opened, wait(HOLD_MS)])
+
+  it(
+    'the first page of the thread comes back before any other: the screen holds the unread reply',
+    async () => {
+      const pair = await makePair()
+      const { client } = pair.other.chat
+      const rootId = (await client.sendTextMessage(pair.roomId, 'root'))
+        .event_id
+      await sees(pair.me, pair.roomId, rootId)
+      await replyInThread(pair.me.chat.client, pair.roomId, rootId, 'I am in')
+      pair.me.chat.stop()
+      await bury(client, pair.roomId)
+      await replyInThread(client, pair.roomId, rootId, 'while away')
+
+      // The order of the answers, as the red runs had it: the list of the
+      // threads once the first page of the thread is asked, that first page
+      // before any later one
+      const firstPageAsked = gate()
+      const firstPageBack = gate()
+      let pages = 0
+      const pagesOfThread = `/relations/${encodeURIComponent(rootId)}`
+      globalThis.fetch = async (input, init) => {
+        const url = input instanceof Request ? input.url : input.toString()
+        if (THREAD_LIST.test(url)) {
+          const response = await realFetch(input, init)
+          await until(firstPageAsked.opened)
+          return response
+        }
+        if (!url.includes(pagesOfThread)) return realFetch(input, init)
+        pages += 1
+        if (pages > 1) {
+          const response = await realFetch(input, init)
+          await until(firstPageBack.opened)
+          return response
+        }
+        firstPageAsked.open()
+        try {
+          return await realFetch(input, init)
+        } finally {
+          setTimeout(firstPageBack.open, 100)
+        }
+      }
+
+      const again = await startAgain(pair)
+      users.push(again, pair.other)
+      const watch = watchThread(again, pair.roomId, rootId)
+      await listsRoom(again, pair.roomId)
+      const { told, direct } = await watch.settle()
+      console.info(`pages of the thread asked: ${String(pages)}`)
+
+      expect({ direct, told }).toEqual({ direct: ONE_UNREAD, told: ONE_UNREAD })
+    },
+    TEST_TIMEOUT_MS
+  )
+})
