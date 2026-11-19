@@ -22,32 +22,9 @@ import {
 import { type Device, type DeviceSecurity } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
-/**
- * Holds the recovery key for the time of one verification: the SDK asks for
- * it through a callback, and it is never kept (twake-react-app section 8: no
- * secret in web storage).
- */
-export class RecoveryKeyHolder {
-  #key: Uint8Array | null = null
+import { RecoveryKeyHolder } from './RecoveryKeyHolder'
 
-  hold(key: Uint8Array): void {
-    this.#key = key
-  }
-
-  forget(): void {
-    this.#key = null
-  }
-
-  /** The `getSecretStorageKey` callback of the SDK. */
-  readonly getSecretStorageKey = (opts: {
-    keys: Record<string, unknown>
-  }): Promise<[string, Uint8Array<ArrayBuffer>] | null> => {
-    const keyId = Object.keys(opts.keys)[0]
-    return Promise.resolve(
-      this.#key && keyId ? [keyId, new Uint8Array(this.#key)] : null
-    )
-  }
-}
+export { RecoveryKeyHolder }
 
 /** How long a device of another user may take to be tracked after a join. */
 const TRACKING_ATTEMPTS = 40
@@ -157,6 +134,8 @@ export class MatrixEncryption implements Encryption {
       if (opening.stored && opening.keyId === null) {
         return { ok: false, error: 'invalid_key' }
       }
+      // The secrets are read with the key this one opens
+      this.#recoveryKey.hold(key, opening.keyId)
       // The backup may have been created a moment ago by another device: the
       // crypto only learns of it by asking the server
       await crypto.checkKeyBackupAndEnable().catch(() => null)
