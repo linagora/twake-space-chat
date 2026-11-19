@@ -1354,7 +1354,6 @@
     "block": "Blocca",
     "deleteTitle": "Eliminare questa chat?",
     "deleteText": "Scompare dal tuo elenco e la sua cronologia viene nascosta per te; gli altri membri la conservano. Resti un membro, quindi torna al prossimo messaggio. Per non riceverla più, esci dalla chat.",
-    "addToContacts": "Aggiungi %{name} ai contatti",
     "unavailable": "Questo utente non è più disponibile.",
     "disabled": "Messaggi e interazioni sono disattivati.",
     "congrats": "Congratulazioni per la tua nuova chat!",

@@ -106,4 +106,33 @@ describe('SecuritySettings, the blocked people', () => {
       within(person).getByRole('button', { name: 'Unblock user' })
     ).toBeTruthy()
   })
+
+  // Audit of 2026-11-19: the name falls back on the id, which then showed twice
+  it('shows the id once for a person the directory does not know', async () => {
+    setup(['@ghost:localhost'])
+
+    const person = await firstPerson()
+    expect(within(person).getAllByText('@ghost:localhost')).toHaveLength(1)
+  })
+
+  // The old title attribute is gone: a long id must wrap, not be cut
+  it('wraps a very long id instead of cutting it with an ellipsis', async () => {
+    const id = `@${'a'.repeat(80)}:localhost`
+    setup([id])
+
+    const person = await firstPerson()
+    const idElement = within(person).getAllByText(id)[0] as HTMLElement
+    for (
+      let el: HTMLElement | null = idElement;
+      el && el !== person;
+      el = el.parentElement
+    ) {
+      const style = getComputedStyle(el)
+      expect(style.textOverflow).not.toBe('ellipsis')
+      expect(style.whiteSpace).not.toBe('nowrap')
+    }
+    expect(['anywhere', 'break-word']).toContain(
+      getComputedStyle(idElement).overflowWrap
+    )
+  })
 })

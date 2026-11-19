@@ -473,8 +473,12 @@ function IgnoredPerson({ userId }: { userId: string }): ReactElement {
       <PersonAvatar name={name} mxcUrl={person?.avatarUrl ?? null} size={40} />
       <ListItemText
         primary={name}
-        secondary={userId}
-        slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
+        secondary={name === userId ? undefined : userId}
+        // A long id wraps instead of being cut
+        slotProps={{
+          primary: { sx: { overflowWrap: 'anywhere' } },
+          secondary: { sx: { overflowWrap: 'anywhere' } }
+        }}
       />
     </Stack>
   )

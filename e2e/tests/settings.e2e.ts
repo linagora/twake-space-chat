@@ -265,6 +265,48 @@ test('a user stops ignoring a person from the settings', async fixtures => {
   await expect(person).toHaveCount(0)
 })
 
+test('a blocked person shows as a contact row: avatar, name, Matrix id and Unblock', async fixtures => {
+  const { screen } = fixtures
+  // Not in the directory: the Matrix id stands for the name
+  const userId = `@blockedrow${String(Date.now())}:localhost`
+  await aliceIgnores(userId)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-security').click()
+
+  const person = screen
+    .getByTestId('ignored-person')
+    .filter({ hasText: userId })
+  await expect(person).toBeVisible({ timeout: 30_000 })
+  await expect(person.getByText(userId).first()).toBeVisible()
+  // The avatar of the row, 40 px, before the text
+  const avatarWidth = await fixtures.browser.evaluate((id: string) => {
+    const row = [
+      ...document.querySelectorAll('[data-testid="ignored-person"]')
+    ].find(el => el.textContent.includes(id))
+    return row?.querySelector('.MuiAvatar-root')?.getBoundingClientRect().width
+  }, userId)
+  expect(avatarWidth).toBe(40)
+  await expect(
+    person.getByRole('button', { name: 'Unblock user' })
+  ).toBeVisible()
+})
+
+test('the profile block of the settings is a button that opens Profile', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('open-settings').click()
+
+  const block = screen.getByTestId('settings-profile')
+  await expect(block).toBeVisible({ timeout: 30_000 })
+  await block.click()
+  await expect(
+    screen.getByRole('heading', { level: 1, name: 'Profile' })
+  ).toBeVisible({ timeout: 30_000 })
+})
+
 test('a user reads the public key of this device, in groups of four', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)

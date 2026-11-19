@@ -434,7 +434,7 @@ const aContact = (
   ...(contactId ? { contactId } : {})
 })
 
-const ADD_PEER = 'header.addToContacts {"name":"Peer"}'
+const ADD_PEER = 'header.addContact'
 const PEER_ADDED = 'profile.contactAdded {"name":"Peer"}'
 const UNBLOCK_PEER = 'header.unblockTitle {"name":"Peer"}'
 
@@ -1603,7 +1603,7 @@ describe('ChatPane', () => {
         await settled(false)
         expect(
           within(menu).queryByRole('menuitem', {
-            name: /^header\.addToContacts/
+            name: ADD_PEER
           })
         ).toBeNull()
       })

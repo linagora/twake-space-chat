@@ -211,6 +211,7 @@ export function ThreadPanel({
       subtitle={rootText ? t('chat.thread') : undefined}
       // A folded window opens from a press anywhere on its title
       onTitleClick={isMinimized ? toggleFolded : undefined}
+      isBarClickable={isMinimized}
       titleActionLabel={isMinimized ? t('chat.restoreThread') : undefined}
       actions={
         <>

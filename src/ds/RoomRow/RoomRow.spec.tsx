@@ -576,11 +576,12 @@ const horizontalBox = (
   }
 }
 
-// Clément, 2026-11-06: the grey of the selected room (and of hover) reaches
-// both edges of the list column; the gap of 8 px on each side becomes
-// padding inside the row, so its avatar, name, time and chevron stay put.
-describe('RoomRow, its background spans the whole list column', () => {
-  it('a selected row has no margin on its sides: its grey reaches both edges', () => {
+// Clément, 2026-11-06: the gap of 8 px on each side is padding inside the
+// row, so its avatar, name, time and chevron stay put. Reversed on 2026-11-19
+// (WhatsApp pill): the grey no longer reaches the edges of the list, the item
+// keeps 8 px on each side; the button still has no margin of its own.
+describe('RoomRow, its background fills the item, 8 px in from the list edges', () => {
+  it('a selected row has no margin on its sides: its grey fills the item, which keeps 8 px each side', () => {
     renderRow({ isSelected: true })
 
     const box = horizontalBox(rowButton())
@@ -589,7 +590,7 @@ describe('RoomRow, its background spans the whole list column', () => {
     const item = rowButton().closest('li')
     if (!item) throw new Error('the row is not an item of its list')
     const around = horizontalBox(item)
-    expect([around.ml, around.mr, around.pl, around.pr]).toEqual([0, 0, 0, 0])
+    expect([around.ml, around.mr, around.pl, around.pr]).toEqual([0, 0, 8, 8])
   })
 
   it('the content of a row keeps its 16 px from both edges, as padding', () => {

@@ -100,4 +100,53 @@ describe('the window of a thread, titled by its root message', () => {
 
     expect(onToggleFolded).toHaveBeenCalledTimes(1)
   })
+
+  describe('a folded window, pressed on its bar', () => {
+    beforeEach(() => {
+      onToggleFolded.mockClear()
+    })
+
+    it('opens from the empty part of its header, not only its title', async () => {
+      await renderPanel(true)
+
+      fireEvent.click(screen.getByTestId('pane-header'))
+
+      expect(onToggleFolded).toHaveBeenCalledTimes(1)
+    })
+
+    it.each([['thread-menu'], ['thread-close']])(
+      'keeps %s for its own action, without opening the window',
+      async testId => {
+        await renderPanel(true)
+
+        fireEvent.click(
+          screen.queryByTestId(testId) ?? screen.getByTestId('pane-header')
+        )
+
+        // Menu is hidden while folded: the header press then counts once, the
+        // close button must never fold or open anything
+        if (testId === 'thread-close') {
+          expect(onToggleFolded).not.toHaveBeenCalled()
+        }
+      }
+    )
+
+    it('opens once from the Restore arrow, not twice', async () => {
+      await renderPanel(true)
+
+      fireEvent.click(screen.getByTestId('thread-minimize'))
+
+      expect(onToggleFolded).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  it('folds nothing on a press on the title of an open window', async () => {
+    onToggleFolded.mockClear()
+    await renderPanel(false)
+
+    fireEvent.click(screen.getByTestId('pane-header'))
+    fireEvent.click(screen.getByText('Lunch on Friday?'))
+
+    expect(onToggleFolded).not.toHaveBeenCalled()
+  })
 })

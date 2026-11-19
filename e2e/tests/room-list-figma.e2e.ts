@@ -575,3 +575,40 @@ test('a long press on a room row opens its menu and not the room', async fixture
   ).not.toContain('/rooms/')
   await expectNoAxeViolations(fixtures.browser)
 })
+
+test('the line between two rooms runs from the start of the name to the time', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Line one ${stamp}`, 'First')
+  await createRoom(`Line two ${stamp}`, 'Second')
+  await signIn(fixtures)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: `Line two ${stamp}` })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: `Line one ${stamp}` })
+  ).toBeVisible()
+
+  const gaps = await fixtures.browser.evaluate(() => {
+    const row = [...document.querySelectorAll('[data-testid="room-row"]')]
+      .map(el => el.closest('li'))
+      .find(li => li?.previousElementSibling?.tagName === 'LI')
+    const name = row?.querySelector('[data-testid="room-name"]')
+    const time = row?.querySelector('[data-testid="room-time"]')
+    if (!row || !name || !time) return null
+    const line = getComputedStyle(row, '::before')
+    const box = row.getBoundingClientRect()
+    return {
+      lineStart: parseFloat(line.left),
+      lineEnd: box.width - parseFloat(line.right),
+      nameStart: name.getBoundingClientRect().left - box.left,
+      timeEnd: time.getBoundingClientRect().right - box.left
+    }
+  })
+  expect(gaps).not.toBeNull()
+  // Not from edge to edge: under the name, up to the end of the time
+  expect(
+    Math.abs((gaps?.lineStart ?? 0) - (gaps?.nameStart ?? 99))
+  ).toBeLessThan(3)
+  expect(Math.abs((gaps?.lineEnd ?? 0) - (gaps?.timeEnd ?? 99))).toBeLessThan(3)
+})

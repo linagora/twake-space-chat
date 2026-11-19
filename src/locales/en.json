@@ -1354,7 +1354,6 @@
     "block": "Block",
     "deleteTitle": "Delete this chat?",
     "deleteText": "It disappears from your list and its history is hidden for you; the other members keep it. You stay a member, so it comes back at the next message. To stop receiving it, leave the chat instead.",
-    "addToContacts": "Add %{name} to contacts",
     "unavailable": "This user is no longer available.",
     "disabled": "Messaging and interactions are disabled.",
     "congrats": "Congratulations on your new chat!",

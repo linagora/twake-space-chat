@@ -150,6 +150,8 @@ export interface RoomRowProps {
 
 /** The indent of one level of spaces, in theme units (24 px). */
 const LEVEL_INDENT = 3
+/** Corner radius of the row, as a pill. */
+const PILL = '12px'
 /** The room a small button of the row takes, with a few pixels to spare. */
 const MENU_BUTTON_WIDTH = 32
 /**
@@ -454,6 +456,11 @@ export function RoomRow({
         // Compact keeps a little air between two rooms (Clément, 2026-10-28)
         py: 0.5,
         minHeight: isDense ? 36 : depth > 0 ? 36 : 48,
+        // A pill of 12 px (a string: a number would be scaled by the theme)
+        borderTopLeftRadius: PILL,
+        borderTopRightRadius: PILL,
+        borderBottomLeftRadius: PILL,
+        borderBottomRightRadius: PILL,
         alignItems: 'center',
         // A long press opens the menu: no callout or selection of iOS
         WebkitTouchCallout: 'none',
@@ -701,6 +708,10 @@ export function RoomRow({
       sx={{
         listStyle: 'none',
         position: 'relative',
+        // The row sits 8 px in from each edge of the list (selected and hover
+        // grey do not touch them); the absolute boxes below add it to their
+        // offsets, the line is placed from the edge of this item
+        px: '8px',
         // Off-screen rows are neither laid out nor painted (a list of 500
         // rooms); native, so find-in-page and keyboard focus still reach them
         contentVisibility: 'auto',
@@ -714,10 +725,10 @@ export function RoomRow({
               content: '""',
               position: 'absolute',
               top: 0,
-              // From the start of the name (button padding 16 + avatar + gap
-              // 8) to the right padding of the button (16), in px
-              left: 24 + AVATAR_SIZE.top,
-              right: 16,
+              // From the start of the name (inset 8 + button padding 16 +
+              // avatar + gap 8) to the right padding of the button, in px
+              left: 32 + AVATAR_SIZE.top,
+              right: 24,
               borderTop: 1,
               borderColor: 'divider'
             }
@@ -760,7 +771,7 @@ export function RoomRow({
           // The action of a folded space stays shown: left of the count
           // beside the chevron, never over it
           '&:has([data-beside-chevron] [data-gives-way]) [data-row-menu]': {
-            right: `${String(BESIDE_CHEVRON_ROOM * 8 - 4)}px`
+            right: `${String(BESIDE_CHEVRON_ROOM * 8 + 4)}px`
           }
         },
         [CAN_HOVER]: {
@@ -784,7 +795,7 @@ export function RoomRow({
             display: 'flex',
             position: 'absolute',
             // Left of the chevron when there is one
-            right: expander ? 44 : 12,
+            right: expander ? 52 : 20,
             top: '50%',
             transform: 'translateY(-50%)'
           }}
@@ -835,7 +846,7 @@ function SpaceChevron({
         alignItems: 'center',
         gap: 0.25,
         position: 'absolute',
-        right: 8,
+        right: 16,
         // Centred on the row, in the room kept by its padding: never
         // over the time, whatever the density or the text size
         top: '50%',

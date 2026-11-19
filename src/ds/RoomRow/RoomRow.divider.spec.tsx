@@ -12,8 +12,10 @@ import { RoomRow, type RoomRowProps } from './RoomRow'
 
 const GAP = 8 // the gap between the avatar and the text
 const AVATAR = 48
-const PADDING_LEFT = 16
-const PADDING_RIGHT = 16
+// The row sits 8 px in from both edges of the list; its button pads 16
+const INSET = 8
+const PADDING_LEFT = INSET + 16
+const PADDING_RIGHT = INSET + 16
 
 const rowOf = (props: Partial<RoomRowProps> = {}): ReactElement => (
   <ul>
