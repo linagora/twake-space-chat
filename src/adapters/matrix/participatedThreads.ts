@@ -212,7 +212,14 @@ export function watchParticipatedThreads(
     flush: () => {
       const rooms = [...gaps]
       gaps.clear()
-      rooms.forEach(ask)
+      rooms.forEach(roomId => {
+        try {
+          ask(roomId)
+          // eslint-disable-next-line no-restricted-syntax -- expected: the end of a sync response must not fail for one room
+        } catch {
+          // A room that cannot be read asks nothing: the next gap asks again
+        }
+      })
     }
   }
 }
