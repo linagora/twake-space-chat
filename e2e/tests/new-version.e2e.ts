@@ -91,6 +91,54 @@ test('the dialog names the app, shows its banner and offers Not now before Reloa
   expect(notNow.x).toBeLessThan(reload.x)
 })
 
+test('the dialog lists the release notes the served build comes with', async fixtures => {
+  const { browser, screen } = fixtures
+  await browser.route('**/version.json', route =>
+    route.fulfill({
+      status: 200,
+      json: {
+        build: 'other-build',
+        notes: { en: '- First change\n- Second change' }
+      }
+    })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await browser.evaluate(() => {
+    window.dispatchEvent(new Event('twake:check-version'))
+  })
+  await expect(screen.getByTestId('new-version-dialog')).toBeVisible({
+    timeout: 15_000
+  })
+
+  // One list item per line of the notes, in their order, without the dash;
+  // no chained locator in the runner: read them in the page
+  await expect
+    .poll(
+      () =>
+        browser.evaluate(() =>
+          Array.from(
+            document.querySelectorAll(
+              '[data-testid="new-version-dialog"] [role="listitem"], [data-testid="new-version-dialog"] li'
+            ),
+            item => item.textContent.trim()
+          )
+        ),
+      { timeout: 15_000 }
+    )
+    .toEqual(['First change', 'Second change'])
+  await expect(
+    screen.getByRole('listitem').filter({ hasText: 'First change' })
+  ).toBeVisible()
+  await expect(
+    screen.getByRole('listitem').filter({ hasText: 'Second change' })
+  ).toBeVisible()
+
+  // The reload is still offered under the notes
+  await expect(screen.getByTestId('new-version-reload')).toBeVisible()
+  await expect(screen.getByTestId('new-version-reload')).toHaveText('Reload')
+})
+
 test('« Not now » closes it and leaves the page as it is', async fixtures => {
   const { browser, screen } = fixtures
   await browser.route('**/version.json', route =>

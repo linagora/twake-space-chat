@@ -10551,7 +10551,17 @@ The key typed is accepted when it opens one of the keys that encrypt `m.cross_si
 - **Risk**: not tested on the real account; whether the key typed opens that key is unknown. The SDK writes a secret under the default key and replaces its whole `encrypted` map (`store()` with no key list), so a key that opens another key must never be given for the default one: `RecoveryKeyHolder` answers nothing when the key id it holds is not among those asked, and a write that needs the default key fails. The other secrets are not checked beyond the master one. Left open: after a verification by a device that sends no secrets, this device holds no private key (`no private device signing key`); `onDone` waits for them and never asks.
 - `src/adapters/matrix/MatrixEncryption.ts`, `src/adapters/matrix/RecoveryKeyHolder.ts`, `src/adapters/tom/TomRecoveryVault.ts`; specs `MatrixEncryption.recoveryKey.spec.ts`, `RecoveryKeyHolder.spec.ts`, `TomRecoveryVault.spec.ts`, `SecuritySettings.recoveryKey.spec.tsx`.
 
-## D744. The reaction pill: room for the time, tinted whole, no « 1 », one emoji clickable everywhere (asked by Clément, 2026-11-19; updates D738)
+## D744. The new version dialog shows the release notes (asked by Clément, 2026-11-19; updates D698)
+
+Clément asked for the release notes in the dialog that offers a reload. `@linagora/twake-react-new-version` 1.2.0 (twake-libs #68) shows them when `/version.json` carries `notes: { "<lang>": "<text>" }`: the notes of the app language, else `en`, in place of the generic sentence; lines starting with `- ` are a list, the zone scrolls past 60vh. « Not now » becomes a text button.
+
+- The notes live in `release-notes.json` at the root of the repo, one text per language (`en`, `fr`); `{}` means no notes. The build copies its non-empty entries into `/version.json` (`versionFileContent` of `src/app/versionFile.ts`, called by the plugin of `rsbuild.config.ts`); without any, the file stays `{ "build": "<id>" }` and the dialog shows its usual sentence.
+- The file is written with the release note posted in the rooms, by a pull request merged before the image is built: same words, shortened to a list.
+- **Who sees them**: the dialog is drawn by the tab's own bundle, the old one. A tab still on 1.1.1 ignores the notes: they show from the first deployment made over a build that has 1.2.0. The file starts as `{}`.
+- **Risk**: a build made without updating the file shows the notes of the release before (`{}` shows none). The file holds one release: an instance that skips several (ng) reads the last one only. The other languages of the app read the English notes.
+- `release-notes.json`, `src/app/versionFile.ts`, `rsbuild.config.ts`; e2e `new-version.e2e.ts`.
+
+## D746. The reaction pill: room for the time, tinted whole, no « 1 », one emoji clickable everywhere (asked by Clément, 2026-11-19; updates D738)
 
 Clément, on the pill of D738: it covered the time and the read ticks; only the emoji was light blue, not the pill; « 💜 1 » says nothing more than « 💜 »; only the emoji took the click.
 
