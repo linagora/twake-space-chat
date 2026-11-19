@@ -313,6 +313,21 @@ test('the « add to contacts » banner is a full-width grey bar with a close but
   await expect(banner).toHaveCount(0)
 })
 
+test('the « add to contacts » banner says « Add to contacts » without the name of the person', async fixtures => {
+  const { screen, app } = fixtures
+  const { roomId, strangerId } = await aliceDirectRoomWithStranger()
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+
+  const banner = screen.getByTestId('add-contact-banner')
+  await expect(banner).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('add-contact')).toHaveText('Add to contacts')
+  // The person is named by the header; the banner never repeats it
+  const localpart = strangerId.slice(1).split(':')[0] ?? strangerId
+  await expect(banner).not.toContainText(localpart)
+})
+
 test('a new room, or one with a short history, offers no « Load earlier messages »', async fixtures => {
   const { screen } = fixtures
   const stamp = Date.now()

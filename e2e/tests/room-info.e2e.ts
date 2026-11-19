@@ -525,3 +525,50 @@ test('the info of a direct message shows no access line', async fixtures => {
   )
   await expect(panel).not.toContainText('Private ·')
 })
+
+test('a click on the blank of the header of a room does not open its info (D741)', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Blank ${String(Date.now())}`
+  await createRoom(name, 'A short name, a wide header')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(
+    screen.getByRole('main').getByTestId('pane-title-button')
+  ).toBeVisible({ timeout: 30_000 })
+
+  // The blank between the name (or its subtitle) and the first action
+  const blank = await browser.evaluate(() => {
+    const header = document.querySelector<HTMLElement>(
+      'main [data-testid="pane-header"]'
+    )
+    const title = header?.querySelector<HTMLElement>(
+      '[data-testid="pane-title-button"]'
+    )
+    if (!header || !title) throw new Error('no header with a title')
+    const subtitle = header.querySelector('[data-testid="pane-subtitle"]')
+    const textEnd = Math.max(
+      title.getBoundingClientRect().right,
+      subtitle?.getBoundingClientRect().right ?? 0
+    )
+    const actionsStart = Math.min(
+      ...[...header.querySelectorAll('button')]
+        .filter(button => button !== title)
+        .map(button => button.getBoundingClientRect().left)
+        .filter(left => left > textEnd)
+    )
+    if (!Number.isFinite(actionsStart))
+      throw new Error('no button right of the title')
+    const box = header.getBoundingClientRect()
+    return { x: (textEnd + actionsStart) / 2, y: box.top + box.height / 2 }
+  })
+  await browser.mouse.click(blank.x, blank.y)
+  // The click is handled and nothing opened: wait on the page, not the clock
+  await expect(screen.getByTestId('composer-input')).toBeVisible()
+  await expect(screen.getByTestId('info-panel')).toHaveCount(0)
+
+  // The name alone still opens it
+  await screen.getByRole('main').getByTestId('pane-title-button').click()
+  await expect(screen.getByTestId('info-panel')).toBeVisible({
+    timeout: 30_000
+  })
+})
