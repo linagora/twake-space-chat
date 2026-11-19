@@ -47,6 +47,8 @@ export interface Message {
   mentionsRoom?: true
   /** Opens the thread of a call in a channel (D105). Absent for any other message. */
   isCallThreadRoot?: true
+  /** The message is a forward of another one. Absent for any other message. */
+  isForwarded?: true
   /** A call drawn as one line (D577, D682): `text` is empty. Absent for any other message. */
   call?: CallLine
   /** Epoch milliseconds. */

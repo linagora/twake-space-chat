@@ -266,6 +266,7 @@ export class InMemoryChatRepository
   ): Promise<Result<SendMessageError>> {
     return this.#send(() => {
       this.forwards.push({ fromRoomId, messageId, toRoomId })
+      this.#showForwarded(fromRoomId, messageId, toRoomId)
     })
   }
 
@@ -872,6 +873,25 @@ export class InMemoryChatRepository
     this.#messages[roomId] = messages.map(message =>
       message.id === messageId ? update(message) : message
     )
+  }
+
+  /** The copy of a forward: marked, in the target room; the original stays as it is. */
+  #showForwarded(
+    fromRoomId: string,
+    messageId: string,
+    toRoomId: string
+  ): void {
+    const original = this.#messages[fromRoomId]?.find(m => m.id === messageId)
+    if (!original) return
+    this.#showSent(toRoomId, original.text)
+    const copies = this.#messages[toRoomId]
+    const copy = copies?.at(-1)
+    if (copies && copy) {
+      this.#messages[toRoomId] = [
+        ...copies.slice(0, -1),
+        { ...copy, isForwarded: true }
+      ]
+    }
   }
 
   #showSent(roomId: string, text: string): void {

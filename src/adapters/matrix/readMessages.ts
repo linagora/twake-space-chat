@@ -15,6 +15,7 @@ import { DecryptionFailureCode } from 'matrix-js-sdk/lib/crypto-api'
 import { type UndecryptableReason } from '@/domain/encryption'
 import {
   BOT_COMMAND_KEY,
+  FORWARDED_KEY,
   LOCATION_KEY,
   TWAKE_KEY_PREFIX
 } from '@/domain/extensions'
@@ -38,6 +39,7 @@ import { isBotMember, peopleOfRoom } from './botCommands'
 import { readCall, readCallCover, readCallEvent } from './callLines'
 import { RING_EVENT_TYPES } from './callRing'
 import { isCallThreadRoot } from './callThread'
+import { MSC2723_FORWARDED_KEYS, isForwarded } from './forwarded'
 import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
 import { liveState } from './liveState'
 import { mainEventsOf } from './mainTimeline'
@@ -110,7 +112,8 @@ function stripHtmlReplyFallback(html: string): string {
  * encrypted file keeps its key), without what ties it to its room: no reply,
  * no edit, nobody mentioned again, no command for a bot, and none of our own
  * marks (`app.twake.*`: a call thread, a question, a batch) that would give
- * the copy a role it never had.
+ * the copy a role it never had. An incoming forward mark of MSC2723 is
+ * dropped (it holds the origin room and sender); the copy gets our own mark.
  */
 export function toForwardedContent(
   content: Record<string, unknown>
@@ -123,9 +126,17 @@ export function toForwardedContent(
     ...kept
   } = content
   const rest = Object.fromEntries(
-    Object.entries(kept).filter(([key]) => !key.startsWith(TWAKE_KEY_PREFIX))
+    Object.entries(kept).filter(
+      ([key]) =>
+        !key.startsWith(TWAKE_KEY_PREFIX) &&
+        !(MSC2723_FORWARDED_KEYS as readonly string[]).includes(key)
+    )
   )
-  const forwarded: Record<string, unknown> = { ...rest, 'm.mentions': {} }
+  const forwarded: Record<string, unknown> = {
+    ...rest,
+    'm.mentions': {},
+    [FORWARDED_KEY]: {}
+  }
   if (typeof rest.body === 'string' && _relation !== undefined) {
     forwarded.body = stripReplyFallback(rest.body)
   }
@@ -373,6 +384,9 @@ export function toMessage(
       : {}),
     ...(!undecryptable && !notice && isCallThreadRoot(event)
       ? { isCallThreadRoot: true }
+      : {}),
+    ...(!undecryptable && !notice && isForwarded(event)
+      ? { isForwarded: true }
       : {}),
     // The caption of a file keeps its formatting (mentions) as a text does
     html:
