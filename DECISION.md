@@ -10551,7 +10551,7 @@ The key typed is accepted when it opens one of the keys that encrypt `m.cross_si
 - **Risk**: not tested on the real account; whether the key typed opens that key is unknown. The SDK writes a secret under the default key and replaces its whole `encrypted` map (`store()` with no key list), so a key that opens another key must never be given for the default one: `RecoveryKeyHolder` answers nothing when the key id it holds is not among those asked, and a write that needs the default key fails. The other secrets are not checked beyond the master one. Left open: after a verification by a device that sends no secrets, this device holds no private key (`no private device signing key`); `onDone` waits for them and never asks.
 - `src/adapters/matrix/MatrixEncryption.ts`, `src/adapters/matrix/RecoveryKeyHolder.ts`, `src/adapters/tom/TomRecoveryVault.ts`; specs `MatrixEncryption.recoveryKey.spec.ts`, `RecoveryKeyHolder.spec.ts`, `TomRecoveryVault.spec.ts`, `SecuritySettings.recoveryKey.spec.tsx`.
 
-## Dxxx. A right click keeps the browser menu only on the selected text (reported by Clément, 2026-11-19; updates D653)
+## D745. A right click keeps the browser menu only on the selected text (reported by Clément, 2026-11-19; updates D653)
 
 Clément: a right click on a message opened the browser menu, not the menu of the message. Any text selected anywhere in the page, in another message or elsewhere in the same bubble, kept the browser menu (D653 read « is there a selection », not « is the click on it »).
 
