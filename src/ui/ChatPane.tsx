@@ -210,7 +210,11 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
   )
 
   return (
-    <DropZone label={t('chat.dropToSend')} onDrop={uploads.attach}>
+    <DropZone
+      label={t('chat.dropToSend')}
+      onDrop={uploads.attach}
+      disabled={messageActions.composer.isEditing}
+    >
       <CallLayout
         isActive={isInCall}
         // Twake Space draws a call in a small window over its page (D91)
