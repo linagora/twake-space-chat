@@ -10,7 +10,7 @@ type Handler = (event: ReactMouseEvent<HTMLElement>) => void
  * it, so that its menu opens at the pointer instead of the browser menu.
  *
  * How it works: the browser menu (Copy) is kept only when the right press
- * lands on the selected text (D745, updates D653); a selection elsewhere, in the page or
+ * lands on the selected text (D747, updates D653); a selection elsewhere, in the page or
  * in the same bubble, gives the app menu. macOS (Chrome, Arc) selects the
  * word under the pointer when the right button goes down, before the
  * `contextmenu` event. So the press is tested against the selection when the

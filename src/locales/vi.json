@@ -238,6 +238,7 @@
     "assistantMeeting": "Tạo cuộc họp",
     "forwardTitle": "Chuyển tiếp tới…",
     "forwarded": "Đã chuyển tiếp tới %{name}",
+    "forwardedMessage": "Tin nhắn được chuyển tiếp",
     "pin": "Ghim",
     "unpin": "Bỏ ghim",
     "save": "Lưu",

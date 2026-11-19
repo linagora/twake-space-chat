@@ -238,6 +238,7 @@
     "assistantMeeting": "Créer une réunion",
     "forwardTitle": "Transférer à…",
     "forwarded": "Transféré à %{name}",
+    "forwardedMessage": "Message transféré",
     "pin": "Épingler",
     "unpin": "Désépingler",
     "save": "Enregistrer",
