@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
 import { type Message } from '@/domain/message'
@@ -43,10 +43,12 @@ jest.mock('./RoomScribeSection', () => ({ useOffersScribe: () => false }))
 jest.mock('./useCommandSuggestions', () => ({
   useCommandSuggestions: () => ({ commands: [] })
 }))
+let mockIsEditing = false
+const mockAttach = jest.fn()
 jest.mock('./useMessageActions', () => ({
   useMessageActions: () => ({
     selection: { ids: null },
-    composer: { clearDraft: () => undefined },
+    composer: { clearDraft: () => undefined, isEditing: mockIsEditing },
     dialog: null
   })
 }))
@@ -55,6 +57,7 @@ jest.mock('./useConversationUploads', () => ({
     attachments: { outgoing: null },
     progress: null,
     dialogs: null,
+    attach: mockAttach,
     onDropFiles: () => undefined
   })
 }))
@@ -162,5 +165,39 @@ describe('ThreadConversation', () => {
     mockLocation = { key: 'k' }
     mockNavigationType = 'POP'
     reply.remove()
+  })
+
+  describe('a file dragged over the thread (D93, D737)', () => {
+    const photo = new File(['x'], 'shot.png', { type: 'image/png' })
+    const dragged = { dataTransfer: { types: ['Files'], files: [photo] } }
+    const veilShown = (): boolean =>
+      getComputedStyle(screen.getByTestId('drop-overlay')).visibility ===
+      'visible'
+
+    afterEach(() => {
+      mockIsEditing = false
+      mockAttach.mockClear()
+    })
+
+    it('shows the veil and attaches the dropped file when a reply is being written', () => {
+      renderThread()
+
+      fireEvent.dragEnter(screen.getByTestId('drop-zone'), dragged)
+      expect(veilShown()).toBe(true)
+      fireEvent.drop(screen.getByTestId('drop-zone'), dragged)
+
+      expect(mockAttach).toHaveBeenCalledWith([photo])
+    })
+
+    it('shows no veil and attaches nothing while a message is being edited', () => {
+      mockIsEditing = true
+      renderThread()
+
+      fireEvent.dragEnter(screen.getByTestId('drop-zone'), dragged)
+      expect(veilShown()).toBe(false)
+      fireEvent.drop(screen.getByTestId('drop-zone'), dragged)
+
+      expect(mockAttach).not.toHaveBeenCalled()
+    })
   })
 })

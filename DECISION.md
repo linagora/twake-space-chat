@@ -10479,3 +10479,12 @@ The field of the composer writes its page again after a paste, a new line or a c
 - **Reason**: a reload must start from a clean overlay; one decision, one place.
 - **Risk**: two frames of Chat sharing one overlay would lose each other's dialogs at the second connection; Twake Space gives each frame its own overlay (`<name>:overlay`). Drive, Mail and Calendar overlays likely have the same defect in `connectSpaceOverlay` of twake-mui, left to a ticket there.
 - Proof: `src/app/twakeSpace.spec.ts`, `e2e/tests/embed.e2e.ts` (nightly, not run).
+
+## D737. A message being edited takes no file (reported by Clément, 2026-11-19; completes D93)
+
+Editing a message and adding a screenshot sent a new message: the files waiting took the corrected text as their caption (`ConversationComposer` sent through `uploads.attachments.confirm`), and the old message stayed as it was. The user expected the screenshot on the edited message.
+
+While a message is being edited the composer offers no file: no « From my computer », no Drive, no paste, and its drop zone (`DropZone`, `disabled`) shows no veil and takes nothing. It hides the files picked before and sends the edit as an edit; they come back when the edit ends. The « + » stays where it also holds a poll, which is a message of its own. A GIF of the emoji picker likewise goes out at once as its own message.
+
+- **Reason**: a product choice, the default until decided otherwise. The spec lets a replacement change `msgtype` (Matrix client-server API, « Validity of replacement events »: only room, sender and `type` must match), so an `m.text` could become an `m.image` by edit; it says nothing of media in an edit, and the clients render that case unevenly (not checked). An edit changes the text, a file goes out as its own message, one rule for every client.
+- **Risk**: someone who wants to add a picture to a sent message must finish the edit, then send the picture. Reversible: adding one file to an edit would be a new decision.
