@@ -56,6 +56,7 @@ import {
   normalizeSlidingSyncRoom,
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
+import { watchParticipatedThreads } from './participatedThreads'
 import { readActivity, readRoomThreads, type Activity } from './readActivity'
 import {
   fetchRoomIndex,
@@ -232,7 +233,17 @@ export class MatrixChatRepository implements ChatRepository {
       }
       note('timeline', room.roomId)
     })
+    const participated = watchParticipatedThreads(client, roomId => {
+      this.#scheduleNotify({ kind: 'timeline', roomId })
+    })
+    // After the room, its events and the receipts of the extensions are made
+    slidingSync.on(SlidingSyncEvent.Lifecycle, state => {
+      if (state === SlidingSyncState.Complete) {
+        setTimeout(participated.flush, 0)
+      }
+    })
     slidingSync.on(SlidingSyncEvent.RoomData, (roomId, roomData) => {
+      participated.noteRoomData(roomId, roomData)
       this.#snapshots.set(
         roomId,
         normalizeSlidingSyncRoom(roomId, roomData, this.#snapshots.get(roomId))
