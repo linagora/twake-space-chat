@@ -1048,6 +1048,7 @@ export function RoomList(): ReactElement {
         grow
         scroll
         data-testid="room-list"
+        scrollbarGutter="stable both-edges"
         onScroll={header.isPhone ? header.onScroll : undefined}
         onNearEnd={() => {
           void app.rooms.loadMoreRooms()

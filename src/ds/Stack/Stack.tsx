@@ -27,6 +27,8 @@ export interface StackProps {
   grow?: boolean
   /** Scrolls when its content is taller. */
   scroll?: boolean
+  /** With `scroll`: CSS `scrollbar-gutter`, to keep the gutter on the page. */
+  scrollbarGutter?: string
   wrap?: boolean
   /** Stays at the top of its scrolling parent, on the paper. */
   sticky?: boolean
@@ -67,6 +69,7 @@ export function Stack({
   justify,
   grow = false,
   scroll = false,
+  scrollbarGutter,
   wrap = false,
   sticky = false,
   textAlign,
@@ -120,7 +123,7 @@ export function Stack({
         flexWrap: wrap ? 'wrap' : undefined,
         textAlign,
         ...(grow && { flex: 1, minWidth: 0, minHeight: 0 }),
-        ...(scroll && { overflowY: 'auto' }),
+        ...(scroll && { overflowY: 'auto', scrollbarGutter }),
         ...(sticky && {
           position: 'sticky',
           top: 0,

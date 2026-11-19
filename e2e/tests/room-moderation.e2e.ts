@@ -614,3 +614,31 @@ test('a member without the right to assign roles sees the role of another in a p
   await expect(profile).toContainText('Owner', { timeout: 30_000 })
   await expect(profile.getByTestId('role-select')).toHaveCount(0)
 })
+
+test('the Role of a member is one line in his contact info: the word at the start, its value at the end', async fixtures => {
+  const { screen, app } = fixtures
+  const name = `Profile role line ${String(Date.now())}`
+  const roomId = await bobRoomAliceJoined(name)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await app.open(`/rooms/${encodeURIComponent(roomId)}?user=%40bob%3Alocalhost`)
+  const profile = screen.getByTestId('profile-panel')
+  await expect(profile).toContainText('Owner', { timeout: 30_000 })
+
+  const line = await fixtures.browser.evaluate(() => {
+    const title = [
+      ...document.querySelectorAll('[data-testid="profile-panel"] h3')
+    ].find(el => el.textContent === 'Role')
+    const value = title?.nextElementSibling
+    if (!title || !value) return null
+    const a = title.getBoundingClientRect()
+    const b = value.getBoundingClientRect()
+    return {
+      sameLine: Math.abs(a.top + a.height / 2 - (b.top + b.height / 2)),
+      valueAfterTitle: b.left >= a.right
+    }
+  })
+  expect(line).not.toBeNull()
+  expect(line?.sameLine).toBeLessThan(4)
+  expect(line?.valueAfterTitle).toBe(true)
+})

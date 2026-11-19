@@ -10501,7 +10501,46 @@ Who gave what moved to the menu of the message (« … » and right click): a «
 - **Risk**: the overlap clips nothing (the clip margin of D410 is 48 px) but the pill can cover the last pixels of a short bubble or its tail.
 - `src/ds/ReactionChips/ReactionChips.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ui/MessageItem.tsx`, `src/ui/ImageAlbum.tsx`; e2e `e2e/tests/message-extras.e2e.ts`.
 
-## D739. A recovery key opens any key holding the master secret, not only the default one (reported by a user, 2026-11-19; completes D14, D281)
+## D739. Room list: inset selected row, inset divider, filled kind badges (asked by Clément, 2026-11-19; reverses D603; updates D230)
+
+Feedback: the divider ran edge to edge, the selected row touched both edges with square corners, and the kind badges (group, space, public) were outlines.
+
+- The divider starts where the name starts and ends where the time ends (`RoomRow`, 16 px padding + avatar + 8 px gap, 16 px on the right), plus the 8 px inset of the row. None in the compact view, as before (Figma).
+- The row keeps 8 px on each side and its selected and hover fill has 12 px corners (a pill, as WhatsApp). The scroller of the list reserves the gutter on both edges (`scrollbar-gutter: stable both-edges`, `Stack scrollbarGutter`, the room list only) so that the left gap equals the one the scrollbar makes on the right. This reverses D603 (« the selected row reaches the edges of the column »).
+- The `space`, `channel` and `public` badges are solid (`ds/icons.tsx`: `WorkspacesFilled` is the Space cube of the Library Twake, node 18050:10651; `GroupsFilled` is the « group fill on 16px » of the Library Twake, node 11175:15192; `PublicFilled` is a Material solid): `twake-icons` has outlines only for these.
+
+- **Reason**: the product feedback above; the inset keeps the pill off the scrollbar.
+- **Risk**: the divider and the absolute boxes of the row (menu, chevron) carry the 8 px inset as numbers; a change of the button padding must follow (`RoomRow.divider.spec.tsx`, `RoomRow.selected.spec.tsx`).
+- `src/ds/RoomRow/RoomRow.tsx`, `src/ds/icons.tsx`, `src/ds/Stack/Stack.tsx`, `src/ui/RoomList.tsx`; e2e `e2e/tests/room-list-figma.e2e.ts`.
+
+## D740. Settings: the profile block opens Profile; blocked people look like contacts (asked by Clément, 2026-11-19)
+
+- The block at the top of Settings (avatar, name, id) is a button with a chevron that opens « Profile » (`SettingsList`, `onOpenProfile`).
+- « Blocked people » (Security and devices) shows a row as the contacts do: avatar, name and Matrix id, with « Unblock user ». A person the directory does not know shows the id once, wrapped, never cut.
+
+- **Reason**: feedback on the Settings screens.
+- **Risk**: the name and avatar come from the ToM directory; without it the row shows the id alone.
+- `src/ds/SettingsList/SettingsList.tsx`, `src/ui/SettingsScreen.tsx`, `src/ui/SecuritySettings.tsx`; e2e `e2e/tests/settings.e2e.ts`.
+
+## D741. Thread window: the title is the root message; a folded one opens from its whole bar (asked by Clément, 2026-11-19; updates D173)
+
+The title of a thread window is the text of its root message, large, with « Thread » small under it (as the chats: title, then details). A folded window opens from a click anywhere on its bar (`PaneHeader isBarClickable`, set by `ThreadPanel` only while folded; buttons keep their own action), not from the arrow alone. The main header of a room does not take the click.
+
+- **Reason**: feedback; the arrow was the only target.
+- **Risk**: a root without text (an image alone) keeps « Thread » as its title.
+- `src/ui/ThreadPanel.tsx`, `src/ds/PaneHeader/PaneHeader.tsx`; e2e `e2e/tests/thread-window.e2e.ts`, `e2e/tests/message-deleted.e2e.ts`.
+
+## D742. Contact details: small fixes (asked by Clément, 2026-11-19)
+
+- The « Role » of a member and its value are on one line, as the list of admins (`PanelSection isInline`).
+- The banner and the menu entry to add a person to the contacts say « Add to contacts », without the name (`header.addContact`; `header.addToContacts` is gone).
+- The avatar of « Group info » and « Contact info » share one size, `HERO_AVATAR_SIZE` (112 px); both were already 112 px, nothing was seen to differ.
+
+- **Reason**: feedback on the info screens.
+- **Risk**: none. The oversized selection when dragging a folder (Settings › Folders) was reported as minor and is left for later: the drag works.
+- `src/ui/ProfilePanel.tsx`, `src/ds/PanelCard/PanelCard.tsx`, `src/ui/DirectBanners.tsx`, `src/ds/heroAvatar.ts`.
+
+## D743. A recovery key opens any key holding the master secret, not only the default one (reported by a user, 2026-11-19; completes D14, D281)
 
 A user's account holds five secret storage keys (`m.secret_storage.key.*`), the default one holding no secret. The recovery key his mobile and the former client give is refused by Twake Chat (« not the recovery key of your account », `invalid_key`). `saveDeviceVerification` compared the key typed to the default key alone, while a secret can be encrypted under other keys of the account.
 

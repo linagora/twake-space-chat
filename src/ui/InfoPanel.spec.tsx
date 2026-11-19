@@ -7,7 +7,9 @@ import { createChatApp } from '@/app/createChatApp'
 import { type RoomInfo } from '@/domain/message'
 import { type Room } from '@/domain/room'
 import { NO_PERMISSIONS } from '@/domain/roomManagement'
+import { HERO_AVATAR_SIZE } from '@/ds/heroAvatar'
 import { aRoom } from '@/test/builders'
+import { px } from '@/test/cssPx'
 import { InMemoryCallMedia, InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
@@ -129,5 +131,19 @@ describe('InfoPanel Video tile', () => {
 
     await tilesShown()
     expect(await screen.findByTestId('info-video')).toBeTruthy()
+  })
+})
+
+describe('InfoPanel hero avatar', () => {
+  // Feedback 2026-11-19: Group info and Contact info show their avatar at
+  // the same size, one setting shared by both.
+  it('is drawn at the size shared with the contact info', async () => {
+    setup({ mayPost: true })
+
+    await tilesShown()
+    const widths = Array.from(
+      document.querySelectorAll<HTMLElement>('.MuiAvatar-root')
+    ).map(el => px(getComputedStyle(el).width))
+    expect(Math.max(...widths)).toBe(HERO_AVATAR_SIZE)
   })
 })

@@ -174,6 +174,23 @@ describe('RoomList', () => {
     mockFolders.folders.length = 0
   })
 
+  // Clément, 2026-11-19: the selected row is as far from the left edge as from
+  // the right one, where the scrollbar sits: the gutter is kept on both sides
+  it('keeps the scrollbar gutter on both edges of the list', async () => {
+    await renderList()
+    const list = screen.getByTestId('room-list')
+    const classes = [...list.classList]
+    const gutters = [...document.styleSheets]
+      .flatMap(sheet => [...sheet.cssRules])
+      .filter(
+        (rule): rule is CSSStyleRule =>
+          rule instanceof CSSStyleRule &&
+          classes.some(c => rule.selectorText === `.${c}`)
+      )
+      .map(rule => rule.cssText)
+    expect(gutters.join(' ')).toMatch(/scrollbar-gutter:\s*stable both-edges/)
+  })
+
   it('shows a skeleton, no row, until the first sync is read (D518)', async () => {
     const client = new QueryClient({
       defaultOptions: { queries: { staleTime: Infinity } }
