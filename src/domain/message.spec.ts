@@ -245,6 +245,57 @@ describe('groupAlbums', () => {
     ).toEqual([['a', 'b'], ['c'], ['other client']])
   })
 
+  // The album bubble says « Forwarded message » for all its images: it may
+  // not say it of one the sender wrote. A forward drops the batch of its
+  // send, as an image of another client has none.
+  it('keeps a forwarded image out of the album of one the sender wrote', () => {
+    expect(
+      ids(
+        groupAlbums([
+          image('forwarded', { isForwarded: true }),
+          image('own', { sentAt: T + 5_000 })
+        ])
+      )
+    ).toEqual([['forwarded'], ['own']])
+  })
+
+  it('keeps an image the sender wrote out of the album of a forwarded one', () => {
+    expect(
+      ids(
+        groupAlbums([
+          image('own'),
+          image('forwarded', { isForwarded: true, sentAt: T + 5_000 })
+        ])
+      )
+    ).toEqual([['own'], ['forwarded']])
+  })
+
+  it('splits a run of images where forwarded and own ones alternate', () => {
+    expect(
+      ids(
+        groupAlbums([
+          image('own a'),
+          image('own b', { sentAt: T + 1_000 }),
+          image('forwarded a', { isForwarded: true, sentAt: T + 2_000 }),
+          image('forwarded b', { isForwarded: true, sentAt: T + 3_000 }),
+          image('own c', { sentAt: T + 4_000 })
+        ])
+      )
+    ).toEqual([['own a', 'own b'], ['forwarded a', 'forwarded b'], ['own c']])
+  })
+
+  it('joins the images one person forwarded together (D730)', () => {
+    expect(
+      ids(
+        groupAlbums([
+          image('a', { isForwarded: true }),
+          image('b', { isForwarded: true, sentAt: T + 5_000 }),
+          image('c', { isForwarded: true, sentAt: T + 10_000 })
+        ])
+      )
+    ).toEqual([['a', 'b', 'c']])
+  })
+
   it('starts again at the first unread and after ten images', () => {
     const many = Array.from({ length: 12 }, (_, index) =>
       image(`i${String(index)}`)

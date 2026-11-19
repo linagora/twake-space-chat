@@ -2,18 +2,29 @@
 const QUOTE_LENGTH = 80
 
 /**
- * What a screen reader says on reaching a message: the author, the text (or
- * the file, or the notice), the time, the read state, and for a reply the
- * message it answers (author and a short start of its text).
+ * What a screen reader says on reaching a message: the author, that it is
+ * forwarded (the author did not write it), the text (or the file, or the
+ * notice), the time, the read state, and for a reply the message it answers
+ * (author and a short start of its text). An absent part is left out.
+ *
+ * Used by: MessageItem, as the `aria-label` of the bubble.
  */
 export function messageLabel(parts: {
   author: string
+  forwarded?: string | null
   body: string
   time: string
   status?: string | null
   quote?: string | null
 }): string {
-  return [parts.author, parts.body, parts.time, parts.status, parts.quote]
+  return [
+    parts.author,
+    parts.forwarded,
+    parts.body,
+    parts.time,
+    parts.status,
+    parts.quote
+  ]
     .filter(Boolean)
     .join(', ')
 }

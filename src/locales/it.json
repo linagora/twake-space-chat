@@ -238,6 +238,7 @@
     "assistantMeeting": "Creare una riunione",
     "forwardTitle": "Inoltra a…",
     "forwarded": "Inoltrato a %{name}",
+    "forwardedMessage": "Messaggio inoltrato",
     "pin": "Fissa",
     "unpin": "Sblocca",
     "save": "Salva",

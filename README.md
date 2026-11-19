@@ -6,7 +6,7 @@
 
 ### The sovereign messenger of Twake Space. Matrix inside, React outside.
 
-**Encrypted by default · Calls without Big Tech · Bots that obey you · Open source to the core**
+**End-to-end encryption · Calls without Big Tech · Bots that obey you · Open source to the core**
 
 [![CI](https://github.com/linagora/twake-space-chat/actions/workflows/ci.yml/badge.svg)](https://github.com/linagora/twake-space-chat/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-0055ff?style=flat-square)](https://www.gnu.org/licenses/agpl-3.0)
@@ -35,12 +35,15 @@
 |     |                    |                                                                                                    |
 | --- | ------------------ | -------------------------------------------------------------------------------------------------- |
 | 💬  | **Channels**       | A space holds channels. Discussion, broadcast or direct rooms. Discord-like threads.            |
-| 🔐  | **Encryption**     | End-to-end with the Rust crypto of `matrix-js-sdk`. Recovery key kept by ToM, never on disk.       |
-| 📞  | **Calls**          | MatrixRTC + LiveKit, own UI. Recording, captions and raised hands through Meet. Optional E2EE.     |
+| 🔐  | **Encryption**     | End-to-end with the Rust crypto of `matrix-js-sdk`, chosen per room. Recovery key kept by ToM, never on disk. |
+| 📞  | **Calls**          | MatrixRTC + LiveKit, own UI, in a window that floats over the app or pops out of the tab. Recording, captions and raised hands through Meet. Encrypted when the room is. |
+| 📣  | **Broadcasts**     | Rooms where only moderators post, with an optional public web page, read only.                    |
+| 🎙️  | **Rich messages**  | Voice messages, polls, GIFs through the Twake proxy, translation by the Scribe.                    |
+| 👥  | **Accounts**       | Up to 5 Matrix accounts at once, on any homeserver.                                                |
 | 🤖  | **Bots**           | Type `/` and talk to the bots of the room (MSC4332). Each user gets a personal assistant.          |
 | 🔎  | **Local search**   | The index lives sealed on the device, served by a worker. Nothing leaves the browser.              |
 | ⚡  | **Sliding Sync**   | Simplified Sliding Sync (MSC4186): a large account opens in a blink.                               |
-| ♿  | **Accessible**     | AA contrasts, light and dark themes, axe on every end-to-end test.                                 |
+| ♿  | **Accessible**     | Light and dark themes, axe with the WCAG 2.2 AA rules on every end-to-end test.                    |
 | 📊  | **Clean analytics** | Consent in account data. The app never talks to PostHog itself.                                   |
 
 ---
@@ -53,7 +56,7 @@
 
 <sub>Source: [`docs/architecture.puml`](docs/architecture.puml) (PlantUML).</sub>
 
-1. **Sign-in** — Synapse SSO, delegated to the Twake identity provider. The Matrix session lives in the `sessionStorage` of the tab; the device id is kept to reuse its keys.
+1. **Sign-in** — Synapse SSO, delegated to the Twake identity provider. The Matrix session is kept in IndexedDB under a key the browser cannot export, and outlives the tabs; the device id is kept to reuse its keys.
 2. **Discovery** — the `.well-known` of the homeserver gives ToM, identity servers, twake-chat-side-service (calls, assistants, analytics) and Meet. Matrix works without any of them.
 3. **Sync** — Sliding Sync streams rooms; unread counts are computed by the client (main timeline + threads you take part in).
 4. **Unlock** — after sign-in, the recovery key comes from ToM and unlocks history on the new device.
@@ -104,11 +107,13 @@ Turned into `/.env.js` and the Content-Security-Policy at start. All optional.
 | Variable           | Default                                         | Role                                                                    |
 | ------------------ | ----------------------------------------------- | ----------------------------------------------------------------------- |
 | `HOMESERVER_URL`   | `https://matrix.linagora.com`                   | Matrix homeserver; its well-known gives ToM, identity server, LiveKit   |
-| `SSO_IDP_ID`       | `oidc-twake`                                    | Identity provider of the Synapse SSO                                    |
+| `SSO_IDP_ID`       | —                                               | Identity provider of the Synapse SSO; unset, its only one               |
 | `ANALYTICS_URL`    | side service `/analytics`                       | Where events go (`POST {url}/events`)                                   |
-| `TWAKE_SPACE_URL`  | —                                               | Link back to Twake Space; its origin may frame `/embed/` (D39)          |
+| `TWAKE_SPACE_URL`  | —                                               | Twake Space: its origin may frame `/embed/` (D39)                       |
 | `PUSH_GATEWAY_URL` | `https://push.twake.app/_matrix/push/v1/notify` | Sygnal gateway for notifications with the tab closed                    |
 | `CSP_CONNECT_SRC`  | —                                               | `http:` origins the browser may call (dev); every `https:`/`wss:` origin is allowed (D385) |
+
+The Twake platform (Drive, Mail, Calendar, the app bar), the GIF proxy, the public pages and Sentry each have their own variables: see [`docs/deploy.md`](docs/deploy.md).
 
 ### Local runtime
 
@@ -122,7 +127,7 @@ The image serves `/config.json`, the same format as the Flutter client. Mount yo
 
 ### Homeserver side
 
-- Add `https://<chat host>/callback` to `sso.client_whitelist` of Synapse.
+- Add `https://<chat host>/callback` and `https://<chat host>/embed/callback` to `sso.client_whitelist` of Synapse, never the host alone.
 - If analytics runs on another origin, it must answer the CORS preflight of `POST /events`.
 
 👉 Full guide: [`docs/deploy.md`](docs/deploy.md) · Calls on Kubernetes: [`docs/deploy-calls.md`](docs/deploy-calls.md)
@@ -132,7 +137,7 @@ The image serves `/config.json`, the same format as the Flutter client. Mount yo
 ## ✦ Develop
 
 ```bash
-npm run lint && npm run format:check && npm run typecheck && npm test
+npm run lint && npm run knip && npm run format:check && npm run typecheck && npm test
 ```
 
 | Command                     | What                                                |
@@ -140,20 +145,20 @@ npm run lint && npm run format:check && npm run typecheck && npm test
 | `npm test`                  | Unit tests (Jest)                                   |
 | `npm run test:integration`  | Adapters against a real Synapse + Dex               |
 | `npm run budget`            | Bundle size budgets                                 |
-| `cd e2e && npx e2e run`     | End-to-end suite, axe included                      |
+| `cd e2e && scripts/run.sh`  | End-to-end suite, axe included; nightly on `main` only |
 
-The e2e stack (Synapse, Dex, ToM, Meet, LiveKit, optional demo bot; the assistants are answered by the tests, the stack has no harness):
+The e2e stack (Synapse, Dex, ToM, Meet, LiveKit, twake-chat-side-service, optional demo bot; the assistants where a clone of twake-harness sits beside the repository):
 
 ```bash
 e2e/scripts/start.sh    # starts and seeds the demo data
 e2e/scripts/stop.sh
 ```
 
-Every feature ships with its e2e test. Every user action is an analytics event documented in [`docs/analytics.md`](docs/analytics.md).
+Every feature ships with its e2e test, written with the change and run by the nightly ([`docs/e2e.md`](docs/e2e.md)). Every user action is an analytics event documented in [`docs/analytics.md`](docs/analytics.md).
 
 ### 📚 Docs
 
-[`DECISION.md`](DECISION.md) · [`docs/implementation-plan.md`](docs/implementation-plan.md) · [`docs/accessibility.md`](docs/accessibility.md) · [`docs/performance.md`](docs/performance.md) · [`docs/release.md`](docs/release.md)
+[`DECISION.md`](DECISION.md) · [`docs/implementation-plan.md`](docs/implementation-plan.md) · [`docs/accessibility.md`](docs/accessibility.md) · [`docs/e2e.md`](docs/e2e.md) · [`docs/performance.md`](docs/performance.md) · [`docs/release.md`](docs/release.md)
 
 ---
 

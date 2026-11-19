@@ -110,8 +110,16 @@ test('forwarding a tile of an album forwards the whole album', async fixtures =>
     .click()
   await screen.getByTestId('forward-send').click()
 
+  // The album somebody sent says nothing of a forward
+  await expect(screen.getByTestId('message-forwarded-mark')).toHaveCount(0)
+
   await openRoom(fixtures, to)
   await expect(
     screen.getByTestId('image-album').getByTestId('album-tile')
   ).toHaveCount(3, { timeout: 30_000 })
+  // Forwarded once, as one album: one mark, not one per image
+  await expect(screen.getByTestId('message-forwarded-mark')).toHaveCount(1)
+  await expect(
+    screen.getByTestId('image-album').getByTestId('message-forwarded-mark')
+  ).toContainText('Forwarded message')
 })
