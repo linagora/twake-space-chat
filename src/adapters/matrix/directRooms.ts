@@ -51,7 +51,10 @@ function isPlainRoom(room: Room): boolean {
     state?.getStateEvents(type, '')?.getContent()[key]
   return (
     PAIR_MARKS.every(([type, key]) => !read(type, key)) &&
-    (state?.getStateEvents(EventType.SpaceParent).length ?? 0) === 0 &&
+    // A removed link is an event with an empty content
+    !state
+      ?.getStateEvents(EventType.SpaceParent)
+      .some(link => Object.keys(link.getContent()).length > 0) &&
     (read(EventType.RoomJoinRules, 'join_rule') ?? 'invite') === 'invite'
   )
 }
@@ -74,10 +77,22 @@ function latestRoom(rooms: Room[]): Room | undefined {
 }
 
 /**
+ * A room of m.direct or of an is_direct invitation that holds a message
+ * comes first: once D679 migrated a pair, m.direct names its room and an
+ * archived room of two with a later message must not take over.
+ */
+function chooseRoom(rooms: Room[], flagged: Set<string>): Room | undefined {
+  const spoken = rooms.filter(
+    room => flagged.has(room.roomId) && findLastMessage(room)
+  )
+  return latestRoom(spoken.length > 0 ? spoken : rooms)
+}
+
+/**
  * The direct room with this user the user is in: those of m.direct, of an
  * is_direct invitation (m.direct may lack them) and the unnamed rooms of
  * two (a client that never wrote m.direct). The one where the other is
- * `present` first, then the latest message wins: `present` when the other
+ * `present` first, then `chooseRoom`: `present` when the other
  * joined it, is invited, or is not loaded yet ($LAZY: a person who sent
  * nothing lately) while the room counts two people; else gone (they left,
  * or their leave is out of the sync). Null when the user is in none.
@@ -100,7 +115,7 @@ function existingDirectRoom(
     (room): room is Room => room?.getMyMembership() === KnownMembership.Join
   )
   const present = mine.filter(room => isPeerPresent(room, userId))
-  const room = latestRoom(present.length > 0 ? present : mine)
+  const room = chooseRoom(present.length > 0 ? present : mine, ids)
   return room ? { roomId: room.roomId, isPeerGone: present.length === 0 } : null
 }
 
