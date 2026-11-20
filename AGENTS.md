@@ -273,7 +273,8 @@ settled in silence (D620).
   read where a person is shown and read again while still shown: 8 people at
   most, once a minute, the person in focus (priority) every 15 s with the
   focus, everyone once a minute without (D474, Dxxx); a visible tab keeps the
-  user online with the status the class keeps, no GET before the PUT
+  user online, a GET of their own status before each PUT (two browsers of one
+  account would overwrite each other's status otherwise)
   (`MatrixPresence`); a person
   shows a presence dot on the avatar (`ds/PresenceBadge`) and `status ·
   presence` under the name of a direct message (`ds/StatusLine`, D466); never a

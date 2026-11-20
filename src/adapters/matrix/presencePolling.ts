@@ -9,10 +9,6 @@ export const UNFOCUSED_EVERY = 4
 /** A person is read once a minute at most; a priority one, with the focus, every tick. */
 export const PERIOD_MS = 60_000
 export const PRIORITY_PERIOD_MS = 15_000
-/** The own status is read from the server again after this long. */
-export const OWN_REREAD_MS = 5 * 60_000
-/** A tab that gets the focus reads it again unless it was read this recently. */
-export const OWN_FRESH_MS = 30_000
 const MAX_WATCHED = 8
 const MAX_PARALLEL = 3
 
@@ -24,8 +20,8 @@ export interface Watch {
 
 /**
  * The people read: the last MAX_WATCHED shown, the priority ones first (they
- * are never evicted by the others). The user is no person shown: the class
- * keeps their status.
+ * are never evicted by the others). The user is no person shown: the read
+ * before their PUT is the only one.
  */
 export function watchedPeople(
   shown: ReadonlyMap<string, Watch>,
