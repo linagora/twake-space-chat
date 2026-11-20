@@ -46,6 +46,8 @@ function showPriority(presence: MatrixPresence, userId: string): () => void {
 
 interface Polled {
   presence: MatrixPresence
+  /** Another session of the same account on the same server (a 2nd browser). */
+  otherSession: () => MatrixPresence
   /** The status_msg of each person on the server. */
   statuses: Map<string, string>
   /** How many GETs of the presence of that person so far. */
@@ -96,6 +98,7 @@ function polledServer(options: { me?: string; held?: boolean } = {}): Polled {
   } as unknown as MatrixClient
   return {
     presence: new MatrixPresence(client),
+    otherSession: () => new MatrixPresence(client),
     statuses,
     reads: userId => reads.get(userId) ?? 0,
     sent,
@@ -435,8 +438,10 @@ describe('MatrixPresence.subscribe', () => {
   })
 })
 
-// #1298, Dxxx (updates D474): the class keeps the status of the user; it is
-// sent with every « online », and read from the server only now and then
+// #1298, Dxxx (D474 stands): before saying the user online, the class reads
+// their status from the server and puts that one back: Synapse rewrites
+// status_msg on every PUT, and another device or browser may have changed it.
+// Only a status saved here while that read is on its way wins over it.
 describe('MatrixPresence, keeping the user online (#1298)', () => {
   beforeEach(() => {
     jest.useFakeTimers()
@@ -457,14 +462,40 @@ describe('MatrixPresence, keeping the user online (#1298)', () => {
     return server
   }
 
-  it('says the user online once per 30 s, with their status, reading it only once', async () => {
+  it('says the user online once per 30 s, with the status read from the server just before', async () => {
     const server = await online()
 
     await jest.advanceTimersByTimeAsync(4 * MINUTE)
 
     expect(server.sent).toHaveLength(9)
     expect(new Set(statusesSent(server))).toEqual(new Set(['Lunch']))
-    expect(server.reads(OWN)).toBe(1)
+    expect(server.reads(OWN)).toBe(9)
+  })
+
+  it('puts back the status set from another device, never the one it sent before', async () => {
+    const server = await online()
+
+    await jest.advanceTimersByTimeAsync(40 * SECOND)
+    server.statuses.set(OWN, 'From my phone')
+    await jest.advanceTimersByTimeAsync(MINUTE)
+
+    expect(statusesSent(server).slice(2)).toEqual([
+      'From my phone',
+      'From my phone'
+    ])
+    expect(server.statuses.get(OWN)).toBe('From my phone')
+  })
+
+  it('reads the user only before saying them online, even shown on a screen', async () => {
+    const server = await online()
+    server.presence.subscribeFocus()
+    server.presence.subscribeShown(OWN)
+    showPriority(server.presence, OWN)
+
+    await jest.advanceTimersByTimeAsync(4 * MINUTE)
+
+    expect(server.sent).toHaveLength(9)
+    expect(server.reads(OWN)).toBe(9)
   })
 
   it('never puts back the old status when one is saved while the own presence is read', async () => {
@@ -484,7 +515,32 @@ describe('MatrixPresence, keeping the user online (#1298)', () => {
     expect(new Set(statusesSent(server))).toEqual(new Set(['New']))
   })
 
-  it('keeps the user online with the status they saved, between two readings', async () => {
+  // Review of #1298: two browsers of one account, each keeping its own copy
+  // of the status, write it over each other, Synapse rewriting it on each PUT
+  it('never puts back an old status over the one saved in another browser of the account', async () => {
+    const server = polledServer({ me: OWN })
+    server.statuses.set(OWN, 'Old')
+    const here = server.presence
+    const there = server.otherSession()
+    here.subscribe(() => undefined)
+    await jest.advanceTimersByTimeAsync(10 * SECOND)
+    there.subscribe(() => undefined)
+    await jest.advanceTimersByTimeAsync(10 * SECOND)
+
+    await here.saveStatus('New')
+    const beforeSave = server.sent.length - 1
+    await jest.advanceTimersByTimeAsync(6 * MINUTE)
+
+    const written = statusesSent(server).slice(beforeSave)
+    // Both browsers kept saying online: two PUTs per 30 s
+    expect(written.length).toBeGreaterThanOrEqual(24)
+    expect([...new Set(written)]).toEqual(['New'])
+    expect(server.statuses.get(OWN)).toBe('New')
+    expect(await here.fetchStatus(OWN)).toBe('New')
+    expect(await there.fetchStatus(OWN)).toBe('New')
+  })
+
+  it('keeps the user online with the status they saved', async () => {
     const server = await online()
 
     await jest.advanceTimersByTimeAsync(10 * SECOND)
@@ -496,67 +552,26 @@ describe('MatrixPresence, keeping the user online (#1298)', () => {
       'Back at 3',
       'Back at 3'
     ])
-    expect(server.reads(OWN)).toBe(1)
   })
 
-  it('keeps the status a screen read of the user, with no reading of its own', async () => {
-    const server = await online()
-
-    await jest.advanceTimersByTimeAsync(40 * SECOND)
-    // Set from another device, then read by a screen of this one
-    server.statuses.set(OWN, 'From my phone')
-    await server.presence.fetchStatus(OWN)
-    await jest.advanceTimersByTimeAsync(MINUTE)
-
-    expect(statusesSent(server).at(-1)).toBe('From my phone')
-    expect(server.reads(OWN)).toBe(2)
-  })
-
-  // The trap of the kept status: Synapse rewrites status_msg on every PUT,
-  // so the one kept here would erase a status set from another device
-  it('reads the own status again after 5 minutes of a visible tab, before saying online', async () => {
-    const server = await online()
-
-    await jest.advanceTimersByTimeAsync(4 * MINUTE + 55 * SECOND)
-    expect(server.reads(OWN)).toBe(1)
-    server.statuses.set(OWN, 'From my phone')
-    await jest.advanceTimersByTimeAsync(35 * SECOND)
-
-    expect(server.reads(OWN)).toBe(2)
-    expect(statusesSent(server).at(-1)).toBe('From my phone')
-    expect(server.statuses.get(OWN)).toBe('From my phone')
-  })
-
-  it('reads the own status again when the tab is visible again', async () => {
+  it('puts back the status set from another device when the tab is visible again', async () => {
     const server = polledServer({ me: OWN })
     server.statuses.set(OWN, 'Lunch')
     const hide = server.presence.subscribe(() => undefined)
     await jest.advanceTimersByTimeAsync(MINUTE)
     hide()
     await jest.advanceTimersByTimeAsync(MINUTE)
+    const whileHidden = server.sent.length
     server.statuses.set(OWN, 'From my phone')
 
     server.presence.subscribe(() => undefined)
     await jest.advanceTimersByTimeAsync(MINUTE)
 
-    expect(server.reads(OWN)).toBe(2)
-    expect(statusesSent(server).at(-1)).toBe('From my phone')
-    expect(server.statuses.get(OWN)).toBe('From my phone')
-  })
-
-  it('reads the own status again when a tab gets the focus back', async () => {
-    const server = await online()
-    const blur = server.presence.subscribeFocus()
-    await jest.advanceTimersByTimeAsync(95 * SECOND)
-    blur()
-    await jest.advanceTimersByTimeAsync(10 * SECOND)
-    server.statuses.set(OWN, 'From my phone')
-
-    server.presence.subscribeFocus()
-    await jest.advanceTimersByTimeAsync(20 * SECOND)
-
-    expect(server.reads(OWN)).toBe(2)
-    expect(statusesSent(server).at(-1)).toBe('From my phone')
+    expect(statusesSent(server).slice(whileHidden)).toEqual([
+      'From my phone',
+      'From my phone',
+      'From my phone'
+    ])
     expect(server.statuses.get(OWN)).toBe('From my phone')
   })
 })
