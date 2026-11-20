@@ -389,6 +389,10 @@
     "status": "no-figma",
     "note": "Chat only: the shimmer of a conversation that loads, absent from Library Twake"
   },
+  "KeyScope": {
+    "status": "no-figma",
+    "note": "Behaviour only: a box-less wrapper giving its onKeyDown to an expanded thread (D762)"
+  },
   "MiddleCut": {
     "status": "no-figma",
     "note": "Text layout only: a line cut in its middle, its end kept in view"
@@ -611,6 +615,10 @@
   "PickedStrip": {
     "status": "todo",
     "note": "Strip of avatars of the people picked (Figma draft in #878)"
+  },
+  "TwoLineCut": {
+    "status": "no-figma",
+    "note": "Text layout only: a Matrix id on one or two lines in member rows (D755)"
   },
   "ScheduledRow": {
     "status": "todo",

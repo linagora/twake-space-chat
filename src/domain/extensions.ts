@@ -228,6 +228,8 @@ export const WELL_KNOWN_FEDERATED_IDENTITY =
   'app.twake.federated_identity_services'
 /** Well-known (MSC4143). The LiveKit foci of the calls. */
 export const WELL_KNOWN_RTC_FOCI = 'org.matrix.msc4143.rtc_foci'
+/** Feature flag of `/versions` (MSC4140): the homeserver has delayed events. */
+export const DELAYED_EVENTS_FLAG = 'org.matrix.msc4140'
 
 /* ----------------------------- browser storage ----------------------------- */
 

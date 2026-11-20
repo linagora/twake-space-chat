@@ -12,6 +12,7 @@ import {
   type ScheduledMessages,
   type ScheduleMessageResult
 } from '@/application/ports/ScheduledMessages'
+import { DELAYED_EVENTS_FLAG } from '@/domain/extensions'
 import { type Mention } from '@/domain/mention'
 import { type Result } from '@/domain/result'
 import { type ScheduledMessage } from '@/domain/scheduledMessage'
@@ -20,7 +21,7 @@ import { liveState } from './liveState'
 import { mentionsOfContent } from './mentionContent'
 import { buildOutgoingContent } from './outgoingContent'
 
-const MSC4140 = 'org.matrix.msc4140'
+const MSC4140 = DELAYED_EVENTS_FLAG
 const TOO_LARGE = ['M_DELAY_TOO_LARGE', 'ORG.MATRIX.MSC4140_DELAY_TOO_LARGE']
 
 /**
