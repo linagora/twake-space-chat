@@ -46,8 +46,8 @@ export function pausedWhileHidden(
     fetchPresence: userId => presence.fetchPresence(userId),
     saveStatus: (text, preset) => presence.saveStatus(text, preset),
     savePreset: preset => presence.savePreset(preset),
-    subscribeShown: userId =>
-      whileVisible(() => presence.subscribeShown(userId)),
+    subscribeShown: (userId, options) =>
+      whileVisible(() => presence.subscribeShown(userId, options)),
     subscribeFocus: () => presence.subscribeFocus(),
     subscribe: listener => {
       let blur: (() => void) | null = null

@@ -271,9 +271,12 @@ settled in silence (D620).
   with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
   polls are MSC3381, read under both names, sent under the unstable ones
   (`adapters/matrix/polls.ts`); the status is the `status_msg` of presence,
-  read where a person is shown and read again while still shown, every 15 s
-  with the focus, every minute without (D474); a visible tab keeps the user
-  online (`MatrixPresence`); a person
+  read where a person is shown and read again while still shown: 8 people at
+  most, once a minute, the person in focus (priority) every 15 s with the
+  focus, everyone once a minute without (D474, D761); a visible tab keeps the
+  user online, a GET of their own status before each PUT (two browsers of one
+  account would overwrite each other's status otherwise)
+  (`MatrixPresence`); a person
   shows a presence dot on the avatar (`ds/PresenceBadge`) and `status ·
   presence` under the name of a direct message (`ds/StatusLine`, D466); never a
   second `/sync`: it would take the to-device messages of the sliding sync; votes are sent in the clear in an
