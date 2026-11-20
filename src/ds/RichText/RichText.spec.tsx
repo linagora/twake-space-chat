@@ -1,14 +1,20 @@
 /** @jest-environment jsdom */
 import {
   act,
+  cleanup,
   createEvent,
   fireEvent,
   render,
-  screen
+  screen,
+  within
 } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
-import { createTheme, ThemeProvider } from '@linagora/twake-mui'
+import {
+  createTheme,
+  overlayThemeOptions,
+  ThemeProvider
+} from '@linagora/twake-mui'
 
 import { RichText } from './RichText'
 
@@ -197,8 +203,14 @@ describe('RichText code blocks', () => {
 
   // The window of the code, opened as the reader does: pointer on the
   // block, then its button
-  const openCode = (): HTMLElement => {
-    const { container } = render(view({ expandCode }))
+  const openCode = (
+    extra: Partial<
+      NonNullable<Parameters<typeof RichText>[0]['expandCode']>
+    > = {}
+  ): HTMLElement => {
+    const { container } = render(
+      view({ expandCode: { ...expandCode, ...extra } })
+    )
     const pre = container.querySelector('pre')
     if (!pre) throw new Error('no code block')
     fireEvent.mouseOver(pre)
@@ -216,6 +228,9 @@ describe('RichText code blocks', () => {
   afterEach(() => {
     window.getSelection()?.removeAllRanges()
     jest.useRealTimers()
+    // Unmounted first: the overlay holds the portal of the dialog
+    cleanup()
+    for (const frame of document.querySelectorAll('iframe')) frame.remove()
   })
 
   it('opens a code block in a windowed full screen from the button on it', () => {
@@ -258,7 +273,9 @@ describe('RichText code blocks', () => {
 
   it.each([
     ['Cmd+A', { metaKey: true }],
-    ['Ctrl+A', { ctrlKey: true }]
+    ['Ctrl+A', { ctrlKey: true }],
+    // Caps Lock on: the key reads « A »
+    ['Ctrl+A with Caps Lock', { ctrlKey: true, key: 'A' }]
   ])(
     'selects the code alone on %s in the window, not the page',
     (_, modifier) => {
@@ -295,12 +312,15 @@ describe('RichText code blocks', () => {
     jest.useFakeTimers()
     const writeText = jest.fn(() => Promise.resolve())
     Object.assign(navigator, { clipboard: { writeText } })
-    openCode()
+    const onCopyRefused = jest.fn()
+    openCode({ onCopyRefused })
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Copy the code' }))
       await Promise.resolve()
     })
     expect(writeText).toHaveBeenCalledWith(CODE)
+    // A copy that went through tells nothing more
+    expect(onCopyRefused).not.toHaveBeenCalled()
     expect(screen.getByTestId('code-expand-copy')).toBe(
       screen.getByRole('button', { name: 'Code copied' })
     )
@@ -315,10 +335,11 @@ describe('RichText code blocks', () => {
     expect(screen.queryByRole('button', { name: 'Code copied' })).toBeNull()
   })
 
-  it('keeps its name when the browser refuses the copy', async () => {
+  it('keeps its name and reports the refusal when the browser refuses the copy', async () => {
     const writeText = jest.fn(() => Promise.reject(new Error('refused')))
     Object.assign(navigator, { clipboard: { writeText } })
-    openCode()
+    const onCopyRefused = jest.fn()
+    openCode({ onCopyRefused })
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Copy the code' }))
       await Promise.resolve()
@@ -328,6 +349,81 @@ describe('RichText code blocks', () => {
       screen.getByRole('button', { name: 'Copy the code' })
     )
     expect(screen.queryByRole('button', { name: 'Code copied' })).toBeNull()
+    // The app tells the reader the copy failed (a toast)
+    expect(onCopyRefused).toHaveBeenCalledTimes(1)
+  })
+
+  // Inside Twake Space every dialog renders on the overlay page of Space,
+  // another document than the frame of Chat (D111): the overlay stands
+  // here as a same-origin iframe, its body given to the dialogs by the
+  // theme options of twake-mui
+  const openCodeOnOverlay = (): { dialog: HTMLElement; overlay: Window } => {
+    const frame = document.createElement('iframe')
+    document.body.appendChild(frame)
+    const overlay = frame.contentWindow
+    const body = frame.contentDocument?.body
+    if (!overlay || !body) throw new Error('no overlay document')
+    const theme = createTheme({
+      cssVariables: true,
+      ...overlayThemeOptions({
+        getStatus: () => 'connected',
+        getBody: () => body,
+        subscribe: () => () => undefined
+      })
+    })
+    const { container } = render(
+      <ThemeProvider theme={theme}>
+        <RichText
+          html={'<p>see</p><pre><code>def f():\n    return 1</code></pre>'}
+          text="see def f(): return 1"
+          expandCode={expandCode}
+        />
+      </ThemeProvider>
+    )
+    const pre = container.querySelector('pre')
+    if (!pre) throw new Error('no code block')
+    fireEvent.mouseOver(pre)
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Expand the code block' })
+    )
+    return { dialog: within(body).getByTestId('code-expand-dialog'), overlay }
+  }
+
+  it('selects the code alone on Cmd+A in the window drawn on the overlay of Twake Space', () => {
+    const { dialog, overlay } = openCodeOnOverlay()
+    const close = within(dialog).getByRole('button', { name: 'Close' })
+    const keydown = createEvent.keyDown(close, {
+      key: 'a',
+      code: 'KeyA',
+      metaKey: true
+    })
+    fireEvent(close, keydown)
+    expect(keydown.defaultPrevented).toBe(true)
+    // The selection of the overlay, where the reader sees the code
+    const selection = overlay.getSelection()
+    expect(selection?.toString()).toBe(CODE)
+    expect(codeOf(dialog).contains(selection?.anchorNode ?? null)).toBe(true)
+  })
+
+  it('copies the code with the clipboard of the overlay of Twake Space', async () => {
+    // The frame of Chat may not write the clipboard there: only the
+    // window the reader clicked in may
+    const refused = jest.fn(() => Promise.reject(new Error('not focused')))
+    Object.assign(navigator, { clipboard: { writeText: refused } })
+    const { dialog, overlay } = openCodeOnOverlay()
+    const writeText = jest.fn(() => Promise.resolve())
+    Object.assign(overlay.navigator, { clipboard: { writeText } })
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'Copy the code' })
+      )
+      await Promise.resolve()
+    })
+    expect(refused).not.toHaveBeenCalled()
+    expect(writeText).toHaveBeenCalledWith(CODE)
+    expect(within(dialog).getByTestId('code-expand-copy')).toBe(
+      within(dialog).getByRole('button', { name: 'Code copied' })
+    )
   })
 
   it('draws no button without the expandCode prop', () => {

@@ -107,14 +107,14 @@ export function CodeExpandButton({
 }
 
 /**
- * Copies a text to the clipboard; `isCopied` is true for 2 s after the
- * browser took it, and stays false when it refuses. A copy of `useCopy` of
- * `src/ui`, which the design system may not import; the timer is cleared
- * on unmount (the cleanup of the Effect).
+ * Copies a text to the clipboard of a window; `isCopied` is true for 2 s
+ * after the browser took it, and stays false when it refuses, which calls
+ * `onRefused`. A copy of `useCopy` of `src/ui`, which the design system may
+ * not import; the timer is cleared on unmount (the cleanup of the Effect).
  */
-function useCopied(): {
+function useCopied(onRefused?: () => void): {
   isCopied: boolean
-  copy: (text: string) => Promise<void>
+  copy: (text: string, view: Window) => Promise<void>
 } {
   const [isCopied, setIsCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -126,11 +126,13 @@ function useCopied(): {
   )
   return {
     isCopied,
-    copy: async text => {
+    copy: async (text, view) => {
       try {
-        await navigator.clipboard.writeText(text)
+        await view.navigator.clipboard.writeText(text)
       } catch {
-        // Refused (no https, no permission): the button keeps its name
+        // Refused (no https, no permission, a window without the focus):
+        // the button keeps its name, the caller says it in a toast
+        onRefused?.()
         return
       }
       setIsCopied(true)
@@ -142,9 +144,9 @@ function useCopied(): {
   }
 }
 
-/** Cmd+A or Ctrl+A: the shortcut that selects all. */
+/** Cmd+A or Ctrl+A, Caps Lock on or off: the shortcut that selects all. */
 function isSelectAll(event: KeyboardEvent): boolean {
-  return event.key === 'a' && (event.metaKey || event.ctrlKey)
+  return event.key.toLowerCase() === 'a' && (event.metaKey || event.ctrlKey)
 }
 
 /**
@@ -154,7 +156,11 @@ function isSelectAll(event: KeyboardEvent): boolean {
  * Cmd+A (Ctrl+A), wherever the focus is in the window, selects the code
  * alone, not the page behind it: the key handler is on the Dialog. The Copy
  * button of the header puts the code on the clipboard and says « copied »
- * for 2 s, also to a screen reader (`LiveStatus`).
+ * for 2 s, also to a screen reader (`LiveStatus`); a refused copy calls
+ * `onCopyRefused`. Inside Twake Space the window is drawn on the overlay
+ * page of Space, another document than Chat's (SpaceOverlay, D111): the
+ * selection and the clipboard are those of the window's own document
+ * (`ownerDocument`), the one the reader sees and that has the focus.
  *
  * Used by: RichText (the messages of MessageItem and ImageAlbum).
  */
@@ -164,7 +170,8 @@ export function CodeExpandDialog({
   closeLabel,
   copyLabel,
   copiedLabel,
-  onClose
+  onClose,
+  onCopyRefused
 }: {
   code: string
   title: string
@@ -172,10 +179,11 @@ export function CodeExpandDialog({
   copyLabel: string
   copiedLabel: string
   onClose: () => void
+  onCopyRefused?: () => void
 }): ReactElement {
   const titleId = useId()
   const pre = useRef<HTMLPreElement>(null)
-  const { isCopied, copy } = useCopied()
+  const { isCopied, copy } = useCopied(onCopyRefused)
   return (
     <Dialog
       open
@@ -184,7 +192,7 @@ export function CodeExpandDialog({
       onKeyDown={(event: KeyboardEvent) => {
         if (!isSelectAll(event) || !pre.current) return
         event.preventDefault()
-        window.getSelection()?.selectAllChildren(pre.current)
+        pre.current.ownerDocument.getSelection()?.selectAllChildren(pre.current)
       }}
       aria-labelledby={titleId}
       data-testid="code-expand-dialog"
@@ -212,7 +220,7 @@ export function CodeExpandDialog({
           label={isCopied ? copiedLabel : copyLabel}
           data-testid="code-expand-copy"
           onClick={() => {
-            void copy(code)
+            void copy(code, pre.current?.ownerDocument.defaultView ?? window)
           }}
         >
           <Icon icon={isCopied ? Check : Copy} size={20} />
