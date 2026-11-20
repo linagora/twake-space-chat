@@ -220,7 +220,8 @@ export function MessageToolbarFor({
   actions: MessageActions
   /** Who gave what: the « Reactions » row of the menu, under « Seen ». */
   reactions?: readonly Reaction[]
-  /** A message with no thread yet, in a room the user may post in. */
+  /** A message with no thread yet, in a room the user may post in: drives
+   * both « Start a thread » of the menu and its button on the hover. */
   onStartThread?: () => void
   onOpenProfile?: (userId: string, source: 'author') => void
   /** Translates the bubble: only where `actions.translate` exists. */
@@ -477,8 +478,9 @@ export function MessageToolbarFor({
           align={hoverAlign}
         />
       ) : null}
-      {/* Beside the bubble on hover: reply, then « … » which holds the
-          rest, the assistant too (D234) */}
+      {/* Beside the bubble on hover: reply, start a thread where the menu
+          offers it (same callback), then « … » which holds the rest, the
+          assistant too (D234) */}
       {actions.onReply ? (
         <IconAction
           size="small"
@@ -487,6 +489,16 @@ export function MessageToolbarFor({
           onClick={actions.onReply}
         >
           <Icon icon={Reply} size={16} />
+        </IconAction>
+      ) : null}
+      {onStartThread ? (
+        <IconAction
+          size="small"
+          label={t('chat.startThread')}
+          data-testid="message-start-thread-quick"
+          onClick={onStartThread}
+        >
+          <Icon icon={Comment} size={16} />
         </IconAction>
       ) : null}
       <IconAction

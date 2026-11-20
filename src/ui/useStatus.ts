@@ -11,23 +11,38 @@ import { useI18n } from './useI18n'
 // The pace of the poll of the presence (`MatrixPresence`)
 const PRESENCE_STALE_MS = 15_000
 
-/** The person is read again (LiveUpdates) only while a screen shows them. */
-function useWatched(userId: string | null): void {
+// One object for every priority watch: the port receives the same options
+// whatever the render
+const PRIORITY = { priority: true }
+
+/**
+ * The person is read again (LiveUpdates) only while a screen shows them.
+ * An Effect subscribes on mount and unsubscribes on unmount; `isPriority` is
+ * a boolean so that a render never subscribes again. A priority person (the
+ * one in focus: profile pane, open direct message) is read every 15 s, the
+ * others once a minute (#1297).
+ */
+function useWatched(userId: string | null, isPriority: boolean): void {
   const { app } = useChatApp()
   const watch = app.profile.watchPresence
-  useEffect(
-    () => (userId === null || !watch ? undefined : watch(userId)),
-    [watch, userId]
-  )
+  useEffect(() => {
+    if (userId === null || !watch) return undefined
+    return isPriority ? watch(userId, PRIORITY) : watch(userId)
+  }, [watch, userId, isPriority])
 }
 
 /**
  * Online or last seen (profile panel); null when hidden, or for no one.
- * Kept live by LiveUpdates.
+ * Kept live by LiveUpdates. `isPriority`: the person in focus, read more
+ * often.
+ * Used by: PersonAvatar, ContactRow, usePresenceText.
  */
-export function usePresence(userId: string | null): PresenceState | null {
+export function usePresence(
+  userId: string | null,
+  isPriority = false
+): PresenceState | null {
   const { app, accountKey } = useChatApp()
-  useWatched(userId)
+  useWatched(userId, isPriority)
   const { data } = useQuery({
     queryKey: chatKeys.presence(accountKey, userId),
     enabled: userId !== null && app.profile.fetchPresence !== null,
@@ -39,10 +54,17 @@ export function usePresence(userId: string | null): PresenceState | null {
   return data ?? null
 }
 
-/** « Online », « Last seen 5 minutes ago », « Offline »; null when hidden. */
-export function usePresenceText(userId: string | null): string | null {
+/**
+ * « Online », « Last seen 5 minutes ago », « Offline »; null when hidden.
+ * `isPriority`: the person in focus, read more often.
+ * Used by: PersonHero and useConversationRoom (priority), ContactRow.
+ */
+export function usePresenceText(
+  userId: string | null,
+  isPriority = false
+): string | null {
   const { t, lang } = useI18n()
-  const presence = usePresence(userId)
+  const presence = usePresence(userId, isPriority)
   if (!presence) return null
   if (presence.isOnline) return t('profile.online')
   return presence.lastActiveAt !== null
@@ -55,10 +77,16 @@ export function usePresenceText(userId: string | null): string | null {
 /**
  * The status a person wrote (D54), fetched each time they are shown (no
  * presence in sliding sync); null when none, or for no one (`null` id).
+ * `isPriority`: the person in focus, read more often.
+ * Used by: PersonHero and useConversationRoom (priority), StatusDialog,
+ * ProfileSettings.
  */
-export function useStatus(userId: string | null): string | null {
+export function useStatus(
+  userId: string | null,
+  isPriority = false
+): string | null {
   const { app, accountKey } = useChatApp()
-  useWatched(userId)
+  useWatched(userId, isPriority)
   const { data } = useQuery({
     // Not refetched by the sync: kept live by LiveUpdates while shown
     queryKey: chatKeys.status(accountKey, userId),

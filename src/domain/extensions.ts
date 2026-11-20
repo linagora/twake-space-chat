@@ -206,8 +206,6 @@ export const SILENT_KEY = 'app.twake.chat.silent'
  * Read by: Hermes, which writes it.
  */
 export const QUESTION_KEY = 'app.twake.assistant.question'
-/** Key of a call membership: the call is encrypted. Read only (D30 D-c). */
-export const ENCRYPTED_KEY = 'app.twake.encrypted'
 /** The prefix of every key of a content written by the app. */
 export const TWAKE_KEY_PREFIX = 'app.twake.'
 
@@ -235,6 +233,8 @@ export const WELL_KNOWN_FEDERATED_IDENTITY =
   'app.twake.federated_identity_services'
 /** Well-known (MSC4143). The LiveKit foci of the calls. */
 export const WELL_KNOWN_RTC_FOCI = 'org.matrix.msc4143.rtc_foci'
+/** Feature flag of `/versions` (MSC4140): the homeserver has delayed events. */
+export const DELAYED_EVENTS_FLAG = 'org.matrix.msc4140'
 
 /* ----------------------------- browser storage ----------------------------- */
 

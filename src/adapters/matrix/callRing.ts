@@ -1,4 +1,5 @@
 import { EventType, type MatrixEvent, type Room } from 'matrix-js-sdk'
+import { DEFAULT_EXPIRE_DURATION } from 'matrix-js-sdk/lib/matrixrtc'
 
 import { isRoomCallMembership } from './callEncryption'
 import { liveState } from './liveState'
@@ -44,6 +45,19 @@ export function readRing(event: MatrixEvent): { until: number } | null {
   return { until: sentAt + Math.min(lifetime, MAX_RING_MS) }
 }
 
+/** When a membership started: its own `created_ts`, else when it was sent. */
+function membershipStart(event: MatrixEvent, createdTs: unknown): number {
+  return typeof createdTs === 'number' ? createdTs : event.getTs()
+}
+
+/** When a membership ends: `expires` after its start, 4 h without it, as matrix-js-sdk does (MSC4143). */
+function membershipEnd(createdAt: number, expires: unknown): number {
+  return (
+    createdAt +
+    (typeof expires === 'number' ? expires : DEFAULT_EXPIRE_DURATION)
+  )
+}
+
 /** The membership events of the devices in the call now, with their content. */
 export function liveMemberEvents(
   room: Room,
@@ -69,12 +83,8 @@ export function liveMemberEvents(
     if (typeof content.device_id !== 'string' || !userId) return []
     // The call of the room only: not another RTC application or call
     if (!isRoomCallMembership(content)) return []
-    const createdAt =
-      typeof content.created_ts === 'number'
-        ? content.created_ts
-        : event.getTs()
-    const expires = typeof content.expires === 'number' ? content.expires : 0
-    if (expires > 0 && createdAt + expires <= now) return []
+    const createdAt = membershipStart(event, content.created_ts)
+    if (membershipEnd(createdAt, content.expires) <= now) return []
     return [
       {
         userId,
@@ -90,10 +100,8 @@ export function liveMemberEvents(
 /** When the first membership of these rooms to expire does, or null. */
 export function nextMemberExpiry(rooms: Room[], now: number): number | null {
   const times = rooms.flatMap(room =>
-    liveMemberEvents(room, now).flatMap(({ createdAt, content }) =>
-      typeof content.expires === 'number' && content.expires > 0
-        ? [createdAt + content.expires]
-        : []
+    liveMemberEvents(room, now).map(({ createdAt, content }) =>
+      membershipEnd(createdAt, content.expires)
     )
   )
   return times.length > 0 ? Math.min(...times) : null

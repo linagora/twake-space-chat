@@ -10,8 +10,10 @@ export interface CallsSubject {
   port: Calls
   /** The user of the port. */
   userId: string
-  /** A room the user is in, with no call going on. */
+  /** A room the user is in, with no call going on, in the clear. */
   roomId: string
+  /** An encrypted room the user is in, with no call going on. */
+  encryptedRoomId: string
   /** A room the user is not in. */
   unknownRoomId: string
   /** The token service the user joins through. */
@@ -38,6 +40,15 @@ export function describeCallsContract(make: () => Promise<CallsSubject>): void {
     expect(await port.fetchCallMembers(subject.roomId)).toEqual([])
     expect(await port.fetchActiveCallRoomIds()).not.toContain(subject.roomId)
     expect(await port.fetchIsJoined(subject.roomId)).toBe(false)
+  })
+
+  it('encrypts the call of an encrypted room, never of one in the clear (D430)', async () => {
+    expect(
+      await subject.settle(() =>
+        port.fetchCallEncryption(subject.encryptedRoomId)
+      )
+    ).toBe(true)
+    expect(await port.fetchCallEncryption(subject.roomId)).toBe(false)
   })
 
   it('puts the user in the call once they join, and out of it once they leave', async () => {

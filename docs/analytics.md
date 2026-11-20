@@ -210,6 +210,12 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_history_opened` | The earlier versions of a corrected message | `roomId`, `versionCount`: number, `input` |
 | `message_readers_opened` | The menu of a message is opened: who has read it | `roomId`, `readerCount`: number, `input` |
 | `message_copied` | The text of a message is copied, from its menu | `roomId`, `input` |
+| `message_scheduled` | A message is scheduled (the server sends it later, MSC4140) | `roomId`, `input` |
+| `message_schedule_failed` | A message could not be scheduled, or its new time or words could not | `roomId`, `errorCode` |
+| `scheduled_message_cancelled` | A scheduled message is cancelled | `roomId`, `input` |
+| `scheduled_message_sent_now` | A scheduled message is sent at once | `roomId`, `input` |
+| `scheduled_message_edited` | The words of a scheduled message are changed | `roomId`, `input` |
+| `scheduled_message_rescheduled` | The time of a scheduled message is changed | `roomId`, `input` |
 | `message_link_copied` | The link of a message is copied | `roomId`, `input` |
 | `message_link_copy_failed` | The clipboard refused | `roomId`, `errorCode` |
 | `reaction_toggled` | A reaction is added or taken back | `roomId`, `input`, `isAdded`: boolean |
@@ -399,7 +405,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 |---|---|---|
 | `call_started` | Join is pressed, before the call | `roomId`, `isVideo`: boolean, `input` |
 | `call_joined` | The user is in the call | `roomId` |
-| `call_failed` | | `roomId`, `errorCode`: `no_focus`, `no_permission`, `room_not_found`, `token_failed`, `media_failed`, `connection_failed`, `joined_elsewhere`, `frame_failed` |
+| `call_failed` | | `roomId`, `errorCode`: `no_focus`, `no_permission`, `room_not_found`, `token_failed`, `token_refused`, `token_bad_response`, `token_timeout`, `media_failed`, `connection_failed`, `joined_elsewhere`, `frame_failed` |
 | `call_left` | The user hangs up | `roomId`, `input` |
 | `call_declined` | The user declines a ring in the page (the button of the notification sends nothing: the worker has no analytics) | `roomId`, `input` |
 | `call_media_toggled` | Microphone, camera or screen sharing | `roomId`, `kind`: `microphone`, `camera`, `screen`, `isOn`: boolean, `input` |

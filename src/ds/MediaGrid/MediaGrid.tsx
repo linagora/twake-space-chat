@@ -1,7 +1,11 @@
 // Local design system: the media of a room, square tiles edge to edge, three
 // a row (Contact info mockup, D188). A press opens the message of the media.
 // Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+import {
+  type MouseEventHandler,
+  type ReactElement,
+  type ReactNode
+} from 'react'
 
 import { Box, ButtonBase } from '@linagora/twake-mui'
 
@@ -35,7 +39,8 @@ export function MediaTile({
   label,
   src,
   isVideo = false,
-  onClick
+  onClick,
+  onContextMenu
 }: {
   /** The name of the file: what a screen reader says of the tile. */
   label: string
@@ -43,6 +48,12 @@ export function MediaTile({
   src: string | null
   isVideo?: boolean
   onClick: () => void
+  /**
+   * A right click on the tile. The caller takes it (`preventDefault`) to show
+   * its own menu: the menu of the browser would save the address of the
+   * picture, which it cannot fetch (D759).
+   */
+  onContextMenu?: MouseEventHandler<HTMLElement>
 }): ReactElement {
   return (
     <Box component="li" sx={{ aspectRatio: '1 / 1' }}>
@@ -50,6 +61,7 @@ export function MediaTile({
         aria-label={label}
         data-testid="media-tile"
         onClick={onClick}
+        onContextMenu={onContextMenu}
         sx={{
           width: '100%',
           height: '100%',

@@ -626,6 +626,16 @@ export type AnalyticsEvent =
   | { name: 'message_edited'; roomId: string; input: InputMethod }
   | { name: 'message_edit_succeeded'; roomId: string }
   | { name: 'message_edit_failed'; roomId: string; errorCode: string }
+  | { name: 'message_scheduled'; roomId: string; input: InputMethod }
+  | { name: 'message_schedule_failed'; roomId: string; errorCode: string }
+  | { name: 'scheduled_message_cancelled'; roomId: string; input: InputMethod }
+  | { name: 'scheduled_message_sent_now'; roomId: string; input: InputMethod }
+  | { name: 'scheduled_message_edited'; roomId: string; input: InputMethod }
+  | {
+      name: 'scheduled_message_rescheduled'
+      roomId: string
+      input: InputMethod
+    }
   | { name: 'message_link_copied'; roomId: string; input: InputMethod }
   | { name: 'message_link_copy_failed'; roomId: string; errorCode: string }
   | {

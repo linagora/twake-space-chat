@@ -1,6 +1,10 @@
 import { type CallFrame } from '@/application/ports/CallFrame'
 import { type Calls } from '@/application/ports/Calls'
-import { type CallChoice, type CallError } from '@/domain/call'
+import {
+  type CallChoice,
+  type CallError,
+  type CallJoinResult
+} from '@/domain/call'
 import { type Result } from '@/domain/result'
 
 import {
@@ -73,7 +77,7 @@ interface JoinContext {
 
 type ServerResult =
   | { ok: true; focusUrl: string; url: string; token: string }
-  | { ok: false; error: CallError }
+  | { ok: false; error: CallError; status?: number }
 
 export const fetchServer = async (
   calls: FrameJoinDeps['calls'],
@@ -82,7 +86,9 @@ export const fetchServer = async (
   const focusUrl = await calls.fetchFocusUrl()
   if (!focusUrl) return { ok: false, error: 'no_focus' }
   const server = await calls.fetchCallServer(roomId, focusUrl)
-  if (!server.ok) return { ok: false, error: server.error }
+  if (!server.ok) {
+    return { ok: false, error: server.error, status: server.status }
+  }
   return { ok: true, focusUrl, ...server.server }
 }
 
@@ -216,7 +222,7 @@ const runJoin = async (
   if (attempt.isCancelled()) return CANCELLED
   if (!server.ok) {
     ctx.end(attempt)
-    return deps.fail(attempt.roomId, server.error)
+    return deps.fail(attempt.roomId, server.error, server.status)
   }
   const outcome = await waitForJoined(deps, frame, attempt, {
     roomId: attempt.roomId,
@@ -248,7 +254,7 @@ export function makeFrameJoin(deps: {
     closeFrame: (() => void) | null
   } | null
   notify: () => void
-  fail: (roomId: string, error: CallError) => Result<CallError>
+  fail: (roomId: string, error: CallError, status?: number) => CallJoinResult
   announceJoin: (call: FrameAnnounce) => Promise<Result<CallError>>
   /** Hangs the call up, as the frame going away does. */
   leave: () => Promise<void>

@@ -69,6 +69,7 @@ import {
 } from './lazyPanels'
 import { roomListQuery, unreadThreadsQuery } from './queries'
 import { markRoomOpenStart } from './roomOpenTiming'
+import { useScheduledView } from './scheduledRoute'
 import { useFolders } from './useFolders'
 import { useI18n } from './useI18n'
 import { useMyAssistantRoomId } from './useMyBot'
@@ -498,12 +499,14 @@ function listPane(
 }
 
 /**
- * What takes the place of the conversation: Create (D326), or a thread
- * expanded into the middle column (D406); null for the conversation.
+ * What takes the place of the conversation: Create (D326), the scheduled
+ * messages of the room (#1185), or a thread expanded into the middle column
+ * (D406); null for the conversation.
  */
 function inPlaceOfChat(
   createKind: string | null,
-  shownThread: ExpandedThread | null
+  shownThread: ExpandedThread | null,
+  scheduled: ReactElement | null
 ): ReactElement | null {
   if (createKind !== null)
     return (
@@ -515,6 +518,7 @@ function inPlaceOfChat(
         )}
       </MainColumn>
     )
+  if (scheduled) return <MainColumn>{scheduled}</MainColumn>
   if (shownThread) return <MainColumn>{shownThread.view}</MainColumn>
   return null
 }
@@ -602,6 +606,7 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
     props
   )
   useForgetAddressOnCallSwitch(isAwayFromFrame, setSearchParams)
+  const scheduled = useScheduledView(id)
   const closeInfo = (): void => {
     info.setInfoPanel('closed')
   }
@@ -619,7 +624,7 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
       banner={<SecurityBanner />}
       start={listPane(isEmbedded, tab)}
       main={
-        inPlaceOfChat(createKind, shownThread) ?? (
+        inPlaceOfChat(createKind, shownThread, scheduled) ?? (
           <ChatPane
             key={id}
             roomId={id}
@@ -929,6 +934,21 @@ export function RoomsScreen(): ReactElement {
       }}
       onToggleFolded={() => {
         toggleFolded(thread)
+      }}
+      onLeaveExpanded={() => {
+        setThreads(open =>
+          open.map(other =>
+            other === thread
+              ? { ...other, isExpanded: false, isFolded: true, isAuto: false }
+              : other
+          )
+        )
+        // The conversation comes back with the caret in its field, as a
+        // room picked in Spotchat (the `compose` state of D509)
+        void navigate(
+          { pathname: location.pathname, search: location.search },
+          { replace: true, state: { compose: true } }
+        )
       }}
       onClose={() => {
         setThreads(open => open.filter(other => other !== thread))

@@ -309,6 +309,17 @@ function MessageBubbleView({
             }
           : undefined
       }
+      // A message being ticked has no menu of its own: a right click does
+      // nothing, never the menu of the browser, whose « Save image as »
+      // cannot fetch the address of the image (D759). On the row itself: its
+      // content is inert, so the event never reaches the bubble
+      onContextMenu={
+        selection
+          ? event => {
+              event.preventDefault()
+            }
+          : undefined
+      }
       onKeyDown={
         selection
           ? event => {
