@@ -202,7 +202,8 @@ describe('the language a message is translated into by itself', () => {
           allDay: false,
           timeZone: 'Europe/Paris',
           videoConferenceUrl: null,
-          url: null
+          url: null,
+          attendees: []
         }
       }
     ]

@@ -31,7 +31,11 @@ const MEETING: CreatedMeeting = {
   allDay: false,
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
-  url: 'https://twake.test/calendar/events/uid-1'
+  url: 'https://twake.test/calendar/events/uid-1',
+  attendees: [
+    { email: 'alice@twake.test', name: 'Alice Martin' },
+    { email: 'bob@twake.test', name: null }
+  ]
 }
 
 // D769 (updates D672): « Schedule a meeting » tells the room of the meeting

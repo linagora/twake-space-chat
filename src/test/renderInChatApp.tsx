@@ -3,6 +3,8 @@ import { type ReactElement } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
+import { type Directory } from '@/application/ports/Directory'
+import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
 import { ChatAppProvider } from '@/ui/chatAppContext'
 
 import { type InMemoryChatRepository } from './fakes/InMemoryChatRepository'
@@ -19,7 +21,9 @@ export function renderInChatApp(
   /** The members, roles and settings of the rooms. */
   roomManagement = new InMemoryRoomManagement(),
   /** The services of the deployment the screen links to; absent: none. */
-  services: { meetUrl?: string | null; twakeCalendarUrl?: string | null } = {}
+  services: { meetUrl?: string | null; twakeCalendarUrl?: string | null } = {},
+  /** ToM and the stack of the workplace (Calendar's intents); absent: none. */
+  ports: { directory?: Directory; meetingScheduler?: MeetingScheduler } = {}
 ): ChatApp {
   const app = createChatApp({
     ...chatPorts(repository),
@@ -29,7 +33,8 @@ export function renderInChatApp(
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
-    meetUrl: services.meetUrl ?? null
+    meetUrl: services.meetUrl ?? null,
+    ...ports
   })
   renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>

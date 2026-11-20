@@ -129,7 +129,11 @@ const MEETING = {
   allDay: false,
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
-  url: 'https://twake.test/calendar/events/uid-1'
+  url: 'https://twake.test/calendar/events/uid-1',
+  attendees: [
+    { email: 'alice@twake.test', name: 'Alice Martin' },
+    { email: 'carol@twake.test', name: null }
+  ]
 }
 const MEETING_TEXT = '📅 Sprint review\nThursday, November 12, 2026'
 
@@ -267,9 +271,15 @@ describe('MatrixChatRepository.saveMessage', () => {
         all_day: false,
         time_zone: 'Europe/Paris',
         video_conference_url: 'https://meet.twake.test/abc-defg-hij',
-        url: 'https://twake.test/calendar/events/uid-1'
+        url: 'https://twake.test/calendar/events/uid-1',
+        attendees: [
+          { email: 'alice@twake.test', name: 'Alice Martin' },
+          { email: 'carol@twake.test', name: null }
+        ]
       }
     })
+    // The text of the other clients names nobody
+    expect(homeserver.sent[0]?.body).toHaveProperty('body', MEETING_TEXT)
   })
 
   it('sends no meeting with a normal message', async () => {

@@ -6,6 +6,7 @@ import {
   meetingWhen,
   newEventUrl,
   pickAttendees,
+  readCreatedMeeting,
   readMeetingContent,
   toMeetingContent,
   type CreatedMeeting,
@@ -121,7 +122,12 @@ const CREATED: CreatedMeeting = {
   allDay: false,
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
-  url: 'https://twake.test/calendar/events/uid-1'
+  url: 'https://twake.test/calendar/events/uid-1',
+  // Every attendee, the organizer too, as Calendar counts them (v2)
+  attendees: [
+    { email: 'alice@twake.test', name: 'Alice Martin' },
+    { email: 'carol@twake.test', name: null }
+  ]
 }
 
 /** The key as a message carries it, for a meeting of Calendar. */
@@ -133,7 +139,11 @@ const CONTENT: MeetingContent = {
   all_day: false,
   time_zone: 'Europe/Paris',
   video_conference_url: 'https://meet.twake.test/abc-defg-hij',
-  url: 'https://twake.test/calendar/events/uid-1'
+  url: 'https://twake.test/calendar/events/uid-1',
+  attendees: [
+    { email: 'alice@twake.test', name: 'Alice Martin' },
+    { email: 'carol@twake.test', name: null }
+  ]
 }
 
 describe('the meeting a message carries', () => {
@@ -241,8 +251,123 @@ describe('the meeting a message carries', () => {
       allDay: false,
       timeZone: '',
       videoConferenceUrl: null,
-      url: null
+      url: null,
+      attendees: []
     })
+  })
+
+  // A message sent before the attendees were carried (D769, v1)
+  it('reads a key without attendees as a meeting nobody is listed in', () => {
+    const { attendees: _attendees, ...v1 } = CONTENT
+
+    expect(readMeetingContent(v1)).toEqual({ ...CREATED, attendees: [] })
+  })
+
+  it('reads attendees of another shape in the key as nobody', () => {
+    expect(
+      readMeetingContent({ ...CONTENT, attendees: 'alice@twake.test' })
+    ).toEqual({ ...CREATED, attendees: [] })
+  })
+
+  it('keeps only the attendees of the key that have an address', () => {
+    expect(
+      readMeetingContent({
+        ...CONTENT,
+        attendees: [
+          { email: 'alice@twake.test', name: 'Alice Martin' },
+          { name: 'No address' },
+          { email: 42, name: 'Not an address' },
+          'dan@twake.test',
+          null,
+          { email: 'carol@twake.test', name: 7 }
+        ]
+      })?.attendees
+    ).toEqual([
+      { email: 'alice@twake.test', name: 'Alice Martin' },
+      { email: 'carol@twake.test', name: null }
+    ])
+  })
+})
+
+/*
+ * The attendees Calendar gives back with the event it created (CREATE
+ * intent, contract of 2026-11-20: `attendees: { email, name | null }[]`,
+ * every attendee, the organizer too). Read as untrusted, as the rest.
+ */
+describe('the attendees of the meeting Calendar created', () => {
+  /** What the intent gives back, with these attendees. */
+  const created = (attendees: unknown): Record<string, unknown> => ({
+    uid: 'uid-1',
+    title: 'Sprint review',
+    start: '2026-11-12T09:00:00Z',
+    end: '2026-11-12T10:00:00Z',
+    allDay: false,
+    timeZone: 'Europe/Paris',
+    videoConferenceUrl: null,
+    url: null,
+    attendees
+  })
+
+  it('keeps every attendee, with their name or none', () => {
+    expect(
+      readCreatedMeeting(
+        created([
+          { email: 'alice@twake.test', name: 'Alice Martin' },
+          { email: 'carol@twake.test', name: null }
+        ])
+      )?.attendees
+    ).toEqual([
+      { email: 'alice@twake.test', name: 'Alice Martin' },
+      { email: 'carol@twake.test', name: null }
+    ])
+  })
+
+  it('reads an event without attendees as nobody listed', () => {
+    const { attendees: _attendees, ...withoutAttendees } = created([])
+
+    expect(readCreatedMeeting(withoutAttendees)?.attendees).toEqual([])
+  })
+
+  it.each([
+    ['no list', 'alice@twake.test'],
+    ['a record', { email: 'alice@twake.test' }],
+    ['nothing', null]
+  ])('reads attendees given as %s as nobody', (_case, attendees) => {
+    expect(readCreatedMeeting(created(attendees))?.attendees).toEqual([])
+  })
+
+  it.each([
+    ['no address', { name: 'Bob' }],
+    ['an address that is no text', { email: 42, name: 'Bob' }],
+    ['an empty address', { email: '', name: 'Bob' }],
+    ['no record', 'bob@twake.test'],
+    ['nothing', null]
+  ])('drops an attendee with %s, keeps the others', (_case, attendee) => {
+    expect(
+      readCreatedMeeting(
+        created([attendee, { email: 'carol@twake.test', name: null }])
+      )?.attendees
+    ).toEqual([{ email: 'carol@twake.test', name: null }])
+  })
+
+  it('reads a name that is no text as no name', () => {
+    expect(
+      readCreatedMeeting(created([{ email: 'carol@twake.test', name: 7 }]))
+        ?.attendees
+    ).toEqual([{ email: 'carol@twake.test', name: null }])
+  })
+
+  // Any client can send the key: a list is no wall of avatars in the room
+  it('keeps at most 100 attendees, the first ones', () => {
+    const many = Array.from({ length: 150 }, (_, i) => ({
+      email: `u${String(i)}@twake.test`,
+      name: null
+    }))
+
+    const attendees = readCreatedMeeting(created(many))?.attendees
+
+    expect(attendees).toHaveLength(100)
+    expect(attendees?.[0]).toEqual({ email: 'u0@twake.test', name: null })
   })
 })
 
@@ -282,6 +407,16 @@ describe('when a meeting is', () => {
       expect(when).not.toMatch(/\b(8|10)\b/)
       expect(when).not.toMatch(/\d:\d\d/)
     }
+  })
+
+  // The text of the other clients stays the v1 text: no list of addresses
+  it('leaves the attendees out of the text of the message', () => {
+    const text = meetingMessageText(CREATED, 'en', 'UTC')
+
+    expect(text).toBe(
+      meetingMessageText({ ...CREATED, attendees: [] }, 'en', 'UTC')
+    )
+    expect(text).not.toMatch(/alice@|carol@|Alice Martin/)
   })
 
   it('is the line of the message, in the zone of the meeting', () => {

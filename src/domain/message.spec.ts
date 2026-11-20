@@ -149,7 +149,8 @@ const calendarEvent: CreatedMeeting = {
   allDay: false,
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
-  url: 'https://twake.test/calendar/events/uid-1'
+  url: 'https://twake.test/calendar/events/uid-1',
+  attendees: []
 }
 
 describe('a meeting of Twake Calendar in a message', () => {

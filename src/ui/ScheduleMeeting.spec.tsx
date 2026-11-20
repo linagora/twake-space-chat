@@ -103,7 +103,12 @@ const MEETING = {
   allDay: false,
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
-  url: 'https://twake.test/calendar/events/uid-1'
+  url: 'https://twake.test/calendar/events/uid-1',
+  // Every attendee, the organizer too (contract of 2026-11-20)
+  attendees: [
+    { email: 'me@twake.test', name: 'Me' },
+    { email: 'bob@twake.test', name: 'Bob' }
+  ]
 }
 
 interface Seed {

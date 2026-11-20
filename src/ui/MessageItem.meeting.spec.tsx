@@ -58,7 +58,12 @@ const MEETING: CreatedMeeting = {
   allDay: false,
   timeZone: 'Europe/Paris',
   videoConferenceUrl: VIDEO,
-  url: EVENT
+  url: EVENT,
+  // Every attendee, the organizer too (meeting card v2, 2026-11-20)
+  attendees: [
+    { email: 'bob@twake.test', name: 'Bob Martin' },
+    { email: 'carol@twake.test', name: null }
+  ]
 }
 
 interface Seed {
@@ -273,6 +278,34 @@ describe('a meeting of Twake Calendar in the conversation', () => {
 
     expect(join.getAttribute('target')).toBe('_blank')
     expect(fireEvent.click(join)).toBe(true)
+  })
+
+  // Meeting card v2 (Clément, 2026-11-20, after the preview of Calendar):
+  // who is invited, never their replies (a snapshot of the creation)
+  it('shows who is invited: their avatars and how many they are', async () => {
+    renderMeeting()
+
+    const shown = await card()
+    expect(within(shown).getByText('2 participants')).toBeTruthy()
+    // The initials of the name, or of the address of one without a name
+    expect(within(shown).getByText('BM')).toBeTruthy()
+    expect(within(shown).getByText('CA')).toBeTruthy()
+  })
+
+  it('counts one attendee in the singular', async () => {
+    renderMeeting({
+      meeting: { attendees: [{ email: 'bob@twake.test', name: 'Bob Martin' }] }
+    })
+
+    expect(within(await card()).getByText('1 participant')).toBeTruthy()
+  })
+
+  it('names nobody for a meeting that lists no attendee (sent before v2)', async () => {
+    renderMeeting({ meeting: { attendees: [] } })
+
+    const shown = await card()
+    expect(shown.textContent).toContain('Sprint review')
+    expect(shown.textContent).not.toMatch(/participant/i)
   })
 
   // A label that vouches for a link is given by origin alone, never by a

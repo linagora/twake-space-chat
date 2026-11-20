@@ -3,7 +3,7 @@
 // « Calendar / Event Invitation Card », Created): a date tile, the title,
 // when it is, and its links. What it says comes in its props; which label a
 // link gets is decided by the screen (MessageItem.meeting.spec.tsx).
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { type ComponentProps } from 'react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -163,5 +163,51 @@ describe('MeetingCard', () => {
     expect(screen.getByTestId('meeting-card').textContent).toContain(
       title.trim()
     )
+  })
+
+  /*
+   * Meeting card v2 (Clément, 2026-11-20, after the preview of Calendar):
+   * the card shows who is invited, as avatars and « N participants ». Never
+   * their replies: the card is the meeting as created, a reply given later
+   * would not reach it.
+   */
+  it('shows the attendees as avatars and their count', () => {
+    renderCard({
+      attendees: {
+        // A name, or the address of an attendee without one
+        names: ['Alice Martin', 'carol@twake.test'],
+        label: '2 participants'
+      }
+    })
+
+    const card = screen.getByTestId('meeting-card')
+    expect(within(card).getByText('2 participants')).toBeTruthy()
+    // The initials of each, the name or else the address
+    expect(within(card).getByText('AM')).toBeTruthy()
+    expect(within(card).getByText('CA')).toBeTruthy()
+  })
+
+  it('shows no attendee when the meeting lists nobody', () => {
+    renderCard({ attendees: { names: [], label: '0 participants' } })
+
+    const card = screen.getByTestId('meeting-card')
+    expect(within(card).queryByText(/participants/)).toBeNull()
+    expect(card.textContent).not.toMatch(/participant/)
+  })
+
+  it('shows the count of a long list, with a few avatars only', () => {
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+    renderCard({
+      attendees: {
+        names: letters.map(letter => `${letter} Person`),
+        label: '26 participants'
+      }
+    })
+
+    const card = screen.getByTestId('meeting-card')
+    expect(within(card).getByText('26 participants')).toBeTruthy()
+    const avatars = within(card).queryAllByText(/^[A-Z]P$/)
+    expect(avatars.length).toBeGreaterThan(0)
+    expect(avatars.length).toBeLessThan(letters.length)
   })
 })

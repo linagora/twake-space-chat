@@ -30,7 +30,11 @@ const KEY = {
   all_day: false,
   time_zone: 'Europe/Paris',
   video_conference_url: 'https://meet.twake.test/abc-defg-hij',
-  url: 'https://twake.test/calendar/events/uid-1'
+  url: 'https://twake.test/calendar/events/uid-1',
+  attendees: [
+    { email: 'pierre@twake.app', name: 'Pierre Dupont' },
+    { email: 'carol@twake.app', name: null }
+  ]
 }
 
 const MEETING = {
@@ -41,7 +45,11 @@ const MEETING = {
   allDay: false,
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
-  url: 'https://twake.test/calendar/events/uid-1'
+  url: 'https://twake.test/calendar/events/uid-1',
+  attendees: [
+    { email: 'pierre@twake.app', name: 'Pierre Dupont' },
+    { email: 'carol@twake.app', name: null }
+  ]
 }
 
 /** Pierre announces a meeting, its key as given. */
@@ -75,6 +83,15 @@ describe('readMessages, a meeting of Twake Calendar', () => {
 
     expect(message?.calendarEvent).toEqual(MEETING)
     expect(message?.text).toBe(BODY)
+  })
+
+  // Sent before the attendees were carried (D769, v1): still a card
+  it('reads a meeting whose key lists no attendees as nobody listed', async () => {
+    const { attendees: _attendees, ...v1 } = KEY
+
+    const [message] = await read(announced('$v1', v1))
+
+    expect(message?.calendarEvent).toEqual({ ...MEETING, attendees: [] })
   })
 
   it('reads no meeting in a message without the key', async () => {

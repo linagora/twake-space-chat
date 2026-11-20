@@ -165,7 +165,12 @@ test('a user schedules a meeting from the composer, in the form of Twake Calenda
       allDay: false,
       timeZone: 'Europe/Paris',
       videoConferenceUrl: `https://meet.twake.test/${stamp}`,
-      url: `${CALENDAR}/events/uid-${stamp}`
+      url: `${CALENDAR}/events/uid-${stamp}`,
+      // Every attendee, the organizer too (meeting card v2, 2026-11-20)
+      attendees: [
+        { email: 'alice@twake.test', name: 'Alice' },
+        { email: 'bob@twake.test', name: null }
+      ]
     }),
     ENV
   )
@@ -200,6 +205,12 @@ test('a user schedules a meeting from the composer, in the form of Twake Calenda
   await expect(screen.getByTestId('timeline')).toContainText(title, {
     timeout: 15_000
   })
+  // Its card names who Calendar invited; the organizer, who sent it, is
+  // offered no answer (meeting card v2, 2026-11-20)
+  const card = screen.getByTestId('meeting-card').filter({ hasText: title })
+  await expect(card.getByText('2 participants', { exact: true })).toBeVisible()
+  await expect(card.getByRole('button', { name: 'Yes' })).toHaveCount(0)
+  await expect(card.getByRole('button', { name: 'No' })).toHaveCount(0)
   // One message, with the link of the video conference
   await expect
     .poll(

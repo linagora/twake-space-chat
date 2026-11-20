@@ -21,7 +21,12 @@ const RESULT = {
   allDay: false,
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
-  url: 'https://twake.test/calendar/events/uid-1'
+  url: 'https://twake.test/calendar/events/uid-1',
+  // Every attendee, the organizer too (contract of 2026-11-20)
+  attendees: [
+    { email: 'alice@twake.test', name: 'Alice Martin' },
+    { email: 'bob@twake.test', name: null }
+  ]
 }
 
 const aMeeting = (overrides: Partial<CreatedMeeting> = {}): CreatedMeeting => ({
@@ -33,6 +38,7 @@ const aMeeting = (overrides: Partial<CreatedMeeting> = {}): CreatedMeeting => ({
   timeZone: 'Europe/Paris',
   videoConferenceUrl: null,
   url: null,
+  attendees: [],
   ...overrides
 })
 
