@@ -9,7 +9,10 @@ import {
 import { useTheme } from '@linagora/twake-mui'
 
 import { reportDiagnostic } from '@/app/errorReporting'
-import { type DriveLink } from '@/application/ports/DrivePicker'
+import {
+  isDrivePickStage,
+  type DriveLink
+} from '@/application/ports/DrivePicker'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { IntentDialog } from '@/ds/IntentDialog/IntentDialog'
 
@@ -28,11 +31,14 @@ const MAX_FILE_SIZE = 50 * 1024 * 1024
  * `intent-create` or `intent-timeout`, read on the `stage` of the error
  * (`DrivePickError`), or `render` for the dialog itself. Sentry gets the
  * stage as the operation of the area `drive`, with the message scrubbed of
- * ids and tokens (`reportDiagnostic`).
+ * ids and tokens (`reportDiagnostic`). Any other `stage` an error happens to
+ * carry is no name of an operation: that failure is one without stage, told
+ * by the global report alone.
  * Used by: `useDrivePicker`.
  */
 function reportStage(error: unknown, stage: unknown): void {
-  if (typeof stage !== 'string') return
+  // `render` is the stage of the UI itself, not one of the port
+  if (stage !== 'render' && !isDrivePickStage(stage)) return
   reportDiagnostic(error, { area: 'drive', operation: stage })
 }
 

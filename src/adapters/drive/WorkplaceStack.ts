@@ -167,7 +167,12 @@ function deadline(ms: number): Deadline {
       reject(new Error(NOT_READY))
     }, ms)
   })
-  return { expired, clear: () => clearTimeout(timer) }
+  return {
+    expired,
+    clear: () => {
+      clearTimeout(timer)
+    }
+  }
 }
 
 /**

@@ -31,9 +31,26 @@ export type DrivePick =
  * Where a picker that fails stopped (#1257): `sdk` (no client of the stack
  * can be built), `token` (the exchange of the ID token failed), `intent-create`
  * (the stack gives no picker), `intent-timeout` (the picker never showed).
+ * The one list of the stages: the type and its guard are derived from it.
  */
-export type DrivePickStage =
-  'sdk' | 'token' | 'intent-create' | 'intent-timeout'
+export const DRIVE_PICK_STAGES = [
+  'sdk',
+  'token',
+  'intent-create',
+  'intent-timeout'
+] as const
+
+export type DrivePickStage = (typeof DRIVE_PICK_STAGES)[number]
+
+/**
+ * Says whether a value read on an error is a stage of the picker. An error
+ * comes from outside the types (anything may be thrown, with any `stage`):
+ * the diagnostics take a known stage for name, never such a value as is.
+ * Used by: `useDrivePicker` (`reportStage`).
+ */
+export function isDrivePickStage(value: unknown): value is DrivePickStage {
+  return (DRIVE_PICK_STAGES as readonly unknown[]).includes(value)
+}
 
 /** What `pick` rejects with at one of the stages: never carries a token. */
 export class DrivePickError extends Error {
