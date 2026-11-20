@@ -13,7 +13,8 @@ import {
   Icon,
   Link,
   Previous,
-  Key
+  Key,
+  Settings
 } from '@linagora/twake-icons'
 import {
   Button,
@@ -63,6 +64,7 @@ import { PinnedView } from './PinnedView'
 import { ReasonDialog } from './ReasonDialog'
 import { RoomEditPanel } from './RoomEditPanel'
 import { RoomMembers } from './RoomMembers'
+import { RoomNotificationPrefsDialog } from './RoomNotificationPrefsDialog'
 import { RoomSearch } from './RoomSearch'
 import { RoomSettings } from './RoomSettings'
 import { SharedContent } from './SharedContent'
@@ -152,6 +154,7 @@ export function InfoPanel({
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null)
   const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null)
   const [isReporting, setIsReporting] = useState(false)
+  const [isAdvancedOpen, setIsAdvancedOpen] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [isPhotoLarge, setIsPhotoLarge] = useState(false)
   const { data: permissions } = useQuery(
@@ -674,6 +677,19 @@ export function InfoPanel({
             />
           </MenuItem>
         ))}
+        {/* Beside the levels, as Slack: follow every thread, badge every message */}
+        <MenuItem
+          data-testid="room-advanced-settings"
+          onClick={() => {
+            setMoreMenu(null)
+            setIsAdvancedOpen(true)
+          }}
+        >
+          <ListItemIcon>
+            <Icon icon={Settings} />
+          </ListItemIcon>
+          <ListItemText primary={t('info.advancedSettings')} />
+        </MenuItem>
         <Divider />
         <MenuItem
           data-testid="jump-to-date"
@@ -774,6 +790,14 @@ export function InfoPanel({
                 else showActionFailed(t, result.error, 'room-report-notice')
                 return result
               })
+          }}
+        />
+      ) : null}
+      {isAdvancedOpen ? (
+        <RoomNotificationPrefsDialog
+          roomId={roomId}
+          onClose={() => {
+            setIsAdvancedOpen(false)
           }}
         />
       ) : null}

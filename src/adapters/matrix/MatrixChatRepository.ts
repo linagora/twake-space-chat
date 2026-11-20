@@ -123,9 +123,14 @@ export class MatrixChatRepository implements ChatRepository {
     this.messageSender = new MatrixMessageSender(client, () => {
       this.#scheduleNotify()
     })
-    this.accountPrefs = new MatrixAccountPrefs(client, () => {
-      this.#scheduleNotify()
-    })
+    this.accountPrefs = new MatrixAccountPrefs(
+      client,
+      () => {
+        this.#scheduleNotify()
+      },
+      // The room list holds the settings saved here before the sync echoes them
+      roomId => this.roomList.followsAllThreads(roomId)
+    )
     this.timelines = new MatrixTimelines(
       client,
       this.accountPrefs,
@@ -267,7 +272,8 @@ export class MatrixChatRepository implements ChatRepository {
       this.#client,
       () => this.roomList.directRoomIds(),
       listener,
-      roomId => this.accountPrefs.threadPrefs(roomId)
+      roomId => this.accountPrefs.threadPrefs(roomId),
+      roomId => this.roomList.followsAllThreads(roomId)
     )
   }
 
@@ -502,8 +508,10 @@ export class MatrixChatRepository implements ChatRepository {
 
   fetchActivity(): Promise<Activity> {
     return Promise.resolve(
-      readActivity(this.#client, roomId =>
-        this.accountPrefs.threadPrefs(roomId)
+      readActivity(
+        this.#client,
+        roomId => this.accountPrefs.threadPrefs(roomId),
+        roomId => this.roomList.followsAllThreads(roomId)
       )
     )
   }

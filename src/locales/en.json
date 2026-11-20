@@ -454,7 +454,12 @@
       "other": "Members of a space can join. This isn't changed here.",
       "listed": "In directory",
       "listedHelp": "Anyone can find this room in the public directory."
-    }
+    },
+    "advancedSettings": "Advanced settings",
+    "followAllThreads": "Follow every thread",
+    "followAllThreadsHelp": "Get notified about every new thread and its replies.",
+    "badgeEveryMessage": "Badge every new message",
+    "badgeEveryMessageHelp": "Show a badge on the room for every new message."
   },
   "security": {
     "banner": "This device is not verified: some messages cannot be read.",

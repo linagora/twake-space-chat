@@ -81,6 +81,17 @@ export interface ThreadPrefsContent {
   threads: ThreadPrefEntry[]
 }
 
+/**
+ * Account data. « Advanced settings » of each room: follow every thread,
+ * badge every new message. A room with both off is not in the map.
+ */
+export const ROOM_NOTIFICATION_PREFS_TYPE =
+  'app.twake.chat.room_notification_prefs'
+export interface RoomNotificationPrefsContent {
+  /** By room id; another client may have written anything in an entry. */
+  rooms: Record<string, unknown>
+}
+
 /** Account data. The rooms the user left (D76). */
 export const ARCHIVE_TYPE = 'app.twake.chat.archived_rooms'
 export interface ArchiveContent {

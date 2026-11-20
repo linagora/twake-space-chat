@@ -5,6 +5,7 @@ import {
 } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
+import { type RoomNotificationPrefs } from '@/domain/roomNotificationPrefs'
 
 import { type RoomListItem, type RoomRequestError } from './ChatRepository'
 
@@ -39,6 +40,14 @@ export interface RoomList {
     roomId: string,
     folder: string,
     isIn: boolean
+  ): Promise<Result<RoomRequestError>>
+  /**
+   * « Follow every thread » and « Badge every new message » of the room,
+   * read back in its flags; its notification level is left as it is.
+   */
+  saveRoomNotificationPrefs(
+    roomId: string,
+    prefs: RoomNotificationPrefs
   ): Promise<Result<RoomRequestError>>
   saveMarkedUnread(
     roomId: string,

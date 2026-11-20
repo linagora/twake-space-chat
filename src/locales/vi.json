@@ -454,7 +454,12 @@
       "other": "Thành viên của một space có thể tham gia. Không thay đổi ở đây.",
       "listed": "Trong danh bạ",
       "listedHelp": "Ai cũng có thể tìm thấy phòng này trong danh bạ công khai."
-    }
+    },
+    "advancedSettings": "Cài đặt nâng cao",
+    "followAllThreads": "Theo dõi mọi chuỗi",
+    "followAllThreadsHelp": "Nhận thông báo về mọi chuỗi mới và các trả lời của nó.",
+    "badgeEveryMessage": "Huy hiệu cho mọi tin nhắn mới",
+    "badgeEveryMessageHelp": "Hiện huy hiệu trên phòng cho mọi tin nhắn mới."
   },
   "security": {
     "banner": "Thiết bị này chưa được xác minh: một số tin nhắn không đọc được.",
