@@ -112,7 +112,10 @@ describe('the registry of keys and the sync', () => {
     'doNotDisturb',
     // Read once per opening of « Schedule a meeting »: a refresh would reload
     // the form of Calendar and count it opened twice
-    'meeting-attendees'
+    'meeting-attendees',
+    // Its read may send one uncached `/messages` per room of two with the
+    // person: read when a room opens, never at each sync (D761)
+    'conversation-of'
   ]
   const keys = Object.values(chatKeys).map(make =>
     (make as (...args: string[]) => readonly unknown[])(
@@ -138,6 +141,22 @@ describe('the registry of keys and the sync', () => {
     expect(refreshed.sort()).toEqual(
       heads.filter(head => !NOT_FROM_SYNC.includes(head)).sort()
     )
+  })
+})
+
+describe('the conversation links of a room (D761)', () => {
+  it('are not read again at each sync, at a message of another room or at a key change', async () => {
+    const queryClient = new QueryClient()
+    const key = chatKeys.conversationOf('a', '!r:x')
+    queryClient.setQueryData(key, null)
+
+    await refreshChanges(queryClient, 'a', [
+      { kind: 'sync' },
+      { kind: 'timeline', roomId: '!other:x' },
+      { kind: 'crypto' }
+    ])
+
+    expect(queryClient.getQueryState(key)?.isInvalidated).toBe(false)
   })
 })
 
