@@ -6,7 +6,7 @@ import itLocale from './it.json'
 import ru from './ru.json'
 import vi from './vi.json'
 
-// Issue #1245 (D703, then Dxxx): a call that cannot start says which of the
+// Issue #1245 (D703, then D757): a call that cannot start says which of the
 // four causes it is, in the seven languages (twake-react-app section 6):
 // English as the need words it, the others in their own language, never a
 // copy of English. A refusal shows the HTTP status, discreetly: « (error 502) ».

@@ -12,7 +12,7 @@ import { withToasts } from '@/test/withToasts'
 import { CallFailedNotice } from './CallFailedNotice'
 
 /*
- * Issue #1245 (D703, then Dxxx): when the call server cannot give the call,
+ * Issue #1245 (D703, then D757): when the call server cannot give the call,
  * the toast says which cause it is: it refused (HTTP error), it cannot be
  * reached, it did not answer in time, or the app cannot use its answer. Real
  * English words, not keys. The failures of the frame carry no HTTP status:

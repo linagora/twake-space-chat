@@ -12,7 +12,7 @@ import { withToasts } from '@/test/withToasts'
 import { CallButton } from './CallEntry'
 
 /*
- * Issue #1245 (Dxxx): on the screen before a call (D751: a join error is a
+ * Issue #1245 (D757): on the screen before a call (D751: a join error is a
  * toast and the screen stays), a call server that fails says which case it
  * is, a sentence per case and not one for all:
  * - it refused: « The call server refused the call… (error 502) », the HTTP

@@ -9,7 +9,7 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { makeCallControls } from './calls'
 
 /*
- * Issue #1245 (Dxxx): a call server that refuses the call says its HTTP
+ * Issue #1245 (D757): a call server that refuses the call says its HTTP
  * status to the user, « (error 502) », so the next report names the cause.
  * The status the port gives (`CallServerResult.status`, D703) must therefore
  * come out of `join` with the error, for the native call and for the call in

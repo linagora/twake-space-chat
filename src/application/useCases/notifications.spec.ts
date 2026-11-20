@@ -214,6 +214,29 @@ describe('watchNotifications', () => {
     expect(notifier.shown).toEqual([])
     expect(notifier.sounds).toBe(1)
   })
+
+  // The bug: no badge for a thread the user does not follow, but a sound
+  // when a reply arrives (D60: tell only what the badge counts)
+  it('neither shows nor sounds a reply in a thread the user does not follow', async () => {
+    const { chatRepository, notifier, watch } = setup()
+    notifier.preferences = { browser: true, sound: true, showText: true }
+    watch()
+
+    chatRepository.emitIncoming({
+      ...NOTICE,
+      thread: { isFollowing: false, isMuted: false }
+    })
+    // A followed thread still tells: the silence above is the thread's
+    chatRepository.emitIncoming({
+      ...NOTICE,
+      messageId: '$2',
+      thread: { isFollowing: true, isMuted: false }
+    })
+    await flush()
+
+    expect(notifier.shown).toEqual([expect.objectContaining({ tag: '$2' })])
+    expect(notifier.sounds).toBe(1)
+  })
 })
 
 /*

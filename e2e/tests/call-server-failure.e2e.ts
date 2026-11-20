@@ -1,6 +1,6 @@
 // The call server (POST {focus}/sfu/get) fails in four different ways, and
 // an error toast over the screen before the call says which (#1245, D703,
-// Dxxx): it answered with an HTTP error (the status shown, « (error 502) »),
+// D757): it answered with an HTTP error (the status shown, « (error 502) »),
 // it answered 200 with something the app cannot use, it could not be reached,
 // or it did not answer in time. A 503 with a Retry-After is asked again once.
 // The stack's server is answered here as each failure would be.

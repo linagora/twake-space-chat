@@ -5,7 +5,7 @@ import { MatrixCalls } from './MatrixCalls'
 /*
  * Issue #1245 (cannot start a call on dev): the one code `token_failed` hid
  * the different failures of POST {focus}/sfu/get. D703 told three apart; the
- * next report must name the cause (Dxxx), so the port now tells four:
+ * next report must name the cause (D757), so the port now tells four:
  * - the call server answered with an HTTP error: `token_refused`, carrying
  *   the HTTP status, and the Matrix `errcode` of the body when it has one;
  * - it could not be reached (network, CORS): `connection_failed`;
