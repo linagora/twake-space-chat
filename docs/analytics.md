@@ -198,6 +198,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_deleted` | A message is deleted; `own` false: the message of someone else, deleted as a moderator | `roomId`, `own`: boolean, `input` |
 | `message_delete_succeeded` | | `roomId` |
 | `message_delete_failed` | | `roomId`, `errorCode` |
+| `message_moved_to_thread` | A reply is moved into the thread of the message it quotes (copied there, the original deleted) | `roomId`, `input` |
+| `message_move_to_thread_failed` | The copy failed (`cannot_thread` when the quoted message cannot root a thread), or the original could not be deleted (`original_kept`) | `roomId`, `errorCode` |
 | `person_ignored` | A person ignored (their messages hidden) or shown again, from their profile; never who | `isIgnored`: boolean, `input` |
 | `person_ignore_failed` | | `errorCode` |
 | `message_reported` | A message reported to the administrators of the homeserver; never the reason | `roomId`, `hasReason`: boolean, `input` |

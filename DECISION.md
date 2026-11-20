@@ -10842,7 +10842,20 @@ Clément, after Slack's « Advanced settings » of a channel: « Desktop notific
 - Analytics: `room_notification_prefs_changed` gains `desktop`, `mobile`.
 - `src/domain/roomNotificationPrefs.ts`, `src/adapters/matrix/roomFlags.ts`, `src/adapters/matrix/MatrixNotificationSettings.ts`, `src/adapters/matrix/pushActionsWithoutMaster.ts`, `src/application/useCases/notifications.ts`, `src/ui/RoomNotificationPrefsDialog.tsx`; e2e `room-desktop-mobile` written, not run (D616).
 
-## D771. Keyboard shortcuts the user sets (asked by Clément, 2026-11-20; updates D42, D379)
+## D771. « Move to thread » moves an own reply into the thread of the message it quotes (asked by Clément, 2026-11-20; completes D766, updates D274)
+
+Feedback: « I replied to the message, but having a thread there would have been a better choice: having the ability to attach / move a message to a thread afterwards might be useful ». D766 makes the thread one click away before writing; this is for the reply already sent.
+
+- **Matrix**: a sent event keeps its relation (an edit may not change `m.relates_to`), so moving is a copy then a deletion: the copy is a reply in the thread (`m.thread`, spec v1.4), the original is redacted as « Delete » does. No custom event type.
+- **Offered** in the « … » menu, right after « Start a thread » (the order of D274 becomes Start a thread, Move to thread, Edit), on a message of the user only, of the main timeline, that answers a message (`m.in_reply_to`) not deleted, sent, readable, not a notice nor a poll, with no thread of its own, where the user may write and delete (`canMoveToThread`). Never on the message of someone else: a moderator copying it would speak in its author's name.
+- **Thread**: the thread of the quoted message; when that message is itself in a thread, the root of that thread. A quoted event that carries another relation cannot root a thread: refused, nothing sent. A quoted event out of the loaded history is fetched once.
+- **Copy**: the text as last corrected, files, voice and places as they are, without the quote; not marked « Forwarded » (the author moves their own words). **Mentions dropped** (`m.mentions: {}`): the people it named were notified when it was first sent and are not notified twice; the copy no longer highlights them. Then the thread window opens on it.
+- **Failure**: a copy that fails deletes nothing and leaves no failed message to retry (its echo is cancelled); toast. A copy sent whose original cannot be deleted opens the thread and says so (toast): the message then shows in both places until deleted by hand.
+- **Lost with the original**: its reactions, read receipts, pin and saved mark; the moved copy lands at the end of the thread with the time of the move. The room keeps a « deleted message » notice where it was.
+- Analytics: `message_moved_to_thread`, `message_move_to_thread_failed`.
+- `src/domain/moveToThread.ts`, `src/application/useCases/moveToThread.ts`, `MatrixMessageSender.saveCopyToThread`, `src/ui/MessageItem.tsx`; specs beside them, contract `MessageSender.contract.ts`, `e2e/tests/move-to-thread.e2e.ts` (nightly).
+
+## D772. Keyboard shortcuts the user sets (asked by Clément, 2026-11-20; updates D42, D379)
 
 Clément: « dans les settings une option shortcut, qui permet à l'utilisateur de configurer ses propres shortcuts », to go from one channel to the next, open and close a thread, open Spotchat.
 

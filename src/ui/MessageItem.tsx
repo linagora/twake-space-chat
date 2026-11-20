@@ -107,6 +107,7 @@ import {
 } from './format'
 import { EmojiPickerPanel, RoomImageViewer, RoomPdfViewer } from './lazyPanels'
 import { messageLabel, shortQuote } from './messageLabel'
+import { moveToThreadItems, useMoveToThread } from './moveToThreadItem'
 import {
   chatKeys,
   contactNamesQuery,
@@ -211,6 +212,7 @@ export function MessageToolbarFor({
   messageId,
   actions,
   onStartThread,
+  onMoveToThread,
   onOpenProfile,
   onTranslate,
   hoverAlign,
@@ -224,6 +226,8 @@ export function MessageToolbarFor({
   /** A message with no thread yet, in a room the user may post in: drives
    * both « Start a thread » of the menu and its button on the hover. */
   onStartThread?: () => void
+  /** « Move to thread », from `useMoveToThread`: absent where not offered. */
+  onMoveToThread?: (event: MouseEvent) => void
   onOpenProfile?: (userId: string, source: 'author') => void
   /** Translates the bubble: only where `actions.translate` exists. */
   onTranslate?: (prompt: ScribePrompt) => void
@@ -377,6 +381,7 @@ export function MessageToolbarFor({
         'message-start-thread',
         onStartThread
       ),
+      ...moveToThreadItems(t, onMoveToThread),
       ...item(t('chat.edit'), Pen, 'message-edit', actions.onEdit)
     ],
     [...translateItems(t, onTranslate), ...assistantItems],
@@ -713,6 +718,7 @@ function MessageItemView({
   const assistant = useIsMyAssistant()
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
+  const moveToThread = useMoveToThread(roomId, message, actions, onOpenThread)
   const queryClient = useQueryClient()
   const { isDirect: isDirectRoom, isEncrypted: isEncryptedRoom } =
     useRoomFacts(roomId)
@@ -1003,6 +1009,7 @@ function MessageItemView({
                   }
                 : undefined
             }
+            onMoveToThread={moveToThread}
             onTranslate={translation.pick}
           />
         ) : null
