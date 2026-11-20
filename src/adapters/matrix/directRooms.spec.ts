@@ -501,19 +501,17 @@ function writesOf(save: jest.SpyInstance, type: string): unknown[] {
     .map(([, content]) => content as unknown)
 }
 
-/** The rooms left by the user and forgotten after, each forget after its leave. */
-function leftAndForgotten(
+/**
+ * No room left nor forgotten: an empty duplicate stays joined, hidden from
+ * the list while empty, since the person may still write there from a
+ * client that has not moved (Clément, 2026-11-20, evening).
+ */
+function expectNothingLeft(
   leave: jest.SpyInstance,
   forget: jest.SpyInstance
-): string[] {
-  return leave.mock.calls.flatMap(([roomId], index) => {
-    const at = forget.mock.calls.findIndex(([id]) => id === roomId)
-    return at !== -1 &&
-      (forget.mock.invocationCallOrder[at] ?? 0) >
-        (leave.mock.invocationCallOrder[index] ?? 0)
-      ? [roomId as string]
-      : []
-  })
+): void {
+  expect(leave).not.toHaveBeenCalled()
+  expect(forget).not.toHaveBeenCalled()
 }
 
 /** A space the user is in, of her and Carol, that lists this room as its child. */
@@ -622,8 +620,10 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
         roomId: '!latest:t'
       })
       await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe('!latest:t')
-      // Rule 2 leaves the empty one and rule 3 records it: no write of m.direct
+      // The empty one stays, joined and in m.direct: nothing to write, nor
+      // to record (rule 3)
       expect(writesOf(save, EventType.Direct)).toEqual([])
+      expect(writesOf(save, RECORD)).toEqual([])
     }
   })
 
@@ -884,7 +884,7 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
       ok: true,
       roomId: '!roomc:t'
     })
-    // The empty room A is left by rule 2 and recorded by rule 3
+    // The empty room A stays, joined and in m.direct, hidden by the list
     expect(writesOf(save, EventType.Direct)).toEqual([])
   })
 
@@ -1353,9 +1353,12 @@ describe('the original invitation read in the history (rule 1, case 10p)', () =>
   })
 })
 
-describe('the empty duplicates of the conversation, left (rule 2)', () => {
-  it('leaves and forgets the empty room m.direct lists for them once the room opened holds messages (case 5)', async () => {
-    const { rooms, leave, forget } = await account(
+// Clément, 2026-11-20 (evening), reverses the leave of D772: an empty
+// duplicate is hidden by the list while empty, never left, for the person may
+// still write there from a client that has not moved
+describe('the empty duplicates of the conversation, kept (rule 2)', () => {
+  it('keeps the empty room m.direct lists for them, joined and in m.direct beside the room opened, which holds messages (case 5)', async () => {
+    const { rooms, leave, forget, stored } = await account(
       [EMPTY_DM, GROUP],
       EMPTY_IN_DIRECT
     )
@@ -1364,10 +1367,15 @@ describe('the empty duplicates of the conversation, left (rule 2)', () => {
       ok: true,
       roomId: '!grp:t'
     })
-    expect(leftAndForgotten(leave, forget)).toEqual(['!emptydm:t'])
+    expectNothingLeft(leave, forget)
+    expect(
+      [
+        ...((stored(EventType.Direct) as Record<string, string[]>)[BOB] ?? [])
+      ].sort()
+    ).toEqual(['!emptydm:t', '!grp:t'])
   })
 
-  it('leaves every empty room m.direct lists for them, never the one opened', async () => {
+  it('keeps every empty room m.direct lists for them', async () => {
     const second: Shape = { id: '!emptydm2:t', createdAt: NOW - 3 * DAY }
     const { rooms, leave, forget } = await account([EMPTY_DM, second, GROUP], {
       [BOB]: ['!emptydm:t', '!grp:t', '!emptydm2:t']
@@ -1377,10 +1385,7 @@ describe('the empty duplicates of the conversation, left (rule 2)', () => {
       ok: true,
       roomId: '!grp:t'
     })
-    expect(leftAndForgotten(leave, forget).sort()).toEqual([
-      '!emptydm2:t',
-      '!emptydm:t'
-    ])
+    expectNothingLeft(leave, forget)
   })
 
   // The sync holds 20 events: a room empty there may hold a message further back
@@ -1485,15 +1490,17 @@ describe('the empty duplicates of the conversation, left (rule 2)', () => {
       content: { membership: 'join', displayname: `Bob ${String(i)}` }
     }))
 
-  it('leaves the empty room m.direct lists for them whose history takes several pages to read', async () => {
+  it('keeps the empty room m.direct lists for them whose history takes several pages to read', async () => {
     const { rooms, leave, forget } = await account(
       [{ ...EMPTY_DM, older: renames(250) }, GROUP],
       EMPTY_IN_DIRECT
     )
 
-    await rooms.saveDirectRoom(BOB)
-
-    expect(leftAndForgotten(leave, forget)).toEqual(['!emptydm:t'])
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!grp:t'
+    })
+    expectNothingLeft(leave, forget)
   })
 
   it('keeps an empty room m.direct lists for them where someone else came after many events of its history', async () => {
@@ -1612,9 +1619,9 @@ describe('the empty duplicates of the conversation, left (rule 2)', () => {
     expect(leave).not.toHaveBeenCalled()
   })
 
-  // Case 5 seen from the second side: the first one already left the empty
-  // DM, so for the list to end with one row per person the second leaves it too
-  it('leaves the empty room m.direct lists for them that they already left, nobody else ever in it', async () => {
+  // Case 5 seen from the second side, once the first left the empty DM (an
+  // older build of PR #1379): the user stays in it all the same
+  it('keeps the empty room m.direct lists for them that they already left, nobody else ever in it', async () => {
     const { rooms, leave, forget } = await account(
       [{ ...EMPTY_DM, creator: BOB, members: { [BOB]: 'leave' } }, GROUP],
       EMPTY_IN_DIRECT
@@ -1624,42 +1631,22 @@ describe('the empty duplicates of the conversation, left (rule 2)', () => {
       ok: true,
       roomId: '!grp:t'
     })
-    expect(leftAndForgotten(leave, forget)).toEqual(['!emptydm:t'])
-  })
-
-  it('opens the room anyway when leaving the empty one fails', async () => {
-    const { rooms, leave, create } = await account(
-      [EMPTY_DM, GROUP],
-      EMPTY_IN_DIRECT
-    )
-    leave.mockRejectedValue(new MatrixError({ errcode: 'M_UNKNOWN' }, 502))
-
-    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
-      ok: true,
-      roomId: '!grp:t'
-    })
-    expect(create).not.toHaveBeenCalled()
+    expectNothingLeft(leave, forget)
   })
 })
 
 describe('the record of what changed, to undo it (rule 3)', () => {
-  it('records the room added to m.direct and the room left, under the person, merged with the record already there', async () => {
+  it('records the room added to m.direct under the person, merged with the record already there, and no room left', async () => {
     const { rooms, stored } = await account(
       [EMPTY_DM, GROUP],
       EMPTY_IN_DIRECT,
-      {
-        migrated: {
-          added: { '!before:t': CAROL },
-          left: { '!gone:t': CAROL }
-        }
-      }
+      { migrated: { added: { '!before:t': CAROL } } }
     )
 
     await rooms.saveDirectRoom(BOB)
 
     expect(recordOf(stored)).toEqual({
-      added: { '!before:t': CAROL, '!grp:t': BOB },
-      left: { '!gone:t': CAROL, '!emptydm:t': BOB }
+      added: { '!before:t': CAROL, '!grp:t': BOB }
     })
   })
 
@@ -1681,17 +1668,17 @@ describe('the record of what changed, to undo it (rule 3)', () => {
     expect(recordOf(stored).added?.['!grp:t']).toBeUndefined()
   })
 
-  it('records the old group of two it adopts, with no empty room beside it to leave', async () => {
+  it('records the old group of two it adopts, and nothing else', async () => {
     const { rooms, stored } = await account([GROUP], {
       [CAROL]: ['!carolroom:t']
     })
 
     await rooms.saveConversationAdoption('!grp:t')
 
-    expect(recordOf(stored)).toEqual({ added: { '!grp:t': BOB }, left: {} })
+    expect(recordOf(stored)).toEqual({ added: { '!grp:t': BOB } })
   })
 
-  it('writes no record when it adds nothing to m.direct and leaves nothing', async () => {
+  it('writes no record when it adds nothing to m.direct', async () => {
     const { rooms, save } = await account([GROUP], { [BOB]: ['!grp:t'] })
 
     await rooms.saveConversationAdoption('!grp:t')
@@ -1699,8 +1686,8 @@ describe('the record of what changed, to undo it (rule 3)', () => {
     expect(writesOf(save, RECORD)).toEqual([])
   })
 
-  it('never records as added a room it could not list in m.direct, and still records the room it leaves', async () => {
-    const { rooms, save, stored, leave, forget } = await account(
+  it('never records as added a room it could not list in m.direct, and writes no record then, the empty duplicate kept', async () => {
+    const { rooms, save, leave, forget } = await account(
       [EMPTY_DM, GROUP],
       EMPTY_IN_DIRECT
     )
@@ -1716,15 +1703,12 @@ describe('the record of what changed, to undo it (rule 3)', () => {
 
     await rooms.saveConversationAdoption('!grp:t')
 
-    expect(recordOf(stored)).toEqual({
-      added: {},
-      left: { '!emptydm:t': BOB }
-    })
-    expect(leftAndForgotten(leave, forget)).toEqual(['!emptydm:t'])
+    expect(writesOf(save, RECORD)).toEqual([])
+    expectNothingLeft(leave, forget)
   })
 
-  it('leaves no room when the record cannot be written', async () => {
-    const { rooms, save, leave } = await account(
+  it('still opens the room when the record cannot be written', async () => {
+    const { rooms, save, leave, forget } = await account(
       [EMPTY_DM, GROUP],
       EMPTY_IN_DIRECT
     )
@@ -1738,12 +1722,12 @@ describe('the record of what changed, to undo it (rule 3)', () => {
       ok: true,
       roomId: '!grp:t'
     })
-    expect(leave).not.toHaveBeenCalled()
+    expectNothingLeft(leave, forget)
   })
 })
 
 describe('a room of two opened from the list becomes the conversation (saveConversationAdoption, rule 4)', () => {
-  it('lists the old group of two in m.direct, records it and leaves the empty duplicate, making and inviting nothing (case 5, the side that did not click)', async () => {
+  it('lists the old group of two in m.direct beside the empty duplicate, records it and leaves nothing, making and inviting nothing (case 5, the side that did not click)', async () => {
     const { rooms, stored, leave, forget, create, invite } = await account(
       [EMPTY_DM, GROUP],
       EMPTY_IN_DIRECT
@@ -1754,13 +1738,12 @@ describe('a room of two opened from the list becomes the conversation (saveConve
     ).resolves.toBeUndefined()
 
     expect(
-      (stored(EventType.Direct) as Record<string, string[]>)[BOB]
-    ).toContain('!grp:t')
-    expect(recordOf(stored)).toEqual({
-      added: { '!grp:t': BOB },
-      left: { '!emptydm:t': BOB }
-    })
-    expect(leftAndForgotten(leave, forget)).toEqual(['!emptydm:t'])
+      [
+        ...((stored(EventType.Direct) as Record<string, string[]>)[BOB] ?? [])
+      ].sort()
+    ).toEqual(['!emptydm:t', '!grp:t'])
+    expect(recordOf(stored)).toEqual({ added: { '!grp:t': BOB } })
+    expectNothingLeft(leave, forget)
     expect(create).not.toHaveBeenCalled()
     expect(invite).not.toHaveBeenCalled()
   })
@@ -1778,7 +1761,7 @@ describe('a room of two opened from the list becomes the conversation (saveConve
     })
   })
 
-  it('writes nothing to m.direct for the conversation it already lists, and still leaves its empty duplicates', async () => {
+  it('writes nothing to m.direct for the conversation it already lists, and leaves none of its empty duplicates', async () => {
     const { rooms, save, leave, forget } = await account([EMPTY_DM, GROUP], {
       [BOB]: ['!emptydm:t', '!grp:t']
     })
@@ -1786,7 +1769,7 @@ describe('a room of two opened from the list becomes the conversation (saveConve
     await rooms.saveConversationAdoption('!grp:t')
 
     expect(writesOf(save, EventType.Direct)).toEqual([])
-    expect(leftAndForgotten(leave, forget)).toEqual(['!emptydm:t'])
+    expectNothingLeft(leave, forget)
   })
 
   it.each<[string, Shape[], Record<string, string[]> | undefined, string]>([
@@ -2304,18 +2287,15 @@ describe('m.direct and the record written by two at once lose nothing (review of
     }
   )
 
-  it('keeps every room left in the record when two people are adopted at the same time, each with an empty duplicate', async () => {
-    const { rooms, stored } = await account(
+  it('records both rooms added, and no room left, when two people are adopted at the same time, each with an empty duplicate in m.direct', async () => {
+    const { rooms, stored, leave, forget } = await account(
       [
         BOB_GROUP,
         CAROL_GROUP,
         { ...EMPTY_DM, id: '!emptybob:t' },
         { ...EMPTY_DM, id: '!emptycarol:t', members: { [CAROL]: 'join' } }
       ],
-      {
-        [BOB]: ['!emptybob:t', '!grpbob:t'],
-        [CAROL]: ['!emptycarol:t', '!grpcarol:t']
-      }
+      { [BOB]: ['!emptybob:t'], [CAROL]: ['!emptycarol:t'] }
     )
 
     await Promise.all([
@@ -2323,9 +2303,13 @@ describe('m.direct and the record written by two at once lose nothing (review of
       rooms.saveConversationAdoption('!grpcarol:t')
     ])
 
-    expect(recordOf(stored).left).toEqual({
-      '!emptybob:t': BOB,
-      '!emptycarol:t': CAROL
+    expect(recordOf(stored)).toEqual({
+      added: { '!grpbob:t': BOB, '!grpcarol:t': CAROL }
     })
+    expect(stored(EventType.Direct)).toEqual({
+      [BOB]: ['!emptybob:t', '!grpbob:t'],
+      [CAROL]: ['!emptycarol:t', '!grpcarol:t']
+    })
+    expectNothingLeft(leave, forget)
   })
 })

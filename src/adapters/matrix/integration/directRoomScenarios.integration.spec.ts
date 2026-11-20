@@ -5,9 +5,11 @@
 // DM_SCENARIOS_OUT=<file> appends one JSON line per scenario: what each step
 // opened, m.direct of both sides, the rows of both lists. DM_MIGRATE_DRY_RUN=1
 // adds what synapse-module/migrate-direct.mjs would do (slow on a used stack).
-// PR #1379: the other side opens that room from its list (adoption), empty
-// duplicates are left, every change is recorded in app.twake.chat.direct_migrated,
-// and each side ends with one direct room for the other.
+// PR #1379: the other side opens that room from its list (adoption), every
+// room added to m.direct is recorded in app.twake.chat.direct_migrated, and
+// each side ends with one direct room listed for the other. An empty
+// duplicate DM is hidden from the list while empty, never left: a message
+// written there later lists it again (Clément, 2026-11-20, evening).
 import { spawnSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -195,6 +197,11 @@ interface Scenario {
   /** The room both sides must end in, where the need names it. */
   conversation?: string
   withThird?: boolean
+  /**
+   * The empty DM the list hides beside the conversation: still joined by
+   * both at the end, listed again once the other side writes in it.
+   */
+  emptyDuplicate?: string
   seed(seed: Seed): Promise<void>
 }
 
@@ -241,8 +248,9 @@ const SCENARIOS: Scenario[] = [
     id: '5',
     title: 'empty DM in m.direct + group with history',
     hasConversation: true,
-    // Rule 2: the empty DM is left on both sides, one DM row each
+    // Rule 2: the empty DM stays joined on both sides, hidden: one DM row each
     conversation: 'grp',
+    emptyDuplicate: 'dm',
     seed: async s => {
       await s.room('grp')
       await s.talk('grp', 4)
@@ -374,6 +382,7 @@ const SCENARIOS: Scenario[] = [
     id: '11',
     title: 'two groups (one bigger, one newer) + empty DM',
     hasConversation: true,
+    emptyDuplicate: 'dm',
     seed: async s => {
       await s.room('grpBig')
       await s.talk('grpBig', 6)
@@ -550,11 +559,14 @@ async function readDirect(pair: Pair, side: 'a' | 'b'): Promise<Json> {
   }
 }
 
-/** The record of what the app changed in m.direct, to undo it (rule 3). */
+/**
+ * The record of what the app changed in m.direct, to undo it (rule 3);
+ * `left` as written, absent when the app wrote none.
+ */
 async function readRecord(
   pair: Pair,
   side: 'a' | 'b'
-): Promise<{ added: Json; left: Json }> {
+): Promise<{ added: Json; left?: unknown }> {
   const record = await call(
     'GET',
     `/_matrix/client/v3/user/${enc(pair.ids[side])}/account_data/app.twake.chat.direct_migrated`,
@@ -562,7 +574,7 @@ async function readRecord(
   ).catch((): Json => ({}))
   return {
     added: (record.added ?? {}) as Json,
-    left: (record.left ?? {}) as Json
+    ...('left' in record && { left: record.left })
   }
 }
 
@@ -694,6 +706,11 @@ async function run(scenario: Scenario): Promise<string[]> {
   }
   const steps: StepRecord[] = []
   const links: Record<string, string | null> = {}
+  const emptyId = pair.rooms.find(
+    room => room.label === scenario.emptyDuplicate
+  )?.roomId
+  /** The empty DM listed again for a, unread, once b wrote in it. */
+  let reappeared: boolean | undefined
   try {
     for (const side of ['a', 'b'] as const) {
       const joined = (await readJoined(pair.tokens[side] ?? '')).filter(id =>
@@ -761,9 +778,10 @@ async function run(scenario: Scenario): Promise<string[]> {
         await settle(users[side], pair, side, joined)
         const list = await waitFor(async () => {
           const entries = await users[side].app.rooms.fetchRoomList()
-          // ponytail: a space may be listed apart; only conversations awaited
+          // ponytail: a space may be listed apart; only conversations awaited.
+          // The empty duplicate is hidden while empty: not awaited either
           return joined
-            .filter(id => nameOf(id) !== 'space')
+            .filter(id => nameOf(id) !== 'space' && id !== emptyId)
             .every(id => entries.some(e => e.room.id === id))
             ? entries
             : null
@@ -818,12 +836,34 @@ async function run(scenario: Scenario): Promise<string[]> {
         ? nameOf(own.conversationRoomId)
         : null
     }
+    // B, on a client that never moved, writes in the empty DM: A sees it
+    // listed again, unread, as any room (nothing lost, nothing left)
+    if (emptyId) {
+      await call(
+        'PUT',
+        `/_matrix/client/v3/rooms/${enc(emptyId)}/send/m.room.message/late${RUN}${scenario.id}`,
+        pair.tokens.b ?? null,
+        { msgtype: 'm.text', body: 'still writing here' }
+      )
+      reappeared = await waitFor(async () =>
+        (await a.app.rooms.fetchRoomList()).some(
+          entry =>
+            entry.room.id === emptyId &&
+            entry.lastMessage !== null &&
+            entry.unread.unreadCount > 0
+        )
+      ).then(
+        () => true,
+        () => false
+      )
+    }
   } finally {
     a.chat.stop()
     b.chat.stop()
   }
   record.steps = steps
   record.links = links
+  record.reappeared = reappeared
   const historyBefore = history.get(scenario.id) ?? {}
   const historyAfter = await readHistory(pair)
   const joinedAfter = {
@@ -835,14 +875,8 @@ async function run(scenario: Scenario): Promise<string[]> {
     b: await readRecord(pair, 'b')
   }
   record.records = records
-  /** A seeded room with no message for either side: rule 2 may leave it. */
-  const isEmpty = (label: string): boolean =>
-    (['a', 'b'] as const).every(
-      side =>
-        ((historyBefore[`${label}/${side}`] ?? []) as string[]).length === 0
-    )
-  // An empty room left and forgotten reads nothing after: only rooms that
-  // had messages are compared
+  // The message B sent last in the empty DM is new: only rooms that had
+  // messages are compared
   record.historyKept = Object.entries(historyBefore).every(
     ([key, ids]) =>
       (ids as string[]).length === 0 ||
@@ -856,18 +890,23 @@ async function run(scenario: Scenario): Promise<string[]> {
   const broken: string[] = []
   if (!record.historyKept) broken.push('history changed (D679, D758)')
   for (const side of ['a', 'b'] as const) {
-    const other = pair.ids[side === 'a' ? 'b' : 'a']
+    // No room is ever left, the empty duplicate DM of cases 5 and 11
+    // neither: hidden from the list, still joined by both
     for (const roomId of joinedBefore.get(`${scenario.id}/${side}`) ?? []) {
-      if (joinedAfter[side].includes(roomId)) continue
-      // Rule 2 leaves an empty duplicate only, and rule 3 records it
-      if (!isEmpty(nameOf(roomId))) {
-        broken.push(`${side} left ${nameOf(roomId)}, which holds messages`)
-      } else if (records[side].left[roomId] !== other) {
-        broken.push(
-          `${side} left ${nameOf(roomId)} without recording it (rule 3)`
-        )
+      if (!joinedAfter[side].includes(roomId)) {
+        broken.push(`${side} left ${nameOf(roomId)}`)
       }
     }
+    if ('left' in records[side]) {
+      broken.push(
+        `${side} wrote rooms left in the record: ${JSON.stringify(records[side].left)}`
+      )
+    }
+  }
+  if (emptyId && reappeared !== true) {
+    broken.push(
+      `a does not list ${nameOf(emptyId)}, unread, after b wrote in it: the message is lost`
+    )
   }
   for (const step of steps) {
     if (step.error) broken.push(`${step.actor} failed: ${step.error}`)
