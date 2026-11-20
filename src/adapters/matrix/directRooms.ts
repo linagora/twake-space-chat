@@ -205,10 +205,10 @@ export async function createDirectRoom(
   options: { isEncrypted?: boolean } = {}
 ): Promise<CreateRoomResult<RoomManagementError>> {
   const existing = existingDirectRoom(client, userId)
-  // Not written to m.direct: a room of two found by its members is a guess,
-  // and m.direct is read by every client (an is_direct one is repaired by
-  // the room list)
+  // Listed in m.direct: little by little, the old groups of two become the
+  // direct messages every client reads (D760)
   if (existing && !existing.isPeerGone) {
+    await rememberDirectRoom(client, userId, existing.roomId)
     return { ok: true, roomId: existing.roomId }
   }
   const found = await reuseOrAsk(client, userId, existing?.roomId)
