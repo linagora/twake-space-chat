@@ -220,6 +220,34 @@ export function describeMessageSenderContract(
     expect((await sendText('no meeting here')).calendarEvent).toBeUndefined()
   })
 
+  it('keeps the meeting of Calendar in a forwarded copy', async () => {
+    const meeting = {
+      uid: 'uid-forward',
+      title: 'Forwarded review',
+      start: '2026-11-12T09:00:00.000Z',
+      end: '2026-11-12T10:00:00.000Z',
+      allDay: false,
+      timeZone: 'Europe/Paris',
+      videoConferenceUrl: null,
+      url: 'https://twake.test/calendar/events/uid-forward'
+    }
+    const text = '📅 Forwarded review'
+    await sender.saveMessage(subject.roomId, text, { meeting })
+    const original = await shown(
+      message => message.text === text && message.calendarEvent !== undefined
+    )
+
+    expect(
+      await sender.saveForward(subject.roomId, original.id, subject.roomId)
+    ).toEqual({ ok: true })
+    const copy = await shown(
+      message => message.text === text && message.id !== original.id
+    )
+
+    expect(copy.isForwarded).toBe(true)
+    expect(copy.calendarEvent).toEqual(meeting)
+  })
+
   // Real on the adapter (`room_not_found`), absent from the fake: its writes
   // never look at the room, and the use case specs send to any id (sendMessage,
   // assistant, messageActions: about 40 cases break when it refuses). Issue #740.

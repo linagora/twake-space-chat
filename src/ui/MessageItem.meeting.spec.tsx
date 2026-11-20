@@ -6,7 +6,7 @@
 // « Join the video conference », its copy, and « See in your Calendar ». Its
 // links come from any member, with any client: a label that vouches for a
 // link is given only to a link of the services of the deployment.
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { I18nProvider } from '@/app/i18n'
 import { type SupportedLanguage } from '@/app/languages'
@@ -150,18 +150,19 @@ describe('a meeting of Twake Calendar in the conversation', () => {
   it('shows the month and the day of the meeting on its tile', async () => {
     renderMeeting()
 
-    const text = (await card()).textContent
-    expect(text).toContain('Nov')
-    expect(text).toMatch(/\b12\b/)
+    // Its own words, apart from the line that says when it is
+    const tile = await card()
+    expect(within(tile).getByText('Nov')).toBeTruthy()
+    expect(within(tile).getByText('12')).toBeTruthy()
   })
 
   it('says when it is in the zone of the reader, named', async () => {
     // Jest reads in UTC: 09:00Z, set in Paris, is 9:00 here, not 10:00
     renderMeeting()
 
-    const text = (await card()).textContent
-    expect(text).toContain('When')
-    expect(text).toContain('November')
+    const shown = await card()
+    expect(within(shown).getByText(/^When/)).toBeTruthy()
+    const text = within(shown).getByText(/November 12, 2026/).textContent
     expect(text).toMatch(/\b9:00\b/)
     expect(text).toMatch(/\b10:00\b/)
     expect(text).toMatch(/\bUTC\b/)
@@ -171,7 +172,7 @@ describe('a meeting of Twake Calendar in the conversation', () => {
   it('says when it is in the language of the reader', async () => {
     renderMeeting({ lang: 'fr' })
 
-    expect((await card()).textContent).toContain('novembre')
+    expect(within(await card()).getByText(/12 novembre 2026/)).toBeTruthy()
   })
 
   it('gives the days of an all-day meeting, never hours, its end excluded', async () => {
@@ -183,8 +184,9 @@ describe('a meeting of Twake Calendar in the conversation', () => {
       }
     })
 
-    const text = (await card()).textContent
-    expect(text).toMatch(/\b9\b/)
+    const shown = await card()
+    expect(within(shown).getByText('9')).toBeTruthy()
+    const text = within(shown).getByText(/November 9, 2026/).textContent
     expect(text).not.toMatch(/\b10\b/)
     expect(text).not.toMatch(/\d:\d\d/)
   })

@@ -73,7 +73,9 @@ test('a meeting announced in a room shows as its card, without its raw links', a
   const card = message.getByTestId('meeting-card')
   await expect(card).toBeVisible({ timeout: 30_000 })
   await expect(card).toContainText('When')
-  await expect(card).toContainText('Nov')
+  // The tile: the month and the day, each its own words
+  await expect(card.getByText('Nov', { exact: true })).toBeVisible()
+  await expect(card.getByText('12', { exact: true })).toBeVisible()
   await expect(
     card.getByRole('link', { name: 'Join the video conference' })
   ).toHaveAttribute('href', VIDEO)

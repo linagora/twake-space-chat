@@ -43,11 +43,11 @@ describe('MeetingCard', () => {
   it('shows the day of the meeting, its title and when it is', () => {
     renderCard()
 
-    const card = screen.getByTestId('meeting-card')
-    expect(card.textContent).toContain('Nov')
-    expect(card.textContent).toContain('12')
+    // The tile: its month and its day, each its own words
+    expect(screen.getByText('Nov')).toBeTruthy()
+    expect(screen.getByText('12')).toBeTruthy()
     expect(screen.getByText('Sprint review')).toBeTruthy()
-    expect(card.textContent).toContain('When')
+    expect(screen.getByText(/^When/)).toBeTruthy()
     expect(
       screen.getByText('Thursday, November 12, 2026, 9:00 – 10:00 AM UTC', {
         exact: false
