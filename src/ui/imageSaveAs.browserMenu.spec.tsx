@@ -185,6 +185,24 @@ it('the image of a message never leaves the browser a media URL to save', async 
   expectNothingSavedAsJson(await shownImage(document.body))
 })
 
+it('the image of a message being ticked (selection mode) never leaves the browser a media URL to save', async () => {
+  // A message being ticked has no « … » (D183): nothing takes the right click
+  const message = anImage(1)
+  renderInChatApp(
+    <MessageItem
+      roomId={ROOM}
+      message={message}
+      isFirstOfGroup
+      isLastOfGroup
+      actions={actions()}
+      selection={{ isChecked: false, onToggle: jest.fn() }}
+    />,
+    repositoryOf([message])
+  )
+
+  expectNothingSavedAsJson(await shownImage(document.body))
+})
+
 it('the image of the viewer never leaves the browser a media URL to save', async () => {
   const message = anImage(1)
   renderInChatApp(

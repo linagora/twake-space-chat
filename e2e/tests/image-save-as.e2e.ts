@@ -106,13 +106,15 @@ test('the viewer gives the browser a picture to save, and its « Download » sav
   await watchContextMenu(fixtures)
   await watchDownloads(fixtures)
 
+  // First: a menu of the browser left open would take the next click
+  await screen.getByTestId('image-viewer-download').click()
+  await expect.poll(() => seenDownloads(fixtures)).toEqual(['photo.png'])
+
   await image.click({ button: 'right' })
 
   expect(await savesAnImage(fixtures, '[data-testid="image-viewer"] img')).toBe(
     true
   )
-  await screen.getByTestId('image-viewer-download').click()
-  await expect.poll(() => seenDownloads(fixtures)).toEqual(['photo.png'])
 })
 
 test('a right click on a picture of the Media tab never offers a media URL of the homeserver to save', async fixtures => {
