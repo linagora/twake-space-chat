@@ -104,7 +104,6 @@ export function ScheduledButton({
   layout?: ComposerLayout
 }): ReactElement {
   const isClassic = layout === 'classic'
-  const size = isClassic ? 24 : ROW_ICON
   return (
     <IconAction
       size="small"
@@ -113,7 +112,7 @@ export function ScheduledButton({
       sx={isClassic ? undefined : { ...rowButtonSx, color: 'text.secondary' }}
       onClick={onClick}
     >
-      <Schedule width={size} height={size} fill="currentColor" />
+      <Icon icon={Schedule} size={isClassic ? 24 : ROW_ICON} />
     </IconAction>
   )
 }

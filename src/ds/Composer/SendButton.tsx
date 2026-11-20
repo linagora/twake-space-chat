@@ -128,7 +128,7 @@ export function SendButton({
       ? [
           {
             label: schedule.label,
-            icon: <Schedule width={16} height={16} fill="currentColor" />,
+            icon: <Icon icon={Schedule} size={16} />,
             disabledReason: schedule.disabledReason,
             'aria-haspopup': 'dialog' as const,
             'data-testid': 'composer-schedule',

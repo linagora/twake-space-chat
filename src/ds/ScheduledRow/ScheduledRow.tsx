@@ -28,7 +28,7 @@ export function ScheduledRow({
       data-testid="scheduled-message"
       sx={{ alignItems: 'flex-start', columnGap: 1, flexWrap: 'wrap' }}
     >
-      <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
+      <Box sx={{ flex: '1 1 180px', minWidth: 0 }}>
         <Typography
           variant="body2"
           data-testid="scheduled-text"
