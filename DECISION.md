@@ -10746,3 +10746,12 @@ Clément: in the full screen of a code block, force the line breaks instead of a
 - **How**: one `onKeyDown` at the root of `ThreadPanel`; the rule is `isFreeEscape` of `src/ds/escapeKey.ts`, shared with the side pane of `ChatShell`. What closes on Escape through a listener on the page, which runs after the React handlers (the selection bar, the floating side pane), carries `claimsEscape` so that the thread waits for the next press.
 - **Not covered**: on a phone the window is the whole screen and Escape, where a keyboard is plugged in, folds it to its band above the composer like any window; nothing brings the focus back to the room there. The room list selection bar also takes the first Escape, wherever the focus is. The side pane beside the conversation (not floating) does not close on Escape, so there the thread leaves at once.
 - `src/ui/ThreadPanel.tsx`, `src/ui/RoomsScreen.tsx`, `src/ds/escapeKey.ts`, `src/ds/FloatingWindow/FloatingWindow.tsx`, `src/ds/SelectionBar/SelectionBar.tsx`, `src/ds/ChatShell/ChatShell.tsx`; spec `src/ui/RoomsScreen.threadEscape.spec.tsx`, e2e `e2e/tests/thread-escape.e2e.ts`.
+
+## D763. « Start a thread » on the hover of a message (asked by Clément, 2026-11-20; updates D234)
+
+Feedback: « I replied to the message, but having a thread there would have been a better choice ». The hover offered Reply and « … » alone (D234), so a thread took one more click than a reply, through the menu.
+
+- **Behaviour**: the hover of a message shows « Start a thread » between Reply and « … », the Comment icon of the menu item, its name in a tooltip (`ds/IconAction`). It is offered exactly when the menu offers « Start a thread » (a message of the main timeline with no thread yet, where the user may answer, not undecryptable), the last image of an album too, and opens the thread window of that message, as the menu item does. Not inside a thread window, nor on a message that has a thread: its card opens it.
+- **Touch**: hidden under a finger, as Reply and « … » (the long press opens the menu, which keeps the item).
+- **Not covered**: a reply already sent stays where it is; moving it to a thread is a later step.
+- `src/ui/MessageItem.tsx` (`MessageToolbarFor`), specs `MessageItem.hoverStartThread.spec.tsx`, `ImageAlbum.hoverActions.spec.tsx`, `e2e/tests/hover-start-thread.e2e.ts` (nightly).
