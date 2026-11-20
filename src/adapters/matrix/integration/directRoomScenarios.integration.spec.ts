@@ -1031,3 +1031,114 @@ describe('writing to a person on a real Synapse, both sides (D758, D760)', () =>
     480_000
   )
 })
+
+// --- review of PR #1379 ------------------------------------------------------
+
+describe('the review of PR #1379 on a real Synapse', () => {
+  interface Account {
+    name: string
+    id: string
+    token: string
+  }
+  let seq = 0
+
+  async function signUp(name: string): Promise<Account> {
+    await registerUser(HOMESERVER, name, 'password')
+    return {
+      name,
+      id: `@${name}:localhost`,
+      token: await login(name, 'password')
+    }
+  }
+
+  /** An unnamed room of two made in the clear, joined, with messages: class B. */
+  async function groupOfTwo(owner: Account, other: Account): Promise<string> {
+    const { room_id: roomId } = (await call(
+      'POST',
+      '/_matrix/client/v3/createRoom',
+      owner.token,
+      { preset: 'private_chat', invite: [other.id] }
+    )) as { room_id: string }
+    await call(
+      'POST',
+      `/_matrix/client/v3/join/${enc(roomId)}`,
+      other.token,
+      {}
+    )
+    for (const from of [owner, other]) {
+      await call(
+        'PUT',
+        `/_matrix/client/v3/rooms/${enc(roomId)}/send/m.room.message/r${RUN}${String(seq++)}`,
+        from.token,
+        { msgtype: 'm.text', body: 'hello' }
+      )
+    }
+    return roomId
+  }
+
+  async function accountData(user: Account, type: string): Promise<Json> {
+    return call(
+      'GET',
+      `/_matrix/client/v3/user/${enc(user.id)}/account_data/${type}`,
+      user.token
+    ).catch((): Json => ({}))
+  }
+
+  async function started(user: Account, rooms: string[]): Promise<ChatUser> {
+    const chat = await startUser(user.name, { isNewDevice: true })
+    await waitFor(() =>
+      Promise.resolve(
+        rooms.every(
+          id => chat.chat.client.getRoom(id)?.getMyMembership() === 'join'
+        )
+      )
+    )
+    return chat
+  }
+
+  it('never takes an unnamed room of the user and a bot (@bot_) for a conversation: m.direct, the record and the room untouched', async () => {
+    const alice = await signUp(`dm${RUN}rbota`)
+    const bot = await signUp(`bot_${RUN}r`)
+    const roomId = await groupOfTwo(alice, bot)
+    const user = await started(alice, [roomId])
+    try {
+      await user.app.rooms.adoptConversation(roomId)
+
+      await expect(
+        user.app.rooms.fetchConversationOf(roomId)
+      ).resolves.toBeNull()
+      expect(await accountData(alice, EventType.Direct)).toEqual({})
+      expect(
+        await accountData(alice, 'app.twake.chat.direct_migrated')
+      ).toEqual({})
+      expect(await readJoined(alice.token)).toContain(roomId)
+    } finally {
+      user.chat.stop()
+    }
+  }, 120_000)
+
+  it('lists both old groups of two in m.direct and records both when they are opened at the same time', async () => {
+    const alice = await signUp(`dm${RUN}rracea`)
+    const bob = await signUp(`dm${RUN}rraceb`)
+    const carol = await signUp(`dm${RUN}rracec`)
+    const withBob = await groupOfTwo(alice, bob)
+    const withCarol = await groupOfTwo(alice, carol)
+    const user = await started(alice, [withBob, withCarol])
+    try {
+      await Promise.all([
+        user.app.rooms.adoptConversation(withBob),
+        user.app.rooms.adoptConversation(withCarol)
+      ])
+
+      expect(await accountData(alice, EventType.Direct)).toEqual({
+        [bob.id]: [withBob],
+        [carol.id]: [withCarol]
+      })
+      expect(
+        (await accountData(alice, 'app.twake.chat.direct_migrated')).added
+      ).toEqual({ [withBob]: bob.id, [withCarol]: carol.id })
+    } finally {
+      user.chat.stop()
+    }
+  }, 120_000)
+})

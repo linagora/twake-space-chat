@@ -6,6 +6,7 @@ import {
   Direction,
   EventType,
   type Filter,
+  type MatrixClient,
   MatrixError,
   MatrixEvent,
   Room
@@ -357,6 +358,15 @@ async function makeRoom(
 }
 
 /**
+ * The adapter as the session starts it, given the listener of the well-known
+ * when there is one (the review of PR #1379: the listener is no person).
+ */
+const RoomManagement = MatrixRoomManagement as new (
+  client: MatrixClient,
+  options?: { suggestionsUserId?: string | null }
+) => MatrixRoomManagement
+
+/**
  * The account of Alice: these rooms loaded by the sync, `direct` her local
  * `m.direct`, `server` what the homeserver answers when asked.
  */
@@ -370,9 +380,13 @@ async function account(
     fails?: 'direct' | 'joined'
     /** The record of rule 3 already there, on the server and synced. */
     migrated?: object
+    /** `suggestions_user_id` of the well-known: the listener (D74). */
+    listener?: string
   } = {}
 ): Promise<{
   rooms: MatrixRoomManagement
+  /** `/messages` asked of the server. */
+  history: jest.SpyInstance
   create: jest.SpyInstance
   save: jest.SpyInstance
   invite: jest.SpyInstance
@@ -408,12 +422,25 @@ async function account(
     [EventType.Direct, server.direct ?? direct ?? null],
     [RECORD, server.migrated ?? null]
   ])
+  // One account data request at a time, each answered at a later turn of
+  // the event loop, as a server does: two flows started together both read
+  // before either writes
+  let turn: Promise<unknown> = Promise.resolve()
+  const serve = <T>(answer: () => Promise<T>): Promise<T> => {
+    const served = turn
+      .then(() => new Promise(resolve => setTimeout(resolve, 0)))
+      .then(answer)
+    turn = served.catch(() => undefined)
+    return served
+  }
   jest
     .spyOn(fake, 'getAccountDataFromServer')
     .mockImplementation(type =>
-      server.fails === 'direct' && type === EventType.Direct
-        ? Promise.reject(down)
-        : Promise.resolve((onServer.get(type) ?? null) as never)
+      serve(() =>
+        server.fails === 'direct' && type === EventType.Direct
+          ? Promise.reject(down)
+          : Promise.resolve((onServer.get(type) ?? null) as never)
+      )
     )
   // A room the user is only invited to is not joined, on the server either
   const joined = new Set(
@@ -428,7 +455,7 @@ async function account(
     askJoined.mockImplementation(() =>
       Promise.resolve({ joined_rooms: [...joined] })
     )
-  jest
+  const history = jest
     .spyOn(fake, 'createMessagesRequest')
     .mockImplementation((roomId, from, limit = 30, dir, filter) =>
       Promise.resolve().then(
@@ -440,10 +467,12 @@ async function account(
     .mockResolvedValue({ room_id: '!new:t' })
   const save = jest
     .spyOn(fake, 'setAccountData')
-    .mockImplementation((type, content) => {
-      onServer.set(type, content)
-      return Promise.resolve({})
-    })
+    .mockImplementation((type, content) =>
+      serve(() => {
+        onServer.set(type, content)
+        return Promise.resolve({})
+      })
+    )
   const invite = jest.spyOn(fake, 'invite').mockResolvedValue({})
   const leave = jest.spyOn(fake, 'leave').mockImplementation(roomId => {
     joined.delete(roomId)
@@ -452,7 +481,10 @@ async function account(
   const forget = jest.spyOn(fake, 'forget').mockResolvedValue({})
   jest.spyOn(fake, 'getProfileInfo').mockResolvedValue({})
   return {
-    rooms: new MatrixRoomManagement(fake),
+    rooms: new RoomManagement(fake, {
+      suggestionsUserId: server.listener ?? null
+    }),
+    history,
     create,
     save,
     invite,
@@ -1993,5 +2025,307 @@ describe('the links between the rooms of a person (fetchConversationOf, rule 5)'
     expect(forget).not.toHaveBeenCalled()
     expect(create).not.toHaveBeenCalled()
     expect(invite).not.toHaveBeenCalled()
+  })
+})
+
+// Review of PR #1379 (2026-11-20): a bot or the listener of the suggestions
+// is no person to write to (AGENTS.md « Bots »: an account whose id starts
+// with @bot_ / @hermes_, the listener of `suggestions_user_id`, invited by
+// Synapse to every room made in the clear); the first events of a room are
+// read once; two writes of m.direct or of the record at once lose nothing
+
+const LISTENER = '@twake-assistant:t'
+
+/** An unnamed room of the user and this account alone, with messages. */
+function pairWith(peer: string, membership: Membership = 'join'): Shape {
+  return {
+    id: '!botpair:t',
+    members: { [peer]: membership },
+    createdAt: NOW - 60 * DAY,
+    messages: [NOW - 2 * DAY, NOW - DAY]
+  }
+}
+
+/** The empty direct room m.direct lists for this account. */
+function emptyDirectWith(peer: string): Shape {
+  return {
+    id: '!botdm:t',
+    members: { [peer]: 'join' },
+    isDirectInHistory: true,
+    createdAt: NOW - 7 * DAY
+  }
+}
+
+const NOT_PEOPLE: [string, string, Membership][] = [
+  ['the listener of the suggestions', LISTENER, 'join'],
+  ['the listener of the suggestions, only invited', LISTENER, 'invite'],
+  ['a bot whose id starts with @bot_', '@bot_x:t', 'join'],
+  ['a bot whose id starts with @hermes_', '@hermes_y:t', 'join']
+]
+
+describe('a bot or the listener is never the person of a room of two (review of PR #1379)', () => {
+  it.each(NOT_PEOPLE)(
+    'opening an unnamed room of the user and %s adopts nothing: nothing written to m.direct, no record, nothing left',
+    async (_, peer, membership) => {
+      const { rooms, save, leave, forget } = await account(
+        [pairWith(peer, membership), emptyDirectWith(peer)],
+        { [peer]: ['!botdm:t'] },
+        { listener: LISTENER }
+      )
+
+      await expect(
+        rooms.saveConversationAdoption('!botpair:t')
+      ).resolves.toBeUndefined()
+
+      expect(save).not.toHaveBeenCalled()
+      expect(leave).not.toHaveBeenCalled()
+      expect(forget).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each(NOT_PEOPLE)(
+    'leads an unnamed room of the user and %s to no conversation (fetchConversationOf)',
+    async (_, peer, membership) => {
+      const { rooms } = await account([pairWith(peer, membership)], undefined, {
+        listener: LISTENER
+      })
+
+      await expect(rooms.fetchConversationOf('!botpair:t')).resolves.toBeNull()
+    }
+  )
+
+  it.each(NOT_PEOPLE)(
+    'never takes an unnamed room of the user and %s for the conversation with it (fetchDirectRoomId)',
+    async (_, peer, membership) => {
+      const { rooms } = await account(
+        [pairWith(peer, membership)],
+        { [CAROL]: ['!carolroom:t'] },
+        { listener: LISTENER }
+      )
+
+      await expect(rooms.fetchDirectRoomId(peer)).resolves.toBeNull()
+    }
+  )
+
+  it.each(NOT_PEOPLE)(
+    'never opens an unnamed room of the user and %s to write to it, nor lists it in m.direct (saveDirectRoom)',
+    async (_, peer, membership) => {
+      const { rooms, create, save } = await account(
+        [pairWith(peer, membership)],
+        { [CAROL]: ['!carolroom:t'] },
+        { listener: LISTENER }
+      )
+
+      await expect(rooms.saveDirectRoom(peer)).resolves.toEqual({
+        ok: true,
+        roomId: '!new:t'
+      })
+      expect(create).toHaveBeenCalledTimes(1)
+      expect(listedInDirect(save)).not.toContain('!botpair:t')
+    }
+  )
+
+  it.each(NOT_PEOPLE.filter(([, peer]) => peer !== LISTENER))(
+    'opens the direct room m.direct lists for %s, even empty, over an unnamed room of two with it that holds messages, and leaves nothing',
+    async (_, peer) => {
+      const { rooms, save, leave, create } = await account(
+        [pairWith(peer), emptyDirectWith(peer)],
+        { [peer]: ['!botdm:t'] },
+        { listener: LISTENER }
+      )
+
+      await expect(rooms.saveDirectRoom(peer)).resolves.toEqual({
+        ok: true,
+        roomId: '!botdm:t'
+      })
+      expect(listedInDirect(save)).not.toContain('!botpair:t')
+      expect(leave).not.toHaveBeenCalled()
+      expect(create).not.toHaveBeenCalled()
+    }
+  )
+
+  it('still opens the direct room of a bot that m.direct lists, as the room of the assistant (D98)', async () => {
+    const { rooms, create } = await account(
+      [{ ...pairWith('@bot_x:t'), id: '!botdm:t' }],
+      { '@bot_x:t': ['!botdm:t'] },
+      { listener: LISTENER }
+    )
+
+    await expect(rooms.saveDirectRoom('@bot_x:t')).resolves.toEqual({
+      ok: true,
+      roomId: '!botdm:t'
+    })
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('still opens the direct room of a bot that its is_direct invitation names', async () => {
+    const { rooms, create } = await account(
+      [
+        {
+          ...pairWith('@bot_x:t'),
+          id: '!botdm:t',
+          creator: '@bot_x:t',
+          invitedBy: '@bot_x:t'
+        }
+      ],
+      undefined,
+      { listener: LISTENER }
+    )
+
+    await expect(rooms.saveDirectRoom('@bot_x:t')).resolves.toEqual({
+      ok: true,
+      roomId: '!botdm:t'
+    })
+    expect(create).not.toHaveBeenCalled()
+  })
+})
+
+/** How many `/messages` were asked for each room. */
+function readsByRoom(history: jest.SpyInstance): Record<string, number> {
+  const reads: Record<string, number> = {}
+  for (const [roomId] of history.mock.calls as [string][]) {
+    reads[roomId] = (reads[roomId] ?? 0) + 1
+  }
+  return reads
+}
+
+/** Case 10p: no room of m.direct has a message, so both rooms of two are read. */
+const NEVER_LISTED: Shape[] = [
+  {
+    id: '!dm:t',
+    creator: BOB,
+    isDirectInHistory: true,
+    createdAt: NOW - 120 * DAY,
+    messages: [NOW - 90 * DAY]
+  },
+  { id: '!grp:t', messages: [NOW - DAY] }
+]
+
+describe('the original invitation is read once per room (review of PR #1379)', () => {
+  it.each<[string, (rooms: MatrixRoomManagement) => Promise<unknown>]>([
+    [
+      'asked twice which room is the conversation (the assistant questions ask at each change)',
+      async rooms => {
+        await rooms.fetchDirectRoomId(BOB)
+        await rooms.fetchDirectRoomId(BOB)
+      }
+    ],
+    [
+      'asked which room is the conversation, then for the links of a room',
+      async rooms => {
+        await rooms.fetchDirectRoomId(BOB)
+        await rooms.fetchConversationOf('!grp:t')
+      }
+    ],
+    [
+      'asked twice for the links of a room',
+      async rooms => {
+        await rooms.fetchConversationOf('!grp:t')
+        await rooms.fetchConversationOf('!dm:t')
+      }
+    ],
+    [
+      'asked twice at the same time',
+      rooms =>
+        Promise.all([
+          rooms.fetchDirectRoomId(BOB),
+          rooms.fetchDirectRoomId(BOB)
+        ])
+    ]
+  ])(
+    'asks the server once for each room when %s, and still answers the room of the invitation',
+    async (_, ask) => {
+      const { rooms, history } = await account(NEVER_LISTED, {
+        [CAROL]: ['!carolroom:t']
+      })
+
+      await ask(rooms)
+
+      await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe('!dm:t')
+      expect(readsByRoom(history)).toEqual({ '!dm:t': 1, '!grp:t': 1 })
+    }
+  )
+
+  it('lets another account read the same rooms for itself (one client each, D373)', async () => {
+    const first = await account(NEVER_LISTED)
+    await first.rooms.fetchDirectRoomId(BOB)
+    const second = await account(NEVER_LISTED)
+
+    await expect(second.rooms.fetchDirectRoomId(BOB)).resolves.toBe('!dm:t')
+    expect(readsByRoom(second.history)).toEqual({ '!dm:t': 1, '!grp:t': 1 })
+  })
+})
+
+describe('m.direct and the record written by two at once lose nothing (review of PR #1379)', () => {
+  const BOB_GROUP: Shape = {
+    id: '!grpbob:t',
+    createdAt: NOW - 200 * DAY,
+    messages: [NOW - DAY]
+  }
+  const CAROL_GROUP: Shape = {
+    id: '!grpcarol:t',
+    members: { [CAROL]: 'join' },
+    createdAt: NOW - 200 * DAY,
+    messages: [NOW - DAY]
+  }
+
+  it.each<[string, (rooms: MatrixRoomManagement) => Promise<unknown>]>([
+    [
+      'two old groups of two opened at the same time, for two people',
+      rooms =>
+        Promise.all([
+          rooms.saveConversationAdoption('!grpbob:t'),
+          rooms.saveConversationAdoption('!grpcarol:t')
+        ])
+    ],
+    [
+      'an old group opened while Message adopts another, for two people',
+      rooms =>
+        Promise.all([
+          rooms.saveConversationAdoption('!grpbob:t'),
+          rooms.saveDirectRoom(CAROL)
+        ])
+    ]
+  ])(
+    'lists both rooms in m.direct and records both when %s',
+    async (_, adopt) => {
+      const { rooms, stored } = await account([BOB_GROUP, CAROL_GROUP])
+
+      await adopt(rooms)
+
+      expect(stored(EventType.Direct)).toEqual({
+        [BOB]: ['!grpbob:t'],
+        [CAROL]: ['!grpcarol:t']
+      })
+      expect(recordOf(stored).added).toEqual({
+        '!grpbob:t': BOB,
+        '!grpcarol:t': CAROL
+      })
+    }
+  )
+
+  it('keeps every room left in the record when two people are adopted at the same time, each with an empty duplicate', async () => {
+    const { rooms, stored } = await account(
+      [
+        BOB_GROUP,
+        CAROL_GROUP,
+        { ...EMPTY_DM, id: '!emptybob:t' },
+        { ...EMPTY_DM, id: '!emptycarol:t', members: { [CAROL]: 'join' } }
+      ],
+      {
+        [BOB]: ['!emptybob:t', '!grpbob:t'],
+        [CAROL]: ['!emptycarol:t', '!grpcarol:t']
+      }
+    )
+
+    await Promise.all([
+      rooms.saveConversationAdoption('!grpbob:t'),
+      rooms.saveConversationAdoption('!grpcarol:t')
+    ])
+
+    expect(recordOf(stored).left).toEqual({
+      '!emptybob:t': BOB,
+      '!emptycarol:t': CAROL
+    })
   })
 })
