@@ -1196,7 +1196,11 @@
     "attendeesUnavailable": "Attendees could not be added",
     "when": "When",
     "join": "Join",
-    "seeInCalendar": "See in your Calendar"
+    "seeInCalendar": "See in your Calendar",
+    "participants": "%{smart_count} participant |||| %{smart_count} participants",
+    "answerLabel": "Will you attend?",
+    "yes": "Yes",
+    "no": "No"
   },
   "status": {
     "set": "Set my status",

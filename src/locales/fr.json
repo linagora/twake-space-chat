@@ -1196,7 +1196,11 @@
     "attendeesUnavailable": "Les participants n'ont pas pu être ajoutés",
     "when": "Quand",
     "join": "Rejoindre",
-    "seeInCalendar": "Voir dans votre agenda"
+    "seeInCalendar": "Voir dans votre agenda",
+    "participants": "%{smart_count} participant |||| %{smart_count} participants",
+    "answerLabel": "Participer ?",
+    "yes": "Oui",
+    "no": "Non"
   },
   "status": {
     "set": "Définir mon statut",

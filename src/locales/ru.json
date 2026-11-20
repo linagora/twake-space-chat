@@ -1196,7 +1196,11 @@
     "attendeesUnavailable": "Не удалось добавить участников",
     "when": "Когда",
     "join": "Войти",
-    "seeInCalendar": "Открыть в календаре"
+    "seeInCalendar": "Открыть в календаре",
+    "participants": "%{smart_count} участник |||| %{smart_count} участника |||| %{smart_count} участников",
+    "answerLabel": "Примете участие?",
+    "yes": "Да",
+    "no": "Нет"
   },
   "status": {
     "set": "Задать мой статус",

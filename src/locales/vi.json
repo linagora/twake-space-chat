@@ -1196,7 +1196,11 @@
     "attendeesUnavailable": "Không thể thêm người tham dự",
     "when": "Thời gian",
     "join": "Tham gia",
-    "seeInCalendar": "Xem trong lịch"
+    "seeInCalendar": "Xem trong lịch",
+    "participants": "%{smart_count} người tham gia",
+    "answerLabel": "Bạn sẽ tham gia?",
+    "yes": "Có",
+    "no": "Không"
   },
   "status": {
     "set": "Đặt trạng thái của tôi",
