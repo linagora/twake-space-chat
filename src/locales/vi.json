@@ -480,6 +480,10 @@
       "listedHelp": "Ai cũng có thể tìm thấy phòng này trong danh bạ công khai."
     },
     "advancedSettings": "Cài đặt nâng cao",
+    "desktopNotifications": "Thông báo trên máy tính",
+    "desktopNotificationsHelp": "Bạn sẽ thấy biểu ngữ khi có tin nhắn mới.",
+    "mobileNotifications": "Thông báo trên điện thoại",
+    "mobileNotificationsHelp": "Điện thoại của bạn được báo khi có tin nhắn mới.",
     "followAllThreads": "Theo dõi mọi chuỗi",
     "followAllThreadsHelp": "Nhận thông báo về mọi chuỗi mới và các trả lời của nó.",
     "badgeEveryMessage": "Huy hiệu cho mọi tin nhắn mới",
@@ -1192,7 +1196,10 @@
     "schedule": "Lên lịch họp",
     "unavailable": "Không thể mở Twake Calendar tại đây.",
     "openCalendar": "Mở Twake Calendar",
-    "attendeesUnavailable": "Không thể thêm người tham dự"
+    "attendeesUnavailable": "Không thể thêm người tham dự",
+    "when": "Thời gian",
+    "join": "Tham gia",
+    "seeInCalendar": "Xem trong lịch"
   },
   "status": {
     "set": "Đặt trạng thái của tôi",

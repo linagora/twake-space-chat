@@ -13,23 +13,62 @@ import { roomNotificationPrefsQuery } from './queries'
 import { showActionFailed } from './toasts'
 import { useI18n } from './useI18n'
 
-const OFF: RoomNotificationPrefs = {
+/** A room never set: Desktop and Mobile on, the two others off. */
+const NEVER_SET: RoomNotificationPrefs = {
+  desktop: true,
+  mobile: true,
   followAllThreads: false,
   badgeEveryMessage: false
 }
 
+/** The switches, in their order on screen, with their words and test ids. */
+const SWITCHES = [
+  {
+    key: 'desktop',
+    label: 'info.desktopNotifications',
+    help: 'info.desktopNotificationsHelp',
+    testId: 'room-desktop-notifications'
+  },
+  {
+    key: 'mobile',
+    label: 'info.mobileNotifications',
+    help: 'info.mobileNotificationsHelp',
+    testId: 'room-mobile-notifications'
+  },
+  {
+    key: 'followAllThreads',
+    label: 'info.followAllThreads',
+    help: 'info.followAllThreadsHelp',
+    testId: 'room-follow-all-threads'
+  },
+  {
+    key: 'badgeEveryMessage',
+    label: 'info.badgeEveryMessage',
+    help: 'info.badgeEveryMessageHelp',
+    testId: 'room-badge-every-message'
+  }
+] as const satisfies readonly {
+  key: keyof RoomNotificationPrefs
+  label: string
+  help: string
+  testId: string
+}[]
+
 /**
- * « Advanced settings » of a room (after Slack): « Follow every thread » and
- * « Badge every new message », saved for this room alone. Its notification
- * level is not touched.
+ * « Advanced settings » of a room (after Slack): « Desktop notifications »
+ * (the tabs of the app), « Mobile notifications » (the push of the server),
+ * « Follow every thread » and « Badge every new message », saved for this
+ * room alone. Its notification level is not touched.
  *
  * How it works: the switches show the settings read through TanStack Query
  * (`roomNotificationPrefsQuery`), which `LiveUpdates` refetches when the
- * account data changes, so a change made in another tab shows here. A click
- * saves both switches through `app.rooms.setRoomNotificationPrefs`; while it
- * runs the switches show the value being saved, so a second click builds on
- * the first. A failed save says so in a toast and the switch falls back to
- * what is saved. The title takes the focus as the dialog opens.
+ * account data changes (push rules included), so a change made in another
+ * tab or on another device shows here. A click saves through
+ * `app.rooms.setRoomNotificationPrefs`, which writes only the switch that
+ * changed; while it runs the switches show the value being saved, so a
+ * second click builds on the first. A failed save says so in a toast and the
+ * switch falls back to what is saved. The title takes the focus as the
+ * dialog opens.
  *
  * Used by: InfoPanel (the « … » menu of the room info).
  */
@@ -45,7 +84,7 @@ export function RoomNotificationPrefsDialog({
   const queryClient = useQueryClient()
   const titleId = useId()
   const query = roomNotificationPrefsQuery(app, accountKey, roomId)
-  const { data: saved = OFF } = useQuery(query)
+  const { data: saved = NEVER_SET } = useQuery(query)
   const save = useMutation({
     mutationFn: async (prefs: RoomNotificationPrefs) => {
       const result = await app.rooms.setRoomNotificationPrefs(
@@ -78,24 +117,18 @@ export function RoomNotificationPrefsDialog({
       </ClosableDialogTitle>
       <DialogContent>
         <Stack gap={2}>
-          <ToggleRow
-            label={t('info.followAllThreads')}
-            help={t('info.followAllThreadsHelp')}
-            checked={shown.followAllThreads}
-            data-testid="room-follow-all-threads"
-            onChange={followAllThreads => {
-              save.mutate({ ...shown, followAllThreads })
-            }}
-          />
-          <ToggleRow
-            label={t('info.badgeEveryMessage')}
-            help={t('info.badgeEveryMessageHelp')}
-            checked={shown.badgeEveryMessage}
-            data-testid="room-badge-every-message"
-            onChange={badgeEveryMessage => {
-              save.mutate({ ...shown, badgeEveryMessage })
-            }}
-          />
+          {SWITCHES.map(({ key, label, help, testId }) => (
+            <ToggleRow
+              key={key}
+              label={t(label)}
+              help={t(help)}
+              checked={shown[key]}
+              data-testid={testId}
+              onChange={checked => {
+                save.mutate({ ...shown, [key]: checked })
+              }}
+            />
+          ))}
         </Stack>
       </DialogContent>
     </Dialog>

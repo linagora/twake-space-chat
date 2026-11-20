@@ -480,6 +480,10 @@
       "listedHelp": "Tout le monde peut trouver ce salon dans l’annuaire public."
     },
     "advancedSettings": "Paramètres avancés",
+    "desktopNotifications": "Notifications sur ordinateur",
+    "desktopNotificationsHelp": "Une bannière s'affiche à l'arrivée de nouveaux messages.",
+    "mobileNotifications": "Notifications mobiles",
+    "mobileNotificationsHelp": "Votre téléphone est prévenu des nouveaux messages.",
     "followAllThreads": "Suivre tous les fils",
     "followAllThreadsHelp": "Soyez notifié de chaque nouveau fil et de ses réponses.",
     "badgeEveryMessage": "Badge pour chaque nouveau message",
@@ -1192,7 +1196,10 @@
     "schedule": "Planifier une réunion",
     "unavailable": "Twake Calendar n'a pas pu s'ouvrir ici.",
     "openCalendar": "Ouvrir Twake Calendar",
-    "attendeesUnavailable": "Les participants n'ont pas pu être ajoutés"
+    "attendeesUnavailable": "Les participants n'ont pas pu être ajoutés",
+    "when": "Quand",
+    "join": "Rejoindre",
+    "seeInCalendar": "Voir dans votre agenda"
   },
   "status": {
     "set": "Définir mon statut",

@@ -10815,7 +10815,34 @@ Clément: « une plage horaire de notifications », on every device. D764 made t
 - Analytics: `notification_schedule_changed` (`enabled`, number of days, `start`, `end`; no time zone), `notification_schedule_failed`.
 - `src/domain/notificationSchedule.ts` (`readNotificationSchedule`, `isWithinSchedule`), `src/ui/NotificationScheduleSection.tsx`, `src/adapters/matrix/MatrixAccountPrefs.ts`; e2e in `do-not-disturb` written, not run (D616).
 
-## D769. « Move to thread » moves an own reply into the thread of the message it quotes (asked by Clément, 2026-11-20; completes D766, updates D274)
+## D769. A meeting of Twake Calendar is drawn as a card (asked by Clément, 2026-11-20; updates D672)
+
+The message D672 sends when a meeting is created read as raw text: « 📅 » and the title, the date, two long links, and under them an empty preview « Twake Calendar ». Clément: « faire une vraie card pour les messages des créations de réunion depuis l'intégration calendar ». D672 had said « No card, no custom event »; the card was left for later until asked (notes of 2026-11-07).
+
+- **Format**: the same `m.text`, its body unchanged (every other client reads it), plus the key `app.twake.chat.meeting` (`MEETING_KEY` of `src/domain/extensions.ts`): `uid`, `title`, `start`, `end`, `all_day`, `time_zone`, `video_conference_url`, `url`. Twake Chat draws a message carrying it as a card, without the text nor the preview of its links.
+- **Matrix spec (D418)**: no stable spec. MSC4496 (`m.calendar.event`, calendar rooms, invites) and MSC4569 (`m.calendar` rooms, JSCalendar state events) are open, without implementation (searched 2026-11-20), and keep a calendar in Matrix; the event here lives in Twake Calendar (CalDAV). An `m.calendar.event` timeline event would be unreadable to the clients without it. Risk: if MSC4496 lands, the key is read beside its event and the sending moved to it.
+- **The card** (Figma, Library Twake, « Calendar / Event Invitation Card », the mobile variant Created, which fits a bubble at any width): the bubble is its surface. A date tile (at the top of the title, however long), the title, « When » with the date and hours in the language and the zone of the reader, named (an all-day event: its days in UTC, as D672), « Join » with a button that copies the link, « See in your Calendar ». The text keeps the zone of the meeting (D672).
+- **One line**: a button label holds on one line (design rule of 2026-10-27): « Join » rather than « Join the video conference », which wrapped at 320 px; one or two words in the seven languages, measured on one line in a received bubble at 320 px (Russian « Войти »: « Присоединиться » wrapped).
+- **Untrusted**: any member or client can write the key. Read once where the message enters, on an `m.text` only: a title (cut at 200 characters), valid dates with the start no later than the end, links `http(s)` only; anything else leaves the message as text. The orange « Join » only for a link on the origin of Meet (`meet.base_url` of the well-known), « See in your Calendar » only for a link on the origin of `TWAKE_CALENDAR_URL`; any other link is a plain link showing its host. The join goes through the handler of a link in a text (`openCallInTwakeSpace`).
+- **The message**: not editable, as a poll; no « Translate » and no automatic translation; a forward keeps the card; the sender's own copy shows the card while it is being sent.
+- **Limits**: the card is the meeting as created: a change or a cancellation in Calendar does not reach it. Messages sent before this decision stay text.
+- `src/domain/meeting.ts`, `src/adapters/matrix/outgoingContent.ts`, `src/adapters/matrix/readMessages.ts`, `src/ds/MeetingCard`, `src/ui/MessageItem.tsx`, `src/ui/useScheduleMeeting.tsx`, `e2e/tests/meeting-card.e2e.ts` (nightly).
+
+## D770. Desktop and Mobile notifications per room (asked by Clément, 2026-11-20; completes D767, updates D22, D60)
+
+Clément, after Slack's « Advanced settings » of a channel: « Desktop notifications » and « Mobile notifications » per room.
+
+- **Where**: two more switches at the top of « Advanced settings » (D767), in this order: Desktop notifications, Mobile notifications, Follow every thread, Badge every new message. Both on by default; each saves alone.
+- **Desktop off**: the web app (every tab, every browser of the account) shows no notification and plays no sound for the room, mentions included, whatever its level. Stored as `desktop: false` in the room's entry of `app.twake.chat.room_notification_prefs` (absent = on). Counts and calls unchanged.
+- **Mobile off**: the server pushes no message of the room, mentions included: a user override push rule `app.twake.chat.push_off.<roomId>` (conditions `room_id` = the room and `type` = `m.room.*`, actions `[]`), so the Flutter app and closed browsers get nothing for it; the ring of a call (`org.matrix.msc4075.rtc.notification`) is not matched and still pushes. The switch reads the rule (present and enabled); the rule is enabled again after each write, as another client may have disabled it; deleting an absent rule is a success. Never written in account data: the server is the truth.
+- **Client side**: matrix-js-sdk evaluates user override rules before `.m.rule.is_user_mention`; `pushActionsWithoutMaster` now ignores the push_off rules as it ignores `.m.rule.master`, so mentions, the « Mentions only » tab notification and missed calls stay right in such a room.
+- **Bug fixed at the root**: any silent override rule naming a room read as « Nothing », so muting one thread (D60) or the new push_off rule turned the whole room into « Nothing ». Only the room's own rule (rule id = room id, override or room kind, as D22 writes it) now decides the level.
+- **Deviation from the spec**: push rules are per account, not per device class; « Mobile » means « pushes of the server » (phones and closed browsers), « Desktop » means « the open web app ». No MSC covers per-device rules.
+- **Limits**: with Desktop off and Mobile on, a hidden or closed browser can still show the banner of a push (the push worker, D70). Mobile off also silences the pushes of closed browsers.
+- Analytics: `room_notification_prefs_changed` gains `desktop`, `mobile`.
+- `src/domain/roomNotificationPrefs.ts`, `src/adapters/matrix/roomFlags.ts`, `src/adapters/matrix/MatrixNotificationSettings.ts`, `src/adapters/matrix/pushActionsWithoutMaster.ts`, `src/application/useCases/notifications.ts`, `src/ui/RoomNotificationPrefsDialog.tsx`; e2e `room-desktop-mobile` written, not run (D616).
+
+## D771. « Move to thread » moves an own reply into the thread of the message it quotes (asked by Clément, 2026-11-20; completes D766, updates D274)
 
 Feedback: « I replied to the message, but having a thread there would have been a better choice: having the ability to attach / move a message to a thread afterwards might be useful ». D766 makes the thread one click away before writing; this is for the reply already sent.
 

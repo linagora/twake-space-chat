@@ -26,7 +26,8 @@ import { type Room } from '@/domain/room'
 import {
   readRoomNotificationPrefs,
   withRoomNotificationPrefs,
-  type RoomNotificationPrefs
+  type RoomNotificationPrefs,
+  type StoredRoomNotificationPrefs
 } from '@/domain/roomNotificationPrefs'
 import { type ThreadPref } from '@/domain/threadFollow'
 
@@ -60,6 +61,7 @@ import {
   addDirectRoom,
   readDirectRooms,
   readDirectFromInvites,
+  readMobilePush,
   readNotificationLevel,
   readRoomFolders,
   readRoomTag
@@ -103,7 +105,12 @@ export class MatrixRoomListReader implements RoomList {
   /** « Mark as unread » chosen here, shown before the sync confirms it. */
   readonly #markedUnread = new Map<string, boolean>()
   /** The advanced settings saved here, shown before the sync confirms them. */
-  readonly #notificationPrefsHere = new Map<string, RoomNotificationPrefs>()
+  readonly #notificationPrefsHere = new Map<
+    string,
+    StoredRoomNotificationPrefs
+  >()
+  /** « Mobile notifications » saved here, until the sync brings the rule. */
+  readonly #mobileHere = new Map<string, boolean>()
   /** By room, the last message past the sync window: null while asked or none. */
   readonly #lastBeyondSync = new Map<string, MatrixEvent | null>()
   /** One request at a time: a large account would send them all at once. */
@@ -365,20 +372,38 @@ export class MatrixRoomListReader implements RoomList {
     })
   }
 
-  /** Only the switches that are on: a room never set has neither flag. */
+  /**
+   * Only the switches away from their default: a room never set has none of
+   * these flags (Desktop and Mobile on, the two others off).
+   */
   #notificationFlags(
     roomId: string
-  ): Pick<RoomFlags, 'followAllThreads' | 'badgeEveryMessage'> {
-    const { followAllThreads, badgeEveryMessage } =
+  ): Pick<
+    RoomFlags,
+    'followAllThreads' | 'badgeEveryMessage' | 'desktop' | 'mobile'
+  > {
+    const { followAllThreads, badgeEveryMessage, desktop } =
       this.#notificationPrefs(roomId)
     return {
       ...(followAllThreads && { followAllThreads }),
-      ...(badgeEveryMessage && { badgeEveryMessage })
+      ...(badgeEveryMessage && { badgeEveryMessage }),
+      ...(!desktop && { desktop }),
+      ...(!this.#mobile(roomId) && { mobile: false })
     }
   }
 
+  /** « Mobile notifications »: saved here, until the sync brings the rule. */
+  #mobile(roomId: string): boolean {
+    const { value, isEchoed } = localEcho(
+      this.#mobileHere.get(roomId),
+      readMobilePush(this.#notifications.pushRules(), roomId)
+    )
+    if (isEchoed) this.#mobileHere.delete(roomId)
+    return value
+  }
+
   /** The advanced settings of the room: saved here, until the sync echoes them. */
-  #notificationPrefs(roomId: string): RoomNotificationPrefs {
+  #notificationPrefs(roomId: string): StoredRoomNotificationPrefs {
     const { value, isEchoed } = localEcho(
       this.#notificationPrefsHere.get(roomId),
       readRoomNotificationPrefs(this.#syncedNotificationPrefs(), roomId),
@@ -403,15 +428,39 @@ export class MatrixRoomListReader implements RoomList {
     return this.#notificationPrefs(roomId).followAllThreads
   }
 
+  /**
+   * Each switch saves alone: the phone is a push rule, written only when
+   * Mobile changes, the others the account data, written only when one of
+   * them changes. A refused rule saves nothing.
+   */
   async saveRoomNotificationPrefs(
     roomId: string,
     prefs: RoomNotificationPrefs
+  ): Promise<Result<RoomRequestError>> {
+    if (prefs.mobile !== this.#mobile(roomId)) {
+      const pushed = await this.#notifications.saveMobilePush(
+        roomId,
+        prefs.mobile
+      )
+      if (!pushed.ok) return pushed
+      this.#mobileHere.set(roomId, prefs.mobile)
+      this.#notify()
+    }
+    return this.#saveStoredPrefs(roomId, prefs)
+  }
+
+  async #saveStoredPrefs(
+    roomId: string,
+    prefs: StoredRoomNotificationPrefs
   ): Promise<Result<RoomRequestError>> {
     let content = withRoomNotificationPrefs(
       this.#syncedNotificationPrefs(),
       roomId,
       prefs
     )
+    // As read back, so that the echo compares field by field
+    const stored = readRoomNotificationPrefs(content, roomId)
+    if (sameJson(stored, this.#notificationPrefs(roomId))) return { ok: true }
     // A save of another room the sync has not brought back yet is kept
     for (const [otherId, other] of this.#notificationPrefsHere) {
       if (otherId !== roomId)
@@ -423,11 +472,7 @@ export class MatrixRoomListReader implements RoomList {
     } catch {
       return { ok: false, error: 'request_failed' }
     }
-    // As read back, so that the echo compares field by field
-    this.#notificationPrefsHere.set(
-      roomId,
-      readRoomNotificationPrefs(content, roomId)
-    )
+    this.#notificationPrefsHere.set(roomId, stored)
     this.#notify()
     return { ok: true }
   }

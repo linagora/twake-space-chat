@@ -416,9 +416,10 @@ export const timelineUnreadQuery = (
   })
 
 /**
- * « Advanced settings » of a room: follow every thread, badge every new
- * message. Global account data: refetched by `LiveUpdates` at every change
- * of the account, so a change made in another tab shows. Used by:
+ * « Advanced settings » of a room: desktop and mobile notifications, follow
+ * every thread, badge every new message. Global account data and push rules:
+ * refetched by `LiveUpdates` at every change of the account, so a change
+ * made in another tab or on another device shows. Used by:
  * RoomNotificationPrefsDialog.
  */
 export const roomNotificationPrefsQuery = (

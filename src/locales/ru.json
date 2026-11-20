@@ -480,6 +480,10 @@
       "listedHelp": "Любой может найти эту комнату в публичном каталоге."
     },
     "advancedSettings": "Дополнительные настройки",
+    "desktopNotifications": "Уведомления на компьютере",
+    "desktopNotificationsHelp": "При новых сообщениях появится баннер.",
+    "mobileNotifications": "Уведомления на телефоне",
+    "mobileNotificationsHelp": "Ваш телефон получает уведомления о новых сообщениях.",
     "followAllThreads": "Следить за всеми ветками",
     "followAllThreadsHelp": "Получать уведомления о каждой новой ветке и ответах в ней.",
     "badgeEveryMessage": "Значок для каждого нового сообщения",
@@ -1192,7 +1196,10 @@
     "schedule": "Запланировать встречу",
     "unavailable": "Не удалось открыть Twake Calendar здесь.",
     "openCalendar": "Открыть Twake Calendar",
-    "attendeesUnavailable": "Не удалось добавить участников"
+    "attendeesUnavailable": "Не удалось добавить участников",
+    "when": "Когда",
+    "join": "Войти",
+    "seeInCalendar": "Открыть в календаре"
   },
   "status": {
     "set": "Задать мой статус",

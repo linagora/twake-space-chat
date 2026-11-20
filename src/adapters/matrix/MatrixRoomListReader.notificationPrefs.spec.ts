@@ -78,7 +78,9 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
 
     const result = await reader.saveRoomNotificationPrefs(ROOM, {
       followAllThreads: true,
-      badgeEveryMessage: false
+      badgeEveryMessage: false,
+      desktop: true,
+      mobile: true
     })
 
     expect(result).toEqual({ ok: true })
@@ -100,7 +102,9 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
 
     await reader.saveRoomNotificationPrefs(ROOM, {
       followAllThreads: false,
-      badgeEveryMessage: false
+      badgeEveryMessage: false,
+      desktop: true,
+      mobile: true
     })
 
     expect(setAccountData).toHaveBeenCalledWith(TYPE, {
@@ -113,7 +117,9 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
 
     await reader.saveRoomNotificationPrefs(ROOM, {
       followAllThreads: false,
-      badgeEveryMessage: true
+      badgeEveryMessage: true,
+      desktop: true,
+      mobile: true
     })
 
     expect(await reader.fetchRoomFlags(ROOM)).toMatchObject({
@@ -126,7 +132,9 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
     const { reader, accountData } = setUp()
     await reader.saveRoomNotificationPrefs(ROOM, {
       followAllThreads: false,
-      badgeEveryMessage: true
+      badgeEveryMessage: true,
+      desktop: true,
+      mobile: true
     })
     // The sync echoes the save
     accountData.set(TYPE, { rooms: { [ROOM]: { badge_every_message: true } } })
@@ -145,11 +153,15 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
 
     await reader.saveRoomNotificationPrefs(ROOM, {
       followAllThreads: true,
-      badgeEveryMessage: false
+      badgeEveryMessage: false,
+      desktop: true,
+      mobile: true
     })
     await reader.saveRoomNotificationPrefs(OTHER, {
       followAllThreads: false,
-      badgeEveryMessage: true
+      badgeEveryMessage: true,
+      desktop: true,
+      mobile: true
     })
 
     expect(setAccountData).toHaveBeenLastCalledWith(TYPE, {
@@ -172,7 +184,9 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
 
     const result = await reader.saveRoomNotificationPrefs(ROOM, {
       followAllThreads: true,
-      badgeEveryMessage: true
+      badgeEveryMessage: true,
+      desktop: true,
+      mobile: true
     })
 
     expect(result).toEqual({ ok: false, error: 'request_failed' })

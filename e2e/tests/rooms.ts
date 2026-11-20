@@ -508,6 +508,23 @@ export async function bobAsks(
   })
 }
 
+/**
+ * Bob announces a meeting of Twake Calendar as « Schedule a meeting » does
+ * (D769): its text for every client, the meeting under
+ * `app.twake.chat.meeting` for the card of Twake Chat. Its id.
+ */
+export async function bobAnnouncesMeeting(
+  roomId: string,
+  text: string,
+  meeting: Record<string, unknown>
+): Promise<string> {
+  return bobSends(roomId, 'm.room.message', {
+    msgtype: 'm.text',
+    body: text,
+    'app.twake.chat.meeting': meeting
+  })
+}
+
 /** The last poll of the room, as bob reads it: its id and its answer ids. */
 export async function bobReadsLastPoll(
   roomId: string

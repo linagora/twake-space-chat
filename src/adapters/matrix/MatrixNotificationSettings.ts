@@ -16,7 +16,8 @@ import { type NotificationRules } from '@/application/ports/NotificationRules'
 import {
   ASSISTANT_REQUEST_RULE,
   CALL_RING_LEGACY_RULE,
-  CALL_RING_RULE
+  CALL_RING_RULE,
+  PUSH_OFF_RULE_PREFIX
 } from '@/domain/extensions'
 import {
   type NotificationLevel,
@@ -35,6 +36,31 @@ import {
 } from './roomFlags'
 
 const PUSH_RULES_TYPE: string = EventType.PushRules
+
+/** A rule the server does not have (`M_NOT_FOUND`) is skipped; any other error is thrown. */
+function unlessNotFound(error: unknown): void {
+  if ((error as { errcode?: string }).errcode !== 'M_NOT_FOUND') throw error
+}
+
+/**
+ * Mobile off: the push-off rule of the room, written and enabled. Written
+ * again over a rule another client disabled, the server keeps it disabled:
+ * it is enabled every time, the local copy of the rules may be stale.
+ */
+async function addPushOffRule(
+  client: MatrixClient,
+  ruleId: string,
+  roomId: string
+): Promise<void> {
+  await client.addPushRule('global', PushRuleKind.Override, ruleId, {
+    actions: [],
+    conditions: [
+      { kind: ConditionKind.EventMatch, key: 'room_id', pattern: roomId },
+      { kind: ConditionKind.EventMatch, key: 'type', pattern: 'm.room.*' }
+    ]
+  })
+  await client.setPushRuleEnabled('global', PushRuleKind.Override, ruleId, true)
+}
 
 /** The push rules of the user: the level of a room, the account settings. */
 export class MatrixNotificationSettings implements NotificationRules {
@@ -92,6 +118,34 @@ export class MatrixNotificationSettings implements NotificationRules {
           { actions: [] }
         )
       }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
+  }
+
+  /**
+   * « Mobile notifications » of a room. Off: an override rule with no action
+   * on the messages of the room (`m.room.*`: the ring of a call still
+   * pushes), `app.twake.chat.push_off.<roomId>`, so that the server pushes
+   * nothing for them; on: that rule deleted. It is never the rule of the
+   * level (named by the room id), which stays as it is.
+   */
+  async saveMobilePush(
+    roomId: string,
+    isOn: boolean
+  ): Promise<Result<RoomRequestError>> {
+    const ruleId = `${PUSH_OFF_RULE_PREFIX}${roomId}`
+    try {
+      if (isOn) {
+        // Already gone (another device): on, as asked
+        await this.#client
+          .deletePushRule('global', PushRuleKind.Override, ruleId)
+          .catch(unlessNotFound)
+      } else {
+        await addPushOffRule(this.#client, ruleId, roomId)
+      }
+      // eslint-disable-next-line no-restricted-syntax -- expected: the refusal is the result, `request_failed`
     } catch {
       return { ok: false, error: 'request_failed' }
     }
@@ -187,11 +241,7 @@ export class MatrixNotificationSettings implements NotificationRules {
                   ]
                 : []
             )
-            .catch((error: unknown) => {
-              if ((error as { errcode?: string }).errcode !== 'M_NOT_FOUND') {
-                throw error
-              }
-            })
+            .catch(unlessNotFound)
         }
       }
     } catch {

@@ -18,10 +18,12 @@ import {
   BOT_COMMAND_KEY,
   FORWARDED_KEY,
   LOCATION_KEY,
+  MEETING_KEY,
   TWAKE_KEY_PREFIX
 } from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 import { parseGeoUri, type Location } from '@/domain/location'
+import { readMeetingContent, type CreatedMeeting } from '@/domain/meeting'
 import { type Message, type Reaction, type RoomInfo } from '@/domain/message'
 import { type NotificationLevel } from '@/domain/notifications'
 import {
@@ -130,7 +132,7 @@ export function toCopiedContent(
   const rest = Object.fromEntries(
     Object.entries(kept).filter(
       ([key]) =>
-        !key.startsWith(TWAKE_KEY_PREFIX) &&
+        (key === MEETING_KEY || !key.startsWith(TWAKE_KEY_PREFIX)) &&
         !(MSC2723_FORWARDED_KEYS as readonly string[]).includes(key)
     )
   )
@@ -340,6 +342,14 @@ function readLocation(event: MatrixEvent): Location | null {
   )
 }
 
+/** The meeting of Twake Calendar a text announces, read as untrusted. */
+function readMeeting(event: MatrixEvent): CreatedMeeting | null {
+  const content = event.getContent()
+  return content.msgtype === 'm.text'
+    ? readMeetingContent(content[MEETING_KEY])
+    : null
+}
+
 /** One message as the screens show it. */
 export function toMessage(
   event: MatrixEvent,
@@ -362,6 +372,7 @@ export function toMessage(
   const location = undecryptable || notice ? null : readLocation(event)
   const call = readCall(event)
   const question = undecryptable || notice ? null : readAssistantQuestion(event)
+  const calendarEvent = undecryptable || notice ? null : readMeeting(event)
   return {
     id: event.getId() ?? '',
     senderId,
@@ -381,6 +392,7 @@ export function toMessage(
     ...(location ? { location } : {}),
     ...(call ? { call } : {}),
     ...(question ? { question } : {}),
+    ...(calendarEvent ? { calendarEvent } : {}),
     ...(!undecryptable && !notice && event.getContent().msgtype === 'm.emote'
       ? { isEmote: true }
       : {}),

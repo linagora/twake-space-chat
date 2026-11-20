@@ -1,5 +1,6 @@
 import { aMessage } from '@/test/builders'
 
+import { type CreatedMeeting } from './meeting'
 import {
   countsAsUnread,
   findFirstUnreadId,
@@ -7,6 +8,7 @@ import {
   isEditable,
   isSameDay,
   isSelectable,
+  isTranslatable,
   startsDay,
   startsGroup,
   type Message
@@ -135,6 +137,41 @@ describe('isEditable', () => {
       canEdit: true
     }
     expect(isEditable(makeMessage({ isOwn: true, poll }))).toBe(false)
+  })
+})
+
+/** A meeting of Twake Calendar, drawn as a card (D769). */
+const calendarEvent: CreatedMeeting = {
+  uid: 'uid-1',
+  title: 'Sprint review',
+  start: '2026-11-12T09:00:00Z',
+  end: '2026-11-12T10:00:00Z',
+  allDay: false,
+  timeZone: 'Europe/Paris',
+  videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
+  url: 'https://twake.test/calendar/events/uid-1'
+}
+
+describe('a meeting of Twake Calendar in a message', () => {
+  // Its text is the fallback of other clients, the card shows the meeting:
+  // editing the one would leave the other telling something else
+  it('is not editable, as a poll', () => {
+    expect(
+      isEditable(
+        makeMessage({ isOwn: true, text: '📅 Sprint review', calendarEvent })
+      )
+    ).toBe(false)
+  })
+
+  it('is not offered to the Scribe to translate', () => {
+    const received = makeMessage({
+      isOwn: false,
+      text: '📅 Réunion de lancement du projet avec toute l’équipe',
+      calendarEvent
+    })
+
+    expect(isTranslatable({ ...received, calendarEvent: undefined })).toBe(true)
+    expect(isTranslatable(received)).toBe(false)
   })
 })
 

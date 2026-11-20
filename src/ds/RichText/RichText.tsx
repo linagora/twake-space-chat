@@ -216,8 +216,12 @@ function pillEveryone(html: string): string {
   return template.innerHTML
 }
 
-/** A click that asks for a new tab or window: always left to the browser. */
-const modifiedClick = (event: MouseEvent): boolean =>
+/**
+ * A click that asks for a new tab or window: always left to the browser.
+ *
+ * Used by: RichText, MeetingCard.
+ */
+export const modifiedClick = (event: MouseEvent): boolean =>
   event.button !== 0 ||
   event.metaKey ||
   event.ctrlKey ||
