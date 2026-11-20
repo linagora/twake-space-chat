@@ -826,7 +826,23 @@
     "mentionsOfMe": "Nhắc đến tên hoặc tên người dùng của tôi",
     "invitations": "Lời mời vào phòng",
     "memberEvents": "Sự kiện thành viên (tham gia, rời đi)",
-    "notices": "Thông báo từ bot"
+    "notices": "Thông báo từ bot",
+    "schedule": {
+      "title": "Lịch thông báo",
+      "switch": "Thông báo theo lịch",
+      "days": "Ngày",
+      "start": "Bắt đầu",
+      "end": "Kết thúc",
+      "save": "Lưu",
+      "noDay": "Chọn ít nhất một ngày để lưu lịch.",
+      "pausesAt": "Lịch sẽ tạm dừng thông báo lúc %{time}",
+      "pausesOn": "Lịch sẽ tạm dừng thông báo vào %{day} lúc %{time}",
+      "resumesAt": "Lịch sẽ bật lại thông báo lúc %{time}",
+      "resumesOn": "Lịch sẽ bật lại thông báo vào %{day} lúc %{time}",
+      "zone": "Múi giờ: %{zone}",
+      "zoneMoved": "Đã lưu theo %{saved}; khi lưu sẽ dùng %{here}, múi giờ của trình duyệt này.",
+      "failed": "Không thể lưu lịch thông báo. Hãy thử lại."
+    }
   },
   "activity": {
     "title": "Hoạt động",
@@ -1177,7 +1193,10 @@
     "schedule": "Lên lịch họp",
     "unavailable": "Không thể mở Twake Calendar tại đây.",
     "openCalendar": "Mở Twake Calendar",
-    "attendeesUnavailable": "Không thể thêm người tham dự"
+    "attendeesUnavailable": "Không thể thêm người tham dự",
+    "when": "Thời gian",
+    "join": "Tham gia",
+    "seeInCalendar": "Xem trong lịch"
   },
   "status": {
     "set": "Đặt trạng thái của tôi",

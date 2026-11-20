@@ -838,6 +838,16 @@ export type AnalyticsEvent =
   | { name: 'composer_style_changed'; style: ComposerStyle; input: InputMethod }
   | { name: 'composer_style_failed'; errorCode: string }
   | {
+      name: 'notification_schedule_changed'
+      enabled: boolean
+      /** How many days are listed; never the time zone. */
+      days: number
+      start: string
+      end: string
+      input: InputMethod
+    }
+  | { name: 'notification_schedule_failed'; errorCode: string }
+  | {
       name: 'notification_device_changed'
       browser: boolean
       sound: boolean

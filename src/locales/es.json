@@ -826,7 +826,23 @@
     "mentionsOfMe": "Menciones de mi nombre o nombre de usuario",
     "invitations": "Invitaciones a salas",
     "memberEvents": "Eventos de miembros (entradas, salidas)",
-    "notices": "Avisos de bots"
+    "notices": "Avisos de bots",
+    "schedule": {
+      "title": "Horario de notificaciones",
+      "switch": "Notificarme según un horario",
+      "days": "Días",
+      "start": "Inicio",
+      "end": "Fin",
+      "save": "Guardar",
+      "noDay": "Elija al menos un día para guardar el horario.",
+      "pausesAt": "El horario pausa las notificaciones a las %{time}",
+      "pausesOn": "El horario pausa las notificaciones el %{day} a las %{time}",
+      "resumesAt": "El horario reanuda las notificaciones a las %{time}",
+      "resumesOn": "El horario reanuda las notificaciones el %{day} a las %{time}",
+      "zone": "Zona horaria: %{zone}",
+      "zoneMoved": "Guardado en %{saved}; al guardar se usa %{here}, la zona horaria de este navegador.",
+      "failed": "No se pudo guardar el horario de notificaciones. Inténtelo de nuevo."
+    }
   },
   "activity": {
     "title": "Actividad",
@@ -1177,7 +1193,10 @@
     "schedule": "Programar una reunión",
     "unavailable": "Twake Calendar no se pudo abrir aquí.",
     "openCalendar": "Abrir Twake Calendar",
-    "attendeesUnavailable": "No se pudieron añadir los participantes"
+    "attendeesUnavailable": "No se pudieron añadir los participantes",
+    "when": "Cuándo",
+    "join": "Unirse",
+    "seeInCalendar": "Ver en tu calendario"
   },
   "status": {
     "set": "Definir mi estado",

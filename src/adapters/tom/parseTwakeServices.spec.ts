@@ -36,6 +36,7 @@ describe('parseTwakeServices', () => {
       invitationsEnabled: true,
       profileUpdatesAllowed: false,
       bansEnabled: false,
+      quietHoursEnabled: false,
       supportContact: '@support:twake.app',
       suggestionsUserId: null,
       commonSettings: { applicationUrl: null }
@@ -50,6 +51,18 @@ describe('parseTwakeServices', () => {
     expect(parseTwakeServices(TWAKE_APP).bansEnabled).toBe(false)
     expect(parseTwakeServices(wellKnown(true)).bansEnabled).toBe(true)
     expect(parseTwakeServices(wellKnown('yes')).bansEnabled).toBe(false)
+  })
+
+  // The module of Synapse that applies the schedule is there (D768)
+  it('offers the notification schedule only when the well-known says quiet_hours: true', () => {
+    const wellKnown = (quietHours: unknown): unknown => ({
+      ...TWAKE_APP,
+      'app.twake.chat': { quiet_hours: quietHours }
+    })
+    expect(parseTwakeServices(TWAKE_APP).quietHoursEnabled).toBe(false)
+    expect(parseTwakeServices(wellKnown(true)).quietHoursEnabled).toBe(true)
+    expect(parseTwakeServices(wellKnown('true')).quietHoursEnabled).toBe(false)
+    expect(parseTwakeServices(wellKnown(1)).quietHoursEnabled).toBe(false)
   })
 
   it('drops a service that is not https, keeps http on the loopback (D210)', () => {
@@ -151,6 +164,7 @@ describe('parseTwakeServices', () => {
       invitationsEnabled: false,
       profileUpdatesAllowed: true,
       bansEnabled: false,
+      quietHoursEnabled: false,
       supportContact: null,
       suggestionsUserId: null,
       commonSettings: null

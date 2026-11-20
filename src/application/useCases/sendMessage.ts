@@ -3,6 +3,7 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type SendMessageError } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { prepareOutgoing, type BotCommand } from '@/domain/botCommand'
+import { type CreatedMeeting } from '@/domain/meeting'
 import { isRoomMention, type Mention } from '@/domain/mention'
 
 export type SendMessageUseCaseError =
@@ -23,6 +24,8 @@ export interface SendMessageOptions {
   commands?: readonly BotCommand[]
   /** « Send without sound »: the message is marked so that no sound plays for it. */
   isSilent?: boolean
+  /** The meeting of Twake Calendar the text announces (D769). */
+  meeting?: CreatedMeeting
 }
 
 export type SendMessage = (
@@ -40,7 +43,14 @@ export function makeSendMessage(deps: {
   return async (
     roomId,
     text,
-    { input, replyToId = null, mentions = [], commands = [], isSilent = false }
+    {
+      input,
+      replyToId = null,
+      mentions = [],
+      commands = [],
+      isSilent = false,
+      meeting
+    }
   ) => {
     const outgoing = prepareOutgoing(text, mentions, commands)
     analytics.track({
@@ -60,7 +70,8 @@ export function makeSendMessage(deps: {
           mentions: outgoing.mentions,
           command: outgoing.command,
           isEmote: outgoing.isEmote,
-          ...(isSilent ? { isSilent } : {})
+          ...(isSilent ? { isSilent } : {}),
+          ...(meeting ? { meeting } : {})
         })
 
     analytics.track(

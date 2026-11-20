@@ -120,6 +120,19 @@ const makeRepository = (
   return new MatrixChatRepository(client, slidingSync)
 }
 
+/** A meeting of Twake Calendar, as « Schedule a meeting » sends it. */
+const MEETING = {
+  uid: 'uid-1',
+  title: 'Sprint review',
+  start: '2026-11-12T09:00:00Z',
+  end: '2026-11-12T10:00:00Z',
+  allDay: false,
+  timeZone: 'Europe/Paris',
+  videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
+  url: 'https://twake.test/calendar/events/uid-1'
+}
+const MEETING_TEXT = '📅 Sprint review\nThursday, November 12, 2026'
+
 describe('MatrixChatRepository.saveMessage', () => {
   let homeserver: FakeHomeserver
 
@@ -233,6 +246,42 @@ describe('MatrixChatRepository.saveMessage', () => {
     expect(homeserver.sent[0]?.body).not.toHaveProperty('app.twake.chat.silent')
   })
 
+  // D769 (updates D672): the text every client reads, the card for Twake Chat
+  it('sends a meeting of Calendar as its text, and the meeting beside it', async () => {
+    homeserver = await startFakeHomeserver(200)
+
+    await makeRepository(homeserver).messageSender.saveMessage(
+      ROOM_ID,
+      MEETING_TEXT,
+      { meeting: MEETING }
+    )
+
+    expect(homeserver.sent[0]?.body).toMatchObject({
+      msgtype: 'm.text',
+      body: MEETING_TEXT,
+      'app.twake.chat.meeting': {
+        uid: 'uid-1',
+        title: 'Sprint review',
+        start: '2026-11-12T09:00:00Z',
+        end: '2026-11-12T10:00:00Z',
+        all_day: false,
+        time_zone: 'Europe/Paris',
+        video_conference_url: 'https://meet.twake.test/abc-defg-hij',
+        url: 'https://twake.test/calendar/events/uid-1'
+      }
+    })
+  })
+
+  it('sends no meeting with a normal message', async () => {
+    homeserver = await startFakeHomeserver(200)
+
+    await makeRepository(homeserver).messageSender.saveMessage(ROOM_ID, 'hello')
+
+    expect(homeserver.sent[0]?.body).not.toHaveProperty(
+      'app.twake.chat.meeting'
+    )
+  })
+
   it('stops an upload the user cancels, and sends no message', async () => {
     homeserver = await startFakeHomeserver(200)
     // An upload that lasts until it is aborted
@@ -340,6 +389,24 @@ describe('MatrixChatRepository local echo', () => {
     expect(failed).toMatchObject({ text: 'lost', sendStatus: 'failed' })
     expect(discarded).toEqual({ ok: true })
     expect(after).toEqual([])
+  })
+
+  // The message of the sender shows as a card from the start, never as text
+  // that turns into a card once the server has it
+  it('shows a meeting not on the server yet as the meeting', async () => {
+    homeserver = await startFakeHomeserver(403)
+    const repository = makeRepository(homeserver)
+
+    await repository.messageSender.saveMessage(ROOM_ID, MEETING_TEXT, {
+      meeting: MEETING
+    })
+    const [unsent] = await repository.timelines.fetchRoomMessages(ROOM_ID)
+
+    expect(unsent).toMatchObject({
+      text: MEETING_TEXT,
+      sendStatus: 'failed',
+      calendarEvent: MEETING
+    })
   })
 })
 

@@ -45,6 +45,13 @@ export interface ComposerStyleContent {
 }
 
 /**
+ * Account data. When the user is told (D764): `NotificationSchedule`. Read by
+ * `synapse-module/twake_quiet_hours.py`, which turns the master push rule on
+ * outside the hours. Absent or malformed: no schedule.
+ */
+export const NOTIFICATION_SCHEDULE_TYPE = 'app.twake.chat.notification_schedule'
+
+/**
  * Account data. The steps of the first-run dialog the user has seen, by id,
  * on every browser: `{ seen: string[] }`. Absent or malformed: none. ToM has
  * no write endpoint, so the Matrix account data carries it (D418).
@@ -204,6 +211,25 @@ export const BOT_COMMAND_KEY = 'org.matrix.msc4332.command'
 export const CALL_THREAD_KEY = 'app.twake.chat.call_thread'
 /** Key of a message content: marks the copy made by a forward (`{}`). Read by: the message bubble. */
 export const FORWARDED_KEY = 'app.twake.chat.forwarded'
+/**
+ * Key of a message content: the meeting of Twake Calendar the text announces,
+ * drawn as a card (D769, updates D672). The text stays its fallback.
+ * MSC4496 (`m.calendar.event`) and MSC4569 (calendar rooms) are open, with
+ * no implementation, and describe a calendar kept in Matrix: not followed.
+ */
+export const MEETING_KEY = 'app.twake.chat.meeting'
+export interface MeetingContent {
+  uid: string
+  title: string
+  /** ISO 8601; midnight UTC for an all-day event, its end excluded. */
+  start: string
+  end: string
+  all_day: boolean
+  /** IANA zone the event was set in; empty when Calendar gave none. */
+  time_zone: string
+  video_conference_url: string | null
+  url: string | null
+}
 /** Key of a message content: sent without a notification (silent message). */
 export const SILENT_KEY = 'app.twake.chat.silent'
 /**
