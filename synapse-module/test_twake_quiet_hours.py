@@ -169,6 +169,11 @@ class QuietNow(unittest.TestCase):
             with self.subTest(bad=bad):
                 self.assertIsNone(self.quiet(QUIET, days=bad))
 
+    def test_a_list_of_unknown_days_only_never_silences(self):
+        for days in ([], [0], [0, 8], [None, "1"]):
+            with self.subTest(days=days):
+                self.assertIsNone(self.quiet(QUIET, days=days))
+
     def test_unknown_days_in_the_list_are_ignored(self):
         days = [1, 0, 8, None, 3.5]
         self.assertIs(self.quiet(paris("2026-11-16T10:00"), days=days), False)
@@ -472,6 +477,35 @@ class Index(ModuleCase):
         self.assertNotIn(ALICE, self.service_data())
         self.assertNotIn(BOB, self.service_data())
 
+    async def test_another_type_holding_a_schedule_is_not_one(self):
+        for callback in self.api.callbacks:
+            await callback(BOB, None, "m.direct", WORKDAYS)
+        self.assertNotIn(BOB, self.service_data())
+
+    async def test_a_new_schedule_of_a_followed_user_keeps_them_once(self):
+        await self.save(ALICE, WORKDAYS)
+        await self.save(ALICE, schedule(end="19:00"))
+        self.assertEqual(self.service_data().count(ALICE), 1)
+
+    async def test_a_new_schedule_while_silenced_still_lifts_it_at_the_opening(self):
+        await self.silenced()
+        await self.save(ALICE, schedule(end="19:00"))
+        await self.module.tick(LATER_QUIET)
+        await self.module.tick(NEXT_OPEN)
+        self.assertIs(self.hs.master[ALICE], False)
+
+    async def test_room_data_and_other_types_leave_a_followed_user_as_is(self):
+        await self.silenced()
+        before = self.service_data()
+        for callback in self.api.callbacks:
+            await callback(ALICE, "!room:example.com", SCHEDULE_TYPE, {})
+            await callback(ALICE, "!room:example.com", SCHEDULE_TYPE, WORKDAYS)
+            await callback(ALICE, None, "m.direct", {})
+            await callback(ALICE, None, "m.direct", WORKDAYS)
+        self.assertEqual(self.service_data(), before)
+        await self.module.tick(NEXT_OPEN)
+        self.assertIs(self.hs.master[ALICE], False)
+
     async def test_users_learned_before_a_restart_are_still_followed(self):
         await self.save(ALICE, WORKDAYS)
         self.module = self.start()
@@ -489,6 +523,12 @@ class Loop(ModuleCase):
     def test_the_interval_comes_from_the_config(self):
         self.start({**CONFIG, "interval_seconds": 30})
         self.assertEqual(self.api.loops[0][1], 30_000)
+
+    def test_any_positive_interval_is_accepted(self):
+        for seconds, msec in ((1, 1000), (0.5, 500)):
+            with self.subTest(seconds=seconds):
+                self.start({**CONFIG, "interval_seconds": seconds})
+                self.assertEqual(self.api.loops[0][1], msec)
 
 
 class LoopRuns(ModuleCase):
@@ -530,6 +570,16 @@ class Ticks(ModuleCase):
         until = body.get("valid_until_ms")
         self.assertIsInstance(until, int)
         self.assertGreater(until, before)
+
+    async def test_the_login_token_lives_one_minute(self):
+        await self.save(ALICE, WORKDAYS)
+        before = time.time() * 1000
+        await self.module.tick(QUIET)
+        after = time.time() * 1000
+        [body] = self.hs.logins
+        tolerance = 1000
+        self.assertGreaterEqual(body["valid_until_ms"], before + 60_000 - tolerance)
+        self.assertLessEqual(body["valid_until_ms"], after + 60_000 + tolerance)
 
     async def test_a_schedule_saved_outside_its_window_silences_at_the_next_tick(self):
         await self.save(ALICE, WORKDAYS)
@@ -732,6 +782,32 @@ class Config(unittest.TestCase):
             with self.subTest(raw=raw):
                 with self.assertRaises(ValueError):
                     q.QuietHours.parse_config(raw)
+
+    def test_the_service_user_is_required_and_a_matrix_user_id(self):
+        # Synapse refuses account data for a user it does not know
+        missing = {"admin_token": ADMIN_TOKEN}
+        bad = ("", "twake-quiet-hours", "twake-quiet-hours:example.com",
+               "#room:example.com", 42, None)
+        for raw in (missing, *({**CONFIG, "service_user": b} for b in bad)):
+            with self.subTest(raw=raw):
+                with self.assertRaises(ValueError):
+                    q.QuietHours.parse_config(raw)
+
+    def test_a_service_user_without_its_server_is_refused(self):
+        for bad in ("@twake-quiet-hours", "@twake-quiet-hours:", "@:example.com"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    q.QuietHours.parse_config({**CONFIG, "service_user": bad})
+
+    def test_the_interval_is_a_positive_number(self):
+        for bad in (0, -1, -0.5, "60", None, True, [60]):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    q.QuietHours.parse_config({**CONFIG, "interval_seconds": bad})
+
+    def test_the_homeserver_defaults_to_the_local_synapse(self):
+        config = q.QuietHours.parse_config(dict(CONFIG))
+        self.assertEqual(config["homeserver_url"], "http://localhost:8008")
 
 
 if __name__ == "__main__":
