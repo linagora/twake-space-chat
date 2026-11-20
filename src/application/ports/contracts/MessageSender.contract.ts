@@ -195,6 +195,31 @@ export function describeMessageSenderContract(
     ).toBeUndefined()
   })
 
+  // Dxxx (updates D672): the text for every client, the meeting for the card
+  it('shows a meeting of Calendar sent with its text as that meeting', async () => {
+    const meeting = {
+      uid: 'uid-contract',
+      title: 'Contract review',
+      start: '2026-11-12T09:00:00.000Z',
+      end: '2026-11-12T10:00:00.000Z',
+      allDay: false,
+      timeZone: 'Europe/Paris',
+      videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
+      url: 'https://twake.test/calendar/events/uid-contract'
+    }
+    const text = '📅 Contract review'
+
+    expect(await sender.saveMessage(subject.roomId, text, { meeting })).toEqual(
+      { ok: true }
+    )
+    const sent = await shown(
+      message => message.text === text && message.calendarEvent !== undefined
+    )
+
+    expect(sent.calendarEvent).toEqual(meeting)
+    expect((await sendText('no meeting here')).calendarEvent).toBeUndefined()
+  })
+
   // Real on the adapter (`room_not_found`), absent from the fake: its writes
   // never look at the room, and the use case specs send to any id (sendMessage,
   // assistant, messageActions: about 40 cases break when it refuses). Issue #740.

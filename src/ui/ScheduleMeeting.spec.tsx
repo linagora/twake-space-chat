@@ -740,6 +740,26 @@ describe('Schedule a meeting from the composer', () => {
       expect(analytics.events).toContainEqual(closedWith('created'))
     })
 
+    // Dxxx (updates D672): the room shows the meeting as a card, the same
+    // text as before kept for every other client
+    it('tells the room of the meeting itself, beside the same text', async () => {
+      const { repository, scheduler } = renderPane()
+      await openMeetingForm(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.create(MEETING)
+      })
+
+      await waitFor(() => {
+        expect(repository.sentMessages).toHaveLength(1)
+      })
+      const told = (await repository.fetchRoomMessages(ROOM)).at(-1)
+      expect(told?.text).toBe(repository.sentMessages[0]?.text)
+      expect(told?.text).toContain('Sprint review')
+      expect(told?.text).toContain('https://meet.twake.test/abc-defg-hij')
+      expect(told?.calendarEvent).toEqual(MEETING)
+    })
+
     it('tells the room once, and opens no tab', async () => {
       const tabs = stubTabs()
       const { repository, analytics, scheduler } = renderPane()

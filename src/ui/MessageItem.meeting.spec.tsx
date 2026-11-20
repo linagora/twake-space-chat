@@ -1,0 +1,341 @@
+/** @jest-environment jsdom */
+// Clément, 2026-11-20: a meeting created by « Schedule a meeting » (D672)
+// showed as its raw text and an empty preview « Twake Calendar ». A message
+// that carries a meeting of Calendar (Dxxx) is drawn as its card: a date
+// tile, the title, when it is in the language and the zone of the reader,
+// « Join the video conference », its copy, and « See in your Calendar ». Its
+// links come from any member, with any client: a label that vouches for a
+// link is given only to a link of the services of the deployment.
+import { act, fireEvent, screen } from '@testing-library/react'
+
+import { I18nProvider } from '@/app/i18n'
+import { type SupportedLanguage } from '@/app/languages'
+import { openCallInTwakeSpace } from '@/app/twakeSpace'
+import { type CreatedMeeting } from '@/domain/meeting'
+import { type Message } from '@/domain/message'
+import { aMessage, aRoom } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { renderInChatApp } from '@/test/renderInChatApp'
+import { withToasts } from '@/test/withToasts'
+
+import { MessageItem } from './MessageItem'
+
+jest.mock('react-router', () => ({
+  useSearchParams: () => [new URLSearchParams(), () => undefined],
+  useNavigate: () => () => undefined
+}))
+// Twake Space is the other side of a frame: whether it takes a call is
+// played here
+jest.mock('@/app/twakeSpace', () => ({
+  ...jest.requireActual<Record<string, unknown>>('@/app/twakeSpace'),
+  openCallInTwakeSpace: jest.fn()
+}))
+
+const ROOM = '!r'
+const MEET = 'https://meet.twake.test'
+const CALENDAR = 'https://twake.test/calendar'
+const VIDEO = 'https://meet.twake.test/abc-defg-hij'
+const EVENT = 'https://twake.test/calendar/events/uid-1'
+
+const JOIN = 'Join the video conference'
+const SEE = 'See in your Calendar'
+const COPY = 'Copy link'
+
+/** The text other clients read, as « Schedule a meeting » writes it. */
+const BODY = [
+  '📅 Sprint review',
+  'Thursday, November 12, 2026, 10:00 – 11:00 AM GMT+1',
+  VIDEO,
+  EVENT
+].join('\n')
+
+const MEETING: CreatedMeeting = {
+  uid: 'uid-1',
+  title: 'Sprint review',
+  start: '2026-11-12T09:00:00Z',
+  end: '2026-11-12T10:00:00Z',
+  allDay: false,
+  timeZone: 'Europe/Paris',
+  videoConferenceUrl: VIDEO,
+  url: EVENT
+}
+
+interface Seed {
+  meeting?: Partial<CreatedMeeting> | null
+  lang?: SupportedLanguage
+  meetUrl?: string | null
+  calendarUrl?: string | null
+}
+
+/** A meeting announced by Bob, the homeserver able to preview its links. */
+function renderMeeting({
+  meeting = {},
+  lang = 'en',
+  meetUrl = MEET,
+  calendarUrl = CALENDAR
+}: Seed = {}): void {
+  const message: Message = aMessage({
+    id: '$m',
+    senderName: 'Bob',
+    text: BODY,
+    ...(meeting ? { calendarEvent: { ...MEETING, ...meeting } } : {})
+  })
+  const repository = new InMemoryChatRepository({
+    rooms: [aRoom({ id: ROOM })],
+    messages: { [ROOM]: [message] }
+  })
+  // What Calendar says of its pages: a preview, had the link been text
+  for (const href of [VIDEO, EVENT])
+    repository.linkPreviews.set(href, {
+      title: 'Twake Calendar',
+      description: null,
+      siteName: null,
+      imageMxc: null,
+      imageWidth: null,
+      imageHeight: null
+    })
+  renderInChatApp(
+    withToasts(
+      <I18nProvider lang={lang}>
+        <MessageItem
+          roomId={ROOM}
+          message={message}
+          isFirstOfGroup
+          isLastOfGroup
+        />
+      </I18nProvider>
+    ),
+    repository,
+    new InMemoryRoomManagement(),
+    { meetUrl, twakeCalendarUrl: calendarUrl }
+  )
+}
+
+const card = (): Promise<HTMLElement> => screen.findByTestId('meeting-card')
+
+/** Lets the preview of a link, if one was asked for, come. */
+const settle = (): Promise<void> =>
+  act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 50))
+  })
+
+describe('a meeting of Twake Calendar in the conversation', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('keeps the text and the preview of a message without a meeting', async () => {
+    renderMeeting({ meeting: null })
+
+    // The preview the card replaces: the homeserver gives one here
+    expect(await screen.findByTestId('link-preview')).toBeTruthy()
+    expect(screen.getByText(/📅 Sprint review/)).toBeTruthy()
+    expect(screen.queryByTestId('meeting-card')).toBeNull()
+  })
+
+  it('draws the card in place of the text, with no link preview', async () => {
+    renderMeeting()
+
+    expect((await card()).textContent).toContain('Sprint review')
+    await settle()
+    expect(screen.queryByTestId('link-preview')).toBeNull()
+    // Neither the fallback text nor its raw links
+    expect(screen.queryByText(/📅/)).toBeNull()
+    expect(screen.queryByText(/GMT\+1/)).toBeNull()
+    expect(screen.queryByText(VIDEO)).toBeNull()
+    expect(screen.queryByText(EVENT)).toBeNull()
+  })
+
+  it('shows the month and the day of the meeting on its tile', async () => {
+    renderMeeting()
+
+    const text = (await card()).textContent
+    expect(text).toContain('Nov')
+    expect(text).toMatch(/\b12\b/)
+  })
+
+  it('says when it is in the zone of the reader, named', async () => {
+    // Jest reads in UTC: 09:00Z, set in Paris, is 9:00 here, not 10:00
+    renderMeeting()
+
+    const text = (await card()).textContent
+    expect(text).toContain('When')
+    expect(text).toContain('November')
+    expect(text).toMatch(/\b9:00\b/)
+    expect(text).toMatch(/\b10:00\b/)
+    expect(text).toMatch(/\bUTC\b/)
+    expect(text).not.toMatch(/GMT\+1|\b11:00\b/)
+  })
+
+  it('says when it is in the language of the reader', async () => {
+    renderMeeting({ lang: 'fr' })
+
+    expect((await card()).textContent).toContain('novembre')
+  })
+
+  it('gives the days of an all-day meeting, never hours, its end excluded', async () => {
+    renderMeeting({
+      meeting: {
+        start: '2026-11-09T00:00:00.000Z',
+        end: '2026-11-10T00:00:00.000Z',
+        allDay: true
+      }
+    })
+
+    const text = (await card()).textContent
+    expect(text).toMatch(/\b9\b/)
+    expect(text).not.toMatch(/\b10\b/)
+    expect(text).not.toMatch(/\d:\d\d/)
+  })
+
+  it('offers to join the video conference and to see the event in Calendar', async () => {
+    renderMeeting()
+    await card()
+
+    expect(screen.getByRole('link', { name: JOIN }).getAttribute('href')).toBe(
+      VIDEO
+    )
+    expect(screen.getByRole('button', { name: COPY })).toBeTruthy()
+    expect(screen.getByRole('link', { name: SEE }).getAttribute('href')).toBe(
+      EVENT
+    )
+  })
+
+  it('offers neither join nor copy without a video conference, nor Calendar without a link', async () => {
+    renderMeeting({ meeting: { videoConferenceUrl: null, url: null } })
+    await card()
+
+    expect(screen.queryByRole('link', { name: JOIN })).toBeNull()
+    expect(screen.queryByRole('button', { name: COPY })).toBeNull()
+    expect(screen.queryByRole('link', { name: SEE })).toBeNull()
+  })
+
+  it('copies the link of the video conference', async () => {
+    const writeText = jest.fn(() => Promise.resolve())
+    Object.assign(navigator, { clipboard: { writeText } })
+    renderMeeting()
+    await card()
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: COPY }))
+      await Promise.resolve()
+    })
+
+    expect(writeText).toHaveBeenCalledWith(VIDEO)
+  })
+
+  it('says so when the browser refuses the copy', async () => {
+    const writeText = jest.fn(() => Promise.reject(new Error('denied')))
+    Object.assign(navigator, { clipboard: { writeText } })
+    renderMeeting()
+    await card()
+
+    fireEvent.click(screen.getByRole('button', { name: COPY }))
+
+    expect(await screen.findByText(/refused to copy/)).toBeTruthy()
+  })
+
+  it('joins inside Twake Space as a link to Meet in a message does', async () => {
+    jest.mocked(openCallInTwakeSpace).mockReturnValue(true)
+    renderMeeting()
+    await card()
+
+    const isFollowed = fireEvent.click(screen.getByRole('link', { name: JOIN }))
+
+    expect(openCallInTwakeSpace).toHaveBeenCalledWith(VIDEO, MEET)
+    // Twake Space opens its call window: no tab
+    expect(isFollowed).toBe(false)
+  })
+
+  it('opens the video conference in a tab off Twake Space', async () => {
+    jest.mocked(openCallInTwakeSpace).mockReturnValue(false)
+    renderMeeting()
+    await card()
+
+    const join = screen.getByRole('link', { name: JOIN })
+
+    expect(join.getAttribute('target')).toBe('_blank')
+    expect(fireEvent.click(join)).toBe(true)
+  })
+
+  // A label that vouches for a link is given by origin alone, never by a
+  // look of the address
+  describe('a link that is not of the services of the deployment', () => {
+    it.each([
+      ['another site', 'https://evil.test/abc-defg-hij', 'evil.test'],
+      [
+        'a site named after Meet',
+        'https://meet.twake.test.evil.test/abc',
+        'meet.twake.test.evil.test'
+      ],
+      [
+        'a site behind the name of Meet',
+        'https://meet.twake.test@evil.test/abc',
+        'evil.test'
+      ],
+      [
+        'Meet without its https',
+        'http://meet.twake.test/abc',
+        'meet.twake.test'
+      ]
+    ])(
+      'shows its host in place of « Join the video conference »: %s',
+      async (_case, videoConferenceUrl, host) => {
+        renderMeeting({ meeting: { videoConferenceUrl } })
+        await card()
+
+        expect(screen.queryByRole('link', { name: JOIN })).toBeNull()
+        expect(
+          screen.getByRole('link', { name: host }).getAttribute('href')
+        ).toBe(videoConferenceUrl)
+      }
+    )
+
+    it.each([
+      ['another site', 'https://evil.test/calendar/events/uid-1', 'evil.test'],
+      [
+        'a site named after Calendar',
+        'https://twake.test.evil.test/calendar/events/uid-1',
+        'twake.test.evil.test'
+      ]
+    ])(
+      'shows its host in place of « See in your Calendar »: %s',
+      async (_case, url, host) => {
+        renderMeeting({ meeting: { url } })
+        await card()
+
+        expect(screen.queryByRole('link', { name: SEE })).toBeNull()
+        expect(
+          screen.getByRole('link', { name: host }).getAttribute('href')
+        ).toBe(url)
+      }
+    )
+
+    it('names Calendar for any page of its origin', async () => {
+      const url = 'https://twake.test/other/uid-1'
+      renderMeeting({ meeting: { url } })
+      await card()
+
+      expect(screen.getByRole('link', { name: SEE }).getAttribute('href')).toBe(
+        url
+      )
+    })
+
+    it('shows the hosts where the deployment has neither Meet nor Calendar', async () => {
+      renderMeeting({ meetUrl: null, calendarUrl: null })
+      await card()
+
+      expect(screen.queryByRole('link', { name: JOIN })).toBeNull()
+      expect(screen.queryByRole('link', { name: SEE })).toBeNull()
+      expect(
+        screen
+          .getByRole('link', { name: 'meet.twake.test' })
+          .getAttribute('href')
+      ).toBe(VIDEO)
+      expect(
+        screen.getByRole('link', { name: 'twake.test' }).getAttribute('href')
+      ).toBe(EVENT)
+    })
+  })
+})
