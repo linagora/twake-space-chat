@@ -48,7 +48,7 @@ export interface AccountPrefs {
   fetchComposerStyle(): Promise<ComposerStyle>
   saveComposerStyle(style: ComposerStyle): Promise<Result<RoomRequestError>>
   /**
-   * When the user is told, on every device (D761); null: none. Written only:
+   * When the user is told, on every device (D764); null: none. Written only:
    * a module of Synapse turns the master push rule on outside the hours.
    */
   fetchNotificationSchedule(): Promise<NotificationSchedule | null>

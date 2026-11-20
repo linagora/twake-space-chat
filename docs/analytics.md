@@ -293,7 +293,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `auto_translate_failed` | | `errorCode` |
 | `composer_style_changed` | The message field chosen in the display settings: the new composer (a row of small tools under the text, the default) or the classic one (D681) | `style`: `new`, `classic`, `input` |
 | `composer_style_failed` | | `errorCode` |
-| `notification_schedule_changed` | The user saves the notification schedule of Settings › Notifications (D761); never its time zone | `enabled`: boolean, `days`: the number of days listed, `start`, `end` (`HH:MM`), `input` |
+| `notification_schedule_changed` | The user saves the notification schedule of Settings › Notifications (D764); never its time zone | `enabled`: boolean, `days`: the number of days listed, `start`, `end` (`HH:MM`), `input` |
 | `notification_schedule_failed` | | `errorCode` |
 | `notification_device_changed` | Browser notifications, sound and the text of the message in them, on this device | `browser`: boolean, `sound`: boolean, `showText`: boolean, `permission`: `default`, `granted`, `denied`, `unsupported`, `input` |
 

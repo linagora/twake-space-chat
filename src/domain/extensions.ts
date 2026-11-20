@@ -45,7 +45,7 @@ export interface ComposerStyleContent {
 }
 
 /**
- * Account data. When the user is told (D761): `NotificationSchedule`. Read by
+ * Account data. When the user is told (D764): `NotificationSchedule`. Read by
  * `synapse-module/twake_quiet_hours.py`, which turns the master push rule on
  * outside the hours. Absent or malformed: no schedule.
  */

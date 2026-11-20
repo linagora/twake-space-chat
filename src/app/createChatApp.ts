@@ -958,7 +958,7 @@ export function createChatApp(deps: {
       saveAutoTranslate: makeSaveAutoTranslate({ accountPrefs, analytics }),
       fetchComposerStyle: makeFetchComposerStyle({ accountPrefs }),
       saveComposerStyle: makeSaveComposerStyle({ accountPrefs, analytics }),
-      /** When the user is told (D761); null: none. */
+      /** When the user is told (D764); null: none. */
       fetchNotificationSchedule: () => accountPrefs.fetchNotificationSchedule(),
       saveNotificationSchedule: makeSaveNotificationSchedule({
         accountPrefs,

@@ -1,5 +1,5 @@
 /**
- * The notification schedule of the account (D761): notifications are on
+ * The notification schedule of the account (D764): notifications are on
  * inside [start, end) of a listed day, read in the wall time of `timezone`;
  * outside, a module of Synapse turns the master push rule on. An end at or
  * before the start spans midnight and belongs to the day it starts (equal:
@@ -50,7 +50,7 @@ const timeOf = (minutes: number): string =>
 
 /**
  * The schedule in the content of its account data; null when absent or
- * malformed (the module ignores it too). No day is no schedule (D761).
+ * malformed (the module ignores it too). No day is no schedule (D764).
  * Fields of a later version are left aside.
  */
 export function readNotificationSchedule(

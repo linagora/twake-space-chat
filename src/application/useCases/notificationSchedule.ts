@@ -13,7 +13,7 @@ export type SaveNotificationSchedule = (
 ) => Promise<Result<RoomRequestError>>
 
 /**
- * Keeps the notification schedule in the account data (D761), counted
+ * Keeps the notification schedule in the account data (D764), counted
  * without its time zone: the zone tells where the user lives.
  */
 export function makeSaveNotificationSchedule(deps: {
