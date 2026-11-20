@@ -112,7 +112,7 @@ function useScheduleForm(): {
 }
 
 /**
- * « Notification schedule » of Settings › Notifications (D761): the days and
+ * « Notification schedule » of Settings › Notifications (D768): the days and
  * hours the user is told, kept in the account data by « Save » (no autosave),
  * the edits kept by `useScheduleForm`. The client never silences anything: a
  * module of Synapse turns the master push rule on outside the hours, the app
