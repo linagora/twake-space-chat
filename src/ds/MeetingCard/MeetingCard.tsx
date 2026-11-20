@@ -7,7 +7,7 @@
 import { type ReactElement } from 'react'
 
 import { CalendarToday, Copy, Icon } from '@linagora/twake-icons'
-import { Box, Button, Typography } from '@linagora/twake-mui'
+import { Box, Button, Link, Typography } from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
 import { modifiedClick } from '../RichText/RichText'
@@ -77,7 +77,10 @@ export function MeetingCard({
         gap: 2
       }}
     >
-      <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', minWidth: 0 }}>
+      {/* The tile at the top of the title, however long it runs */}
+      <Box
+        sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', minWidth: 0 }}
+      >
         <DateTile month={month} day={day} />
         <Typography
           variant="h4"
@@ -90,8 +93,9 @@ export function MeetingCard({
       {video ? (
         <Box
           sx={{
+            // One row: the copy stays beside the join, whose host, when
+            // the link is not of Meet, wraps inside the button instead
             display: 'flex',
-            flexWrap: 'wrap',
             alignItems: 'center',
             gap: 1,
             maxWidth: '100%'
@@ -108,8 +112,7 @@ export function MeetingCard({
             rel="noopener noreferrer"
             data-testid="meeting-join"
             startIcon={<Icon icon={Videocam} />}
-            // A long host, when the link is not of Meet, wraps
-            sx={{ maxWidth: '100%', overflowWrap: 'anywhere' }}
+            sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
             onClick={event => {
               if (!modifiedClick(event) && onJoinClick?.(video.href))
                 event.preventDefault()
@@ -136,17 +139,27 @@ export function MeetingCard({
         </Typography>
       </Box>
       {calendar ? (
-        <Button
-          component="a"
+        // A link, not a text button: no padding, its icon on the left edge
+        // of « When » and of the join; 24 px high, the target of WCAG 2.2
+        <Link
           href={calendar.href}
           target="_blank"
           rel="noopener noreferrer"
           data-testid="meeting-calendar"
-          startIcon={<Icon icon={CalendarToday} />}
-          sx={{ maxWidth: '100%', overflowWrap: 'anywhere' }}
+          variant="body3"
+          underline="hover"
+          sx={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 1,
+            minHeight: 24,
+            maxWidth: '100%',
+            overflowWrap: 'anywhere'
+          }}
         >
+          <Icon icon={CalendarToday} />
           {calendar.label}
-        </Button>
+        </Link>
       ) : null}
     </Box>
   )

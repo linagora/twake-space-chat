@@ -15,7 +15,7 @@ import { useI18n } from './useI18n'
  * How it works: reads the language of the reader and the zone of the
  * browser (`Intl`) at render, so the tile and « When » are the reader's; an
  * all-day meeting is read in UTC, as `meetingWhen` does. A link gets the
- * label that vouches for it (« Join the video conference », « See in your
+ * label that vouches for it (« Join », « See in your
  * Calendar ») only on the origin of Meet or of Calendar of the deployment:
  * any member can send the meeting, any other link shows its host. The join
  * goes through `openCallInTwakeSpace`, as a link to Meet in a text does.
