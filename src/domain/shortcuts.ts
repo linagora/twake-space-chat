@@ -130,16 +130,35 @@ export function checkShortcut(
   return takenBy ? { ok: false, reason: 'taken', takenBy } : { ok: true }
 }
 
-const ARROWS: Readonly<Record<string, string>> = {
+/**
+ * What a US keyboard prints on the keys whose code is no word to read
+ * (Comma, Period…). Space, Enter, Backspace, Tab and the F-keys read as
+ * their code.
+ */
+const KEY_LABELS: Readonly<Record<string, string>> = {
   ArrowUp: '↑',
   ArrowDown: '↓',
   ArrowLeft: '←',
-  ArrowRight: '→'
+  ArrowRight: '→',
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  Backslash: '\\',
+  Semicolon: ';',
+  Quote: "'",
+  BracketLeft: '[',
+  BracketRight: ']',
+  Minus: '-',
+  Equal: '=',
+  Backquote: '`',
+  Escape: 'Esc'
 }
 
-/** The key alone: K for KeyK, 7 for Digit7, an arrow, else the code. */
+// ponytail: the US print, whatever the layout; navigator.keyboard.getLayoutMap
+// (Chromium only) would show the user's own, add it if AZERTY users ask
+/** The key alone: K for KeyK, 7 for Digit7, « , » for Comma, else the code. */
 const keyLabel = (code: string): string =>
-  ARROWS[code] ?? code.replace(/^(Key|Digit)(.)$/, '$2')
+  KEY_LABELS[code] ?? code.replace(/^(Key|Digit)(.)$/, '$2')
 
 /** The combination as the user reads it: « ⌘ + ⇧ + K », « Ctrl + Shift + K ». */
 export function formatShortcut(shortcut: Shortcut, isMac: boolean): string {

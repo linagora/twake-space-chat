@@ -14,6 +14,7 @@ import {
 
 import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
 
+import { hasCommandModifier } from '@/ds/commandModifier'
 import { CAN_HOVER } from '@/ds/hover'
 
 import { PICKER_SIZE } from './PickerPlaceholder'
@@ -136,7 +137,8 @@ export function EmojiPicker({
   )
   const move = useCallback((event: KeyboardEvent, index: number): void => {
     const step = STEPS[event.key]
-    if (step === undefined) return
+    // A modified arrow is a shortcut of the page, not a step of the grid
+    if (step === undefined || hasCommandModifier(event)) return
     event.preventDefault()
     const next = Math.min(total.current - 1, Math.max(0, index + step))
     setActive(next)
@@ -174,7 +176,12 @@ export function EmojiPicker({
               setActive(0)
             }}
             onKeyDown={event => {
-              if (event.key !== 'ArrowDown' || all.length === 0) return
+              if (
+                event.key !== 'ArrowDown' ||
+                hasCommandModifier(event) ||
+                all.length === 0
+              )
+                return
               event.preventDefault()
               buttons.current[0]?.focus()
             }}

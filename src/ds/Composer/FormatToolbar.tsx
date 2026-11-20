@@ -19,6 +19,7 @@ import { ROW_ICON, rowButtonSx } from './rowButton'
 import { type ComposerLayout } from './types'
 import { type Formatting } from './useFormatting'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
+import { hasCommandModifier } from '../commandModifier'
 import { unfolding } from '../motion'
 import { IS_MAC } from '../platform'
 
@@ -106,7 +107,8 @@ export function FormatToolbar({
       data-testid="composer-formatting"
       onKeyDown={event => {
         const step = KEY_STEPS[event.key]
-        if (!step) return
+        // A modified arrow is a shortcut of the page (Settings › Shortcuts)
+        if (!step || hasCommandModifier(event)) return
         event.preventDefault()
         const next = step(activeFormat, shownFormats.length)
         setActiveFormat(next)

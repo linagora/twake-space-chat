@@ -14,6 +14,7 @@ import { Icon } from '@linagora/twake-icons'
 import { Box, Typography, useTheme } from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
+import { hasCommandModifier } from '../commandModifier'
 import { Pause, PlayArrow } from '../icons'
 import { playAlone } from '../playAlone'
 import { tabularNums } from '../text'
@@ -116,7 +117,8 @@ export function VoicePlayer({
       End: total
     }
     const next = moves[event.key]
-    if (next === undefined) return
+    // Alt+↑/↓ move between rooms (Settings › Shortcuts), not in the message
+    if (next === undefined || hasCommandModifier(event)) return
     event.preventDefault()
     seek(next)
   }

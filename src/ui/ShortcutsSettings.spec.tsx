@@ -108,12 +108,19 @@ describe('Settings › Shortcuts', () => {
 
     SHORTCUT_ACTIONS.forEach(action => {
       expect(labelOf(action)).not.toBe('')
+      // « Change » says which action it changes (visual audit, 2026-11-20)
       expect(
-        within(row(action)).getByRole('button', { name: 'Change' })
+        within(row(action)).getByRole('button', {
+          name: `Change: ${labelOf(action)}`
+        })
       ).toBeTruthy()
     })
-    // Five different names
+    // Five different names, five different « Change »
     expect(new Set(SHORTCUT_ACTIONS.map(labelOf)).size).toBe(5)
+    expect(screen.getAllByRole('button', { name: /^Change: / })).toHaveLength(5)
+    expect(
+      screen.getByRole('button', { name: 'Change: Next channel' })
+    ).toBeTruthy()
     expect(keyOf('openSpotchat')).toBe('Ctrl + K')
     expect(keyOf('previousRoom')).toBe('Alt + ↑')
     expect(keyOf('nextRoom')).toBe('Alt + ↓')
@@ -123,6 +130,47 @@ describe('Settings › Shortcuts', () => {
     SHORTCUT_ACTIONS.forEach(action => {
       expect(screen.queryByTestId(`shortcut-reset-${action}`)).toBeNull()
     })
+  })
+
+  it('« Reset » says which action it gives its key back to', () => {
+    renderSettings()
+    change('nextRoom')
+
+    pressKey(ALT_N)
+
+    expect(
+      screen.getByRole('button', { name: 'Reset: Next channel' })
+    ).toBeTruthy()
+  })
+
+  it('names the recorder after its action, and shows no refusal before a key', () => {
+    renderSettings()
+    change('nextRoom')
+
+    const field = screen.getByRole('textbox', { name: 'Next channel' })
+
+    expect(field).toBe(document.activeElement)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByTestId('shortcut-error')).toBeNull()
+    expect(field.getAttribute('aria-invalid')).not.toBe('true')
+  })
+
+  it('ties a refusal to the field: the field is invalid and described by the reason', () => {
+    renderSettings()
+    change('nextRoom')
+
+    pressKey({ key: 'n', code: 'KeyN' })
+
+    const field = screen.getByRole('textbox', { name: 'Next channel' })
+    const error = screen.getByRole('alert')
+    expect(error.getAttribute('data-testid')).toBe('shortcut-error')
+    expect(error.textContent).not.toBe('')
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+    const describedBy = (field.getAttribute('aria-describedby') ?? '').split(
+      /\s+/
+    )
+    expect(error.id).not.toBe('')
+    expect(describedBy).toContain(error.id)
   })
 
   it('« Change » waits for the new keys, the keyboard on it', () => {

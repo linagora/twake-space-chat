@@ -33,6 +33,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { hasCommandModifier } from '@/ds/commandModifier'
 import { ExpandMore } from '@/ds/icons'
 import { EASE_OUT, MENU_TIMEOUT } from '@/ds/motion'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
@@ -146,7 +147,8 @@ export function MessageToolbar({
 
   const move = (event: KeyboardEvent): void => {
     const step = KEY_STEPS[event.key]
-    if (!step) return
+    // A modified arrow is a shortcut of the page (Settings › Shortcuts)
+    if (!step || hasCommandModifier(event)) return
     event.preventDefault()
     // The arrows of the toolbar are not those of the timeline
     event.stopPropagation()

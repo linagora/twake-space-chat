@@ -61,6 +61,7 @@ import { useIsCallInRoom } from './calls/callPlacement'
 import { useCallRoomId } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { asCreateKind } from './createPath'
+import { focusMessage } from './focusMessage'
 import {
   CreatePage,
   CreateRoomScreen,
@@ -921,6 +922,16 @@ export function RoomsScreen(): ReactElement {
   // The close button of a window, and its key (Settings › Shortcuts)
   const closeThread = (thread: OpenThread): void => {
     setThreads(open => open.filter(other => other !== thread))
+    // Back on the root of the thread in the conversation, once the window
+    // is gone, when the keyboard went with it (it was in the window: its
+    // close button, or Alt+W from there) or was on the page. Typing
+    // elsewhere (the composer of the conversation, another window), Alt+W
+    // leaves it there
+    setTimeout(() => {
+      const active = document.activeElement
+      if (active === null || active === document.body || !active.isConnected)
+        focusMessage(thread.threadId)
+    })
     // Read from the address as it is now: a value of an earlier render
     // would leave `?thread=`, and the same thread could not open again from it
     setSearchParams(params => {

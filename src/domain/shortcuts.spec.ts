@@ -346,6 +346,25 @@ describe('formatShortcut, the key as the user reads it', () => {
       expect(formatShortcut(shortcut, false)).toBe(other)
     }
   )
+
+  // Visual audit (2026-11-20): a key is written as it is printed on the
+  // keyboard, never as its code (« Comma »)
+  it.each<[string, string, string]>([
+    ['Comma', '⌥ + ,', 'Alt + ,'],
+    ['Period', '⌥ + .', 'Alt + .'],
+    ['Slash', '⌥ + /', 'Alt + /'],
+    ['BracketLeft', '⌥ + [', 'Alt + ['],
+    ['Space', '⌥ + Space', 'Alt + Space'],
+    ['Enter', '⌥ + Enter', 'Alt + Enter'],
+    ['Escape', '⌥ + Esc', 'Alt + Esc']
+  ])(
+    'writes the key %s as « %s » on a Mac, « %s » elsewhere',
+    (code, mac, other) => {
+      const shortcut = key(code, { alt: true })
+      expect(formatShortcut(shortcut, true)).toBe(mac)
+      expect(formatShortcut(shortcut, false)).toBe(other)
+    }
+  )
 })
 
 describe('parseShortcuts, the keys kept on the device', () => {

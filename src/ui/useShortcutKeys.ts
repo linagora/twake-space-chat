@@ -76,13 +76,12 @@ function roomNextTo(
   return rooms[index + step] ?? null
 }
 
-/** The rooms of the room list on screen, in order: a folded section has none. */
-const roomRows = (): string[] =>
-  [
-    ...document.querySelectorAll<HTMLElement>(
-      '[data-testid="room-list"] [data-select-id]'
-    )
-  ].map(row => row.dataset.selectId ?? '')
+/** The rows of the room list on screen, in order: a folded section has none. */
+const roomRows = (): HTMLElement[] => [
+  ...document.querySelectorAll<HTMLElement>(
+    '[data-testid="room-list"] [data-select-id]'
+  )
+]
 
 /** The room an address shows, if any. */
 function roomOfPath(pathname: string): string | null {
@@ -93,8 +92,10 @@ function roomOfPath(pathname: string): string | null {
 /**
  * The keys of the rooms screen: the previous and the next room of the room
  * list (opened by their address, never by a click: a voice row would join
- * its call) and the closing of the thread window opened last, through
- * `onCloseThread`, the code of its close button.
+ * its call; its row scrolled into the list, so that it stays in sight) and
+ * the closing of the thread window opened last, through `onCloseThread`, the
+ * code of its close button (which puts the keyboard back on its root when
+ * it was in the window or on the page, and leaves it anywhere else).
  *
  * Used by: RoomsScreen.
  * @param threads - The thread windows, the one opened last first.
@@ -106,9 +107,15 @@ export function useRoomsScreenKeys<T>(
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const openRoomNextTo = (step: 1 | -1): boolean => {
-    const next = roomNextTo(roomRows(), roomOfPath(pathname), step)
+    const rows = roomRows()
+    const ids = rows.map(row => row.dataset.selectId ?? '')
+    const next = roomNextTo(ids, roomOfPath(pathname), step)
     if (next === null) return false
     void navigate(`/rooms/${encodeURIComponent(next)}`)
+    // The row is already on screen (it was read there), where it shows
+    // first; jsdom has no scrollIntoView
+    const row: Partial<Element> | undefined = rows[ids.indexOf(next)]
+    row?.scrollIntoView?.({ block: 'nearest' })
     return true
   }
   useShortcutKeys({

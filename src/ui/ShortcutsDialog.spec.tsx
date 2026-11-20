@@ -56,7 +56,13 @@ describe('ShortcutsDialog', () => {
       'Alt + W'
     ])
     expect(keys.slice(5)).toEqual(
-      expect.arrayContaining(['F6', 'Shift + F6', 'Enter', 'Esc'])
+      expect.arrayContaining([
+        'F6',
+        'Shift + F6',
+        'Enter',
+        'Shift + Enter',
+        'Esc'
+      ])
     )
   })
 

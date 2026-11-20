@@ -12,6 +12,7 @@ import {
 
 import { Badge, Box } from '@linagora/twake-mui'
 
+import { hasCommandModifier } from '@/ds/commandModifier'
 import { CANNOT_HOVER } from '@/ds/hover'
 
 import { IconAction } from '../IconAction/IconAction'
@@ -82,9 +83,11 @@ function pin(element: HTMLElement): number {
 function moveBetweenMessages(event: KeyboardEvent<HTMLDivElement>): void {
   const step = MESSAGE_STEPS[event.key]
   const target = event.target as HTMLElement
-  // Typing, menus and toolbars keep their own arrows
+  // Typing, menus and toolbars keep their own arrows; Alt+↓ is a shortcut
+  // of the page (the next room), not a step
   if (
     !step ||
+    hasCommandModifier(event) ||
     target.closest(
       'input, textarea, [role="textbox"], [role="menu"], [role="toolbar"]'
     )

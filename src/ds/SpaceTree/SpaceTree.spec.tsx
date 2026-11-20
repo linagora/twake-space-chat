@@ -151,6 +151,25 @@ describe('SpaceTree', () => {
       expect(document.activeElement).toBe(none)
     })
 
+    // Alt+↑/↓ move between rooms (Settings › Shortcuts), not in the tree
+    it.each([
+      ['Alt+↓', { key: 'ArrowDown', altKey: true }],
+      ['Alt+↑', { key: 'ArrowUp', altKey: true }],
+      ['Ctrl+Home', { key: 'Home', ctrlKey: true }],
+      ['⌘+End', { key: 'End', metaKey: true }]
+    ])('leaves %s to the page: the focus stays on its row', (_name, init) => {
+      renderWithTheme(
+        <SpaceTree items={items} label="Move" onPick={jest.fn()} />
+      )
+      const beta = screen.getByRole('treeitem', { name: 'Beta' })
+      beta.focus()
+
+      const allowed = fireEvent.keyDown(beta, init)
+
+      expect(allowed).toBe(true)
+      expect(document.activeElement).toBe(beta)
+    })
+
     it('picks the focused row with Enter and with Space', () => {
       const onPick = jest.fn()
       renderWithTheme(<SpaceTree items={items} label="Move" onPick={onPick} />)

@@ -66,6 +66,40 @@ describe('EmojiPicker', () => {
     )
   })
 
+  // Alt+↑/↓ move between rooms (Settings › Shortcuts), not in the grid
+  it.each([
+    ['Alt+→', { key: 'ArrowRight', altKey: true }],
+    ['Alt+↓', { key: 'ArrowDown', altKey: true }],
+    ['Ctrl+↑', { key: 'ArrowUp', ctrlKey: true }],
+    ['⌘+←', { key: 'ArrowLeft', metaKey: true }]
+  ])(
+    'leaves %s to the page: the keyboard stays on the emoji',
+    (_name, init) => {
+      renderPicker()
+      const second = screen.getByRole('button', { name: 'Insert 😀' })
+      second.focus()
+
+      const allowed = fireEvent.keyDown(second, init)
+
+      expect(allowed).toBe(true)
+      expect(document.activeElement).toBe(second)
+    }
+  )
+
+  it('stays in the search field on Alt+↓, and leaves the key to the page', () => {
+    renderPicker()
+    const field = screen.getByPlaceholderText('Search')
+    field.focus()
+
+    const allowed = fireEvent.keyDown(field, {
+      key: 'ArrowDown',
+      altKey: true
+    })
+
+    expect(allowed).toBe(true)
+    expect(document.activeElement).toBe(field)
+  })
+
   it('shows only what the search finds, and says when nothing matches', () => {
     const onPick = renderPicker()
     const field = screen.getByPlaceholderText('Search')

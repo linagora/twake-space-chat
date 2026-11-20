@@ -19,6 +19,7 @@ import {
   type ShortcutBindings,
   type ShortcutCheck
 } from '@/domain/shortcuts'
+import { Kbd } from '@/ds/Kbd/Kbd'
 import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
 import { IS_MAC } from '@/ds/platform'
@@ -44,6 +45,12 @@ function refusalText(
   )
 }
 
+/**
+ * The helper text of a refused key. A constant, not written in the slot:
+ * the slot type of twake-mui knows no `data-*` key in an object literal.
+ */
+const REFUSAL_HELPER = { role: 'alert', 'data-testid': 'shortcut-error' }
+
 /** The recorder takes the keyboard as it shows: « Change » was pressed. */
 const takeKeyboard = (input: HTMLInputElement | null): void => {
   input?.focus()
@@ -55,6 +62,12 @@ const takeKeyboard = (input: HTMLInputElement | null): void => {
  * (preventDefault + stopPropagation), so that the listeners of the page
  * (Spotchat, useShortcutKeys) never see it. Tab goes through: no keyboard
  * trap. A refused key says why and waits for another; Escape gives up.
+ *
+ * The name of the action is the name of the field (`aria-label`): the row
+ * shows it already. A refusal is the helper text of the field, in place of
+ * « Press the new keys », marked `error` and spoken (`role="alert"`); the
+ * TextField of twake-mui ties its helper text to the input
+ * (`aria-describedby`) and sets `aria-invalid` from `error`.
  */
 function ShortcutRecorder({
   action,
@@ -97,32 +110,24 @@ function ShortcutRecorder({
     onDone()
   }
   return (
-    <Stack data-testid={`shortcut-recorder-${action}`} gap={0.5}>
-      <TextField
-        size="small"
-        inputRef={takeKeyboard}
-        label={t(`shortcuts.${action}`)}
-        helperText={t('shortcuts.press')}
-        onBlur={onLeave}
-        slotProps={{
-          htmlInput: {
-            'data-testid': 'shortcut-recorder-field',
-            readOnly: true,
-            onKeyDown: record
-          }
-        }}
-      />
-      {refusal ? (
-        <Typography
-          role="alert"
-          color="error"
-          variant="body2"
-          data-testid="shortcut-error"
-        >
-          {refusal}
-        </Typography>
-      ) : null}
-    </Stack>
+    <TextField
+      data-testid={`shortcut-recorder-${action}`}
+      size="small"
+      inputRef={takeKeyboard}
+      error={refusal !== null}
+      helperText={refusal ?? t('shortcuts.press')}
+      onBlur={onLeave}
+      slotProps={{
+        htmlInput: {
+          'data-testid': 'shortcut-recorder-field',
+          'aria-label': t(`shortcuts.${action}`),
+          readOnly: true,
+          onKeyDown: record
+        },
+        // Only a refusal is an alert: the hint is no news
+        formHelperText: refusal ? REFUSAL_HELPER : undefined
+      }}
+    />
   )
 }
 
@@ -157,7 +162,9 @@ function ShortcutRow({
       gap={1}
       data-testid={`shortcut-${action}`}
     >
-      <Stack grow>
+      {/* Never narrower than its words (RU, DE on a phone): the key and the
+          buttons wrap under it rather than over it */}
+      <Stack basis="12rem">
         <Typography variant="body2">{t(`shortcuts.${action}`)}</Typography>
       </Stack>
       {isRecording ? (
@@ -171,7 +178,7 @@ function ShortcutRow({
         />
       ) : (
         <Typography variant="body2" component="span">
-          <kbd>{formatShortcut(shortcut, IS_MAC)}</kbd>
+          <Kbd>{formatShortcut(shortcut, IS_MAC)}</Kbd>
         </Typography>
       )}
       <Button
@@ -179,6 +186,8 @@ function ShortcutRow({
         size="small"
         variant="outlined"
         data-testid={`shortcut-change-${action}`}
+        // The visible word first, then which action (WCAG label in name)
+        aria-label={`${t('shortcuts.change')}: ${t(`shortcuts.${action}`)}`}
         onClick={() => {
           onRecord(true)
         }}
@@ -190,6 +199,7 @@ function ShortcutRow({
           size="small"
           variant="text"
           data-testid={`shortcut-reset-${action}`}
+          aria-label={`${t('shortcuts.reset')}: ${t(`shortcuts.${action}`)}`}
           onClick={event => {
             resetShortcut(action)
             app.tracking.trackUiAction({

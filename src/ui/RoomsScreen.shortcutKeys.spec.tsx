@@ -5,7 +5,7 @@
 // chooses others. The keys never click a row (a voice row would join its
 // call), never act under a modal dialog nor on a key a screen already took.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import {
   Children,
   createContext,
@@ -421,6 +421,15 @@ const threadWindows = (): HTMLElement[] =>
 const hasWindowOf = (rootText: string): boolean =>
   threadWindows().some(window => window.textContent.includes(rootText))
 
+/** The bubble of a message in the conversation (not in a thread window). */
+const bubbleInConversation = (text: string): HTMLElement => {
+  const bubble = within(screen.getByRole('log', { name: 'chat.timeline' }))
+    .getByText(text)
+    .closest<HTMLElement>('[data-message]')
+  if (!bubble) throw new Error(`no bubble of « ${text} » in the conversation`)
+  return bubble
+}
+
 describe('the keys of the previous and the next channel', () => {
   it('Alt+↓ opens the room below the one shown, Alt+↑ the one above', async () => {
     await renderAt(`/rooms/${BRAVO}`)
@@ -431,6 +440,56 @@ describe('the keys of the previous and the next channel', () => {
     await press(ALT_UP)
     await press(ALT_UP)
     expect(shownRoom()).toBe(ALPHA)
+  })
+
+  // Visual audit (2026-11-20): the list follows the key, the row of the
+  // room opened stays on screen
+  it('brings the row of the room it opened into view', async () => {
+    await renderAt(`/rooms/${BRAVO}`)
+    const scroll = jest.spyOn(Element.prototype, 'scrollIntoView')
+    scroll.mockClear()
+    try {
+      await press(ALT_DOWN)
+
+      expect(shownRoom()).toBe(CHARLIE)
+      const row = within(screen.getByTestId('room-list')).getByRole('button', {
+        name: CHARLIE
+      })
+      const scrolledRow = scroll.mock.calls.filter(
+        (_call, index) => scroll.mock.contexts[index] === row
+      )
+      expect(scrolledRow).toContainEqual([{ block: 'nearest' }])
+    } finally {
+      scroll.mockRestore()
+    }
+  })
+
+  // Visual audit (2026-11-20): the arrows of the timeline do not swallow it
+  it('Alt+↓ with the keyboard on a message of the conversation opens the next room', async () => {
+    await renderAt(`/rooms/${BRAVO}`)
+    const bubble = bubbleInConversation('Nothing threaded here')
+    act(() => {
+      bubble.focus()
+    })
+    expect(document.activeElement).toBe(bubble)
+
+    await press(ALT_DOWN)
+
+    expect(shownRoom()).toBe(CHARLIE)
+  })
+
+  it('↓ alone on a message still moves between the messages, and opens no room', async () => {
+    await renderAt(`/rooms/${ALPHA}`)
+    const first = bubbleInConversation('Old topic')
+    act(() => {
+      first.focus()
+    })
+    expect(document.activeElement).toBe(first)
+
+    await press({ key: 'ArrowDown', code: 'ArrowDown' })
+
+    expect(shownRoom()).toBe(ALPHA)
+    expect(document.activeElement).toBe(bubbleInConversation('New topic'))
   })
 
   it('opens the room by its address, never by a click on its row', async () => {
@@ -723,6 +782,38 @@ describe('the keys of the threads', () => {
     expect(shownRoom()).toBe(ALPHA)
   })
 
+  // Visual audit (2026-11-20): after Alt+W the keyboard was on the page
+  // (BODY); it goes back to the root of the thread, as with the close button
+  it('the close button puts the keyboard back on the root of the thread in the conversation', async () => {
+    await renderAt(`/rooms/${ALPHA}?thread=${NEW_ROOT}`)
+    const root = bubbleInConversation('New topic')
+    expect(document.activeElement).not.toBe(root)
+
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'chat.thread' })).getByRole(
+        'button',
+        {
+          name: 'common.close'
+        }
+      )
+    )
+    await settle()
+
+    expect(threadWindows()).toHaveLength(0)
+    expect(document.activeElement).toBe(bubbleInConversation('New topic'))
+  })
+
+  it('Alt+W puts the keyboard back on the root of the thread in the conversation', async () => {
+    await renderAt(`/rooms/${ALPHA}?thread=${NEW_ROOT}`)
+    const root = bubbleInConversation('New topic')
+    expect(document.activeElement).not.toBe(root)
+
+    await press(ALT_W)
+
+    expect(threadWindows()).toHaveLength(0)
+    expect(document.activeElement).toBe(bubbleInConversation('New topic'))
+  })
+
   it('Alt+W closes a thread window while the keyboard is in it', async () => {
     await renderAt(`/rooms/${ALPHA}?thread=${NEW_ROOT}`)
     const [window] = threadWindows()
@@ -737,5 +828,52 @@ describe('the keys of the threads', () => {
     await press(ALT_W)
 
     expect(threadWindows()).toHaveLength(0)
+  })
+
+  it('Alt+W pressed in the thread window puts the keyboard on the root of the thread in the conversation', async () => {
+    await renderAt(`/rooms/${ALPHA}?thread=${NEW_ROOT}`)
+    const [window] = threadWindows()
+    const inWindow = window?.querySelector<HTMLElement>(
+      '[contenteditable="true"], textarea, button'
+    )
+    act(() => {
+      inWindow?.focus()
+    })
+    expect(document.activeElement).toBe(inWindow)
+
+    await press(ALT_W)
+
+    expect(threadWindows()).toHaveLength(0)
+    expect(document.activeElement).toBe(bubbleInConversation('New topic'))
+  })
+
+  it('Alt+W pressed with the keyboard on nothing (the page) puts it on the root of the thread in the conversation', async () => {
+    await renderAt(`/rooms/${ALPHA}?thread=${NEW_ROOT}`)
+    act(() => {
+      ;(document.activeElement as HTMLElement | null)?.blur()
+    })
+    expect(document.activeElement).toBe(document.body)
+
+    await press(ALT_W)
+
+    expect(threadWindows()).toHaveLength(0)
+    expect(document.activeElement).toBe(bubbleInConversation('New topic'))
+  })
+
+  it('Alt+W pressed in the message field of the conversation closes the window and leaves the keyboard in the field', async () => {
+    await renderAt(`/rooms/${ALPHA}?thread=${NEW_ROOT}`)
+    const field = screen
+      .getAllByRole('textbox', { name: 'chat.composer' })
+      .find(box => !box.closest('[role="dialog"]'))
+    if (!field) throw new Error('no message field in the conversation')
+    act(() => {
+      field.focus()
+    })
+    expect(document.activeElement).toBe(field)
+
+    await press(ALT_W)
+
+    expect(threadWindows()).toHaveLength(0)
+    expect(document.activeElement).toBe(field)
   })
 })

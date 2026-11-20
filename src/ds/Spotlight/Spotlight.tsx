@@ -18,6 +18,7 @@ import {
   useTheme
 } from '@linagora/twake-mui'
 
+import { Kbd } from '../Kbd/Kbd'
 import { SearchIcon } from '../icons'
 
 export function Spotlight({
@@ -140,19 +141,7 @@ export function Spotlight({
             color="text.secondary"
             sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}
           >
-            <Box
-              component="kbd"
-              sx={{
-                px: 0.75,
-                borderRadius: '6px',
-                border: 1,
-                borderColor: 'divider',
-                backgroundColor: palette.background.paper,
-                fontFamily: 'inherit'
-              }}
-            >
-              {hint.keys}
-            </Box>
+            <Kbd>{hint.keys}</Kbd>
             {hint.label}
           </Typography>
         ))}
