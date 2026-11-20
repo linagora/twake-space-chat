@@ -25,7 +25,7 @@ import { AttachMenu } from './AttachMenu'
 import { AttachmentStrip, type ComposerAttachments } from './AttachmentStrip'
 import { ClassicScribeIcon, ClassicToolbar } from './ClassicBar'
 import { ComposerBar } from './ComposerBar'
-import { EmojiButton, Trailing } from './ComposerTools'
+import { EmojiButton, ScheduledButton, Trailing } from './ComposerTools'
 import { type FormattingLabels, type ScribeProps } from './FormatToolbar'
 import { LinkDialog, type LinkDialogLabels } from './LinkDialog'
 import { MarkdownField, type FieldHandle } from './MarkdownField'
@@ -88,6 +88,17 @@ export interface ComposerProps {
    * the third argument.
    */
   sendSilentLabel?: string
+  /**
+   * « Schedule message », under it (#1185): `onSelect` gets the text and
+   * what was picked in it; nothing is sent and the text stays.
+   */
+  schedule?: {
+    label: string
+    disabledReason?: string
+    onSelect: (text: string, picked: readonly ComposerSuggestion[]) => void
+  }
+  /** The button that opens the scheduled messages of the room. */
+  scheduled?: { label: string; onClick: () => void }
   disabled?: boolean
   context?: ComposerContext | null
   /** The text to start from; remount the composer (`key`) to apply another. */
@@ -212,6 +223,8 @@ export function Composer({
   computerLabel,
   sendLabel,
   sendSilentLabel,
+  schedule,
+  scheduled,
   disabled = false,
   context,
   initialText = '',
@@ -451,6 +464,12 @@ export function Composer({
   }
   const sendSilently = (): void => {
     submit({ isSilent: true })
+  }
+  const scheduleEntry = schedule && {
+    ...schedule,
+    onSelect: () => {
+      schedule.onSelect(message, picked)
+    }
   }
   // Backspace right after a marked name erases it whole, as in Slack; it
   // is no longer picked once no other copy is left
@@ -804,7 +823,12 @@ export function Composer({
                 onInsert={insertEmoji}
               />
             ) : null}
-            {isClassic && !emoji ? <Box sx={{ width: 8 }} /> : null}
+            {isClassic && scheduled ? (
+              <ScheduledButton {...scheduled} layout="classic" />
+            ) : null}
+            {isClassic && !emoji && !scheduled ? (
+              <Box sx={{ width: 8 }} />
+            ) : null}
           </Box>
           {isClassic ? null : (
             <ComposerBar
@@ -816,9 +840,11 @@ export function Composer({
               emoji={emoji}
               onEmoji={insertEmoji}
               voice={voice}
+              scheduled={scheduled}
               send={{
                 label: sendLabel,
                 silentLabel: sendSilentLabel,
+                schedule: scheduleEntry,
                 hasContent,
                 canSend,
                 onSend: send,
@@ -833,6 +859,7 @@ export function Composer({
             voice={voice}
             sendLabel={sendLabel}
             sendSilentLabel={sendSilentLabel}
+            schedule={scheduleEntry}
             disabled={disabled}
             hasContent={hasContent}
             canSend={canSend}

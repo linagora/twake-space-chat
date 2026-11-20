@@ -103,6 +103,7 @@ export function wireChatApp(
     chatRepository: matrix.chatRepository,
     timelines: matrix.timelines,
     messageSender: matrix.messageSender,
+    scheduledMessages: matrix.scheduledMessages,
     notificationRules: matrix.notificationRules,
     accountPrefs: matrix.accountPrefs,
     roomList: matrix.roomList,

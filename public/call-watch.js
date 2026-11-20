@@ -107,7 +107,7 @@ const hasExpired = (event, now) => {
   const { expires, created_ts: createdAt } = event.content
   const start =
     typeof createdAt === 'number' ? createdAt : event.origin_server_ts
-  // As callRing.ts and matrix-js-sdk: 4 h without `expires` (Dxxx)
+  // As callRing.ts and matrix-js-sdk: 4 h without `expires` (D765)
   return (
     start + (typeof expires === 'number' ? expires : DEFAULT_EXPIRE_MS) <= now
   )

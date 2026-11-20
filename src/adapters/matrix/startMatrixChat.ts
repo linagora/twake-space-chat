@@ -25,6 +25,7 @@ import { type MatrixAccountPrefs } from './MatrixAccountPrefs'
 import { MatrixChatRepository } from './MatrixChatRepository'
 import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
 import { type MatrixMessageSender } from './MatrixMessageSender'
+import { type MatrixScheduledMessages } from './MatrixScheduledMessages'
 import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { type MatrixRoomListReader } from './MatrixRoomListReader'
 import { ROOM_LIST } from './MatrixRoomListReader'
@@ -133,6 +134,7 @@ export interface MatrixChat {
   verification: MatrixVerification
   timelines: MatrixTimelines
   messageSender: MatrixMessageSender
+  scheduledMessages: MatrixScheduledMessages
   notificationRules: MatrixNotificationSettings
   accountPrefs: MatrixAccountPrefs
   roomList: MatrixRoomListReader
@@ -252,6 +254,7 @@ export async function startMatrixChat(
     repository,
     timelines: repository.timelines,
     messageSender: repository.messageSender,
+    scheduledMessages: repository.scheduledMessages,
     notificationRules: repository.notificationRules,
     accountPrefs: repository.accountPrefs,
     roomList: repository.roomList,
