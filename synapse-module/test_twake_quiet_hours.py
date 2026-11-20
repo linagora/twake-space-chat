@@ -20,6 +20,7 @@ Interface the tests fix:
   `await module.tick(now)` (what the looping call runs, with the real time).
 """
 
+import asyncio
 import inspect
 import time
 import unittest
@@ -271,12 +272,32 @@ class Store:
         self.data = {}  # (user, type) -> dict
 
 
+class Hold:
+    """Holds the first `put_global` matching `match` before it writes, until
+    `release()`: in Synapse each await of the module yields to the reactor,
+    so another callback or tick may run there."""
+
+    def __init__(self, match):
+        self.match = match
+        self.reached = asyncio.Event()
+        self._go = asyncio.Event()
+
+    async def at(self, user_id, data_type, new_data):
+        if not self.reached.is_set() and self.match(user_id, data_type, new_data):
+            self.reached.set()
+            await self._go.wait()
+
+    def release(self):
+        self._go.set()
+
+
 class FakeAccountData:
     """The public `account_data_manager` of ModuleApi (api.py:2106-2160)."""
 
     def __init__(self, store, api):
         self._store = store
         self._api = api
+        self.holds = []
 
     async def get_global(self, user_id, data_type):
         data = self._store.data.get((user_id, data_type))
@@ -289,6 +310,8 @@ class FakeAccountData:
             raise TypeError("new_data must be a dict")
         if user_id not in self._store.users:
             raise ValueError(f"User {user_id} does not exist on this server.")
+        for hold in self.holds:
+            await hold.at(user_id, data_type, new_data)
         self._store.data[(user_id, data_type)] = thaw(new_data)
         # As AccountDataHandler.add_account_data_for_user: every write, the
         # module's own too, runs the account data callbacks
@@ -716,7 +739,7 @@ class Restart(ModuleCase):
 
 class Errors(ModuleCase):
     async def test_a_failed_login_is_tried_again_at_the_next_tick(self):
-        for error in (Failure(403), Failure(502), ConnectionRefusedError()):
+        for error in (Failure(502), Failure(503), ConnectionRefusedError()):
             with self.subTest(error=error):
                 self.setUp()
                 await self.save(ALICE, WORKDAYS)
@@ -768,12 +791,99 @@ class Errors(ModuleCase):
         await self.module.tick(QUIET)
         self.assertIs(self.hs.master.get(BOB), True)
 
+    async def test_a_login_failing_for_a_while_is_tried_until_it_works(self):
+        for error in (Failure(500), ConnectionRefusedError()):
+            with self.subTest(error=error):
+                self.setUp()
+                await self.save(ALICE, WORKDAYS)
+                self.hs.fail("POST", login_path(ALICE), error, times=3)
+                for minute in ("20:00", "20:01", "20:02"):
+                    await self.module.tick(paris(f"2026-11-16T{minute}"))
+                self.assertIn(ALICE, self.service_data())
+                await self.module.tick(paris("2026-11-16T20:03"))
+                self.assertIs(self.hs.master.get(ALICE), True)
+
+    async def test_a_login_refused_for_good_drops_the_user_with_one_warning(self):
+        # 403 / 404 of the admin API: a deactivated user, or the admin itself
+        for code in (403, 404):
+            with self.subTest(code=code):
+                self.setUp()
+                await self.save(ALICE, WORKDAYS)
+                await self.save(BOB, WORKDAYS)
+                await self.module.tick(OPEN)
+                await self.module.tick(QUIET)
+                self.hs.requests.clear()
+                self.hs.fail("POST", login_path(ALICE), Failure(code), times=99)
+                with self.assertLogs(q.__name__, "WARNING") as logs:
+                    for when in (NEXT_OPEN, NEXT_OPEN_LATER,
+                                 paris("2026-11-17T20:00"), paris("2026-11-18T10:00")):
+                        await self.module.tick(when)
+                self.assertNotIn(ALICE, self.service_data())
+                logins = [p for _, p in self.hs.calls() if p == login_path(ALICE)]
+                self.assertEqual(len(logins), 1, "the login was tried again")
+                about = [r for r in logs.records if ALICE in r.getMessage()]
+                self.assertEqual(len(about), 1, [r.getMessage() for r in about])
+                # The others are still followed
+                self.assertIs(self.hs.master[BOB], False)
+                self.assertIn(BOB, self.service_data())
+
     async def test_an_unreachable_homeserver_does_not_crash_the_loop(self):
         self.module = self.start({**CONFIG, "homeserver_url": "http://nowhere:1"})
         await self.save(ALICE, WORKDAYS)
         await self.module.tick(QUIET)
         await self.module.tick(LATER_QUIET)
         self.assertNotIn(ALICE, self.hs.master)
+
+
+def writes_index(user_id, data_type, new_data):
+    """A write of the account data of the service user: its index."""
+    return user_id == SERVICE
+
+
+class Concurrency(ModuleCase):
+    """The index is one object, read then written by `tick` and `on_data`."""
+
+    async def interleave(self, hold, first, second):
+        """`first` runs until `hold` stops it, `second` runs as far as it
+        can meanwhile (a lock may stop it), then both finish."""
+        self.api.account_data_manager.holds.append(hold)
+        one = asyncio.ensure_future(first)
+        reached = asyncio.ensure_future(hold.reached.wait())
+        await asyncio.wait({one, reached}, timeout=1, return_when=asyncio.FIRST_COMPLETED)
+        reached.cancel()
+        self.assertTrue(hold.reached.is_set(), "never wrote the index: no interleaving")
+        two = asyncio.ensure_future(second)
+        for _ in range(50):
+            await asyncio.sleep(0)
+        hold.release()
+        await asyncio.wait_for(asyncio.gather(one, two), 1)
+
+    async def assert_both_followed(self):
+        self.assertIn(BOB, self.service_data(), "Bob's schedule was lost")
+        await self.module.tick(LATER_QUIET)
+        self.assertIs(self.hs.master.get(BOB), True, "Bob is not followed")
+        await self.module.tick(NEXT_OPEN)
+        # Lost, `owned` would leave Do not disturb on for good
+        self.assertIs(self.hs.master[ALICE], False, "Alice stays silenced")
+        self.assertIs(self.hs.master[BOB], False)
+
+    async def test_a_schedule_saved_while_a_tick_writes_the_index_is_kept(self):
+        await self.save(ALICE, WORKDAYS)
+        await self.module.tick(OPEN)
+        await self.interleave(
+            Hold(writes_index), self.module.tick(QUIET), self.save(BOB, WORKDAYS)
+        )
+        self.assertIs(self.hs.master[ALICE], True)
+        await self.assert_both_followed()
+
+    async def test_a_tick_while_a_new_schedule_is_being_indexed_keeps_its_record(self):
+        await self.save(ALICE, WORKDAYS)
+        await self.module.tick(OPEN)
+        await self.interleave(
+            Hold(writes_index), self.save(BOB, WORKDAYS), self.module.tick(QUIET)
+        )
+        self.assertIs(self.hs.master[ALICE], True)
+        await self.assert_both_followed()
 
 
 class Config(unittest.TestCase):
