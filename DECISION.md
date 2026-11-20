@@ -10855,7 +10855,7 @@ Feedback: « I replied to the message, but having a thread there would have been
 - Analytics: `message_moved_to_thread`, `message_move_to_thread_failed`.
 - `src/domain/moveToThread.ts`, `src/application/useCases/moveToThread.ts`, `MatrixMessageSender.saveCopyToThread`, `src/ui/MessageItem.tsx`; specs beside them, contract `MessageSender.contract.ts`, `e2e/tests/move-to-thread.e2e.ts` (nightly).
 
-## D773. The room opened to write to a person is written to m.direct (asked by Clément, 2026-11-20; updates D758)
+## D772. The room opened to write to a person is written to m.direct (asked by Clément, 2026-11-20; updates D758)
 
 - **Why**: Clément: « au fur et à mesure ça enverra les gens dans les DM ». D758 opened a room of two found by its members without writing it, so the list kept showing it as a group and the empty direct room as the conversation.
 - **Rule**: `saveDirectRoom` (Message and every button of D758) writes the room it opens into `m.direct` under the person when `m.direct` does not list it there, whichever way it was found (`m.direct`, `is_direct` invitation, room of two of class B). The server copy is merged first (`addDirectRoom`); a failed write never fails the open. `fetchDirectRoomId` still writes nothing.
