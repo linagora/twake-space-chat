@@ -776,7 +776,8 @@ export class InMemoryChatRepository
       mentions = [],
       command = null,
       isEmote = false,
-      isSilent = false
+      isSilent = false,
+      meeting
     }: OutgoingMessageOptions = {}
   ): Promise<SendMessageResult> {
     if (this.#sendError && this.#unsentId) {
@@ -796,7 +797,8 @@ export class InMemoryChatRepository
         isEmote,
         ...(isSilent ? { isSilent } : {})
       })
-      this.#showSent(roomId, text)
+      // As the adapter reads its key back (D769)
+      this.#showSent(roomId, text, meeting ? { calendarEvent: meeting } : {})
     })
   }
 
@@ -920,7 +922,12 @@ export class InMemoryChatRepository
   ): void {
     const original = this.#messages[fromRoomId]?.find(m => m.id === messageId)
     if (!original) return
-    this.#showSent(toRoomId, original.text)
+    // The copy keeps the meeting it announces, as the adapter does (D769)
+    this.#showSent(
+      toRoomId,
+      original.text,
+      original.calendarEvent ? { calendarEvent: original.calendarEvent } : {}
+    )
     const copies = this.#messages[toRoomId]
     const copy = copies?.at(-1)
     if (copies && copy) {
@@ -931,7 +938,11 @@ export class InMemoryChatRepository
     }
   }
 
-  #showSent(roomId: string, text: string): void {
+  #showSent(
+    roomId: string,
+    text: string,
+    extra: Pick<Message, 'calendarEvent'> = {}
+  ): void {
     const messages = this.#messages[roomId]
     if (!messages) return
     this.#echoCount += 1
@@ -955,7 +966,8 @@ export class InMemoryChatRepository
         replyTo: null,
         isEdited: false,
         reactions: [],
-        sendStatus: 'sent'
+        sendStatus: 'sent',
+        ...extra
       }
     ]
   }

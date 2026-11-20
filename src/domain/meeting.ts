@@ -1,4 +1,5 @@
 import { type Contact } from './contact'
+import { type MeetingContent } from './extensions'
 
 /** Past this, the link may be longer than a server takes: nobody is prefilled. */
 export const MAX_PREFILLED_ATTENDEES = 50
@@ -77,6 +78,45 @@ export function readCreatedMeeting(value: unknown): CreatedMeeting | null {
   }
 }
 
+/** The longest title a card shows: any client can send the key. */
+const MAX_TITLE_LENGTH = 200
+
+/** The meeting as the key of a message carries it. */
+export function toMeetingContent(meeting: CreatedMeeting): MeetingContent {
+  return {
+    uid: meeting.uid,
+    title: meeting.title,
+    start: meeting.start,
+    end: meeting.end,
+    all_day: meeting.allDay,
+    time_zone: meeting.timeZone,
+    video_conference_url: meeting.videoConferenceUrl,
+    url: meeting.url
+  }
+}
+
+/**
+ * The key of a message, read as untrusted (any member can send it); null
+ * when it is no meeting. The title is cut, a meeting ends no earlier than it
+ * starts, the links are web links.
+ */
+export function readMeetingContent(value: unknown): CreatedMeeting | null {
+  if (!isRecord(value)) return null
+  const meeting = readCreatedMeeting({
+    ...value,
+    title:
+      typeof value.title === 'string'
+        ? value.title.slice(0, MAX_TITLE_LENGTH)
+        : value.title,
+    allDay: value.all_day,
+    timeZone: value.time_zone,
+    videoConferenceUrl: value.video_conference_url
+  })
+  return meeting && Date.parse(meeting.start) <= Date.parse(meeting.end)
+    ? meeting
+    : null
+}
+
 /**
  * The message the room gets: the title, the date and hours in the language of
  * the sender, then the links the meeting has, one per line. The readers of a
@@ -91,29 +131,42 @@ export function meetingMessageText(
   lang: string,
   senderZone: string
 ): string {
-  const start = new Date(meeting.start)
-  const end = new Date(meeting.end)
   return [
     // Never the title first: one starting with « / » would read as a command
     `📅 ${meeting.title}`,
-    meeting.allDay
-      ? allDayRange(lang, start, end)
-      : new Intl.DateTimeFormat(lang, {
-          // `dateStyle`/`timeStyle` refuse `timeZoneName`: the fields, then
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-          hour: 'numeric',
-          minute: '2-digit',
-          timeZoneName: 'short',
-          timeZone: knownZone(meeting.timeZone) ?? senderZone
-        }).formatRange(start, end),
+    meetingWhen(meeting, lang, knownZone(meeting.timeZone) ?? senderZone),
     meeting.videoConferenceUrl,
     meeting.url
   ]
     .filter(line => line !== null)
     .join('\n')
+}
+
+/**
+ * The date and hours of a meeting, one line, in the zone asked for (the
+ * message: the meeting's own; the card: the reader's); the one day of an
+ * all-day meeting, never its hours.
+ */
+export function meetingWhen(
+  meeting: CreatedMeeting,
+  lang: string,
+  timeZone: string
+): string {
+  const start = new Date(meeting.start)
+  const end = new Date(meeting.end)
+  return meeting.allDay
+    ? allDayRange(lang, start, end)
+    : new Intl.DateTimeFormat(lang, {
+        // `dateStyle`/`timeStyle` refuse `timeZoneName`: the fields, then
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZoneName: 'short',
+        timeZone
+      }).formatRange(start, end)
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000

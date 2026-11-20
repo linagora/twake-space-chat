@@ -1189,7 +1189,10 @@
     "schedule": "Besprechung planen",
     "unavailable": "Twake Calendar konnte hier nicht geöffnet werden.",
     "openCalendar": "Twake Calendar öffnen",
-    "attendeesUnavailable": "Teilnehmende konnten nicht hinzugefügt werden"
+    "attendeesUnavailable": "Teilnehmende konnten nicht hinzugefügt werden",
+    "when": "Wann",
+    "join": "Beitreten",
+    "seeInCalendar": "Im Kalender ansehen"
   },
   "status": {
     "set": "Meinen Status festlegen",

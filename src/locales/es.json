@@ -1189,7 +1189,10 @@
     "schedule": "Programar una reunión",
     "unavailable": "Twake Calendar no se pudo abrir aquí.",
     "openCalendar": "Abrir Twake Calendar",
-    "attendeesUnavailable": "No se pudieron añadir los participantes"
+    "attendeesUnavailable": "No se pudieron añadir los participantes",
+    "when": "Cuándo",
+    "join": "Unirse",
+    "seeInCalendar": "Ver en tu calendario"
   },
   "status": {
     "set": "Definir mi estado",
