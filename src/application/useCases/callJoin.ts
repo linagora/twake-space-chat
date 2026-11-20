@@ -60,7 +60,8 @@ const restartKeys = (d: JoinDeps, roomId: string, encrypted: boolean): void => {
 
 /**
  * The media of the call, connected before the user is announced (D25): the
- * call server, the encryption of a call going on, the keys, then LiveKit.
+ * call server, the encryption of a call going on, the keys, then LiveKit,
+ * inputs off (opened once the user is announced).
  */
 const connectMedia = async (
   d: JoinDeps,
@@ -76,7 +77,7 @@ const connectMedia = async (
   restartKeys(d, roomId, encrypted)
   const connected = await d.callMedia.connect(
     { ...server.server, isEncrypted: encrypted },
-    choice
+    { ...choice, withMicrophone: false, withCamera: false }
   )
   if (!connected.ok) return { ok: false, error: connected.error }
   return { ok: true, focusUrl, token: server.server.token, encrypted }
@@ -177,9 +178,15 @@ const joinNative = async (
     threadRoot,
     closeFrame: null
   })
-  if (joined.ok) return joined
-  await d.callMedia.disconnect()
-  return d.fail(roomId, joined.error)
+  if (!joined.ok) {
+    await d.callMedia.disconnect()
+    return d.fail(roomId, joined.error)
+  }
+  // After the announcement: a permission prompt may stay unanswered, and a
+  // refusal (false) leaves the call listen-only, it never fails the join
+  if (choice.withMicrophone) await d.callMedia.setMicrophone(true)
+  if (choice.withCamera) await d.callMedia.setCamera(true)
+  return joined
 }
 
 export const joinNow = async (

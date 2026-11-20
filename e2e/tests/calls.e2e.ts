@@ -86,7 +86,9 @@ async function aliceJoins(
     { timeout: 30_000 }
   )
   await start.click()
-  await expect(screen.getByTestId('join-call')).toHaveText('Join the call')
+  await expect(screen.getByTestId('join-call')).toHaveText(
+    new RegExp(`^Join the call \\(${String(people)} `)
+  )
   await screen.getByTestId('join-call').click()
   await expect(screen.getByTestId('call-tile')).toHaveCount(tiles, {
     timeout: 30_000
@@ -865,8 +867,9 @@ describe('calls', { serial: true }, () => {
         await screen.getByTestId('fold-list').click()
         await expect(screen.getByTestId('room-list')).toBeHidden()
 
-        // The microphone was asked for once the call showed: it is on, and
-        // answers at once, said by its state and its label
+        // The join asked for the microphone (the screen before the call has
+        // it on, the call view asks for nothing): it is on, and answers at
+        // once, said by its state and its label
         const microphone = screen.getByTestId('call-microphone')
         await expect(microphone).toHaveAttribute('aria-pressed', 'true', {
           timeout: 15_000
@@ -1630,17 +1633,15 @@ addEventListener('message', event => {
         await expect
           .poll(() => pressed('join-call'), { timeout: 30_000 })
           .toBe(true)
-        // Refused with words, never a second Alice in the call
+        // Refused with words (an error toast over the screen before the
+        // call), never a second Alice in the call
         await expect
           .poll(
             () =>
               browser.evaluate(
                 () =>
-                  (
-                    window as unknown as { callTab?: Window | null }
-                  ).callTab?.document.querySelector(
-                    '[data-testid="call-error"]'
-                  )?.textContent ?? null
+                  (window as unknown as { callTab?: Window | null }).callTab
+                    ?.document.body.textContent ?? null
               ),
             { timeout: 30_000 }
           )

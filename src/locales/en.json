@@ -924,7 +924,13 @@
     "title": "Call",
     "start": "Start a call",
     "join": "Join the call (%{smart_count} person) |||| Join the call (%{smart_count} people)",
-    "prepare": "Before the call",
+    "preCall": {
+      "encrypted": "This call is end-to-end encrypted",
+      "cameraRefused": "Camera access was refused"
+    },
+    "microphoneDevice": "Microphone device",
+    "cameraDevice": "Camera device",
+    "speakerDevice": "Speaker device",
     "microphone": "Microphone",
     "camera": "Camera",
     "speaker": "Speaker",
