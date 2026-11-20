@@ -10,18 +10,19 @@ import {
 import { type Result } from '@/domain/result'
 import { presenceOfPreset, type StatusPreset } from '@/domain/text'
 
+import {
+  inParallel,
+  isDue,
+  KEEP_ONLINE_EVERY,
+  OWN_FRESH_MS,
+  OWN_REREAD_MS,
+  POLL_MS,
+  UNFOCUSED_EVERY,
+  watchedPeople,
+  type Watch
+} from './presencePolling'
 import { matrixRetryAfterMs } from './retryAfter'
 
-// Sliding sync carries no presence, and a second /sync on the device would
-// take its to-device messages (verification, room keys) away from the
-// sliding sync: the people shown are read again instead
-const POLL_MS = 15_000
-// The user is said online every other reading: Synapse keeps it a minute
-const KEEP_ONLINE_EVERY = 2
-// Every minute while no tab has the focus
-const UNFOCUSED_EVERY = 4
-// ponytail: the people shown last; a long list can mount many more
-const MAX_WATCHED = 20
 const MAX_RETRY_WAIT_MS = 10_000
 const MAX_RETRIES = 3
 
@@ -70,7 +71,9 @@ export class MatrixPresence implements Presence {
 
   readonly #listeners = new Set<StatusListener>()
   /** The people on screen, by how many screens show them: the last shown last. */
-  readonly #shown = new Map<string, number>()
+  readonly #shown = new Map<string, Watch>()
+  /** When each person shown was last read, by a screen or by the poll. */
+  readonly #readAt = new Map<string, number>()
   /** What was last read of the people on screen. */
   readonly #seen = new Map<string, Seen>()
   #focused = 0
@@ -80,6 +83,14 @@ export class MatrixPresence implements Presence {
   #preset: StatusPreset = 'available'
   /** The status saved and not yet taken by the server (rate limit): the last one. */
   #pending: { text: string | null } | null = null
+  /**
+   * The status of the user as saved here or last read: every « online » says
+   * it, as Synapse rewrites status_msg on every PUT. Undefined while unread.
+   */
+  #kept: string | null | undefined = undefined
+  #keptReadAt = -Infinity
+  /** Counts the saves: a reading started before one is out of date. */
+  #saves = 0
 
   // The page pauses it while hidden (`pausedWhileHidden`): it may run in the
   // shared worker of the tabs, which sees no page
@@ -98,78 +109,107 @@ export class MatrixPresence implements Presence {
     }
   }
 
-  subscribeShown(userId: string): () => void {
-    const count = this.#shown.get(userId) ?? 0
-    // Moved last, so that MAX_WATCHED keeps who was shown last
+  subscribeShown(userId: string, options?: { priority?: boolean }): () => void {
+    const priority = options?.priority === true ? 1 : 0
+    const watch = this.#shown.get(userId) ?? { count: 0, priority: 0 }
+    // Moved last, so that the cap keeps who was shown last
     this.#shown.delete(userId)
-    this.#shown.set(userId, count + 1)
+    this.#shown.set(userId, {
+      count: watch.count + 1,
+      priority: watch.priority + priority
+    })
     return () => {
-      const count = (this.#shown.get(userId) ?? 1) - 1
-      if (count > 0) {
-        this.#shown.set(userId, count)
+      const now = this.#shown.get(userId) ?? { count: 1, priority }
+      if (now.count > 1) {
+        this.#shown.set(userId, {
+          count: now.count - 1,
+          priority: now.priority - priority
+        })
         return
       }
       this.#shown.delete(userId)
       this.#seen.delete(userId)
+      this.#readAt.delete(userId)
     }
   }
 
   subscribeFocus(): () => void {
     this.#focused += 1
+    // A status set on another device meanwhile: read before the next PUT
+    if (
+      this.#focused === 1 &&
+      this.#listeners.size > 0 &&
+      Date.now() - this.#keptReadAt >= OWN_FRESH_MS
+    ) {
+      void this.#readOwn()
+    }
     return () => {
       this.#focused -= 1
     }
   }
 
   async #run(signal: AbortSignal): Promise<void> {
+    // Visible again: what another device set meanwhile is read first
+    await this.#readOwn()
     for (let tick = 0; !signal.aborted; tick += 1) {
       // Online while a tab is visible, as the /sync of other clients says
       if (tick % KEEP_ONLINE_EVERY === 0) await this.#keepOnline()
       await wait(POLL_MS)
-      if (
-        this.#focused === 0 &&
-        tick % UNFOCUSED_EVERY !== UNFOCUSED_EVERY - 1
-      ) {
-        continue
-      }
-      for (const userId of [...this.#shown.keys()].slice(-MAX_WATCHED)) {
-        const content = await this.#read(userId)
-        if (!content || !this.#shown.has(userId)) continue
-        const known = this.#seen.get(userId)
-        const state = toPresenceState(content)
-        const status = toStatus(content)
-        if (
-          status === known?.status &&
-          state.isOnline === known.isOnline &&
-          state.isAway === known.isAway
-        ) {
-          continue
-        }
-        this.#seen.set(userId, {
-          status,
-          isOnline: state.isOnline,
-          isAway: state.isAway
-        })
-        for (const listener of this.#listeners) {
-          listener(userId, status, state)
-        }
-      }
+      const focused = this.#focused > 0
+      if (!focused && tick % UNFOCUSED_EVERY !== UNFOCUSED_EVERY - 1) continue
+      const now = Date.now()
+      const due = watchedPeople(this.#shown, this.#client.getUserId()).filter(
+        id =>
+          isDue(
+            this.#readAt.get(id),
+            now,
+            focused,
+            (this.#shown.get(id)?.priority ?? 0) > 0
+          )
+      )
+      await inParallel(due, id => this.#poll(id))
     }
   }
 
-  /** Online again, with the status as it is: a PUT without it clears it. */
+  async #poll(userId: string): Promise<void> {
+    const content = await this.#fetch(userId)
+    if (!content || !this.#shown.has(userId)) return
+    const known = this.#seen.get(userId)
+    const state = toPresenceState(content)
+    const status = toStatus(content)
+    if (
+      status === known?.status &&
+      state.isOnline === known.isOnline &&
+      state.isAway === known.isAway
+    ) {
+      return
+    }
+    this.#seen.set(userId, {
+      status,
+      isOnline: state.isOnline,
+      isAway: state.isAway
+    })
+    for (const listener of this.#listeners) {
+      listener(userId, status, state)
+    }
+  }
+
+  /** Online again, with the status kept: a PUT without it clears it. */
   async #keepOnline(): Promise<void> {
+    if (this.#client.getUserId() === null) return
+    if (
+      this.#kept === undefined ||
+      Date.now() - this.#keptReadAt >= OWN_REREAD_MS
+    ) {
+      await this.#readOwn()
+    }
+    if (this.#kept === undefined) return
+    await this.#send(this.#kept).catch(() => undefined)
+  }
+
+  async #readOwn(): Promise<void> {
     const userId = this.#client.getUserId()
-    if (userId === null) return
-    // ponytail: a status saved between the read and the PUT is put back to
-    // the old one; a status kept by this class if users ever see it
-    // A status the server has not taken yet is the one to keep
-    const pending = this.#pending
-    const content = pending ? null : await this.#read(userId)
-    if (!pending && !content) return
-    await this.#send(pending ? pending.text : toStatus(content ?? {})).catch(
-      () => undefined
-    )
+    if (userId !== null) await this.#fetch(userId)
   }
 
   async #read(userId: string): Promise<PresenceContent | null> {
@@ -181,9 +221,26 @@ export class MatrixPresence implements Presence {
     }
   }
 
+  /**
+   * A reading of a person: the period of the poll starts there, and the
+   * status of the user is kept, unless one was saved meanwhile.
+   */
+  async #fetch(userId: string): Promise<PresenceContent | null> {
+    const saves = this.#saves
+    if (this.#shown.has(userId)) this.#readAt.set(userId, Date.now())
+    const content = await this.#read(userId)
+    if (content && userId === this.#client.getUserId()) {
+      // A save made meanwhile, or not taken by the server yet, is newer
+      if (saves === this.#saves && !this.#pending)
+        this.#kept = toStatus(content)
+      this.#keptReadAt = Date.now()
+    }
+    return content
+  }
+
   /** Read where the person is shown: what the next readings compare with. */
   async #readShown(userId: string): Promise<PresenceContent | null> {
-    const content = await this.#read(userId)
+    const content = await this.#fetch(userId)
     if (this.#shown.has(userId)) {
       this.#seen.set(userId, {
         status: content ? toStatus(content) : null,
@@ -214,10 +271,9 @@ export class MatrixPresence implements Presence {
 
   async savePreset(preset: StatusPreset): Promise<Result<SaveStatusError>> {
     this.#preset = preset
-    const userId = this.#client.getUserId()
-    const content = userId === null ? null : await this.#read(userId)
-    // A PUT without status_msg clears it: send the one read
-    return this.#put(content ? toStatus(content) : null)
+    if (this.#kept === undefined) await this.#readOwn()
+    // A PUT without status_msg clears it: send the one kept
+    return this.#put(this.#kept ?? null)
   }
 
   /**
@@ -229,6 +285,8 @@ export class MatrixPresence implements Presence {
   async #put(text: string | null): Promise<Result<SaveStatusError>> {
     const mine = { text }
     this.#pending = mine
+    this.#saves += 1
+    this.#kept = text
     try {
       await this.#send(text)
       this.#pending = null
@@ -284,7 +342,7 @@ export class MatrixPresence implements Presence {
   /** The status could not be sent: the screens are told the real one again. */
   async #tellServerStatus(): Promise<void> {
     const userId = this.#client.getUserId()
-    const content = userId === null ? null : await this.#read(userId)
+    const content = userId === null ? null : await this.#fetch(userId)
     if (userId === null || !content) return
     const status = toStatus(content)
     const state = toPresenceState(content)
