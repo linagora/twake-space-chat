@@ -36,14 +36,33 @@ export function makeFetchRoomList(deps: {
       contactNames?.() ?? new Map<string, string>()
     ])
     // A chat the user deleted stays out until a newer message arrives (D186)
-    const entries = renameEntries(
-      all.filter(
-        entry => !isChatHidden(deleted, entry.room.id, entry.lastActivityAt)
-      ),
-      names
+    const shown = all.filter(
+      entry => !isChatHidden(deleted, entry.room.id, entry.lastActivityAt)
     )
-    return entries
+    return renameEntries(hideEmptyDuplicates(shown), names)
   }
+}
+
+/**
+ * An empty direct room is hidden while the same person has another one that
+ * shows a message (D772): never left, so what they write there is seen again.
+ * Applied after D186, so a deleted chat never leaves the person with no row.
+ */
+function hideEmptyDuplicates(
+  entries: readonly RoomListEntry[]
+): RoomListEntry[] {
+  const spoken = new Set(
+    entries
+      .filter(entry => entry.room.kind === 'direct' && entry.lastMessage)
+      .map(entry => entry.room.directUserId)
+  )
+  spoken.delete(undefined)
+  return entries.filter(
+    entry =>
+      entry.lastMessage !== null ||
+      entry.room.kind !== 'direct' ||
+      !spoken.has(entry.room.directUserId)
+  )
 }
 
 async function readRoomList(
