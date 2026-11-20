@@ -1,7 +1,7 @@
 import { type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { ScheduledMessagesView } from './ScheduledMessagesView'
+import { ScheduledMessagesView } from './lazyPanels'
 
 /** In the address while the scheduled messages of the room show. */
 const PARAM = 'scheduled'
@@ -11,6 +11,7 @@ const PARAM = 'scheduled'
  * while the address says `?scheduled`: the Back of the browser returns to
  * the conversation, as the button of the view does, and a reload keeps the
  * view. Null otherwise. The address is the state (React Router), no copy.
+ * The view has its own chunk (`lazyPanels`), out of the first page.
  *
  * Used by: RoomsScreen (`inPlaceOfChat`).
  */

@@ -41,6 +41,11 @@ function useEmptiedComposer(
   onTextChange?: (text: string) => void
 ): { start: ComposerStart; empty: () => void } {
   const [emptied, setEmptied] = useState({ key: '', count: 0 })
+  // The parent moved to another text (a correction): the mark goes, or the
+  // same key coming back would hide the draft typed since. State adjusted
+  // during render, no Effect
+  if (emptied.key !== '' && emptied.key !== composer.key)
+    setEmptied({ key: '', count: emptied.count })
   const empty = (): void => {
     composer.onTextChange('')
     composer.onPickedChange([])
