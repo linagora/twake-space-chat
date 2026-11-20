@@ -6,9 +6,10 @@ import itLocale from './it.json'
 import ru from './ru.json'
 import vi from './vi.json'
 
-// Issue #1245: a call that cannot start says which of the three causes it
-// is, in the seven languages (twake-react-app section 6): English as the
-// need words it, the others in their own language, never a copy of English.
+// Issue #1245 (D703, then Dxxx): a call that cannot start says which of the
+// four causes it is, in the seven languages (twake-react-app section 6):
+// English as the need words it, the others in their own language, never a
+// copy of English. A refusal shows the HTTP status, discreetly: « (error 502) ».
 
 interface Dictionary {
   call: { error: Record<string, string> }
@@ -16,34 +17,40 @@ interface Dictionary {
 const errorsOf = (dictionary: unknown): Record<string, string> =>
   (dictionary as Dictionary).call.error
 
-const NEW_CODES = ['token_refused', 'token_bad_response'] as const
+const CAUSES = [
+  'token_refused',
+  'token_bad_response',
+  'connection_failed',
+  'token_timeout'
+] as const
 const OTHERS = [fr, de, es, itLocale, ru, vi]
 
 describe('the errors of a call server that fails', () => {
-  it('says « refused » when the call server answered with an error', () => {
-    expect(errorsOf(en).token_refused).toMatch(/refused/i)
-  })
-
-  it('says the answer was not understood when it is no call server', () => {
-    expect(errorsOf(en).token_bad_response).toMatch(
-      /unexpected|invalid|not understood|could not be read/i
+  it('says « refused », with the status as « (error 502) »', () => {
+    expect(errorsOf(en).token_refused).toMatch(
+      /^The call server refused the call\b.*\(error %\{status\}\)/
     )
   })
 
-  it('keeps « could not be reached » for the unreachable server', () => {
-    expect(errorsOf(en).connection_failed).toMatch(/could not be reached/i)
+  it('says to check the connection when the server cannot be reached', () => {
+    expect(errorsOf(en).connection_failed).toBe(
+      "The call server can't be reached. Check your connection."
+    )
   })
 
-  it('tells the three causes with three different sentences', () => {
-    const sentences = [
-      errorsOf(en).token_refused,
-      errorsOf(en).token_bad_response,
-      errorsOf(en).connection_failed
-    ]
-    expect(new Set(sentences).size).toBe(3)
+  it('says the server did not answer in time, and to try again', () => {
+    expect(errorsOf(en).token_timeout).toBe(
+      'The call server did not answer in time. Try again.'
+    )
   })
 
-  it.each(NEW_CODES)('translates « %s » in the six other languages', code => {
+  it('says the app cannot use the answer when it is no call server', () => {
+    expect(errorsOf(en).token_bad_response).toBe(
+      "The call server gave an answer the app can't use."
+    )
+  })
+
+  it.each(CAUSES)('translates « %s » in the six other languages', code => {
     for (const dictionary of OTHERS) {
       const text = errorsOf(dictionary)[code]
       expect(text).toBeTruthy()
@@ -51,15 +58,17 @@ describe('the errors of a call server that fails', () => {
     }
   })
 
-  it.each(NEW_CODES)(
-    'gives « %s » its own sentence in every language',
-    code => {
-      for (const dictionary of [en, ...OTHERS]) {
-        const errors = errorsOf(dictionary)
-        expect(errors[code]).toBeTruthy()
-        expect(errors[code]).not.toBe(errors.token_failed)
-        expect(errors[code]).not.toBe(errors.connection_failed)
-      }
+  it('gives each cause its own sentence in every language', () => {
+    for (const dictionary of [en, ...OTHERS]) {
+      const errors = errorsOf(dictionary)
+      const sentences = [...CAUSES, 'token_failed'].map(code => errors[code])
+      expect(new Set(sentences).size).toBe(sentences.length)
     }
-  )
+  })
+
+  it('shows the status of a refusal in every language', () => {
+    for (const dictionary of [en, ...OTHERS]) {
+      expect(errorsOf(dictionary).token_refused).toContain('%{status}')
+    }
+  })
 })
