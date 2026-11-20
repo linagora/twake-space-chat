@@ -75,7 +75,8 @@ function threadOf(
   room: ClientRoom,
   event: MatrixEvent,
   userId: string,
-  prefs: ReadonlyMap<string, ThreadPref>
+  prefs: ReadonlyMap<string, ThreadPref>,
+  followsAllThreads: boolean
 ): { thread?: ThreadFollow } {
   if (!event.isRelation(THREAD_RELATION_TYPE.name)) return {}
   const rootId = event.getRelation()?.event_id ?? ''
@@ -85,7 +86,8 @@ function threadOf(
   return {
     thread: resolveThreadFollow(
       isOwnRoot || (thread !== null && isTakingPart(thread, userId)),
-      prefs.get(rootId)
+      prefs.get(rootId),
+      followsAllThreads
     )
   }
 }
@@ -96,7 +98,9 @@ export function subscribeToIncoming(
   directRoomIds: () => Set<string>,
   listener: (notice: IncomingNotice) => void,
   /** By thread id: what the user chose for the threads of a room (D60). */
-  threadPrefs: (roomId: string) => ReadonlyMap<string, ThreadPref>
+  threadPrefs: (roomId: string) => ReadonlyMap<string, ThreadPref>,
+  /** « Follow every thread » of a room: its threads ring as followed ones. */
+  followsAllThreads: (roomId: string) => boolean = () => false
 ): () => void {
   const userId = client.getUserId() ?? ''
   // The first sync brings history as live events: older than the start
@@ -147,7 +151,13 @@ export function subscribeToIncoming(
         isOwn: senderId === userId,
         isDirect: directRoomIds().has(room.roomId),
         isMention: isMention(room, event, userId),
-        ...threadOf(room, event, userId, threadPrefs(room.roomId)),
+        ...threadOf(
+          room,
+          event,
+          userId,
+          threadPrefs(room.roomId),
+          followsAllThreads(room.roomId)
+        ),
         ...(event.getContent()[SILENT_KEY] === true ? { isSilent: true } : {})
       })
     }

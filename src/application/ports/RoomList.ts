@@ -5,6 +5,7 @@ import {
 } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
+import { type RoomNotificationPrefs } from '@/domain/roomNotificationPrefs'
 
 import { type RoomListItem, type RoomRequestError } from './ChatRepository'
 
@@ -39,6 +40,16 @@ export interface RoomList {
     roomId: string,
     folder: string,
     isIn: boolean
+  ): Promise<Result<RoomRequestError>>
+  /**
+   * The advanced settings of the room: Desktop (account data), Mobile (a
+   * push rule of the server), « Follow every thread » and « Badge every new
+   * message », read back in its flags; its notification level is left as it
+   * is. A refused Mobile saves nothing.
+   */
+  saveRoomNotificationPrefs(
+    roomId: string,
+    prefs: RoomNotificationPrefs
   ): Promise<Result<RoomRequestError>>
   saveMarkedUnread(
     roomId: string,

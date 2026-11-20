@@ -1,5 +1,6 @@
 import { EventType, type MatrixClient, type MatrixEvent } from 'matrix-js-sdk'
 
+import { PUSH_OFF_RULE_PREFIX } from '@/domain/extensions'
 import { isRecord, readTexts } from '@/domain/json'
 import {
   DEFAULT_SETTINGS,
@@ -18,7 +19,6 @@ interface PushRule {
   rule_id?: unknown
   enabled?: unknown
   actions?: unknown
-  conditions?: unknown
 }
 
 /** The tags of the spec behind the places of the list (`m.tag`). */
@@ -132,19 +132,6 @@ function isSilent(rule: PushRule): boolean {
   )
 }
 
-function targetsRoom(rule: PushRule, roomId: string): boolean {
-  return (
-    Array.isArray(rule.conditions) &&
-    rule.conditions.some(
-      condition =>
-        isRecord(condition) &&
-        condition.kind === 'event_match' &&
-        condition.key === 'room_id' &&
-        condition.pattern === roomId
-    )
-  )
-}
-
 function rulesOf(pushRules: unknown): {
   overrides: PushRule[]
   rooms: PushRule[]
@@ -163,22 +150,38 @@ function rulesOf(pushRules: unknown): {
 
 /**
  * The level of a room in the push rules of the user (`m.push_rules`
- * account data, which sliding sync brings): a silent override rule on the
+ * account data, which sliding sync brings): a silent override rule of the
  * room says nothing at all, a silent room rule only mentions (they come
  * from override rules, evaluated first), no rule every message.
+ *
+ * Both rules of a level are named by the room id, as `saveNotificationLevel`
+ * writes them (D22) and other Matrix clients do. Other silent overrides that
+ * match the room are not its level: a muted thread
+ * (`app.twake.chat.thread.<root>`, D60), the phone kept silent
+ * (`app.twake.chat.push_off.<room>`).
  */
 export function readNotificationLevel(
   pushRules: unknown,
   roomId: string
 ): NotificationLevel {
   const { overrides, rooms } = rulesOf(pushRules)
-  if (overrides.some(rule => targetsRoom(rule, roomId) && isSilent(rule))) {
-    return 'none'
-  }
-  if (rooms.some(rule => rule.rule_id === roomId && isSilent(rule))) {
-    return 'mentions'
-  }
+  const isLevelRule = (rule: PushRule): boolean =>
+    rule.rule_id === roomId && isSilent(rule)
+  if (overrides.some(isLevelRule)) return 'none'
+  if (rooms.some(isLevelRule)) return 'mentions'
   return 'all'
+}
+
+/**
+ * « Mobile notifications » of a room: on unless its push-off override rule
+ * is there and enabled. The server is the truth: a rule another client
+ * disabled pushes again, so it reads on.
+ */
+export function readMobilePush(pushRules: unknown, roomId: string): boolean {
+  const ruleId = `${PUSH_OFF_RULE_PREFIX}${roomId}`
+  return !rulesOf(pushRules).overrides.some(
+    rule => rule.rule_id === ruleId && rule.enabled !== false
+  )
 }
 
 /** The default rules of every message, plain and encrypted, per kind of room. */

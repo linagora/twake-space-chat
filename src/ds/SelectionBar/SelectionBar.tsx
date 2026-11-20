@@ -9,6 +9,7 @@ import { Box } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
 
+import { claimsEscape } from '../escapeKey'
 import { arriving } from '../motion'
 
 export function SelectionBar({
@@ -38,6 +39,9 @@ export function SelectionBar({
       aria-label={label}
       tabIndex={-1}
       data-testid={testId}
+      // Escape leaves the mode, from anywhere on the page (the listener of
+      // the caller): whatever else would close on it waits for the next one
+      {...claimsEscape}
       sx={{
         display: 'flex',
         alignItems: 'center',

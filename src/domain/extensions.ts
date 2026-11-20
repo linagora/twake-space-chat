@@ -45,6 +45,13 @@ export interface ComposerStyleContent {
 }
 
 /**
+ * Account data. When the user is told (D764): `NotificationSchedule`. Read by
+ * `synapse-module/twake_quiet_hours.py`, which turns the master push rule on
+ * outside the hours. Absent or malformed: no schedule.
+ */
+export const NOTIFICATION_SCHEDULE_TYPE = 'app.twake.chat.notification_schedule'
+
+/**
  * Account data. The steps of the first-run dialog the user has seen, by id,
  * on every browser: `{ seen: string[] }`. Absent or malformed: none. ToM has
  * no write endpoint, so the Matrix account data carries it (D418).
@@ -79,6 +86,18 @@ export interface FoldersContent {
 export const THREAD_PREFS_TYPE = 'app.twake.chat.thread_prefs'
 export interface ThreadPrefsContent {
   threads: ThreadPrefEntry[]
+}
+
+/**
+ * Account data. « Advanced settings » of each room: desktop notifications
+ * (`desktop: false` while off), follow every thread, badge every new
+ * message. A room left with no key is not in the map.
+ */
+export const ROOM_NOTIFICATION_PREFS_TYPE =
+  'app.twake.chat.room_notification_prefs'
+export interface RoomNotificationPrefsContent {
+  /** By room id; another client may have written anything in an entry. */
+  rooms: Record<string, unknown>
 }
 
 /** Account data. The rooms the user left (D76). */
@@ -206,6 +225,25 @@ export const BOT_COMMAND_KEY = 'org.matrix.msc4332.command'
 export const CALL_THREAD_KEY = 'app.twake.chat.call_thread'
 /** Key of a message content: marks the copy made by a forward (`{}`). Read by: the message bubble. */
 export const FORWARDED_KEY = 'app.twake.chat.forwarded'
+/**
+ * Key of a message content: the meeting of Twake Calendar the text announces,
+ * drawn as a card (D769, updates D672). The text stays its fallback.
+ * MSC4496 (`m.calendar.event`) and MSC4569 (calendar rooms) are open, with
+ * no implementation, and describe a calendar kept in Matrix: not followed.
+ */
+export const MEETING_KEY = 'app.twake.chat.meeting'
+export interface MeetingContent {
+  uid: string
+  title: string
+  /** ISO 8601; midnight UTC for an all-day event, its end excluded. */
+  start: string
+  end: string
+  all_day: boolean
+  /** IANA zone the event was set in; empty when Calendar gave none. */
+  time_zone: string
+  video_conference_url: string | null
+  url: string | null
+}
 /** Key of a message content: sent without a notification (silent message). */
 export const SILENT_KEY = 'app.twake.chat.silent'
 /**
@@ -213,8 +251,6 @@ export const SILENT_KEY = 'app.twake.chat.silent'
  * Read by: Hermes, which writes it.
  */
 export const QUESTION_KEY = 'app.twake.assistant.question'
-/** Key of a call membership: the call is encrypted. Read only (D30 D-c). */
-export const ENCRYPTED_KEY = 'app.twake.encrypted'
 /** The prefix of every key of a content written by the app. */
 export const TWAKE_KEY_PREFIX = 'app.twake.'
 
@@ -228,6 +264,12 @@ export const CALL_RING_LEGACY_RULE = 'app.twake.chat.call_ring_legacy'
 export const ASSISTANT_REQUEST_RULE = 'app.twake.chat.assistant_request'
 /** Prefix of the push rule id of a thread (D60); the thread id follows. */
 export const THREAD_RULE_PREFIX = 'app.twake.chat.thread.'
+/**
+ * Prefix of the push rule id of « Mobile notifications » off for a room; the
+ * room id follows. An override rule with no action on `m.room.*`: the server
+ * pushes no message of the room, the ring of a call still.
+ */
+export const PUSH_OFF_RULE_PREFIX = 'app.twake.chat.push_off.'
 /** The `app_id` of the pusher of the web app. Read by: the push gateway. */
 export const DEFAULT_PUSH_APP_ID = 'app.twake.web.chat'
 
@@ -242,6 +284,8 @@ export const WELL_KNOWN_FEDERATED_IDENTITY =
   'app.twake.federated_identity_services'
 /** Well-known (MSC4143). The LiveKit foci of the calls. */
 export const WELL_KNOWN_RTC_FOCI = 'org.matrix.msc4143.rtc_foci'
+/** Feature flag of `/versions` (MSC4140): the homeserver has delayed events. */
+export const DELAYED_EVENTS_FLAG = 'org.matrix.msc4140'
 
 /* ----------------------------- browser storage ----------------------------- */
 

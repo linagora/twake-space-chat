@@ -36,6 +36,7 @@ import { type PushSubscriber } from '@/application/ports/PushSubscriber'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
 import { type RoomList } from '@/application/ports/RoomList'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
+import { type ScheduledMessages } from '@/application/ports/ScheduledMessages'
 import { type Scribe } from '@/application/ports/Scribe'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type ServerSearch } from '@/application/ports/ServerSearch'
@@ -170,6 +171,7 @@ import {
   makeAnswerNewDevices,
   makeWatchNewDevices
 } from '@/application/useCases/newDevices'
+import { makeSaveNotificationSchedule } from '@/application/useCases/notificationSchedule'
 import {
   makeFetchActivity,
   makeFetchNotificationDevice,
@@ -262,6 +264,11 @@ import {
   makeFetchConversationOf,
   makeAdoptConversation
 } from '@/application/useCases/roomManagement'
+import {
+  makeFetchRoomNotificationPrefs,
+  makeSetRoomNotificationPrefs
+} from '@/application/useCases/roomNotificationPrefs'
+import { makeScheduledMessages } from '@/application/useCases/scheduledMessages'
 import { makeGuardedScribe } from '@/application/useCases/scribe'
 import {
   makeSearchAllMessages,
@@ -351,6 +358,11 @@ export function createChatApp(deps: {
   supportContact?: string | null
   /** Bans in the members of a room (B2C); off when absent (D252). */
   bansEnabled?: boolean
+  /**
+   * The homeserver applies the notification schedule (well-known
+   * `quiet_hours`, D764); off when absent: the settings offer none (D768).
+   */
+  quietHoursEnabled?: boolean
   /** Absent without Twake Drive and the Twake SSO (D36). */
   drivePicker?: DrivePicker
   /** Absent without the stack of the workplace and the Twake SSO (D53). */
@@ -364,6 +376,8 @@ export function createChatApp(deps: {
   /** Absent in tests: no status, no polls (D54). */
   presence?: Presence
   polls?: Polls
+  /** Absent in tests: no scheduled messages (#1185). */
+  scheduledMessages?: ScheduledMessages
   /** Absent in tests: no edit of the user's own profile (D239). */
   ownProfile?: OwnProfile
   /** Absent without a ToM server (D63). */
@@ -399,6 +413,7 @@ export function createChatApp(deps: {
     meetUrl = null,
     supportContact,
     bansEnabled = false,
+    quietHoursEnabled = false,
     drivePicker,
     scribe,
     mailComposer,
@@ -406,6 +421,7 @@ export function createChatApp(deps: {
     callFrame,
     presence,
     polls,
+    scheduledMessages,
     ownProfile,
     gifs,
     notifier = new InMemoryNotifier()
@@ -474,6 +490,7 @@ export function createChatApp(deps: {
   return {
     meetUrl,
     bansEnabled,
+    quietHoursEnabled,
     /** Null without Twake Drive and the Twake SSO (D36): no Drive button. */
     drivePicker: drivePicker ?? null,
     /** Null without the stack of the workplace and the Twake SSO (D53). */
@@ -557,6 +574,11 @@ export function createChatApp(deps: {
         analytics
       }),
       setRoomTag: makeSetRoomTag({ roomList, analytics }),
+      fetchRoomNotificationPrefs: makeFetchRoomNotificationPrefs({ roomList }),
+      setRoomNotificationPrefs: makeSetRoomNotificationPrefs({
+        roomList,
+        analytics
+      }),
       setRoomFolder: makeSetRoomFolder({ roomList, analytics }),
       fetchFolders: makeFetchFolders({ accountPrefs }),
       saveFolders: makeSaveFolders({ accountPrefs, analytics }),
@@ -687,6 +709,10 @@ export function createChatApp(deps: {
       editPoll: polls ? makeEditPoll({ polls, analytics }) : null,
       sendGif: gifs ? makeSendGif({ gifs, sendAttachment, analytics }) : null
     },
+    /** « Schedule message » (#1185); null without the port (tests). */
+    scheduled: scheduledMessages
+      ? makeScheduledMessages({ scheduledMessages, analytics })
+      : null,
     attachments: {
       fetchMedia: makeFetchMedia({ chatRepository }),
       fetchLinkPreview: makeFetchLinkPreview({ chatRepository }),
@@ -952,6 +978,12 @@ export function createChatApp(deps: {
       saveAutoTranslate: makeSaveAutoTranslate({ accountPrefs, analytics }),
       fetchComposerStyle: makeFetchComposerStyle({ accountPrefs }),
       saveComposerStyle: makeSaveComposerStyle({ accountPrefs, analytics }),
+      /** When the user is told (D764); null: none. */
+      fetchNotificationSchedule: () => accountPrefs.fetchNotificationSchedule(),
+      saveNotificationSchedule: makeSaveNotificationSchedule({
+        accountPrefs,
+        analytics
+      }),
       fetchPersonalizedSteps: makeFetchPersonalizedSteps({ accountPrefs }),
       savePersonalizedSteps: makeSavePersonalizedSteps({ accountPrefs })
     },
@@ -967,7 +999,8 @@ export function createChatApp(deps: {
         : null,
       /** The person is on screen: read again until the unshow. */
       watchPresence: presence
-        ? (userId: string) => presence.subscribeShown(userId)
+        ? (userId: string, options?: { priority?: boolean }) =>
+            presence.subscribeShown(userId, options)
         : null,
       setStatus: presence ? makeSetStatus({ presence, analytics }) : null,
       setPreset: presence ? makeSetPreset({ presence, analytics }) : null,

@@ -57,4 +57,168 @@ export function describeRoomListContract(
 
     expect(entry?.flags.isMarkedUnread).toBe(true)
   })
+
+  // « Advanced settings » of a room (Clément, 2026-11-20): « Follow every
+  // thread » and « Badge every new message », in the flags of the room
+  it('shows the advanced settings just saved in the flags of the room and of the list', async () => {
+    const saved = await port.saveRoomNotificationPrefs(subject.roomId, {
+      followAllThreads: true,
+      badgeEveryMessage: true,
+      desktop: true,
+      mobile: true
+    })
+
+    expect(saved).toEqual({ ok: true })
+    expect(await port.fetchRoomFlags(subject.roomId)).toMatchObject({
+      followAllThreads: true,
+      badgeEveryMessage: true
+    })
+    const entry = (await port.fetchRoomReadStates()).find(
+      each => each.roomId === subject.roomId
+    )
+    expect(entry?.flags).toMatchObject({
+      followAllThreads: true,
+      badgeEveryMessage: true
+    })
+  })
+
+  it('switches one setting off and keeps the other', async () => {
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      followAllThreads: true,
+      badgeEveryMessage: true,
+      desktop: true,
+      mobile: true
+    })
+
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      followAllThreads: false,
+      badgeEveryMessage: true,
+      desktop: true,
+      mobile: true
+    })
+    const flags = await port.fetchRoomFlags(subject.roomId)
+
+    expect(flags.followAllThreads ?? false).toBe(false)
+    expect(flags.badgeEveryMessage).toBe(true)
+  })
+
+  it('leaves the level of the room as it was', async () => {
+    const before = (await port.fetchRoomFlags(subject.roomId)).notificationLevel
+
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      followAllThreads: true,
+      badgeEveryMessage: true,
+      desktop: true,
+      mobile: true
+    })
+
+    expect((await port.fetchRoomFlags(subject.roomId)).notificationLevel).toBe(
+      before
+    )
+  })
+
+  it('reads a room with both settings off as neither', async () => {
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      followAllThreads: true,
+      badgeEveryMessage: true,
+      desktop: true,
+      mobile: true
+    })
+
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      followAllThreads: false,
+      badgeEveryMessage: false,
+      desktop: true,
+      mobile: true
+    })
+    const flags = await port.fetchRoomFlags(subject.roomId)
+
+    expect(flags.followAllThreads ?? false).toBe(false)
+    expect(flags.badgeEveryMessage ?? false).toBe(false)
+  })
+  // « Desktop notifications » and « Mobile notifications » of a room
+  // (Clément, 2026-11-20), both on by default: Desktop off is `desktop:
+  // false` in the account data of the room's settings, Mobile off a push rule
+  // `app.twake.chat.push_off.<roomId>` that silences the server for the room
+  // and must not change the level read for it
+  const DEVICES_ON = {
+    followAllThreads: false,
+    badgeEveryMessage: false,
+    desktop: true,
+    mobile: true
+  }
+
+  it('reads Desktop and Mobile on for a room never set', async () => {
+    const flags = await port.fetchRoomFlags(subject.roomId)
+
+    expect(flags.desktop ?? true).toBe(true)
+    expect(flags.mobile ?? true).toBe(true)
+  })
+
+  it('shows Desktop and Mobile off just saved in the flags of the room and of the list', async () => {
+    const saved = await port.saveRoomNotificationPrefs(subject.roomId, {
+      ...DEVICES_ON,
+      desktop: false,
+      mobile: false
+    })
+
+    expect(saved).toEqual({ ok: true })
+    expect(await port.fetchRoomFlags(subject.roomId)).toMatchObject({
+      desktop: false,
+      mobile: false
+    })
+    const entry = (await port.fetchRoomReadStates()).find(
+      each => each.roomId === subject.roomId
+    )
+    expect(entry?.flags).toMatchObject({ desktop: false, mobile: false })
+  })
+
+  it('turns Mobile off and leaves the level of the room as it was', async () => {
+    const before = (await port.fetchRoomFlags(subject.roomId)).notificationLevel
+
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      ...DEVICES_ON,
+      mobile: false
+    })
+    const flags = await port.fetchRoomFlags(subject.roomId)
+
+    expect(flags).toMatchObject({ mobile: false })
+    expect(flags.notificationLevel).toBe(before)
+    expect(flags.desktop ?? true).toBe(true)
+  })
+
+  it('turns Desktop and Mobile back on', async () => {
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      ...DEVICES_ON,
+      desktop: false,
+      mobile: false
+    })
+
+    await port.saveRoomNotificationPrefs(subject.roomId, DEVICES_ON)
+    const flags = await port.fetchRoomFlags(subject.roomId)
+
+    expect(flags.desktop ?? true).toBe(true)
+    expect(flags.mobile ?? true).toBe(true)
+  })
+
+  it('keeps Desktop and Mobile off when another setting of the room changes', async () => {
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      ...DEVICES_ON,
+      desktop: false,
+      mobile: false
+    })
+
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      ...DEVICES_ON,
+      followAllThreads: true,
+      desktop: false,
+      mobile: false
+    })
+
+    expect(await port.fetchRoomFlags(subject.roomId)).toMatchObject({
+      followAllThreads: true,
+      desktop: false,
+      mobile: false
+    })
+  })
 }

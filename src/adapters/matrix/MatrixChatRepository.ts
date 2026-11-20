@@ -43,6 +43,7 @@ import {
   ROOM_LIST,
   ROOM_LIST_STEP
 } from './MatrixRoomListReader'
+import { MatrixScheduledMessages } from './MatrixScheduledMessages'
 import { MatrixTimelines } from './MatrixTimelines'
 import { readRing } from './callRing'
 import { feedSearchIndex } from './feedSearchIndex'
@@ -81,6 +82,7 @@ export class MatrixChatRepository implements ChatRepository {
   readonly #slidingSync: SlidingSync
   readonly notificationRules: MatrixNotificationSettings
   readonly messageSender: MatrixMessageSender
+  readonly scheduledMessages: MatrixScheduledMessages
   readonly accountPrefs: MatrixAccountPrefs
   readonly timelines: MatrixTimelines
   readonly #pins: MatrixPins
@@ -123,9 +125,15 @@ export class MatrixChatRepository implements ChatRepository {
     this.messageSender = new MatrixMessageSender(client, () => {
       this.#scheduleNotify()
     })
-    this.accountPrefs = new MatrixAccountPrefs(client, () => {
-      this.#scheduleNotify()
-    })
+    this.scheduledMessages = new MatrixScheduledMessages(client)
+    this.accountPrefs = new MatrixAccountPrefs(
+      client,
+      () => {
+        this.#scheduleNotify()
+      },
+      // The room list holds the settings saved here before the sync echoes them
+      roomId => this.roomList.followsAllThreads(roomId)
+    )
     this.timelines = new MatrixTimelines(
       client,
       this.accountPrefs,
@@ -267,7 +275,8 @@ export class MatrixChatRepository implements ChatRepository {
       this.#client,
       () => this.roomList.directRoomIds(),
       listener,
-      roomId => this.accountPrefs.threadPrefs(roomId)
+      roomId => this.accountPrefs.threadPrefs(roomId),
+      roomId => this.roomList.followsAllThreads(roomId)
     )
   }
 
@@ -502,8 +511,10 @@ export class MatrixChatRepository implements ChatRepository {
 
   fetchActivity(): Promise<Activity> {
     return Promise.resolve(
-      readActivity(this.#client, roomId =>
-        this.accountPrefs.threadPrefs(roomId)
+      readActivity(
+        this.#client,
+        roomId => this.accountPrefs.threadPrefs(roomId),
+        roomId => this.roomList.followsAllThreads(roomId)
       )
     )
   }

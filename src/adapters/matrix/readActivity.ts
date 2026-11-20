@@ -30,7 +30,9 @@ export interface Activity {
 /** What happened to the user in every joined room. */
 export function readActivity(
   client: MatrixClient,
-  threadPrefs: (roomId: string) => Map<string, ThreadPref>
+  threadPrefs: (roomId: string) => Map<string, ThreadPref>,
+  /** « Follow every thread » of a room: its threads are listed as followed. */
+  followsAllThreads: (roomId: string) => boolean = () => false
 ): Activity {
   const userId = client.getUserId() ?? ''
   const rooms = client
@@ -61,7 +63,12 @@ export function readActivity(
       }))
   )
   const threads = rooms.flatMap(room =>
-    readThreadSummaries(room, userId, threadPrefs(room.roomId)).map(thread => ({
+    readThreadSummaries(
+      room,
+      userId,
+      threadPrefs(room.roomId),
+      followsAllThreads(room.roomId)
+    ).map(thread => ({
       roomId: room.roomId,
       roomName: room.name,
       thread

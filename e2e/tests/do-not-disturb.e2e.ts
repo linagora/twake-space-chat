@@ -21,11 +21,15 @@ import {
   bobSays,
   createRoom,
   hasDoNotDisturb,
-  setsDoNotDisturb
+  notificationScheduleOf,
+  setsDoNotDisturb,
+  setsNotificationSchedule
 } from './rooms'
 
 const ME = 'erin'
 const iHaveDoNotDisturb = (): Promise<boolean> => hasDoNotDisturb(ME)
+const mySchedule = (): Promise<Record<string, unknown>> =>
+  notificationScheduleOf(ME)
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -361,6 +365,109 @@ describe('do not disturb', { serial: true }, () => {
           bob.stop()
         }
       } finally {
+        await setsDoNotDisturb(ME, false)
+      }
+    }
+  )
+
+  // The notification schedule (Clément, 2026-11-20): account data of every
+  // device, set in Settings › Notifications and kept by « Save ». A module of
+  // Synapse turns the master rule on outside its hours (not on this stack);
+  // the client never writes that rule for it, so the moon stays off. In this
+  // serial group, as it reads erin's master rule; cleared in `finally`.
+  test(
+    'the notification schedule set in Settings is kept in the account, in the zone of the browser; the moon stays off; a change from another device shows at once',
+    { timeout: 180_000 },
+    async fixtures => {
+      const { browser, screen } = fixtures
+      await setsNotificationSchedule(ME, {})
+      await setsDoNotDisturb(ME, false)
+      // The homeserver applies schedules (its module, D768): the stack does
+      // not run it, so its well-known says so for this test alone
+      const wellKnown = (await (
+        await fetch('http://127.0.0.1:8008/.well-known/matrix/client')
+      ).json()) as Record<string, Record<string, unknown>>
+      await browser.route(
+        'http://127.0.0.1:8008/.well-known/matrix/client',
+        route =>
+          route.fulfill({
+            status: 200,
+            headers: { 'access-control-allow-origin': '*' },
+            json: {
+              ...wellKnown,
+              'app.twake.chat': {
+                ...wellKnown['app.twake.chat'],
+                quiet_hours: true
+              }
+            }
+          })
+      )
+      try {
+        await signedIn(fixtures, ME)
+        await screen.getByTestId('open-settings').click({ timeout: 30_000 })
+        await screen.getByTestId('open-notifications').click()
+
+        const toggle = screen.getByRole('switch', { name: /schedule/i })
+        await expect(toggle).not.toBeChecked({ timeout: 30_000 })
+        await toggle.click()
+        await expect(toggle).toBeChecked()
+        const monday = screen.getByRole('checkbox', { name: 'Monday' })
+        if (!(await monday.isChecked())) await monday.click()
+        await screen.getByLabel(/^start/i).fill('08:30')
+        await screen.getByLabel(/^end/i).fill('17:30')
+        // The zone of the browser, shown, as text or as the value of a field
+        const zone = await browser.evaluate(
+          () => Intl.DateTimeFormat().resolvedOptions().timeZone
+        )
+        await expect
+          .poll(() =>
+            browser.evaluate(
+              (name: string) =>
+                document.body.innerText.includes(name) ||
+                [...document.querySelectorAll('input, select')].some(
+                  field => (field as HTMLInputElement).value === name
+                ),
+              zone
+            )
+          )
+          .toBe(true)
+        await screen.getByRole('button', { name: 'Save' }).click()
+
+        await expect.poll(mySchedule, { timeout: 30_000 }).toMatchObject({
+          enabled: true,
+          timezone: zone,
+          start: '08:30',
+          end: '17:30'
+        })
+        expect((await mySchedule()).days).toContain(1)
+        await expectNoAxeViolations(browser)
+
+        // The moon is not the schedule: off, on the server too
+        expect(await iHaveDoNotDisturb()).toBe(false)
+        await screen.getByTestId('nav-chat').click()
+        await expect(screen.getByTestId('nav-dnd')).toHaveAttribute(
+          'aria-pressed',
+          'false',
+          { timeout: 30_000 }
+        )
+
+        // Another device moves the hours: the settings follow, no reload
+        await screen.getByTestId('open-settings').click()
+        await screen.getByTestId('open-notifications').click()
+        await setsNotificationSchedule(ME, {
+          enabled: true,
+          timezone: 'Europe/Paris',
+          days: [1, 2, 3, 4, 5],
+          start: '10:00',
+          end: '16:00'
+        })
+        await expect(screen.getByLabel(/^start/i)).toHaveValue('10:00', {
+          timeout: 30_000
+        })
+        await expect(screen.getByLabel(/^end/i)).toHaveValue('16:00')
+        expect(await iHaveDoNotDisturb()).toBe(false)
+      } finally {
+        await setsNotificationSchedule(ME, {})
         await setsDoNotDisturb(ME, false)
       }
     }

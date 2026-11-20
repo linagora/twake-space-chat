@@ -2,7 +2,7 @@
 // what it does, the switch at the end, an icon before the label if given.
 // Disabled = locked: the switch is faded with a lock, the text is not.
 // Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+import { useId, type ReactElement, type ReactNode } from 'react'
 
 import { Lock } from '@linagora/twake-icons'
 import { Box, Switch, Typography } from '@linagora/twake-mui'
@@ -30,6 +30,10 @@ export function ToggleRow({
   // A plain label, not a FormControlLabel: that one fades its texts with a
   // disabled switch. Locked: only the switch fades, with a lock in its thumb
   // (Swann, 2026-10-22)
+  // The switch is named by its label alone and described by its help: the
+  // <label> around both would put the help in its name
+  const labelId = useId()
+  const helpId = useId()
   return (
     <Box
       component="label"
@@ -50,9 +54,11 @@ export function ToggleRow({
           </Box>
         ) : null}
         <Stack>
-          <Typography variant="body1">{label}</Typography>
+          <Typography variant="body1" id={labelId}>
+            {label}
+          </Typography>
           {help ? (
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="text.secondary" id={helpId}>
               {help}
             </Typography>
           ) : null}
@@ -62,7 +68,13 @@ export function ToggleRow({
         checked={checked}
         disabled={disabled}
         icon={disabled ? Lock : undefined}
-        slotProps={{ input: { 'data-testid': testId } as object }}
+        slotProps={{
+          input: {
+            'data-testid': testId,
+            'aria-labelledby': labelId,
+            'aria-describedby': help ? helpId : undefined
+          } as object
+        }}
         onChange={(_event, value) => {
           onChange(value)
         }}

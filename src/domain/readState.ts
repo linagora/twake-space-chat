@@ -54,6 +54,17 @@ export interface RoomFlags {
   tag: RoomTag | null
   /** The folders the user put the room in (`u.<name>` tags, D237). */
   folders?: readonly string[]
+  /** « Follow every thread » (advanced settings); absent: off. */
+  followAllThreads?: boolean
+  /**
+   * « Badge every new message » (advanced settings): a « mentions only » or
+   * « nothing » room counts its messages; absent: off.
+   */
+  badgeEveryMessage?: boolean
+  /** « Desktop notifications » (advanced settings); absent: on. */
+  desktop?: boolean
+  /** « Mobile notifications »: the server pushes the room; absent: on. */
+  mobile?: boolean
 }
 
 /** A favourite shows on top of the list, a low priority room at its bottom. */
@@ -65,11 +76,16 @@ export const NO_FLAGS: RoomFlags = {
   tag: null
 }
 
+/** The room counts its messages: every message, or the badge asked for. */
+const countsMessages = (flags: RoomFlags): boolean =>
+  flags.notificationLevel === 'all' || flags.badgeEveryMessage === true
+
 /**
  * The single unread count of a room. Messages of the threads the user
  * takes part in count like messages of the main timeline; a mention counts
  * wherever it is, even in a muted room; a room that says nothing counts
- * nothing.
+ * nothing. « Badge every new message » counts the messages of a muted room
+ * or one that says nothing, never a mention of the latter.
  */
 export function computeRoomUnread(
   state: RoomReadState,
@@ -77,7 +93,7 @@ export function computeRoomUnread(
 ): UnreadCount {
   const counted = countRoomUnread(state)
   const unread: UnreadCount = {
-    unreadCount: flags.notificationLevel === 'all' ? counted.unreadCount : 0,
+    unreadCount: countsMessages(flags) ? counted.unreadCount : 0,
     mentionCount: flags.notificationLevel === 'none' ? 0 : counted.mentionCount
   }
   // Marked by hand, nothing else waiting: a flag, never a count (D615)
@@ -88,13 +104,14 @@ export function computeRoomUnread(
 
 /**
  * The messages a « mentions only » room holds: its row shows them in grey
- * (D187) but no total counts them (D22).
+ * (D187) but no total counts them (D22). With « Badge every new message »
+ * they are counted instead, so none is grey.
  */
 export function computeSilentUnread(
   state: RoomReadState,
   flags: RoomFlags = NO_FLAGS
 ): number {
-  return flags.notificationLevel === 'mentions'
+  return flags.notificationLevel === 'mentions' && !countsMessages(flags)
     ? countRoomUnread(state).unreadCount
     : 0
 }

@@ -356,6 +356,15 @@
     },
     "note": "Page ❖ Chat / File type list, Style=Photovideo (tiles three a row)"
   },
+  "MeetingCard": {
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "d1e06407961a10a621adaed5da45f803890eaa45",
+      "name": "Eventcardinvitation"
+    },
+    "note": "« Calendar / Event Invitation Card », Property 1=Created (16123:31422; mobile 16123:31544, the layout kept for a bubble); no location, attendees nor answers: the message carries none"
+  },
   "MenuAction": {
     "status": "mapped",
     "figma": {
@@ -388,6 +397,10 @@
   "MessagesSkeleton": {
     "status": "no-figma",
     "note": "Chat only: the shimmer of a conversation that loads, absent from Library Twake"
+  },
+  "KeyScope": {
+    "status": "no-figma",
+    "note": "Behaviour only: a box-less wrapper giving its onKeyDown to an expanded thread (D762)"
   },
   "MiddleCut": {
     "status": "no-figma",
@@ -611,5 +624,13 @@
   "PickedStrip": {
     "status": "todo",
     "note": "Strip of avatars of the people picked (Figma draft in #878)"
+  },
+  "TwoLineCut": {
+    "status": "no-figma",
+    "note": "Text layout only: a Matrix id on one or two lines in member rows (D755)"
+  },
+  "ScheduledRow": {
+    "status": "todo",
+    "note": "Row of « Scheduled messages » (#1185); only an approximate draft in Feature-draft (74:161), no component in Library Twake"
   }
 }

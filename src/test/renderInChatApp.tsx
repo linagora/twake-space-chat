@@ -8,6 +8,7 @@ import { ChatAppProvider } from '@/ui/chatAppContext'
 import { type InMemoryChatRepository } from './fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from './fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from './fakes/InMemoryRoomManagement'
+import { InMemoryScheduledMessages } from './fakes/InMemoryScheduledMessages'
 import { chatPorts } from './fakes/chatPorts'
 import { renderWithTheme } from './renderWithTheme'
 
@@ -16,19 +17,29 @@ export function renderInChatApp(
   ui: ReactElement,
   repository: InMemoryChatRepository,
   /** The members, roles and settings of the rooms. */
-  roomManagement = new InMemoryRoomManagement()
+  roomManagement = new InMemoryRoomManagement(),
+  /** The services of the deployment the screen links to; absent: none. */
+  services: { meetUrl?: string | null; twakeCalendarUrl?: string | null } = {}
 ): ChatApp {
   const app = createChatApp({
     ...chatPorts(repository),
+    // A homeserver with delayed events, nothing scheduled (#1185)
+    scheduledMessages: new InMemoryScheduledMessages(),
     roomManagement,
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
-    analytics: new InMemoryAnalytics()
+    analytics: new InMemoryAnalytics(),
+    meetUrl: services.meetUrl ?? null
   })
   renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>
       <ChatAppProvider
-        value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
+        value={{
+          app,
+          accountKey: '@a:localhost',
+          userId: '@a:localhost',
+          twakeCalendarUrl: services.twakeCalendarUrl ?? null
+        }}
       >
         {ui}
       </ChatAppProvider>

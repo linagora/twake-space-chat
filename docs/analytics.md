@@ -212,6 +212,12 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_history_opened` | The earlier versions of a corrected message | `roomId`, `versionCount`: number, `input` |
 | `message_readers_opened` | The menu of a message is opened: who has read it | `roomId`, `readerCount`: number, `input` |
 | `message_copied` | The text of a message is copied, from its menu | `roomId`, `input` |
+| `message_scheduled` | A message is scheduled (the server sends it later, MSC4140) | `roomId`, `input` |
+| `message_schedule_failed` | A message could not be scheduled, or its new time or words could not | `roomId`, `errorCode` |
+| `scheduled_message_cancelled` | A scheduled message is cancelled | `roomId`, `input` |
+| `scheduled_message_sent_now` | A scheduled message is sent at once | `roomId`, `input` |
+| `scheduled_message_edited` | The words of a scheduled message are changed | `roomId`, `input` |
+| `scheduled_message_rescheduled` | The time of a scheduled message is changed | `roomId`, `input` |
 | `message_link_copied` | The link of a message is copied | `roomId`, `input` |
 | `message_link_copy_failed` | The clipboard refused | `roomId`, `errorCode` |
 | `reaction_toggled` | A reaction is added or taken back | `roomId`, `input`, `isAdded`: boolean |
@@ -267,6 +273,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_marked_unread_failed` | | `roomId`, `errorCode` |
 | `room_tag_changed` | A room filed among the favourites, at the bottom (low priority), or back by its kind | `roomId`, `tag`: `favourite`, `low_priority`, `none`, `input` |
 | `room_tag_failed` | | `roomId`, `errorCode` |
+| `room_notification_prefs_changed` | « Advanced settings » of a room saved: « Desktop notifications », « Mobile notifications », « Follow every thread », « Badge every new message » | `roomId`, `desktop`, `mobile`, `followAllThreads`, `badgeEveryMessage`: booleans, `input` |
+| `room_notification_prefs_failed` | | `roomId`, `errorCode` |
 | `room_folder_changed` | A room put in a folder of the user, or taken out (create, rename and delete of a folder send one per room) (D237) | `roomId`, `isIn`: boolean, `input` |
 | `room_folder_failed` | | `roomId`, `errorCode` |
 | `folders_saved` | The folders of the user saved at once: created, edited, reordered, deleted, a recommended one added (D348); the built-in filters among them (D354) | `count`: number of folders shown, built-ins included, `input` |
@@ -289,6 +297,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `auto_translate_failed` | | `errorCode` |
 | `composer_style_changed` | The message field chosen in the display settings: the new composer (a row of small tools under the text, the default) or the classic one (D681) | `style`: `new`, `classic`, `input` |
 | `composer_style_failed` | | `errorCode` |
+| `notification_schedule_changed` | The user saves the notification schedule of Settings › Notifications (D764); never its time zone | `enabled`: boolean, `days`: the number of days listed, `start`, `end` (`HH:MM`), `input` |
+| `notification_schedule_failed` | | `errorCode` |
 | `notification_device_changed` | Browser notifications, sound and the text of the message in them, on this device | `browser`: boolean, `sound`: boolean, `showText`: boolean, `permission`: `default`, `granted`, `denied`, `unsupported`, `input` |
 
 ### Rooms and people

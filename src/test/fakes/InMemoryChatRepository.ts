@@ -81,6 +81,19 @@ interface SavedReadReceipts {
   targets: readonly ReceiptTarget[]
 }
 
+/**
+ * The notification schedule as the account data holds it (the shape of
+ * `NotificationSchedule` of the domain), written out so that the fake does
+ * not wait for it.
+ */
+interface FakeNotificationSchedule {
+  enabled: boolean
+  timezone: string
+  days: number[]
+  start: string
+  end: string
+}
+
 export class InMemoryChatRepository
   implements
     ChatRepository,
@@ -705,6 +718,30 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  /**
+   * The notification schedule of the account, on every device (account data
+   * `app.twake.chat.notification_schedule`); null: none. Set it directly to
+   * play a change made on another device.
+   */
+  notificationSchedule: FakeNotificationSchedule | null = null
+  /** True: the server refuses to write the schedule. */
+  failsNotificationSchedule = false
+
+  fetchNotificationSchedule(): Promise<FakeNotificationSchedule | null> {
+    return Promise.resolve(this.notificationSchedule)
+  }
+
+  saveNotificationSchedule(
+    schedule: FakeNotificationSchedule
+  ): Promise<Result<RoomRequestError>> {
+    if (this.failsNotificationSchedule) {
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    }
+    this.notificationSchedule = schedule
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
   /** The steps of the first-run dialog seen on any browser; none yet. */
   personalizedSeen: string[] = []
   /** True: the account data of the steps cannot be read or written. */
@@ -739,7 +776,8 @@ export class InMemoryChatRepository
       mentions = [],
       command = null,
       isEmote = false,
-      isSilent = false
+      isSilent = false,
+      meeting
     }: OutgoingMessageOptions = {}
   ): Promise<SendMessageResult> {
     if (this.#sendError && this.#unsentId) {
@@ -759,7 +797,8 @@ export class InMemoryChatRepository
         isEmote,
         ...(isSilent ? { isSilent } : {})
       })
-      this.#showSent(roomId, text)
+      // As the adapter reads its key back (D769)
+      this.#showSent(roomId, text, meeting ? { calendarEvent: meeting } : {})
     })
   }
 
@@ -883,7 +922,12 @@ export class InMemoryChatRepository
   ): void {
     const original = this.#messages[fromRoomId]?.find(m => m.id === messageId)
     if (!original) return
-    this.#showSent(toRoomId, original.text)
+    // The copy keeps the meeting it announces, as the adapter does (D769)
+    this.#showSent(
+      toRoomId,
+      original.text,
+      original.calendarEvent ? { calendarEvent: original.calendarEvent } : {}
+    )
     const copies = this.#messages[toRoomId]
     const copy = copies?.at(-1)
     if (copies && copy) {
@@ -894,7 +938,11 @@ export class InMemoryChatRepository
     }
   }
 
-  #showSent(roomId: string, text: string): void {
+  #showSent(
+    roomId: string,
+    text: string,
+    extra: Pick<Message, 'calendarEvent'> = {}
+  ): void {
     const messages = this.#messages[roomId]
     if (!messages) return
     this.#echoCount += 1
@@ -918,7 +966,8 @@ export class InMemoryChatRepository
         replyTo: null,
         isEdited: false,
         reactions: [],
-        sendStatus: 'sent'
+        sendStatus: 'sent',
+        ...extra
       }
     ]
   }
@@ -1127,6 +1176,60 @@ export class InMemoryChatRepository
     })
     this.notifyChange()
     return Promise.resolve({ ok: true })
+  }
+
+  /** The next saves of the advanced settings of a room fail (tests). */
+  failsRoomNotificationPrefs = false
+
+  /**
+   * The next saves that turn « Mobile notifications » on or off fail, as the
+   * push rule of the room would be refused (tests).
+   */
+  failsMobilePush = false
+
+  /**
+   * The advanced settings of a room: « Desktop notifications » (the tabs),
+   * « Mobile notifications » (the push rule of the room on the server),
+   * « Follow every thread » and « Badge every new message ».
+   */
+  saveRoomNotificationPrefs(
+    roomId: string,
+    prefs: {
+      followAllThreads: boolean
+      badgeEveryMessage: boolean
+      desktop: boolean
+      mobile: boolean
+    }
+  ): Promise<Result<RoomRequestError>> {
+    const before = this.flags.get(roomId) ?? NO_FLAGS
+    const changesMobile = prefs.mobile !== (before.mobile ?? true)
+    if (
+      this.failsRoomNotificationPrefs ||
+      (this.failsMobilePush && changesMobile)
+    ) {
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    }
+    this.flags.set(roomId, {
+      ...before,
+      followAllThreads: prefs.followAllThreads,
+      badgeEveryMessage: prefs.badgeEveryMessage,
+      desktop: prefs.desktop,
+      mobile: prefs.mobile
+    })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  /**
+   * Another device adds or deletes the push rule that keeps the phone
+   * silent for the room (tests).
+   */
+  changeMobilePushElsewhere(roomId: string, isOn: boolean): void {
+    this.flags.set(roomId, {
+      ...(this.flags.get(roomId) ?? NO_FLAGS),
+      mobile: isOn
+    })
+    this.notifyChange()
   }
 
   saveRoomTag(

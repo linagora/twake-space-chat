@@ -37,7 +37,6 @@ import {
 import { CALL_MEMBER_TYPE } from '@/domain/extensions'
 import { type Result } from '@/domain/result'
 
-import { chooseCallEncryption } from './callEncryption'
 import {
   liveMemberEvents,
   nextMemberExpiry,
@@ -222,7 +221,7 @@ export class MatrixCalls implements Calls {
       server: {
         url: body.url,
         token: body.jwt,
-        // The room by default; the call decides (fetchCallEncryption)
+        // The room decides (D430)
         isEncrypted:
           this.#client.getRoom(roomId)?.hasEncryptionStateEvent() === true
       }
@@ -386,12 +385,8 @@ export class MatrixCalls implements Calls {
   fetchCallEncryption(roomId: string): Promise<boolean> {
     const room = this.#client.getRoom(roomId)
     if (!room) return Promise.resolve(false)
-    // The room decides, as Element Call does (D430). Only a call already
-    // going on under the old rule keeps the flag its starter wrote
-    return Promise.resolve(
-      chooseCallEncryption(liveMemberEvents(room, Date.now())) ??
-        room.hasEncryptionStateEvent()
-    )
+    // The room decides, as Element Call does (D430): no member can change it
+    return Promise.resolve(room.hasEncryptionStateEvent())
   }
 
   subscribeMediaKeys(roomId: string, listener: MediaKeyListener): () => void {

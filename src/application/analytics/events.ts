@@ -463,6 +463,20 @@ export type AnalyticsEvent =
     }
   | { name: 'room_tag_failed'; roomId: string; errorCode: string }
   | {
+      name: 'room_notification_prefs_changed'
+      roomId: string
+      followAllThreads: boolean
+      badgeEveryMessage: boolean
+      desktop: boolean
+      mobile: boolean
+      input: InputMethod
+    }
+  | {
+      name: 'room_notification_prefs_failed'
+      roomId: string
+      errorCode: string
+    }
+  | {
       name: 'room_folder_changed'
       roomId: string
       isIn: boolean
@@ -632,6 +646,16 @@ export type AnalyticsEvent =
   | { name: 'message_edited'; roomId: string; input: InputMethod }
   | { name: 'message_edit_succeeded'; roomId: string }
   | { name: 'message_edit_failed'; roomId: string; errorCode: string }
+  | { name: 'message_scheduled'; roomId: string; input: InputMethod }
+  | { name: 'message_schedule_failed'; roomId: string; errorCode: string }
+  | { name: 'scheduled_message_cancelled'; roomId: string; input: InputMethod }
+  | { name: 'scheduled_message_sent_now'; roomId: string; input: InputMethod }
+  | { name: 'scheduled_message_edited'; roomId: string; input: InputMethod }
+  | {
+      name: 'scheduled_message_rescheduled'
+      roomId: string
+      input: InputMethod
+    }
   | { name: 'message_link_copied'; roomId: string; input: InputMethod }
   | { name: 'message_link_copy_failed'; roomId: string; errorCode: string }
   | {
@@ -819,6 +843,16 @@ export type AnalyticsEvent =
   | { name: 'auto_translate_failed'; errorCode: string }
   | { name: 'composer_style_changed'; style: ComposerStyle; input: InputMethod }
   | { name: 'composer_style_failed'; errorCode: string }
+  | {
+      name: 'notification_schedule_changed'
+      enabled: boolean
+      /** How many days are listed; never the time zone. */
+      days: number
+      start: string
+      end: string
+      input: InputMethod
+    }
+  | { name: 'notification_schedule_failed'; errorCode: string }
   | {
       name: 'notification_device_changed'
       browser: boolean

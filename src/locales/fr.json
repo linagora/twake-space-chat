@@ -112,6 +112,27 @@
     "attach": "Ajouter",
     "attachComputer": "Ajouter depuis l'appareil",
     "sendSilently": "Envoyer sans son",
+    "scheduleMessage": "Programmer le message",
+    "scheduledMessages": "Messages programmés",
+    "scheduleWhen": "Envoyer le",
+    "scheduleConfirm": "Programmer",
+    "scheduleDone": "Message programmé pour le %{when}",
+    "scheduleTooLong": "Cette date est trop lointaine",
+    "scheduleTooLongMax": "Ce moment est trop éloigné : %{max} au plus",
+    "scheduleEncrypted": "Indisponible dans un salon chiffré",
+    "scheduleTooMany": "Trop de messages programmés, annulez-en un d'abord",
+    "scheduleNotInFuture": "Choisissez un moment à venir",
+    "scheduleFailed": "Le message n'a pas pu être programmé",
+    "scheduledEmpty": "Aucun message programmé",
+    "scheduledLoadFailed": "Impossible de charger les messages programmés",
+    "scheduledEdit": "Modifier",
+    "scheduledEditText": "Message",
+    "scheduledChangeTime": "Changer l'heure",
+    "scheduledSendNow": "Envoyer maintenant",
+    "scheduledCancel": "Annuler",
+    "scheduledSave": "Enregistrer",
+    "scheduledActionFailed": "L'action a échoué, le message est peut-être déjà parti",
+    "scheduledInEncryptedRoom": "Programmés avant le chiffrement du salon : ces messages partiraient en clair. Annulez-les.",
     "newBelow": "%{smart_count} nouveau message, descendre le lire |||| %{smart_count} nouveaux messages, descendre les lire",
     "jumpToLatest": "Aller aux plus récents",
     "older": "Charger les messages précédents",
@@ -457,7 +478,16 @@
       "other": "Les membres d’un espace peuvent rejoindre. Ce n’est pas modifié ici.",
       "listed": "Dans l’annuaire",
       "listedHelp": "Tout le monde peut trouver ce salon dans l’annuaire public."
-    }
+    },
+    "advancedSettings": "Paramètres avancés",
+    "desktopNotifications": "Notifications sur ordinateur",
+    "desktopNotificationsHelp": "Une bannière s'affiche à l'arrivée de nouveaux messages.",
+    "mobileNotifications": "Notifications mobiles",
+    "mobileNotificationsHelp": "Votre téléphone est prévenu des nouveaux messages.",
+    "followAllThreads": "Suivre tous les fils",
+    "followAllThreadsHelp": "Soyez notifié de chaque nouveau fil et de ses réponses.",
+    "badgeEveryMessage": "Badge pour chaque nouveau message",
+    "badgeEveryMessageHelp": "Afficher un badge sur le salon pour chaque nouveau message."
   },
   "security": {
     "banner": "Vous êtes connecté, mais cet appareil ne peut pas encore lire vos messages chiffrés. Vérifiez-le pour les lire.",
@@ -799,7 +829,23 @@
     "mentionsOfMe": "Mentions de mon nom ou de mon identifiant",
     "invitations": "Invitations à des salons",
     "memberEvents": "Événements de membres (arrivées, départs)",
-    "notices": "Notices des bots"
+    "notices": "Notices des bots",
+    "schedule": {
+      "title": "Horaires des notifications",
+      "switch": "Me notifier selon des horaires",
+      "days": "Jours",
+      "start": "Début",
+      "end": "Fin",
+      "save": "Enregistrer",
+      "noDay": "Choisissez au moins un jour pour enregistrer les horaires.",
+      "pausesAt": "Les horaires mettent les notifications en pause à %{time}",
+      "pausesOn": "Les horaires mettent les notifications en pause %{day} à %{time}",
+      "resumesAt": "Les horaires reprennent les notifications à %{time}",
+      "resumesOn": "Les horaires reprennent les notifications %{day} à %{time}",
+      "zone": "Fuseau horaire : %{zone}",
+      "zoneMoved": "Enregistré en %{saved} ; enregistrer utilise %{here}, le fuseau de ce navigateur.",
+      "failed": "Les horaires des notifications n’ont pas pu être enregistrés. Réessayez."
+    }
   },
   "activity": {
     "title": "Activité",
@@ -1150,7 +1196,10 @@
     "schedule": "Planifier une réunion",
     "unavailable": "Twake Calendar n'a pas pu s'ouvrir ici.",
     "openCalendar": "Ouvrir Twake Calendar",
-    "attendeesUnavailable": "Les participants n'ont pas pu être ajoutés"
+    "attendeesUnavailable": "Les participants n'ont pas pu être ajoutés",
+    "when": "Quand",
+    "join": "Rejoindre",
+    "seeInCalendar": "Voir dans votre agenda"
   },
   "status": {
     "set": "Définir mon statut",

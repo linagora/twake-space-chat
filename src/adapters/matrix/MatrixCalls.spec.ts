@@ -122,17 +122,30 @@ const aliceInCall = (expires?: number): MatrixEvent =>
     }
   })
 
+const ENCRYPTION = new MatrixEvent({
+  type: 'm.room.encryption',
+  state_key: '',
+  room_id: ROOM_ID,
+  event_id: '$encryption',
+  content: { algorithm: 'm.megolm.v1.aes-sha2' }
+})
+
 /** A client whose one room holds these call memberships. */
 function callsOfRoom(
   members: MatrixEvent[],
-  { isSynced = false } = {}
+  { isSynced = false, isEncrypted = false } = {}
 ): { calls: MatrixCalls; client: EventEmitter } {
+  const encryption = isEncrypted ? [ENCRYPTION] : []
   const room = {
     roomId: ROOM_ID,
+    hasEncryptionStateEvent: () => isEncrypted,
     getLiveTimeline: () => ({
       getState: () => ({
-        getStateEvents: (type: string) =>
-          type === CALL_MEMBER_TYPE ? members : []
+        getStateEvents: (type: string, stateKey?: string) => {
+          if (type === CALL_MEMBER_TYPE) return members
+          if (type !== 'm.room.encryption') return []
+          return stateKey === undefined ? encryption : (encryption[0] ?? null)
+        }
       }),
       getEvents: () => []
     })
@@ -208,8 +221,56 @@ describe('a call whose last membership expires', () => {
     expect(listener).toHaveBeenCalledTimes(1)
     expect(await calls.fetchCallMembers(ROOM_ID)).toEqual([])
   })
+})
 
-  test('a membership without expiry tells nothing, however long it lasts', async () => {
+/** The default life of a membership without `expires` (DEFAULT_EXPIRE_DURATION of matrix-js-sdk, MSC4143). */
+const FOUR_HOURS = 4 * 60 * 60 * 1000
+
+/** A membership another member wrote by hand, with the flag of the old rule (D30). */
+const forgedMembership = ({
+  createdAt,
+  isEncrypted = false
+}: {
+  createdAt: number
+  isEncrypted?: boolean
+}): MatrixEvent =>
+  new MatrixEvent({
+    type: CALL_MEMBER_TYPE,
+    sender: ALICE,
+    state_key: `_${ALICE}_X`,
+    room_id: ROOM_ID,
+    event_id: '$forged',
+    origin_server_ts: NOW - 10_000,
+    content: {
+      device_id: 'X',
+      'app.twake.encrypted': isEncrypted,
+      created_ts: createdAt
+    }
+  })
+
+// Issue #1374: a membership without `expires` was in the call for ever
+describe('a call membership without expiry', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: NOW })
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  test('is in the call for 4 h after it was created, then no longer', async () => {
+    // Alice's membership was created 10 s before now
+    const { calls } = callsOfRoom([aliceInCall()])
+
+    jest.setSystemTime(NOW - 10_000 + FOUR_HOURS - 1)
+    expect(await calls.fetchCallMembers(ROOM_ID)).toHaveLength(1)
+    expect(await calls.fetchActiveCallRoomIds()).toEqual([ROOM_ID])
+
+    jest.setSystemTime(NOW - 10_000 + FOUR_HOURS)
+    expect(await calls.fetchCallMembers(ROOM_ID)).toEqual([])
+    expect(await calls.fetchActiveCallRoomIds()).toEqual([])
+  })
+
+  test('tells the screens when its 4 h are over, once', async () => {
     const membership = aliceInCall()
     const { calls, client } = callsOfRoom([membership])
     const listener = jest.fn()
@@ -217,9 +278,57 @@ describe('a call whose last membership expires', () => {
     client.emit(RoomStateEvent.Events, membership)
     listener.mockClear()
 
-    jest.advanceTimersByTime(24 * 60 * 60 * 1000)
-
+    jest.advanceTimersByTime(FOUR_HOURS - 10_000 - 1)
     expect(listener).not.toHaveBeenCalled()
-    expect(await calls.fetchCallMembers(ROOM_ID)).toHaveLength(1)
+
+    jest.advanceTimersByTime(1)
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(await calls.fetchCallMembers(ROOM_ID)).toEqual([])
+
+    jest.advanceTimersByTime(24 * 60 * 60 * 1000)
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  test('created long ago, as the forged one of the issue, is not in the call', async () => {
+    const { calls } = callsOfRoom([forgedMembership({ createdAt: 1 })])
+
+    expect(await calls.fetchCallMembers(ROOM_ID)).toEqual([])
+    expect(await calls.fetchActiveCallRoomIds()).toEqual([])
+  })
+})
+
+// Issue #1374: a member's membership turned the calls of an encrypted room
+// to clear media. The room decides, always (D430)
+describe('the encryption of a call', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: NOW })
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  test('is on in an encrypted room, whatever the oldest membership says', async () => {
+    const { calls } = callsOfRoom([forgedMembership({ createdAt: 1 })], {
+      isEncrypted: true
+    })
+
+    expect(await calls.fetchCallEncryption(ROOM_ID)).toBe(true)
+  })
+
+  test('is on in an encrypted room, whatever a member in the call now says', async () => {
+    const { calls } = callsOfRoom(
+      [forgedMembership({ createdAt: NOW - 10_000 })],
+      { isEncrypted: true }
+    )
+
+    expect(await calls.fetchCallEncryption(ROOM_ID)).toBe(true)
+  })
+
+  test('is off in a room in the clear, whatever a member in the call now says', async () => {
+    const { calls } = callsOfRoom([
+      forgedMembership({ createdAt: NOW - 10_000, isEncrypted: true })
+    ])
+
+    expect(await calls.fetchCallEncryption(ROOM_ID)).toBe(false)
   })
 })

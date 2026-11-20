@@ -112,6 +112,27 @@
     "attach": "Hinzufügen",
     "attachComputer": "Vom Gerät hinzufügen",
     "sendSilently": "Ohne Ton senden",
+    "scheduleMessage": "Nachricht planen",
+    "scheduledMessages": "Geplante Nachrichten",
+    "scheduleWhen": "Senden am",
+    "scheduleConfirm": "Planen",
+    "scheduleDone": "Nachricht geplant für %{when}",
+    "scheduleTooLong": "Dieser Zeitpunkt liegt zu weit entfernt",
+    "scheduleTooLongMax": "Dieser Zeitpunkt liegt zu weit entfernt: höchstens %{max}",
+    "scheduleEncrypted": "In einem verschlüsselten Raum nicht verfügbar",
+    "scheduleTooMany": "Zu viele geplante Nachrichten, zuerst eine abbrechen",
+    "scheduleNotInFuture": "Wähle einen Zeitpunkt in der Zukunft",
+    "scheduleFailed": "Die Nachricht konnte nicht geplant werden",
+    "scheduledEmpty": "Keine geplante Nachricht",
+    "scheduledLoadFailed": "Geplante Nachrichten konnten nicht geladen werden",
+    "scheduledEdit": "Bearbeiten",
+    "scheduledEditText": "Nachricht",
+    "scheduledChangeTime": "Zeit ändern",
+    "scheduledSendNow": "Jetzt senden",
+    "scheduledCancel": "Abbrechen",
+    "scheduledSave": "Speichern",
+    "scheduledActionFailed": "Aktion fehlgeschlagen, die Nachricht ist vielleicht schon gesendet",
+    "scheduledInEncryptedRoom": "Vor der Verschlüsselung des Raums geplant: Diese Nachrichten würden unverschlüsselt gesendet. Brechen Sie sie ab.",
     "newBelow": "%{smart_count} neue Nachricht, nach unten gehen |||| %{smart_count} neue Nachrichten, nach unten gehen",
     "jumpToLatest": "Zu den neuesten",
     "older": "Ältere Nachrichten laden",
@@ -457,7 +478,16 @@
       "other": "Mitglieder eines Space können beitreten. Das wird hier nicht geändert.",
       "listed": "Im Verzeichnis",
       "listedHelp": "Jeder kann diesen Raum im öffentlichen Verzeichnis finden."
-    }
+    },
+    "advancedSettings": "Erweiterte Einstellungen",
+    "desktopNotifications": "Desktop-Benachrichtigungen",
+    "desktopNotificationsHelp": "Bei neuen Nachrichten erscheint ein Banner.",
+    "mobileNotifications": "Mobile Benachrichtigungen",
+    "mobileNotificationsHelp": "Ihr Telefon wird über neue Nachrichten informiert.",
+    "followAllThreads": "Allen Threads folgen",
+    "followAllThreadsHelp": "Bei jedem neuen Thread und seinen Antworten benachrichtigt werden.",
+    "badgeEveryMessage": "Badge für jede neue Nachricht",
+    "badgeEveryMessageHelp": "Für jede neue Nachricht ein Badge am Raum anzeigen."
   },
   "security": {
     "banner": "Sie sind angemeldet, aber dieses Gerät kann Ihre verschlüsselten Nachrichten noch nicht lesen. Verifizieren Sie es, um sie zu lesen.",
@@ -799,7 +829,23 @@
     "mentionsOfMe": "Erwähnungen meines Namens oder Benutzernamens",
     "invitations": "Einladungen zu Räumen",
     "memberEvents": "Mitgliederereignisse (Beitritte, Austritte)",
-    "notices": "Hinweise von Bots"
+    "notices": "Hinweise von Bots",
+    "schedule": {
+      "title": "Benachrichtigungszeiten",
+      "switch": "Nach Zeitplan benachrichtigen",
+      "days": "Tage",
+      "start": "Beginn",
+      "end": "Ende",
+      "save": "Speichern",
+      "noDay": "Wählen Sie mindestens einen Tag, um den Zeitplan zu speichern.",
+      "pausesAt": "Der Zeitplan pausiert Benachrichtigungen um %{time}",
+      "pausesOn": "Der Zeitplan pausiert Benachrichtigungen am %{day} um %{time}",
+      "resumesAt": "Der Zeitplan setzt Benachrichtigungen um %{time} fort",
+      "resumesOn": "Der Zeitplan setzt Benachrichtigungen am %{day} um %{time} fort",
+      "zone": "Zeitzone: %{zone}",
+      "zoneMoved": "Gespeichert in %{saved}; beim Speichern wird %{here} verwendet, die Zeitzone dieses Browsers.",
+      "failed": "Der Benachrichtigungszeitplan konnte nicht gespeichert werden. Versuchen Sie es erneut."
+    }
   },
   "activity": {
     "title": "Aktivität",
@@ -1150,7 +1196,10 @@
     "schedule": "Besprechung planen",
     "unavailable": "Twake Calendar konnte hier nicht geöffnet werden.",
     "openCalendar": "Twake Calendar öffnen",
-    "attendeesUnavailable": "Teilnehmende konnten nicht hinzugefügt werden"
+    "attendeesUnavailable": "Teilnehmende konnten nicht hinzugefügt werden",
+    "when": "Wann",
+    "join": "Beitreten",
+    "seeInCalendar": "Im Kalender ansehen"
   },
   "status": {
     "set": "Meinen Status festlegen",

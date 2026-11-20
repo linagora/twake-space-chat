@@ -225,16 +225,6 @@ describe('callControls with Meet behind the call (D30)', () => {
     })
   })
 
-  it('joins a call going on under the old rule as its starter chose', async () => {
-    const { calls, callMedia, controls } = setup('all')
-    calls.encryptedRooms.add('!dm')
-    calls.callEncryption.set('!dm', false)
-    await controls.join('!dm', CHOICE, true, 'pointer')
-
-    expect(callMedia.connected?.server.isEncrypted).toBe(false)
-    expect(controls.meet()?.canTranscribe).toBe(true)
-  })
-
   it('writes the encryption of the room in the membership, not a choice (D430)', async () => {
     const { calls, controls } = setup()
     calls.encryptedRooms.add('!dm')

@@ -112,6 +112,27 @@
     "attach": "Aggiungi",
     "attachComputer": "Aggiungi dal dispositivo",
     "sendSilently": "Invia senza suono",
+    "scheduleMessage": "Programma messaggio",
+    "scheduledMessages": "Messaggi programmati",
+    "scheduleWhen": "Invia il",
+    "scheduleConfirm": "Programma",
+    "scheduleDone": "Messaggio programmato per il %{when}",
+    "scheduleTooLong": "Quella data è troppo lontana",
+    "scheduleTooLongMax": "Quel momento è troppo lontano: al massimo %{max}",
+    "scheduleEncrypted": "Non disponibile in una stanza cifrata",
+    "scheduleTooMany": "Troppi messaggi programmati, annullane uno prima",
+    "scheduleNotInFuture": "Scegli un momento futuro",
+    "scheduleFailed": "Impossibile programmare il messaggio",
+    "scheduledEmpty": "Nessun messaggio programmato",
+    "scheduledLoadFailed": "Impossibile caricare i messaggi programmati",
+    "scheduledEdit": "Modifica",
+    "scheduledEditText": "Messaggio",
+    "scheduledChangeTime": "Cambia ora",
+    "scheduledSendNow": "Invia ora",
+    "scheduledCancel": "Annulla",
+    "scheduledSave": "Salva",
+    "scheduledActionFailed": "Azione non riuscita, il messaggio potrebbe essere già stato inviato",
+    "scheduledInEncryptedRoom": "Programmati prima della cifratura della stanza: questi messaggi partirebbero non cifrati. Annullali.",
     "newBelow": "%{smart_count} nuovo messaggio, scendi a leggerlo |||| %{smart_count} nuovi messaggi, scendi a leggerli",
     "jumpToLatest": "Vai ai più recenti",
     "older": "Carica i messaggi precedenti",
@@ -457,7 +478,16 @@
       "other": "I membri di uno spazio possono unirsi. Non viene modificato qui.",
       "listed": "Nell’elenco",
       "listedHelp": "Chiunque può trovare questa stanza nell’elenco pubblico."
-    }
+    },
+    "advancedSettings": "Impostazioni avanzate",
+    "desktopNotifications": "Notifiche desktop",
+    "desktopNotificationsHelp": "Vedrai un banner all'arrivo di nuovi messaggi.",
+    "mobileNotifications": "Notifiche mobili",
+    "mobileNotificationsHelp": "Il tuo telefono viene avvisato dei nuovi messaggi.",
+    "followAllThreads": "Segui tutti i thread",
+    "followAllThreadsHelp": "Ricevi una notifica per ogni nuovo thread e le sue risposte.",
+    "badgeEveryMessage": "Badge per ogni nuovo messaggio",
+    "badgeEveryMessageHelp": "Mostra un badge sulla stanza per ogni nuovo messaggio."
   },
   "security": {
     "banner": "Hai effettuato l'accesso, ma questo dispositivo non può ancora leggere i tuoi messaggi cifrati. Verificalo per leggerli.",
@@ -799,7 +829,23 @@
     "mentionsOfMe": "Menzioni del mio nome o nome utente",
     "invitations": "Inviti alle stanze",
     "memberEvents": "Eventi dei membri (ingressi, uscite)",
-    "notices": "Avvisi dei bot"
+    "notices": "Avvisi dei bot",
+    "schedule": {
+      "title": "Orari delle notifiche",
+      "switch": "Notificami secondo un orario",
+      "days": "Giorni",
+      "start": "Inizio",
+      "end": "Fine",
+      "save": "Salva",
+      "noDay": "Scegli almeno un giorno per salvare l’orario.",
+      "pausesAt": "L’orario mette in pausa le notifiche alle %{time}",
+      "pausesOn": "L’orario mette in pausa le notifiche %{day} alle %{time}",
+      "resumesAt": "L’orario riprende le notifiche alle %{time}",
+      "resumesOn": "L’orario riprende le notifiche %{day} alle %{time}",
+      "zone": "Fuso orario: %{zone}",
+      "zoneMoved": "Salvato in %{saved}; il salvataggio usa %{here}, il fuso orario di questo browser.",
+      "failed": "Impossibile salvare l’orario delle notifiche. Riprova."
+    }
   },
   "activity": {
     "title": "Attività",
@@ -1150,7 +1196,10 @@
     "schedule": "Pianifica una riunione",
     "unavailable": "Impossibile aprire Twake Calendar qui.",
     "openCalendar": "Apri Twake Calendar",
-    "attendeesUnavailable": "Non è stato possibile aggiungere i partecipanti"
+    "attendeesUnavailable": "Non è stato possibile aggiungere i partecipanti",
+    "when": "Quando",
+    "join": "Partecipa",
+    "seeInCalendar": "Vedi nel tuo calendario"
   },
   "status": {
     "set": "Imposta il mio stato",
