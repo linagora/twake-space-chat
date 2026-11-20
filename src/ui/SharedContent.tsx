@@ -8,6 +8,7 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  Menu,
   Typography
 } from '@linagora/twake-mui'
 
@@ -17,7 +18,9 @@ import { type SharedItem, type SharedLink } from '@/domain/sharedContent'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LinkList, LinkRow } from '@/ds/LinkRow/LinkRow'
 import { MediaGrid, MediaTile } from '@/ds/MediaGrid/MediaGrid'
+import { MenuAction } from '@/ds/MenuAction/MenuAction'
 import { Stack } from '@/ds/Stack/Stack'
+import { OpenInFull } from '@/ds/icons'
 
 import { useLinkPreview } from './LinkPreview'
 import { useGifsOff } from './RoomGifsSection'
@@ -39,11 +42,13 @@ const SHOWN = 60
 function MediaCell({
   roomId,
   item,
-  onOpen
+  onOpen,
+  onMenu
 }: {
   roomId: string
   item: SharedItem
   onOpen: (item: SharedItem) => void
+  onMenu: (menu: TileMenu) => void
 }): ReactElement {
   // A video shows its first frame under the play mark, from the file the
   // timeline caches too (no thumbnail is sent with a video)
@@ -57,7 +62,113 @@ function MediaCell({
       onClick={() => {
         onOpen(item)
       }}
+      onContextMenu={event => {
+        event.preventDefault()
+        onMenu({ item, top: event.clientY, left: event.clientX })
+      }}
     />
+  )
+}
+
+/** The tile a right click landed on, and where (viewport coordinates). */
+interface TileMenu {
+  item: SharedItem
+  top: number
+  left: number
+}
+
+/**
+ * The Media tab: the grid of pictures and videos, the viewer of the one
+ * opened and the menu of a right click.
+ *
+ * How it works: a tile shows the address of the picture on the homeserver,
+ * which only the service worker can fetch (D536). « Save image as » of the
+ * browser would fetch it without the token and save the JSON error, so the
+ * tile takes the right click and one menu for the whole grid, placed at the
+ * pointer, offers what the app can do: open in the viewer, download (Dxxx).
+ * The state lives here (`useState`), not in the room info above.
+ *
+ * Used by: SharedContent.
+ */
+function SharedMedia({
+  roomId,
+  media
+}: {
+  roomId: string
+  media: SharedItem[]
+}): ReactElement {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  const [viewed, setViewed] = useState<SharedItem | null>(null)
+  const [menu, setMenu] = useState<TileMenu | null>(null)
+  const open = (item: SharedItem): void => {
+    app.tracking.trackUiAction({
+      name: 'shared_media_opened',
+      roomId,
+      input: 'pointer'
+    })
+    setViewed(item)
+  }
+  const closeMenu = (): void => {
+    setMenu(null)
+  }
+  return (
+    <>
+      <MediaGrid data-testid="shared-media">
+        {media.slice(0, SHOWN).map(item => (
+          <MediaCell
+            key={item.messageId}
+            roomId={roomId}
+            item={item}
+            onOpen={open}
+            onMenu={setMenu}
+          />
+        ))}
+      </MediaGrid>
+      {menu ? (
+        <Menu
+          open
+          onClose={closeMenu}
+          anchorReference="anchorPosition"
+          anchorPosition={menu}
+          data-testid="shared-media-menu"
+          slotProps={{ list: { 'aria-label': menu.item.attachment.name } }}
+        >
+          <MenuAction
+            icon={<Icon icon={OpenInFull} />}
+            label={t('chat.openImage', { name: menu.item.attachment.name })}
+            data-testid="shared-media-open"
+            onClick={() => {
+              closeMenu()
+              open(menu.item)
+            }}
+          />
+          <MenuAction
+            icon={<Icon icon={Download} />}
+            label={t('chat.downloadFile')}
+            data-testid="shared-media-download"
+            onClick={() => {
+              closeMenu()
+              void downloadAttachment(
+                app,
+                roomId,
+                menu.item.messageId,
+                menu.item.attachment
+              )
+            }}
+          />
+        </Menu>
+      ) : null}
+      {viewed ? (
+        <RoomImageViewer
+          roomId={roomId}
+          start={viewed}
+          onClose={() => {
+            setViewed(null)
+          }}
+        />
+      ) : null}
+    </>
   )
 }
 
@@ -97,7 +208,6 @@ export function SharedContent({
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const { data } = useQuery(sharedContentQuery(app, accountKey, roomId))
-  const [viewed, setViewed] = useState<SharedItem | null>(null)
   const gifsOff = useGifsOff(roomId)
   // The GIFs of a room that has them off (D146) are not shown here either
   const media = (data?.media ?? []).filter(
@@ -114,38 +224,7 @@ export function SharedContent({
       </Stack>
     )
   }
-  if (tab === 'media') {
-    return (
-      <>
-        <MediaGrid data-testid="shared-media">
-          {media.slice(0, SHOWN).map(item => (
-            <MediaCell
-              key={item.messageId}
-              roomId={roomId}
-              item={item}
-              onOpen={opened => {
-                app.tracking.trackUiAction({
-                  name: 'shared_media_opened',
-                  roomId,
-                  input: 'pointer'
-                })
-                setViewed(opened)
-              }}
-            />
-          ))}
-        </MediaGrid>
-        {viewed ? (
-          <RoomImageViewer
-            roomId={roomId}
-            start={viewed}
-            onClose={() => {
-              setViewed(null)
-            }}
-          />
-        ) : null}
-      </>
-    )
-  }
+  if (tab === 'media') return <SharedMedia roomId={roomId} media={media} />
   if (tab === 'links') {
     return (
       <LinkList data-testid="shared-links">
