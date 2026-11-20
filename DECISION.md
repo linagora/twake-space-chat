@@ -10815,7 +10815,7 @@ Clément: « une plage horaire de notifications », on every device. D764 made t
 - Analytics: `notification_schedule_changed` (`enabled`, number of days, `start`, `end`; no time zone), `notification_schedule_failed`.
 - `src/domain/notificationSchedule.ts` (`readNotificationSchedule`, `isWithinSchedule`), `src/ui/NotificationScheduleSection.tsx`, `src/adapters/matrix/MatrixAccountPrefs.ts`; e2e in `do-not-disturb` written, not run (D616).
 
-## Dxxx. « Move to thread » moves an own reply into the thread of the message it quotes (asked by Clément, 2026-11-20; completes D766, updates D274)
+## D769. « Move to thread » moves an own reply into the thread of the message it quotes (asked by Clément, 2026-11-20; completes D766, updates D274)
 
 Feedback: « I replied to the message, but having a thread there would have been a better choice: having the ability to attach / move a message to a thread afterwards might be useful ». D766 makes the thread one click away before writing; this is for the reply already sent.
 
