@@ -332,6 +332,7 @@ class FakeHomeserver:
 
     def __init__(self, base="http://localhost:8008"):
         self.base = base
+        self.admin_token = ADMIN_TOKEN  # the one the admin API accepts
         self.master = {}  # user -> .m.rule.master enabled
         self.tokens = {}  # live token -> user
         self.requests = []  # (method, path, body, token)
@@ -387,7 +388,7 @@ class FakeHomeserver:
         raise Failure(404)
 
     def _login(self, path, body, token):
-        if token != ADMIN_TOKEN:
+        if token != self.admin_token:
             raise Failure(401)
         user = path[len("/_synapse/admin/v1/users/") : -len("/login")]
         if not path.endswith("/login") or not user.startswith("@"):
@@ -826,6 +827,51 @@ class Errors(ModuleCase):
                 # The others are still followed
                 self.assertIs(self.hs.master[BOB], False)
                 self.assertIn(BOB, self.service_data())
+
+    async def test_a_refused_admin_token_drops_nobody_and_logs_an_error(self):
+        # 401 of the admin login: the admin_token of the module is wrong or
+        # revoked. Not the users' fault: they stay followed until it works.
+        await self.save(ALICE, WORKDAYS)
+        await self.save(BOB, WORKDAYS)
+        await self.module.tick(OPEN)
+        self.hs.admin_token = "rotated"
+        with self.assertLogs(q.__name__, "ERROR"):
+            for minute in ("20:00", "20:01", "20:02"):
+                await self.module.tick(paris(f"2026-11-16T{minute}"))
+        self.assertIn(ALICE, self.service_data())
+        self.assertIn(BOB, self.service_data())
+        self.assertIsNot(self.hs.master.get(ALICE), True)
+        # The token works again: every pending transition happens
+        self.hs.admin_token = ADMIN_TOKEN
+        await self.module.tick(paris("2026-11-16T20:03"))
+        self.assertIs(self.hs.master.get(ALICE), True)
+        self.assertIs(self.hs.master.get(BOB), True)
+
+    async def test_a_refused_admin_token_still_lifts_do_not_disturb_once_it_works(self):
+        await self.silenced(ALICE)
+        self.hs.admin_token = "rotated"
+        with self.assertLogs(q.__name__, "ERROR"):
+            await self.module.tick(NEXT_OPEN)
+            await self.module.tick(paris("2026-11-17T10:01"))
+        self.assertIn(ALICE, self.service_data())
+        self.assertIs(self.hs.master[ALICE], True)
+        self.hs.admin_token = ADMIN_TOKEN
+        await self.module.tick(NEXT_OPEN_LATER)
+        self.assertIs(self.hs.master[ALICE], False)
+
+    async def test_a_wrong_admin_token_in_the_config_drops_nobody_until_fixed(self):
+        self.module = self.start({**CONFIG, "admin_token": "revoked"})
+        await self.save(ALICE, WORKDAYS)
+        await self.module.tick(OPEN)
+        with self.assertLogs(q.__name__, "ERROR"):
+            await self.module.tick(QUIET)
+            await self.module.tick(LATER_QUIET)
+        self.assertIn(ALICE, self.service_data())
+        self.assertIsNot(self.hs.master.get(ALICE), True)
+        # The admin fixes the token and restarts Synapse
+        self.module = self.start()
+        await self.module.tick(paris("2026-11-16T23:01"))
+        self.assertIs(self.hs.master.get(ALICE), True)
 
     async def test_an_unreachable_homeserver_does_not_crash_the_loop(self):
         self.module = self.start({**CONFIG, "homeserver_url": "http://nowhere:1"})
