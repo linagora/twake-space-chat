@@ -33,7 +33,13 @@ import {
  * sliding sync widens the window step by step.
  */
 class ChangingRoomList {
-  progress: RoomListProgress = { shown: 0, total: 0, isLoadingMore: false }
+  /** Before the first response of the sliding sync. */
+  progress: RoomListProgress = {
+    shown: 0,
+    total: 0,
+    isLoadingMore: false,
+    isSynced: false
+  }
 
   fetchRoomListProgress(): Promise<RoomListProgress> {
     return Promise.resolve(this.progress)
@@ -43,7 +49,7 @@ class ChangingRoomList {
 /** A list the sync has brought in full: nothing to wait for. */
 const settledList = (): ChangingRoomList => {
   const list = new ChangingRoomList()
-  list.progress = { shown: 3, total: 3, isLoadingMore: false }
+  list.progress = { shown: 3, total: 3, isLoadingMore: false, isSynced: true }
   return list
 }
 
@@ -203,7 +209,8 @@ describe('adoptConversation', () => {
 // PR #1379, e2e former-conversations.e2e.ts:58: « Message » clicked as the
 // page loads chose among the rooms the client held, none yet, and opened the
 // empty DM of m.direct. The choice of the conversation waits for the room
-// list to be settled (every room up to 500, no step in flight), 10 s at most
+// list to be settled (the sync answered, every room up to 500, no step in
+// flight), 10 s at most; a synced account with no room is settled at once
 describe('the choice of the conversation waits for the room list', () => {
   beforeEach(() => {
     jest.useFakeTimers()
@@ -216,16 +223,40 @@ describe('the choice of the conversation waits for the room list', () => {
   /** The sync is still bringing the rooms: 100 of 478, between two steps. */
   const partialList = (): ChangingRoomList => {
     const list = new ChangingRoomList()
-    list.progress = { shown: 100, total: 478, isLoadingMore: false }
+    list.progress = {
+      shown: 100,
+      total: 478,
+      isLoadingMore: false,
+      isSynced: true
+    }
     return list
   }
 
   const settle = (list: ChangingRoomList): void => {
-    list.progress = { shown: 478, total: 478, isLoadingMore: false }
+    list.progress = {
+      shown: 478,
+      total: 478,
+      isLoadingMore: false,
+      isSynced: true
+    }
   }
 
   it('starts a conversation at once when the list is already settled', async () => {
     const deps = setup()
+
+    await expect(
+      makeStartDirectChat(deps)('@bob:t', 'pointer')
+    ).resolves.toEqual({ ok: true, roomId: '!dm-@bob:t' })
+  })
+
+  it('starts the first conversation of a brand-new account at once, the sync having answered with no room', async () => {
+    const deps = { ...setup(), roomList: new ChangingRoomList() }
+    deps.roomList.progress = {
+      shown: 0,
+      total: 0,
+      isLoadingMore: false,
+      isSynced: true
+    }
 
     await expect(
       makeStartDirectChat(deps)('@bob:t', 'pointer')
@@ -254,7 +285,12 @@ describe('the choice of the conversation waits for the room list', () => {
 
   it('does not choose the conversation while a step of the list is in flight', async () => {
     const deps = { ...setup(), roomList: partialList() }
-    deps.roomList.progress = { shown: 100, total: 478, isLoadingMore: true }
+    deps.roomList.progress = {
+      shown: 100,
+      total: 478,
+      isLoadingMore: true,
+      isSynced: true
+    }
     const save = jest.spyOn(deps.roomManagement, 'saveDirectRoom')
 
     void makeStartDirectChat(deps)('@bob:t', 'pointer')
