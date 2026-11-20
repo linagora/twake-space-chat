@@ -211,6 +211,20 @@ describe('subscribeToIncoming, a reply in a thread', () => {
     expect(noticesOf('$main')).toHaveLength(1)
     expect(noticesOf('$main')[0]).not.toHaveProperty('thread')
   })
+
+  // Without threads on the server the SDK never fetches a root: nothing to
+  // wait for
+  it('tells a reply at once when the server has no threads, even without its root', async () => {
+    const { arrive, noticesOf } = setup()
+
+    await arrive(message('$reply', BOB, ROOT))
+
+    expect(noticesOf('$reply')).toEqual([
+      expect.objectContaining({
+        thread: { isFollowing: false, isMuted: false }
+      })
+    ])
+  })
 })
 
 // Synapse has threads: the SDK takes another branch to add a reply, and
@@ -221,6 +235,9 @@ describe('subscribeToIncoming, a reply in a thread, on a server with threads', (
   })
   afterAll(() => {
     Thread.hasServerSideSupport = FeatureSupport.None
+  })
+  afterEach(() => {
+    jest.useRealTimers()
   })
 
   it('tells a reply in a thread once, marked as a thread reply', async () => {
@@ -274,6 +291,90 @@ describe('subscribeToIncoming, a reply in a thread, on a server with threads', (
     expect(noticesOf('$reply')).toEqual([
       expect.objectContaining({
         thread: { isFollowing: false, isMuted: false }
+      })
+    ])
+  })
+
+  // The root held by the room says who started the thread: a slow /event of
+  // the server must not delay the notice
+  it('tells a reply at once when the room holds the root of its thread, however slow the server', async () => {
+    const { client, arrive, noticesOf } = setup()
+    jest
+      .spyOn(client, 'fetchRoomEvent')
+      .mockReturnValue(new Promise<never>(() => {}))
+    jest.spyOn(client, 'paginateEventTimeline').mockResolvedValue(true)
+
+    await arrive(message(ROOT, ALICE), message('$reply', BOB, ROOT))
+
+    expect(noticesOf('$reply')).toEqual([
+      expect.objectContaining({
+        thread: { isFollowing: false, isMuted: false }
+      })
+    ])
+  })
+
+  it('tells a reply of a new thread at 5 s, as not followed, when its root never comes', async () => {
+    jest.useFakeTimers()
+    const { client, arrive, noticesOf } = setup()
+    jest
+      .spyOn(client, 'fetchRoomEvent')
+      .mockReturnValue(new Promise<never>(() => {}))
+    jest.spyOn(client, 'paginateEventTimeline').mockResolvedValue(true)
+
+    await arrive(message('$reply', BOB, ROOT))
+    await jest.advanceTimersByTimeAsync(4_999)
+
+    expect(noticesOf('$reply')).toEqual([])
+
+    await jest.advanceTimersByTimeAsync(1)
+
+    expect(noticesOf('$reply')).toEqual([
+      expect.objectContaining({
+        thread: { isFollowing: false, isMuted: false }
+      })
+    ])
+  })
+
+  it('tells a reply of a new thread at 5 s, as not followed, when its root cannot be fetched', async () => {
+    jest.useFakeTimers()
+    const { client, arrive, noticesOf } = setup()
+    jest
+      .spyOn(client, 'fetchRoomEvent')
+      .mockRejectedValue(new Error('M_NOT_FOUND'))
+    // The SDK logs the failure and goes on
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    jest.spyOn(client, 'paginateEventTimeline').mockResolvedValue(true)
+
+    await arrive(message('$reply', BOB, ROOT))
+    await jest.advanceTimersByTimeAsync(4_999)
+
+    expect(noticesOf('$reply')).toEqual([])
+
+    await jest.advanceTimersByTimeAsync(1)
+
+    expect(noticesOf('$reply')).toEqual([
+      expect.objectContaining({
+        thread: { isFollowing: false, isMuted: false }
+      })
+    ])
+  })
+
+  it('tells a reply once when the root of its thread comes after it', async () => {
+    jest.useFakeTimers()
+    const { client, arrive, noticesOf } = setup()
+    const reply = message('$reply', BOB, ROOT)
+    jest
+      .spyOn(client, 'fetchRoomEvent')
+      .mockResolvedValue(fetchedRoot(ALICE, true, reply))
+    jest.spyOn(client, 'paginateEventTimeline').mockResolvedValue(true)
+
+    await arrive(reply)
+    await jest.advanceTimersByTimeAsync(10_000)
+    await arrive(message('$next', ALICE, ROOT))
+
+    expect(noticesOf('$reply')).toEqual([
+      expect.objectContaining({
+        thread: { isFollowing: true, isMuted: false }
       })
     ])
   })
