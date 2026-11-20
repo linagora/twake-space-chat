@@ -266,7 +266,8 @@ export class MatrixChatRepository implements ChatRepository {
     return subscribeToIncoming(
       this.#client,
       () => this.roomList.directRoomIds(),
-      listener
+      listener,
+      roomId => this.accountPrefs.threadPrefs(roomId)
     )
   }
 

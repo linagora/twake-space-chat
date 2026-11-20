@@ -23,7 +23,8 @@ const arrive = (
   subscribeToIncoming(
     client as never,
     () => new Set<string>(),
-    notice => notices.push(notice)
+    notice => notices.push(notice),
+    () => new Map()
   )
   const event = new MatrixEvent({
     type: 'm.room.message',
