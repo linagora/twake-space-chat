@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { type RoomFlags } from '@/domain/readState'
 import en from '@/locales/en.json'
 import { aRoom } from '@/test/builders'
+import { controlsWithoutOwnId } from '@/test/controlIds'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 import { withToasts } from '@/test/withToasts'
@@ -117,6 +118,15 @@ describe('the « … » menu of the room info', () => {
       items.findIndex(text => text.includes('Nothing'))
     )
   })
+
+  it('gives « Advanced settings » its own test id', async () => {
+    setup()
+
+    fireEvent.click(await screen.findByTestId('info-more'))
+    await screen.findByRole('menuitem', { name: /Advanced settings/ })
+
+    expect(controlsWithoutOwnId(await screen.findByRole('menu'))).toEqual([])
+  })
 })
 
 describe('the advanced settings of a room', () => {
@@ -126,9 +136,20 @@ describe('the advanced settings of a room', () => {
     const dialog = await openAdvancedSettings()
 
     await waitFor(() => {
-      expect(dialog.contains(document.activeElement)).toBe(true)
+      expect(document.activeElement).toBe(
+        within(dialog).getByRole('heading', { name: 'Advanced settings' })
+      )
     })
-    expect(document.activeElement?.textContent).toContain('Advanced settings')
+  })
+
+  // Every control is told by its own static test id (D404)
+  it('give every control of the dialog its own test id', async () => {
+    setup()
+
+    const dialog = await openAdvancedSettings()
+    await switchNamed(FOLLOW)
+
+    expect(controlsWithoutOwnId(dialog)).toEqual([])
   })
 
   it('show the two switches with what each one does', async () => {

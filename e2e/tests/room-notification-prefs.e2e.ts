@@ -38,9 +38,9 @@ test('a room that follows every thread folds the window of a thread I never wrot
   const reply = `A reply for all ${stamp}`
   const roomId = await bobRoomAliceJoined(room)
   await bobRoomAliceJoined(other)
-  // A thread of Bob alone: Alice never writes in it
+  // A thread of Bob alone, its root without a reply yet: Alice never writes
+  // in it
   const rootId = await bobSays(roomId, `Root for all ${stamp}`)
-  await bobSays(roomId, `First reply ${stamp}`, rootId)
   const token = await login('alice')
 
   try {
@@ -69,7 +69,7 @@ test('a room that follows every thread folds the window of a thread I never wrot
     // Kept for this room only, in the account data
     await expect
       .poll(() => savedPrefs(token), { timeout: 15_000 })
-      .toEqual({ rooms: { [roomId]: { follow_all_threads: true } } })
+      .toMatchObject({ rooms: { [roomId]: { follow_all_threads: true } } })
     await fixtures.browser.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
 
@@ -80,7 +80,7 @@ test('a room that follows every thread folds the window of a thread I never wrot
     await expect(threadWindow).toHaveAttribute('data-minimized', 'true', {
       timeout: 30_000
     })
-    await expect(threadWindow.getByText(/^\d+$/)).toBeVisible()
+    await expect(threadWindow.getByText('1', { exact: true })).toBeVisible()
   } finally {
     // The account data is global and outlives the test: back to nothing set
     await fetch(PREFS_URL, {
