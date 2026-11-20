@@ -32,6 +32,28 @@ function isPeerPresent(room: Room | null, userId: string): boolean {
   )
 }
 
+/**
+ * The rooms a space of the user lists as its children: channels, even with
+ * no `m.space.parent` of their own. A removed link has an empty content.
+ */
+function spaceChildren(client: MatrixClient): Set<string> {
+  return new Set(
+    client
+      .getRooms()
+      .filter(room => room.isSpaceRoom())
+      .flatMap(space =>
+        (
+          space
+            .getLiveTimeline()
+            .getState(EventTimeline.FORWARDS)
+            ?.getStateEvents(EventType.SpaceChild) ?? []
+        )
+          .filter(link => Object.keys(link.getContent()).length > 0)
+          .map(link => link.getStateKey() ?? '')
+      )
+  )
+}
+
 /** A room of the two of us, class B of D679: a conversation, not a group. */
 function isUnnamedPairWith(room: Room, userId: string): boolean {
   return (
@@ -106,9 +128,12 @@ function existingDirectRoom(
     .filter(([, peer]) => peer === userId)
     .map(([roomId]) => roomId)
   const ids = new Set([...(direct[userId] ?? []), ...invited])
+  const channels = spaceChildren(client)
   const pairs = client
     .getRooms()
-    .filter(room => isUnnamedPairWith(room, userId))
+    .filter(
+      room => !channels.has(room.roomId) && isUnnamedPairWith(room, userId)
+    )
   const mine = [
     ...new Set([...[...ids].map(id => client.getRoom(id)), ...pairs])
   ].filter(
