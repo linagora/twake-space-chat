@@ -1,7 +1,7 @@
 import { type ReactElement } from 'react'
 
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
-import { type CreatedMeeting, meetingWhen } from '@/domain/meeting'
+import { type AnnouncedMeeting, meetingWhen } from '@/domain/meeting'
 import { MeetingCard } from '@/ds/MeetingCard/MeetingCard'
 
 import { notifyMessage, notifyMessageFailed } from './MessageDialogs'
@@ -26,7 +26,7 @@ import { useI18n } from './useI18n'
 export function MeetingMessage({
   meeting
 }: {
-  meeting: CreatedMeeting
+  meeting: AnnouncedMeeting
 }): ReactElement {
   const { t, lang } = useI18n()
   const { app, twakeCalendarUrl } = useChatApp()

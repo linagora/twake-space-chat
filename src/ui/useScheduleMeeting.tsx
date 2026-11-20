@@ -5,7 +5,8 @@ import { Button, Snackbar } from '@linagora/twake-mui'
 
 import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
 import {
-  type CreatedMeeting,
+  type AnnouncedMeeting,
+  announceMeeting,
   meetingMessageText,
   newEventUrl,
   type MeetingAttendees
@@ -15,7 +16,7 @@ import { type MeetingEnd } from './MeetingDialog'
 import { inputOf } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
 import { MeetingDialog } from './lazyPanels'
-import { meetingAttendeesQuery } from './queries'
+import { meetingAttendeesQuery, readAddressBookOnce } from './queries'
 import { type Translate, useI18n } from './useI18n'
 
 /** « Schedule a meeting » in the « + » of the composer, and what it opens. */
@@ -31,7 +32,8 @@ export interface ScheduleMeeting {
  * form of Twake Calendar in a dialog (`MeetingDialog`), a cozy-stack intent,
  * then, the event created, a message to the room through `send`, the
  * composer's: the text every client reads, and the meeting itself, which
- * Twake Chat draws as a card (D769). Not signed in to the Twake SSO in this
+ * Twake Chat draws as a card (D769), its attendees by their Matrix id, found
+ * by address in the address book of ToM, never their address (Dxxx). Not signed in to the Twake SSO in this
  * page, the click signs in first, as the Drive picker does (hidden frame,
  * then popup); without the
  * stack of the workplace, or when that sign-in fails, `/newEvent` of
@@ -47,7 +49,7 @@ export interface ScheduleMeeting {
  */
 export function useScheduleMeeting(
   roomId: string,
-  send: (text: string, meeting: CreatedMeeting) => void
+  send: (text: string, meeting: AnnouncedMeeting) => void
 ): ScheduleMeeting {
   const { t, lang } = useI18n()
   const { app, accountKey, userId, twakeCalendarUrl } = useChatApp()
@@ -72,7 +74,17 @@ export function useScheduleMeeting(
     if (ending.outcome === 'created') {
       // The zone of the sender, when Calendar names none it knows
       const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
-      send(meetingMessageText(ending.meeting, lang, timeZone), ending.meeting)
+      const text = meetingMessageText(ending.meeting, lang, timeZone)
+      const created = ending.meeting
+      // Every member reads the key: the attendees go out by their Matrix id
+      // (the book the dialog already read), never by address; no book (no
+      // ToM, ToM down) names nobody by an id, and the room is told all the same
+      void readAddressBookOnce(app, queryClient, accountKey)
+        .catch(() => [])
+        .then(book => {
+          send(text, announceMeeting(created, book))
+          return book
+        })
     } else if (ending.outcome === 'unavailable') {
       openTab(Promise.resolve(formUrl(attendees.emails)), setRefusedTab)
     }

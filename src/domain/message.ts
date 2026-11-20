@@ -4,7 +4,7 @@ import { isGif, type Attachment } from './attachment'
 import { type CallLine } from './callLine'
 import { type UndecryptableReason } from './encryption'
 import { type Location } from './location'
-import { type CreatedMeeting } from './meeting'
+import { type AnnouncedMeeting } from './meeting'
 import { type NotificationLevel } from './notifications'
 import { type Poll } from './poll'
 import { type ThreadSummary } from './thread'
@@ -41,7 +41,7 @@ export interface Message {
    * A meeting of Twake Calendar (D769), drawn as a card: `text` is then its
    * fallback. Absent for any other message.
    */
-  calendarEvent?: CreatedMeeting
+  calendarEvent?: AnnouncedMeeting
   /**
    * A yes/no question marked by its sender; `malformed` for a mark that
    * cannot be read. Absent for any other message.

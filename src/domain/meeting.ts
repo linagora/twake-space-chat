@@ -1,5 +1,6 @@
 import { type Contact } from './contact'
 import { type MeetingContent } from './extensions'
+import { parseMatrixUserId } from './roomManagement'
 
 /** Past this, the link may be longer than a server takes: nobody is prefilled. */
 export const MAX_PREFILLED_ATTENDEES = 50
@@ -42,8 +43,8 @@ export function newEventUrl(
   return `${calendarUrl}/newEvent${query ? `?${query}` : ''}`
 }
 
-/** The event Twake Calendar created, as its intent gives it back (D672). */
-export interface CreatedMeeting {
+/** A meeting of Twake Calendar, whoever it invites. */
+export interface MeetingEvent {
   uid: string
   title: string
   /** ISO 8601; midnight UTC for an all-day event, its end excluded. */
@@ -57,12 +58,49 @@ export interface CreatedMeeting {
   url: string | null
 }
 
+/** An attendee as Calendar gives it back: by address, never sent to a room. */
+export interface CalendarAttendee {
+  email: string
+  name: string | null
+}
+
+/**
+ * An attendee as a room is told of it: by Matrix id, null when the address
+ * book did not know them, and a name; never an address, which every member
+ * of the room would read.
+ */
+export interface MeetingAttendee {
+  userId: string | null
+  name: string | null
+}
+
+/** The event Twake Calendar created, as its intent gives it back (D672). */
+export interface CreatedMeeting extends MeetingEvent {
+  /** Every attendee, the organizer too, as Calendar counts them. */
+  attendees: readonly CalendarAttendee[]
+}
+
+/** The meeting a message announces (D769): its attendees by Matrix id. */
+export interface AnnouncedMeeting extends MeetingEvent {
+  attendees: readonly MeetingAttendee[]
+}
+
+/** Past this, a list is a wall of avatars: any client can send one. */
+const MAX_ATTENDEES = 100
+
 /**
  * The event the intent of Calendar gives back, read as untrusted; null for
  * anything else: nothing (closed without saving), or a result of another
- * shape. Its links are kept only as web links, one line each.
+ * shape. Its links are kept only as web links, one line each; an attendee
+ * without an address is dropped.
  */
 export function readCreatedMeeting(value: unknown): CreatedMeeting | null {
+  const event = readEvent(value)
+  return event && { ...event, attendees: attendeesOf(value, calendarAttendee) }
+}
+
+/** The fields every meeting has, read as untrusted; null if no meeting. */
+function readEvent(value: unknown): MeetingEvent | null {
   if (!isRecord(value)) return null
   const { title, start, end } = value
   if (typeof title !== 'string' || !isDate(start) || !isDate(end)) return null
@@ -78,11 +116,37 @@ export function readCreatedMeeting(value: unknown): CreatedMeeting | null {
   }
 }
 
+/**
+ * The meeting as the room is told of it: each attendee by the Matrix id the
+ * address book gives to any of their addresses, whatever its case, and a
+ * name that holds no address; never the address itself. An empty book (no
+ * ToM, or unreadable) names nobody by an id.
+ */
+export function announceMeeting(
+  meeting: CreatedMeeting,
+  addressBook: readonly Contact[]
+): AnnouncedMeeting {
+  const userIdOf = new Map(
+    addressBook.flatMap(contact =>
+      contact.emails.map(email => [email.toLowerCase(), contact.userId])
+    )
+  )
+  const { attendees, ...event } = meeting
+  return {
+    ...event,
+    // Field by field: nothing else of Calendar's record goes out
+    attendees: attendees.map(attendee => ({
+      userId: userIdOf.get(attendee.email.toLowerCase()) ?? null,
+      name: nameOf(attendee.name)
+    }))
+  }
+}
+
 /** The longest title a card shows: any client can send the key. */
 const MAX_TITLE_LENGTH = 200
 
 /** The meeting as the key of a message carries it. */
-export function toMeetingContent(meeting: CreatedMeeting): MeetingContent {
+export function toMeetingContent(meeting: AnnouncedMeeting): MeetingContent {
   return {
     uid: meeting.uid,
     title: meeting.title,
@@ -91,18 +155,23 @@ export function toMeetingContent(meeting: CreatedMeeting): MeetingContent {
     all_day: meeting.allDay,
     time_zone: meeting.timeZone,
     video_conference_url: meeting.videoConferenceUrl,
-    url: meeting.url
+    url: meeting.url,
+    attendees: meeting.attendees.map(({ userId, name }) => ({
+      user_id: userId,
+      name
+    }))
   }
 }
 
 /**
  * The key of a message, read as untrusted (any member can send it); null
  * when it is no meeting. The title is cut, a meeting ends no earlier than it
- * starts, the links are web links.
+ * starts, the links are web links; an attendee keeps a valid Matrix id and a
+ * name without an address, at most 100 of them (none in a key of v1).
  */
-export function readMeetingContent(value: unknown): CreatedMeeting | null {
+export function readMeetingContent(value: unknown): AnnouncedMeeting | null {
   if (!isRecord(value)) return null
-  const meeting = readCreatedMeeting({
+  const meeting = readEvent({
     ...value,
     title:
       typeof value.title === 'string'
@@ -113,7 +182,7 @@ export function readMeetingContent(value: unknown): CreatedMeeting | null {
     videoConferenceUrl: value.video_conference_url
   })
   return meeting && Date.parse(meeting.start) <= Date.parse(meeting.end)
-    ? meeting
+    ? { ...meeting, attendees: attendeesOf(value, announcedAttendee) }
     : null
 }
 
@@ -148,7 +217,7 @@ export function meetingMessageText(
  * all-day meeting, never its hours.
  */
 export function meetingWhen(
-  meeting: CreatedMeeting,
+  meeting: Pick<MeetingEvent, 'start' | 'end' | 'allDay'>,
   lang: string,
   timeZone: string
 ): string {
@@ -192,6 +261,54 @@ function knownZone(timeZone: string): string | null {
   } catch {
     return null
   }
+}
+
+/**
+ * The attendees of a record, the first 100, each read by `read` (null:
+ * dropped); none when it lists none.
+ */
+function attendeesOf<T>(
+  value: unknown,
+  read: (attendee: Record<string, unknown>) => T | null
+): T[] {
+  const list: unknown = isRecord(value) ? value.attendees : null
+  if (!Array.isArray(list)) return []
+  // Cut first: any client can send a list of any length
+  return list.slice(0, MAX_ATTENDEES).flatMap((attendee: unknown) => {
+    const read_ = isRecord(attendee) ? read(attendee) : null
+    return read_ === null ? [] : [read_]
+  })
+}
+
+/** An attendee of Calendar: kept only with an address. */
+function calendarAttendee(
+  attendee: Record<string, unknown>
+): CalendarAttendee | null {
+  const { email } = attendee
+  return typeof email === 'string' && email !== ''
+    ? { email, name: textOrNull(attendee.name) }
+    : null
+}
+
+/** An attendee of the key: its Matrix id if valid, its name, nothing else. */
+function announcedAttendee(attendee: Record<string, unknown>): MeetingAttendee {
+  const userId = attendee.user_id
+  return {
+    userId: typeof userId === 'string' ? parseMatrixUserId(userId) : null,
+    name: nameOf(textOrNull(attendee.name))
+  }
+}
+
+/** Something then « @ » then something: an address, in a name or alone. */
+const ADDRESS = /[^\s@]+@[^\s@]+/
+
+/** A name that holds no address (Calendar gives it as the name of some). */
+function nameOf(name: string | null): string | null {
+  return name !== null && !ADDRESS.test(name) ? name : null
+}
+
+function textOrNull(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value : null
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

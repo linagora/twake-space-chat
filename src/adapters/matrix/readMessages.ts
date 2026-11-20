@@ -23,7 +23,7 @@ import {
 } from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 import { parseGeoUri, type Location } from '@/domain/location'
-import { readMeetingContent, type CreatedMeeting } from '@/domain/meeting'
+import { readMeetingContent, type AnnouncedMeeting } from '@/domain/meeting'
 import { type Message, type Reaction, type RoomInfo } from '@/domain/message'
 import { type NotificationLevel } from '@/domain/notifications'
 import {
@@ -339,7 +339,7 @@ function readLocation(event: MatrixEvent): Location | null {
 }
 
 /** The meeting of Twake Calendar a text announces, read as untrusted. */
-function readMeeting(event: MatrixEvent): CreatedMeeting | null {
+function readMeeting(event: MatrixEvent): AnnouncedMeeting | null {
   const content = event.getContent()
   return content.msgtype === 'm.text'
     ? readMeetingContent(content[MEETING_KEY])
