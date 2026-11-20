@@ -193,6 +193,7 @@ export function wireChatApp(
     callFrame: pickCallFrame({ meet: Boolean(services.meet), workplace }),
     supportContact: services.supportContact,
     bansEnabled: services.bansEnabled,
+    quietHoursEnabled: services.quietHoursEnabled,
     presence: pausedWhileHidden(matrix.presence),
     polls: matrix.polls,
     ownProfile: matrix.ownProfile,
