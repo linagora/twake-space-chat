@@ -108,13 +108,13 @@ export interface ArchiveContent {
 
 /**
  * Account data. What the app changed in `m.direct` for a person, to undo it
- * (PR #1379): the rooms it added and the rooms it left, each under the
- * person. Read by: no screen, the record is for a way back.
+ * (PR #1379): the rooms it added, each under the person (`left`:
+ * only where an earlier version left one, never written now). Read by: no screen, the record is for a way back.
  */
 export const DIRECT_MIGRATED_TYPE = 'app.twake.chat.direct_migrated'
 export interface DirectMigratedContent {
   added: Record<string, string>
-  left: Record<string, string>
+  left?: Record<string, string>
 }
 
 /** Account data. The analytics choice (D26). Read by: the analytics server. */

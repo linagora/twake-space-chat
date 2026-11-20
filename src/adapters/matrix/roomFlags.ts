@@ -90,7 +90,33 @@ export function directPeerGuess(
  * (they would then read as groups, and a second room be made with the person).
  * True when the room was added, false when the map already listed it.
  */
-export async function putDirectRoom(
+export function putDirectRoom(
+  client: MatrixClient,
+  userId: string,
+  roomId: string
+): Promise<boolean> {
+  return serialized(client, () => writeDirectRoom(client, userId, roomId))
+}
+
+const queues = new WeakMap<MatrixClient, Promise<unknown>>()
+
+/**
+ * One read-merge-write of an account data map at a time per client: two
+ * started together both read before either writes, and the second erases the
+ * first.
+ */
+export function serialized<T>(
+  client: MatrixClient,
+  task: () => Promise<T>
+): Promise<T> {
+  const run = (queues.get(client) ?? Promise.resolve()).then(task)
+  // The next one waits for this one, whether it failed or not; its caller sees the error
+  const settled = (): void => undefined
+  queues.set(client, run.then(settled, settled))
+  return run
+}
+
+async function writeDirectRoom(
   client: MatrixClient,
   userId: string,
   roomId: string
