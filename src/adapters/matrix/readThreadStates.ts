@@ -12,6 +12,23 @@ import { isShownMessage } from './isShownMessage'
 import { isMention } from './isShownMessage'
 import { ownReadEventIds } from './ownReadReceipt'
 
+/**
+ * The user takes part in the thread. The author of the root follows it
+ * without having replied. A reply of the user counts at once: the SDK forgets
+ * it when it loads a new thread, until the server sends the root again
+ */
+export function isTakingPart(thread: Thread, userId: string): boolean {
+  return (
+    thread.hasCurrentUserParticipated ||
+    thread.rootEvent?.getSender() === userId ||
+    thread.events.some(
+      event =>
+        event.getSender() === userId &&
+        event.isRelation(THREAD_RELATION_TYPE.name)
+    )
+  )
+}
+
 function readThread(
   room: Room,
   thread: Thread,
@@ -53,16 +70,7 @@ function readThread(
       : replies.filter(event => (positions.get(event) ?? -1) > readIndex)
 
   const { isFollowing, isMuted } = resolveThreadFollow(
-    // The author of the root follows the thread without having replied. A
-    // reply of the user counts at once: the SDK forgets it when it loads a
-    // new thread, until the server sends the root again
-    thread.hasCurrentUserParticipated ||
-      thread.rootEvent?.getSender() === userId ||
-      thread.events.some(
-        event =>
-          event.getSender() === userId &&
-          event.isRelation(THREAD_RELATION_TYPE.name)
-      ),
+    isTakingPart(thread, userId),
     pref
   )
 

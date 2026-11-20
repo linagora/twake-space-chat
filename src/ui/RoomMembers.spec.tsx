@@ -271,7 +271,7 @@ describe('RoomMembers', () => {
   // Issue #1205: in a row narrower than the server of the id, the local part
   // vanished to a stump of « @ » and the server was clipped with no ellipsis.
   // The id then takes two lines, local part first, server under it, each cut
-  // at its end as the last resort (Dxxx, completes D632).
+  // at its end as the last resort (D755, completes D632).
   describe.each([
     // The id of the report: hyphens in its server name
     '@tprudentova:space.twake-dev.lin-saas.com',

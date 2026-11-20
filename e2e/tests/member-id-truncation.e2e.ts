@@ -3,7 +3,7 @@
 // the server stayed whole, its end cut without an ellipsis beside « Owner »).
 // An id that fits is one line, as before. One that does not takes two: the
 // local part, then the server under it, each cut at its end as the last
-// resort (Dxxx, completes D632: the server stays in view,
+// resort (D755, completes D632: the server stays in view,
 // `worst-case-text.e2e.ts`).
 //
 // The server of the stack is `localhost`, never wider than a row: the server
