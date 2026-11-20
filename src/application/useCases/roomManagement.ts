@@ -11,6 +11,7 @@ import {
   isValidSlug,
   levelOfRole,
   type ActionLevels,
+  type ConversationLink,
   parseMatrixUserId,
   type MemberRole,
   type CreateRoomResult,
@@ -134,6 +135,32 @@ export function makeStartDirectChat({
       },
       errorCode => ({ name: 'direct_room_create_failed', errorCode })
     )
+}
+
+/** The person of a room of two and the conversation with them (PR #1379). */
+export type FetchConversationOf = (
+  roomId: string
+) => Promise<ConversationLink | null>
+
+export function makeFetchConversationOf({
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): FetchConversationOf {
+  return roomId => roomManagement.fetchConversationOf(roomId)
+}
+
+/** A room of two opened from the list becomes the conversation; never fails. */
+export type AdoptConversation = (roomId: string) => Promise<void>
+
+export function makeAdoptConversation({
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): AdoptConversation {
+  return async roomId => {
+    try {
+      await roomManagement.saveConversationAdoption(roomId)
+    } catch {
+      // The open of the room never depends on it
+    }
+  }
 }
 
 /** The invitations the person answers: from another server (D556). */

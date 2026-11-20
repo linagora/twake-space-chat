@@ -258,7 +258,9 @@ import {
   makeSaveRoomAccess,
   makeSaveRoomSettings,
   makeFetchRoomAccess,
-  makeStartDirectChat
+  makeStartDirectChat,
+  makeFetchConversationOf,
+  makeAdoptConversation
 } from '@/application/useCases/roomManagement'
 import { makeGuardedScribe } from '@/application/useCases/scribe'
 import {
@@ -509,6 +511,8 @@ export function createChatApp(deps: {
       encryptRoom: makeEncryptRoom({ ...manage, suggestionsUserId }),
       setChannelPublicPage: makeSetChannelPublicPage(manage),
       startDirectChat: makeStartDirectChat(manage),
+      fetchConversationOf: makeFetchConversationOf(manage),
+      adoptConversation: makeAdoptConversation(manage),
       fetchInvites: makeFetchInvites(manage),
       acceptInvites: makeAcceptInvites(manage),
       answerInvite: makeAnswerInvite(manage),
