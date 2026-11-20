@@ -7567,7 +7567,7 @@ now the room's.
   the clear: never. The two buttons before the call are one, « Start a call »
   or « Join the call ». The app no longer writes `app.twake.encrypted` in the
   membership; it still reads it, so that a call already going on under the
-  old rule is joined with its own encryption. In an encrypted room, what Meet
+  old rule is joined with its own encryption (no longer, Dxxx). In an encrypted room, what Meet
   does beyond the media (recording, captions, transcription) is therefore not
   available: an encrypted call keeps only the raised hand.
 - **Legacy `m.call.invite`.** The old one-to-one call of Element Web is
@@ -10701,3 +10701,10 @@ Clément: in the full screen of a code block, force the line breaks instead of a
 - **Retry bound**: a 429 or 503 with a numeric `Retry-After` of 5 s or less is asked again once after that delay (`retryAfterMs`, `wait` of `adapters/http.ts`); a longer one is not waited at all (the call fails at once), nor is another status, nor a 429 or 503 without the header. At most two requests, one report.
 - **Not covered**: the status is not shown in the toast of a failure in the frame (the frame gives the code only) nor under a voice room of the list (its hook keeps the code only); page-alone mode reports nothing, as in D703; the dev failure of the issue itself was not reproduced: the side service of dev shows no error and the report predates D703.
 - `src/adapters/matrix/MatrixCalls.ts`, `quietLogger.ts`, `src/application/useCases/callJoin.ts`, `callFrameJoin.ts`, `calls.ts`, `src/locales/*.json`, `docs/analytics.md`, `src/ui/calls/useCall.ts`, `usePreCallJoin.ts`, `useIncomingRing.ts`, `useJoinCall.ts`, `CallFailedNotice.tsx`, `src/ui/RoomList.tsx`.
+
+## Dxxx. A call member cannot turn the call of an encrypted room to clear (issue #1374, 2026-11-20; updates D430)
+
+- **No flag read**: the app no longer reads `app.twake.encrypted` of a membership. No client writes it since D430, and a forged one made every later call of an encrypted room clear. The room alone decides (`MatrixCalls.fetchCallEncryption`).
+- **Membership lifetime**: a membership without `expires` lasts 4 h after its start, as in matrix-js-sdk (MSC4143, `DEFAULT_EXPIRE_DURATION`); before, it was in the call for ever. `expires: 0` now ends it at once, as the SDK does (`??`); before, 0 meant no end.
+- **Risk**: a call started before D430 in a clear room with the flag true is now joined in the clear. No such call can still be going on.
+- `src/adapters/matrix/MatrixCalls.ts`, `src/adapters/matrix/callRing.ts`, `src/adapters/matrix/callEncryption.ts`.
