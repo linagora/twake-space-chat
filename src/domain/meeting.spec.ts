@@ -269,6 +269,22 @@ describe('the meeting a message carries', () => {
     ).toEqual({ ...CREATED, attendees: [] })
   })
 
+  // Any member can send the key: a list is no wall of avatars in the room
+  it('keeps at most 100 attendees of the key, the first ones', () => {
+    const many = Array.from({ length: 150 }, (_, i) => ({
+      email: `u${String(i)}@twake.test`,
+      name: null
+    }))
+
+    const attendees = readMeetingContent({
+      ...CONTENT,
+      attendees: many
+    })?.attendees
+
+    expect(attendees).toHaveLength(100)
+    expect(attendees?.[0]).toEqual({ email: 'u0@twake.test', name: null })
+  })
+
   it('keeps only the attendees of the key that have an address', () => {
     expect(
       readMeetingContent({
