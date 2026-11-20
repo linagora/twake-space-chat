@@ -12,9 +12,12 @@ import {
   checkShortcut,
   DEFAULT_SHORTCUTS,
   formatShortcut,
+  isKeyLabel,
   sameShortcut,
   SHORTCUT_ACTIONS,
   shortcutOf,
+  type KeyboardLayout,
+  type Shortcut,
   type ShortcutAction,
   type ShortcutBindings,
   type ShortcutCheck
@@ -26,6 +29,7 @@ import { IS_MAC } from '@/ds/platform'
 
 import { inputOf } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
+import { useKeyboardLayout } from './keyboardLayout'
 import {
   resetShortcut,
   saveShortcut,
@@ -51,6 +55,14 @@ function refusalText(
  */
 const REFUSAL_HELPER = { role: 'alert', 'data-testid': 'shortcut-error' }
 
+/**
+ * What the key printed, kept for a browser that cannot say the layout
+ * (`isKeyLabel`), never with Alt, which makes ⌥ on a Mac print another
+ * character (⌥T is « † »).
+ */
+const withLabel = (shortcut: Shortcut, key: string, alt: boolean): Shortcut =>
+  !alt && isKeyLabel(key) ? { ...shortcut, label: key } : shortcut
+
 /** The recorder takes the keyboard as it shows: « Change » was pressed. */
 const takeKeyboard = (input: HTMLInputElement | null): void => {
   input?.focus()
@@ -72,11 +84,13 @@ const takeKeyboard = (input: HTMLInputElement | null): void => {
 function ShortcutRecorder({
   action,
   bindings,
+  layout,
   onDone,
   onLeave
 }: {
   action: ShortcutAction
   bindings: ShortcutBindings
+  layout: KeyboardLayout | undefined
   /** Saved or given up: the keyboard goes back to « Change ». */
   onDone: () => void
   /** The keyboard went elsewhere: given up, without moving it. */
@@ -87,16 +101,18 @@ function ShortcutRecorder({
   const [refusal, setRefusal] = useState<string | null>(null)
   const record = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (event.key === 'Tab') return
-    const shortcut = shortcutOf(event.nativeEvent, IS_MAC)
+    const pressed = shortcutOf(event.nativeEvent, IS_MAC)
     // A modifier alone: the user is reaching for the key
-    if (!shortcut) return
+    if (!pressed) return
     event.preventDefault()
     event.stopPropagation()
     if (event.key === 'Escape') {
       onDone()
       return
     }
-    const check = checkShortcut(shortcut, action, bindings)
+    // With what it printed: the browser keys are refused by that character
+    const shortcut = withLabel(pressed, event.key, event.altKey)
+    const check = checkShortcut(shortcut, action, bindings, layout)
     if (!check.ok) {
       setRefusal(refusalText(check, t))
       return
@@ -147,11 +163,13 @@ const ACTIONS = '14rem'
 function ShortcutRow({
   action,
   bindings,
+  layout,
   isRecording,
   onRecord
 }: {
   action: ShortcutAction
   bindings: ShortcutBindings
+  layout: KeyboardLayout | undefined
   isRecording: boolean
   /** Starts recording this action (`true`) or stops (`false`). */
   onRecord: (isOn: boolean) => void
@@ -189,6 +207,7 @@ function ShortcutRow({
             <ShortcutRecorder
               action={action}
               bindings={bindings}
+              layout={layout}
               onDone={backToChange}
               onLeave={() => {
                 onRecord(false)
@@ -196,7 +215,7 @@ function ShortcutRow({
             />
           ) : (
             <Typography variant="body2" component="span">
-              <Kbd>{formatShortcut(shortcut, IS_MAC)}</Kbd>
+              <Kbd>{formatShortcut(shortcut, IS_MAC, layout)}</Kbd>
             </Typography>
           )}
         </Stack>
@@ -246,7 +265,8 @@ function ShortcutRow({
  * previous and next channel, of opening and closing a thread, each one
  * changed by « Change » (the next combination pressed) and given back by
  * « Reset ». The keys live on the device (shortcutPreferences), read with
- * useSyncExternalStore: a key saved works at once. One action records at a
+ * useSyncExternalStore: a key saved works at once. Keys show as the user's
+ * keyboard prints them (useKeyboardLayout). One action records at a
  * time, kept in local state here.
  *
  * Used by: SettingsScreen (section `shortcuts`).
@@ -254,6 +274,7 @@ function ShortcutRow({
 export function ShortcutsSettings(): ReactElement {
   const { t } = useI18n()
   const bindings = useShortcuts()
+  const layout = useKeyboardLayout()
   const [recording, setRecording] = useState<ShortcutAction | null>(null)
   return (
     <Stack gap={1.5}>
@@ -263,6 +284,7 @@ export function ShortcutsSettings(): ReactElement {
           key={action}
           action={action}
           bindings={bindings}
+          layout={layout}
           isRecording={recording === action}
           onRecord={isOn => {
             setRecording(isOn ? action : null)

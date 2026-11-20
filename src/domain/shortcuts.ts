@@ -8,14 +8,23 @@ export type ShortcutAction =
 /**
  * A key combination: the physical key (`KeyboardEvent.code`, as the formats
  * of the composer read it, so a layout never moves it) with ⌘ on a Mac and
- * Ctrl elsewhere (`mod`), Alt (⌥) and Shift.
+ * Ctrl elsewhere (`mod`), Alt (⌥) and Shift. `label` is what the key printed
+ * when it was recorded (« Z » on an AZERTY keyboard for KeyW), shown where
+ * the browser cannot say the layout; it never changes which key matches.
  */
 export interface Shortcut {
   code: string
   mod: boolean
   alt: boolean
   shift: boolean
+  label?: string
 }
+
+/**
+ * What each physical key prints on the user's keyboard, by code (KeyQ → « a »
+ * on AZERTY): `navigator.keyboard.getLayoutMap()` where the browser has it.
+ */
+export type KeyboardLayout = ReadonlyMap<string, string>
 
 export type ShortcutBindings = Readonly<Record<ShortcutAction, Shortcut>>
 
@@ -46,17 +55,26 @@ export const DEFAULT_SHORTCUTS: ShortcutBindings = {
 }
 
 /**
- * Keys the browser or the app already use. The formats repeat FORMATS of
- * `ds/Composer/applyFormat.ts` (the domain cannot import the design system):
- * a new format there is added here.
+ * Keys of the browser bound to the character the key prints (⌘W closes the
+ * tab on the key that prints W, wherever it sits): written by their US code,
+ * compared through the layout when it is known (`isBrowserKey`).
  */
-const RESERVED: readonly Shortcut[] = [
-  // The browser
-  ...['KeyW', 'KeyT', 'KeyN', 'KeyQ', 'KeyR', 'KeyL', 'Tab'].map(code =>
+const BROWSER_KEYS: readonly Shortcut[] = [
+  ...['KeyW', 'KeyT', 'KeyN', 'KeyQ', 'KeyR', 'KeyL'].map(code =>
     shortcut(code, { mod: true })
   ),
   shortcut('KeyT', { mod: true, shift: true }),
-  shortcut('KeyN', { mod: true, shift: true }),
+  shortcut('KeyN', { mod: true, shift: true })
+]
+
+/**
+ * Keys of the browser and the app bound to the physical key, compared by
+ * code. The formats repeat FORMATS of `ds/Composer/applyFormat.ts` (the
+ * domain cannot import the design system): a new format there is added here.
+ */
+const APP_KEYS: readonly Shortcut[] = [
+  // Tab prints no character: the browser binds the key
+  shortcut('Tab', { mod: true }),
   // The formats of the composer
   ...['KeyB', 'KeyI', 'KeyU'].map(code => shortcut(code, { mod: true })),
   ...['KeyX', 'KeyU', 'Digit7', 'Digit8', 'Digit9', 'KeyC'].map(code =>
@@ -68,6 +86,32 @@ const RESERVED: readonly Shortcut[] = [
   shortcut('F6'),
   shortcut('F6', { shift: true })
 ]
+
+/**
+ * Whether `candidate` is a key of the browser, by the Latin letter it
+ * prints: the layout, else the character recorded at « Change » (a browser
+ * without the layout), turned into the US code of that letter (« w » →
+ * KeyW). Without either, or for a key that prints no Latin letter
+ * (Cyrillic, Greek: kept by position, as before), by code.
+ */
+function isBrowserKey(candidate: Shortcut, layout?: KeyboardLayout): boolean {
+  const printed = layout?.get(candidate.code) ?? candidate.label ?? ''
+  const code = /^[a-z]$/i.test(printed)
+    ? `Key${printed.toUpperCase()}`
+    : candidate.code
+  return BROWSER_KEYS.some(reserved =>
+    sameShortcut(reserved, { ...candidate, code })
+  )
+}
+
+/**
+ * Whether `key` (`KeyboardEvent.key`) may be kept as the label of a shortcut:
+ * one printable character, never a space, which would show blank (Ctrl +
+ * Space keeps « Space »), never a word such as « Dead » or « Enter ».
+ * Used by: ShortcutsSettings (recording), parseShortcuts.
+ */
+export const isKeyLabel = (key: string): boolean =>
+  /^[^\p{C}\p{Z}\s]$/u.test(key)
 
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph'])
 
@@ -88,7 +132,9 @@ export function shortcutOf(
     return null
   return {
     code: event.code,
-    // On a Mac ⌘ or Ctrl, either one (Clément: Ctrl+K opens Spotchat there too)
+    // On a Mac ⌘ or Ctrl, either one (Clément: Ctrl+K opens Spotchat there
+    // too); the formats of the composer follow the same rule (formatOfKey of
+    // ds/Composer/applyFormat.ts)
     mod: isMac ? event.metaKey || event.ctrlKey : event.ctrlKey,
     alt: event.altKey,
     shift: event.shiftKey
@@ -112,15 +158,20 @@ export function matchesShortcut(
 /**
  * Whether `candidate` may become the key of `action`: never a key of the
  * browser or the app, never a key without Ctrl or Alt (it would fire while
- * typing), never the key of another action of `bindings`.
+ * typing), never the key of another action of `bindings`. `layout` (when the
+ * browser says it) finds the browser keys by the character they print.
  */
 export function checkShortcut(
   candidate: Shortcut,
   action: ShortcutAction,
-  bindings: ShortcutBindings
+  bindings: ShortcutBindings,
+  layout?: KeyboardLayout
 ): ShortcutCheck {
   // Reserved first: F6 has no modifier, yet it is the app's
-  if (RESERVED.some(reserved => sameShortcut(reserved, candidate)))
+  if (
+    isBrowserKey(candidate, layout) ||
+    APP_KEYS.some(reserved => sameShortcut(reserved, candidate))
+  )
     return { ok: false, reason: 'reserved' }
   if (!candidate.mod && !candidate.alt)
     return { ok: false, reason: 'no_modifier' }
@@ -154,19 +205,34 @@ const KEY_LABELS: Readonly<Record<string, string>> = {
   Escape: 'Esc'
 }
 
-// ponytail: the US print, whatever the layout; navigator.keyboard.getLayoutMap
-// (Chromium only) would show the user's own, add it if AZERTY users ask
-/** The key alone: K for KeyK, 7 for Digit7, « , » for Comma, else the code. */
-const keyLabel = (code: string): string =>
+/** What a US keyboard prints: K for KeyK, 7 for Digit7, « , » for Comma, else the code. */
+const usLabel = (code: string): string =>
   KEY_LABELS[code] ?? code.replace(/^(Key|Digit)(.)$/, '$2')
 
-/** The combination as the user reads it: « ⌘ + ⇧ + K », « Ctrl + Shift + K ». */
-export function formatShortcut(shortcut: Shortcut, isMac: boolean): string {
+/**
+ * The key alone as the user's keyboard prints it: the layout of the browser,
+ * else what the key printed when recorded, else the US print. A letter is a
+ * capital, as on the key (« z » recorded without Shift shows « Z »).
+ */
+const keyLabel = (shortcut: Shortcut, layout?: KeyboardLayout): string =>
+  (layout?.get(shortcut.code) ?? shortcut.label)?.toUpperCase() ??
+  usLabel(shortcut.code)
+
+/**
+ * The combination as the user reads it: « ⌘ + ⇧ + K », « Ctrl + Shift + K »;
+ * with `layout`, the letter the user's keyboard prints (« Ctrl + Z » for
+ * KeyW on AZERTY).
+ */
+export function formatShortcut(
+  shortcut: Shortcut,
+  isMac: boolean,
+  layout?: KeyboardLayout
+): string {
   return [
     ...(shortcut.mod ? [isMac ? '⌘' : 'Ctrl'] : []),
     ...(shortcut.alt ? [isMac ? '⌥' : 'Alt'] : []),
     ...(shortcut.shift ? [isMac ? '⇧' : 'Shift'] : []),
-    keyLabel(shortcut.code)
+    keyLabel(shortcut, layout)
   ].join(' + ')
 }
 
@@ -189,11 +255,16 @@ export function parseShortcuts(stored: unknown): ShortcutBindings {
   return Object.fromEntries(
     SHORTCUT_ACTIONS.map(action => {
       const entry = value[action]
+      if (!isShortcut(entry)) return [action, DEFAULT_SHORTCUTS[action]]
+      // Typed a string by isShortcut, yet unchecked: read from the storage
+      const { label } = entry
       return [
         action,
-        isShortcut(entry)
-          ? shortcut(entry.code, entry)
-          : DEFAULT_SHORTCUTS[action]
+        {
+          ...shortcut(entry.code, entry),
+          // Anything else than one printable character: the US print shows
+          ...(typeof label === 'string' && isKeyLabel(label) ? { label } : {})
+        }
       ]
     })
   ) as Record<ShortcutAction, Shortcut>

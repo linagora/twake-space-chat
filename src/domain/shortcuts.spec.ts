@@ -412,3 +412,192 @@ describe('parseShortcuts, the keys kept on the device', () => {
     expect(parsed.nextRoom).toEqual(N)
   })
 })
+
+/*
+ * Keys as printed on the user's keyboard (Clément, 2026-11-20): the label of
+ * a key is the character the user's layout puts on that physical key
+ * (`navigator.keyboard.getLayoutMap()`, Chromium), else the character
+ * recorded at « Change » time (`label`), else the US print of today.
+ * Letters show uppercase.
+ */
+const AZERTY: ReadonlyMap<string, string> = new Map([
+  ['KeyQ', 'a'],
+  ['KeyA', 'q'],
+  ['KeyZ', 'w'],
+  ['KeyW', 'z'],
+  ['KeyM', ','],
+  ['Semicolon', 'm'],
+  ['Comma', ';'],
+  ['KeyK', 'k'],
+  ['KeyT', 't'],
+  ['KeyB', 'b'],
+  ['KeyC', 'c']
+])
+const MOD_Q = key('KeyQ', { mod: true })
+
+describe('formatShortcut on the layout of the user', () => {
+  it('writes the letter the layout prints on the key, uppercase', () => {
+    expect(formatShortcut(MOD_Q, true, AZERTY)).toBe('⌘ + A')
+    expect(formatShortcut(MOD_Q, false, AZERTY)).toBe('Ctrl + A')
+  })
+
+  it('writes the character recorded at « Change » when there is no layout', () => {
+    const recorded = { ...MOD_Q, label: 'a' }
+
+    expect(formatShortcut(recorded, true)).toBe('⌘ + A')
+    expect(formatShortcut(recorded, false)).toBe('Ctrl + A')
+  })
+
+  it('writes the US print with neither a layout nor a recorded character', () => {
+    expect(formatShortcut(MOD_Q, true)).toBe('⌘ + Q')
+    expect(formatShortcut(MOD_Q, false)).toBe('Ctrl + Q')
+  })
+
+  it('takes the layout over the recorded character', () => {
+    // Recorded on another keyboard, read on this one
+    expect(formatShortcut({ ...MOD_Q, label: 'q' }, false, AZERTY)).toBe(
+      'Ctrl + A'
+    )
+  })
+
+  it('takes the recorded character when the layout has no entry for the key', () => {
+    const noQ: ReadonlyMap<string, string> = new Map([['KeyA', 'q']])
+
+    expect(formatShortcut({ ...MOD_Q, label: 'a' }, false, noQ)).toBe(
+      'Ctrl + A'
+    )
+  })
+
+  it('writes the character the layout prints on a sign key', () => {
+    expect(formatShortcut(key('Comma', { alt: true }), false, AZERTY)).toBe(
+      'Alt + ;'
+    )
+  })
+
+  it.each<[string, string]>([
+    ['ArrowUp', 'Alt + ↑'],
+    ['ArrowDown', 'Alt + ↓'],
+    ['Period', 'Alt + .'],
+    ['Space', 'Alt + Space'],
+    ['Enter', 'Alt + Enter'],
+    ['Escape', 'Alt + Esc'],
+    ['F6', 'Alt + F6']
+  ])(
+    'keeps the label of today for %s, which the layout does not list',
+    (code, expected) => {
+      expect(formatShortcut(key(code, { alt: true }), false, AZERTY)).toBe(
+        expected
+      )
+    }
+  )
+})
+
+describe('checkShortcut on the layout of the user', () => {
+  // Browsers bind ⌘W, ⌘Q… to the character, not to the position
+  it('accepts the key under Q on an AZERTY: it prints A, not the ⌘Q of the browser', () => {
+    expect(checkShortcut(MOD_Q, 'nextRoom', DEFAULT_SHORTCUTS, AZERTY)).toEqual(
+      { ok: true }
+    )
+  })
+
+  it.each<[string, Shortcut]>([
+    ['the key that prints Q', key('KeyA', { mod: true })],
+    ['the key that prints W', key('KeyZ', { mod: true })]
+  ])('refuses %s on an AZERTY: the browser takes it', (_name, shortcut) => {
+    expect(
+      checkShortcut(shortcut, 'nextRoom', DEFAULT_SHORTCUTS, AZERTY)
+    ).toEqual({ ok: false, reason: 'reserved' })
+  })
+
+  it('accepts the key under W on an AZERTY: it prints Z', () => {
+    expect(
+      checkShortcut(
+        key('KeyW', { mod: true }),
+        'nextRoom',
+        DEFAULT_SHORTCUTS,
+        AZERTY
+      )
+    ).toEqual({ ok: true })
+  })
+
+  it('keeps the rule of the position without a layout', () => {
+    expect(checkShortcut(MOD_Q, 'nextRoom', DEFAULT_SHORTCUTS)).toEqual({
+      ok: false,
+      reason: 'reserved'
+    })
+    expect(
+      checkShortcut(key('KeyA', { mod: true }), 'nextRoom', DEFAULT_SHORTCUTS)
+    ).toEqual({ ok: true })
+  })
+
+  it.each<[string, Shortcut]>([
+    ['Mod+Tab', key('Tab', { mod: true })],
+    ['Mod+Enter', key('Enter', { mod: true })]
+  ])('still refuses %s, a key the layout does not list', (_name, shortcut) => {
+    expect(
+      checkShortcut(shortcut, 'nextRoom', DEFAULT_SHORTCUTS, AZERTY)
+    ).toEqual({ ok: false, reason: 'reserved' })
+  })
+
+  it('still refuses Mod+Shift+T, which prints T on an AZERTY too', () => {
+    expect(
+      checkShortcut(
+        key('KeyT', { mod: true, shift: true }),
+        'nextRoom',
+        DEFAULT_SHORTCUTS,
+        AZERTY
+      )
+    ).toEqual({ ok: false, reason: 'reserved' })
+  })
+
+  // The composer matches its formats by position (applyFormat.ts)
+  it('refuses the keys of the formats by position, whatever the layout prints there', () => {
+    const elsewhere: ReadonlyMap<string, string> = new Map([
+      ['KeyB', 'x'],
+      ['KeyC', 'j']
+    ])
+
+    expect(
+      checkShortcut(
+        key('KeyB', { mod: true }),
+        'nextRoom',
+        DEFAULT_SHORTCUTS,
+        elsewhere
+      )
+    ).toEqual({ ok: false, reason: 'reserved' })
+    expect(
+      checkShortcut(
+        key('KeyC', { mod: true, shift: true }),
+        'nextRoom',
+        DEFAULT_SHORTCUTS,
+        elsewhere
+      )
+    ).toEqual({ ok: false, reason: 'reserved' })
+  })
+})
+
+describe('parseShortcuts and the character recorded at « Change »', () => {
+  const MOD_Q_A = { ...MOD_Q, label: 'a' }
+
+  it('keeps a recorded character', () => {
+    expect(parseShortcuts({ openSpotchat: MOD_Q_A }).openSpotchat).toEqual(
+      MOD_Q_A
+    )
+  })
+
+  it.each<[string, unknown]>([
+    ['a number', 7],
+    ['null', null],
+    ['an object', { char: 'a' }],
+    ['a list', ['a']]
+  ])(
+    'drops a recorded character that is %s, and keeps the key',
+    (_name, label) => {
+      const parsed = parseShortcuts({ openSpotchat: { ...MOD_Q, label } })
+
+      expect(parsed.openSpotchat.code).toBe('KeyQ')
+      expect(parsed.openSpotchat.mod).toBe(true)
+      expect(parsed.openSpotchat.label).toBeUndefined()
+    }
+  )
+})

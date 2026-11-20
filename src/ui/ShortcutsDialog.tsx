@@ -8,6 +8,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { IS_MAC } from '@/ds/platform'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
+import { useKeyboardLayout } from './keyboardLayout'
 import { useShortcuts } from './shortcutPreferences'
 import { useI18n } from './useI18n'
 
@@ -24,7 +25,8 @@ const fixed = (
 /**
  * The keys the app really handles (D379): first the five of Settings ›
  * Shortcuts, as the user set them (read from the store with
- * useSyncExternalStore), then the fixed ones: F6 and Shift+F6 in ChatShell,
+ * useSyncExternalStore) and printed as the user's keyboard prints them
+ * (useKeyboardLayout), then the fixed ones: F6 and Shift+F6 in ChatShell,
  * Enter in the Composer, Escape. All are written by `formatShortcut`: the
  * words of the platform (⇧ on a Mac, Shift elsewhere), as in the Settings.
  *
@@ -38,9 +40,10 @@ export function ShortcutsDialog({
   const { t } = useI18n()
   const titleId = useId()
   const shortcuts = useShortcuts()
+  const layout = useKeyboardLayout()
   const rows: [string, string][] = [
     ...SHORTCUT_ACTIONS.map((action): [string, string] => [
-      formatShortcut(shortcuts[action], IS_MAC),
+      formatShortcut(shortcuts[action], IS_MAC, layout),
       t(`shortcuts.${action}`)
     ]),
     fixed('F6', t('help.regionNext')),

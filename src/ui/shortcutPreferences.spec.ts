@@ -139,3 +139,74 @@ describe('the shortcuts of this device', () => {
     }).not.toThrow()
   })
 })
+
+/*
+ * Keys changed in one tab apply in the other tabs, without a reload
+ * (Clément, 2026-11-20). The browser tells the other tabs with a `storage`
+ * event, never the tab that wrote: here « another tab » writes the storage,
+ * then the event comes.
+ */
+describe('the shortcuts changed in another tab', () => {
+  const writeFromAnotherTab = (key: string, value: string): void => {
+    localStorage.setItem(key, value)
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key,
+        newValue: value,
+        storageArea: localStorage
+      })
+    )
+  }
+
+  it('shows the key saved in another tab, without a reload', async () => {
+    const { useShortcuts, renderHook, act } = await load()
+    const { result } = renderHook(() => useShortcuts())
+
+    act(() => {
+      writeFromAnotherTab(KEY, JSON.stringify({ nextRoom: ALT_N }))
+    })
+
+    expect(result.current.nextRoom).toEqual(ALT_N)
+    expect(result.current.openSpotchat).toEqual(MOD_K)
+  })
+
+  it('gives the default back when another tab resets the key', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ nextRoom: ALT_N }))
+    const { useShortcuts, renderHook, act } = await load()
+    const { result } = renderHook(() => useShortcuts())
+    expect(result.current.nextRoom).toEqual(ALT_N)
+
+    act(() => {
+      writeFromAnotherTab(KEY, JSON.stringify({ nextRoom: ALT_DOWN }))
+    })
+
+    expect(result.current.nextRoom).toEqual(ALT_DOWN)
+  })
+
+  it('changes nothing on a storage event for another key', async () => {
+    const { useShortcuts, renderHook, act } = await load()
+    const { result } = renderHook(() => useShortcuts())
+    const before = result.current
+
+    act(() => {
+      // The shortcuts changed under the key too: only its own event counts
+      localStorage.setItem(KEY, JSON.stringify({ nextRoom: ALT_N }))
+      writeFromAnotherTab('twake-chat.display', '{"compact":true}')
+    })
+
+    expect(result.current.nextRoom).toEqual(ALT_DOWN)
+    expect(result.current).toBe(before)
+  })
+
+  it('gives the defaults when another tab leaves no JSON', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ nextRoom: ALT_N }))
+    const { useShortcuts, renderHook, act } = await load()
+    const { result } = renderHook(() => useShortcuts())
+
+    act(() => {
+      writeFromAnotherTab(KEY, '{not json')
+    })
+
+    expect(result.current.nextRoom).toEqual(ALT_DOWN)
+  })
+})

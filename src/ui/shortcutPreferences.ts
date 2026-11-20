@@ -51,17 +51,33 @@ export function resetShortcut(action: ShortcutAction): void {
   saveShortcut(action, DEFAULT_SHORTCUTS[action])
 }
 
-const subscribe = (listener: () => void): (() => void) => {
+/**
+ * A key saved in another tab of the browser: read it again. `key` is null
+ * when that tab cleared the whole storage.
+ */
+function onStorage(event: StorageEvent): void {
+  if (event.key !== KEY && event.key !== null) return
+  cached = null
+  listeners.forEach(listener => {
+    listener()
+  })
+}
+
+/** The page listens to the other tabs while a screen reads the keys. */
+function subscribe(listener: () => void): () => void {
+  if (listeners.size === 0) window.addEventListener('storage', onStorage)
   listeners.add(listener)
   return () => {
     listeners.delete(listener)
+    if (listeners.size === 0) window.removeEventListener('storage', onStorage)
   }
 }
 
 /**
  * The key of every action on this device. Subscribes to the store with
  * useSyncExternalStore, so that a key saved in the Settings works at once
- * wherever it is read; the object stays the same until a save.
+ * wherever it is read, in this tab and the others; the object stays the same
+ * until a save.
  *
  * Used by: ShortcutsSettings, ShortcutsDialog, QuickSwitcher, useShortcutKeys.
  */

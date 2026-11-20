@@ -17,7 +17,7 @@ export type TextFormat =
   | 'code'
   | 'code_block'
 
-/** A key pressed with ⌘ (Ctrl off a Mac); `code` as `KeyboardEvent.code`. */
+/** A key pressed with ⌘ or Ctrl on a Mac (Ctrl off a Mac); `code` as `KeyboardEvent.code`. */
 export interface FormatShortcut {
   code: string
   shift: boolean
@@ -59,8 +59,10 @@ export function formatOfKey(
   },
   isMac: boolean
 ): TextFormat | null {
+  // On a Mac ⌘ or Ctrl, either one, as the keys of Settings › Shortcuts
+  // (shortcutOf of domain/shortcuts.ts; ds may not import domain)
   const hasModifier = isMac
-    ? event.metaKey && !event.ctrlKey
+    ? event.metaKey || event.ctrlKey
     : event.ctrlKey && !event.metaKey
   if (!hasModifier) return null
   return (

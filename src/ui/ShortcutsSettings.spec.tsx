@@ -334,3 +334,46 @@ describe('Settings › Shortcuts', () => {
     expect(keyOf('previousRoom')).toBe('Alt + P')
   })
 })
+
+/*
+ * Keys as printed on the user's keyboard (Clément, 2026-11-20). Without
+ * `navigator.keyboard` (Firefox, Safari, and jsdom), the row shows the
+ * character the key wrote when it was recorded: `event.key`, when it is one
+ * printable character and Alt was not held (Option on a Mac changes it),
+ * else the US print.
+ */
+describe('Settings › Shortcuts without the layout of the keyboard', () => {
+  it('runs where the browser gives no layout', () => {
+    expect('keyboard' in navigator).toBe(false)
+  })
+
+  it('shows the letter the key wrote on an AZERTY, not its US position', () => {
+    renderSettings()
+    change('openSpotchat')
+
+    // The key under the US Q writes A on an AZERTY
+    pressKey({ key: 'A', code: 'KeyQ', ctrlKey: true, shiftKey: true })
+
+    expect(screen.queryByTestId('shortcut-error')).toBeNull()
+    expect(keyOf('openSpotchat')).toBe('Ctrl + Shift + A')
+  })
+
+  it('shows the US print when Alt was held: Option changes the character', () => {
+    renderSettings()
+    change('nextRoom')
+
+    pressKey({ key: 'œ', code: 'KeyQ', altKey: true })
+
+    expect(keyOf('nextRoom')).toBe('Alt + Q')
+  })
+
+  it('shows the US print when the key wrote no single character', () => {
+    renderSettings()
+    change('nextRoom')
+
+    // The circumflex of an AZERTY, a dead key
+    pressKey({ key: 'Dead', code: 'BracketLeft', ctrlKey: true })
+
+    expect(keyOf('nextRoom')).toBe('Ctrl + [')
+  })
+})
