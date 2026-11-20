@@ -45,7 +45,7 @@ export function makeFetchRoomList(deps: {
 
 /**
  * An empty direct room is hidden while the same person has another one that
- * shows a message (D772): never left, so what they write there is seen again.
+ * shows a message (D773): never left, so what they write there is seen again.
  * Applied after D186, so a deleted chat never leaves the person with no row.
  */
 function hideEmptyDuplicates(

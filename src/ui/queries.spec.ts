@@ -114,7 +114,7 @@ describe('the registry of keys and the sync', () => {
     // the form of Calendar and count it opened twice
     'meeting-attendees',
     // Its read may send one uncached `/messages` per room of two with the
-    // person: read when a room opens, never at each sync (D761)
+    // person: read when a room opens, never at each sync (D773)
     'conversation-of',
     // The server's list of delayed events (#1185): a refresh at each sync
     // would cost a GET each time. The list of a room is read again when a
@@ -150,7 +150,7 @@ describe('the registry of keys and the sync', () => {
   })
 })
 
-describe('the conversation links of a room (D761)', () => {
+describe('the conversation links of a room (D773)', () => {
   it('are not read again at each sync, at a message of another room or at a key change', async () => {
     const queryClient = new QueryClient()
     const key = chatKeys.conversationOf('a', '!r:x')
