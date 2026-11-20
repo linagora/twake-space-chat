@@ -62,8 +62,7 @@ function isScheduledMessage(event: DelayedEvent): boolean {
 /** The people the content names: by link with their name, else by `m.mentions`. */
 function mentionsRead(content: IContent): Mention[] {
   const mentions = mentionsOfContent(content)
-  const ids = (content['m.mentions'] as { user_ids?: string[] } | undefined)
-    ?.user_ids
+  const ids = content['m.mentions']?.user_ids
   for (const userId of ids ?? []) {
     if (!mentions.some(mention => mention.userId === userId)) {
       mentions.push({ userId, name: userId })
@@ -74,10 +73,7 @@ function mentionsRead(content: IContent): Mention[] {
 
 function toScheduled(event: DelayedEvent): ScheduledMessage {
   const body = event.content.body as string
-  const replyTo = (
-    event.content['m.relates_to'] as
-      { 'm.in_reply_to'?: { event_id?: string } } | undefined
-  )?.['m.in_reply_to']?.event_id
+  const replyTo = event.content['m.relates_to']?.['m.in_reply_to']?.event_id
   return {
     id: event.delay_id,
     roomId: event.room_id,

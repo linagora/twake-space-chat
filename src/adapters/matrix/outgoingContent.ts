@@ -14,20 +14,15 @@ export function buildOutgoingContent(
   client: MatrixClient,
   roomId: string,
   text: string,
-  {
-    replyToId = null,
-    mentions = [],
-    command = null,
-    isEmote = false,
-    isSilent = false
-  }: OutgoingMessageOptions = {}
+  options: OutgoingMessageOptions = {}
 ): Record<string, unknown> {
+  const { replyToId, mentions, command, isEmote, isSilent } = options
   const author = replyToId
     ? client.getRoom(roomId)?.findEventById(replyToId)?.getSender()
     : undefined
   return {
     ...mentionRepliedAuthor(
-      buildTextContent(text, mentions, isEmote),
+      buildTextContent(text, mentions ?? [], isEmote),
       author,
       client.getUserId()
     ),

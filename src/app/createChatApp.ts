@@ -27,7 +27,6 @@ import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type Notifier } from '@/application/ports/Notifier'
 import { type OwnProfile } from '@/application/ports/OwnProfile'
 import { type Polls } from '@/application/ports/Polls'
-import { type ScheduledMessages } from '@/application/ports/ScheduledMessages'
 import {
   type Presence,
   type StatusListener
@@ -37,6 +36,7 @@ import { type PushSubscriber } from '@/application/ports/PushSubscriber'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
 import { type RoomList } from '@/application/ports/RoomList'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
+import { type ScheduledMessages } from '@/application/ports/ScheduledMessages'
 import { type Scribe } from '@/application/ports/Scribe'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type ServerSearch } from '@/application/ports/ServerSearch'
@@ -198,7 +198,6 @@ import {
   makeEndPoll,
   makeVotePoll
 } from '@/application/useCases/polls'
-import { makeScheduledMessages } from '@/application/useCases/scheduledMessages'
 import {
   makeApproveIdentity,
   makeFetchIdentityWarnings,
@@ -262,6 +261,7 @@ import {
   makeFetchRoomAccess,
   makeStartDirectChat
 } from '@/application/useCases/roomManagement'
+import { makeScheduledMessages } from '@/application/useCases/scheduledMessages'
 import { makeGuardedScribe } from '@/application/useCases/scribe'
 import {
   makeSearchAllMessages,
