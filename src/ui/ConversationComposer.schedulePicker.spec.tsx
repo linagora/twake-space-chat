@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { InMemoryScheduledMessages } from '@/test/fakes/InMemoryScheduledMessages'
 import {
+  draft,
   field,
   openPicker,
   renderScheduleComposer
@@ -90,7 +91,7 @@ describe('the picker of « Schedule message » (#1185)', () => {
 
       expect(server.scheduled).toEqual([])
       expect(screen.getByRole('dialog')).toBeTruthy()
-      expect(field().textContent).toBe(DRAFT)
+      expect(draft()).toBe(DRAFT)
     }
   )
 
@@ -175,12 +176,15 @@ describe('the picker of « Schedule message » (#1185)', () => {
     confirm(dialog)
 
     const failed = await toast('schedule-failed-toast')
-    expect(failed.textContent).toContain('chat.scheduleTooLong')
-    // 24 hours, however the app words them
-    expect(failed.textContent).toMatch(/24|1 day/)
+    // The sentence with the limit (`%{max}`), given as a duration to read:
+    // 24 hours however the language words them, never milliseconds
+    const max = /chat\.scheduleTooLongMax \{"max":"([^"]*)"\}/.exec(
+      failed.textContent
+    )?.[1]
+    expect(max).toMatch(/^(24\s?(h|hr|hrs|hours)|1\s?day)$/)
     expect(within(failed).getByTestId('toast-close')).toBeTruthy()
     expect(server.scheduled).toEqual([])
-    expect(field().textContent).toBe(DRAFT)
+    expect(draft()).toBe(DRAFT)
   })
 
   it('says the moment is too far even when the server does not say its limit', async () => {
@@ -192,8 +196,10 @@ describe('the picker of « Schedule message » (#1185)', () => {
     confirm(dialog)
 
     const failed = await toast('schedule-failed-toast')
+    // The sentence without a limit: none is invented
     expect(failed.textContent).toContain('chat.scheduleTooLong')
-    expect(field().textContent).toBe(DRAFT)
+    expect(failed.textContent).not.toContain('chat.scheduleTooLongMax')
+    expect(draft()).toBe(DRAFT)
   })
 
   it.each([
@@ -213,7 +219,7 @@ describe('the picker of « Schedule message » (#1185)', () => {
       // An error stays until closed
       expect(within(failed).getByTestId('toast-close')).toBeTruthy()
       expect(server.scheduled).toEqual([])
-      expect(field().textContent).toBe(DRAFT)
+      expect(draft()).toBe(DRAFT)
       expect(screen.queryByTestId('schedule-done-toast')).toBeNull()
       expect(analytics.events).not.toContainEqual(
         expect.objectContaining({ name: 'message_scheduled' })

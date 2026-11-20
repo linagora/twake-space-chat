@@ -221,4 +221,32 @@ describe('the scheduled messages of a room', () => {
 
     expect(await scheduled.fetchScheduledMessages(ROOM)).toHaveLength(2)
   })
+
+  // Encryption turned on after the schedule: the message would go out in
+  // the clear at its time, so the sender must still see it and cancel it
+  it('lists and cancels a message scheduled before its room was encrypted, and schedules no other there', async () => {
+    const { server, scheduled } = setup()
+    const id = server.seed({
+      roomId: SECRET,
+      text: 'written in the clear',
+      sendAt: NOW + HOUR,
+      replyToId: null,
+      mentions: []
+    })
+
+    const [held] = await scheduled.fetchScheduledMessages(SECRET)
+    expect(held).toMatchObject({ id, text: 'written in the clear' })
+    expect(
+      await scheduled.scheduleMessage(SECRET, 'another', Date.now() + HOUR, {
+        input: 'pointer'
+      })
+    ).toEqual({ ok: false, error: 'encrypted_room' })
+    expect(
+      await scheduled.cancelScheduledMessage({ id, roomId: SECRET }, 'pointer')
+    ).toEqual({ ok: true })
+
+    expect(await scheduled.fetchScheduledMessages(SECRET)).toEqual([])
+    expect(server.cancelled).toEqual([id])
+    expect(server.delivered).toEqual([])
+  })
 })

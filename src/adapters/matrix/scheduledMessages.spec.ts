@@ -86,10 +86,15 @@ describe('MatrixChatRepository.scheduledMessages, scheduling', () => {
 
     const [now, later] = homeserver.sends()
     expect(homeserver.sends()).toHaveLength(2)
-    expect(now?.query).not.toHaveProperty('org.matrix.msc4140.delay')
-    expect(later?.query).toHaveProperty('org.matrix.msc4140.delay')
+    expect(now?.query).not.toHaveProperty(['org.matrix.msc4140.delay'])
+    // The array form: jest reads the dots of a string as a path
+    expect(later?.query).toHaveProperty(['org.matrix.msc4140.delay'])
     expect(later?.body).toEqual(now?.body)
     expect(later?.body).toMatchObject({
+      format: 'org.matrix.custom.html',
+      formatted_body: expect.stringContaining(
+        '<strong>ready</strong>'
+      ) as string,
       'm.mentions': { user_ids: [BOB.userId] },
       'm.relates_to': { 'm.in_reply_to': { event_id: '$question' } }
     })

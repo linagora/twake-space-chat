@@ -204,4 +204,36 @@ describe('the scheduled messages of a room (#1185)', () => {
       expect(texts()).toEqual(['from here', 'from my phone'])
     })
   })
+
+  // Encryption turned on after the schedule: the message would go out in
+  // the clear at its time, so the sender must still see it and take it back
+  it('still lists a message scheduled before the room was encrypted, and cancels it', async () => {
+    const server = new InMemoryScheduledMessages({ encryptedRoomIds: [ROOM] })
+    const id = server.seed(aScheduled({ text: 'written in the clear' }))
+    open(server)
+
+    await items()
+    expect(texts()).toEqual(['written in the clear'])
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat.scheduledCancel' })
+    )
+
+    expect(await screen.findByText('chat.scheduledEmpty')).toBeTruthy()
+    expect(server.cancelled).toEqual([id])
+    expect(server.delivered).toEqual([])
+  })
+
+  it('titles the day after today « Tomorrow »', async () => {
+    const server = new InMemoryScheduledMessages()
+    // Saturday 21 November, 00:30: tomorrow by the calendar, 14 h 30 away
+    server.seed(aScheduled({ sendAt: NOW + 14.5 * HOUR }))
+    server.seed(aScheduled({ text: 'tonight', sendAt: NOW + 13 * HOUR }))
+    open(server)
+    await items()
+
+    const titles = screen
+      .getAllByTestId('scheduled-day')
+      .map(day => within(day).getByRole('heading').textContent)
+    expect(titles).toEqual(['Today', 'Tomorrow'])
+  })
 })

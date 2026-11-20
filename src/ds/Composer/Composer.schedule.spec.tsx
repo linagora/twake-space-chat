@@ -113,8 +113,10 @@ describe.each(['new', 'classic'] as const)(
 
     it('shows it disabled with its reason, and hands nothing over, where it cannot be used', () => {
       const onSelect = jest.fn()
+      const onSend = jest.fn()
       renderComposer({
         layout,
+        onSend,
         schedule: { label: ENTRY, disabledReason: REASON, onSelect }
       })
       openMenu()
@@ -123,16 +125,19 @@ describe.each(['new', 'classic'] as const)(
       expect(entry.getAttribute('aria-disabled')).toBe('true')
       expect(entry.textContent).toContain(ENTRY)
       expect(screen.getByText(REASON)).toBeTruthy()
-      fireEvent.click(entry)
-
-      expect(onSelect).not.toHaveBeenCalled()
-      expect(field().textContent).toBe('see you at nine')
       // « Send without sound » stays usable beside it
       expect(
         screen
           .getByRole('menuitem', { name: SILENT })
           .getAttribute('aria-disabled')
       ).not.toBe('true')
+      // A press only closes the menu: the field is read once it is closed
+      fireEvent.click(entry)
+
+      expect(onSelect).not.toHaveBeenCalled()
+      expect(onSend).not.toHaveBeenCalled()
+      expect(screen.queryByRole('menu')).toBeNull()
+      expect(field().textContent).toBe('see you at nine')
     })
 
     it('has no menu to open while there is nothing to send', () => {

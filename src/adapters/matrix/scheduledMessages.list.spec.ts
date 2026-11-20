@@ -1,4 +1,5 @@
 import {
+  ENCRYPTED_ROOM_ID,
   makeDelayedRepository,
   ROOM_ID,
   startDelayedHomeserver,
@@ -231,4 +232,24 @@ describe('MatrixChatRepository.scheduledMessages, the list and its actions', () 
       })
     }
   )
+
+  // Encryption turned on after the schedule: the server still holds the
+  // message, in the clear. The sender must see it to take it back
+  it('lists and cancels a message scheduled in a room that is encrypted by now', async () => {
+    const port = await start({
+      list: {
+        delayed_events: [delayed('delay-1', { room_id: ENCRYPTED_ROOM_ID })]
+      }
+    })
+
+    expect(await port.fetchScheduledMessages()).toEqual([
+      expect.objectContaining({
+        id: 'delay-1',
+        roomId: ENCRYPTED_ROOM_ID,
+        text: 'text of delay-1'
+      })
+    ])
+    expect(await port.cancelScheduledMessage('delay-1')).toEqual({ ok: true })
+    expect(homeserver.updates()).toEqual(['delay-1/cancel'])
+  })
 })

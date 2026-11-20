@@ -192,4 +192,22 @@ describe('the « Scheduled messages » button of the composer (#1185)', () => {
     })
     expect(button()).not.toBeNull()
   })
+
+  // Encryption turned on after a schedule: the message would go out in the
+  // clear, and the button is the only way to the view where it is cancelled
+  it('is still there in a room encrypted since, where scheduling another is refused', async () => {
+    const server = new InMemoryScheduledMessages({ encryptedRoomIds: [ROOM] })
+    server.seed(aScheduled())
+    const { onOpenScheduled } = renderScheduleComposer({
+      server,
+      isEncrypted: true
+    })
+
+    fireEvent.click(await screen.findByRole('button', { name: SCHEDULED }))
+    expect(onOpenScheduled).toHaveBeenCalledTimes(1)
+
+    openSendMenu('a secret')
+    const entry = await screen.findByTestId('composer-schedule')
+    expect(entry.getAttribute('aria-disabled')).toBe('true')
+  })
 })
