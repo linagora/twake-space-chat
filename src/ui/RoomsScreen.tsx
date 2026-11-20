@@ -935,6 +935,21 @@ export function RoomsScreen(): ReactElement {
       onToggleFolded={() => {
         toggleFolded(thread)
       }}
+      onLeaveExpanded={() => {
+        setThreads(open =>
+          open.map(other =>
+            other === thread
+              ? { ...other, isExpanded: false, isFolded: true, isAuto: false }
+              : other
+          )
+        )
+        // The conversation comes back with the caret in its field, as a
+        // room picked in Spotchat (the `compose` state of D509)
+        void navigate(
+          { pathname: location.pathname, search: location.search },
+          { replace: true, state: { compose: true } }
+        )
+      }}
       onClose={() => {
         setThreads(open => open.filter(other => other !== thread))
         // Read from the address as it is now: a value of an earlier render

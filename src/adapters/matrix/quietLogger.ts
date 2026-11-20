@@ -19,6 +19,10 @@ export function setSdkErrorSink(
   onError = sink
 }
 
+/** The errcode is written by the server: only the shape of a Matrix code is kept. */
+export const isMatrixErrcode = (value: unknown): value is string =>
+  typeof value === 'string' && /^[A-Z][A-Z0-9_.]{0,63}$/.test(value)
+
 // instanceof, never a name: the build minifies class names. The errcode is
 // written by the server, so only its shape is kept.
 function findCause(args: unknown[]): DiagnosticCause | undefined {
@@ -30,7 +34,7 @@ function findCause(args: unknown[]): DiagnosticCause | undefined {
   }
   const errcode = error instanceof MatrixError ? error.errcode : undefined
   return {
-    ...(errcode && /^[A-Z][A-Z0-9_.]{0,63}$/.test(errcode) && { errcode }),
+    ...(isMatrixErrcode(errcode) && { errcode }),
     ...(error.httpStatus !== undefined && { httpStatus: error.httpStatus }),
     errorClass: error instanceof MatrixError ? 'MatrixError' : 'HTTPError'
   }

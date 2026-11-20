@@ -17,6 +17,7 @@ import {
 
 import { Box, useMediaQuery, useTheme } from '@linagora/twake-mui'
 
+import { claimsEscape, isFreeEscape } from '../escapeKey'
 import { arriving, EASE_DRAWER } from '../motion'
 import { barShownOnScroll, showBarOnScroll } from '../scrollbarOnScroll'
 import { visuallyHidden } from '../visuallyHidden'
@@ -118,28 +119,20 @@ export function ChatShell({
   // (#1033, D710), the rest of the page is inert behind it
   const isEndModal = isNarrow && narrowPane === 'end' && hasEnd
   const behind = isEndModal ? { inert: true } : {}
+  const closesOnEscape =
+    (isOverlaid || isEndModal) && hasEnd && onEndClose !== undefined
   useEffect(() => {
-    if (!(isOverlaid || isEndModal) || !hasEnd || !onEndClose) return
+    if (!closesOnEscape) return
     const close = (event: globalThis.KeyboardEvent): void => {
       // Not the Escape of a menu, a dialog or a field that already used it
       // (the pane itself is a dialog on a phone: it does not count)
-      const target = event.target instanceof Element ? event.target : null
-      const inner = target?.closest(
-        '[role="menu"],[role="dialog"],[role="listbox"]'
-      )
-      if (
-        event.key !== 'Escape' ||
-        event.defaultPrevented ||
-        (inner && inner !== regions.current[4])
-      )
-        return
-      onEndClose()
+      if (isFreeEscape(event, regions.current[4] ?? null)) onEndClose()
     }
     document.addEventListener('keydown', close)
     return () => {
       document.removeEventListener('keydown', close)
     }
-  }, [isOverlaid, isEndModal, hasEnd, onEndClose])
+  }, [closesOnEscape, onEndClose])
   // The side pane shows its scroll bar while it scrolls. An Effect, not its
   // ref: that ref is made again at each render, which would drop the bar
   const showsEnd = Boolean(end)
@@ -369,6 +362,9 @@ export function ChatShell({
             role={isEndModal ? 'dialog' : 'complementary'}
             aria-modal={isEndModal ? true : undefined}
             aria-label={labels.end}
+            // Over the conversation, its Escape comes before the one of
+            // whatever it covers (an expanded thread)
+            {...(closesOnEscape ? claimsEscape : {})}
             tabIndex={-1}
             ref={(element: HTMLElement | null) => {
               regions.current[4] = element

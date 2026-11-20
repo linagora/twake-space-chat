@@ -312,8 +312,10 @@ function usePeople(
   return {
     members,
     ...peerState,
-    peerStatus: useStatus(peerState.peerId),
-    peerPresence: usePresenceText(peerState.peerId)
+    // The person of the open direct message is in focus: read as a
+    // priority (#1297)
+    peerStatus: useStatus(peerState.peerId, true),
+    peerPresence: usePresenceText(peerState.peerId, true)
   }
 }
 

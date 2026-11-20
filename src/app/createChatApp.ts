@@ -972,7 +972,8 @@ export function createChatApp(deps: {
         : null,
       /** The person is on screen: read again until the unshow. */
       watchPresence: presence
-        ? (userId: string) => presence.subscribeShown(userId)
+        ? (userId: string, options?: { priority?: boolean }) =>
+            presence.subscribeShown(userId, options)
         : null,
       setStatus: presence ? makeSetStatus({ presence, analytics }) : null,
       setPreset: presence ? makeSetPreset({ presence, analytics }) : null,

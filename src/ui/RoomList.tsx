@@ -70,6 +70,7 @@ import { PublicRoomsDialog } from './PublicRoomsDialog'
 import { RoomListRow, type RoomListRowActions } from './RoomListRow'
 import { RoomSelectionBar } from './RoomSelectionBar'
 import { useToggleVoiceRoom, useVoiceCalls } from './VoiceRooms'
+import { describeCallError } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { createHubPath, createPath, type CreateKind } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
@@ -982,7 +983,7 @@ export function RoomList(): ReactElement {
       ) : null}
       {voiceRoom.error ? (
         <Alert severity="error" role="alert" data-testid="voice-room-error">
-          {t(`call.error.${voiceRoom.error}`)}
+          {describeCallError(voiceRoom.error, t)}
         </Alert>
       ) : null}
     </CollapsingHeader>

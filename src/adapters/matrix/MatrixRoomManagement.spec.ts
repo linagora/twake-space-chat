@@ -3,7 +3,7 @@ import {
   EventTimeline,
   MatrixError,
   MatrixEvent,
-  type Room,
+  Room,
   RoomEvent,
   createClient
 } from 'matrix-js-sdk'
@@ -751,35 +751,71 @@ describe('MatrixRoomManagement.saveForget', () => {
 })
 
 describe('MatrixRoomManagement.saveDirectRoom', () => {
+  /**
+   * A real room `!dm:t` of Alice, as the sync loads it: these member events
+   * (content, sender, unsigned), `summary` the counts of sliding sync.
+   */
+  async function aliceRoom(
+    fake: ReturnType<typeof createClient>,
+    members: {
+      userId: string
+      content: object
+      sender: string
+      unsigned?: object
+    }[],
+    summary?: { joined: number }
+  ): Promise<Room> {
+    const room = new Room('!dm:t', fake, '@alice:t')
+    await room.addLiveEvents(
+      members.map(
+        ({ userId, content, sender, unsigned }) =>
+          new MatrixEvent({
+            type: 'm.room.member',
+            state_key: userId,
+            sender,
+            event_id: `$member${userId.slice(1, 4)}`,
+            room_id: '!dm:t',
+            content,
+            ...(unsigned && { unsigned })
+          })
+      ),
+      { addToState: true }
+    )
+    if (summary) {
+      // What the sliding sync of the SDK calls with its counts
+      room.setMSC4186SummaryData([], summary.joined, 0)
+    }
+    room.updateMyMembership('join')
+    return room
+  }
+
   it('reuses the room of an is_direct invitation that m.direct lacks', async () => {
     const fake = createClient({
       baseUrl: 'https://matrix.twake.app',
       userId: '@alice:t'
     })
-    const member = (id: string, content: object, sender: string): unknown => ({
-      userId: id,
-      membership: 'join',
-      events: {
-        member: {
-          getContent: () => content,
-          getPrevContent: () => ({ membership: 'invite', is_direct: true }),
-          getUnsigned: () => ({ prev_sender: sender }),
-          getSender: () => sender
+    const room = await aliceRoom(fake, [
+      {
+        userId: '@alice:t',
+        content: { membership: 'join' },
+        sender: '@alice:t',
+        unsigned: {
+          prev_content: { membership: 'invite', is_direct: true },
+          prev_sender: '@bob:t'
         }
-      }
-    })
-    const room = {
-      roomId: '!dm:t',
-      getMyMembership: () => 'join',
-      getMember: (id: string) =>
-        id === '@alice:t'
-          ? member('@alice:t', { membership: 'join' }, '@bob:t')
-          : { membership: 'join' },
-      getMembers: () => [member('@bob:t', { membership: 'join' }, '@bob:t')]
-    }
-    jest.spyOn(fake, 'getRooms').mockReturnValue([room] as never)
-    jest.spyOn(fake, 'getRoom').mockReturnValue(room as never)
+      },
+      { userId: '@bob:t', content: { membership: 'join' }, sender: '@bob:t' }
+    ])
+    jest.spyOn(fake, 'getRooms').mockReturnValue([room])
+    jest
+      .spyOn(fake, 'getRoom')
+      .mockImplementation(id => (id === '!dm:t' ? room : null))
     jest.spyOn(fake, 'getAccountData').mockReturnValue(undefined)
+    jest.spyOn(fake, 'getAccountDataFromServer').mockResolvedValue(null)
+    jest.spyOn(fake, 'getJoinedRooms').mockResolvedValue({
+      joined_rooms: ['!dm:t']
+    })
+    jest.spyOn(fake, 'setAccountData').mockResolvedValue({})
     const create = jest.spyOn(fake, 'createRoom')
 
     await expect(
@@ -789,29 +825,35 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
   })
 
   /** A room of m.direct with bob, where bob is `peer` (null: not loaded). */
-  function directWithBob(
+  async function directWithBob(
     peer: string | null,
     count = 2
-  ): {
+  ): Promise<{
     rooms: MatrixRoomManagement
     create: jest.SpyInstance
     invite: jest.SpyInstance
     profile: jest.SpyInstance
-  } {
+  }> {
     const fake = createClient({
       baseUrl: 'https://matrix.twake.app',
       userId: '@alice:t'
     })
-    const room = {
-      roomId: '!dm:t',
-      getMyMembership: () => 'join',
-      getMember: (id: string) =>
-        id === '@bob:t' && peer ? { membership: peer } : null,
-      getMembers: () => [],
-      getInvitedAndJoinedMemberCount: () => count
+    const alice = {
+      userId: '@alice:t',
+      content: { membership: 'join' },
+      sender: '@alice:t'
     }
-    jest.spyOn(fake, 'getRooms').mockReturnValue([room] as never)
-    jest.spyOn(fake, 'getRoom').mockReturnValue(room as never)
+    const room = peer
+      ? await aliceRoom(fake, [
+          alice,
+          { userId: '@bob:t', content: { membership: peer }, sender: '@bob:t' }
+        ])
+      : // $LAZY: bob not loaded, the counts of the summary alone
+        await aliceRoom(fake, [alice], { joined: count })
+    jest.spyOn(fake, 'getRooms').mockReturnValue([room])
+    jest
+      .spyOn(fake, 'getRoom')
+      .mockImplementation(id => (id === '!dm:t' ? room : null))
     jest
       .spyOn(fake, 'getAccountData')
       .mockReturnValue({ getContent: () => ({ '@bob:t': ['!dm:t'] }) } as never)
@@ -819,6 +861,9 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
       .spyOn(fake, 'createRoom')
       .mockResolvedValue({ room_id: '!new:t' })
     jest.spyOn(fake, 'getAccountDataFromServer').mockResolvedValue(null)
+    jest
+      .spyOn(fake, 'getJoinedRooms')
+      .mockResolvedValue({ joined_rooms: ['!dm:t'] })
     jest.spyOn(fake, 'setAccountData').mockResolvedValue({})
     const invite = jest.spyOn(fake, 'invite').mockResolvedValue({})
     const profile = jest.spyOn(fake, 'getProfileInfo').mockResolvedValue({})
@@ -826,7 +871,7 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
   }
 
   it('reuses the room of a person not loaded yet ($LAZY), never a second one (D357)', async () => {
-    const { rooms, create } = directWithBob(null)
+    const { rooms, create } = await directWithBob(null)
 
     await expect(rooms.saveDirectRoom('@bob:t')).resolves.toEqual({
       ok: true,
@@ -837,7 +882,7 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
   })
 
   it('asks a person who left back into the same room (D357)', async () => {
-    const { rooms, create, invite } = directWithBob('leave', 1)
+    const { rooms, create, invite } = await directWithBob('leave', 1)
 
     // Not offered as the room with them until they are back
     await expect(rooms.fetchDirectRoomId('@bob:t')).resolves.toBeNull()
@@ -850,7 +895,7 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
   })
 
   it('asks back a person whose leave is out of the sync, into the same room (D357)', async () => {
-    const { rooms, create, invite } = directWithBob(null, 1)
+    const { rooms, create, invite } = await directWithBob(null, 1)
 
     await expect(rooms.saveDirectRoom('@bob:t')).resolves.toEqual({
       ok: true,
@@ -861,7 +906,7 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
   })
 
   it('makes a new room when they cannot be asked back (banned, erased)', async () => {
-    const { rooms, create, invite } = directWithBob('leave', 1)
+    const { rooms, create, invite } = await directWithBob('leave', 1)
     invite.mockRejectedValue(new Error('forbidden'))
 
     await expect(rooms.saveDirectRoom('@bob:t')).resolves.toEqual({
@@ -872,7 +917,7 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
   })
 
   it('opens the old room of a deactivated person: invite fails, profile 404 (D673)', async () => {
-    const { rooms, create, invite, profile } = directWithBob('leave', 1)
+    const { rooms, create, invite, profile } = await directWithBob('leave', 1)
     invite.mockRejectedValue(new Error('forbidden'))
     profile.mockRejectedValue(new MatrixError({ errcode: 'M_NOT_FOUND' }, 404))
 
@@ -889,7 +934,7 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
   ])(
     'makes no room when %s: Synapse would hold the request for minutes',
     async (_, status) => {
-      const { rooms, create, profile } = directWithBob(null, 0)
+      const { rooms, create, profile } = await directWithBob(null, 0)
       profile.mockRejectedValue(
         new MatrixError({ errcode: 'M_UNKNOWN' }, status)
       )
@@ -903,7 +948,7 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
   )
 
   it('still makes the room of a person whose profile is hidden (403)', async () => {
-    const { rooms, create, profile } = directWithBob(null, 0)
+    const { rooms, create, profile } = await directWithBob(null, 0)
     profile.mockRejectedValue(new MatrixError({ errcode: 'M_FORBIDDEN' }, 403))
 
     await expect(rooms.saveDirectRoom('@carol:t')).resolves.toEqual({

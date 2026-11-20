@@ -33,6 +33,7 @@ import { InMemoryCallMedia, InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryPresence } from '@/test/fakes/InMemoryPresence'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
@@ -195,6 +196,8 @@ interface Seed {
   contacts?: readonly Contact[]
   /** What the user has read of the room, as the sync says it. */
   readStates?: readonly RoomReadState[]
+  /** The presence of the people; none: no presence. */
+  presence?: InMemoryPresence
 }
 
 interface PaneProps {
@@ -296,6 +299,7 @@ function renderPane(seed: Seed, props: PaneProps = {}): Pane {
       callMedia: new InMemoryCallMedia()
     }),
     ...(hasBook && { directory }),
+    ...(seed.presence && { presence: seed.presence }),
     ...(seed.hasScribe && {
       scribe: {
         isSignedIn: () => true,
@@ -562,6 +566,54 @@ describe('ChatPane', () => {
       // No status nor presence known: the line under the name stays empty
       expect(screen.getByTestId('pane-subtitle').textContent).toBe('')
       expect(screen.queryByText(/info\.members/)).toBeNull()
+    })
+
+    // #1297, D761: the person of the open direct message is read every
+    // 15 s; the authors of a channel once a minute
+    describe('the presence it watches', () => {
+      function watchedPresence(): {
+        presence: InMemoryPresence
+        watched: unknown[][]
+      } {
+        const presence = new InMemoryPresence()
+        const watched: unknown[][] = []
+        presence.subscribeShown = (...watch: unknown[]) => {
+          watched.push(watch)
+          return () => undefined
+        }
+        return { presence, watched }
+      }
+
+      it('watches the person of a direct message as a priority', async () => {
+        const { presence, watched } = watchedPresence()
+        presence.statuses.set(PEER, 'Lunch')
+        renderPane({ ...DIRECT, presence })
+
+        await opened('Peer')
+        await waitFor(() => {
+          expect(screen.getByTestId('pane-subtitle').textContent).toContain(
+            'Lunch'
+          )
+        })
+        expect(watched).toContainEqual([PEER, { priority: true }])
+      })
+
+      it('watches the author of a message of a channel with no priority', async () => {
+        const { presence, watched } = watchedPresence()
+        renderPane({
+          room: channel(),
+          info: anInfo(),
+          memberIds: [ME, PEER],
+          messages: [aMessage({ senderId: PEER, senderName: 'Peer' })],
+          presence
+        })
+
+        await opened()
+        await waitFor(() => {
+          expect(watched.map(watch => watch[0])).toContain(PEER)
+        })
+        expect(watched).not.toContainEqual([PEER, { priority: true }])
+      })
     })
 
     it('marks a room where an assistant reads along', async () => {

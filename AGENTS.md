@@ -271,9 +271,12 @@ settled in silence (D620).
   with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
   polls are MSC3381, read under both names, sent under the unstable ones
   (`adapters/matrix/polls.ts`); the status is the `status_msg` of presence,
-  read where a person is shown and read again while still shown, every 15 s
-  with the focus, every minute without (D474); a visible tab keeps the user
-  online (`MatrixPresence`); a person
+  read where a person is shown and read again while still shown: 8 people at
+  most, once a minute, the person in focus (priority) every 15 s with the
+  focus, everyone once a minute without (D474, D761); a visible tab keeps the
+  user online, a GET of their own status before each PUT (two browsers of one
+  account would overwrite each other's status otherwise)
+  (`MatrixPresence`); a person
   shows a presence dot on the avatar (`ds/PresenceBadge`) and `status ·
   presence` under the name of a direct message (`ds/StatusLine`, D466); never a
   second `/sync`: it would take the to-device messages of the sliding sync; votes are sent in the clear in an
@@ -404,7 +407,9 @@ re-authentication page of Synapse in the app (not written yet).
 Twake Space opens Chat by a link (D15): `/rooms/:roomId` with `?event=` (a
 message), `?thread=` (the thread opens in a window over the room, which stays open
 across navigation, D3; its button expands it into the middle column, in place of the
-conversation, D406) or
+conversation, D406; Escape with the focus in it folds the window, or sends the
+expanded thread back to its window, folded, after whatever else Escape closes
+there, `ds/escapeKey.ts`, D762) or
 `?user=` (the side pane shows the profile in place of the room info), and
 `?via=`: the servers of a matrix.to link, through which a room the user is not
 in is previewed (MSC3266 summary) and joined (D581; Spotchat offers « Join » for one such address typed whole, D678). `TWAKE_SPACE_URL` (run time) is the

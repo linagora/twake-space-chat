@@ -191,6 +191,19 @@ function baseType(mimeType: string): string {
   return (mimeType.split(';')[0] ?? '').trim().toLowerCase()
 }
 
+/**
+ * The extension of the files of an image type (`jpg` for `image/jpeg`), null
+ * for any other type: read from the table that types a file by its extension.
+ * Used by: downloadName.
+ */
+export function imageExtension(mimeType: string): string | null {
+  const base = baseType(mimeType)
+  const entry = Object.entries(IMAGE_TYPES_BY_EXTENSION).find(
+    ([, type]) => type === base
+  )
+  return entry ? entry[0] : null
+}
+
 /** A script can hide in an SVG: its preview is a PNG drawn from it (D-svg). */
 export function isSvg(mimeType: string): boolean {
   return baseType(mimeType) === 'image/svg+xml'

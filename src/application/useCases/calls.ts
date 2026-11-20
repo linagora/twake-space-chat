@@ -10,6 +10,7 @@ import {
   type CallBackgroundEffect,
   type CallDeviceKind,
   type CallError,
+  type CallJoinResult,
   type CallMediaKind,
   type CallRing,
   type MeetActionError
@@ -54,7 +55,7 @@ export interface CallControls {
      * with a frame, in a room that is neither encrypted nor a voice room.
      */
     inFrame?: boolean
-  ) => Promise<Result<CallError>>
+  ) => Promise<CallJoinResult>
   leave: (input: InputMethod) => Promise<void>
   /**
    * False when the browser refused the change: a microphone or a camera it
@@ -166,9 +167,13 @@ export function makeCallControls(deps: {
     features: deps.meetFeatures ?? null
   })
 
-  const fail = (roomId: string, error: CallError): Result<CallError> => {
+  const fail = (
+    roomId: string,
+    error: CallError,
+    status?: number
+  ): CallJoinResult => {
     analytics.track({ name: 'call_failed', roomId, errorCode: error })
-    return { ok: false, error }
+    return { ok: false, error, ...(status !== undefined && { status }) }
   }
 
   const frameFailures = makeFrameFailures()
@@ -176,9 +181,9 @@ export function makeCallControls(deps: {
     calls,
     getSession: () => state.session,
     notify: state.notify,
-    fail: (roomId, error) => {
+    fail: (roomId, error, status) => {
       frameFailures.emit(error)
-      return fail(roomId, error)
+      return fail(roomId, error, status)
     },
     announceJoin: call => announceJoin(join, call),
     nativeRooms: [
