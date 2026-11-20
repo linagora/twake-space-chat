@@ -3,8 +3,7 @@
 **Status (2026-11-20)**: proposal, validated in its outline by Clément the
 same day (« OK j'aime tes idées go »). Lot 1 is being built (branch
 `feat/meeting-card-v2`, Twake Calendar branch `feat/chat-intents-v2`). Lots
-2 to 4 are not built. One section waits for an analysis: encrypted rooms.
-Each lot records its own Dnn (number chosen at merge).
+2 to 4 are not built. Each lot records its own Dnn (number chosen at merge).
 
 Goal (Clément, 2026-11-20): « pas avoir besoin d'aller sur Calendar pour
 faire des trucs depuis Chat ». A member sends an event of Twake Calendar
@@ -72,12 +71,18 @@ The card of D769 shows the attendees and lets each invited member answer.
 - **When a meeting is associated**: a message goes to the room with its card
   (« Clément a associé « Point d'équipe », tous les lundis à 10:00 »), so
   that the members learn of it.
-- **Storage**: in a room in the clear, one state event per meeting,
-  `app.twake.chat.meeting_link`, state key = the uid of the event, content =
-  the meeting as the card reads it (no e-mail). Removing it = an empty
-  content. Only a moderator may send it: its power level is the one of the
-  state events (50), enforced by the server. In an encrypted room: see
-  « Encrypted rooms ».
+- **Storage**: one state event per meeting, `app.twake.chat.meeting`, its
+  state key an opaque random id (never the uid of Calendar, which the
+  operator could match; never an event id, which would take two writes per
+  update). In a room in the clear, its content is the meeting as the card
+  reads it (no e-mail). In an encrypted room, its content is only
+  `{ "event_id": "$…" }`, pointing to an encrypted `m.text` of the room whose
+  readable `body` serves other clients and whose key `app.twake.chat.meeting`
+  holds the meeting (see « Encrypted rooms »). Removing it = an empty
+  content. Only a moderator may send it: it falls on `state_default` (50),
+  enforced by the server; the client checks `maySendStateEvent` first, as
+  the pins do. In a direct room both people are at 100, so both may
+  associate.
 - **Freshness**: when the pane opens (and before a reminder, lot 4), the
   client of an attendee reads each associated event in Calendar (cache
   5 min). Only attendees can read the event, so a moderator's client that
@@ -119,11 +124,39 @@ The card of D769 shows the attendees and lets each invited member answer.
 
 ## Encrypted rooms
 
-The state of a room is never encrypted in Matrix: in an encrypted room, the
-title, hours and links of an associated meeting would be readable by the
-server. Options are being analysed (2026-11-20); this section will hold the
-choice and its Dnn.
+The state of a room is never encrypted in Matrix, so in an encrypted room
+the state only points to an encrypted event, as `m.room.pinned_events` does
+(analysis of 2026-11-20, option chosen among five):
 
+| Option | Rejected because |
+|---|---|
+| Whole meeting in the state | the server reads title, hours and links |
+| Encrypted state (MSC4362, MSC3414) | open MSCs; MSC4362 encrypts the whole state of the room (name, topic, pins), which breaks the readers of state in the clear (bots, the harness, other clients) |
+| Only the uid of Calendar in the state | only the attendees of the event can read it in Calendar; the uid can be matched by the operator |
+| Account data of the room | per user: the other members never see it |
+
+Client rules:
+
+- only the event the state points to counts; an edit (`m.replace`) of it is
+  ignored, an update is a new event and a new pointer;
+- a target redacted, missing or undecryptable shows « Détails
+  indisponibles », as the spec allows for pins (« the current user may not
+  be able to see some of the events pinned »);
+- the cache of a target that failed to decrypt is retried when its keys
+  arrive (unlike `MatrixPins.findEvent` today).
+
+Limits:
+
+- a member who joins later reads the target only with its keys: with the
+  history `shared`, keys are sent on invite from a cross-signed device (spec
+  v1.19, « Sharing keys between users ») or come from the key backup; a
+  `restricted` join of a channel of a space has no inviter, so no keys. A
+  moderator then uses « Partager à nouveau » (a new event, a new pointer);
+  no automatic resend on each join, which would fill the timeline;
+- with the history `invited` or `joined`, a later member never reads it.
+
+A room in the clear and `world_readable` (public page): the association, its
+links included, is as public as any message of that room.
 ## Not in v1
 
 - A reminder with the app closed (push).
@@ -139,9 +172,13 @@ cozy/cozy-twakecalendar, the Calendar team told (one message):
   branch `feat/open-event-intent`);
 - lot 2: intent `PICK`;
 - lot 3: the CORS of `calendar-backend` for the origins of Chat.
+- lot 4: nothing.
 
 ## Decisions to record
 
 One Dnn per lot when it is built: the card v2 (updates D769), the share
-(lot 2), the association and its storage (lot 3, with the encrypted case),
-the reminders (lot 4).
+(lot 2), the association and its storage (lot 3: `app.twake.chat.meeting`,
+its two forms, the client rules above, no deviation from D418, MSC4362
+set aside), the reminders (lot 4). The name `app.twake.chat.meeting` is both
+the key of the card in a message (D769) and the type of the state event: one
+meeting, one shape.
