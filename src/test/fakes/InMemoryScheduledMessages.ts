@@ -30,6 +30,7 @@ export class InMemoryScheduledMessages implements ScheduledMessages {
   } | null = null
   private updateFailure: ScheduledMessageError | null = null
   private listFailures = 0
+  private held: Promise<void> | null = null
 
   constructor(
     private readonly options: {
@@ -68,6 +69,18 @@ export class InMemoryScheduledMessages implements ScheduledMessages {
     this.listFailures = times
   }
 
+  /** The reads of the list wait until the function returned is called. */
+  holdListing(): () => void {
+    let release = (): void => undefined
+    this.held = new Promise<void>(resolve => {
+      release = resolve
+    })
+    return () => {
+      this.held = null
+      release()
+    }
+  }
+
   fetchCanSchedule(): Promise<boolean> {
     return Promise.resolve(this.options.isSupported !== false)
   }
@@ -87,7 +100,9 @@ export class InMemoryScheduledMessages implements ScheduledMessages {
       this.listFailures -= 1
       return Promise.reject(new Error('Network error'))
     }
-    return Promise.resolve(this.scheduled.map(message => ({ ...message })))
+    const read = (): readonly ScheduledMessage[] =>
+      this.scheduled.map(message => ({ ...message }))
+    return this.held ? this.held.then(read) : Promise.resolve(read())
   }
 
   cancelScheduledMessage(id: string): Promise<Result<ScheduledMessageError>> {

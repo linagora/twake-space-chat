@@ -57,7 +57,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   jest.useRealTimers()
-  process.env.TZ = 'UTC'
 })
 
 // Issue #1185: the view of the messages the sender scheduled in this room,
@@ -88,7 +87,9 @@ describe('the scheduled messages of a room (#1185)', () => {
     )
   })
 
-  it('shows each message with its words and the time it goes', async () => {
+  // The time is read on the clock of the device: UTC under jest, which
+  // takes no other zone from a spec (a second zone is not covered here)
+  it('shows each message with its words and the time it goes, in the zone of the device', async () => {
     open(threeMessages())
     const [first, , last] = await items()
 
@@ -96,20 +97,6 @@ describe('the scheduled messages of a room (#1185)', () => {
     expect(first?.textContent).toMatch(/11:00/)
     expect(last?.textContent).toContain('in December')
     expect(last?.textContent).toMatch(/2:30\s?PM|14:30/)
-  })
-
-  it('shows the time in the zone of the device: the same moment reads otherwise in Tokyo', async () => {
-    process.env.TZ = 'Asia/Tokyo'
-    // 11:00 UTC is 20:00 in Tokyo; fails here if the runtime ignores the zone
-    expect(new Date(NOW + HOUR).getHours()).toBe(20)
-    const server = new InMemoryScheduledMessages()
-    server.seed(aScheduled({ sendAt: NOW + HOUR }))
-    open(server)
-
-    const [only] = await items()
-
-    expect(only?.textContent).toMatch(/8:00\s?PM|20:00/)
-    expect(only?.textContent).not.toMatch(/11:00/)
   })
 
   it('has a title, and a way back to the conversation', async () => {
@@ -141,6 +128,20 @@ describe('the scheduled messages of a room (#1185)', () => {
         ).toBe(id)
       }
     }
+  })
+
+  it('says it is loading while the server has not answered, then lists', async () => {
+    const server = threeMessages()
+    const release = server.holdListing()
+    open(server)
+
+    expect(await screen.findByRole('progressbar')).toBeTruthy()
+    expect(screen.queryByText('chat.scheduledEmpty')).toBeNull()
+    expect(screen.getByRole('button', { name: 'common.back' })).toBeTruthy()
+    release()
+
+    expect(await items()).toHaveLength(3)
+    expect(screen.queryByRole('progressbar')).toBeNull()
   })
 
   it('says so when nothing is scheduled, the way back still there', async () => {

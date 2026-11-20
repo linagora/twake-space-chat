@@ -95,6 +95,20 @@ export function describeScheduledMessagesContract(
     expect((await listed(result.id)).replyToId).toBe('$question')
   })
 
+  it('keeps the people the text names', async () => {
+    const result = await port.saveScheduledMessage(
+      subject.roomId,
+      'ready Bob?',
+      inAnHour(),
+      { mentions: [{ userId: '@bob:localhost', name: 'Bob' }] }
+    )
+    if (!result.ok) throw new Error(result.error)
+
+    const { mentions } = await listed(result.id)
+
+    expect(mentions.map(mention => mention.userId)).toEqual(['@bob:localhost'])
+  })
+
   it('keeps one list for the account: the messages of every room', async () => {
     const first = await schedule(subject.roomId, 'here')
     const second = await schedule(subject.otherRoomId, 'there')

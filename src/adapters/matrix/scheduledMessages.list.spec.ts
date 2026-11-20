@@ -119,6 +119,33 @@ describe('MatrixChatRepository.scheduledMessages, the list and its actions', () 
     ])
   })
 
+  it('reads a message back so that scheduling it again sends the same content', async () => {
+    // Changing the time is a new delayed event: nothing may be lost on the way
+    const options: DelayedHomeserverOptions = {}
+    const port = await start(options)
+    const later = Date.now() + HOUR
+    await port.saveScheduledMessage(ROOM_ID, '**ready** Bob?', later, {
+      replyToId: '$question',
+      mentions: [{ userId: '@bob:twake.app', name: 'Bob' }]
+    })
+    options.list = {
+      delayed_events: [
+        delayed('delay-1', { content: homeserver.sends()[0]?.body })
+      ]
+    }
+
+    const [read] = await port.fetchScheduledMessages()
+    if (!read) throw new Error('Nothing read back')
+    await port.saveScheduledMessage(read.roomId, read.text, later + HOUR, {
+      replyToId: read.replyToId,
+      mentions: read.mentions
+    })
+
+    const [first, again] = homeserver.sends()
+    expect(homeserver.sends()).toHaveLength(2)
+    expect(again?.body).toEqual(first?.body)
+  })
+
   it('leaves out the delayed events of the calls and anything that is no message', async () => {
     const port = await start({
       list: {

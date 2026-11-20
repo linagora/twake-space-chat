@@ -38,7 +38,7 @@ async function aliceSchedulesElsewhere(
   delay: number
 ): Promise<void> {
   const response = await fetch(
-    `${HOMESERVER}${DELAYED}/rooms/${encodeURIComponent(roomId)}/send/m.room.message/e2e${String(Date.now())}?org.matrix.msc4140.delay=${String(delay)}`,
+    `${HOMESERVER}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/e2e${String(Date.now())}?org.matrix.msc4140.delay=${String(delay)}`,
     {
       method: 'PUT',
       headers: {

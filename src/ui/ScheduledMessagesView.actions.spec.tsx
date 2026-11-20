@@ -117,7 +117,7 @@ describe('acting on a scheduled message from its view (#1185)', () => {
 
       await press('in an hour', action)
 
-      const failed = await screen.findByTestId('scheduled-failed-toast')
+      const failed = await screen.findByTestId('schedule-failed-toast')
       expect(within(failed).getByTestId('toast-close')).toBeTruthy()
       expect(texts()).toEqual(['in an hour', 'this afternoon'])
       expect(view.server.scheduled).toHaveLength(2)
@@ -186,7 +186,7 @@ describe('acting on a scheduled message from its view (#1185)', () => {
     fireEvent.change(input, { target: { value: 'new words' } })
     fireEvent.click(await inDialog('chat.scheduledSave'))
 
-    expect(await screen.findByTestId('scheduled-failed-toast')).toBeTruthy()
+    expect(await screen.findByTestId('schedule-failed-toast')).toBeTruthy()
     expect(view.server.scheduled.map(message => message.text)).toEqual([
       'in an hour',
       'this afternoon'
