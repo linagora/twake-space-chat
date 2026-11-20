@@ -117,45 +117,55 @@ const memberRow = async (name: string): Promise<HTMLElement> => {
   return row
 }
 
-/** The innermost element of `row` that holds the whole `id`. */
-function idLine(row: HTMLElement, id: string): HTMLElement {
-  const holders = Array.from(row.querySelectorAll<HTMLElement>('*')).filter(
-    element => element.textContent === id
-  )
-  const line = holders.at(-1)
-  if (!line) throw new Error(`no element holds ${id} alone`)
-  return line
+const localOf = (id: string): string => id.slice(0, id.indexOf(':'))
+const serverOf = (id: string): string => id.slice(id.indexOf(':'))
+
+/** The two parts of the id as the row shows them, and the box they share. */
+function idParts(
+  row: HTMLElement,
+  id: string
+): { line: HTMLElement; local: HTMLElement; server: HTMLElement } {
+  const local = within(row).getByText(localOf(id))
+  const server = within(row).getByText(serverOf(id))
+  const line = local.parentElement
+  if (!line?.contains(server) || line.textContent !== id)
+    throw new Error(
+      `the row does not show ${id} as its local part, then its server`
+    )
+  return { line, local, server }
 }
 
-/** The elements the id is made of, when it is drawn in several pieces. */
-const idPieces = (row: HTMLElement, id: string): HTMLElement[] =>
-  Array.from(idLine(row, id).querySelectorAll<HTMLElement>('*'))
+/**
+ * jsdom draws nothing, so the two lines are read from the styles a browser
+ * lays them out with (checked in Chrome on a static page, issue #1205): the
+ * box of the id wraps, so the server goes under the local part instead of
+ * squeezing it, and both share a line only when both fit.
+ */
+function expectServerGoesUnder(row: HTMLElement, id: string): void {
+  expect(getComputedStyle(idParts(row, id).line).flexWrap).toBe('wrap')
+}
 
 /**
- * jsdom draws nothing, so the cut is read from the styles: one box holds the
- * whole id on one line and ends it with an ellipsis; nothing inside it cuts
- * a second time, nor lays the id out as flex items, which that ellipsis
- * would not reach.
+ * A part alone wider than the row: one line, no wider than the row, cut by
+ * its own ellipsis. Never clipped bare, never pushed out of the row.
  */
-function expectOneCutAtTheEnd(row: HTMLElement, id: string): void {
-  const boxes = Array.from(row.querySelectorAll<HTMLElement>('*')).filter(
-    element => id.includes(element.textContent) && element.textContent !== ''
-  )
-  const cuts = boxes.filter(
-    box => getComputedStyle(box).textOverflow === 'ellipsis'
-  )
-  expect(cuts.map(box => box.textContent)).toEqual([id])
-  const [line] = cuts
-  if (!line) throw new Error('no ellipsis')
-  const cut = getComputedStyle(line)
-  expect(cut.whiteSpace).toBe('nowrap')
-  expect(cut.overflow).toBe('hidden')
+function expectOwnEllipsis(part: HTMLElement): void {
+  const style = getComputedStyle(part)
+  expect(style.overflow).toBe('hidden')
+  expect(style.textOverflow).toBe('ellipsis')
+  expect(['nowrap', 'pre']).toContain(style.whiteSpace)
+  // Held to the width of the row: by a cap, or by shrinking
   expect(
-    boxes
-      .filter(box => line.contains(box))
-      .map(box => getComputedStyle(box).display)
-      .filter(display => display.includes('flex'))
-  ).toEqual([])
+    style.maxWidth === '100%' ||
+      (style.minWidth === '0' && style.flexShrink !== '0')
+  ).toBe(true)
+}
+
+function expectTwoLineId(row: HTMLElement, id: string): void {
+  expectServerGoesUnder(row, id)
+  const { local, server } = idParts(row, id)
+  expectOwnEllipsis(local)
+  expectOwnEllipsis(server)
 }
 
 describe('RoomMembers', () => {
@@ -241,67 +251,84 @@ describe('RoomMembers', () => {
     expect(name.textOverflow).toBe('ellipsis')
   })
 
-  // Issue #1205: in a narrow row the local part of the id vanished to a stump
-  // of « @ » while the server stayed whole. The id is cut at its end, in one
-  // place, as any one-line text (reverses the member id of D632).
+  // D632: a row wide enough shows the id cut in its middle, its server whole
+  it('cuts a long id in its middle, its server always in view', async () => {
+    setup({ members: [aMember('@bob:localhost', { name: 'Bob' })] })
+
+    const row = await memberRow('@bob:localhost')
+    // The whole id is still read and found whole
+    expect(row.textContent).toContain('@bob:localhost')
+    const start = getComputedStyle(within(row).getByText('@bob'))
+    expect(start.minWidth).toBe('0')
+    expect(start.overflow).toBe('hidden')
+    expect(start.textOverflow).toBe('ellipsis')
+    expect(start.whiteSpace).toBe('nowrap')
+    expect(
+      getComputedStyle(within(row).getByText(':localhost')).flexShrink
+    ).toBe('0')
+  })
+
+  // Issue #1205: in a row narrower than the server of the id, the local part
+  // vanished to a stump of « @ » and the server was clipped with no ellipsis.
+  // The id then takes two lines, local part first, server under it, each cut
+  // at its end as the last resort (Dxxx, completes D632).
   describe.each([
     // The id of the report: hyphens in its server name
     '@tprudentova:space.twake-dev.lin-saas.com',
     // No hyphen anywhere: no place where a browser may break it
     '@tprudentova:space.twakedev.linsaas.example.com'
   ])('the id %s, too long for its row', id => {
-    it('never gives up its start while its server stays whole', async () => {
+    it('puts its server on a second line rather than squeeze its local part', async () => {
       setup({ members: [aMember(id, { name: 'Taisiya' })] })
 
-      expect(
-        idPieces(await memberRow('Taisiya'), id).filter(
-          piece => getComputedStyle(piece).flexShrink === '0'
-        )
-      ).toEqual([])
+      expectServerGoesUnder(await memberRow('Taisiya'), id)
     })
 
-    it('is cut in one place, by one ellipsis at its end', async () => {
+    it('cuts its local part by an ellipsis when that part alone is too wide', async () => {
       setup({ members: [aMember(id, { name: 'Taisiya' })] })
 
-      expectOneCutAtTheEnd(await memberRow('Taisiya'), id)
+      expectOwnEllipsis(idParts(await memberRow('Taisiya'), id).local)
     })
 
-    it('stays whole in the row, for a reader and a search of the page', async () => {
+    it('cuts its server by an ellipsis when that part alone is too wide', async () => {
       setup({ members: [aMember(id, { name: 'Taisiya' })] })
 
-      expect((await memberRow('Taisiya')).textContent).toContain(id)
+      expectOwnEllipsis(idParts(await memberRow('Taisiya'), id).server)
+    })
+
+    it('stays whole in the row, local part then server, for a reader and a search of the page', async () => {
+      setup({ members: [aMember(id, { name: 'Taisiya' })] })
+
+      const row = await memberRow('Taisiya')
+      expect(row.textContent).toContain(id)
+      expect(idParts(row, id).line.textContent).toBe(id)
     })
 
     it.each([
       ['an owner', { role: 'admin', powerLevel: 100, isOwner: true }],
       ['someone invited', { isInvited: true }],
       ['a reader', { isReadOnly: true }]
-    ] as const)('is cut the same beside the label of %s', async (_, what) => {
-      setup({ members: [aMember(id, { name: 'Taisiya', ...what })] })
+    ] as const)(
+      'takes its two lines beside the label of %s',
+      async (_, what) => {
+        setup({ members: [aMember(id, { name: 'Taisiya', ...what })] })
 
-      const row = await memberRow('Taisiya')
-      expect(row.textContent).not.toBe(`Taisiya${id}`)
-      expect(
-        idPieces(row, id).filter(
-          piece => getComputedStyle(piece).flexShrink === '0'
+        const row = await memberRow('Taisiya')
+        // The label is there, after the id
+        expect(row.textContent).toMatch(
+          /^Taisiya@.+\.com(members|permissions)\./
         )
-      ).toEqual([])
-      expectOneCutAtTheEnd(row, id)
-    })
+        expectTwoLineId(row, id)
+      }
+    )
 
-    it('is cut the same for a banned person', async () => {
+    it('takes its two lines for a banned person', async () => {
       setup({
         banned: [aMember(id, { name: 'Taisiya' })],
         bansEnabled: true
       })
 
-      const row = await screen.findByTestId('banned-member')
-      expect(
-        idPieces(row, id).filter(
-          piece => getComputedStyle(piece).flexShrink === '0'
-        )
-      ).toEqual([])
-      expectOneCutAtTheEnd(row, id)
+      expectTwoLineId(await screen.findByTestId('banned-member'), id)
     })
   })
 
