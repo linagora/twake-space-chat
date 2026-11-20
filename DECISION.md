@@ -10702,9 +10702,10 @@ Clément: in the full screen of a code block, force the line breaks instead of a
 - **Not covered**: the status is not shown in the toast of a failure in the frame (the frame gives the code only) nor under a voice room of the list (its hook keeps the code only); page-alone mode reports nothing, as in D703; the dev failure of the issue itself was not reproduced: the side service of dev shows no error and the report predates D703.
 - `src/adapters/matrix/MatrixCalls.ts`, `quietLogger.ts`, `src/application/useCases/callJoin.ts`, `callFrameJoin.ts`, `calls.ts`, `src/locales/*.json`, `docs/analytics.md`, `src/ui/calls/useCall.ts`, `usePreCallJoin.ts`, `useIncomingRing.ts`, `useJoinCall.ts`, `CallFailedNotice.tsx`, `src/ui/RoomList.tsx`.
 
-## Dxxx. A call member cannot turn the call of an encrypted room to clear (issue #1374, 2026-11-20; updates D430)
+## Dxxx. A call member cannot turn the call of an encrypted room to clear (issue #1374, 2026-11-20; updates D430, D216)
 
 - **No flag read**: the app no longer reads `app.twake.encrypted` of a membership. No client writes it since D430, and a forged one made every later call of an encrypted room clear. The room alone decides (`MatrixCalls.fetchCallEncryption`).
-- **Membership lifetime**: a membership without `expires` lasts 4 h after its start, as in matrix-js-sdk (MSC4143, `DEFAULT_EXPIRE_DURATION`); before, it was in the call for ever. `expires: 0` now ends it at once, as the SDK does (`??`); before, 0 meant no end.
+- **Membership lifetime**: a membership without `expires` lasts 4 h after its start, as in matrix-js-sdk (MSC4143, `DEFAULT_EXPIRE_DURATION`); before, it was in the call for ever. `expires: 0` now ends it at once, as the SDK does (`??`); before, 0 meant no end. The service worker that watches a ring (`public/call-watch.js`) follows the same rule.
 - **Risk**: a call started before D430 in a clear room with the flag true is now joined in the clear. No such call can still be going on.
-- `src/adapters/matrix/MatrixCalls.ts`, `src/adapters/matrix/callRing.ts`, `src/adapters/matrix/callEncryption.ts`.
+- **Not covered**: a huge `expires` or a `created_ts` in the future still keeps a phantom member in the call (its row, the ring), as in matrix-js-sdk; the encryption no longer depends on it. Not capped: the SDK renews `expires` from `created_ts` in a long call.
+- `src/adapters/matrix/MatrixCalls.ts`, `src/adapters/matrix/callRing.ts`, `src/adapters/matrix/callEncryption.ts`, `public/call-watch.js`.

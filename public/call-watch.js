@@ -10,6 +10,8 @@ const SESSION_STORE = 'session'
 const DECLINE_TYPE = 'org.matrix.msc4310.rtc.decline'
 const DECLINE_TYPES = [DECLINE_TYPE, 'm.rtc.decline']
 const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
+/** A membership without `expires`: DEFAULT_EXPIRE_DURATION of matrix-js-sdk. */
+const DEFAULT_EXPIRE_MS = 4 * 60 * 60 * 1000
 /**
  * The newest events of the call: a whole room state may weigh megabytes, for
  * every member of a channel that rings. ponytail: a call of more than 50
@@ -103,10 +105,12 @@ const isRoomCall = content =>
 
 const hasExpired = (event, now) => {
   const { expires, created_ts: createdAt } = event.content
-  if (typeof expires !== 'number' || expires <= 0) return false
   const start =
     typeof createdAt === 'number' ? createdAt : event.origin_server_ts
-  return start + expires <= now
+  // As callRing.ts and matrix-js-sdk: 4 h without `expires` (Dxxx)
+  return (
+    start + (typeof expires === 'number' ? expires : DEFAULT_EXPIRE_MS) <= now
+  )
 }
 
 const isLive = (event, now) =>
