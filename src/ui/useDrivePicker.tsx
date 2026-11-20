@@ -1,12 +1,20 @@
-import { useEffect, useState, type ReactElement } from 'react'
+import {
+  Component,
+  useEffect,
+  useState,
+  type ReactElement,
+  type ReactNode
+} from 'react'
 
 import { useTheme } from '@linagora/twake-mui'
 
+import { reportDiagnostic } from '@/app/errorReporting'
 import { type DriveLink } from '@/application/ports/DrivePicker'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { IntentDialog } from '@/ds/IntentDialog/IntentDialog'
 
 import { useChatApp } from './chatAppContext'
+import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
 // The room whose Drive picker opens again once back from the Twake SSO
@@ -16,10 +24,59 @@ const REOPEN_KEY = STORAGE_KEYS.driveReopen
 const MAX_FILE_SIZE = 50 * 1024 * 1024
 
 /**
+ * Tells the diagnostics where the picker failed (#1257): `sdk`, `token`,
+ * `intent-create` or `intent-timeout`, read on the `stage` of the error
+ * (`DrivePickError`), or `render` for the dialog itself. Sentry gets the
+ * stage as the operation of the area `drive`, with the message scrubbed of
+ * ids and tokens (`reportDiagnostic`).
+ * Used by: `useDrivePicker`.
+ */
+function reportStage(error: unknown, stage: unknown): void {
+  if (typeof stage !== 'string') return
+  reportDiagnostic(error, { area: 'drive', operation: stage })
+}
+
+/**
+ * Catches an error thrown while the dialog of Drive is drawn, so that it
+ * never reaches the conversation around it nor the crash screen of the page
+ * (`RootErrorBoundary`, D728).
+ *
+ * How it works: an error boundary must be a class, since only a class has
+ * `getDerivedStateFromError`. Once it caught an error it draws nothing and
+ * tells `onError`; it starts again when its owner gives it a new `key`.
+ *
+ * Used by: `useDrivePicker`, around `IntentDialog`.
+ */
+class DialogBoundary extends Component<
+  { children: ReactNode; onError: (error: unknown) => void },
+  { hasFailed: boolean }
+> {
+  override state = { hasFailed: false }
+
+  static getDerivedStateFromError(): { hasFailed: boolean } {
+    return { hasFailed: true }
+  }
+
+  override componentDidCatch(error: unknown): void {
+    this.props.onError(error)
+  }
+
+  override render(): ReactNode {
+    return this.state.hasFailed ? null : this.props.children
+  }
+}
+
+/**
  * The « Drive » button of the composer (D36): the picker of Twake Drive in a
  * dialog; the files picked go to `onFiles`, as files dropped or attached,
  * or their public links to `onLinks`, as the user chooses in Drive (D200).
  * The first use of the page signs in to the Twake SSO, then comes back here.
+ *
+ * Whatever fails (a rejection of the picker, the dialog breaking as it is
+ * drawn), the dialog closes, the conversation stays and a toast says to try
+ * again (#1257); Sentry is told the stage.
+ *
+ * Used by: `useConversationUploads`.
  */
 export function useDrivePicker(
   roomId: string,
@@ -37,24 +94,34 @@ export function useDrivePicker(
   const picker = app.drivePicker
   const theme = useTheme()
   const [isOpen, setIsOpen] = useState(false)
+  // How many times the dialog was opened: the `key` of its boundary, so that
+  // a dialog that broke is drawn anew at the next try, never before
+  const [opens, setOpens] = useState(0)
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
-  const [error, setError] = useState<string | null>(null)
   // Drive draws its own close button once ready: one at a time
   const [isPickerReady, setIsPickerReady] = useState(false)
   const [isCloseAsked, setIsCloseAsked] = useState(false)
+  const open = (): void => {
+    setOpens(count => count + 1)
+    setIsOpen(true)
+  }
+  // The error of an action is a toast, never an alert in a dialog left open
+  const closeOnFailure = (): void => {
+    setIsOpen(false)
+    showToast({ message: t('drive.failed'), isError: true })
+  }
 
   // Back from the SSO, in the room it was asked for, once it is loaded
   useEffect(() => {
     if (!isReady || !picker?.isSignedIn()) return
     if (sessionStorage.getItem(REOPEN_KEY) !== roomId) return
     sessionStorage.removeItem(REOPEN_KEY)
-    setIsOpen(true)
+    open()
   }, [picker, roomId, isReady])
 
   useEffect(() => {
     if (!picker || !isOpen || !container) return
     let isCurrent = true
-    setError(null)
     setIsPickerReady(false)
     setIsCloseAsked(false)
     picker
@@ -94,10 +161,12 @@ export function useDrivePicker(
         return picked
       })
       .catch((error: unknown) => {
-        // To Sentry with its cause (#1073), even once the dialog is closed;
-        // the screen only while it still shows this pick
+        // To Sentry with its cause (#1073) and, apart, with the stage that
+        // failed (#1257), even once the dialog is closed; the screen only
+        // while it still shows this pick
         reportError(error)
-        if (isCurrent) setError(t('drive.failed'))
+        reportStage(error, (error as { stage?: unknown } | null)?.stage)
+        if (isCurrent) closeOnFailure()
       })
     return () => {
       isCurrent = false
@@ -116,7 +185,7 @@ export function useDrivePicker(
           input: 'pointer'
         })
         if (picker.isSignedIn()) {
-          setIsOpen(true)
+          open()
           return
         }
         sessionStorage.setItem(REOPEN_KEY, roomId)
@@ -128,7 +197,7 @@ export function useDrivePicker(
             const isSignedIn = picker.isSignedIn()
             if (isSignedIn) {
               sessionStorage.removeItem(REOPEN_KEY)
-              setIsOpen(true)
+              open()
             }
             return isSignedIn
           })
@@ -136,19 +205,27 @@ export function useDrivePicker(
       }
     },
     dialog: (
-      <IntentDialog
-        open={isOpen}
-        title={t('drive.title')}
-        error={error}
-        onClose={() => {
-          setIsOpen(false)
+      <DialogBoundary
+        key={opens}
+        onError={error => {
+          reportStage(error, 'render')
+          closeOnFailure()
         }}
-        onContainer={setContainer}
-        closeButton={{
-          label: t('common.close'),
-          isShown: !isPickerReady || error !== null || isCloseAsked
-        }}
-      />
+      >
+        <IntentDialog
+          open={isOpen}
+          title={t('drive.title')}
+          error={null}
+          onClose={() => {
+            setIsOpen(false)
+          }}
+          onContainer={setContainer}
+          closeButton={{
+            label: t('common.close'),
+            isShown: !isPickerReady || isCloseAsked
+          }}
+        />
+      </DialogBoundary>
     )
   }
 }
