@@ -47,6 +47,8 @@ interface Shape {
   summary?: { heroes: string[]; joined: number }
   /** The membership of the user (the sync sets it). Default: joined. */
   mine?: Membership
+  /** Who invited the user with `is_direct`, read on her join (its unsigned). */
+  invitedBy?: string
 }
 
 async function makeRoom(
@@ -67,11 +69,13 @@ async function makeRoom(
     ts: number,
     content: object,
     sender: string,
-    stateKey?: string
+    stateKey?: string,
+    unsigned?: object
   ): MatrixEvent =>
     new MatrixEvent({
       type,
       ...(stateKey !== undefined && { state_key: stateKey }),
+      ...(unsigned && { unsigned }),
       sender,
       event_id: `$${id.slice(1, -2)}${String((n += 1))}`,
       room_id: id,
@@ -111,7 +115,13 @@ async function makeRoom(
       createdAt,
       { membership: shape.mine ?? 'join' },
       shape.mine === 'invite' ? creator : ME,
-      ME
+      ME,
+      shape.invitedBy === undefined
+        ? undefined
+        : {
+            prev_content: { membership: 'invite', is_direct: true },
+            prev_sender: shape.invitedBy
+          }
     ),
     ...Object.entries(members).map(([userId, membership]) =>
       event(
@@ -296,6 +306,19 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
     }
   })
 
+  it('still finds the room with them when m.direct also lists a room the sync has not loaded (an old one they left)', async () => {
+    const { rooms, create } = await account([ROOM_C], {
+      [BOB]: ['!old:t', '!roomc:t']
+    })
+
+    await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe('!roomc:t')
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!roomc:t'
+    })
+    expect(create).not.toHaveBeenCalled()
+  })
+
   it('counts an encrypted message as a message', async () => {
     const secret: Shape = { id: '!secret:t', encrypted: [NOW - 3_600_000] }
     const clear: Shape = { id: '!clear:t', messages: [NOW - 2 * DAY] }
@@ -397,6 +420,76 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
     await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
       ok: true,
       roomId: '!norule:t'
+    })
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('opens their room of an is_direct invitation that m.direct lacks, even named', async () => {
+    const { rooms, create } = await account([
+      {
+        id: '!bobdm:t',
+        creator: BOB,
+        invitedBy: BOB,
+        name: 'Bob',
+        messages: [NOW - DAY]
+      }
+    ])
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!bobdm:t'
+    })
+    await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe('!bobdm:t')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('never opens the is_direct conversation of someone else for them, even with a later message', async () => {
+    const { rooms } = await account([
+      {
+        id: '!caroldm:t',
+        creator: CAROL,
+        invitedBy: CAROL,
+        members: { [CAROL]: 'join' },
+        messages: [NOW - 60_000]
+      },
+      {
+        id: '!bobdm:t',
+        creator: BOB,
+        invitedBy: BOB,
+        name: 'Bob',
+        messages: [NOW - DAY]
+      }
+    ])
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!bobdm:t'
+    })
+    await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe('!bobdm:t')
+  })
+
+  it('asks them back into their is_direct room when m.direct has no entry for them, and lists it there (D357)', async () => {
+    const { rooms, create, invite, save } = await account(
+      [
+        {
+          id: '!bobdm:t',
+          creator: BOB,
+          invitedBy: BOB,
+          members: { [BOB]: 'leave' },
+          messages: [NOW - DAY]
+        }
+      ],
+      { [CAROL]: ['!carolroom:t'] }
+    )
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!bobdm:t'
+    })
+    expect(invite).toHaveBeenCalledWith('!bobdm:t', BOB)
+    expect(save).toHaveBeenCalledWith(EventType.Direct, {
+      [CAROL]: ['!carolroom:t'],
+      [BOB]: ['!bobdm:t']
     })
     expect(create).not.toHaveBeenCalled()
   })
