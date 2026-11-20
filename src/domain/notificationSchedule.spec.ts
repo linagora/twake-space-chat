@@ -255,7 +255,7 @@ describe('the night of Sunday runs into Monday', () => {
   })
 })
 
-describe('a start equal to the end: the whole 24 h from the start (D761)', () => {
+describe('a start equal to the end: the whole 24 h from the start (D764)', () => {
   const mondayFromNine = {
     ...OFFICE,
     days: [1],
