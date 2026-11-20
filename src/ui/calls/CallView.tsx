@@ -113,23 +113,6 @@ function meetControls(
   ]
 }
 
-const askedMicrophone = new WeakSet<CallControls>()
-
-/**
- * True the first time a call asks: the view is mounted again when the call
- * moves to its window or back, and must not turn a muted microphone on.
- */
-function claimMicrophoneAsk(controls: CallControls, roomId: string): boolean {
-  if (askedMicrophone.has(controls)) return false
-  askedMicrophone.add(controls)
-  const stop = controls.subscribe(() => {
-    if (controls.currentRoomId() === roomId) return
-    askedMicrophone.delete(controls)
-    stop()
-  })
-  return true
-}
-
 /** The video of a tile, attached to LiveKit while it is shown. */
 function TileVideo({
   controls,
@@ -218,13 +201,6 @@ export function CallView({
         : { ok: false, error: 'media_failed' }
     )
   }
-  // The microphone is asked for once the call shows: the browser prompts
-  // over the call already there, a refusal is said in it
-  useEffect(() => {
-    if (controls && isInThisCall && claimMicrophoneAsk(controls, roomId)) {
-      toggleMedia('call-microphone', 'microphone', true)
-    }
-  })
   useEffect(() => {
     if (takeFocusRequest()) {
       document.querySelector<HTMLElement>('[data-testid="call-grid"]')?.focus()

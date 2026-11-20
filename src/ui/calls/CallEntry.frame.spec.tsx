@@ -5,6 +5,7 @@ import { useSyncExternalStore as mockUseSyncExternalStore } from 'react'
 
 import { type FrameState } from '@/application/useCases/callFrameJoin'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { withToasts } from '@/test/withToasts'
 
 import { CallButton } from './CallEntry'
 
@@ -59,9 +60,11 @@ function setFrame(state: FrameState): void {
 
 async function pressStart(): Promise<void> {
   renderWithTheme(
-    <QueryClientProvider client={new QueryClient()}>
-      <CallButton roomId="!team:localhost" isDirect={false} />
-    </QueryClientProvider>
+    withToasts(
+      <QueryClientProvider client={new QueryClient()}>
+        <CallButton roomId="!team:localhost" isDirect={false} />
+      </QueryClientProvider>
+    )
   )
   fireEvent.click(screen.getByTestId('start-call'))
   fireEvent.click(await screen.findByTestId('join-call'))
@@ -117,7 +120,7 @@ describe('the screen before a call, once the call is started', () => {
     mockJoin.mockResolvedValue({ ok: false, error: 'no_permission' })
     await pressStart()
 
-    expect(await screen.findByTestId('call-error')).not.toBeNull()
+    expect(await screen.findByText('the error')).not.toBeNull()
     expect(screen.getByTestId('pre-call-dialog')).not.toBeNull()
   })
 

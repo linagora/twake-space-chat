@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -23,17 +23,21 @@ jest.mock('./useCall', () => ({
   useFrameState: () => 'none',
   useCall: () => ({ peopleCount: 0, isJoined: false }),
   useIsInCall: () => false,
-  joinChoice: () => ({ withMicrophone: false, withCamera: false }),
+  joinChoice: () => ({ withMicrophone: true, withCamera: false }),
   describeCallError: () => ''
 }))
 jest.mock('../chatAppContext', () => ({
   useChatApp: () => ({
+    accountKey: 'a',
     app: {
+      rooms: { fetchRoomList: () => Promise.resolve([]) },
       calls: {
         callControls: {
           join: mockJoin,
           setBackgroundEffect: mockSetBackgroundEffect,
           media: {
+            fetchDevices: () =>
+              Promise.resolve({ devices: [], activeId: null }),
             supportsBackgroundEffect: () => Promise.resolve(mockSupported),
             backgroundEffect: () => mockCurrent
           }
@@ -55,7 +59,6 @@ async function openThePreCall(): Promise<void> {
   )
   fireEvent.click(screen.getByTestId('start-call'))
   await screen.findByTestId('pre-call-dialog')
-  await act(() => Promise.resolve())
 }
 
 beforeEach(() => {
@@ -68,18 +71,18 @@ describe('the screen before a call: the background of the camera', () => {
     mockCurrent = 'blur-light'
     await openThePreCall()
 
-    const radio = (name: string): HTMLInputElement =>
-      screen.getByRole('radio', { name })
-    expect(radio('call.backgroundBlurLight').checked).toBe(true)
-    expect(radio('call.backgroundNone').checked).toBe(false)
-    expect(radio('call.backgroundBlurStrong').checked).toBe(false)
+    const radio = (name: string): Promise<HTMLInputElement> =>
+      screen.findByRole<HTMLInputElement>('radio', { name })
+    expect((await radio('call.backgroundBlurLight')).checked).toBe(true)
+    expect((await radio('call.backgroundNone')).checked).toBe(false)
+    expect((await radio('call.backgroundBlurStrong')).checked).toBe(false)
   })
 
   it('a pick is kept at once, before joining', async () => {
     await openThePreCall()
 
     fireEvent.click(
-      screen.getByRole('radio', { name: 'call.backgroundBlurStrong' })
+      await screen.findByRole('radio', { name: 'call.backgroundBlurStrong' })
     )
 
     await waitFor(() => {
@@ -94,6 +97,8 @@ describe('the screen before a call: the background of the camera', () => {
   it('a browser that cannot process the camera: no choice', async () => {
     mockSupported = false
     await openThePreCall()
+    await screen.findByTestId('join-call')
+    await new Promise(resolve => setTimeout(resolve, 50))
 
     expect(
       screen.queryByRole('radio', { name: 'call.backgroundBlurLight' })
