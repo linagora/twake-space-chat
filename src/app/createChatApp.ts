@@ -160,6 +160,7 @@ import {
   makeSetSaved
 } from '@/application/useCases/messageExtras'
 import { makeMoveToSpace } from '@/application/useCases/moveToSpace'
+import { makeMoveToThread } from '@/application/useCases/moveToThread'
 import {
   makeFetchSyncState,
   makeFetchRoomListProgress,
@@ -621,6 +622,7 @@ export function createChatApp(deps: {
       sendMessage: makeSendMessage({ messageSender, analytics }),
       editMessage: makeEditMessage({ messageSender, analytics }),
       deleteMessage: makeDeleteMessage({ messageSender, analytics }),
+      moveToThread: makeMoveToThread({ messageSender, analytics }),
       retryMessage: makeRetryMessage({ messageSender, analytics }),
       discardMessage: makeDiscardMessage({ messageSender, analytics }),
       toggleReaction: makeToggleReaction({ messageSender, analytics }),

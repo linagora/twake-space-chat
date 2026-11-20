@@ -660,6 +660,8 @@ export type AnalyticsEvent =
     }
   | { name: 'message_delete_succeeded'; roomId: string }
   | { name: 'message_delete_failed'; roomId: string; errorCode: string }
+  | { name: 'message_moved_to_thread'; roomId: string; input: InputMethod }
+  | { name: 'message_move_to_thread_failed'; roomId: string; errorCode: string }
   | { name: 'person_ignored'; isIgnored: boolean; input: InputMethod }
   | { name: 'person_ignore_failed'; errorCode: string }
   | {

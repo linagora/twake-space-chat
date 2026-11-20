@@ -517,3 +517,483 @@ describe('MatrixChatRepository caption edit', () => {
     expect(newContent).not.toHaveProperty('formatted_body')
   })
 })
+
+// Clément, 2026-11-20: « Move to thread ». An edit may not change the
+// relation of a sent event: the reply is copied, as it reads now, into the
+// thread of the message it quotes, as a reply of that thread. Its quote, its
+// reply fallback and its mentions stay behind (nobody is told twice), and it
+// is no forward: the user wrote it.
+const BOB = '@bob:twake.app'
+const ME = '@me:twake.app'
+
+const anEvent = (
+  eventId: string,
+  sender: string,
+  content: Record<string, unknown>,
+  ts: number
+): MatrixEvent =>
+  new MatrixEvent({
+    event_id: eventId,
+    room_id: ROOM_ID,
+    sender,
+    type: EventType.RoomMessage,
+    origin_server_ts: ts,
+    content
+  })
+
+// Made anew for each case: the SDK hangs its threads on the event itself
+const aQuestion = (): MatrixEvent =>
+  anEvent('$q', BOB, { msgtype: 'm.text', body: 'where do we eat?' }, 1)
+
+/** A reply of the user to `quotedId`, as older clients write it: with its fallback. */
+const aReply = (
+  quotedId: string,
+  extra: Record<string, unknown> = {}
+): MatrixEvent =>
+  anEvent(
+    '$m',
+    ME,
+    {
+      msgtype: 'm.text',
+      body: `> <${BOB}> where do we eat?\n\nat noen, downstairs`,
+      format: 'org.matrix.custom.html',
+      formatted_body: `<mx-reply><blockquote><a href="https://matrix.to/#/${BOB}">Bob</a><br>where do we eat?</blockquote></mx-reply>at <b>noen</b>, downstairs`,
+      'm.mentions': { user_ids: [BOB] },
+      'm.relates_to': { 'm.in_reply_to': { event_id: quotedId } },
+      ...extra
+    },
+    5
+  )
+
+/** Its correction: the text the copy carries. */
+const itsEdit = (): MatrixEvent =>
+  anEvent(
+    '$m-edit',
+    ME,
+    {
+      msgtype: 'm.text',
+      body: '* at noon, downstairs',
+      'm.new_content': {
+        msgtype: 'm.text',
+        body: 'at noon, downstairs',
+        format: 'org.matrix.custom.html',
+        formatted_body: 'at <b>noon</b>, downstairs',
+        'm.mentions': { user_ids: [BOB] }
+      },
+      'm.relates_to': { rel_type: 'm.replace', event_id: '$m' }
+    },
+    6
+  )
+
+/** A room of the user, its state there, threads on, holding these events. */
+const repositoryHolding = async (
+  homeserver: FakeHomeserver,
+  events: MatrixEvent[],
+  { withState = true }: { withState?: boolean } = {}
+): Promise<MatrixChatRepository> => {
+  const client = createClient({
+    baseUrl: homeserver.url,
+    userId: ME,
+    accessToken: 'syt_token'
+  })
+  // What startClient({ threadSupport: true }) sets, without a sync
+  Object.assign(client, { clientOpts: { threadSupport: true } })
+  const room = new Room(ROOM_ID, client, ME)
+  if (withState)
+    room
+      .getLiveTimeline()
+      .getState(EventTimeline.FORWARDS)
+      ?.setStateEvents([
+        new MatrixEvent({
+          type: EventType.RoomCreate,
+          state_key: '',
+          sender: ME,
+          event_id: '$create',
+          room_id: ROOM_ID,
+          content: {}
+        })
+      ])
+  await room.addLiveEvents(events, { addToState: false })
+  client.store.storeRoom(room)
+  return new MatrixChatRepository(
+    client,
+    new SlidingSync(homeserver.url, new Map(), {}, client, 30_000)
+  )
+}
+
+/** The content of the one event the homeserver received. */
+const copySent = (homeserver: FakeHomeserver): Record<string, unknown> => {
+  expect(homeserver.sent).toHaveLength(1)
+  return homeserver.sent[0]?.body ?? {}
+}
+
+/** The copy answers in the thread `rootId`: a reply of the thread, no quote. */
+const expectThreadReplyOf = (
+  content: Record<string, unknown>,
+  rootId: string
+): void => {
+  const relation = (content['m.relates_to'] ?? {}) as Record<string, unknown>
+  expect(relation).toMatchObject({ rel_type: 'm.thread', event_id: rootId })
+  // A thread may carry a fallback for clients without threads, never a quote
+  const quotes =
+    relation['m.in_reply_to'] !== undefined && relation.is_falling_back !== true
+  expect(quotes).toBe(false)
+}
+
+describe('MatrixChatRepository.saveCopyToThread', () => {
+  let homeserver: FakeHomeserver
+
+  afterEach(async () => {
+    await homeserver.close()
+  })
+
+  it('sends the latest text of a corrected reply into the thread of the message it quotes', async () => {
+    homeserver = await startFakeHomeserver(200)
+    const { messageSender } = await repositoryHolding(homeserver, [
+      aQuestion(),
+      aReply('$q'),
+      itsEdit()
+    ])
+
+    const result = await messageSender.saveCopyToThread(ROOM_ID, '$m')
+
+    expect(result).toEqual({ ok: true, threadId: '$q' })
+    const content = copySent(homeserver)
+    expect(homeserver.sent[0]?.path).toContain('/send/m.room.message/')
+    expect(content).toMatchObject({
+      msgtype: 'm.text',
+      body: 'at noon, downstairs',
+      formatted_body: 'at <b>noon</b>, downstairs'
+    })
+    expectThreadReplyOf(content, '$q')
+    // A copy, not a correction
+    expect(content).not.toHaveProperty('m.new_content')
+  })
+
+  it('leaves the quote of the reply behind: no reply fallback, in the text or the HTML', async () => {
+    homeserver = await startFakeHomeserver(200)
+    const { messageSender } = await repositoryHolding(homeserver, [
+      aQuestion(),
+      aReply('$q')
+    ])
+
+    await messageSender.saveCopyToThread(ROOM_ID, '$m')
+
+    const content = copySent(homeserver)
+    expect(content.body).toBe('at noen, downstairs')
+    expect(content.formatted_body).toBe('at <b>noen</b>, downstairs')
+    expectThreadReplyOf(content, '$q')
+  })
+
+  it('tells nobody again: the mentions of the reply are dropped', async () => {
+    homeserver = await startFakeHomeserver(200)
+    const { messageSender } = await repositoryHolding(homeserver, [
+      aQuestion(),
+      aReply('$q'),
+      itsEdit()
+    ])
+
+    await messageSender.saveCopyToThread(ROOM_ID, '$m')
+
+    expect(copySent(homeserver)['m.mentions']).toEqual({})
+  })
+
+  it('marks the copy as no forward: the user wrote it', async () => {
+    homeserver = await startFakeHomeserver(200)
+    const { messageSender } = await repositoryHolding(homeserver, [
+      aQuestion(),
+      aReply('$q')
+    ])
+
+    await messageSender.saveCopyToThread(ROOM_ID, '$m')
+
+    const content = copySent(homeserver)
+    for (const key of [
+      'app.twake.chat.forwarded',
+      'm.forwarded',
+      'com.famedly.app.forwarded'
+    ]) {
+      expect(content).not.toHaveProperty([key])
+    }
+  })
+
+  it('sends the copy of a reply to a message of a thread under the root of that thread', async () => {
+    homeserver = await startFakeHomeserver(200)
+    const { messageSender } = await repositoryHolding(homeserver, [
+      anEvent('$root', BOB, { msgtype: 'm.text', body: 'trip plan' }, 1),
+      anEvent(
+        '$t',
+        BOB,
+        {
+          msgtype: 'm.text',
+          body: 'train at nine',
+          'm.relates_to': { rel_type: 'm.thread', event_id: '$root' }
+        },
+        2
+      ),
+      aReply('$t')
+    ])
+
+    const result = await messageSender.saveCopyToThread(ROOM_ID, '$m')
+
+    expect(result).toEqual({ ok: true, threadId: '$root' })
+    expectThreadReplyOf(copySent(homeserver), '$root')
+  })
+
+  it('refuses, sending nothing, when the quoted message carries another relation and cannot root a thread', async () => {
+    homeserver = await startFakeHomeserver(200)
+    const { messageSender } = await repositoryHolding(homeserver, [
+      anEvent('$x', BOB, { msgtype: 'm.text', body: 'agenda' }, 1),
+      anEvent(
+        '$q',
+        BOB,
+        {
+          msgtype: 'm.text',
+          body: 'see the agenda',
+          'm.relates_to': { rel_type: 'm.reference', event_id: '$x' }
+        },
+        2
+      ),
+      aReply('$q')
+    ])
+
+    const result = await messageSender.saveCopyToThread(ROOM_ID, '$m')
+
+    expect(result).toEqual({ ok: false, error: 'cannot_thread' })
+    expect(homeserver.sent).toEqual([])
+  })
+
+  it('leaves no failed copy to retry when the server refuses it', async () => {
+    homeserver = await startFakeHomeserver(403)
+    const repository = await repositoryHolding(homeserver, [
+      aQuestion(),
+      aReply('$q')
+    ])
+
+    const result = await repository.messageSender.saveCopyToThread(
+      ROOM_ID,
+      '$m'
+    )
+
+    expect(result).toEqual({ ok: false, error: 'request_failed' })
+    const shown = [
+      ...(await repository.timelines.fetchRoomMessages(ROOM_ID)),
+      ...((await repository.timelines.fetchThreadMessages(ROOM_ID, '$q')) ?? [])
+    ]
+    expect(shown.filter(message => message.sendStatus !== 'sent')).toEqual([])
+    // The original is untouched: nothing is deleted when the copy failed
+    expect(shown.find(message => message.id === '$m')?.notice).toBeNull()
+  })
+
+  // An encrypted room: `m.relates_to` stays in the clear wrapper (spec,
+  // « Mixing relations and encryption »), the decrypted content of a sender
+  // that follows it carries none. The screen offers the move from the
+  // wrapper (`replyEventId`).
+  it('moves an encrypted reply, whose quote is only in the clear wrapper, into the thread of the message it quotes', async () => {
+    homeserver = await startFakeHomeserver(200)
+    const reply = anEvent(
+      '$m',
+      ME,
+      { msgtype: 'm.text', body: 'at noon, downstairs' },
+      5
+    )
+    reply.makeEncrypted(
+      EventType.RoomMessageEncrypted,
+      {
+        algorithm: 'm.megolm.v1.aes-sha2',
+        ciphertext: 'secret',
+        'm.relates_to': { 'm.in_reply_to': { event_id: '$q' } }
+      },
+      'sender-curve25519-key',
+      'sender-ed25519-key'
+    )
+    // The room is left without its m.room.encryption state: this faux client
+    // has no crypto to encrypt the copy, and only the reading of the reply is
+    // at stake here
+    const { messageSender } = await repositoryHolding(homeserver, [
+      aQuestion(),
+      reply
+    ])
+
+    const result = await messageSender.saveCopyToThread(ROOM_ID, '$m')
+
+    expect(result).toEqual({ ok: true, threadId: '$q' })
+    const content = copySent(homeserver)
+    expect(content).toMatchObject({
+      msgtype: 'm.text',
+      body: 'at noon, downstairs'
+    })
+    expectThreadReplyOf(content, '$q')
+  })
+
+  it('leaves no failed copy in a thread that already exists when the server refuses it', async () => {
+    homeserver = await startFakeHomeserver(403)
+    const repository = await repositoryHolding(homeserver, [
+      aQuestion(),
+      anEvent(
+        '$t1',
+        BOB,
+        {
+          msgtype: 'm.text',
+          body: 'the canteen?',
+          'm.relates_to': { rel_type: 'm.thread', event_id: '$q' }
+        },
+        3
+      ),
+      aReply('$q')
+    ])
+    const threadIds = async (): Promise<string[]> =>
+      (
+        (await repository.timelines.fetchThreadMessages(ROOM_ID, '$q')) ?? []
+      ).map(message => message.id)
+    const before = await threadIds()
+    // The thread is there: the echo of the copy goes into it
+    expect(before).toContain('$t1')
+
+    const result = await repository.messageSender.saveCopyToThread(
+      ROOM_ID,
+      '$m'
+    )
+
+    expect(result).toEqual({ ok: false, error: 'request_failed' })
+    expect(await threadIds()).toEqual(before)
+    const shown = [
+      ...(await repository.timelines.fetchRoomMessages(ROOM_ID)),
+      ...((await repository.timelines.fetchThreadMessages(ROOM_ID, '$q')) ?? [])
+    ]
+    expect(shown.filter(message => message.sendStatus !== 'sent')).toEqual([])
+  })
+
+  // An open thread window reads the thread again when the repository tells
+  // it something changed: told nothing once the refused copy is taken away,
+  // it keeps showing that copy.
+  it('tells the subscribers when a refused copy is taken out of a thread that already exists', async () => {
+    homeserver = await startFakeHomeserver(403)
+    const repository = await repositoryHolding(homeserver, [
+      aQuestion(),
+      anEvent(
+        '$t1',
+        BOB,
+        {
+          msgtype: 'm.text',
+          body: 'the canteen?',
+          'm.relates_to': { rel_type: 'm.thread', event_id: '$q' }
+        },
+        3
+      ),
+      aReply('$q')
+    ])
+    const threadIds = async (): Promise<string[]> =>
+      (
+        (await repository.timelines.fetchThreadMessages(ROOM_ID, '$q')) ?? []
+      ).map(message => message.id)
+    const before = await threadIds()
+    // What the open thread window shows: read again at each notification
+    let shown: Promise<string[]> = Promise.resolve(before)
+    let told = 0
+    const stop = repository.subscribe(() => {
+      told += 1
+      shown = threadIds()
+    })
+
+    try {
+      const result = await repository.messageSender.saveCopyToThread(
+        ROOM_ID,
+        '$m'
+      )
+      expect(result).toEqual({ ok: false, error: 'request_failed' })
+      // Let a notification queued by the removal reach the window
+      await new Promise(resolve => setImmediate(resolve))
+    } finally {
+      stop()
+    }
+
+    expect(told).toBeGreaterThan(0)
+    expect(await shown).toEqual(before)
+  })
+
+  it('answers, sending nothing, when the room has no state yet and no copy was made', async () => {
+    homeserver = await startFakeHomeserver(200)
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] })
+    const { messageSender } = await repositoryHolding(
+      homeserver,
+      [aQuestion(), aReply('$q')],
+      { withState: false }
+    )
+
+    const moving = messageSender.saveCopyToThread(ROOM_ID, '$m')
+    await jest.advanceTimersByTimeAsync(10_000)
+    const result = await moving
+    jest.useRealTimers()
+
+    expect(result).toEqual({ ok: false, error: 'room_not_ready' })
+    expect(homeserver.sent).toEqual([])
+  })
+
+  it('keeps an earlier failed message of the user to retry when the move fails after it', async () => {
+    homeserver = await startFakeHomeserver(403)
+    const repository = await repositoryHolding(homeserver, [
+      aQuestion(),
+      aReply('$q')
+    ])
+    await repository.messageSender.saveMessage(ROOM_ID, 'still to send')
+
+    const result = await repository.messageSender.saveCopyToThread(
+      ROOM_ID,
+      '$m'
+    )
+
+    expect(result).toMatchObject({ ok: false })
+    const shown = [
+      ...(await repository.timelines.fetchRoomMessages(ROOM_ID)),
+      ...((await repository.timelines.fetchThreadMessages(ROOM_ID, '$q')) ?? [])
+    ]
+    expect(
+      shown
+        .filter(message => message.sendStatus !== 'sent')
+        .map(message => message.text)
+    ).toEqual(['still to send'])
+  })
+
+  const { url: _link, ...PHOTO_WITHOUT_LINK } = CAPTIONED_PHOTO
+  it.each([
+    ['a link', CAPTIONED_PHOTO],
+    [
+      'an encrypted file',
+      {
+        ...PHOTO_WITHOUT_LINK,
+        file: {
+          url: 'mxc://twake.app/secret-photo',
+          key: {
+            kty: 'oct',
+            alg: 'A256CTR',
+            k: 'key',
+            key_ops: ['decrypt'],
+            ext: true
+          },
+          iv: 'iv',
+          hashes: { sha256: 'hash' },
+          v: 'v2'
+        }
+      }
+    ]
+  ])(
+    'moves a captioned photo as it is, its file given by %s, without the quote',
+    async (_source, photo: Record<string, unknown>) => {
+      homeserver = await startFakeHomeserver(200)
+      const { messageSender } = await repositoryHolding(homeserver, [
+        aQuestion(),
+        aReply('$q', photo)
+      ])
+
+      const result = await messageSender.saveCopyToThread(ROOM_ID, '$m')
+
+      expect(result).toEqual({ ok: true, threadId: '$q' })
+      const content = copySent(homeserver)
+      // Type, file, its info, its name and the caption as they were
+      expect(content).toMatchObject({ ...photo, 'm.mentions': {} })
+      expect(content.body).toBe('Look Khaled')
+      expectThreadReplyOf(content, '$q')
+    }
+  )
+})

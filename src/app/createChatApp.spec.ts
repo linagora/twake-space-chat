@@ -1,6 +1,6 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { DEFAULT_CALL_CHOICE } from '@/domain/call'
-import { aRoom } from '@/test/builders'
+import { aMessage, aRoom } from '@/test/builders'
 import { FakeCallFrame } from '@/test/fakes/FakeCallFrame'
 import { InMemoryCallMedia, InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
@@ -75,6 +75,38 @@ describe('createChatApp', () => {
     await app.messages.sendMessage('!a', 'two', { input: 'pointer' })
 
     expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  // Clément, 2026-11-20: « Move to thread » of the menu of a message
+  it('moves a reply of the user into the thread of the message it quotes', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      messages: {
+        '!a': [
+          aMessage({ id: '$q', text: 'where do we eat?' }),
+          aMessage({
+            id: '$m',
+            text: 'at noon',
+            isOwn: true,
+            replyTo: { messageId: '$q', senderName: 'A', text: 'where?' }
+          })
+        ]
+      }
+    })
+    const app = createChatApp({
+      ...chatPorts(chatRepository),
+      roomManagement: new InMemoryRoomManagement(),
+      encryption: new InMemoryEncryption({ validKey: 'k' }),
+      verification: new InMemoryEncryption({ validKey: 'k' }),
+      analytics: new InMemoryAnalytics()
+    })
+
+    expect(await app.messages.moveToThread('!a', '$m', 'pointer')).toEqual({
+      ok: true,
+      threadId: '$q'
+    })
+    expect(
+      (await app.threads.fetchThreadMessages('!a', '$q'))?.map(m => m.text)
+    ).toContain('at noon')
   })
 })
 
