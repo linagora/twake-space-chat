@@ -412,7 +412,13 @@ async function account(
         ? Promise.reject(down)
         : Promise.resolve((onServer.get(type) ?? null) as never)
     )
-  const joined = new Set(server.joined ?? shapes.map(shape => shape.id))
+  // A room the user is only invited to is not joined, on the server either
+  const joined = new Set(
+    server.joined ??
+      shapes
+        .filter(shape => (shape.mine ?? 'join') === 'join')
+        .map(shape => shape.id)
+  )
   const askJoined = jest.spyOn(fake, 'getJoinedRooms')
   if (server.fails === 'joined') askJoined.mockRejectedValue(down)
   else

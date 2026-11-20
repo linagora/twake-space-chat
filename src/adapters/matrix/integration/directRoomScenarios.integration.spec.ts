@@ -1027,6 +1027,7 @@ describe('writing to a person on a real Synapse, both sides (D758, D760)', () =>
     async (_id, _title, scenario) => {
       expect(await run(scenario)).toEqual([])
     },
-    240_000
+    // Four steps, then the links and the records: ~1.5 s a call on a busy stack
+    480_000
   )
 })

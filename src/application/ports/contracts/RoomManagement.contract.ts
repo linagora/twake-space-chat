@@ -149,6 +149,7 @@ export function describeRoomManagementContract(
   it('links the direct room to its person, as the conversation with them', async () => {
     const made = await port.saveDirectRoom(subject.otherUserId)
     if (!made.ok) throw new Error(made.error)
+    await subject.otherJoins(made.roomId)
 
     expect(
       await subject.settle(() => port.fetchConversationOf(made.roomId))
