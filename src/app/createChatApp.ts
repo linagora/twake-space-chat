@@ -432,7 +432,7 @@ export function createChatApp(deps: {
     roomList,
     analytics
   })
-  const manage = { roomManagement, analytics }
+  const manage = { roomManagement, analytics, roomList }
   const contactNames = makeContactNames({
     directory: directory ?? null,
     cache: contactNamesCache

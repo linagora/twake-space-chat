@@ -1,5 +1,6 @@
 import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
+import { type RoomList } from '@/application/ports/RoomList'
 import {
   type RoomManagement,
   type RoomManagementError
@@ -7,6 +8,7 @@ import {
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
 import { type ArchivedRoom } from '@/domain/roomArchive'
+import { isRoomListSettled } from '@/domain/roomListProgress'
 import {
   isValidSlug,
   levelOfRole,
@@ -32,6 +34,25 @@ import { tracked } from './tracked'
 interface Deps {
   roomManagement: RoomManagement
   analytics: Analytics
+}
+
+interface ListDeps {
+  roomList: Pick<RoomList, 'fetchRoomListProgress'>
+}
+
+const SETTLE_POLL_MS = 500
+const SETTLE_LIMIT_MS = 10_000
+
+/**
+ * The conversation with a person is chosen among the rooms the client holds
+ * (PR #1379): wait for the list to be settled, 10 s at most; false on timeout.
+ */
+async function waitForRoomList({ roomList }: ListDeps): Promise<boolean> {
+  for (let waited = 0; waited < SETTLE_LIMIT_MS; waited += SETTLE_POLL_MS) {
+    if (isRoomListSettled(await roomList.fetchRoomListProgress())) return true
+    await new Promise(resolve => setTimeout(resolve, SETTLE_POLL_MS))
+  }
+  return false
 }
 
 export type CreateRoomError =
@@ -121,17 +142,18 @@ export type StartDirectChat = (
 
 export function makeStartDirectChat({
   roomManagement,
-  analytics
-}: Deps): StartDirectChat {
+  analytics,
+  roomList
+}: Deps & ListDeps): StartDirectChat {
   return (text, input) =>
     tracked(
       analytics,
       { name: 'direct_room_created', input },
       async (): Promise<CreateRoomResult<StartDirectChatError>> => {
         const userId = parseMatrixUserId(text)
-        return userId === null
-          ? { ok: false, error: 'invalid_user' }
-          : roomManagement.saveDirectRoom(userId)
+        if (userId === null) return { ok: false, error: 'invalid_user' }
+        await waitForRoomList({ roomList })
+        return roomManagement.saveDirectRoom(userId)
       },
       errorCode => ({ name: 'direct_room_create_failed', errorCode })
     )
@@ -143,19 +165,25 @@ export type FetchConversationOf = (
 ) => Promise<ConversationLink | null>
 
 export function makeFetchConversationOf({
-  roomManagement
-}: Pick<Deps, 'roomManagement'>): FetchConversationOf {
-  return roomId => roomManagement.fetchConversationOf(roomId)
+  roomManagement,
+  roomList
+}: Pick<Deps, 'roomManagement'> & ListDeps): FetchConversationOf {
+  return async roomId => {
+    await waitForRoomList({ roomList })
+    return roomManagement.fetchConversationOf(roomId)
+  }
 }
 
 /** A room of two opened from the list becomes the conversation; never fails. */
 export type AdoptConversation = (roomId: string) => Promise<void>
 
 export function makeAdoptConversation({
-  roomManagement
-}: Pick<Deps, 'roomManagement'>): AdoptConversation {
+  roomManagement,
+  roomList
+}: Pick<Deps, 'roomManagement'> & ListDeps): AdoptConversation {
   return async roomId => {
     try {
+      if (!(await waitForRoomList({ roomList }))) return
       await roomManagement.saveConversationAdoption(roomId)
     } catch {
       // The open of the room never depends on it
