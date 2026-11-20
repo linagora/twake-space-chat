@@ -6,7 +6,7 @@ import { useChatApp } from './chatAppContext'
 
 /**
  * The `onKeyDown` of the root of a thread: Escape pressed anywhere inside
- * leaves the thread without closing it (Dxxx).
+ * leaves the thread without closing it (D762).
  *
  * React calls the handler of the root for every key pressed under it, the
  * menus and dialogs the thread opened included (their events bubble through

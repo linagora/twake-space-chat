@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-// Issue #1351 (Dxxx), D220: the side pane that floats over the conversation
+// Issue #1351 (D762), D220: the side pane that floats over the conversation
 // closes on Escape, and one Escape closes one thing, the innermost first. A
 // menu or a dialog over the pane takes the key before it; so do the windows
 // that float over the page and are dialogs of their own (the call window,

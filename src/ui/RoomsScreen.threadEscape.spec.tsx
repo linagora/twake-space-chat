@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-// Issue #1351 (Dxxx): Escape leaves a thread opened in focus. Expanded into
+// Issue #1351 (D762): Escape leaves a thread opened in focus. Expanded into
 // the middle column (D406), it gives the column back to the conversation and
 // goes back to its window, folded; in its window (D3), it folds. The thread
 // is never closed, and Escape keeps its meaning where it already has one.
@@ -484,7 +484,7 @@ const expectLeft = (): void => {
   expect(conversation()).not.toBe(null)
 }
 
-describe('Escape in a thread expanded into the middle column (#1351, Dxxx)', () => {
+describe('Escape in a thread expanded into the middle column (#1351, D762)', () => {
   it('gives the middle column back to the conversation of the room', async () => {
     await openThread('expanded')
     focusOn(threadField())
@@ -552,7 +552,7 @@ describe('Escape in a thread expanded into the middle column (#1351, Dxxx)', () 
   })
 })
 
-describe('Escape in an open thread window (#1351, Dxxx)', () => {
+describe('Escape in an open thread window (#1351, D762)', () => {
   it('folds the window, without closing it', async () => {
     await openThread('window')
     focusOn(threadField())

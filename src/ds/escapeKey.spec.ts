@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-// Issue #1351 (Dxxx): one Escape closes one thing, the innermost first. The
+// Issue #1351 (D762): one Escape closes one thing, the innermost first. The
 // rule of who an Escape belongs to, alone: every case below is a sentence of
 // the need, asked of the page as a listener on the page asks it.
 import { claimsEscape, isEscapeClaimed, isFreeEscape } from './escapeKey'

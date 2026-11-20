@@ -1,4 +1,4 @@
-// Escape leaves a thread opened in focus (issue #1351, DECISION.md Dxxx): in
+// Escape leaves a thread opened in focus (issue #1351, DECISION.md D762): in
 // its window (D3), the window folds; expanded into the middle column (D406),
 // the conversation takes the column back and the thread goes to its window,
 // folded. The thread is never closed, its draft stays, and Escape first

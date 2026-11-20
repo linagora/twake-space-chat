@@ -44,7 +44,7 @@ import { useThreadEscape } from './useThreadEscape'
  * every screen. The folded state is the caller's (`onToggleFolded`), so that
  * it survives the window being drawn again, in the middle column and back.
  *
- * Escape pressed anywhere inside leaves it without closing it (Dxxx,
+ * Escape pressed anywhere inside leaves it without closing it (D762,
  * `useThreadEscape`, one `onKeyDown` at its root).
  *
  * Used by: RoomsScreen (the windows, and the middle column of a room).
@@ -202,7 +202,7 @@ export function ThreadPanel({
 
   const header = (
     <PaneHeader
-      // A folded window takes no focus: it folds under the keyboard (Dxxx)
+      // A folded window takes no focus: it folds under the keyboard (D762)
       focusKey={isMinimized ? undefined : threadId}
       // Titled like a chat, by what it is about; « Thread » small under it
       title={rootText ?? t('chat.thread')}

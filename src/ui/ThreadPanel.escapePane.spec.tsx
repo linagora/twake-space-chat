@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-// Issue #1351 (Dxxx): Escape leaves a thread, and one Escape closes one
+// Issue #1351 (D762): Escape leaves a thread, and one Escape closes one
 // thing. With the side pane floating over the conversation (D220), the pane
 // goes first and the thread stays as it is; the next Escape leaves the
 // thread. From the window of a call (D571) Escape touches neither.

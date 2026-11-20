@@ -66,7 +66,7 @@ audit by an independent auditor gives the compliance rate the law asks for.
   a list of suggestions, a correction, a picker, a menu, a dialog, the
   selection of messages, the side pane floating over the conversation, then
   the thread the focus is in, which folds to its window without closing
-  (Dxxx); the focus goes to the message field of the room, or stays on the
+  (D762); the focus goes to the message field of the room, or stays on the
   folded window.
 - A message is read aloud with its author, its text (or file name, or
   notice), time, read state and, for a reply, the message it answers.
