@@ -109,6 +109,8 @@ interface Rendered {
   repository: InMemoryChatRepository
   rooms: InMemoryRoomManagement
   onClose: jest.Mock
+  /** Every watch of the presence of a person: the arguments of the call. */
+  watched: unknown[][]
 }
 
 function renderPanel(setup: Setup = {}): Rendered {
@@ -140,6 +142,11 @@ function renderPanel(setup: Setup = {}): Rendered {
     ...setup.permissions
   })
   const presence = new InMemoryPresence()
+  const watched: unknown[][] = []
+  presence.subscribeShown = (...watch: unknown[]) => {
+    watched.push(watch)
+    return () => undefined
+  }
   if (setup.status) presence.statuses.set(userId, setup.status)
   if (setup.isOnline) {
     presence.presences.set(userId, {
@@ -181,7 +188,7 @@ function renderPanel(setup: Setup = {}): Rendered {
       </ChatAppProvider>
     </QueryClientProvider>
   )
-  return { repository, rooms, onClose }
+  return { repository, rooms, onClose, watched }
 }
 
 function renderProfile(
@@ -266,6 +273,15 @@ describe('ProfilePanel', () => {
     const shown = await screen.findByTestId('profile-status')
     expect(shown.textContent).toBe(status)
     expect(breaksAnywhere(shown)).toBe(true)
+  })
+
+  // #1297, Dxxx: the person of the profile pane is read every 15 s, the
+  // others once a minute
+  it('watches the presence of its person as a priority', async () => {
+    const { watched } = renderPanel({ status: 'Lunch' })
+
+    await screen.findByTestId('profile-status')
+    expect(watched).toContainEqual([BOB, { priority: true }])
   })
 
   // Feedback 2026-11-18: « Role » showed as text, though the user may change

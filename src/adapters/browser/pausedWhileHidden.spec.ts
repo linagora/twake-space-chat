@@ -47,16 +47,20 @@ function makeInner(): {
   listening: () => number
   focused: () => number
   shown: () => number
+  /** Every watch of a person: the arguments of the call. */
+  watches: unknown[][]
 } {
   let listening = 0
   let focused = 0
   let shown = 0
+  const watches: unknown[][] = []
   const inner: Presence = {
     fetchStatus: () => Promise.resolve(null),
     fetchPresence: () => Promise.resolve(null),
     saveStatus: () => Promise.resolve({ ok: true }),
     savePreset: () => Promise.resolve({ ok: true }),
-    subscribeShown: () => {
+    subscribeShown: (...watch: unknown[]) => {
+      watches.push(watch)
       shown += 1
       return () => {
         shown -= 1
@@ -79,7 +83,8 @@ function makeInner(): {
     inner,
     listening: () => listening,
     focused: () => focused,
-    shown: () => shown
+    shown: () => shown,
+    watches
   }
 }
 
@@ -127,5 +132,25 @@ describe('pausedWhileHidden', () => {
     expect(shown()).toBe(1)
     unshow()
     expect(shown()).toBe(0)
+  })
+
+  // #1297, Dxxx: typed here until the port takes the option
+  it('passes on that a person is watched as a priority, when visible again too', () => {
+    const { inner, watches } = makeInner()
+    const page = makePage()
+    const paused = pausedWhileHidden(inner, page, page)
+    const show: (
+      userId: string,
+      options?: { priority?: boolean }
+    ) => () => void = paused.subscribeShown.bind(paused)
+
+    show('@bob:localhost', { priority: true })
+    page.setHidden(true)
+    page.setHidden(false)
+
+    expect(watches).toEqual([
+      ['@bob:localhost', { priority: true }],
+      ['@bob:localhost', { priority: true }]
+    ])
   })
 })
