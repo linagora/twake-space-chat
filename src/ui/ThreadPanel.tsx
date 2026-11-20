@@ -305,7 +305,7 @@ export function ThreadPanel({
   // In the middle column, in place of the conversation: the column frames it
   if (isExpanded)
     return (
-      <KeyScope onKeyDown={onEscape}>
+      <KeyScope onKeyDown={onEscape} data-thread-id={threadId}>
         {header}
         <PinnedBar roomId={roomId} threadId={threadId} />
         {body}
@@ -316,6 +316,7 @@ export function ThreadPanel({
       label={t('chat.thread')}
       isMinimized={isMinimized}
       data-testid="thread-panel"
+      data-thread-id={threadId}
       header={header}
       onKeyDown={onEscape}
     >

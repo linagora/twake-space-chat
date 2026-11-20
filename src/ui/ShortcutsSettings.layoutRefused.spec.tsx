@@ -59,5 +59,5 @@ it('reads the keys as recorded, else as on a US keyboard, when the browser refus
   })
 
   expect(keyOf('openSpotchat')).toBe('Ctrl + Shift + A')
-  expect(keyOf('closeThread')).toBe('Alt + W')
+  expect(keyOf('closeThread')).toBe('Alt + Shift + T')
 })

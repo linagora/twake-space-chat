@@ -51,20 +51,33 @@ export const DEFAULT_SHORTCUTS: ShortcutBindings = {
   previousRoom: shortcut('ArrowUp', { alt: true }),
   nextRoom: shortcut('ArrowDown', { alt: true }),
   openThread: shortcut('KeyT', { alt: true }),
-  closeThread: shortcut('KeyW', { alt: true })
+  // Alt+Shift+T: the same place on QWERTY, AZERTY and QWERTZ (KeyW prints Z
+  // on an AZERTY, and a default has no recorded label to say so), Shift as
+  // the inverse of Open thread
+  closeThread: shortcut('KeyT', { alt: true, shift: true })
 }
 
 /**
  * Keys of the browser bound to the character the key prints (⌘W closes the
  * tab on the key that prints W, wherever it sits): written by their US code,
- * compared through the layout when it is known (`isBrowserKey`).
+ * compared through the layout when it is known (`isBrowserKey`). The editing
+ * keys are among them: a binding there would take copy, paste, undo,
+ * select-all, find or print from every field of the app (`preventDefault`).
  */
 const BROWSER_KEYS: readonly Shortcut[] = [
+  // Tab and window
   ...['KeyW', 'KeyT', 'KeyN', 'KeyQ', 'KeyR', 'KeyL'].map(code =>
     shortcut(code, { mod: true })
   ),
   shortcut('KeyT', { mod: true, shift: true }),
-  shortcut('KeyN', { mod: true, shift: true })
+  shortcut('KeyN', { mod: true, shift: true }),
+  // Editing, find, print, save, bookmark
+  ...[
+    ...['KeyA', 'KeyC', 'KeyV', 'KeyX', 'KeyZ', 'KeyY'],
+    ...['KeyF', 'KeyP', 'KeyS', 'KeyD']
+  ].map(code => shortcut(code, { mod: true })),
+  // Redo on a Mac
+  shortcut('KeyZ', { mod: true, shift: true })
 ]
 
 /**
@@ -212,11 +225,16 @@ const usLabel = (code: string): string =>
 /**
  * The key alone as the user's keyboard prints it: the layout of the browser,
  * else what the key printed when recorded, else the US print. A letter is a
- * capital, as on the key (« z » recorded without Shift shows « Z »).
+ * capital, as on the key (« z » recorded without Shift shows « Z »), unless
+ * its capital is more than one character (the German « ß » would read « SS »).
  */
-const keyLabel = (shortcut: Shortcut, layout?: KeyboardLayout): string =>
-  (layout?.get(shortcut.code) ?? shortcut.label)?.toUpperCase() ??
-  usLabel(shortcut.code)
+function keyLabel(shortcut: Shortcut, layout?: KeyboardLayout): string {
+  const printed = layout?.get(shortcut.code) ?? shortcut.label
+  if (printed === undefined) return usLabel(shortcut.code)
+  const capital = printed.toUpperCase()
+  // One character in, one out (the label is one character): « ß » stays
+  return capital.length === printed.length ? capital : printed
+}
 
 /**
  * The combination as the user reads it: « ⌘ + ⇧ + K », « Ctrl + Shift + K »;

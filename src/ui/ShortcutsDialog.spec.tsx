@@ -53,7 +53,7 @@ describe('ShortcutsDialog', () => {
       'Alt + ↑',
       'Alt + ↓',
       'Alt + T',
-      'Alt + W'
+      'Alt + Shift + T'
     ])
     expect(keys.slice(5)).toEqual(
       expect.arrayContaining([
@@ -89,7 +89,7 @@ describe('ShortcutsDialog', () => {
       'Alt + ↑',
       'Alt + N',
       'Alt + T',
-      'Alt + W'
+      'Alt + Shift + T'
     ])
     expect(screen.queryByText('Alt + ↓')).toBeNull()
     expect(screen.queryByText('Ctrl + K')).toBeNull()

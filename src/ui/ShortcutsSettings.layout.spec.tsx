@@ -23,7 +23,8 @@ const AZERTY = new Map([
   ['KeyW', 'z'],
   ['KeyK', 'k'],
   ['KeyT', 't'],
-  ['KeyN', 'n']
+  ['KeyN', 'n'],
+  ['Semicolon', 'm']
 ])
 let layoutReads = 0
 // A plain function: the config resets jest.fn mocks before each test
@@ -94,8 +95,8 @@ const chooseKeysUnderAAndQ = (): void => {
   act(() => {
     loaded[2].saveShortcut('openSpotchat', {
       code: 'KeyQ',
-      mod: true,
-      alt: false,
+      mod: false,
+      alt: true,
       shift: false
     })
     loaded[2].saveShortcut('openThread', {
@@ -107,8 +108,14 @@ const chooseKeysUnderAAndQ = (): void => {
   })
 }
 
-// What the layout prints: A under the US Q, Q under the US A, Z under the US W
-const ON_AZERTY = ['Ctrl + A', 'Alt + ↑', 'Alt + ↓', 'Alt + Q', 'Alt + Z']
+// What the layout prints: A under the US Q, Q under the US A
+const ON_AZERTY = [
+  'Alt + A',
+  'Alt + ↑',
+  'Alt + ↓',
+  'Alt + Q',
+  'Alt + Shift + T'
+]
 
 afterEach(() => {
   act(() => {
@@ -140,10 +147,12 @@ describe('the keys on the layout of the keyboard', () => {
     })
   })
 
-  it('refuses the key that prints Q (the ⌘Q of the browser), and takes the key that prints A', async () => {
+  // Select all is the browser's too (review of PR #1392)
+  it('refuses the key that prints Q (the ⌘Q of the browser) and the key that prints A (select all)', async () => {
+    chooseKeysUnderAAndQ()
     renderSettings()
     await waitFor(() => {
-      expect(keyOf('closeThread')).toBe('Alt + Z')
+      expect(keyOf('openSpotchat')).toBe('Alt + A')
     })
     fireEvent.click(screen.getByTestId('shortcut-change-nextRoom'))
 
@@ -152,23 +161,32 @@ describe('the keys on the layout of the keyboard', () => {
       code: 'KeyA',
       ctrlKey: true
     })
-    expect(screen.getByTestId('shortcut-error').textContent).toBeTruthy()
-
+    const refusedQ = screen.getByTestId('shortcut-error').textContent
+    expect(refusedQ).toBeTruthy()
     fireEvent.keyDown(document.activeElement ?? document.body, {
       key: 'a',
       code: 'KeyQ',
       ctrlKey: true
     })
+    expect(screen.getByTestId('shortcut-error').textContent).toBe(refusedQ)
+
+    // A free key goes through, shown as the layout prints it
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'm',
+      code: 'Semicolon',
+      ctrlKey: true
+    })
     expect(screen.queryByTestId('shortcut-error')).toBeNull()
-    expect(keyOf('nextRoom')).toBe('Ctrl + A')
+    expect(keyOf('nextRoom')).toBe('Ctrl + M')
   })
 
   it('reads the layout once, and keeps it', async () => {
+    chooseKeysUnderAAndQ()
     renderSettings()
     renderHelp()
 
     await waitFor(() => {
-      expect(keysOfHelp()[4]).toBe('Alt + Z')
+      expect(keysOfHelp()[0]).toBe('Alt + A')
     })
     expect(layoutReads).toBe(1)
   })

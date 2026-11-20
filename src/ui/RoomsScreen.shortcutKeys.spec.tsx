@@ -1,11 +1,12 @@
 /** @jest-environment jsdom */
 // Settings › Shortcuts (Clément, 2026-11-20): keys for the previous and the
 // next channel of the room list, in the order the list shows them, and for
-// opening and closing a thread. Alt+↑ / Alt+↓ / Alt+T / Alt+W until the user
-// chooses others. The keys never click a row (a voice row would join its
-// call), never act under a modal dialog nor on a key a screen already took.
+// opening and closing a thread. Alt+↑ / Alt+↓ / Alt+T / Alt+Shift+T (Alt+W
+// until the review of PR #1392) until the user chooses others. The keys never
+// click a row (a voice row would join its call), never act under a modal
+// dialog, an open menu or popover, nor on a key a screen already took.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import {
   Children,
   createContext,
@@ -15,7 +16,14 @@ import {
   type ReactNode
 } from 'react'
 
-import { Dialog, DialogTitle } from '@linagora/twake-mui'
+import {
+  Button,
+  Dialog,
+  DialogTitle,
+  Menu,
+  MenuItem,
+  Popover
+} from '@linagora/twake-mui'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -236,6 +244,36 @@ const Modal = (): ReactElement | null =>
     </Dialog>
   ) : null
 
+// A menu or a popover of the app open over the screen (no aria-modal on
+// either), when a test opens one
+let mockPopup: 'menu' | 'popover' | null = null
+const AT_TOP = { top: 0, left: 0 }
+const Popup = (): ReactElement | null => {
+  if (mockPopup === 'menu')
+    return (
+      <Menu
+        open
+        anchorReference="anchorPosition"
+        anchorPosition={AT_TOP}
+        onClose={() => undefined}
+      >
+        <MenuItem>Copy</MenuItem>
+      </Menu>
+    )
+  if (mockPopup === 'popover')
+    return (
+      <Popover
+        open
+        anchorReference="anchorPosition"
+        anchorPosition={AT_TOP}
+        onClose={() => undefined}
+      >
+        <Button>Jump</Button>
+      </Popover>
+    )
+  return null
+}
+
 // Whole screens on real use cases: the first test also pays for the modules
 jest.setTimeout(120_000)
 
@@ -323,6 +361,7 @@ async function renderAt(address: string): Promise<Screen> {
       <ChatAppProvider value={{ app, accountKey: ME, userId: ME }}>
         {withToasts(<RoomsScreen />)}
         <Modal />
+        <Popup />
       </ChatAppProvider>
     </QueryClientProvider>
   )
@@ -391,6 +430,7 @@ beforeEach(() => {
   mockRows = [ALPHA, BRAVO, CHARLIE]
   mockRowClicks.length = 0
   mockModal = false
+  mockPopup = null
 })
 afterEach(() => {
   act(() => {
@@ -408,6 +448,8 @@ const press = async (init: KeyboardEventInit): Promise<void> => {
 const ALT_UP = { key: 'ArrowUp', code: 'ArrowUp', altKey: true }
 const ALT_DOWN = { key: 'ArrowDown', code: 'ArrowDown', altKey: true }
 const ALT_T = { key: 't', code: 'KeyT', altKey: true }
+const CLOSE_THREAD = { key: 'T', code: 'KeyT', altKey: true, shiftKey: true }
+// The former default of « Close thread »
 const ALT_W = { key: 'w', code: 'KeyW', altKey: true }
 
 /** The room the address shows. */
@@ -546,7 +588,7 @@ describe('the keys of the previous and the next channel', () => {
 
     await press(ALT_DOWN)
     await press(ALT_T)
-    await press(ALT_W)
+    await press(CLOSE_THREAD)
 
     expect(
       analytics.events.filter(event => event.name === 'shortcut_used')
@@ -697,6 +739,51 @@ describe('the keys of the previous and the next channel', () => {
     expect(shownRoom()).toBe(CHARLIE)
   })
 
+  // MUI's Menu and Popover say nothing of it (no aria-modal): review of PR
+  // #1392. The key comes from the page, past what the menu does with it.
+  it.each<['menu' | 'popover']>([['menu'], ['popover']])(
+    'does nothing while a %s is open, and works again once it is closed',
+    async popup => {
+      mockPopup = popup
+      await renderAt(`/rooms/${ALPHA}?thread=${NEW_ROOT}`)
+      // The popup hides the rest of the page from assistive technologies
+      const windowsBehind = (): HTMLElement[] =>
+        screen.queryAllByRole('dialog', { name: 'chat.thread', hidden: true })
+      expect(windowsBehind()).toHaveLength(1)
+
+      fireEvent.keyDown(document.body, CLOSE_THREAD)
+      fireEvent.keyDown(document.body, ALT_DOWN)
+      await settle()
+      // Both keys at once: the room shown, the windows left
+      expect({ room: shownRoom(), windows: windowsBehind().length }).toEqual({
+        room: ALPHA,
+        windows: 1
+      })
+
+      mockPopup = null
+      await settle()
+      await press(ALT_DOWN)
+      expect(shownRoom()).toBe(BRAVO)
+    }
+  )
+
+  // As a room picked in Spotchat (D509): a room to write in
+  it('opens the room with the caret in its message field', async () => {
+    await renderAt(`/rooms/${ALPHA}`)
+
+    await press(ALT_DOWN)
+
+    expect(shownRoom()).toBe(BRAVO)
+    expect(mockLocationState).toEqual(
+      expect.objectContaining({ compose: true })
+    )
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole('textbox', { name: 'chat.composer' })
+      )
+    })
+  })
+
   it('does nothing while a modal dialog is open', async () => {
     mockModal = true
     await renderAt(`/rooms/${BRAVO}`)
@@ -758,13 +845,13 @@ describe('the keys of the threads', () => {
     expect(shownRoom()).toBe(BRAVO)
   })
 
-  it('Alt+W closes the window opened last, as its close button does, then the one before', async () => {
+  it('Alt+Shift+T closes the window opened last, as its close button does, then the one before', async () => {
     const { analytics } = await renderAt(`/rooms/${ALPHA}?thread=${OLD_ROOT}`)
     expect(hasWindowOf('Old topic')).toBe(true)
     await press(ALT_T)
     expect(threadWindows()).toHaveLength(2)
 
-    await press(ALT_W)
+    await press(CLOSE_THREAD)
     expect(threadWindows()).toHaveLength(1)
     expect(hasWindowOf('New topic')).toBe(false)
     expect(hasWindowOf('Old topic')).toBe(true)
@@ -773,11 +860,11 @@ describe('the keys of the threads', () => {
       expect.objectContaining({ name: 'shortcut_used', action: 'closeThread' })
     )
 
-    await press(ALT_W)
+    await press(CLOSE_THREAD)
     expect(threadWindows()).toHaveLength(0)
 
     // Nothing left to close: nothing happens
-    await press(ALT_W)
+    await press(CLOSE_THREAD)
     expect(threadWindows()).toHaveLength(0)
     expect(shownRoom()).toBe(ALPHA)
   })
@@ -803,18 +890,84 @@ describe('the keys of the threads', () => {
     expect(document.activeElement).toBe(bubbleInConversation('New topic'))
   })
 
-  it('Alt+W puts the keyboard back on the root of the thread in the conversation', async () => {
+  it('Alt+Shift+T puts the keyboard back on the root of the thread in the conversation', async () => {
     await renderAt(`/rooms/${ALPHA}?thread=${NEW_ROOT}`)
     const root = bubbleInConversation('New topic')
     expect(document.activeElement).not.toBe(root)
 
-    await press(ALT_W)
+    await press(CLOSE_THREAD)
 
     expect(threadWindows()).toHaveLength(0)
     expect(document.activeElement).toBe(bubbleInConversation('New topic'))
   })
 
-  it('Alt+W closes a thread window while the keyboard is in it', async () => {
+  it('no longer closes a window with Alt+W, its former key', async () => {
+    await renderAt(`/rooms/${ALPHA}?thread=${NEW_ROOT}`)
+
+    await press(ALT_W)
+
+    expect(threadWindows()).toHaveLength(1)
+  })
+
+  // Review of PR #1392: the window the user is in, not the newest one
+  it('Alt+Shift+T with the keyboard in the older of two windows closes that one', async () => {
+    await renderAt(`/rooms/${ALPHA}?thread=${OLD_ROOT}`)
+    await press(ALT_T)
+    expect(threadWindows()).toHaveLength(2)
+    const older = threadWindows().find(window =>
+      window.textContent.includes('Old topic')
+    )
+    const inOlder = older?.querySelector<HTMLElement>(
+      '[contenteditable="true"], textarea, button'
+    )
+    act(() => {
+      inOlder?.focus()
+    })
+    expect(document.activeElement).toBe(inOlder)
+
+    await press(CLOSE_THREAD)
+
+    expect(threadWindows()).toHaveLength(1)
+    expect(hasWindowOf('Old topic')).toBe(false)
+    expect(hasWindowOf('New topic')).toBe(true)
+  })
+
+  it('Alt+Shift+T in a thread expanded into the middle column closes that thread, not the other window', async () => {
+    await renderAt(`/rooms/${ALPHA}?thread=${OLD_ROOT}`)
+    await press(ALT_T)
+    const older = threadWindows().find(window =>
+      window.textContent.includes('Old topic')
+    )
+    if (!older) throw new Error('no window of the older thread')
+    fireEvent.click(
+      within(older).getByRole('button', { name: 'chat.expandThread' })
+    )
+    await settle()
+    // Expanded: the thread in place of the conversation
+    expect(
+      screen.queryByRole('button', { name: 'chat.shrinkThread' })
+    ).not.toBe(null)
+    expect(screen.queryByRole('log', { name: 'chat.timeline' })).toBe(null)
+    const inExpanded = screen
+      .getAllByRole('textbox', { name: 'chat.replyInThread' })
+      .find(field => !field.closest('[role="dialog"]'))
+    if (!inExpanded) throw new Error('no reply field in the expanded thread')
+    act(() => {
+      inExpanded.focus()
+    })
+    expect(document.activeElement).toBe(inExpanded)
+
+    await press(CLOSE_THREAD)
+
+    expect(screen.queryByRole('button', { name: 'chat.shrinkThread' })).toBe(
+      null
+    )
+    expect(screen.queryByRole('log', { name: 'chat.timeline' })).not.toBe(null)
+    expect(threadWindows()).toHaveLength(1)
+    expect(hasWindowOf('New topic')).toBe(true)
+  })
+
+  it('Alt+Shift+T closes a thread window while the keyboard is in it', async () => {
     await renderAt(`/rooms/${ALPHA}?thread=${NEW_ROOT}`)
     const [window] = threadWindows()
     act(() => {
@@ -825,12 +978,12 @@ describe('the keys of the threads', () => {
         ?.focus()
     })
 
-    await press(ALT_W)
+    await press(CLOSE_THREAD)
 
     expect(threadWindows()).toHaveLength(0)
   })
 
-  it('Alt+W pressed in the thread window puts the keyboard on the root of the thread in the conversation', async () => {
+  it('Alt+Shift+T pressed in the thread window puts the keyboard on the root of the thread in the conversation', async () => {
     await renderAt(`/rooms/${ALPHA}?thread=${NEW_ROOT}`)
     const [window] = threadWindows()
     const inWindow = window?.querySelector<HTMLElement>(
@@ -841,26 +994,26 @@ describe('the keys of the threads', () => {
     })
     expect(document.activeElement).toBe(inWindow)
 
-    await press(ALT_W)
+    await press(CLOSE_THREAD)
 
     expect(threadWindows()).toHaveLength(0)
     expect(document.activeElement).toBe(bubbleInConversation('New topic'))
   })
 
-  it('Alt+W pressed with the keyboard on nothing (the page) puts it on the root of the thread in the conversation', async () => {
+  it('Alt+Shift+T pressed with the keyboard on nothing (the page) puts it on the root of the thread in the conversation', async () => {
     await renderAt(`/rooms/${ALPHA}?thread=${NEW_ROOT}`)
     act(() => {
       ;(document.activeElement as HTMLElement | null)?.blur()
     })
     expect(document.activeElement).toBe(document.body)
 
-    await press(ALT_W)
+    await press(CLOSE_THREAD)
 
     expect(threadWindows()).toHaveLength(0)
     expect(document.activeElement).toBe(bubbleInConversation('New topic'))
   })
 
-  it('Alt+W pressed in the message field of the conversation closes the window and leaves the keyboard in the field', async () => {
+  it('Alt+Shift+T pressed in the message field of the conversation closes the window and leaves the keyboard in the field', async () => {
     await renderAt(`/rooms/${ALPHA}?thread=${NEW_ROOT}`)
     const field = screen
       .getAllByRole('textbox', { name: 'chat.composer' })
@@ -871,7 +1024,7 @@ describe('the keys of the threads', () => {
     })
     expect(document.activeElement).toBe(field)
 
-    await press(ALT_W)
+    await press(CLOSE_THREAD)
 
     expect(threadWindows()).toHaveLength(0)
     expect(document.activeElement).toBe(field)

@@ -47,7 +47,9 @@ describe('the actions and their default keys', () => {
     ['previousRoom', ALT_UP],
     ['nextRoom', key('ArrowDown', { alt: true })],
     ['openThread', key('KeyT', { alt: true })],
-    ['closeThread', key('KeyW', { alt: true })]
+    // Alt+W was the default: the key of « close » on the browser of a Mac
+    // (review of PR #1392)
+    ['closeThread', key('KeyT', { alt: true, shift: true })]
   ])('gives %s its key until the user changes it', (action, expected) => {
     expect(DEFAULT_SHORTCUTS[action]).toEqual(expected)
   })
@@ -221,6 +223,18 @@ describe('checkShortcut, a new key for an action', () => {
     ['Mod+Tab', key('Tab', { mod: true })],
     ['Mod+Shift+T', key('KeyT', { mod: true, shift: true })],
     ['Mod+Shift+N', key('KeyN', { mod: true, shift: true })],
+    // Editing, printing, saving, finding (review of PR #1392)
+    ['Mod+A (select all)', key('KeyA', { mod: true })],
+    ['Mod+C (copy)', key('KeyC', { mod: true })],
+    ['Mod+V (paste)', key('KeyV', { mod: true })],
+    ['Mod+X (cut)', key('KeyX', { mod: true })],
+    ['Mod+Z (undo)', key('KeyZ', { mod: true })],
+    ['Mod+Shift+Z (redo)', key('KeyZ', { mod: true, shift: true })],
+    ['Mod+Y (redo)', key('KeyY', { mod: true })],
+    ['Mod+F (find)', key('KeyF', { mod: true })],
+    ['Mod+P (print)', key('KeyP', { mod: true })],
+    ['Mod+S (save)', key('KeyS', { mod: true })],
+    ['Mod+D (bookmark)', key('KeyD', { mod: true })],
     // The formats of the composer
     ['Mod+B (bold)', key('KeyB', { mod: true })],
     ['Mod+I (italic)', key('KeyI', { mod: true })],
@@ -468,6 +482,15 @@ describe('formatShortcut on the layout of the user', () => {
     )
   })
 
+  // « ß ».toUpperCase() is « SS »: two keys to read where there is one
+  it('writes the German ß as ß, from the layout or as recorded', () => {
+    const german: ReadonlyMap<string, string> = new Map([['Minus', 'ß']])
+    const minus = key('Minus', { alt: true })
+
+    expect(formatShortcut(minus, false, german)).toBe('Alt + ß')
+    expect(formatShortcut({ ...minus, label: 'ß' }, false)).toBe('Alt + ß')
+  })
+
   it('writes the character the layout prints on a sign key', () => {
     expect(formatShortcut(key('Comma', { alt: true }), false, AZERTY)).toBe(
       'Alt + ;'
@@ -494,30 +517,49 @@ describe('formatShortcut on the layout of the user', () => {
 
 describe('checkShortcut on the layout of the user', () => {
   // Browsers bind ⌘W, ⌘Q… to the character, not to the position
-  it('accepts the key under Q on an AZERTY: it prints A, not the ⌘Q of the browser', () => {
-    expect(checkShortcut(MOD_Q, 'nextRoom', DEFAULT_SHORTCUTS, AZERTY)).toEqual(
-      { ok: true }
-    )
-  })
-
   it.each<[string, Shortcut]>([
     ['the key that prints Q', key('KeyA', { mod: true })],
-    ['the key that prints W', key('KeyZ', { mod: true })]
+    ['the key that prints W', key('KeyZ', { mod: true })],
+    // Editing keys, by their character too (review of PR #1392)
+    ['the key that prints A (select all)', MOD_Q],
+    ['the key that prints Z (undo)', key('KeyW', { mod: true })]
   ])('refuses %s on an AZERTY: the browser takes it', (_name, shortcut) => {
     expect(
       checkShortcut(shortcut, 'nextRoom', DEFAULT_SHORTCUTS, AZERTY)
     ).toEqual({ ok: false, reason: 'reserved' })
   })
 
-  it('accepts the key under W on an AZERTY: it prints Z', () => {
+  // A layout where the keys of the browser and of editing print free letters,
+  // and free keys print theirs
+  const ELSEWHERE: ReadonlyMap<string, string> = new Map([
+    ['KeyT', 'g'],
+    ['KeyS', 'o'],
+    ['KeyH', 'd']
+  ])
+
+  it.each<[string, string]>([
+    ['the key of Mod+T (new tab) where it prints G', 'KeyT'],
+    ['the key of Mod+S (save) where it prints O', 'KeyS']
+  ])('accepts %s: the browser follows the character', (_name, code) => {
     expect(
       checkShortcut(
-        key('KeyW', { mod: true }),
+        key(code, { mod: true }),
         'nextRoom',
         DEFAULT_SHORTCUTS,
-        AZERTY
+        ELSEWHERE
       )
     ).toEqual({ ok: true })
+  })
+
+  it('refuses a free position where it prints D (bookmark)', () => {
+    expect(
+      checkShortcut(
+        key('KeyH', { mod: true }),
+        'nextRoom',
+        DEFAULT_SHORTCUTS,
+        ELSEWHERE
+      )
+    ).toEqual({ ok: false, reason: 'reserved' })
   })
 
   it('keeps the rule of the position without a layout', () => {
@@ -526,8 +568,47 @@ describe('checkShortcut on the layout of the user', () => {
       reason: 'reserved'
     })
     expect(
-      checkShortcut(key('KeyA', { mod: true }), 'nextRoom', DEFAULT_SHORTCUTS)
+      checkShortcut(key('KeyT', { mod: true }), 'nextRoom', DEFAULT_SHORTCUTS)
+    ).toEqual({ ok: false, reason: 'reserved' })
+    expect(
+      checkShortcut(key('KeyH', { mod: true }), 'nextRoom', DEFAULT_SHORTCUTS)
     ).toEqual({ ok: true })
+  })
+
+  // Firefox, Safari: no layout, the character recorded at « Change » says it
+  it('accepts the key of Mod+T recorded as « g » without a layout: the browser follows the character', () => {
+    expect(
+      checkShortcut(
+        key('KeyT', { mod: true, label: 'g' }),
+        'nextRoom',
+        DEFAULT_SHORTCUTS
+      )
+    ).toEqual({ ok: true })
+  })
+
+  it('refuses the key under Q recorded as « a » without a layout: select all', () => {
+    expect(
+      checkShortcut({ ...MOD_Q, label: 'a' }, 'nextRoom', DEFAULT_SHORTCUTS)
+    ).toEqual({ ok: false, reason: 'reserved' })
+  })
+
+  it('refuses the key under Q recorded as « q » without a layout: the ⌘Q of the browser', () => {
+    expect(
+      checkShortcut({ ...MOD_Q, label: 'q' }, 'nextRoom', DEFAULT_SHORTCUTS)
+    ).toEqual({ ok: false, reason: 'reserved' })
+  })
+
+  it('refuses the key under W where it prints no Latin letter: kept by position', () => {
+    const russian: ReadonlyMap<string, string> = new Map([['KeyW', 'ц']])
+
+    expect(
+      checkShortcut(
+        key('KeyW', { mod: true }),
+        'nextRoom',
+        DEFAULT_SHORTCUTS,
+        russian
+      )
+    ).toEqual({ ok: false, reason: 'reserved' })
   })
 
   it.each<[string, Shortcut]>([
@@ -589,7 +670,11 @@ describe('parseShortcuts and the character recorded at « Change »', () => {
     ['a number', 7],
     ['null', null],
     ['an object', { char: 'a' }],
-    ['a list', ['a']]
+    ['a list', ['a']],
+    // It would show blank, or as a word
+    ['a space', ' '],
+    ['two characters', 'ab'],
+    ['a zero-width space', '​']
   ])(
     'drops a recorded character that is %s, and keeps the key',
     (_name, label) => {

@@ -924,9 +924,9 @@ export function RoomsScreen(): ReactElement {
     setThreads(open => open.filter(other => other !== thread))
     // Back on the root of the thread in the conversation, once the window
     // is gone, when the keyboard went with it (it was in the window: its
-    // close button, or Alt+W from there) or was on the page. Typing
-    // elsewhere (the composer of the conversation, another window), Alt+W
-    // leaves it there
+    // close button, or its key from there) or was on the page. Typing
+    // elsewhere (the composer of the conversation), the key leaves it there;
+    // in another window, the key closes that one (useRoomsScreenKeys)
     setTimeout(() => {
       const active = document.activeElement
       if (active === null || active === document.body || !active.isConnected)

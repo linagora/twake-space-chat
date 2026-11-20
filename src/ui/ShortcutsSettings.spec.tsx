@@ -125,7 +125,7 @@ describe('Settings › Shortcuts', () => {
     expect(keyOf('previousRoom')).toBe('Alt + ↑')
     expect(keyOf('nextRoom')).toBe('Alt + ↓')
     expect(keyOf('openThread')).toBe('Alt + T')
-    expect(keyOf('closeThread')).toBe('Alt + W')
+    expect(keyOf('closeThread')).toBe('Alt + Shift + T')
     // Every key the default one: nothing to reset
     SHORTCUT_ACTIONS.forEach(action => {
       expect(screen.queryByTestId(`shortcut-reset-${action}`)).toBeNull()
@@ -271,7 +271,7 @@ describe('Settings › Shortcuts', () => {
 
     expect(isLeftToTheBrowser).toBe(true)
     expect(screen.queryByTestId('shortcut-error')).toBeNull()
-    expect(keyOf('closeThread')).toBe('Alt + W')
+    expect(keyOf('closeThread')).toBe('Alt + Shift + T')
     expect(screen.queryByTestId('shortcut-reset-nextRoom')).toBeNull()
   })
 
@@ -365,6 +365,26 @@ describe('Settings › Shortcuts without the layout of the keyboard', () => {
     pressKey({ key: 'œ', code: 'KeyQ', altKey: true })
 
     expect(keyOf('nextRoom')).toBe('Alt + Q')
+  })
+
+  it('shows « Space » for Ctrl+Space, never a blank', () => {
+    renderSettings()
+    change('nextRoom')
+
+    pressKey({ key: ' ', code: 'Space', ctrlKey: true })
+
+    expect(screen.queryByTestId('shortcut-error')).toBeNull()
+    expect(keyOf('nextRoom')).toBe('Ctrl + Space')
+  })
+
+  it('shows « ß » for the ß key of a German keyboard, never « SS »', () => {
+    renderSettings()
+    change('nextRoom')
+
+    pressKey({ key: 'ß', code: 'Minus', ctrlKey: true })
+
+    expect(screen.queryByTestId('shortcut-error')).toBeNull()
+    expect(keyOf('nextRoom')).toBe('Ctrl + ß')
   })
 
   it('shows the US print when the key wrote no single character', () => {

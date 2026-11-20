@@ -1,7 +1,7 @@
 // Settings › Shortcuts (Clément, 2026-11-20): the user gives « Next
 // channel » a key of their own, then moves down the room list with it and
 // back up with Alt+↑; Alt+T opens the newest thread of the room in its
-// window, Alt+W closes it. Written for the nightly run (D616), never run on a
+// window, Alt+Shift+T closes it (Alt+W until the review of PR #1392). Written for the nightly run (D616), never run on a
 // pull request.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
@@ -23,7 +23,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a key chosen in Settings moves to the next channel, Alt+T and Alt+W open and close a thread', async fixtures => {
+test('a key chosen in Settings moves to the next channel, Alt+T and Alt+Shift+T open and close a thread', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
   const threaded = `Keys thread ${stamp}`
@@ -40,12 +40,18 @@ test('a key chosen in Settings moves to the next channel, Alt+T and Alt+W open a
     // Settings › Shortcuts: « Next channel » becomes Alt+N
     await screen.getByTestId('open-settings').click()
     await screen.getByTestId('open-shortcuts').click()
-    await screen.getByTestId('shortcut-change-nextRoom').click()
-    await expect(screen.getByTestId('shortcut-recorder-nextRoom')).toBeVisible()
+    // « Change: Next channel » opens a field named after the action
+    await screen.getByRole('button', { name: 'Change: Next channel' }).click()
+    const recorder = screen.getByRole('textbox', { name: 'Next channel' })
+    await expect(recorder).toBeFocused()
+    // A key of the app (bold) is refused in the helper text of the field
+    await browser.keyboard.press('Control+b')
+    await expect(recorder).toHaveAttribute('aria-invalid', 'true')
+    await expect(
+      screen.getByText('This key belongs to the browser or the app')
+    ).toBeVisible()
     await browser.keyboard.press('Alt+n')
-    await expect(screen.getByTestId('shortcut-recorder-nextRoom')).toHaveCount(
-      0
-    )
+    await expect(recorder).toHaveCount(0)
     // The key as the platform writes it (Alt or ⌥), the letter in any case
     await expect(screen.getByTestId('shortcut-nextRoom')).toContainText('N')
     await expect(screen.getByTestId('shortcut-reset-nextRoom')).toBeVisible()
@@ -72,7 +78,7 @@ test('a key chosen in Settings moves to the next channel, Alt+T and Alt+W open a
     await browser.keyboard.press('Alt+ArrowUp')
     await expect(browser).toHaveURL(roomUrl(otherId), { timeout: 30_000 })
 
-    // Alt+T: the window of the newest thread of the room; Alt+W closes it
+    // Alt+T: the window of the newest thread of the room; Alt+Shift+T closes it
     await openRoom(fixtures, threaded)
     await expect(screen.getByTestId('timeline').first()).toContainText(
       `Keys root ${stamp}`,
@@ -81,7 +87,7 @@ test('a key chosen in Settings moves to the next channel, Alt+T and Alt+W open a
     await browser.keyboard.press('Alt+t')
     const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
     await expect(threadWindow).toContainText(reply, { timeout: 30_000 })
-    await browser.keyboard.press('Alt+w')
+    await browser.keyboard.press('Alt+Shift+T')
     await expect(screen.getByTestId('thread-panel')).toHaveCount(0)
   } finally {
     // The next test starts on the default keys

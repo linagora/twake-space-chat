@@ -32,7 +32,7 @@ describe('ShortcutsDialog on a Mac', () => {
       '⌥ + ↑',
       '⌥ + ↓',
       '⌥ + T',
-      '⌥ + W'
+      '⌥ + ⇧ + T'
     ])
     expect(keys.slice(5)).toEqual(
       expect.arrayContaining(['F6', '⇧ + F6', 'Enter', '⇧ + Enter', 'Esc'])
