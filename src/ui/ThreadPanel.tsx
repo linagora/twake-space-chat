@@ -16,6 +16,7 @@ import { type ThreadPref } from '@/domain/threadFollow'
 import { FloatingWindow } from '@/ds/FloatingWindow/FloatingWindow'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
+import { KeyScope } from '@/ds/KeyScope/KeyScope'
 import {
   MessageToolbarMenu,
   type MessageToolbarMenuItem
@@ -31,6 +32,7 @@ import { useChatApp } from './chatAppContext'
 import { focusMessage } from './focusMessage'
 import { chatKeys, LOCAL_READ } from './queries'
 import { useI18n } from './useI18n'
+import { useThreadEscape } from './useThreadEscape'
 
 /**
  * A thread in a window over the room (DECISION.md D3): it folds down to its
@@ -41,6 +43,11 @@ import { useI18n } from './useI18n'
  * count in its title (`unreadCount`, D575): the window is then the tell, on
  * every screen. The folded state is the caller's (`onToggleFolded`), so that
  * it survives the window being drawn again, in the middle column and back.
+ *
+ * Escape pressed anywhere inside leaves it without closing it (Dxxx,
+ * `useThreadEscape`, one `onKeyDown` at its root).
+ *
+ * Used by: RoomsScreen (the windows, and the middle column of a room).
  */
 export function ThreadPanel({
   roomId,
@@ -50,6 +57,7 @@ export function ThreadPanel({
   isExpanded = false,
   onToggleExpanded,
   onToggleFolded,
+  onLeaveExpanded,
   onClose,
   onOpenProfile
 }: {
@@ -60,6 +68,8 @@ export function ThreadPanel({
   isExpanded?: boolean
   onToggleExpanded: () => void
   onToggleFolded: () => void
+  /** Escape in the expanded thread: back to its window, folded. */
+  onLeaveExpanded?: () => void
   onClose: () => void
   onOpenProfile: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
@@ -185,12 +195,15 @@ export function ThreadPanel({
     })
     onToggleFolded()
   }
+  const leave = isExpanded ? onLeaveExpanded : onToggleFolded
+  const onEscape = useThreadEscape({ roomId, isFolded, isExpanded, leave })
   // An empty text (a picture alone) leaves the title to « Thread »
   const rootText = toPlainText(messages?.[0]?.text ?? '') || undefined
 
   const header = (
     <PaneHeader
-      focusKey={threadId}
+      // A folded window takes no focus: it folds under the keyboard (Dxxx)
+      focusKey={isMinimized ? undefined : threadId}
       // Titled like a chat, by what it is about; « Thread » small under it
       title={rootText ?? t('chat.thread')}
       titleMark={
@@ -292,18 +305,18 @@ export function ThreadPanel({
         onProblem={setProblem}
         onOpenProfile={onOpenProfile}
         // Opened with a mouse, the window takes the typing (D509)
-        focusKey={threadId}
+        focusKey={isMinimized ? undefined : threadId}
       />
     </>
   )
   // In the middle column, in place of the conversation: the column frames it
   if (isExpanded)
     return (
-      <>
+      <KeyScope onKeyDown={onEscape}>
         {header}
         <PinnedBar roomId={roomId} threadId={threadId} />
         {body}
-      </>
+      </KeyScope>
     )
   return (
     <FloatingWindow
@@ -311,6 +324,7 @@ export function ThreadPanel({
       isMinimized={isMinimized}
       data-testid="thread-panel"
       header={header}
+      onKeyDown={onEscape}
     >
       {body}
     </FloatingWindow>
