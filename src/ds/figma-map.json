@@ -136,6 +136,10 @@
     },
     "note": "Pinned to the bottom of the screen"
   },
+  "Kbd": {
+    "status": "no-figma",
+    "note": "Chat only: the key of a shortcut, from the hints of Spotchat (Spotlight); no component in Library Twake"
+  },
   "PresenceBadge": {
     "status": "no-figma",
     "note": "Presence dot over the corner of an avatar"
