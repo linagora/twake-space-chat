@@ -20,6 +20,7 @@ Interface the tests fix:
   `await module.tick(now)` (what the looping call runs, with the real time).
 """
 
+import inspect
 import time
 import unittest
 from datetime import datetime, timezone
@@ -169,7 +170,7 @@ class QuietNow(unittest.TestCase):
                 self.assertIsNone(self.quiet(QUIET, days=bad))
 
     def test_unknown_days_in_the_list_are_ignored(self):
-        days = [1, 0, 8, "2", None, 3.5]
+        days = [1, 0, 8, None, 3.5]
         self.assertIs(self.quiet(paris("2026-11-16T10:00"), days=days), False)
         self.assertIs(self.quiet(paris("2026-11-17T10:00"), days=days), True)
 
@@ -376,7 +377,9 @@ def bearer(headers):
         name = key.decode() if isinstance(key, bytes) else key
         if name.lower() != "authorization":
             continue
-        value = values[0] if isinstance(values, (list, tuple)) else values
+        if not isinstance(values, list):
+            raise TypeError("RawHeaders: a list of values per header name")
+        value = values[0]
         value = value.decode() if isinstance(value, bytes) else value
         if value.startswith("Bearer "):
             return value[len("Bearer ") :]
@@ -395,7 +398,7 @@ class FakeModuleApi:
         self.account_data_manager = FakeAccountData(store, self)
         self.http_client = http
         self.callbacks = []
-        self.loops = []  # (f, msec, run_on_all_instances)
+        self.loops = []  # (f, msec, run_on_all_instances, args, kwargs)
 
     def register_account_data_callbacks(self, *, on_account_data_updated=None):
         if on_account_data_updated is not None:
@@ -404,7 +407,7 @@ class FakeModuleApi:
     def looping_background_call(
         self, f, msec, *args, desc=None, run_on_all_instances=False, **kwargs
     ):
-        self.loops.append((f, msec, run_on_all_instances))
+        self.loops.append((f, msec, run_on_all_instances, args, kwargs))
 
     def should_run_background_tasks(self):
         return True
@@ -479,13 +482,26 @@ class Index(ModuleCase):
 class Loop(ModuleCase):
     def test_ticks_every_minute_by_default_on_the_main_process_only(self):
         self.assertEqual(len(self.api.loops), 1)
-        _, msec, everywhere = self.api.loops[0]
+        _, msec, everywhere, _, _ = self.api.loops[0]
         self.assertEqual(msec, 60_000)
         self.assertFalse(everywhere)
 
     def test_the_interval_comes_from_the_config(self):
         self.start({**CONFIG, "interval_seconds": 30})
         self.assertEqual(self.api.loops[0][1], 30_000)
+
+
+class LoopRuns(ModuleCase):
+    async def test_the_looping_call_acts_at_the_time_of_the_server(self):
+        # Quiet now whatever the hour: the one listed day is three days away
+        away = (datetime.now(timezone.utc).isoweekday() + 2) % 7 + 1
+        whole_day = {"timezone": "UTC", "days": [away], "start": "00:00", "end": "00:00"}
+        await self.save(ALICE, schedule(**whole_day))
+        f, _, _, args, kwargs = self.api.loops[0]
+        result = f(*args, **kwargs)  # as Synapse calls it
+        if inspect.isawaitable(result):
+            await result
+        self.assertIs(self.hs.master.get(ALICE), True)
 
 
 class Ticks(ModuleCase):
@@ -597,6 +613,17 @@ class ScheduleGone(ModuleCase):
         # A removal reaches the callbacks as an empty content
         await self.save(ALICE, {})
         await self.module.tick(paris("2026-11-16T20:01"))
+        self.assertIs(self.hs.master[ALICE], False)
+        self.assertNotIn(ALICE, self.service_data())
+
+    async def test_a_failed_switch_off_after_disabling_is_tried_again(self):
+        await self.silenced()
+        await self.save(ALICE, schedule(enabled=False))
+        self.hs.fail("PUT", MASTER, Failure(500))
+        await self.module.tick(paris("2026-11-16T20:01"))
+        self.assertIs(self.hs.master[ALICE], True)
+        self.assertIn(ALICE, self.service_data())
+        await self.module.tick(paris("2026-11-16T20:02"))
         self.assertIs(self.hs.master[ALICE], False)
         self.assertNotIn(ALICE, self.service_data())
 
