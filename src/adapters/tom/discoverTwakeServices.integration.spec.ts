@@ -17,6 +17,7 @@ describe('discoverTwakeServices on a real Synapse', () => {
       invitationsEnabled: true,
       profileUpdatesAllowed: false,
       bansEnabled: false,
+      quietHoursEnabled: false,
       supportContact: '@support:localhost',
       suggestionsUserId: null,
       commonSettings: null
