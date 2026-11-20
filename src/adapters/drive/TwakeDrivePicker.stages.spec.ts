@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-// « Add from Twake Drive » that fails says at which stage (#1257, Dxxx), so
+// « Add from Twake Drive » that fails says at which stage (#1257, D760), so
 // that a dev stack that refuses the exchange is told from a Drive that never
 // shows: `sdk` (no client of the stack can be built), `token` (the exchange
 // of the ID token is refused), `intent-create` (the stack gives no picker),

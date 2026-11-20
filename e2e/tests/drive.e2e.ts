@@ -215,7 +215,7 @@ test('the dialog of Drive is 900 × 800 within the window, and closes by its own
   await expect(screen.getByTestId('drive-dialog')).toHaveCount(0)
 })
 
-// #1257 (Dxxx): « Add from Twake Drive » turned the whole page white on dev.
+// #1257 (D760): « Add from Twake Drive » turned the whole page white on dev.
 // A picker of Drive that fails, or never shows, leaves the conversation and
 // what was being written on screen, and says so in a toast.
 const FAILED = 'Twake Drive could not be opened'

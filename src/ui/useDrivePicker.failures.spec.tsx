@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-// « Add from Twake Drive » turned the whole page white on dev (#1257, Dxxx).
+// « Add from Twake Drive » turned the whole page white on dev (#1257, D760).
 // Whatever fails in the picker of Drive, the conversation stays on screen
 // with what was being written, no empty dialog is left over it, the user
 // reads why in a toast (the error of an action is a toast, never an alert

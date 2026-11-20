@@ -70,7 +70,7 @@ function renderComposer(drivePicker: DrivePicker): void {
     analytics: new InMemoryAnalytics(),
     drivePicker
   })
-  // With the toasts of the app: a failure is told in one (#1257, Dxxx)
+  // With the toasts of the app: a failure is told in one (#1257, D760)
   renderWithTheme(
     // The toasts inside the i18n of the app, as `App` mounts them: the Close
     // button of an error toast is translated
@@ -115,7 +115,7 @@ test.each([
 })
 
 // The user is told to try again, wherever the app says it (a toast since
-// #1257, Dxxx; `useDrivePicker.failures.spec.tsx` pins where)
+// #1257, D760; `useDrivePicker.failures.spec.tsx` pins where)
 test('a pick that fails still tells the user to try again', async () => {
   renderComposer(aPicker(() => Promise.reject(new Error('download_500'))))
 
@@ -189,7 +189,7 @@ describe('the box of the picker while the owner re-renders', () => {
 
     await screen.findByText(FAILED)
     // Asked once: no loop. The dialog closes on a failure since #1257
-    // (Dxxx), which stops the picker: `stop` is no longer pinned here
+    // (D760), which stops the picker: `stop` is no longer pinned here
     expect(picker.pick).toHaveBeenCalledTimes(1)
   })
 })

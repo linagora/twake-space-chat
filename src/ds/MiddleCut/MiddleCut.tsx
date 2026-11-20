@@ -14,7 +14,8 @@ import { oneLine } from '../text'
  * read and found whole.
  *
  * Used by: FileChip (the end of a file name and its size), CallStage (the
- * status after a name), RoomMembers (the server of a Matrix id).
+ * status after a name). A Matrix id in the members takes two lines
+ * instead (`TwoLineCut`).
  */
 export function MiddleCut({
   start,
