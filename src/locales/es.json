@@ -477,6 +477,10 @@
       "listedHelp": "Cualquiera puede encontrar esta sala en el directorio público."
     },
     "advancedSettings": "Ajustes avanzados",
+    "desktopNotifications": "Notificaciones de escritorio",
+    "desktopNotificationsHelp": "Verás un aviso cuando lleguen mensajes nuevos.",
+    "mobileNotifications": "Notificaciones móviles",
+    "mobileNotificationsHelp": "Tu teléfono recibe aviso de los mensajes nuevos.",
     "followAllThreads": "Seguir todos los hilos",
     "followAllThreadsHelp": "Recibe avisos de cada hilo nuevo y de sus respuestas.",
     "badgeEveryMessage": "Insignia para cada mensaje nuevo",

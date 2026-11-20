@@ -10827,3 +10827,17 @@ The message D672 sends when a meeting is created read as raw text: « 📅 » an
 - **The message**: not editable, as a poll; no « Translate » and no automatic translation; a forward keeps the card; the sender's own copy shows the card while it is being sent.
 - **Limits**: the card is the meeting as created: a change or a cancellation in Calendar does not reach it. Messages sent before this decision stay text.
 - `src/domain/meeting.ts`, `src/adapters/matrix/outgoingContent.ts`, `src/adapters/matrix/readMessages.ts`, `src/ds/MeetingCard`, `src/ui/MessageItem.tsx`, `src/ui/useScheduleMeeting.tsx`, `e2e/tests/meeting-card.e2e.ts` (nightly).
+
+## D770. Desktop and Mobile notifications per room (asked by Clément, 2026-11-20; completes D767, updates D22, D60)
+
+Clément, after Slack's « Advanced settings » of a channel: « Desktop notifications » and « Mobile notifications » per room.
+
+- **Where**: two more switches at the top of « Advanced settings » (D767), in this order: Desktop notifications, Mobile notifications, Follow every thread, Badge every new message. Both on by default; each saves alone.
+- **Desktop off**: the web app (every tab, every browser of the account) shows no notification and plays no sound for the room, mentions included, whatever its level. Stored as `desktop: false` in the room's entry of `app.twake.chat.room_notification_prefs` (absent = on). Counts and calls unchanged.
+- **Mobile off**: the server pushes no message of the room, mentions included: a user override push rule `app.twake.chat.push_off.<roomId>` (conditions `room_id` = the room and `type` = `m.room.*`, actions `[]`), so the Flutter app and closed browsers get nothing for it; the ring of a call (`org.matrix.msc4075.rtc.notification`) is not matched and still pushes. The switch reads the rule (present and enabled); the rule is enabled again after each write, as another client may have disabled it; deleting an absent rule is a success. Never written in account data: the server is the truth.
+- **Client side**: matrix-js-sdk evaluates user override rules before `.m.rule.is_user_mention`; `pushActionsWithoutMaster` now ignores the push_off rules as it ignores `.m.rule.master`, so mentions, the « Mentions only » tab notification and missed calls stay right in such a room.
+- **Bug fixed at the root**: any silent override rule naming a room read as « Nothing », so muting one thread (D60) or the new push_off rule turned the whole room into « Nothing ». Only the room's own rule (rule id = room id, override or room kind, as D22 writes it) now decides the level.
+- **Deviation from the spec**: push rules are per account, not per device class; « Mobile » means « pushes of the server » (phones and closed browsers), « Desktop » means « the open web app ». No MSC covers per-device rules.
+- **Limits**: with Desktop off and Mobile on, a hidden or closed browser can still show the banner of a push (the push worker, D70). Mobile off also silences the pushes of closed browsers.
+- Analytics: `room_notification_prefs_changed` gains `desktop`, `mobile`.
+- `src/domain/roomNotificationPrefs.ts`, `src/adapters/matrix/roomFlags.ts`, `src/adapters/matrix/MatrixNotificationSettings.ts`, `src/adapters/matrix/pushActionsWithoutMaster.ts`, `src/application/useCases/notifications.ts`, `src/ui/RoomNotificationPrefsDialog.tsx`; e2e `room-desktop-mobile` written, not run (D616).
