@@ -104,7 +104,13 @@ function ShortcutRecorder({
         label={t(`shortcuts.${action}`)}
         helperText={t('shortcuts.press')}
         onBlur={onLeave}
-        slotProps={{ htmlInput: { readOnly: true, onKeyDown: record } }}
+        slotProps={{
+          htmlInput: {
+            'data-testid': 'shortcut-recorder-field',
+            readOnly: true,
+            onKeyDown: record
+          }
+        }}
       />
       {refusal ? (
         <Typography
