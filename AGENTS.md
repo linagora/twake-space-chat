@@ -99,7 +99,8 @@ settled in silence (D620).
   names the new space, or falls back to invite-only out of any space).
 - **Unread**: computed by the client, not by the server (Synapse sends none
   with sliding sync): one count per room, main timeline plus the threads the user
-  takes part in (`src/domain/readState.ts`). « Mark as read » sends a receipt for
+  takes part in (`src/domain/readState.ts`); a thread reply notifies the tab
+  only as it counts there (`shouldNotify`, D752). « Mark as read » sends a receipt for
   the main timeline and for every unread thread. On its own a timeline reads
   only what it shows (`useReadOnScreen`, D558, D575): up to the last message
   fully on screen, to its latest event at its end, a thread only from its window,
@@ -270,9 +271,12 @@ settled in silence (D620).
   with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
   polls are MSC3381, read under both names, sent under the unstable ones
   (`adapters/matrix/polls.ts`); the status is the `status_msg` of presence,
-  read where a person is shown and read again while still shown, every 15 s
-  with the focus, every minute without (D474); a visible tab keeps the user
-  online (`MatrixPresence`); a person
+  read where a person is shown and read again while still shown: 8 people at
+  most, once a minute, the person in focus (priority) every 15 s with the
+  focus, everyone once a minute without (D474, D761); a visible tab keeps the
+  user online, a GET of their own status before each PUT (two browsers of one
+  account would overwrite each other's status otherwise)
+  (`MatrixPresence`); a person
   shows a presence dot on the avatar (`ds/PresenceBadge`) and `status ·
   presence` under the name of a direct message (`ds/StatusLine`, D466); never a
   second `/sync`: it would take the to-device messages of the sliding sync; votes are sent in the clear in an

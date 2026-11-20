@@ -28,10 +28,28 @@ export function joinChoice(): CallChoice {
   }
 }
 
+/**
+ * The sentence shown for a call that failed, in the language of the user.
+ *
+ * How it works: it reads `call.error.<code>` and fills the `%{status}` of a
+ * refusal of the call server (« (error 502) »). The one place that decides
+ * what a refusal says when its HTTP status is unknown (a failure in the
+ * frame, a voice room): the sentence of `token_failed`, the same words
+ * without « (error …) », so that no `%{status}` is ever left on screen.
+ *
+ * Used by: usePreCallJoin, answerRing (useIncomingRing), CallView,
+ * CallFailedNotice, RoomList (voice room).
+ *
+ * @param status - HTTP status of a `token_refused`, from `CallJoinResult`.
+ */
 export const describeCallError = (
   error: CallError | MeetActionError,
-  t: Translate
-): string => t(`call.error.${error}`)
+  t: Translate,
+  status?: number
+): string =>
+  error === 'token_refused' && status === undefined
+    ? t('call.error.token_failed')
+    : t(`call.error.${error}`, { status })
 
 /**
  * Re-renders when someone joins or leaves a call, or the user does: all a

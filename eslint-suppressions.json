@@ -111,9 +111,6 @@
     }
   },
   "src/adapters/matrix/MatrixPresence.ts": {
-    "complexity": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 2
     }

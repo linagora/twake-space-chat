@@ -278,7 +278,9 @@ export function answerRing(ring: Answering): void {
           userId,
           declinedSnapshot(userId).filter(id => id !== roomId)
         )
-        ring.setAnswerError(describeCallError(result.error, ring.t))
+        ring.setAnswerError(
+          describeCallError(result.error, ring.t, result.status)
+        )
       }
     } finally {
       ring.setAnswering(null)

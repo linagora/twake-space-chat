@@ -26,6 +26,8 @@ import { type Result } from '@/domain/result'
 export class InMemoryCalls implements Calls {
   focusUrl: string | null = 'https://rtc.test/jwt'
   serverError: CallError | null = null
+  /** The HTTP status of a call server that refuses (`token_refused`). */
+  serverStatus: number | null = null
   /** The token the call server gives; by default one per room. */
   serverToken: string | null = null
   joinError: CallError | null = null
@@ -83,7 +85,11 @@ export class InMemoryCalls implements Calls {
   fetchCallServer(roomId: string): Promise<CallServerResult> {
     return Promise.resolve(
       this.serverError
-        ? { ok: false, error: this.serverError }
+        ? {
+            ok: false,
+            error: this.serverError,
+            ...(this.serverStatus !== null && { status: this.serverStatus })
+          }
         : {
             ok: true,
             server: {

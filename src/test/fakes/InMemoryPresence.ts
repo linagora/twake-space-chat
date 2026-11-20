@@ -23,7 +23,11 @@ export class InMemoryPresence implements Presence {
     return () => undefined
   }
 
-  subscribeShown(): () => void {
+  /** Every watch of a person: the id and its options, as asked. */
+  readonly watches: [string, { priority?: boolean } | undefined][] = []
+
+  subscribeShown(userId: string, options?: { priority?: boolean }): () => void {
+    this.watches.push([userId, options])
     return () => undefined
   }
 

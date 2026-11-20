@@ -145,12 +145,41 @@ export interface ShownIntentEvents {
   onHideCross: () => void
   /** It shows (`readyToUse`): no time limit from then on. */
   onReady?: () => void
+  /** It asks for the close button of the dialog back (the picker of Drive). */
+  onShowCross?: () => void
+  /** The client of the stack is signed in: the intent is asked next. */
+  onSdk?: () => void
+}
+
+/** The message of the rejection of a start that did not show in time. */
+export const NOT_READY = 'not_ready'
+
+interface Deadline {
+  /** Rejects with `not_ready` once the time is up. */
+  expired: Promise<never>
+  clear: () => void
+}
+
+function deadline(ms: number): Deadline {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const expired = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(NOT_READY))
+    }, ms)
+  })
+  return {
+    expired,
+    clear: () => {
+      clearTimeout(timer)
+    }
+  }
 }
 
 /**
  * One intent of the stack of the workplace at a time (CREATE `doctype`),
  * shown with cozy-interapp in a dialog of Chat: the composer of Twake Mail
- * (D65), the form of Twake Calendar (D672). The stack sends it to the app
+ * (D65), the form of Twake Calendar (D672), or the picker of Twake Drive
+ * (PICK `io.cozy.files`, D36). The stack sends it to the app
  * that serves it, with the token the ID token of the Twake SSO is exchanged
  * for.
  *
@@ -164,15 +193,22 @@ export class ShownIntent {
   readonly #stack: WorkplaceStack
   readonly #doctype: string
   readonly #readyTimeoutMs: number
+  readonly #verb: 'CREATE' | 'PICK'
   #started: StartedIntent | null = null
   #run = 0
   /** Settles the intent shown with null */
   #cancel: (() => void) | null = null
 
-  constructor(stack: WorkplaceStack, doctype: string, readyTimeoutMs: number) {
+  constructor(
+    stack: WorkplaceStack,
+    doctype: string,
+    readyTimeoutMs: number,
+    verb: 'CREATE' | 'PICK' = 'CREATE'
+  ) {
     this.#stack = stack
     this.#doctype = doctype
     this.#readyTimeoutMs = readyTimeoutMs
+    this.#verb = verb
   }
 
   isSignedIn(): boolean {
@@ -182,30 +218,32 @@ export class ShownIntent {
   async start(
     container: HTMLElement,
     data: Record<string, unknown>,
-    events: ShownIntentEvents
+    events: ShownIntentEvents,
+    permissions?: string[]
   ): Promise<unknown> {
     this.#run += 1
     const run = this.#run
-    const sdk = await this.#stack.sdk()
-    // Stopped during the sign-in: no frame
-    if (run !== this.#run) return null
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const notReady = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(() => {
-        reject(new Error('not_ready'))
-      }, this.#readyTimeoutMs)
-    })
+    // Counted from the click: a stack that never answers the exchange is given up too
+    const limit = deadline(this.#readyTimeoutMs)
+    const sdk = await this.#sdkWithin(limit, events, run)
+    if (sdk === null) return null
     const cancelled = new Promise<null>(resolve => {
       this.#cancel = () => {
         resolve(null)
       }
     })
     let isAbandoned = false
-    const creation = intentsOf(sdk).create('CREATE', this.#doctype, data)
+    const creation = intentsOf(sdk).create(
+      this.#verb,
+      this.#doctype,
+      data,
+      ...(permissions ? [permissions] : [])
+    )
     const started = creation.start(container, {
       onHideCross: events.onHideCross,
+      onShowCross: events.onShowCross,
       onReadyToUse: () => {
-        clearTimeout(timer)
+        limit.clear()
         events.onReady?.()
       }
     })
@@ -221,18 +259,37 @@ export class ShownIntent {
       .catch(() => null)
     this.#started = started
     try {
-      return await Promise.race([started, notReady, cancelled])
+      return await Promise.race([started, limit.expired, cancelled])
     } catch (error: unknown) {
       isAbandoned = true
       started.stop()
       throw error
     } finally {
-      clearTimeout(timer)
+      limit.clear()
       if (this.#started === started) {
         this.#started = null
         this.#cancel = null
       }
     }
+  }
+
+  /** The client of the stack within the limit; null once stopped meanwhile. */
+  async #sdkWithin(
+    limit: Deadline,
+    events: ShownIntentEvents,
+    run: number
+  ): Promise<Sdk | null> {
+    try {
+      const sdk = await Promise.race([this.#stack.sdk(), limit.expired])
+      events.onSdk?.()
+      // Stopped during the sign-in: no frame
+      if (run === this.#run) return sdk
+    } catch (error: unknown) {
+      limit.clear()
+      throw error
+    }
+    limit.clear()
+    return null
   }
 
   stop(): void {

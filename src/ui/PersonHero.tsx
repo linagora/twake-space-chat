@@ -166,10 +166,14 @@ function PersonBadges({
   )
 }
 
-/** The status the person wrote, then their presence, each on its line. */
+/**
+ * The status the person wrote, then their presence, each on its line. The
+ * hero is the person in focus (profile pane, « Contact info »): watched as a
+ * priority (#1297).
+ */
 function StatusLines({ userId }: { userId: string | null }): ReactElement {
-  const status = useStatus(userId)
-  const presenceText = usePresenceText(userId)
+  const status = useStatus(userId, true)
+  const presenceText = usePresenceText(userId, true)
   return (
     <>
       {status ? (

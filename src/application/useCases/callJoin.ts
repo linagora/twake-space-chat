@@ -3,7 +3,11 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
 import { type RoomList } from '@/application/ports/RoomList'
-import { type CallChoice, type CallError } from '@/domain/call'
+import {
+  type CallChoice,
+  type CallError,
+  type CallJoinResult
+} from '@/domain/call'
 import { type Result } from '@/domain/result'
 
 import { type makeFrameJoin } from './callFrameJoin'
@@ -19,7 +23,7 @@ export interface JoinDeps {
 
 type Connected =
   | { ok: true; focusUrl: string; token: string; encrypted: boolean }
-  | { ok: false; error: CallError }
+  | { ok: false; error: CallError; status?: number }
 
 interface Announce {
   roomId: string
@@ -71,7 +75,9 @@ const connectMedia = async (
   const focusUrl = await d.calls.fetchFocusUrl()
   if (!focusUrl) return { ok: false, error: 'no_focus' }
   const server = await d.calls.fetchCallServer(roomId, focusUrl)
-  if (!server.ok) return { ok: false, error: server.error }
+  if (!server.ok) {
+    return { ok: false, error: server.error, status: server.status }
+  }
   // The room decides (D430)
   const encrypted = await d.calls.fetchCallEncryption(roomId)
   restartKeys(d, roomId, encrypted)
@@ -152,7 +158,11 @@ type JoinArgs = [
   threadRoot?: string,
   inFrame?: boolean
 ]
-type Fail = (roomId: string, error: CallError) => Result<CallError>
+type Fail = (
+  roomId: string,
+  error: CallError,
+  status?: number
+) => CallJoinResult
 
 export interface JoinNowDeps extends JoinDeps {
   frameJoin: FrameJoin
@@ -165,7 +175,7 @@ const joinNative = async (
 ): Promise<Result<CallError>> => {
   const [roomId, choice, isDirect, , threadRoot] = args
   const media = await connectMedia(d, roomId, choice)
-  if (!media.ok) return d.fail(roomId, media.error)
+  if (!media.ok) return d.fail(roomId, media.error, media.status)
   // Whoever starts the call rings everyone of the room (MSC4075): a
   // direct conversation as a group. The call server tells the others.
   const joined = await announceJoin(d, {

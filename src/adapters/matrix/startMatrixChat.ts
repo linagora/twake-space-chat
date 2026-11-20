@@ -34,6 +34,7 @@ import { type MatrixTimelines } from './MatrixTimelines'
 import { MatrixVerification } from './MatrixVerification'
 import { nameRoomsAfterPeople } from './botCommands'
 import { catchUpRemoteJoin } from './remoteJoin'
+import { historyRestorer } from './restoreHistoryWhenKeyArrives'
 import { type MatrixCredentials } from './matrixLogin'
 import { quietLogger } from './quietLogger'
 import { DEVICE_KEYS_DIVERGED } from './storeKey'
@@ -246,6 +247,7 @@ export async function startMatrixChat(
     lazyLoadMembers: true
   })
   repository.watchResponses()
+  const restorer = historyRestorer(client, options.diagnostics)
   return {
     repository,
     timelines: repository.timelines,
@@ -269,15 +271,11 @@ export async function startMatrixChat(
           operation: 'check-key-backup'
         })
       })
-      crypto?.restoreKeyBackup().catch((error: unknown) => {
-        options.diagnostics?.report(error, {
-          area: 'sdk',
-          operation: 'restore-key-backup'
-        })
-      })
+      await restorer.restore()
     }),
     client,
     stop: () => {
+      restorer.cancel()
       client.stopClient()
     },
     onceLoggedOut: listener => {
