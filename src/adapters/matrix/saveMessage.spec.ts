@@ -474,12 +474,9 @@ const anEvent = (
     content
   })
 
-const QUESTION = anEvent(
-  '$q',
-  BOB,
-  { msgtype: 'm.text', body: 'where do we eat?' },
-  1
-)
+// Made anew for each case: the SDK hangs its threads on the event itself
+const aQuestion = (): MatrixEvent =>
+  anEvent('$q', BOB, { msgtype: 'm.text', body: 'where do we eat?' }, 1)
 
 /** A reply of the user to `quotedId`, as older clients write it: with its fallback. */
 const aReply = (
@@ -502,28 +499,30 @@ const aReply = (
   )
 
 /** Its correction: the text the copy carries. */
-const ITS_EDIT = anEvent(
-  '$m-edit',
-  ME,
-  {
-    msgtype: 'm.text',
-    body: '* at noon, downstairs',
-    'm.new_content': {
+const itsEdit = (): MatrixEvent =>
+  anEvent(
+    '$m-edit',
+    ME,
+    {
       msgtype: 'm.text',
-      body: 'at noon, downstairs',
-      format: 'org.matrix.custom.html',
-      formatted_body: 'at <b>noon</b>, downstairs',
-      'm.mentions': { user_ids: [BOB] }
+      body: '* at noon, downstairs',
+      'm.new_content': {
+        msgtype: 'm.text',
+        body: 'at noon, downstairs',
+        format: 'org.matrix.custom.html',
+        formatted_body: 'at <b>noon</b>, downstairs',
+        'm.mentions': { user_ids: [BOB] }
+      },
+      'm.relates_to': { rel_type: 'm.replace', event_id: '$m' }
     },
-    'm.relates_to': { rel_type: 'm.replace', event_id: '$m' }
-  },
-  6
-)
+    6
+  )
 
 /** A room of the user, its state there, threads on, holding these events. */
 const repositoryHolding = async (
   homeserver: FakeHomeserver,
-  events: MatrixEvent[]
+  events: MatrixEvent[],
+  { withState = true }: { withState?: boolean } = {}
 ): Promise<MatrixChatRepository> => {
   const client = createClient({
     baseUrl: homeserver.url,
@@ -533,19 +532,20 @@ const repositoryHolding = async (
   // What startClient({ threadSupport: true }) sets, without a sync
   Object.assign(client, { clientOpts: { threadSupport: true } })
   const room = new Room(ROOM_ID, client, ME)
-  room
-    .getLiveTimeline()
-    .getState(EventTimeline.FORWARDS)
-    ?.setStateEvents([
-      new MatrixEvent({
-        type: EventType.RoomCreate,
-        state_key: '',
-        sender: ME,
-        event_id: '$create',
-        room_id: ROOM_ID,
-        content: {}
-      })
-    ])
+  if (withState)
+    room
+      .getLiveTimeline()
+      .getState(EventTimeline.FORWARDS)
+      ?.setStateEvents([
+        new MatrixEvent({
+          type: EventType.RoomCreate,
+          state_key: '',
+          sender: ME,
+          event_id: '$create',
+          room_id: ROOM_ID,
+          content: {}
+        })
+      ])
   await room.addLiveEvents(events, { addToState: false })
   client.store.storeRoom(room)
   return new MatrixChatRepository(
@@ -583,9 +583,9 @@ describe('MatrixChatRepository.saveCopyToThread', () => {
   it('sends the latest text of a corrected reply into the thread of the message it quotes', async () => {
     homeserver = await startFakeHomeserver(200)
     const { messageSender } = await repositoryHolding(homeserver, [
-      QUESTION,
+      aQuestion(),
       aReply('$q'),
-      ITS_EDIT
+      itsEdit()
     ])
 
     const result = await messageSender.saveCopyToThread(ROOM_ID, '$m')
@@ -606,7 +606,7 @@ describe('MatrixChatRepository.saveCopyToThread', () => {
   it('leaves the quote of the reply behind: no reply fallback, in the text or the HTML', async () => {
     homeserver = await startFakeHomeserver(200)
     const { messageSender } = await repositoryHolding(homeserver, [
-      QUESTION,
+      aQuestion(),
       aReply('$q')
     ])
 
@@ -621,9 +621,9 @@ describe('MatrixChatRepository.saveCopyToThread', () => {
   it('tells nobody again: the mentions of the reply are dropped', async () => {
     homeserver = await startFakeHomeserver(200)
     const { messageSender } = await repositoryHolding(homeserver, [
-      QUESTION,
+      aQuestion(),
       aReply('$q'),
-      ITS_EDIT
+      itsEdit()
     ])
 
     await messageSender.saveCopyToThread(ROOM_ID, '$m')
@@ -634,7 +634,7 @@ describe('MatrixChatRepository.saveCopyToThread', () => {
   it('marks the copy as no forward: the user wrote it', async () => {
     homeserver = await startFakeHomeserver(200)
     const { messageSender } = await repositoryHolding(homeserver, [
-      QUESTION,
+      aQuestion(),
       aReply('$q')
     ])
 
@@ -699,7 +699,7 @@ describe('MatrixChatRepository.saveCopyToThread', () => {
   it('leaves no failed copy to retry when the server refuses it', async () => {
     homeserver = await startFakeHomeserver(403)
     const repository = await repositoryHolding(homeserver, [
-      QUESTION,
+      aQuestion(),
       aReply('$q')
     ])
 
@@ -717,4 +717,168 @@ describe('MatrixChatRepository.saveCopyToThread', () => {
     // The original is untouched: nothing is deleted when the copy failed
     expect(shown.find(message => message.id === '$m')?.notice).toBeNull()
   })
+
+  // An encrypted room: `m.relates_to` stays in the clear wrapper (spec,
+  // « Mixing relations and encryption »), the decrypted content of a sender
+  // that follows it carries none. The screen offers the move from the
+  // wrapper (`replyEventId`).
+  it('moves an encrypted reply, whose quote is only in the clear wrapper, into the thread of the message it quotes', async () => {
+    homeserver = await startFakeHomeserver(200)
+    const reply = anEvent(
+      '$m',
+      ME,
+      { msgtype: 'm.text', body: 'at noon, downstairs' },
+      5
+    )
+    reply.makeEncrypted(
+      EventType.RoomMessageEncrypted,
+      {
+        algorithm: 'm.megolm.v1.aes-sha2',
+        ciphertext: 'secret',
+        'm.relates_to': { 'm.in_reply_to': { event_id: '$q' } }
+      },
+      'sender-curve25519-key',
+      'sender-ed25519-key'
+    )
+    // The room is left without its m.room.encryption state: this faux client
+    // has no crypto to encrypt the copy, and only the reading of the reply is
+    // at stake here
+    const { messageSender } = await repositoryHolding(homeserver, [
+      aQuestion(),
+      reply
+    ])
+
+    const result = await messageSender.saveCopyToThread(ROOM_ID, '$m')
+
+    expect(result).toEqual({ ok: true, threadId: '$q' })
+    const content = copySent(homeserver)
+    expect(content).toMatchObject({
+      msgtype: 'm.text',
+      body: 'at noon, downstairs'
+    })
+    expectThreadReplyOf(content, '$q')
+  })
+
+  it('leaves no failed copy in a thread that already exists when the server refuses it', async () => {
+    homeserver = await startFakeHomeserver(403)
+    const repository = await repositoryHolding(homeserver, [
+      aQuestion(),
+      anEvent(
+        '$t1',
+        BOB,
+        {
+          msgtype: 'm.text',
+          body: 'the canteen?',
+          'm.relates_to': { rel_type: 'm.thread', event_id: '$q' }
+        },
+        3
+      ),
+      aReply('$q')
+    ])
+    const threadIds = async (): Promise<string[]> =>
+      (
+        (await repository.timelines.fetchThreadMessages(ROOM_ID, '$q')) ?? []
+      ).map(message => message.id)
+    const before = await threadIds()
+    // The thread is there: the echo of the copy goes into it
+    expect(before).toContain('$t1')
+
+    const result = await repository.messageSender.saveCopyToThread(
+      ROOM_ID,
+      '$m'
+    )
+
+    expect(result).toEqual({ ok: false, error: 'request_failed' })
+    expect(await threadIds()).toEqual(before)
+    const shown = [
+      ...(await repository.timelines.fetchRoomMessages(ROOM_ID)),
+      ...((await repository.timelines.fetchThreadMessages(ROOM_ID, '$q')) ?? [])
+    ]
+    expect(shown.filter(message => message.sendStatus !== 'sent')).toEqual([])
+  })
+
+  it('answers, sending nothing, when the room has no state yet and no copy was made', async () => {
+    homeserver = await startFakeHomeserver(200)
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] })
+    const { messageSender } = await repositoryHolding(
+      homeserver,
+      [aQuestion(), aReply('$q')],
+      { withState: false }
+    )
+
+    const moving = messageSender.saveCopyToThread(ROOM_ID, '$m')
+    await jest.advanceTimersByTimeAsync(10_000)
+    const result = await moving
+    jest.useRealTimers()
+
+    expect(result).toEqual({ ok: false, error: 'room_not_ready' })
+    expect(homeserver.sent).toEqual([])
+  })
+
+  it('keeps an earlier failed message of the user to retry when the move fails after it', async () => {
+    homeserver = await startFakeHomeserver(403)
+    const repository = await repositoryHolding(homeserver, [
+      aQuestion(),
+      aReply('$q')
+    ])
+    await repository.messageSender.saveMessage(ROOM_ID, 'still to send')
+
+    const result = await repository.messageSender.saveCopyToThread(
+      ROOM_ID,
+      '$m'
+    )
+
+    expect(result).toMatchObject({ ok: false })
+    const shown = [
+      ...(await repository.timelines.fetchRoomMessages(ROOM_ID)),
+      ...((await repository.timelines.fetchThreadMessages(ROOM_ID, '$q')) ?? [])
+    ]
+    expect(
+      shown
+        .filter(message => message.sendStatus !== 'sent')
+        .map(message => message.text)
+    ).toEqual(['still to send'])
+  })
+
+  const { url: _link, ...PHOTO_WITHOUT_LINK } = CAPTIONED_PHOTO
+  it.each([
+    ['a link', CAPTIONED_PHOTO],
+    [
+      'an encrypted file',
+      {
+        ...PHOTO_WITHOUT_LINK,
+        file: {
+          url: 'mxc://twake.app/secret-photo',
+          key: {
+            kty: 'oct',
+            alg: 'A256CTR',
+            k: 'key',
+            key_ops: ['decrypt'],
+            ext: true
+          },
+          iv: 'iv',
+          hashes: { sha256: 'hash' },
+          v: 'v2'
+        }
+      }
+    ]
+  ])(
+    'moves a captioned photo as it is, its file given by %s, without the quote',
+    async (_source, photo: Record<string, unknown>) => {
+      homeserver = await startFakeHomeserver(200)
+      const { messageSender } = await repositoryHolding(homeserver, [
+        aQuestion(),
+        aReply('$q', photo)
+      ])
+
+      const result = await messageSender.saveCopyToThread(ROOM_ID, '$m')
+
+      expect(result).toEqual({ ok: true, threadId: '$q' })
+      const content = copySent(homeserver)
+      // Type, file, its info, its name and the caption as they were
+      expect(content).toMatchObject({ ...photo, 'm.mentions': {} })
+      expect(content.body).toBe('Look Khaled')
+      expectThreadReplyOf(content, '$q')
+    }
+  )
 })

@@ -117,10 +117,11 @@ function stripHtmlReplyFallback(html: string): string {
  * dropped (it holds the origin room and sender).
  */
 export function toCopiedContent(
-  content: Record<string, unknown>
+  content: Record<string, unknown>,
+  isReply: boolean = content['m.relates_to'] !== undefined
 ): Record<string, unknown> {
   const {
-    'm.relates_to': relation,
+    'm.relates_to': _relation,
     'm.new_content': _replacement,
     'm.mentions': _mentions,
     [BOT_COMMAND_KEY]: _command,
@@ -134,7 +135,7 @@ export function toCopiedContent(
     )
   )
   const copied: Record<string, unknown> = { ...rest, 'm.mentions': {} }
-  if (typeof rest.body === 'string' && relation !== undefined) {
+  if (typeof rest.body === 'string' && isReply) {
     copied.body = stripReplyFallback(rest.body)
   }
   if (typeof rest.formatted_body === 'string') {

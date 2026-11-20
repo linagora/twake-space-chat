@@ -1,16 +1,8 @@
 import {
   THREAD_RELATION_TYPE,
   type MatrixClient,
-  type MatrixEvent,
   type Room
 } from 'matrix-js-sdk'
-
-/** The id of the message a reply quotes (`m.in_reply_to`), as it was sent. */
-export function quotedIdOf(event: MatrixEvent): string | null {
-  const relation = event.getOriginalContent()['m.relates_to']
-  const id: unknown = relation?.['m.in_reply_to']?.event_id
-  return typeof id === 'string' ? id : null
-}
 
 /**
  * The root of the thread a reply to the message `quotedId` belongs in: that

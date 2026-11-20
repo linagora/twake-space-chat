@@ -38,7 +38,7 @@ import {
 } from './mentionContent'
 import { buildOutgoingContent } from './outgoingContent'
 import { toCopiedContent, toForwardedContent } from './readMessages'
-import { quotedIdOf, threadRootFor } from './threadRoot'
+import { threadRootFor } from './threadRoot'
 
 // How long a message sent just after a reload waits for its room to sync
 const ROOM_SYNC_WAIT_MS = 10_000
@@ -418,6 +418,15 @@ export class MatrixMessageSender implements MessageSender {
     return sent
   }
 
+  /** Takes the echo of a refused copy out of the room and of its thread. */
+  #discardCopy(room: ClientRoom, threadId: string, txnId: string): void {
+    const unsent = room.getEventForTxnId(txnId)
+    if (unsent?.status !== EventStatus.NOT_SENT) return
+    this.#client.cancelPendingEvent(unsent)
+    // cancelPendingEvent cleans the room's timelines, not the thread's
+    room.getThread(threadId)?.timelineSet.removeEvent(unsent.getId() ?? '')
+  }
+
   async saveCopyToThread(
     roomId: string,
     messageId: string
@@ -428,7 +437,7 @@ export class MatrixMessageSender implements MessageSender {
     const room = this.#client.getRoom(roomId)
     const event = room?.findEventById(messageId)
     if (!room || !event) return { ok: false, error: 'room_not_found' }
-    const quotedId = quotedIdOf(event)
+    const quotedId = event.replyEventId
     const threadId =
       quotedId && (await threadRootFor(this.#client, room, quotedId))
     if (!threadId) return { ok: false, error: 'cannot_thread' }
@@ -437,14 +446,13 @@ export class MatrixMessageSender implements MessageSender {
       this.#sendInThread(
         roomId,
         threadId,
-        toCopiedContent(event.getContent()),
+        toCopiedContent(event.getContent(), event.replyEventId !== undefined),
         txnId
       )
     )
     if (result.ok) return { ok: true, threadId }
     // Nothing is left to retry: the user acts again from the message
-    const unsent = room.getEventForTxnId(txnId)
-    if (unsent) this.#client.cancelPendingEvent(unsent)
+    this.#discardCopy(room, threadId, txnId)
     return result
   }
 }
