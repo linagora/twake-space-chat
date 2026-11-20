@@ -221,9 +221,12 @@ function serveMessages(
   const start = from ? Number(from.slice(1)) : 0
   const chunk = ordered.slice(start, start + limit)
   const next = start + chunk.length
+  // Synapse says more remain when it fetched twice the limit: always for a
+  // limit of 0, which answers its own token back (synapse/storage/databases/
+  // main/stream.py, `limited = len(fetched_rows) >= requested_limit`)
   return {
     start: `t${String(start)}`,
-    ...(next < ordered.length && { end: `t${String(next)}` }),
+    ...((next < ordered.length || limit === 0) && { end: `t${String(next)}` }),
     chunk
   }
 }
@@ -1442,6 +1445,69 @@ describe('the empty duplicates of the conversation, left (rule 2)', () => {
     expect(leave).not.toHaveBeenCalled()
   })
 
+  /** Events of its history where only the two show: Bob renamed, again and again. */
+  const renames = (count: number): Shape['older'] =>
+    Array.from({ length: count }, (_, i) => ({
+      type: 'm.room.member',
+      stateKey: BOB,
+      content: { membership: 'join', displayname: `Bob ${String(i)}` }
+    }))
+
+  it('leaves the empty room m.direct lists for them whose history takes several pages to read', async () => {
+    const { rooms, leave, forget } = await account(
+      [{ ...EMPTY_DM, older: renames(250) }, GROUP],
+      EMPTY_IN_DIRECT
+    )
+
+    await rooms.saveDirectRoom(BOB)
+
+    expect(leftAndForgotten(leave, forget)).toEqual(['!emptydm:t'])
+  })
+
+  it('keeps an empty room m.direct lists for them where someone else came after many events of its history', async () => {
+    const { rooms, leave } = await account(
+      [
+        {
+          ...EMPTY_DM,
+          older: [
+            ...(renames(250) ?? []),
+            {
+              type: 'm.room.member',
+              stateKey: CAROL,
+              content: { membership: 'join' }
+            },
+            {
+              type: 'm.room.member',
+              stateKey: CAROL,
+              content: { membership: 'leave' }
+            }
+          ]
+        },
+        GROUP
+      ],
+      EMPTY_IN_DIRECT
+    )
+
+    await rooms.saveDirectRoom(BOB)
+
+    expect(leave).not.toHaveBeenCalled()
+  })
+
+  // Never left on a guess: a history the app gives up reading before its
+  // start is not proved empty, and the person keeps two rows
+  it('keeps an empty room m.direct lists for them whose history is too long to read to its start', async () => {
+    const { rooms, leave } = await account(
+      [{ ...EMPTY_DM, older: renames(5000) }, GROUP],
+      EMPTY_IN_DIRECT
+    )
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!grp:t'
+    })
+    expect(leave).not.toHaveBeenCalled()
+  })
+
   it('keeps a room whose history the server does not give', async () => {
     const { rooms, leave } = await account(
       [{ ...EMPTY_DM, historyFails: true }, GROUP],
@@ -1581,6 +1647,48 @@ describe('the record of what changed, to undo it (rule 3)', () => {
     await rooms.saveDirectRoom(BOB)
 
     expect(recordOf(stored).added?.['!grp:t']).toBeUndefined()
+  })
+
+  it('records the old group of two it adopts, with no empty room beside it to leave', async () => {
+    const { rooms, stored } = await account([GROUP], {
+      [CAROL]: ['!carolroom:t']
+    })
+
+    await rooms.saveConversationAdoption('!grp:t')
+
+    expect(recordOf(stored)).toEqual({ added: { '!grp:t': BOB }, left: {} })
+  })
+
+  it('writes no record when it adds nothing to m.direct and leaves nothing', async () => {
+    const { rooms, save } = await account([GROUP], { [BOB]: ['!grp:t'] })
+
+    await rooms.saveConversationAdoption('!grp:t')
+
+    expect(writesOf(save, RECORD)).toEqual([])
+  })
+
+  it('never records as added a room it could not list in m.direct, and still records the room it leaves', async () => {
+    const { rooms, save, stored, leave, forget } = await account(
+      [EMPTY_DM, GROUP],
+      EMPTY_IN_DIRECT
+    )
+    const write = save.getMockImplementation() as (
+      type: string,
+      content: object
+    ) => Promise<object>
+    save.mockImplementation((type: string, content: object) =>
+      type === 'm.direct'
+        ? Promise.reject(new MatrixError({ errcode: 'M_UNKNOWN' }, 502))
+        : write(type, content)
+    )
+
+    await rooms.saveConversationAdoption('!grp:t')
+
+    expect(recordOf(stored)).toEqual({
+      added: {},
+      left: { '!emptydm:t': BOB }
+    })
+    expect(leftAndForgotten(leave, forget)).toEqual(['!emptydm:t'])
   })
 
   it('leaves no room when the record cannot be written', async () => {
@@ -1852,6 +1960,15 @@ describe('the links between the rooms of a person (fetchConversationOf, rule 5)'
     const { rooms } = await account(ROOMS, DIRECT)
 
     await expect(rooms.fetchConversationOf(roomId)).resolves.toBeNull()
+  })
+
+  it('answers null for the direct room of a person who left it', async () => {
+    const { rooms } = await account(
+      [{ id: '!dm:t', members: { [BOB]: 'leave' }, messages: [NOW - DAY] }],
+      { [BOB]: ['!dm:t'] }
+    )
+
+    await expect(rooms.fetchConversationOf('!dm:t')).resolves.toBeNull()
   })
 
   it('answers null for a room of two the user is only invited to', async () => {
