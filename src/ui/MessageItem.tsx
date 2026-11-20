@@ -90,6 +90,7 @@ import { EASE_OUT, MENU_TIMEOUT } from '@/ds/motion'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
 
 import { LinkPreview } from './LinkPreview'
+import { notifyMessageFailed } from './MessageDialogs'
 import { TranslatedText, useMessageTranslation } from './MessageTranslation'
 import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
@@ -878,7 +879,12 @@ function MessageItemView({
                 expandCode={{
                   buttonLabel: t('chat.expandCode'),
                   title: t('chat.codeBlock'),
-                  closeLabel: t('common.close')
+                  closeLabel: t('common.close'),
+                  copyLabel: t('chat.copyCode'),
+                  copiedLabel: t('chat.codeCopied'),
+                  onCopyRefused: () => {
+                    notifyMessageFailed(t('chat.copyRefused'))
+                  }
                 }}
                 onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
                 parseLink={parseLink}

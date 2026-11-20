@@ -10648,3 +10648,15 @@ On ng, threads with new replies did not open their window (D692). Two causes, bo
 - **Known limits**: with the `meetIframe` switch on (D657) the screen still shows and its switches reach the frame as `withMicrophone` / `withCamera`, but the devices picked are dropped (`switchDevice` answers false outside a native call). `isVideo` of the membership is announced from the choice, even when the camera is then refused.
 - **Meet in a frame later**: `PreCallDialog({ roomId, isDirect, isOngoing, onClose })` is the one entry of `usePreCall`; replacing the whole screen by a frame of Meet touches that file only. The pieces are `ui/calls/PreCall*.tsx`, `usePreCall{Preview,Devices,Join}.ts` and `ds/CameraPreview`.
 - e2e `precall-dialog` written, not run (D616).
+
+## D753. The window of a code block wraps its lines, selects its code on Cmd+A and copies it (asked by Clément, 2026-11-20; updates D656)
+
+Clément: in the full screen of a code block, force the line breaks instead of a sideways scroll; Cmd+A should select the code only, not the whole page, or a button should copy it, to read it in an IDE.
+
+- **Wrap**: the code of the window wraps its long lines, even a line with no space (`white-space: pre-wrap`, `overflow-wrap: anywhere`): no horizontal scroll. The code in the message itself is unchanged.
+- **Cmd+A / Ctrl+A**: anywhere in the window, the shortcut selects the code alone (the handler is on the dialog, so it works wherever the focus is; Caps Lock too); the other keys, Cmd+C included, are the browser's.
+- **Copy**: a « Copy the code » button beside Close puts the exact text on the clipboard, then reads « Code copied » for 2 s, also to a screen reader (`LiveStatus`). When the browser refuses, the button keeps its name and the toast « The browser refused to copy. » shows (`onCopyRefused`, as the copy of a message).
+- **Twake Space**: there the dialog is drawn on the overlay page (D111), another document: the selection and the clipboard are those of the document of the dialog (`ownerDocument`), never those of the frame of Chat.
+- **Keyboard**: the scroll area of the code is focusable (tabIndex 0), so the keyboard scrolls it.
+- **Risk**: a keyboard layout whose key is not a Latin « a » (Russian) keeps the browser's select all. Inside Twake Space the refusal toast is drawn in the frame of Chat, under the dialog of the overlay; and the clipboard of the overlay may need Twake Space to grant `clipboard-write` to its frame (not checked).
+- `src/ds/RichText/CodeExpand.tsx`, `e2e/tests/formatting.e2e.ts`.
