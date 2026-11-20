@@ -5,6 +5,7 @@ import {
   type ActivityThread
 } from '@/domain/activity'
 import { type BotCommand } from '@/domain/botCommand'
+import { type CreatedMeeting } from '@/domain/meeting'
 import { type Mention } from '@/domain/mention'
 import { type RoomPins } from '@/domain/message'
 import { type IncomingNotice } from '@/domain/notifications'
@@ -108,6 +109,8 @@ export interface OutgoingMessageOptions {
   isEmote?: boolean
   /** Sent without sound: the other devices show it, and ring no sound (#1185). */
   isSilent?: boolean
+  /** The meeting the text announces, drawn as a card by Twake Chat (Dxxx). */
+  meeting?: CreatedMeeting
 }
 
 export interface ChatRepository {

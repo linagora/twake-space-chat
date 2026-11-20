@@ -4,6 +4,7 @@ import { isGif, type Attachment } from './attachment'
 import { type CallLine } from './callLine'
 import { type UndecryptableReason } from './encryption'
 import { type Location } from './location'
+import { type CreatedMeeting } from './meeting'
 import { type NotificationLevel } from './notifications'
 import { type Poll } from './poll'
 import { type ThreadSummary } from './thread'
@@ -36,6 +37,11 @@ export interface Message {
   location?: Location
   /** A poll (D54): `text` is then its question. Absent for any other message. */
   poll?: Poll
+  /**
+   * A meeting of Twake Calendar (Dxxx), drawn as a card: `text` is then its
+   * fallback. Absent for any other message.
+   */
+  calendarEvent?: CreatedMeeting
   /**
    * A yes/no question marked by its sender; `malformed` for a mark that
    * cannot be read. Absent for any other message.
