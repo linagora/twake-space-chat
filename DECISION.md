@@ -10670,3 +10670,10 @@ Clément: in the full screen of a code block, force the line breaks instead of a
 - **Keyboard**: the scroll area of the code is focusable (tabIndex 0), so the keyboard scrolls it.
 - **Risk**: a keyboard layout whose key is not a Latin « a » (Russian) keeps the browser's select all. Inside Twake Space the refusal toast is drawn in the frame of Chat, under the dialog of the overlay; and the clipboard of the overlay may need Twake Space to grant `clipboard-write` to its frame (not checked).
 - `src/ds/RichText/CodeExpand.tsx`, `e2e/tests/formatting.e2e.ts`.
+
+## D754. The verification banner says why: signed in is not enough to read encrypted messages (reported through Sentry by a user, 2026-11-18, issue #1324)
+
+- **Why**: a user already signed in saw « This device is not verified » and did not see why it concerned them. Signing in gives a Matrix session; reading encrypted messages needs the device signed by the identity of the account (`crossSigningVerified`).
+- **What**: the banner (`security.banner`) says it in user words: signed in, but this device cannot read the encrypted messages yet, verify it. The dialog (`security.explain`) says that verifying proves the device is the user's, then asks for the recovery key. Same meaning in the seven languages. `security.noBackup` is unchanged: it already says what is missing and what to do.
+- **Where**: `src/locales/*.json` only; `SecurityBanner` and `VerifyDeviceDialog` are unchanged, the banner still shows only while `!isDeviceVerified`.
+- **Not covered**: `fetchDeviceSecurity` also answers « not verified » while the crypto is not ready, so the banner can show on a verified device for a moment at start; the unlock delay hides most of it.

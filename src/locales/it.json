@@ -457,10 +457,10 @@
     }
   },
   "security": {
-    "banner": "Questo dispositivo non è verificato: alcuni messaggi non sono leggibili.",
+    "banner": "Hai effettuato l'accesso, ma questo dispositivo non può ancora leggere i tuoi messaggi cifrati. Verificalo per leggerli.",
     "verify": "Verifica questo dispositivo",
     "title": "Verifica questo dispositivo",
-    "explain": "Inserisci la chiave di recupero del tuo account. Non viene mai salvata.",
+    "explain": "La verifica dimostra che questo dispositivo è tuo, così potrà leggere i tuoi messaggi cifrati. Inserisci la chiave di recupero del tuo account. Non viene mai salvata.",
     "key": "Chiave di recupero",
     "submit": "Verifica",
     "invalid": "Questa non è la chiave di recupero del tuo account.",
