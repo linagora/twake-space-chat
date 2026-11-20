@@ -168,10 +168,12 @@ export function makeFetchConversationOf({
   roomManagement,
   roomList
 }: Pick<Deps, 'roomManagement'> & ListDeps): FetchConversationOf {
-  return async roomId => {
-    await waitForRoomList({ roomList })
-    return roomManagement.fetchConversationOf(roomId)
-  }
+  // A list that never settled shows no link: this read is not refreshed at
+  // each sync, so a choice made on part of the rooms would stay on screen
+  return async roomId =>
+    (await waitForRoomList({ roomList }))
+      ? roomManagement.fetchConversationOf(roomId)
+      : null
 }
 
 /** A room of two opened from the list becomes the conversation; never fails. */
