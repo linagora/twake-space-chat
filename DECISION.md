@@ -10780,3 +10780,12 @@ Clément: « une plage horaire de notifications », on every device, « si on pe
 - **Risk**: a call started before D430 in a clear room with the flag true is now joined in the clear. No such call can still be going on.
 - **Not covered**: a huge `expires` or a `created_ts` in the future still keeps a phantom member in the call (its row, the ring), as in matrix-js-sdk; the encryption no longer depends on it. Not capped: the SDK renews `expires` from `created_ts` in a long call.
 - `src/adapters/matrix/MatrixCalls.ts`, `src/adapters/matrix/callRing.ts`, `src/adapters/matrix/callEncryption.ts`, `public/call-watch.js`.
+
+## D766. « Start a thread » on the hover of a message (asked by Clément, 2026-11-20; updates D234)
+
+Feedback: « I replied to the message, but having a thread there would have been a better choice ». The hover offered Reply and « … » alone (D234), so a thread took one more click than a reply, through the menu.
+
+- **Behaviour**: the hover of a message shows « Start a thread » between Reply and « … », the Comment icon of the menu item, its name in a tooltip (`ds/IconAction`). It is offered exactly when the menu offers « Start a thread » (a message of the main timeline with no thread yet, where the user may answer, not undecryptable), the last image of an album too, and opens the thread window of that message, as the menu item does. Not inside a thread window, nor on a message that has a thread: its card opens it.
+- **Touch**: hidden under a finger, as Reply and « … » (the long press opens the menu, which keeps the item).
+- **Not covered**: a reply already sent stays where it is; moving it to a thread is a later step.
+- `src/ui/MessageItem.tsx` (`MessageToolbarFor`), specs `MessageItem.hoverStartThread.spec.tsx`, `ImageAlbum.hoverActions.spec.tsx`, `e2e/tests/hover-start-thread.e2e.ts` (nightly).
