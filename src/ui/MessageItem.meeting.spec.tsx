@@ -198,6 +198,8 @@ describe('a meeting of Twake Calendar in the conversation', () => {
     expect(screen.getByRole('link', { name: JOIN }).getAttribute('href')).toBe(
       VIDEO
     )
+    // The orange join: only a link of Meet gets it (decision 2026-11-20)
+    expect(screen.getByTestId('meeting-join').getAttribute('href')).toBe(VIDEO)
     expect(screen.getByRole('button', { name: COPY })).toBeTruthy()
     expect(screen.getByRole('link', { name: SEE }).getAttribute('href')).toBe(
       EVENT
@@ -294,7 +296,7 @@ describe('a meeting of Twake Calendar in the conversation', () => {
         'meet.twake.test'
       ]
     ])(
-      'shows its host in place of « Join »: %s',
+      'shows its host as a plain link in place of « Join »: %s',
       async (_case, videoConferenceUrl, host) => {
         renderMeeting({ meeting: { videoConferenceUrl } })
         await card()
@@ -303,6 +305,10 @@ describe('a meeting of Twake Calendar in the conversation', () => {
         expect(
           screen.getByRole('link', { name: host }).getAttribute('href')
         ).toBe(videoConferenceUrl)
+        // Decision 2026-11-20: never the orange join, whose long host
+        // wrapped it to 122 px; its copy stays
+        expect(screen.queryByTestId('meeting-join')).toBeNull()
+        expect(screen.getByRole('button', { name: COPY })).toBeTruthy()
       }
     )
 
@@ -347,6 +353,8 @@ describe('a meeting of Twake Calendar in the conversation', () => {
           .getByRole('link', { name: 'meet.twake.test' })
           .getAttribute('href')
       ).toBe(VIDEO)
+      expect(screen.queryByTestId('meeting-join')).toBeNull()
+      expect(screen.getByRole('button', { name: COPY })).toBeTruthy()
       expect(
         screen.getByRole('link', { name: 'twake.test' }).getAttribute('href')
       ).toBe(EVENT)

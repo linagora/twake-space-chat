@@ -29,6 +29,7 @@ function renderCard(overrides: Partial<Props> = {}): {
       video={{
         href: VIDEO,
         label: 'Join',
+        isService: true,
         copyLabel: 'Copy link',
         onCopy
       }}
@@ -62,6 +63,34 @@ describe('MeetingCard', () => {
     expect(join.getAttribute('href')).toBe(VIDEO)
     expect(join.getAttribute('target')).toBe('_blank')
     expect(join.getAttribute('rel')).toContain('noopener')
+  })
+
+  // Decision 2026-11-20: the orange join only for a link the screen vouches
+  // for (the origin of Meet); any other is a plain link with its host, as
+  // the Calendar link is, never a button that wraps a long host
+  it('draws a link the screen does not vouch for as a plain link, never as the join', () => {
+    const href = 'https://meet.twake.test.evil.test/abc'
+    const { onCopy } = renderCard({
+      video: {
+        href,
+        label: 'meet.twake.test.evil.test',
+        isService: false,
+        copyLabel: 'Copy link',
+        onCopy: jest.fn()
+      }
+    })
+
+    const link = screen.getByRole('link', {
+      name: 'meet.twake.test.evil.test'
+    })
+    expect(link.getAttribute('href')).toBe(href)
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toContain('noopener')
+    expect(screen.queryByTestId('meeting-join')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Join' })).toBeNull()
+    // Its copy stays
+    expect(screen.getByRole('button', { name: 'Copy link' })).toBeTruthy()
+    expect(onCopy).not.toHaveBeenCalled()
   })
 
   it('copies the link of the video conference from a button named by its tooltip', () => {
