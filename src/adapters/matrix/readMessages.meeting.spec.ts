@@ -207,4 +207,57 @@ describe('toForwardedContent, a meeting of Twake Calendar', () => {
       'app.twake.chat.forwarded': {}
     })
   })
+
+  /*
+   * Any member, with any client, writes the key: a key holding addresses
+   * (attendees by e-mail, a field of its own) is forwarded as the meeting
+   * Twake Chat reads, never as written: no address goes to the other room
+   * (meeting card v2, Dxxx: the key carries no address).
+   */
+  const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/
+
+  it('forwards the meeting as read, never an address written by another client', () => {
+    const written = {
+      ...KEY,
+      organizer_email: 'pierre@twake.app',
+      attendees: [
+        {
+          user_id: '@pierre:twake.app',
+          name: 'Pierre Dupont',
+          email: 'pierre@twake.app'
+        },
+        { user_id: 'carol@twake.test', name: 'carol@twake.test' },
+        { user_id: 'not an id', name: 'Dan <dan@twake.test>' },
+        { email: 'erin@twake.test' }
+      ]
+    }
+
+    const copy = toForwardedContent({
+      msgtype: 'm.text',
+      body: BODY,
+      [MEETING_KEY]: written
+    })
+
+    expect(copy[MEETING_KEY]).toEqual({
+      ...KEY,
+      attendees: [
+        { user_id: '@pierre:twake.app', name: 'Pierre Dupont' },
+        { user_id: null, name: null },
+        { user_id: null, name: null },
+        { user_id: null, name: null }
+      ]
+    })
+    expect(JSON.stringify(copy[MEETING_KEY])).not.toMatch(EMAIL)
+  })
+
+  it('copies nothing of a key that is no meeting, an address in it', () => {
+    const copy = toForwardedContent({
+      msgtype: 'm.text',
+      body: BODY,
+      [MEETING_KEY]: { title: 'Sprint review', email: 'pierre@twake.app' }
+    })
+
+    expect(copy[MEETING_KEY]).toBeUndefined()
+    expect(JSON.stringify(copy)).not.toMatch(EMAIL)
+  })
 })

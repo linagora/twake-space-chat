@@ -215,26 +215,53 @@ describe('a meeting of Twake Calendar in the conversation', () => {
     expect(within(tile).getByText('12')).toBeTruthy()
   })
 
-  it('says when it is in the zone of the reader, named', async () => {
+  // Design « B modified » (Clément, 2026-11-20): under the title, ONE short
+  // line « day · hours » in the zone of the reader, no year, then that zone
+  // on its own line. Intl spaces its ranges with U+2009 and puts U+202F
+  // before « AM »: the patterns take any space
+  it('says when it is on one short line, the zone of the reader on its own', async () => {
     // Jest reads in UTC: 09:00Z, set in Paris, is 9:00 here, not 10:00
     renderMeeting()
 
     const shown = await card()
-    expect(within(shown).getByText(/^When/)).toBeTruthy()
-    const text = within(shown).getByText(/November 12, 2026/).textContent
-    expect(text).toMatch(/\b9:00\b/)
-    expect(text).toMatch(/\b10:00\b/)
-    expect(text).toMatch(/\bUTC\b/)
-    expect(text).not.toMatch(/GMT\+1|\b11:00\b/)
+    const when = within(shown).getByText(
+      /^Thursday, Nov 12 · 0?9:00\s–\s10:00(\sAM)?$/
+    )
+    const zone = within(shown).getByText(/^(?:UTC|GMT)(?:\+0)?$/)
+    expect(when).not.toBe(zone)
+    expect(when.textContent).not.toMatch(/2026|UTC|GMT|\b11:00\b/)
+  })
+
+  it('draws the tile, then the title, then the day and hours, then the zone', async () => {
+    renderMeeting()
+
+    const shown = await card()
+    const inOrder = [
+      within(shown).getByText('12'),
+      within(shown).getByText('Sprint review'),
+      within(shown).getByText(/^Thursday, Nov 12 ·/),
+      within(shown).getByText(/^(?:UTC|GMT)(?:\+0)?$/)
+    ]
+    inOrder.slice(1).forEach((next, index) => {
+      const before = inOrder[index]
+      expect(
+        before &&
+          before.compareDocumentPosition(next) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    })
   })
 
   it('says when it is in the language of the reader', async () => {
     renderMeeting({ lang: 'fr' })
 
-    expect(within(await card()).getByText(/12 novembre 2026/)).toBeTruthy()
+    // « Samedi 21 nov. · 10:00 – 11:00 » of the mockup: capital, short month
+    expect(
+      within(await card()).getByText(/^Jeudi 12 nov\. · 0?9:00\s–\s10:00$/)
+    ).toBeTruthy()
   })
 
-  it('gives the days of an all-day meeting, never hours, its end excluded', async () => {
+  it('gives the days of an all-day meeting, never hours nor a zone, its end excluded', async () => {
     renderMeeting({
       meeting: {
         start: '2026-11-09T00:00:00.000Z',
@@ -245,9 +272,8 @@ describe('a meeting of Twake Calendar in the conversation', () => {
 
     const shown = await card()
     expect(within(shown).getByText('9')).toBeTruthy()
-    const text = within(shown).getByText(/November 9, 2026/).textContent
-    expect(text).not.toMatch(/\b10\b/)
-    expect(text).not.toMatch(/\d:\d\d/)
+    expect(within(shown).getByText('Monday, Nov 9')).toBeTruthy()
+    expect(shown.textContent).not.toMatch(/\b10\b|\d:\d\d|UTC|GMT|2026/)
   })
 
   it('offers to join the video conference and to see the event in Calendar', async () => {

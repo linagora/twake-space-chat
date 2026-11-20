@@ -173,6 +173,14 @@ const isClosed = async (): Promise<void> => {
   })
 }
 
+/** A click beside the dialog, on its backdrop. */
+function clickBeside(dialog: HTMLElement): void {
+  const beside = dialog.closest('.MuiDialog-container')
+  if (!beside) throw new Error('No backdrop')
+  fireEvent.mouseDown(beside)
+  fireEvent.click(beside)
+}
+
 /** The answers of the reader tracked, in order. */
 const answersTracked = (analytics: InMemoryAnalytics): unknown[] =>
   analytics.events.filter(event => event.name === 'meeting_answer_opened')
@@ -195,6 +203,28 @@ describe('answering a meeting of Twake Calendar from its card', () => {
       // The event in Calendar stays
       expect(within(message).getByRole('link', { name: SEE })).toBeTruthy()
     })
+
+    // Design « B modified »: « Yes | No », one group of two halves, named
+    // for screen readers (its words are not pinned: open question)
+    it.each([
+      ['en', [YES, NO]],
+      ['fr', ['Oui', 'Non']]
+    ] as const)(
+      'offers them as one group of two buttons, named (%s)',
+      async (lang, labels) => {
+        renderAnswer({ lang })
+
+        const message = await shownMessage()
+        const group = await within(message).findByRole('group', {
+          name: /\S/
+        })
+        expect(
+          within(group)
+            .getAllByRole('button')
+            .map(button => button.textContent)
+        ).toEqual(labels)
+      }
+    )
 
     it('offers them in the language of the reader', async () => {
       renderAnswer({ lang: 'fr' })
@@ -352,6 +382,65 @@ describe('answering a meeting of Twake Calendar from its card', () => {
 
       await isClosed()
       expect(scheduler.stopCount).toBeGreaterThan(0)
+    })
+
+    it('closes with Escape while Calendar loads', async () => {
+      const { scheduler } = renderAnswer()
+      const dialog = await answer(YES)
+
+      fireEvent.keyDown(dialog, { key: 'Escape' })
+
+      await isClosed()
+      expect(scheduler.stopCount).toBeGreaterThan(0)
+    })
+
+    it('closes by a click beside it while Calendar loads', async () => {
+      const { scheduler } = renderAnswer()
+      const dialog = await answer(YES)
+
+      clickBeside(dialog)
+
+      await isClosed()
+      expect(scheduler.stopCount).toBeGreaterThan(0)
+    })
+
+    // As « Schedule a meeting » once Calendar shows its form
+    // (ScheduleMeeting.spec.tsx): once Calendar shows the event and draws
+    // its own close, only Calendar closes the dialog
+    it('keeps it once Calendar shows the event with its own close: Escape and a click beside do nothing', async () => {
+      const { scheduler } = renderAnswer()
+      await answered(scheduler)
+      const dialog = screen.getByRole('dialog')
+      await fromCalendar(() => {
+        scheduler.ready()
+        scheduler.hideCross()
+      })
+
+      fireEvent.keyDown(dialog, { key: 'Escape' })
+      clickBeside(dialog)
+      await settle()
+
+      expect(screen.getByRole('dialog')).toBe(dialog)
+      expect(scheduler.stopCount).toBe(0)
+      // Calendar's own close still ends it
+      await fromCalendar(() => {
+        scheduler.answer('ACCEPTED')
+      })
+      await isClosed()
+    })
+
+    it('hides its own close button when Calendar draws its own', async () => {
+      const { scheduler } = renderAnswer()
+      await answered(scheduler)
+      const dialog = screen.getByRole('dialog')
+      expect(within(dialog).getByRole('button', { name: 'Close' })).toBeTruthy()
+
+      await fromCalendar(() => {
+        scheduler.ready()
+        scheduler.hideCross()
+      })
+
+      expect(within(dialog).queryByRole('button', { name: 'Close' })).toBeNull()
     })
 
     it('opens no tab when Calendar fails after the reader closed it', async () => {

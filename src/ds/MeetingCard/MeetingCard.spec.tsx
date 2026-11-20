@@ -25,7 +25,7 @@ function renderCard(overrides: Partial<Props> = {}): {
       month="Nov"
       day="12"
       whenLabel="When"
-      when="Thursday, November 12, 2026, 9:00 – 10:00 AM UTC"
+      when="Thursday, Nov 12 · 9:00 – 10:00 AM"
       video={{
         href: VIDEO,
         label: 'Join',
@@ -48,12 +48,8 @@ describe('MeetingCard', () => {
     expect(screen.getByText('Nov')).toBeTruthy()
     expect(screen.getByText('12')).toBeTruthy()
     expect(screen.getByText('Sprint review')).toBeTruthy()
-    expect(screen.getByText(/^When/)).toBeTruthy()
-    expect(
-      screen.getByText('Thursday, November 12, 2026, 9:00 – 10:00 AM UTC', {
-        exact: false
-      })
-    ).toBeTruthy()
+    // Design « B modified »: the short line « day · hours », no visible « When »
+    expect(screen.getByText('Thursday, Nov 12 · 9:00 – 10:00 AM')).toBeTruthy()
   })
 
   it('joins the video conference in another tab', () => {
@@ -212,5 +208,48 @@ describe('MeetingCard', () => {
     const avatars = within(card).queryAllByText(/^[A-Z]P$/)
     expect(avatars.length).toBeGreaterThan(0)
     expect(avatars.length).toBeLessThan(letters.length)
+  })
+
+  /*
+   * « Yes | No » of design « B modified »: one group of two halves, named
+   * for screen readers, each half a real button. Colours are not pinned.
+   */
+  const answers = (onAnswer: jest.Mock): Partial<Props> => ({
+    answers: {
+      label: 'Will you attend?',
+      yesLabel: 'Yes',
+      noLabel: 'No',
+      onAnswer
+    }
+  })
+
+  it('offers Yes | No as one group named for screen readers, its two halves buttons', () => {
+    renderCard(answers(jest.fn()))
+
+    const group = screen.getByRole('group', { name: 'Will you attend?' })
+    expect(
+      within(group)
+        .getAllByRole('button')
+        .map(button => button.textContent)
+    ).toEqual(['Yes', 'No'])
+  })
+
+  it.each([
+    ['Yes', 'yes'],
+    ['No', 'no']
+  ])('tells the screen the answer %s', (label, answer) => {
+    const onAnswer = jest.fn()
+    renderCard(answers(onAnswer))
+
+    fireEvent.click(screen.getByRole('button', { name: label }))
+
+    expect(onAnswer).toHaveBeenCalledWith(answer)
+  })
+
+  it('offers no answer when the screen gives none', () => {
+    renderCard()
+
+    expect(screen.queryByRole('group')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Yes' })).toBeNull()
   })
 })
