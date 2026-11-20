@@ -30,7 +30,7 @@ export const isEscapeClaimed = (): boolean =>
  * True when a keydown is an Escape nothing used yet, which `own` may take:
  * not the key of an IME composition, not one a field already handled
  * (`defaultPrevented`: suggestions, a correction), and not pressed inside a
- * menu, a dialog or a list other than `own` itself. Takes the event of the
+ * menu, a modal dialog or a list other than `own` itself. Takes the event of the
  * browser: a React handler passes `event.nativeEvent`.
  *
  * Used by: ChatShell, useThreadEscape
@@ -44,8 +44,10 @@ export function isFreeEscape(
   if (event.key !== 'Escape' || event.defaultPrevented || isImeKey(event))
     return false
   const target = event.target instanceof Element ? event.target : null
+  // A dialog that is not modal (a thread window) is part of the page, not a
+  // layer over it: the side pane floating beside it still closes from there
   const layer = target?.closest(
-    '[role="menu"],[role="dialog"],[role="listbox"]'
+    '[role="menu"],[role="dialog"]:not([aria-modal="false"]),[role="listbox"]'
   )
   return !layer || layer === own
 }
