@@ -261,6 +261,10 @@ import {
   makeFetchRoomAccess,
   makeStartDirectChat
 } from '@/application/useCases/roomManagement'
+import {
+  makeFetchRoomNotificationPrefs,
+  makeSetRoomNotificationPrefs
+} from '@/application/useCases/roomNotificationPrefs'
 import { makeScheduledMessages } from '@/application/useCases/scheduledMessages'
 import { makeGuardedScribe } from '@/application/useCases/scribe'
 import {
@@ -558,6 +562,11 @@ export function createChatApp(deps: {
         analytics
       }),
       setRoomTag: makeSetRoomTag({ roomList, analytics }),
+      fetchRoomNotificationPrefs: makeFetchRoomNotificationPrefs({ roomList }),
+      setRoomNotificationPrefs: makeSetRoomNotificationPrefs({
+        roomList,
+        analytics
+      }),
       setRoomFolder: makeSetRoomFolder({ roomList, analytics }),
       fetchFolders: makeFetchFolders({ accountPrefs }),
       saveFolders: makeSaveFolders({ accountPrefs, analytics }),

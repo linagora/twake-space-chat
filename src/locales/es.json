@@ -475,7 +475,12 @@
       "other": "Los miembros de un espacio pueden unirse. No se cambia aquí.",
       "listed": "En el directorio",
       "listedHelp": "Cualquiera puede encontrar esta sala en el directorio público."
-    }
+    },
+    "advancedSettings": "Ajustes avanzados",
+    "followAllThreads": "Seguir todos los hilos",
+    "followAllThreadsHelp": "Recibe avisos de cada hilo nuevo y de sus respuestas.",
+    "badgeEveryMessage": "Insignia para cada mensaje nuevo",
+    "badgeEveryMessageHelp": "Mostrar una insignia en la sala por cada mensaje nuevo."
   },
   "security": {
     "banner": "Has iniciado sesión, pero este dispositivo aún no puede leer tus mensajes cifrados. Verifícalo para leerlos.",

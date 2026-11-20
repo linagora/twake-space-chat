@@ -475,7 +475,12 @@
       "other": "I membri di uno spazio possono unirsi. Non viene modificato qui.",
       "listed": "Nell’elenco",
       "listedHelp": "Chiunque può trovare questa stanza nell’elenco pubblico."
-    }
+    },
+    "advancedSettings": "Impostazioni avanzate",
+    "followAllThreads": "Segui tutti i thread",
+    "followAllThreadsHelp": "Ricevi una notifica per ogni nuovo thread e le sue risposte.",
+    "badgeEveryMessage": "Badge per ogni nuovo messaggio",
+    "badgeEveryMessageHelp": "Mostra un badge sulla stanza per ogni nuovo messaggio."
   },
   "security": {
     "banner": "Hai effettuato l'accesso, ma questo dispositivo non può ancora leggere i tuoi messaggi cifrati. Verificalo per leggerli.",

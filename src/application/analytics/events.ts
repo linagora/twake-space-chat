@@ -457,6 +457,18 @@ export type AnalyticsEvent =
     }
   | { name: 'room_tag_failed'; roomId: string; errorCode: string }
   | {
+      name: 'room_notification_prefs_changed'
+      roomId: string
+      followAllThreads: boolean
+      badgeEveryMessage: boolean
+      input: InputMethod
+    }
+  | {
+      name: 'room_notification_prefs_failed'
+      roomId: string
+      errorCode: string
+    }
+  | {
       name: 'room_folder_changed'
       roomId: string
       isIn: boolean

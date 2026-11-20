@@ -475,7 +475,12 @@
       "other": "Les membres d’un espace peuvent rejoindre. Ce n’est pas modifié ici.",
       "listed": "Dans l’annuaire",
       "listedHelp": "Tout le monde peut trouver ce salon dans l’annuaire public."
-    }
+    },
+    "advancedSettings": "Paramètres avancés",
+    "followAllThreads": "Suivre tous les fils",
+    "followAllThreadsHelp": "Soyez notifié de chaque nouveau fil et de ses réponses.",
+    "badgeEveryMessage": "Badge pour chaque nouveau message",
+    "badgeEveryMessageHelp": "Afficher un badge sur le salon pour chaque nouveau message."
   },
   "security": {
     "banner": "Vous êtes connecté, mais cet appareil ne peut pas encore lire vos messages chiffrés. Vérifiez-le pour les lire.",
