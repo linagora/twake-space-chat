@@ -1,4 +1,6 @@
 import {
+  EventTimeline,
+  EventType,
   KnownMembership,
   Preset,
   type MatrixClient,
@@ -9,9 +11,11 @@ import { type RoomManagementError } from '@/application/ports/RoomManagement'
 import { CALL_MEMBER_TYPE } from '@/domain/extensions'
 import { type CreateRoomResult } from '@/domain/roomManagement'
 
+import { findLastMessage } from './readMessages'
 import { ENCRYPTION_STATE } from './roomCreation'
 import {
   addDirectRoom,
+  directPeerGuess,
   readDirectFromInvites,
   readDirectRooms
 } from './roomFlags'
@@ -28,28 +32,133 @@ function isPeerPresent(room: Room | null, userId: string): boolean {
   )
 }
 
+/** A room of the two of us, with no name and no type: a conversation. */
+function isUnnamedPairWith(room: Room, userId: string): boolean {
+  const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+  const type: unknown = state
+    ?.getStateEvents(EventType.RoomCreate, '')
+    ?.getContent().type
+  const name: unknown = state
+    ?.getStateEvents(EventType.RoomName, '')
+    ?.getContent().name
+  return (
+    !type &&
+    !name &&
+    room.getInvitedAndJoinedMemberCount() === 2 &&
+    directPeerGuess(room, room.myUserId) === userId
+  )
+}
+
+/** The room with the latest message; one without any comes last. */
+function latestRoom(rooms: Room[]): Room | undefined {
+  const sent = (room: Room): number => findLastMessage(room)?.getTs() ?? -1
+  return rooms.reduce<Room | undefined>(
+    (best, room) => (best && sent(best) >= sent(room) ? best : room),
+    undefined
+  )
+}
+
 /**
- * The direct room with this user the user is in, the latest one first:
- * `present` when the other joined it, is invited, or is not loaded yet
- * ($LAZY: a person who sent nothing lately) while the room counts two
- * people; else gone (they left, or their leave is out of the sync). Null
- * when the user is in none.
+ * The direct room with this user the user is in: those of m.direct, of an
+ * is_direct invitation (m.direct may lack them) and the unnamed rooms of
+ * two (a client that never wrote m.direct). The one where the other is
+ * `present` first, then the latest message wins: `present` when the other
+ * joined it, is invited, or is not loaded yet ($LAZY: a person who sent
+ * nothing lately) while the room counts two people; else gone (they left,
+ * or their leave is out of the sync). Null when the user is in none.
  */
 function existingDirectRoom(
   client: MatrixClient,
   userId: string
 ): { roomId: string; isPeerGone: boolean } | null {
   const direct: Record<string, string[] | undefined> = readDirectRooms(client)
-  // Rooms made by an is_direct invitation count too: m.direct may lack them
   const invited = [...readDirectFromInvites(client)]
     .filter(([, peer]) => peer === userId)
     .map(([roomId]) => roomId)
-  const mine = [...new Set([...(direct[userId] ?? []), ...invited])]
-    .map(roomId => client.getRoom(roomId))
-    .filter(room => room?.getMyMembership() === KnownMembership.Join)
+  const ids = new Set([...(direct[userId] ?? []), ...invited])
+  const pairs = client
+    .getRooms()
+    .filter(room => isUnnamedPairWith(room, userId))
+  const mine = [
+    ...new Set([...[...ids].map(id => client.getRoom(id)), ...pairs])
+  ].filter(
+    (room): room is Room => room?.getMyMembership() === KnownMembership.Join
+  )
   const present = mine.filter(room => isPeerPresent(room, userId))
-  const room = present.at(-1) ?? mine.at(-1)
+  const room = latestRoom(present.length > 0 ? present : mine)
   return room ? { roomId: room.roomId, isPeerGone: present.length === 0 } : null
+}
+
+/**
+ * Before a new room: the server copy of m.direct and the joined rooms, as
+ * the sync may not have loaded them. Failing to ask is an error, never a
+ * reason to make a second room.
+ */
+async function askServerForDirectRoom(
+  client: MatrixClient,
+  userId: string
+): Promise<
+  | { ok: true; roomId: string | null }
+  | { ok: false; error: RoomManagementError }
+> {
+  try {
+    const [direct, joined] = await Promise.all([
+      client.getAccountDataFromServer(EventType.Direct),
+      client.getJoinedRooms()
+    ])
+    const listed: unknown = (direct as Record<string, unknown> | null)?.[userId]
+    const ids = Array.isArray(listed) ? (listed as unknown[]) : []
+    const roomId = ids.findLast(
+      (id): id is string =>
+        typeof id === 'string' && joined.joined_rooms.includes(id)
+    )
+    return { ok: true, roomId: roomId ?? null }
+  } catch (error) {
+    return { ok: false, error: toError(error) }
+  }
+}
+
+/** m.direct lacks the room found: written, so every client reads it as theirs. */
+async function rememberDirectRoom(
+  client: MatrixClient,
+  userId: string,
+  roomId: string
+): Promise<void> {
+  if (readDirectRooms(client)[userId]?.includes(roomId)) return
+  // eslint-disable-next-line no-restricted-syntax -- expected: the room is found, m.direct is a convenience
+  await addDirectRoom(client, userId, roomId).catch(() => undefined)
+}
+
+/**
+ * They left (an assistant does on /delete): asked back into the same room,
+ * never a second one beside it (D357). A new room only when the invitation
+ * fails.
+ */
+async function inviteBack(
+  client: MatrixClient,
+  userId: string,
+  roomId: string
+): Promise<boolean> {
+  const back = await attempt(() => client.invite(roomId, userId))
+  // Read as theirs again by every client, if m.direct lacked it
+  if (back.ok) await rememberDirectRoom(client, userId, roomId)
+  return back.ok
+}
+
+/** The room to open before a new one: asked back, or found on the server. */
+async function reuseOrAsk(
+  client: MatrixClient,
+  userId: string,
+  goneRoomId: string | undefined
+): Promise<CreateRoomResult<RoomManagementError> | null> {
+  if (goneRoomId) {
+    return (await inviteBack(client, userId, goneRoomId))
+      ? { ok: true, roomId: goneRoomId }
+      : null
+  }
+  const asked = await askServerForDirectRoom(client, userId)
+  if (!asked.ok) return asked
+  return asked.roomId ? { ok: true, roomId: asked.roomId } : null
 }
 
 export function readDirectRoomId(
@@ -67,21 +176,11 @@ export async function createDirectRoom(
 ): Promise<CreateRoomResult<RoomManagementError>> {
   const existing = existingDirectRoom(client, userId)
   if (existing && !existing.isPeerGone) {
+    await rememberDirectRoom(client, userId, existing.roomId)
     return { ok: true, roomId: existing.roomId }
   }
-  // They left (an assistant does on /delete): asked back into the same
-  // room, never a second one beside it (D357). A new room only when the
-  // invitation fails
-  if (existing) {
-    const back = await attempt(() => client.invite(existing.roomId, userId))
-    if (back.ok) {
-      // Read as theirs again by every client, if m.direct lacked it
-      const remember = addDirectRoom(client, userId, existing.roomId)
-      // eslint-disable-next-line no-restricted-syntax -- expected: the room is back, m.direct is a convenience
-      await remember.catch(() => undefined)
-      return { ok: true, roomId: existing.roomId }
-    }
-  }
+  const found = await reuseOrAsk(client, userId, existing?.roomId)
+  if (found) return found
   // Synapse makes the room before it invites, then waits minutes on a
   // server that does not answer: ask for their profile first (bounded by
   // the server), and make no room for an account nobody holds
