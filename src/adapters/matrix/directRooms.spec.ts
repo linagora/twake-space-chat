@@ -33,6 +33,8 @@ interface Shape {
   avatar?: string
   /** The space of its `m.space.parent` link. */
   parent?: string
+  /** The space of a removed link: `m.space.parent` with an empty content. */
+  unlinkedFrom?: string
   /** `m.room.join_rules`. Default: `invite`; null: no such event (the spec reads invite). */
   joinRule?: string | null
   /** The `type` of `m.room.create` (space, voice room, broadcast). */
@@ -94,6 +96,11 @@ async function makeRoom(
       EventType.SpaceParent,
       shape.parent ? { via: ['t'] } : undefined,
       shape.parent
+    ],
+    [
+      EventType.SpaceParent,
+      shape.unlinkedFrom ? {} : undefined,
+      shape.unlinkedFrom
     ],
     [
       EventType.RoomJoinRules,
@@ -304,6 +311,98 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
       await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe('!latest:t')
       expect(save).not.toHaveBeenCalled()
     }
+  })
+
+  // Flagged first (D679 migrated m.direct to the canonical room; an archived
+  // pair stays a group of two and must not take over with a later message)
+
+  it('opens the room of m.direct that has a message before a newer unnamed room of two', async () => {
+    const flagged: Shape = {
+      id: '!flagged:t',
+      createdAt: NOW - 120 * DAY,
+      messages: [NOW - 90 * DAY]
+    }
+    const archived: Shape = { id: '!archived:t', messages: [NOW - 60_000] }
+    const orders = [
+      [flagged, archived],
+      [archived, flagged]
+    ]
+
+    for (const order of orders) {
+      const { rooms, create } = await account(order, {
+        [BOB]: ['!flagged:t']
+      })
+
+      await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+        ok: true,
+        roomId: '!flagged:t'
+      })
+      await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe('!flagged:t')
+      expect(create).not.toHaveBeenCalled()
+    }
+  })
+
+  it('opens the room of a readable is_direct invitation that has a message before a newer unnamed room of two', async () => {
+    const invited: Shape = {
+      id: '!invited:t',
+      creator: BOB,
+      invitedBy: BOB,
+      createdAt: NOW - 120 * DAY,
+      messages: [NOW - 90 * DAY]
+    }
+    const archived: Shape = { id: '!archived:t', messages: [NOW - 60_000] }
+
+    const { rooms, create } = await account([archived, invited])
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!invited:t'
+    })
+    await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe('!invited:t')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it.each<[string, Partial<Shape>]>([
+    ['empty', {}],
+    ['with a message at the same time', { messages: [NOW - DAY] }]
+  ])(
+    'opens the first room m.direct lists (the oldest) when two of its rooms are %s, whatever the sync order',
+    async (_, talk) => {
+      const first: Shape = { id: '!first:t', ...talk }
+      const second: Shape = { id: '!second:t', ...talk }
+
+      for (const listed of [
+        ['!first:t', '!second:t'],
+        ['!second:t', '!first:t']
+      ]) {
+        for (const order of [
+          [first, second],
+          [second, first]
+        ]) {
+          const { rooms, create } = await account(order, { [BOB]: listed })
+
+          await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+            ok: true,
+            roomId: listed[0]
+          })
+          await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe(listed[0])
+          expect(create).not.toHaveBeenCalled()
+        }
+      }
+    }
+  )
+
+  it('opens an unnamed room of two whose space link was removed (an m.space.parent with an empty content)', async () => {
+    const { rooms, create } = await account([
+      { id: '!unlinked:t', unlinkedFrom: '!space:t', messages: [NOW - DAY] }
+    ])
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!unlinked:t'
+    })
+    await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe('!unlinked:t')
+    expect(create).not.toHaveBeenCalled()
   })
 
   it('still finds the room with them when m.direct also lists a room the sync has not loaded (an old one they left)', async () => {
