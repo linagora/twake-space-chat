@@ -44,10 +44,17 @@ export function withRoomNotificationPrefs(
   roomId: string,
   prefs: RoomNotificationPrefs
 ): RoomNotificationPrefsContent {
-  const others = Object.entries(roomsOf(content)).filter(
-    ([id]) => id !== roomId
-  )
+  const rooms = roomsOf(content)
+  const others = Object.entries(rooms).filter(([id]) => id !== roomId)
+  const current = rooms[roomId]
+  // The keys of a later version (or another client) stay as they are
+  const {
+    follow_all_threads: _follow,
+    badge_every_message: _badge,
+    ...kept
+  } = isPlainObject(current) ? current : {}
   const entry = {
+    ...kept,
     ...(prefs.followAllThreads && { follow_all_threads: true }),
     ...(prefs.badgeEveryMessage && { badge_every_message: true })
   }
