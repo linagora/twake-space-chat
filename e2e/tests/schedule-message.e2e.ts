@@ -62,7 +62,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-// #1185, Dxxx: « Schedule message », under « Send without sound » in the menu
+// #1185, D763: « Schedule message », under « Send without sound » in the menu
 // of Send. The homeserver keeps the message (delayed events, MSC4140; the
 // stack allows 24 h) and sends it at its time.
 test('alice schedules a message, finds it in the scheduled messages, and it survives a reload', async fixtures => {
