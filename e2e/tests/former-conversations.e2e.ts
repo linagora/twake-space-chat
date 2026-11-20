@@ -61,7 +61,23 @@ test('an old group of two becomes the direct message, the others point to it', a
   await expect(
     screen.getByTestId('message').filter({ hasText: `Newer words ${stamp}` })
   ).toBeVisible({ timeout: 30_000 })
-  // One direct message for the person in the list: the group, adopted
+  // The group is a direct message now (no badge on its row: D760)…
+  await expect
+    .poll(
+      () =>
+        browser.evaluate(() => {
+          const row = document.querySelector(
+            '[data-testid="room-row"][aria-current="page"]'
+          )
+          return row
+            ? row.querySelector('[data-testid="room-kind-badge"]') === null
+            : null
+        }),
+      { timeout: 30_000 }
+    )
+    .toBe(true)
+  // …and the only one for the person in the list: before, the empty direct
+  // room was the one
   await expect
     .poll(() => directRowsNamed(fixtures, seed.strangerName), {
       timeout: 30_000

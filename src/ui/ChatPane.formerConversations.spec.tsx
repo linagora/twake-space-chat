@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
-import { type ReactElement, type ReactNode } from 'react'
+import { type MouseEvent, type ReactElement, type ReactNode } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
@@ -53,16 +53,27 @@ jest.mock('react-router', () => ({
   useParams: () => ({}),
   useNavigationType: () => 'POP',
   NavigationType: { Replace: 'REPLACE', Pop: 'POP', Push: 'PUSH' },
-  // A link of the router is an anchor to its address
+  // A link of the router: an anchor to its address that navigates in the
+  // app, never by loading the page again
   Link: ({
     to,
     children,
+    onClick,
     ...rest
   }: {
     to: string
     children?: ReactNode
+    onClick?: (event: MouseEvent<HTMLAnchorElement>) => void
   } & Record<string, unknown>) => (
-    <a href={to} {...rest}>
+    <a
+      href={to}
+      {...rest}
+      onClick={event => {
+        onClick?.(event)
+        event.preventDefault()
+        mockNavigations.push(to)
+      }}
+    >
       {children}
     </a>
   )
@@ -424,14 +435,18 @@ describe('the conversation with a person that has earlier rooms of two', () => {
     expect([launch.length, coffee.length]).toEqual([1, 1])
   })
 
-  it('opens an earlier room from its link, a link of the router to the room', async () => {
+  it('opens an earlier room from its link, in the app', async () => {
     renderPane(CONVERSATION, { conversations: ANSWERS })
 
     const link = await screen.findByRole('link', { name: 'Coffee chat' })
+    fireEvent.click(link)
 
+    // Its address, for a new tab, and a navigation of the app on a click:
+    // a bare anchor would load the page again (or the frame of Twake Space)
     expect(decodeURIComponent(link.getAttribute('href') ?? '')).toBe(
       `/rooms/${FORMER_B}`
     )
+    expect(navigations()).toEqual([`/rooms/${FORMER_B}`])
   })
 
   it('counts the press on an earlier room in the analytics', async () => {
@@ -544,7 +559,7 @@ describe('a room opened is adopted', () => {
     await pane.settled()
 
     await pane.receive(OLD_GROUP, [
-      ...MESSAGES[OLD_GROUP],
+      ...(MESSAGES[OLD_GROUP] ?? []),
       aMessage({
         id: '$more',
         senderId: PEER,
