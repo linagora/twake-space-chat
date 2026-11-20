@@ -25,7 +25,7 @@ import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryMeetingScheduler } from '@/test/fakes/InMemoryMeetingScheduler'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { renderInChatApp } from '@/test/renderInChatApp'
-import { linkTo, stubTabs } from '@/test/stubTabs'
+import { stubTabs } from '@/test/stubTabs'
 import { withToasts } from '@/test/withToasts'
 
 import { MessageItem } from './MessageItem'
@@ -46,6 +46,10 @@ const YES = 'Yes'
 const NO = 'No'
 const SEE = 'See in your Calendar'
 const UNAVAILABLE = 'Twake Calendar could not open here.'
+/** The link of the notice when a tab is refused; the card has its own. */
+const OPEN_CALENDAR = 'Open Twake Calendar'
+const noticeLink = (): HTMLElement | null =>
+  screen.queryByRole('link', { name: OPEN_CALENDAR })
 
 /** The meeting a message carries: its attendees by their Matrix id. */
 type AnnouncedMeeting = NonNullable<Message['calendarEvent']>
@@ -432,9 +436,7 @@ describe('answering a meeting of Twake Calendar from its card', () => {
       await isClosed()
       // A tab opened without a click of the user is blocked: one click away
       await waitFor(() => {
-        expect(
-          screen.getByRole('link', { name: 'Open Twake Calendar' })
-        ).toHaveProperty('href', EVENT)
+        expect(noticeLink()).toHaveProperty('href', EVENT)
       })
       expect(screen.getByText(UNAVAILABLE)).toBeTruthy()
     })
@@ -478,7 +480,7 @@ describe('answering a meeting of Twake Calendar from its card', () => {
       fireEvent.click(await within(message).findByRole('button', { name: YES }))
 
       await waitFor(() => {
-        expect(linkTo(EVENT)).toBe(true)
+        expect(noticeLink()).toHaveProperty('href', EVENT)
       })
       expect(screen.getByText(UNAVAILABLE)).toBeTruthy()
     })
@@ -500,7 +502,7 @@ describe('answering a meeting of Twake Calendar from its card', () => {
       expect(await screen.findByText(UNAVAILABLE)).toBeTruthy()
       await settle()
       expect(tabs.opened()).toEqual([])
-      if (url) expect(linkTo(url)).toBe(false)
+      expect(noticeLink()).toBeNull()
     })
 
     it('says so, and opens no tab, when the sign-in fails for a meeting without a page', async () => {
@@ -517,6 +519,7 @@ describe('answering a meeting of Twake Calendar from its card', () => {
       expect(await screen.findByText(UNAVAILABLE)).toBeTruthy()
       await settle()
       expect(tabs.opened()).toEqual([])
+      expect(noticeLink()).toBeNull()
       expect(screen.queryByRole('dialog')).toBeNull()
     })
   })

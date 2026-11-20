@@ -213,17 +213,6 @@ test('a user schedules a meeting from the composer, in the form of Twake Calenda
   await expect(card.getByText('AL', { exact: true })).toBeVisible()
   await expect(card.getByRole('button', { name: 'Yes' })).toHaveCount(0)
   await expect(card.getByRole('button', { name: 'No' })).toHaveCount(0)
-  // The room reads its attendees by their Matrix id, found in the address
-  // book by their address, never that address (orchestrator, 2026-11-20)
-  const key = (await bobReadsLastContent(roomId))['app.twake.chat.meeting']
-  expect(key).toMatchObject({
-    uid: `uid-${stamp}`,
-    attendees: [
-      { user_id: null, name: 'Alice' },
-      { user_id: '@bob:localhost', name: null }
-    ]
-  })
-  expect(JSON.stringify(key)).not.toContain('@twake.test')
   // One message, with the link of the video conference
   await expect
     .poll(
@@ -234,6 +223,18 @@ test('a user schedules a meeting from the composer, in the form of Twake Calenda
   expect((await bobReads(roomId)).find(text => text.includes(title))).toContain(
     `https://meet.twake.test/${stamp}`
   )
+  // Once on the server (the card shows from the local echo before): the
+  // room reads its attendees by their Matrix id, found in the address book
+  // by their address, never that address (orchestrator, 2026-11-20)
+  const key = (await bobReadsLastContent(roomId))['app.twake.chat.meeting']
+  expect(key).toMatchObject({
+    uid: `uid-${stamp}`,
+    attendees: [
+      { user_id: null, name: 'Alice' },
+      { user_id: '@bob:localhost', name: null }
+    ]
+  })
+  expect(JSON.stringify(key)).not.toContain('@twake.test')
 })
 
 test('a user who closes the form of Twake Calendar without saving sends nothing to the room', async fixtures => {

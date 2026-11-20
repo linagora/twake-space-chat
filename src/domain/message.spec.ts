@@ -1,6 +1,5 @@
 import { aMessage } from '@/test/builders'
 
-import { type CreatedMeeting } from './meeting'
 import {
   countsAsUnread,
   findFirstUnreadId,
@@ -141,7 +140,7 @@ describe('isEditable', () => {
 })
 
 /** A meeting of Twake Calendar, drawn as a card (D769). */
-const calendarEvent: CreatedMeeting = {
+const calendarEvent: NonNullable<Message['calendarEvent']> = {
   uid: 'uid-1',
   title: 'Sprint review',
   start: '2026-11-12T09:00:00Z',
