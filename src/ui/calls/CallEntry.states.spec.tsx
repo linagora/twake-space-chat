@@ -32,7 +32,21 @@ jest.mock('./useCall', () => ({
   describeCallError: () => ''
 }))
 jest.mock('../chatAppContext', () => ({
-  useChatApp: () => ({ app: { callControls: null } })
+  useChatApp: () => ({
+    accountKey: 'a',
+    app: {
+      rooms: { fetchRoomList: () => Promise.resolve([]) },
+      calls: {
+        callControls: {
+          media: {
+            fetchDevices: () =>
+              Promise.resolve({ devices: [], activeId: null }),
+            supportsBackgroundEffect: () => Promise.resolve(false)
+          }
+        }
+      }
+    }
+  })
 }))
 jest.mock('../useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
@@ -81,12 +95,12 @@ describe('the call button', () => {
     expect(screen.queryByTestId('pre-call-dialog')).toBeNull()
   })
 
-  it('nobody in the call: the press opens « Before the call » with « Start a call »', async () => {
+  it('nobody in the call: the press opens the screen with « Start a call »', async () => {
     show(button())
     fireEvent.click(screen.getByTestId('start-call'))
 
     const dialog = await screen.findByTestId('pre-call-dialog')
-    expect(dialog.textContent).toContain('call.prepare')
+    expect(dialog.textContent).not.toContain('call.prepare')
     expect(screen.getByTestId('join-call').textContent).toBe('call.start')
   })
 
@@ -99,9 +113,8 @@ describe('the call button', () => {
       expect(screen.getByRole('button', { name: 'call.join' })).not.toBeNull()
       fireEvent.click(screen.getByTestId('start-call'))
       const dialog = await screen.findByTestId('pre-call-dialog')
-      expect(dialog.textContent).toContain('call.joinTitle')
       expect(dialog.textContent).not.toContain('call.prepare')
-      expect(screen.getByTestId('join-call').textContent).toBe('call.joinTitle')
+      expect(screen.getByTestId('join-call').textContent).toBe('call.join')
     }
   )
 
@@ -171,9 +184,7 @@ describe('the call button', () => {
     mockSearch = new URLSearchParams('call=start')
     show(button(false, false))
 
-    expect(screen.getByTestId('pre-call-dialog').textContent).toContain(
-      'call.joinTitle'
-    )
+    expect(screen.getByTestId('join-call').textContent).toBe('call.join')
   })
 })
 
@@ -200,8 +211,7 @@ describe('the banner of a call going on without the user', () => {
 
     fireEvent.click(screen.getByTestId('ongoing-call-join'))
 
-    const dialog = await screen.findByTestId('pre-call-dialog')
-    expect(dialog.textContent).toContain('call.joinTitle')
-    expect(screen.getByTestId('join-call').textContent).toBe('call.joinTitle')
+    await screen.findByTestId('pre-call-dialog')
+    expect(screen.getByTestId('join-call').textContent).toBe('call.join')
   })
 })

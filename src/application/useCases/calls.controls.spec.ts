@@ -40,6 +40,9 @@ const setup = (
   return { calls, callMedia, analytics, meetingActions, controls }
 }
 
+// The join itself opens the microphone the default choice asks for.
+const JOIN_TOGGLES = ['microphone:true']
+
 describe('call controls: camera and screen share', () => {
   it('turns the camera on and off in the call, and tracks each change', async () => {
     const { callMedia, analytics, controls } = setup()
@@ -48,7 +51,10 @@ describe('call controls: camera and screen share', () => {
     expect(await controls.toggle('camera', true, 'keyboard')).toBe(true)
     expect(await controls.toggle('camera', false, 'pointer')).toBe(true)
 
-    expect(callMedia.toggles).toEqual(['camera:true', 'camera:false'])
+    expect(callMedia.toggles.slice(JOIN_TOGGLES.length)).toEqual([
+      'camera:true',
+      'camera:false'
+    ])
     expect(analytics.events.slice(-2)).toEqual([
       {
         name: 'call_media_toggled',
@@ -83,7 +89,10 @@ describe('call controls: camera and screen share', () => {
     callMedia.screenRefused = true
     expect(await controls.toggle('screen', true, 'pointer')).toBe(false)
 
-    expect(callMedia.toggles).toEqual(['screen:true', 'screen:true'])
+    expect(callMedia.toggles.slice(JOIN_TOGGLES.length)).toEqual([
+      'screen:true',
+      'screen:true'
+    ])
     expect(analytics.events.at(-1)).toMatchObject({
       name: 'call_media_toggled',
       kind: 'screen',

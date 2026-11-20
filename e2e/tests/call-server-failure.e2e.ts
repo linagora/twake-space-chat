@@ -1,6 +1,6 @@
 // The call server (POST {focus}/sfu/get) fails in three different ways, and
-// the dialog before the call says which (#1245, D703): it answered with an
-// HTTP error, it answered 200 with something unreadable, or it could not be
+// an error toast over the screen before the call says which (#1245, D703): it
+// answered with an HTTP error, it answered 200 with something unreadable, or it could not be
 // reached. The stack's server is answered here as each failure would be.
 // Written for the nightly run (D616).
 import { afterEach, test } from '@e2e-dev/web'
@@ -53,6 +53,21 @@ async function failToJoin(
   await screen.getByTestId('join-call').click()
 }
 
+/**
+ * A failed join is an error toast over the screen before the call, which
+ * stays open so the user can try again (no alert inside it any more).
+ */
+const expectErrorToast = async (
+  { screen }: Fixtures,
+  message: string
+): Promise<void> => {
+  await expect(screen.getByText(message, { exact: true })).toBeVisible({
+    timeout: 60_000
+  })
+  await expect(screen.getByTestId('pre-call-dialog')).toBeVisible()
+  await expect(screen.getByTestId('call-error')).toHaveCount(0)
+}
+
 test('a call server that answers with an error says it refused the call', async fixtures => {
   await failToJoin(fixtures, 'Call refused', route =>
     route.fulfill({
@@ -62,9 +77,9 @@ test('a call server that answers with an error says it refused the call', async 
       body: '{"error":"boom"}'
     })
   )
-  await expect(fixtures.screen.getByTestId('call-error')).toHaveText(
-    'The call server refused the call (error from the server).',
-    { timeout: 60_000 }
+  await expectErrorToast(
+    fixtures,
+    'The call server refused the call (error from the server).'
   )
   await expectNoAxeViolations(fixtures.browser)
 })
@@ -78,18 +93,15 @@ test('a call server that answers 200 with something unreadable says so', async f
       body: '{"hello":"world"}'
     })
   )
-  await expect(fixtures.screen.getByTestId('call-error')).toHaveText(
-    'The call server sent an answer that could not be read.',
-    { timeout: 60_000 }
+  await expectErrorToast(
+    fixtures,
+    'The call server sent an answer that could not be read.'
   )
   await expectNoAxeViolations(fixtures.browser)
 })
 
 test('a call server that cannot be reached says so', async fixtures => {
   await failToJoin(fixtures, 'Call unreachable', route => route.abort('failed'))
-  await expect(fixtures.screen.getByTestId('call-error')).toHaveText(
-    'The call server could not be reached.',
-    { timeout: 60_000 }
-  )
+  await expectErrorToast(fixtures, 'The call server could not be reached.')
   await expectNoAxeViolations(fixtures.browser)
 })
