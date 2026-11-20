@@ -88,12 +88,13 @@ export function directPeerGuess(
  * map: it is written from the server copy, not only the local one, which is
  * empty until the sync brings it, and would wipe every other conversation
  * (they would then read as groups, and a second room be made with the person).
+ * True when the room was added, false when the map already listed it.
  */
-export async function addDirectRoom(
+export async function putDirectRoom(
   client: MatrixClient,
   userId: string,
   roomId: string
-): Promise<void> {
+): Promise<boolean> {
   const local = readDirectRooms(client)
   const fromServer: unknown = await client
     .getAccountDataFromServer(EventType.Direct)
@@ -106,11 +107,20 @@ export async function addDirectRoom(
       ]
     }
   }
-  if (direct[userId]?.includes(roomId)) return
+  if (direct[userId]?.includes(roomId)) return false
   await client.setAccountData(EventType.Direct, {
     ...direct,
     [userId]: [...(direct[userId] ?? []), roomId]
   })
+  return true
+}
+
+export async function addDirectRoom(
+  client: MatrixClient,
+  userId: string,
+  roomId: string
+): Promise<void> {
+  await putDirectRoom(client, userId, roomId)
 }
 
 /** A rule that notifies nothing: no action, or the old `dont_notify`. */

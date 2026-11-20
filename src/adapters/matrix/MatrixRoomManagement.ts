@@ -11,6 +11,7 @@ import { type ArchivedRoom } from '@/domain/roomArchive'
 import {
   type ActionLevels,
   type CreateRoomResult,
+  type ConversationLink,
   type FollowRequest,
   type JoinRuleChoice,
   type NewRoom,
@@ -27,7 +28,12 @@ import {
 
 import { AssistantRequests } from './AssistantRequests'
 import { RoomArchiveKeeper } from './RoomArchiveKeeper'
-import { createDirectRoom, readDirectRoomId } from './directRooms'
+import {
+  adoptConversation,
+  createDirectRoom,
+  readConversationOf,
+  readDirectRoomId
+} from './directRooms'
 import {
   readAllPublicRooms,
   readPublicPages,
@@ -110,7 +116,15 @@ export class MatrixRoomManagement implements RoomManagement {
   }
 
   fetchDirectRoomId(userId: string): Promise<string | null> {
-    return Promise.resolve(readDirectRoomId(this.#client, userId))
+    return readDirectRoomId(this.#client, userId)
+  }
+
+  fetchConversationOf(roomId: string): Promise<ConversationLink | null> {
+    return readConversationOf(this.#client, roomId)
+  }
+
+  saveConversationAdoption(roomId: string): Promise<void> {
+    return adoptConversation(this.#client, roomId)
   }
 
   saveDirectRoom(
