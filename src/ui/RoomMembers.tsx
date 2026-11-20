@@ -24,9 +24,9 @@ import { AddRowContent } from '@/ds/AddRowContent/AddRowContent'
 import { useDense } from '@/ds/Density/Density'
 import { HoverRow, Reveal, RowButton } from '@/ds/HoverRow/HoverRow'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { MiddleCut } from '@/ds/MiddleCut/MiddleCut'
 import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { Stack } from '@/ds/Stack/Stack'
+import { TwoLineCut } from '@/ds/TwoLineCut/TwoLineCut'
 import { capitalisedName } from '@/ds/capitalisedName'
 
 import { AddMembersDialog } from './AddMembersDialog'
@@ -75,10 +75,10 @@ function MemberIdentity({
       />
       <ListItemText
         primary={member.name}
-        // Cut in its middle, its server in view: `@alice:linagora.com` and
-        // `@alice:linagora.com.evil.example` never read the same (D632)
+        // Its server in view, under the local part in a narrow row (#1205):
+        // `@alice:linagora.com` never reads as `…com.evil.example` (D632)
         secondary={
-          <MiddleCut
+          <TwoLineCut
             start={member.userId.slice(0, member.userId.indexOf(':'))}
             end={member.userId.slice(member.userId.indexOf(':'))}
           />
