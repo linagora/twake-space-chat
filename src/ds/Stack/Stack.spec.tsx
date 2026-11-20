@@ -44,4 +44,16 @@ describe('Stack', () => {
     expect(css).toMatch(/flex:\s*1 1 12rem/)
     expect(css).not.toMatch(/min-width:\s*0/)
   })
+
+  // A column of a fixed width: it keeps it, whatever room its row has
+  it('keeps its width, neither growing nor shrinking', () => {
+    renderWithTheme(
+      <Stack data-testid="stack" width="14rem">
+        <p>Body</p>
+      </Stack>
+    )
+
+    const css = emittedCss(screen.getByTestId('stack'))
+    expect(css).toMatch(/flex:\s*0 0 14rem/)
+  })
 })

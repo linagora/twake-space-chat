@@ -113,6 +113,7 @@ function ShortcutRecorder({
     <TextField
       data-testid={`shortcut-recorder-${action}`}
       size="small"
+      fullWidth
       inputRef={takeKeyboard}
       error={refusal !== null}
       helperText={refusal ?? t('shortcuts.press')}
@@ -130,6 +131,17 @@ function ShortcutRecorder({
     />
   )
 }
+
+/**
+ * Fixed widths, the same on every row whatever it shows: the key (or the
+ * recorder in its place), then « Change » and « Reset » (the widest pair,
+ * German, takes 207 px). Nothing in a row depends on whether « Reset » shows
+ * or the row records, so every row breaks at the same widths: one line on a
+ * desktop, the controls under the name below about 600 px, the buttons under
+ * the key on a 320 px phone (288 px: no key slot fits beside both buttons).
+ */
+const KEY_SLOT = '10rem'
+const ACTIONS = '14rem'
 
 /** One action: its name, its key or the recorder, « Change », « Reset ». */
 function ShortcutRow({
@@ -167,53 +179,64 @@ function ShortcutRow({
       <Stack basis="12rem">
         <Typography variant="body2">{t(`shortcuts.${action}`)}</Typography>
       </Stack>
-      {isRecording ? (
-        <ShortcutRecorder
-          action={action}
-          bindings={bindings}
-          onDone={backToChange}
-          onLeave={() => {
-            onRecord(false)
-          }}
-        />
-      ) : (
-        <Typography variant="body2" component="span">
-          <Kbd>{formatShortcut(shortcut, IS_MAC)}</Kbd>
-        </Typography>
-      )}
-      <Button
-        ref={change}
-        size="small"
-        variant="outlined"
-        data-testid={`shortcut-change-${action}`}
-        // The visible word first, then which action (WCAG label in name)
-        aria-label={`${t('shortcuts.change')}: ${t(`shortcuts.${action}`)}`}
-        onClick={() => {
-          onRecord(true)
-        }}
-      >
-        {t('shortcuts.change')}
-      </Button>
-      {sameShortcut(shortcut, DEFAULT_SHORTCUTS[action]) ? null : (
-        <Button
-          size="small"
-          variant="text"
-          data-testid={`shortcut-reset-${action}`}
-          aria-label={`${t('shortcuts.reset')}: ${t(`shortcuts.${action}`)}`}
-          onClick={event => {
-            resetShortcut(action)
-            app.tracking.trackUiAction({
-              name: 'shortcut_reset',
-              action,
-              input: inputOf(event.nativeEvent)
-            })
-            // The button goes: the keyboard stays in the row
-            change.current?.focus()
-          }}
-        >
-          {t('shortcuts.reset')}
-        </Button>
-      )}
+      {/* One group that wraps under the name as a whole: every row puts its
+          controls in the same place, recording or not */}
+      <Stack direction="row" align="center" wrap gap={1}>
+        {/* The recorder fills the slot and its helper text wraps in it
+            rather than widening it (RU at 320 px) */}
+        <Stack width={KEY_SLOT}>
+          {isRecording ? (
+            <ShortcutRecorder
+              action={action}
+              bindings={bindings}
+              onDone={backToChange}
+              onLeave={() => {
+                onRecord(false)
+              }}
+            />
+          ) : (
+            <Typography variant="body2" component="span">
+              <Kbd>{formatShortcut(shortcut, IS_MAC)}</Kbd>
+            </Typography>
+          )}
+        </Stack>
+        {/* Reset after Change: Change never moves with it */}
+        <Stack direction="row" align="center" gap={1} width={ACTIONS}>
+          <Button
+            ref={change}
+            size="small"
+            variant="outlined"
+            data-testid={`shortcut-change-${action}`}
+            // The visible word first, then which action (WCAG label in name)
+            aria-label={`${t('shortcuts.change')}: ${t(`shortcuts.${action}`)}`}
+            onClick={() => {
+              onRecord(true)
+            }}
+          >
+            {t('shortcuts.change')}
+          </Button>
+          {sameShortcut(shortcut, DEFAULT_SHORTCUTS[action]) ? null : (
+            <Button
+              size="small"
+              variant="text"
+              data-testid={`shortcut-reset-${action}`}
+              aria-label={`${t('shortcuts.reset')}: ${t(`shortcuts.${action}`)}`}
+              onClick={event => {
+                resetShortcut(action)
+                app.tracking.trackUiAction({
+                  name: 'shortcut_reset',
+                  action,
+                  input: inputOf(event.nativeEvent)
+                })
+                // The button goes: the keyboard stays in the row
+                change.current?.focus()
+              }}
+            >
+              {t('shortcuts.reset')}
+            </Button>
+          )}
+        </Stack>
+      </Stack>
     </Stack>
   )
 }
