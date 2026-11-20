@@ -96,16 +96,16 @@ function renderMeeting({
       imageHeight: null
     })
   renderInChatApp(
-    withToasts(
-      <I18nProvider lang={lang}>
+    <I18nProvider lang={lang}>
+      {withToasts(
         <MessageItem
           roomId={ROOM}
           message={message}
           isFirstOfGroup
           isLastOfGroup
         />
-      </I18nProvider>
-    ),
+      )}
+    </I18nProvider>,
     repository,
     new InMemoryRoomManagement(),
     { meetUrl, twakeCalendarUrl: calendarUrl }
