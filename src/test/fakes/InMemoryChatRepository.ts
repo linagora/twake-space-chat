@@ -81,6 +81,19 @@ interface SavedReadReceipts {
   targets: readonly ReceiptTarget[]
 }
 
+/**
+ * The notification schedule as the account data holds it (the shape of
+ * `NotificationSchedule` of the domain), written out so that the fake does
+ * not wait for it.
+ */
+interface FakeNotificationSchedule {
+  enabled: boolean
+  timezone: string
+  days: number[]
+  start: string
+  end: string
+}
+
 export class InMemoryChatRepository
   implements
     ChatRepository,
@@ -701,6 +714,30 @@ export class InMemoryChatRepository
     style: 'new' | 'classic'
   ): Promise<Result<RoomRequestError>> {
     this.composerStyle = style
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  /**
+   * The notification schedule of the account, on every device (account data
+   * `app.twake.chat.notification_schedule`); null: none. Set it directly to
+   * play a change made on another device.
+   */
+  notificationSchedule: FakeNotificationSchedule | null = null
+  /** True: the server refuses to write the schedule. */
+  failsNotificationSchedule = false
+
+  fetchNotificationSchedule(): Promise<FakeNotificationSchedule | null> {
+    return Promise.resolve(this.notificationSchedule)
+  }
+
+  saveNotificationSchedule(
+    schedule: FakeNotificationSchedule
+  ): Promise<Result<RoomRequestError>> {
+    if (this.failsNotificationSchedule) {
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    }
+    this.notificationSchedule = schedule
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }

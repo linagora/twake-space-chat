@@ -21,11 +21,18 @@ import {
   bobSays,
   createRoom,
   hasDoNotDisturb,
-  setsDoNotDisturb
+  notificationScheduleOf,
+  setsDoNotDisturb,
+  setsNotificationSchedule
 } from './rooms'
 
 const ME = 'erin'
 const iHaveDoNotDisturb = (): Promise<boolean> => hasDoNotDisturb(ME)
+const mySchedule = (): Promise<Record<string, unknown>> =>
+  notificationScheduleOf(ME)
+/** An hour of the day, `hour` from now (any sign), as « HH:00 ». */
+const hourFrom = (now: number, hour: number): string =>
+  `${String((((now + hour) % 24) + 24) % 24).padStart(2, '0')}:00`
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -361,6 +368,142 @@ describe('do not disturb', { serial: true }, () => {
           bob.stop()
         }
       } finally {
+        await setsDoNotDisturb(ME, false)
+      }
+    }
+  )
+
+  // The notification schedule (Clément, 2026-11-20): account data of every
+  // device, set in Settings › Notifications. Outside its hours the tab tells
+  // nothing, the Activity still counts, and the moon stays off: the client
+  // never writes the master rule for it (a module of Synapse does). Erin's
+  // schedule silences her too: in this serial group, cleared in `finally`.
+  test(
+    'outside the notification schedule set in Settings, a mention of bob tells nothing yet counts in the Activity; within it the next message is told',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { browser, screen } = fixtures
+      const stamp = String(Date.now())
+      const here = `Schedule here ${stamp}`
+      const elsewhere = `Schedule elsewhere ${stamp}`
+      await createRoom(here, 'Hello', [], { owner: ME })
+      const elsewhereId = await createRoom(elsewhere, 'Hello', [], {
+        owner: ME
+      })
+      await setsNotificationSchedule(ME, {})
+      await setsDoNotDisturb(ME, false)
+      try {
+        await signedIn(fixtures, ME)
+        await recordNotifications(fixtures)
+
+        // Settings › Notifications: the schedule is turned on
+        await browser.goto('/settings/notifications')
+        const toggle = screen.getByRole('switch', { name: /schedule/i })
+        await expect(toggle).not.toBeChecked({ timeout: 30_000 })
+        await toggle.click()
+        await expect(toggle).toBeChecked()
+        // In the zone of the browser, shown
+        const zone = await browser.evaluate(
+          () => Intl.DateTimeFormat().resolvedOptions().timeZone
+        )
+        await expect
+          .poll(async () => (await mySchedule()).timezone, { timeout: 30_000 })
+          .toBe(zone)
+        // As text or as the value of a field
+        await expect
+          .poll(() =>
+            browser.evaluate(
+              (name: string) =>
+                document.body.innerText.includes(name) ||
+                [...document.querySelectorAll('input, select')].some(
+                  field => (field as HTMLInputElement).value === name
+                ),
+              zone
+            )
+          )
+          .toBe(true)
+
+        // Hours that leave now out: from two to three hours from now
+        const hour = await browser.evaluate(() => new Date().getHours())
+        const start = hourFrom(hour, 2)
+        const end = hourFrom(hour, 3)
+        await screen.getByLabel(/^start/i).fill(start)
+        await expect
+          .poll(async () => (await mySchedule()).start, { timeout: 30_000 })
+          .toBe(start)
+        await screen.getByLabel(/^end/i).fill(end)
+        await expect
+          .poll(async () => (await mySchedule()).end, { timeout: 30_000 })
+          .toBe(end)
+        expect((await mySchedule()).enabled).toBe(true)
+        await expectNoAxeViolations(browser)
+
+        // The moon is not the schedule: off, on the server too
+        await screen.getByTestId('nav-chat').click()
+        await expect(screen.getByTestId('nav-dnd')).toHaveAttribute(
+          'aria-pressed',
+          'false',
+          { timeout: 30_000 }
+        )
+        expect(await iHaveDoNotDisturb()).toBe(false)
+
+        await openRoom(fixtures, here)
+        await bobMentionsAlice(elsewhereId, `erin, late ${stamp}`, ME)
+        const row = screen
+          .getByTestId('room-row')
+          .filter({ hasText: elsewhere })
+        await expect(row.getByTestId('room-preview')).toContainText(
+          `erin, late ${stamp}`,
+          { timeout: 30_000 }
+        )
+        // Not told, not even the mention
+        expect(
+          (await shownSoFar(fixtures)).filter(shown =>
+            (shown.body ?? '').includes(stamp)
+          )
+        ).toEqual([])
+        // Counted as without a schedule
+        await expect(screen.getByTestId('activity-count')).toBeVisible({
+          timeout: 30_000
+        })
+        await screen.getByTestId('nav-activity').click()
+        await expect(
+          screen
+            .getByTestId('activity-mention')
+            .filter({ hasText: `erin, late ${stamp}` })
+        ).toBeVisible({ timeout: 30_000 })
+        expect(await iHaveDoNotDisturb()).toBe(false)
+
+        // Another device moves the hours around now (in UTC): the settings
+        // follow without a reload, and the next message is told
+        const utcHour = new Date().getUTCHours()
+        const around = {
+          enabled: true,
+          timezone: 'UTC',
+          days: [1, 2, 3, 4, 5, 6, 7],
+          start: hourFrom(utcHour, -1),
+          end: hourFrom(utcHour, 1)
+        }
+        await setsNotificationSchedule(ME, around)
+        await screen.getByTestId('open-settings').click()
+        await screen.getByTestId('open-notifications').click()
+        await expect(screen.getByLabel(/^start/i)).toHaveValue(around.start, {
+          timeout: 30_000
+        })
+        await screen.getByTestId('nav-chat').click()
+        await openRoom(fixtures, here)
+        await bobSays(elsewhereId, `back ${stamp}`)
+        await expect
+          .poll(
+            async () =>
+              (await shownSoFar(fixtures)).filter(shown =>
+                (shown.body ?? '').includes(`back ${stamp}`)
+              ).length,
+            { timeout: 30_000 }
+          )
+          .toBe(1)
+      } finally {
+        await setsNotificationSchedule(ME, {})
         await setsDoNotDisturb(ME, false)
       }
     }
