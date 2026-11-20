@@ -2,8 +2,8 @@ import { readNotificationLevel } from './roomFlags'
 
 // « Mobile notifications » of a room (Clément, 2026-11-20): off, the server
 // pushes nothing for the room, through a user override push rule
-// `app.twake.chat.push_off.<roomId>` (`event_match` `room_id` = the room,
-// actions `[]`). This rule must NOT change the level read for the room: the
+// `app.twake.chat.push_off.<roomId>` (`event_match` `room_id` = the room and
+// `type` = `m.room.*`, actions `[]`). This rule must NOT change the level read for the room: the
 // room stays « Every message », « Mentions only » or « Nothing » as it was.
 
 const ROOM = '!a:t'
@@ -13,7 +13,10 @@ const pushOff = (roomId: string): object => ({
   default: false,
   enabled: true,
   actions: [],
-  conditions: [{ kind: 'event_match', key: 'room_id', pattern: roomId }]
+  conditions: [
+    { kind: 'event_match', key: 'room_id', pattern: roomId },
+    { kind: 'event_match', key: 'type', pattern: 'm.room.*' }
+  ]
 })
 
 /** The rule of the level « Nothing », as the app writes it (D22). */

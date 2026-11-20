@@ -1,4 +1,4 @@
-import { type MatrixClient } from 'matrix-js-sdk'
+import { MatrixError, type MatrixClient } from 'matrix-js-sdk'
 
 import { emptyReadState } from '@/domain/readState'
 
@@ -11,7 +11,10 @@ import { MatrixRoomListReader } from './MatrixRoomListReader'
 //   data `app.twake.chat.room_notification_prefs` (absent = on; the other
 //   keys of the entry are kept, D767).
 // - Mobile off: a user override push rule `app.twake.chat.push_off.<roomId>`
-//   (conditions: `event_match` `room_id` = the room; actions `[]`), so the
+//   (conditions: `event_match` `room_id` = the room and `event_match` `type`
+//   = `m.room.*`, so that it silences the messages, never the ring of a call
+//   (decision of the coordinator, 2026-11-20: Mobile concerns messages only);
+//   actions `[]`), so the
 //   server pushes nothing for the room. The switch reads the presence of
 //   that rule: the server is the truth, another device's change shows live.
 //   The rule must NOT change the level read for the room.
@@ -36,7 +39,10 @@ const pushOffRule = (roomId: string, enabled = true): object => ({
   default: false,
   enabled,
   actions: [],
-  conditions: [{ kind: 'event_match', key: 'room_id', pattern: roomId }]
+  conditions: [
+    { kind: 'event_match', key: 'room_id', pattern: roomId },
+    { kind: 'event_match', key: 'type', pattern: 'm.room.*' }
+  ]
 })
 
 const withOverrides = (...override: object[]): object => ({
@@ -51,6 +57,7 @@ function setUp(initial: { prefs?: unknown; pushRules?: unknown } = {}): {
   setAccountData: jest.Mock
   addPushRule: jest.Mock
   deletePushRule: jest.Mock
+  setPushRuleEnabled: jest.Mock
   notify: jest.Mock
 } {
   const accountData = new Map<string, unknown>()
@@ -59,6 +66,7 @@ function setUp(initial: { prefs?: unknown; pushRules?: unknown } = {}): {
   const setAccountData = jest.fn().mockResolvedValue({})
   const addPushRule = jest.fn().mockResolvedValue({})
   const deletePushRule = jest.fn().mockResolvedValue({})
+  const setPushRuleEnabled = jest.fn().mockResolvedValue({})
   const room = (roomId: string): object => ({
     roomId,
     getAccountData: () => undefined
@@ -73,7 +81,7 @@ function setUp(initial: { prefs?: unknown; pushRules?: unknown } = {}): {
     setAccountData,
     addPushRule,
     deletePushRule,
-    setPushRuleEnabled: jest.fn().mockResolvedValue({}),
+    setPushRuleEnabled,
     setPushRuleActions: jest.fn().mockResolvedValue({}),
     on: () => undefined,
     off: () => undefined
@@ -101,6 +109,7 @@ function setUp(initial: { prefs?: unknown; pushRules?: unknown } = {}): {
     setAccountData,
     addPushRule,
     deletePushRule,
+    setPushRuleEnabled,
     notify
   }
 }
@@ -221,7 +230,10 @@ describe('MatrixRoomListReader, « Mobile notifications » of a room', () => {
     expect(result).toEqual({ ok: true })
     expect(addPushRule).toHaveBeenCalledWith('global', 'override', RULE_ID, {
       actions: [],
-      conditions: [{ kind: 'event_match', key: 'room_id', pattern: ROOM }]
+      conditions: [
+        { kind: 'event_match', key: 'room_id', pattern: ROOM },
+        { kind: 'event_match', key: 'type', pattern: 'm.room.*' }
+      ]
     })
   })
 
@@ -348,5 +360,92 @@ describe('MatrixRoomListReader, the level of a room whose phone is silent', () =
       expect.anything(),
       RULE_ID
     )
+  })
+})
+
+// Gaps found by react-dev (coordinator, 2026-11-20): what the server or
+// another client leaves behind, and what is written when only Mobile changes
+describe('MatrixRoomListReader, « Mobile notifications » against what the server holds', () => {
+  it('turns off a rule another client disabled: written again and enabled', async () => {
+    const { reader, accountData, addPushRule, setPushRuleEnabled } = setUp({
+      pushRules: withOverrides(pushOffRule(ROOM, false))
+    })
+
+    const result = await reader.saveRoomNotificationPrefs(ROOM, {
+      ...ALL_ON,
+      mobile: false
+    })
+
+    expect(result).toEqual({ ok: true })
+    expect(addPushRule).toHaveBeenCalledWith(
+      'global',
+      'override',
+      RULE_ID,
+      expect.objectContaining({ actions: [] })
+    )
+    expect(setPushRuleEnabled).toHaveBeenCalledWith(
+      'global',
+      'override',
+      RULE_ID,
+      true
+    )
+    // The sync brings the rule back enabled: the switch reads off
+    accountData.set(PUSH_RULES, withOverrides(pushOffRule(ROOM)))
+    expect(await reader.fetchRoomFlags(ROOM)).toMatchObject({ mobile: false })
+  })
+
+  it('takes a rule already gone from the server (404 on delete) as Mobile on, not a failure', async () => {
+    const { reader, accountData, deletePushRule } = setUp({
+      pushRules: withOverrides(pushOffRule(ROOM))
+    })
+    deletePushRule.mockRejectedValue(
+      new MatrixError({ errcode: 'M_NOT_FOUND', error: 'Unknown rule' }, 404)
+    )
+
+    const result = await reader.saveRoomNotificationPrefs(ROOM, ALL_ON)
+
+    expect(result).toEqual({ ok: true })
+    accountData.set(PUSH_RULES, withOverrides())
+    expect((await reader.fetchRoomFlags(ROOM)).mobile ?? true).toBe(true)
+  })
+
+  it('still says a delete refused for another reason failed, and keeps Mobile off', async () => {
+    const { reader, deletePushRule } = setUp({
+      pushRules: withOverrides(pushOffRule(ROOM))
+    })
+    deletePushRule.mockRejectedValue(
+      new MatrixError({ errcode: 'M_UNKNOWN', error: 'Internal error' }, 500)
+    )
+
+    const result = await reader.saveRoomNotificationPrefs(ROOM, ALL_ON)
+
+    expect(result).toEqual({ ok: false, error: 'request_failed' })
+    expect(await reader.fetchRoomFlags(ROOM)).toMatchObject({ mobile: false })
+  })
+
+  it('writes no account data when only Mobile is turned off', async () => {
+    const { reader, setAccountData } = setUp()
+
+    await reader.saveRoomNotificationPrefs(ROOM, { ...ALL_ON, mobile: false })
+
+    expect(setAccountData).not.toHaveBeenCalled()
+  })
+
+  it('writes no account data when only Mobile is turned back on, the other settings kept', async () => {
+    const { reader, setAccountData } = setUp({
+      prefs: {
+        rooms: { [ROOM]: { desktop: false, follow_all_threads: true } }
+      },
+      pushRules: withOverrides(pushOffRule(ROOM))
+    })
+
+    await reader.saveRoomNotificationPrefs(ROOM, {
+      ...ALL_ON,
+      followAllThreads: true,
+      desktop: false,
+      mobile: true
+    })
+
+    expect(setAccountData).not.toHaveBeenCalled()
   })
 })

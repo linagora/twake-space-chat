@@ -516,3 +516,79 @@ describe('the push actions of a ring, read for a missed call', () => {
     ).toEqual([ring.getId()])
   })
 })
+
+/*
+ * « Mobile notifications » off (Clément, 2026-11-20) is the user override
+ * rule `app.twake.chat.push_off.<roomId>`, without actions: the phone is told
+ * nothing for the room. A call nobody answered is still a missed call in the
+ * app (the Activity, its line, its mention), whatever the conditions of that
+ * rule: the switch is that rule, by its id. A muted room stays silent.
+ */
+describe('a missed call, in a room with Mobile off', () => {
+  const ringRule: IPushRule = {
+    rule_id: 'app.twake.chat.call_ring',
+    default: false,
+    enabled: true,
+    actions: [PushRuleActionName.Notify],
+    conditions: [
+      {
+        kind: ConditionKind.EventMatch,
+        key: 'type',
+        pattern: EventType.RTCNotification
+      }
+    ]
+  }
+  const pushOff = (
+    conditions: IPushRule['conditions'] = [
+      { kind: ConditionKind.EventMatch, key: 'room_id', pattern: ROOM_ID },
+      { kind: ConditionKind.EventMatch, key: 'type', pattern: 'm.room.*' }
+    ]
+  ): IPushRule => ({
+    rule_id: `app.twake.chat.push_off.${ROOM_ID}`,
+    default: false,
+    enabled: true,
+    actions: [],
+    conditions
+  })
+  const muted: IPushRule = {
+    rule_id: ROOM_ID,
+    default: false,
+    enabled: true,
+    actions: [],
+    conditions: [
+      { kind: ConditionKind.EventMatch, key: 'room_id', pattern: ROOM_ID }
+    ]
+  }
+  const rules = (override: IPushRule[]): IPushRules => ({
+    global: { override, underride: [ringRule] }
+  })
+
+  it('is one with the rule the app writes', async () => {
+    const ring = makeRing()
+
+    expect(await missedIds([ring], AFTER_RING, {}, rules([pushOff()]))).toEqual(
+      [ring.getId()]
+    )
+  })
+
+  it('is one with a rule on the whole room, as another version may have written it', async () => {
+    const ring = makeRing()
+    const wholeRoom = pushOff([
+      { kind: ConditionKind.EventMatch, key: 'room_id', pattern: ROOM_ID }
+    ])
+
+    expect(await missedIds([ring], AFTER_RING, {}, rules([wholeRoom]))).toEqual(
+      [ring.getId()]
+    )
+  })
+
+  it('stays silent when the room is muted too', async () => {
+    const wholeRoom = pushOff([
+      { kind: ConditionKind.EventMatch, key: 'room_id', pattern: ROOM_ID }
+    ])
+
+    expect(
+      await missedIds([makeRing()], AFTER_RING, {}, rules([wholeRoom, muted]))
+    ).toEqual([])
+  })
+})
