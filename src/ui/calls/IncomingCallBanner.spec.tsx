@@ -31,9 +31,6 @@ let mockHasCalls = true
 // 2026-11-10), read and followed through the app, never kept on the device
 let mockDoNotDisturb = false
 const mockDoNotDisturbListeners = new Set<(isOn: boolean) => void>()
-// The notification schedule of the account (Clément, 2026-11-20), account
-// data; null: none. Outside its hours a call rings as in « Do not disturb »
-let mockSchedule: object | null = null
 // The address a crafted link would open: it must answer nothing
 let mockSearch = ''
 // How many times the rooms that ring were asked for
@@ -60,7 +57,6 @@ const mockApp = {
   notifications: {
     tellIncomingCall: (...args: unknown[]) => mockTell(...args),
     fetchDoNotDisturb: () => Promise.resolve(mockDoNotDisturb),
-    fetchNotificationSchedule: () => Promise.resolve(mockSchedule),
     subscribeDoNotDisturb: (listener: (isOn: boolean) => void) => {
       mockDoNotDisturbListeners.add(listener)
       return () => {
@@ -1022,135 +1018,6 @@ describe('the ring of a call', () => {
       expect(tolds()).toContainEqual(
         expect.objectContaining({ roomId: '!a', isOnScreen: false })
       )
-    })
-  })
-
-  /*
-   * The notification schedule (need of Clément, 2026-11-20): outside its
-   * hours a call opens no window, does not ring and tells the system
-   * nothing, as « Do not disturb » does (D652); within them, or when it
-   * cannot be read, it rings. The moon is not involved. Only the clock of
-   * `Date` is frozen: the timers run.
-   */
-  describe('with a notification schedule', () => {
-    // Monday to Friday 09:00–18:00 in Paris
-    const OFFICE = {
-      enabled: true,
-      timezone: 'Europe/Paris',
-      days: [1, 2, 3, 4, 5],
-      start: '09:00',
-      end: '18:00'
-    }
-    // Mon 16/11/2026 20:00 Paris: after the hours
-    const MONDAY_20 = '2026-11-16T19:00:00Z'
-    // Mon 16/11/2026 10:00 Paris: within them
-    const MONDAY_10 = '2026-11-16T09:00:00Z'
-    // Mon 16/11/2026 08:00 Paris: before them
-    const MONDAY_8 = '2026-11-16T07:00:00Z'
-
-    const clockAt = (iso: string): void => {
-      jest.useFakeTimers({
-        now: new Date(iso),
-        doNotFake: [
-          'hrtime',
-          'nextTick',
-          'performance',
-          'queueMicrotask',
-          'requestAnimationFrame',
-          'cancelAnimationFrame',
-          'requestIdleCallback',
-          'cancelIdleCallback',
-          'setImmediate',
-          'clearImmediate',
-          'setInterval',
-          'clearInterval',
-          'setTimeout',
-          'clearTimeout'
-        ]
-      })
-    }
-
-    beforeEach(() => {
-      mockSchedule = OFFICE
-    })
-
-    afterEach(() => {
-      mockSchedule = null
-    })
-
-    it('outside the hours, opens no window and tells the system nothing', async () => {
-      clockAt(MONDAY_20)
-      show()
-
-      await settle()
-
-      expect(screen.queryByTestId('answer-call')).toBeNull()
-      expect(mockTell).not.toHaveBeenCalled()
-    })
-
-    it('outside the hours, the rest of the tab hears no ring', async () => {
-      clockAt(MONDAY_20)
-      renderWithTheme(
-        <QueryClientProvider client={new QueryClient()}>
-          <RingingProbe />
-        </QueryClientProvider>
-      )
-
-      await settle()
-
-      expect(screen.getByText('tab: quiet')).not.toBeNull()
-    })
-
-    it('within the hours, rings and tells the system', async () => {
-      clockAt(MONDAY_10)
-      show()
-
-      expect(await ringShown()).not.toBeNull()
-      await waitFor(() => {
-        expect(mockTell).toHaveBeenCalled()
-      })
-    })
-
-    it('a schedule turned off rings at any hour', async () => {
-      clockAt(MONDAY_20)
-      mockSchedule = { ...OFFICE, enabled: false }
-      show()
-
-      expect(await ringShown()).not.toBeNull()
-    })
-
-    it('rings when the schedule cannot be read: a call is never lost to an error', async () => {
-      clockAt(MONDAY_20)
-      jest
-        .spyOn(mockApp.notifications, 'fetchNotificationSchedule')
-        .mockRejectedValue(new Error('offline'))
-      show(new QueryClient({ defaultOptions: { queries: { retry: false } } }))
-
-      expect(await ringShown()).not.toBeNull()
-    })
-
-    it('outside the hours, the click of the user on a notification still answers', async () => {
-      clockAt(MONDAY_20)
-      askToAnswer('!a', ME)
-      show()
-
-      await waitFor(() => {
-        expect(mockJoin).toHaveBeenCalledTimes(1)
-      })
-    })
-
-    it('a tab opened before the hours rings for a call that comes within them', async () => {
-      clockAt(MONDAY_8)
-      mockRinging = []
-      const client = new QueryClient()
-      show(client)
-      await settle()
-
-      jest.setSystemTime(new Date(MONDAY_10))
-      mockRinging = ['!a']
-      await act(() => client.invalidateQueries())
-
-      expect(await ringShown()).not.toBeNull()
     })
   })
 })

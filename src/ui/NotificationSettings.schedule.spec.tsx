@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -12,22 +12,28 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { withToasts } from '@/test/withToasts'
 
+import { LiveUpdates } from './LiveUpdates'
 import { NotificationSettings } from './NotificationSettings'
 import { ChatAppProvider } from './chatAppContext'
 
 /*
  * Settings › Notifications, « Notification schedule » (need of Clément,
- * 2026-11-20): the user chooses when they are told, on every device: a switch
- * turns it on, then the days of the week (Monday to Sunday), a start and an
- * end time, and the time zone, the one of the browser by default, shown. It
- * is kept in the account data `app.twake.chat.notification_schedule`. An
- * end before the start is a night (22:00–06:00), never an error.
+ * 2026-11-20, as corrected by the orchestrator the same day): the user
+ * chooses when they are told, on every device: a switch turns it on, then the
+ * days of the week (Monday to Sunday), a start and an end time, and the time
+ * zone, the one of the browser by default, shown. « Save » keeps it in the
+ * account data `app.twake.chat.notification_schedule`; a module of Synapse
+ * turns the master push rule on outside the hours (another change), the
+ * client never does. An end before the start is a night (22:00–06:00), never
+ * an error. With the switch on and no day chosen, « Save » is refused and
+ * the help says to pick a day. Under the switch, the section says whether
+ * notifications are on or paused, and until when, in the zone of the
+ * schedule.
  *
- * Choices of the spec, on the conventions of the page: each change is saved
- * at once, as the other switches of the page; a refused save says so in a
- * toast and shows what the account still holds. Found by role and label:
- * the switch is named after the schedule, each day by its full name, the
- * times « Start » and « End ».
+ * Found by role and label: the switch is named after the schedule, each day
+ * a checkbox by its full name, the times « Start » and « End » (native time
+ * inputs), the button « Save ».
+ * A refused save says so in a toast and keeps the account as it was.
  */
 
 jest.mock('react-router', () => ({
@@ -86,17 +92,50 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.restoreAllMocks()
+  jest.useRealTimers()
   localStorage.clear()
 })
 
+/** Freezes the clock of `Date` at that instant; every timer still runs. */
+const clockAt = (iso: string): void => {
+  jest.useFakeTimers({
+    now: new Date(iso),
+    doNotFake: [
+      'hrtime',
+      'nextTick',
+      'performance',
+      'queueMicrotask',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'requestIdleCallback',
+      'cancelIdleCallback',
+      'setImmediate',
+      'clearImmediate',
+      'setInterval',
+      'clearInterval',
+      'setTimeout',
+      'clearTimeout'
+    ]
+  })
+}
+
 const renderSettings = (
-  options: { saved?: typeof OFFICE; isPending?: boolean } = {}
+  options: {
+    saved?: typeof OFFICE
+    isPending?: boolean
+    isUnreadable?: boolean
+    withLiveUpdates?: boolean
+  } = {}
 ): { repository: InMemoryChatRepository; analytics: InMemoryAnalytics } => {
   const repository = new InMemoryChatRepository({})
   if (options.saved) repository.notificationSchedule = options.saved
-  // The account data not read yet
+  // The account data not read yet, or not readable
   if (options.isPending) {
     repository.fetchNotificationSchedule = () => new Promise(() => undefined)
+  }
+  if (options.isUnreadable) {
+    repository.fetchNotificationSchedule = () =>
+      Promise.reject(new Error('offline'))
   }
   const analytics = new InMemoryAnalytics()
   const app = createChatApp({
@@ -114,6 +153,8 @@ const renderSettings = (
         }
       >
         <ChatAppProvider value={{ app, accountKey: ACCOUNT, userId: ACCOUNT }}>
+          {/* What the app mounts once: the sync moves the queries */}
+          {options.withLiveUpdates ? <LiveUpdates /> : null}
           {withToasts(<NotificationSettings />)}
         </ChatAppProvider>
       </QueryClientProvider>
@@ -126,20 +167,26 @@ const renderSettings = (
 const theSwitch = (): Promise<HTMLInputElement> =>
   screen.findByRole<HTMLInputElement>('switch', { name: /schedule/i })
 
-/** A day, a box or a toggle button, by its full name. */
-const day = (name: string): HTMLElement =>
-  screen.queryByRole('checkbox', { name }) ??
-  screen.getByRole('button', { name })
+/** The switch, once the account answered. */
+const readySwitch = async (): Promise<HTMLInputElement> => {
+  await waitFor(async () => {
+    expect((await theSwitch()).disabled).toBe(false)
+  })
+  return theSwitch()
+}
 
-const isChosen = (element: HTMLElement): boolean =>
-  element instanceof HTMLInputElement
-    ? element.checked
-    : element.getAttribute('aria-pressed') === 'true'
+/** A day: a box named by its full name (several may be chosen). */
+const day = (name: string): HTMLInputElement =>
+  screen.getByRole<HTMLInputElement>('checkbox', { name })
+
+const isChosen = (box: HTMLInputElement): boolean => box.checked
 
 const startTime = (): HTMLInputElement =>
   screen.getByLabelText<HTMLInputElement>(/^start/i)
 const endTime = (): HTMLInputElement =>
   screen.getByLabelText<HTMLInputElement>(/^end/i)
+const saveButton = (): HTMLButtonElement =>
+  screen.getByRole<HTMLButtonElement>('button', { name: /^save$/i })
 
 /** The zone shown: as text, or as the value of a field. */
 const zoneShown = (zone: string): HTMLElement | null =>
@@ -151,20 +198,35 @@ const scheduleEvents = (analytics: InMemoryAnalytics): readonly object[] =>
     event.name.startsWith('notification_schedule')
   )
 
+/** Renders the schedule the account holds, the switch on. */
+const renderOffice = async (): Promise<ReturnType<typeof renderSettings>> => {
+  const rendered = renderSettings({ saved: OFFICE })
+  await waitFor(async () => {
+    expect((await theSwitch()).checked).toBe(true)
+  })
+  return rendered
+}
+
+/** Clicks « Save » once it can be clicked. */
+const save = async (): Promise<void> => {
+  await waitFor(() => {
+    expect(saveButton().disabled).toBe(false)
+  })
+  fireEvent.click(saveButton())
+}
+
 describe('the notification schedule in Settings › Notifications', () => {
   it('has its own section, its switch off for an account without a schedule', async () => {
-    renderSettings()
+    const { repository } = renderSettings()
 
     expect(
       await screen.findByRole('heading', { name: 'Notification schedule' })
     ).not.toBeNull()
-    await waitFor(async () => {
-      expect((await theSwitch()).disabled).toBe(false)
-    })
-    expect((await theSwitch()).checked).toBe(false)
+    expect((await readySwitch()).checked).toBe(false)
+    expect(repository.notificationSchedule).toBeNull()
   })
 
-  it('cannot be switched before the account answered: nothing written over it', async () => {
+  it('cannot be switched before the account answered', async () => {
     renderSettings({ isPending: true })
     // The page is drawn: the switches of this device are there
     await screen.findByRole('switch', { name: /sound/i })
@@ -175,49 +237,64 @@ describe('the notification schedule in Settings › Notifications', () => {
     expect(toggle === null || toggle.disabled).toBe(true)
   })
 
-  it('turned on, keeps a schedule in the account in the zone of the browser, and shows the zone', async () => {
-    const { repository } = renderSettings()
-    const toggle = await theSwitch()
-    await waitFor(() => {
-      expect(toggle.disabled).toBe(false)
-    })
+  it('cannot be switched when the account could not be read: no default written over saved hours', async () => {
+    const { repository } = renderSettings({ isUnreadable: true })
+    await screen.findByRole('switch', { name: /sound/i })
+    // The read has failed by now
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
 
-    fireEvent.click(toggle)
-
-    await waitFor(() => {
-      expect(repository.notificationSchedule?.enabled).toBe(true)
+    const toggle = screen.queryByRole<HTMLInputElement>('switch', {
+      name: /schedule/i
     })
-    expect(repository.notificationSchedule?.timezone).toBe(BROWSER_ZONE)
-    expect((await theSwitch()).checked).toBe(true)
-    expect(zoneShown(BROWSER_ZONE)).not.toBeNull()
-    // Each day and both times are offered, named
-    for (const name of DAYS) expect(day(name)).not.toBeNull()
-    expect(startTime().type).toBe('time')
-    expect(endTime().type).toBe('time')
+    expect(toggle === null || toggle.disabled).toBe(true)
+    expect(repository.notificationSchedule).toBeNull()
   })
 
   it('shows the schedule the account holds: its days, its hours and its zone, not the browser’s', async () => {
-    renderSettings({ saved: OFFICE })
+    await renderOffice()
 
-    await waitFor(async () => {
-      expect((await theSwitch()).checked).toBe(true)
-    })
     for (const name of DAYS.slice(0, 5)) expect(isChosen(day(name))).toBe(true)
     expect(isChosen(day('Saturday'))).toBe(false)
     expect(isChosen(day('Sunday'))).toBe(false)
     expect(startTime().value).toBe('09:00')
     expect(endTime().value).toBe('18:00')
+    expect(startTime().type).toBe('time')
+    expect(endTime().type).toBe('time')
     expect(zoneShown('Europe/Paris')).not.toBeNull()
     expect(zoneShown(BROWSER_ZONE)).toBeNull()
   })
 
-  it('adds a day: Saturday kept in the account, and counted', async () => {
-    const { repository, analytics } = renderSettings({ saved: OFFICE })
-    await waitFor(async () => {
-      expect((await theSwitch()).checked).toBe(true)
+  it('turned on and saved, keeps a schedule in the account in the zone of the browser, shown', async () => {
+    const { repository } = renderSettings()
+
+    fireEvent.click(await readySwitch())
+    for (const name of DAYS) expect(day(name)).not.toBeNull()
+    if (!isChosen(day('Monday'))) fireEvent.click(day('Monday'))
+    expect(zoneShown(BROWSER_ZONE)).not.toBeNull()
+    await save()
+
+    await waitFor(() => {
+      expect(repository.notificationSchedule?.enabled).toBe(true)
     })
+    expect(repository.notificationSchedule?.timezone).toBe(BROWSER_ZONE)
+    expect(repository.notificationSchedule?.days).toContain(1)
+  })
+
+  it('writes nothing before « Save »', async () => {
+    const { repository } = await renderOffice()
 
     fireEvent.click(day('Saturday'))
+    fireEvent.change(startTime(), { target: { value: '08:30' } })
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+
+    expect(repository.notificationSchedule).toEqual(OFFICE)
+  })
+
+  it('adds a day: Saturday kept in the account once saved, and counted', async () => {
+    const { repository, analytics } = await renderOffice()
+
+    fireEvent.click(day('Saturday'))
+    await save()
 
     await waitFor(() => {
       expect([...(repository.notificationSchedule?.days ?? [])].sort()).toEqual(
@@ -236,13 +313,11 @@ describe('the notification schedule in Settings › Notifications', () => {
     )
   })
 
-  it('removes a day: Friday out of the account', async () => {
-    const { repository } = renderSettings({ saved: OFFICE })
-    await waitFor(async () => {
-      expect((await theSwitch()).checked).toBe(true)
-    })
+  it('removes a day: Friday out of the account once saved', async () => {
+    const { repository } = await renderOffice()
 
     fireEvent.click(day('Friday'))
+    await save()
 
     await waitFor(() => {
       expect([...(repository.notificationSchedule?.days ?? [])].sort()).toEqual(
@@ -252,12 +327,10 @@ describe('the notification schedule in Settings › Notifications', () => {
   })
 
   it('changes the start: 08:30 kept in the account, the rest as it was', async () => {
-    const { repository, analytics } = renderSettings({ saved: OFFICE })
-    await waitFor(async () => {
-      expect((await theSwitch()).checked).toBe(true)
-    })
+    const { repository, analytics } = await renderOffice()
 
     fireEvent.change(startTime(), { target: { value: '08:30' } })
+    await save()
 
     await waitFor(() => {
       expect(repository.notificationSchedule).toEqual({
@@ -277,16 +350,11 @@ describe('the notification schedule in Settings › Notifications', () => {
   })
 
   it('takes an end before the start as a night, never as an error', async () => {
-    const { repository } = renderSettings({ saved: OFFICE })
-    await waitFor(async () => {
-      expect((await theSwitch()).checked).toBe(true)
-    })
+    const { repository } = await renderOffice()
 
     fireEvent.change(startTime(), { target: { value: '22:00' } })
-    await waitFor(() => {
-      expect(repository.notificationSchedule?.start).toBe('22:00')
-    })
     fireEvent.change(endTime(), { target: { value: '06:00' } })
+    await save()
 
     await waitFor(() => {
       expect(repository.notificationSchedule).toEqual({
@@ -298,13 +366,11 @@ describe('the notification schedule in Settings › Notifications', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('turned off, keeps its days and hours in the account for the next time, and counts it', async () => {
-    const { repository, analytics } = renderSettings({ saved: OFFICE })
-    await waitFor(async () => {
-      expect((await theSwitch()).checked).toBe(true)
-    })
+  it('turned off and saved, keeps its days and hours in the account for the next time, and counts it', async () => {
+    const { repository, analytics } = await renderOffice()
 
     fireEvent.click(await theSwitch())
+    await save()
 
     await waitFor(() => {
       expect(repository.notificationSchedule).toEqual({
@@ -321,13 +387,32 @@ describe('the notification schedule in Settings › Notifications', () => {
     )
   })
 
-  it('counts a change without the time zone: no personal data', async () => {
-    const { analytics } = renderSettings({ saved: OFFICE })
-    await waitFor(async () => {
-      expect((await theSwitch()).checked).toBe(true)
+  it('refuses to save a schedule turned on without a day: the help says to pick one', async () => {
+    const { repository } = await renderOffice()
+
+    for (const name of DAYS.slice(0, 5)) fireEvent.click(day(name))
+
+    await waitFor(() => {
+      expect(saveButton().disabled).toBe(true)
     })
+    expect(screen.getByText(/(pick|choose|select).*day/i)).not.toBeNull()
+    fireEvent.click(saveButton())
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+    expect(repository.notificationSchedule).toEqual(OFFICE)
+
+    // One day back: it can be saved again
+    fireEvent.click(day('Wednesday'))
+    await save()
+    await waitFor(() => {
+      expect(repository.notificationSchedule?.days).toEqual([3])
+    })
+  })
+
+  it('counts a change without the time zone: no personal data', async () => {
+    const { analytics } = await renderOffice()
 
     fireEvent.click(day('Saturday'))
+    await save()
 
     await waitFor(() => {
       expect(scheduleEvents(analytics)).not.toEqual([])
@@ -338,50 +423,81 @@ describe('the notification schedule in Settings › Notifications', () => {
     }
   })
 
-  it('a refused save says so in a toast, shows what the account holds, and can be tried again', async () => {
-    const { repository, analytics } = renderSettings()
+  it('a refused save says so in a toast, keeps the account as it was, and can be tried again', async () => {
+    const { repository, analytics } = await renderOffice()
     repository.failsNotificationSchedule = true
-    const toggle = await theSwitch()
-    await waitFor(() => {
-      expect(toggle.disabled).toBe(false)
-    })
 
-    fireEvent.click(toggle)
+    fireEvent.click(day('Saturday'))
+    await save()
 
     expect(await screen.findByRole('alert')).not.toBeNull()
-    await waitFor(async () => {
-      const again = await theSwitch()
-      expect(again.disabled).toBe(false)
-      expect(again.checked).toBe(false)
-    })
-    expect(repository.notificationSchedule).toBeNull()
+    expect(repository.notificationSchedule).toEqual(OFFICE)
     expect(scheduleEvents(analytics)).toContainEqual({
       name: 'notification_schedule_failed',
       errorCode: 'request_failed'
     })
 
     repository.failsNotificationSchedule = false
-    fireEvent.click(await theSwitch())
+    await save()
 
     await waitFor(() => {
-      expect(repository.notificationSchedule?.enabled).toBe(true)
+      expect(repository.notificationSchedule?.days).toContain(6)
     })
   })
 
-  it('never touches « Do not disturb »: the moon is the master rule, the schedule is not', async () => {
-    const { repository } = renderSettings()
-    const saveDoNotDisturb = jest.spyOn(repository, 'saveDoNotDisturb')
-    const toggle = await theSwitch()
-    await waitFor(() => {
-      expect(toggle.disabled).toBe(false)
+  it('follows a schedule set on another device, without a reload', async () => {
+    const { repository } = renderSettings({ withLiveUpdates: true })
+    expect((await readySwitch()).checked).toBe(false)
+
+    act(() => {
+      repository.notificationSchedule = OFFICE
+      repository.notifyChange([{ kind: 'account' }])
     })
 
-    fireEvent.click(toggle)
+    await waitFor(async () => {
+      expect((await theSwitch()).checked).toBe(true)
+    })
+    expect(startTime().value).toBe('09:00')
+    expect(endTime().value).toBe('18:00')
+  })
+
+  it('never touches « Do not disturb »: the moon is the master rule, the module flips it', async () => {
+    const { repository } = await renderOffice()
+    const saveDoNotDisturb = jest.spyOn(repository, 'saveDoNotDisturb')
+
+    fireEvent.click(day('Saturday'))
+    await save()
     await waitFor(() => {
-      expect(repository.notificationSchedule?.enabled).toBe(true)
+      expect(repository.notificationSchedule?.days).toContain(6)
     })
 
     expect(saveDoNotDisturb).not.toHaveBeenCalled()
     expect(await repository.fetchDoNotDisturb()).toBe(false)
+  })
+})
+
+describe('what the section says under the switch, in the zone of the schedule', () => {
+  it('within the hours: notifications on until the end', async () => {
+    // Mon 16/11/2026 10:00 Paris (04:00 in Montreal, the browser)
+    clockAt('2026-11-16T09:00:00Z')
+    await renderOffice()
+
+    expect(await screen.findByText(/on until 18:00/i)).not.toBeNull()
+  })
+
+  it('before the hours: notifications paused until the start', async () => {
+    // Mon 16/11/2026 08:00 Paris (02:00 in Montreal)
+    clockAt('2026-11-16T07:00:00Z')
+    await renderOffice()
+
+    expect(await screen.findByText(/paused until 09:00/i)).not.toBeNull()
+  })
+
+  it('says neither for a schedule turned off', async () => {
+    clockAt('2026-11-16T09:00:00Z')
+    renderSettings({ saved: { ...OFFICE, enabled: false } })
+    await readySwitch()
+
+    expect(screen.queryByText(/on until|paused until/i)).toBeNull()
   })
 })
