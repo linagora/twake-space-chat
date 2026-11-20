@@ -500,7 +500,7 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
     expect(create).not.toHaveBeenCalled()
   })
 
-  it('writes nothing to m.direct for a room of two found by its members: every client reads it, and that room is a guess (D756)', async () => {
+  it('writes nothing to m.direct for a room of two found by its members: every client reads it, and that room is a guess (D758)', async () => {
     const direct = { [CAROL]: ['!carolroom:t'], [BOB]: ['!rooma:t'] }
     const { rooms, save } = await account([ROOM_A, ROOM_C], direct)
 
@@ -783,7 +783,7 @@ describe('a new conversation with a person (saveDirectRoom)', () => {
     ['its copy of m.direct', 'direct' as const],
     ['the rooms the user joined', 'joined' as const]
   ])(
-    'answers an error and makes no room when the server cannot tell %s (D756)',
+    'answers an error and makes no room when the server cannot tell %s (D758)',
     async (_, fails) => {
       const { rooms, create } = await account([], undefined, { fails })
 
