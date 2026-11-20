@@ -1,0 +1,304 @@
+/** @jest-environment jsdom */
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+
+import { type RoomFlags } from '@/domain/readState'
+import en from '@/locales/en.json'
+import { aRoom } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
+import { withToasts } from '@/test/withToasts'
+
+import { InfoPanel } from './InfoPanel'
+
+// « Advanced settings » of a room (Clément, 2026-11-20, after Slack): the
+// « … » menu of the room info, beside the levels Every message / Mentions only
+// / Nothing, opens a dialog for THIS room with two switches:
+// - « Follow every thread », « Get notified about every new thread and its
+//   replies. »
+// - « Badge every new message », « Show a badge on the room for every new
+//   message. »
+// Saved for the room, changes made elsewhere apply live. The dialog focuses
+// its title; a failed save is said in a toast (errors as toasts).
+
+const ROOM = '!info:localhost'
+const OTHER = '!other:localhost'
+
+jest.mock('react-router', () => ({
+  useNavigate: () => () => undefined,
+  useSearchParams: () => [new URLSearchParams(), () => undefined],
+  useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
+  useParams: () => ({}),
+  useMatch: () => null
+}))
+// The real English strings: the words of the need
+jest.mock('./useI18n', () => ({
+  useI18n: () => ({
+    t: (key: string, params?: Record<string, string>) => {
+      const found = key
+        .split('.')
+        .reduce<unknown>(
+          (node, part) =>
+            typeof node === 'object' && node !== null
+              ? (node as Record<string, unknown>)[part]
+              : undefined,
+          en
+        )
+      return typeof found === 'string'
+        ? found.replace(
+            /%\{(\w+)\}/g,
+            (_, name: string) => params?.[name] ?? ''
+          )
+        : key
+    },
+    lang: 'en'
+  })
+}))
+
+const FOLLOW = 'Follow every thread'
+const BADGE = 'Badge every new message'
+
+function setup(): InMemoryChatRepository {
+  stubMediaBrowser()
+  const repository = new InMemoryChatRepository({
+    rooms: [
+      aRoom({ id: ROOM, name: 'General' }),
+      aRoom({ id: OTHER, name: 'Random' })
+    ],
+    infos: [
+      {
+        roomId: ROOM,
+        name: 'General',
+        avatarUrl: null,
+        memberCount: 3,
+        description: null,
+        shareAlias: null,
+        notificationLevel: 'all'
+      }
+    ],
+    messages: { [ROOM]: [] }
+  })
+  repository.syncState = 'ready'
+  renderInChatApp(
+    withToasts(<InfoPanel roomId={ROOM} onClose={() => undefined} />),
+    repository
+  )
+  return repository
+}
+
+async function openAdvancedSettings(): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByTestId('info-more'))
+  fireEvent.click(
+    await screen.findByRole('menuitem', { name: /Advanced settings/ })
+  )
+  return screen.findByRole('dialog', { name: 'Advanced settings' })
+}
+
+const switchNamed = (name: string): Promise<HTMLElement> =>
+  screen.findByRole('switch', { name })
+
+const flagsOf = (
+  repository: InMemoryChatRepository,
+  roomId = ROOM
+): Promise<RoomFlags> => repository.fetchRoomFlags(roomId)
+
+describe('the « … » menu of the room info', () => {
+  it('offers « Advanced settings » after the notification levels', async () => {
+    setup()
+
+    fireEvent.click(await screen.findByTestId('info-more'))
+    const menu = await screen.findByRole('menu')
+    // The levels are menuitemradio, the other entries menuitem: in their order
+    const items = Array.from(
+      menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"]')
+    ).map(item => item.textContent)
+    const advanced = items.findIndex(text => text.includes('Advanced settings'))
+
+    expect(advanced).toBeGreaterThan(
+      items.findIndex(text => text.includes('Nothing'))
+    )
+  })
+})
+
+describe('the advanced settings of a room', () => {
+  it('open a dialog that focuses its title', async () => {
+    setup()
+
+    const dialog = await openAdvancedSettings()
+
+    await waitFor(() => {
+      expect(dialog.contains(document.activeElement)).toBe(true)
+    })
+    expect(document.activeElement?.textContent).toContain('Advanced settings')
+  })
+
+  it('show the two switches with what each one does', async () => {
+    setup()
+
+    await openAdvancedSettings()
+
+    expect(await switchNamed(FOLLOW)).toBeTruthy()
+    expect(await switchNamed(BADGE)).toBeTruthy()
+    expect(
+      screen.getByText('Get notified about every new thread and its replies.')
+    ).toBeTruthy()
+    expect(
+      screen.getByText('Show a badge on the room for every new message.')
+    ).toBeTruthy()
+  })
+
+  it('start off for a room never set', async () => {
+    setup()
+
+    await openAdvancedSettings()
+
+    expect(((await switchNamed(FOLLOW)) as HTMLInputElement).checked).toBe(
+      false
+    )
+    expect(((await switchNamed(BADGE)) as HTMLInputElement).checked).toBe(false)
+  })
+
+  it('show what is already set for the room', async () => {
+    const repository = setup()
+    await repository.saveRoomNotificationPrefs(ROOM, {
+      followAllThreads: false,
+      badgeEveryMessage: true
+    })
+
+    await openAdvancedSettings()
+
+    await waitFor(async () => {
+      expect(((await switchNamed(BADGE)) as HTMLInputElement).checked).toBe(
+        true
+      )
+    })
+    expect(((await switchNamed(FOLLOW)) as HTMLInputElement).checked).toBe(
+      false
+    )
+  })
+
+  it('save « Follow every thread » for this room only', async () => {
+    const repository = setup()
+    await openAdvancedSettings()
+
+    fireEvent.click(await switchNamed(FOLLOW))
+
+    await waitFor(async () => {
+      expect((await flagsOf(repository)).followAllThreads).toBe(true)
+    })
+    expect((await flagsOf(repository)).badgeEveryMessage ?? false).toBe(false)
+    expect((await flagsOf(repository, OTHER)).followAllThreads ?? false).toBe(
+      false
+    )
+  })
+
+  it('save « Badge every new message » without changing the level of the room', async () => {
+    const repository = setup()
+    await openAdvancedSettings()
+
+    fireEvent.click(await switchNamed(BADGE))
+
+    await waitFor(async () => {
+      expect((await flagsOf(repository)).badgeEveryMessage).toBe(true)
+    })
+    expect((await flagsOf(repository)).notificationLevel).toBe('all')
+  })
+
+  it('switch a setting off again', async () => {
+    const repository = setup()
+    await repository.saveRoomNotificationPrefs(ROOM, {
+      followAllThreads: true,
+      badgeEveryMessage: false
+    })
+    await openAdvancedSettings()
+    await waitFor(async () => {
+      expect(((await switchNamed(FOLLOW)) as HTMLInputElement).checked).toBe(
+        true
+      )
+    })
+
+    fireEvent.click(await switchNamed(FOLLOW))
+
+    await waitFor(async () => {
+      expect((await flagsOf(repository)).followAllThreads ?? false).toBe(false)
+    })
+  })
+
+  it('are still set when the dialog is opened again', async () => {
+    setup()
+    await openAdvancedSettings()
+    fireEvent.click(await switchNamed(BADGE))
+    await waitFor(async () => {
+      expect(((await switchNamed(BADGE)) as HTMLInputElement).checked).toBe(
+        true
+      )
+    })
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+    await openAdvancedSettings()
+
+    await waitFor(async () => {
+      expect(((await switchNamed(BADGE)) as HTMLInputElement).checked).toBe(
+        true
+      )
+    })
+  })
+
+  it('follow a change made in another tab while the dialog is open', async () => {
+    const repository = setup()
+    await openAdvancedSettings()
+    await switchNamed(FOLLOW)
+
+    await act(async () => {
+      await repository.saveRoomNotificationPrefs(ROOM, {
+        followAllThreads: true,
+        badgeEveryMessage: false
+      })
+    })
+
+    await waitFor(async () => {
+      expect(((await switchNamed(FOLLOW)) as HTMLInputElement).checked).toBe(
+        true
+      )
+    })
+  })
+
+  it('say a failed save in a toast, and show the switch as it was', async () => {
+    const repository = setup()
+    repository.failsRoomNotificationPrefs = true
+    await openAdvancedSettings()
+
+    fireEvent.click(await switchNamed(FOLLOW))
+
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    await waitFor(async () => {
+      expect(((await switchNamed(FOLLOW)) as HTMLInputElement).checked).toBe(
+        false
+      )
+    })
+  })
+
+  it('close with its close button', async () => {
+    setup()
+    const dialog = await openAdvancedSettings()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /close|done/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+  })
+
+  it('close with Escape', async () => {
+    setup()
+    await openAdvancedSettings()
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+  })
+})
