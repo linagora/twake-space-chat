@@ -16,7 +16,8 @@ import { type NotificationRules } from '@/application/ports/NotificationRules'
 import {
   ASSISTANT_REQUEST_RULE,
   CALL_RING_LEGACY_RULE,
-  CALL_RING_RULE
+  CALL_RING_RULE,
+  PUSH_OFF_RULE_PREFIX
 } from '@/domain/extensions'
 import {
   type NotificationLevel,
@@ -92,6 +93,48 @@ export class MatrixNotificationSettings implements NotificationRules {
           { actions: [] }
         )
       }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
+  }
+
+  /**
+   * « Mobile notifications » of a room. Off: an override rule with no action
+   * on the room, `app.twake.chat.push_off.<roomId>`, so that the server
+   * pushes nothing for it; on: that rule deleted. It is never the rule of
+   * the level (named by the room id), which stays as it is.
+   */
+  async saveMobilePush(
+    roomId: string,
+    isOn: boolean
+  ): Promise<Result<RoomRequestError>> {
+    const ruleId = `${PUSH_OFF_RULE_PREFIX}${roomId}`
+    try {
+      if (isOn) {
+        await this.#client.deletePushRule(
+          'global',
+          PushRuleKind.Override,
+          ruleId
+        )
+      } else {
+        await this.#client.addPushRule(
+          'global',
+          PushRuleKind.Override,
+          ruleId,
+          {
+            actions: [],
+            conditions: [
+              {
+                kind: ConditionKind.EventMatch,
+                key: 'room_id',
+                pattern: roomId
+              }
+            ]
+          }
+        )
+      }
+      // eslint-disable-next-line no-restricted-syntax -- expected: the refusal is the result, `request_failed`
     } catch {
       return { ok: false, error: 'request_failed' }
     }

@@ -12,8 +12,9 @@ export type FetchRoomNotificationPrefs = (
 ) => Promise<RoomNotificationPrefs>
 
 /**
- * « Advanced settings » of a room, read from its flags: both off for a room
- * never set. Used by: RoomNotificationPrefsDialog.
+ * « Advanced settings » of a room, read from its flags: for a room never set,
+ * Desktop and Mobile on, the two others off. Used by:
+ * RoomNotificationPrefsDialog.
  */
 export function makeFetchRoomNotificationPrefs(deps: {
   roomList: Pick<RoomList, 'fetchRoomFlags'>
@@ -22,7 +23,9 @@ export function makeFetchRoomNotificationPrefs(deps: {
     const flags = await deps.roomList.fetchRoomFlags(roomId)
     return {
       followAllThreads: flags.followAllThreads ?? false,
-      badgeEveryMessage: flags.badgeEveryMessage ?? false
+      badgeEveryMessage: flags.badgeEveryMessage ?? false,
+      desktop: flags.desktop ?? true,
+      mobile: flags.mobile ?? true
     }
   }
 }
@@ -34,9 +37,10 @@ export type SetRoomNotificationPrefs = (
 ) => Promise<Result<RoomRequestError>>
 
 /**
- * Saves « Follow every thread » and « Badge every new message » of a room,
- * tracked. The notification level of the room is left as it is: the badge
- * counts messages, it never notifies. Used by: RoomNotificationPrefsDialog.
+ * Saves the advanced settings of a room (Desktop, Mobile, « Follow every
+ * thread », « Badge every new message »), tracked. The notification level of
+ * the room is left as it is: Desktop and Mobile say where the room is told,
+ * the badge counts messages. Used by: RoomNotificationPrefsDialog.
  */
 export function makeSetRoomNotificationPrefs(deps: {
   roomList: Pick<RoomList, 'saveRoomNotificationPrefs'>

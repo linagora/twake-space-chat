@@ -477,6 +477,10 @@
       "listedHelp": "Anyone can find this room in the public directory."
     },
     "advancedSettings": "Advanced settings",
+    "desktopNotifications": "Desktop notifications",
+    "desktopNotificationsHelp": "You'll see a banner when new messages come in.",
+    "mobileNotifications": "Mobile notifications",
+    "mobileNotificationsHelp": "Your phone is told about new messages.",
     "followAllThreads": "Follow every thread",
     "followAllThreadsHelp": "Get notified about every new thread and its replies.",
     "badgeEveryMessage": "Badge every new message",

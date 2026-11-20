@@ -357,11 +357,6 @@
       "count": 1
     }
   },
-  "src/application/useCases/notifications.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/application/useCases/roomManagement.ts": {
     "complexity": {
       "count": 1

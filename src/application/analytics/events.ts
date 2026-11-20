@@ -461,6 +461,8 @@ export type AnalyticsEvent =
       roomId: string
       followAllThreads: boolean
       badgeEveryMessage: boolean
+      desktop: boolean
+      mobile: boolean
       input: InputMethod
     }
   | {

@@ -61,6 +61,10 @@ export interface RoomFlags {
    * « nothing » room counts its messages; absent: off.
    */
   badgeEveryMessage?: boolean
+  /** « Desktop notifications » (advanced settings); absent: on. */
+  desktop?: boolean
+  /** « Mobile notifications »: the server pushes the room; absent: on. */
+  mobile?: boolean
 }
 
 /** A favourite shows on top of the list, a low priority room at its bottom. */

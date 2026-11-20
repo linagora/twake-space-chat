@@ -82,8 +82,9 @@ export interface ThreadPrefsContent {
 }
 
 /**
- * Account data. « Advanced settings » of each room: follow every thread,
- * badge every new message. A room with both off is not in the map.
+ * Account data. « Advanced settings » of each room: desktop notifications
+ * (`desktop: false` while off), follow every thread, badge every new
+ * message. A room left with no key is not in the map.
  */
 export const ROOM_NOTIFICATION_PREFS_TYPE =
   'app.twake.chat.room_notification_prefs'
@@ -223,6 +224,11 @@ export const CALL_RING_LEGACY_RULE = 'app.twake.chat.call_ring_legacy'
 export const ASSISTANT_REQUEST_RULE = 'app.twake.chat.assistant_request'
 /** Prefix of the push rule id of a thread (D60); the thread id follows. */
 export const THREAD_RULE_PREFIX = 'app.twake.chat.thread.'
+/**
+ * Prefix of the push rule id of « Mobile notifications » off for a room; the
+ * room id follows. An override rule with no action: the server pushes nothing.
+ */
+export const PUSH_OFF_RULE_PREFIX = 'app.twake.chat.push_off.'
 /** The `app_id` of the pusher of the web app. Read by: the push gateway. */
 export const DEFAULT_PUSH_APP_ID = 'app.twake.web.chat'
 
