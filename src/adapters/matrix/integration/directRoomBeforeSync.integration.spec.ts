@@ -3,8 +3,10 @@
 // clicked as the page loads, before the sync brought the rooms, chose among
 // the rooms the client held (none) and opened the empty DM of m.direct, or
 // an older group, written to m.direct for good. The conversation with a
-// person is chosen once the room list is settled, whenever « Message » is
-// clicked.
+// person is chosen on every candidate, whatever the list loaded: the room
+// index and the server copy of m.direct find them, and the rule runs once
+// the sync brought them (no timer decides; see the cold run of
+// directRoomScenarios).
 import { EventType } from 'matrix-js-sdk'
 
 import { startUser, waitFor, type ChatUser } from './chatUsers'

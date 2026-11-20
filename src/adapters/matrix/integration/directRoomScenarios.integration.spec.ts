@@ -764,6 +764,8 @@ async function run(
     )
   }
   const steps: StepRecord[] = []
+  /** Joined rooms a list never showed (the hidden empty duplicate aside). */
+  const unlisted: string[] = []
   const links: Record<string, string | null> = {}
   const emptyId = pair.rooms.find(
     room => room.label === scenario.emptyDuplicate
@@ -854,18 +856,27 @@ async function run(
           id => label.has(id) || id === opened
         )
         await settle(users[side], pair, side, joined)
+        // ponytail: a space may be listed apart; only conversations awaited.
+        // The empty duplicate is hidden while empty: not awaited either
+        const awaited = joined.filter(
+          id => nameOf(id) !== 'space' && id !== emptyId
+        )
         const list = await waitFor(async () => {
           const entries = await users[side].app.rooms.fetchRoomList()
-          // ponytail: a space may be listed apart; only conversations awaited.
-          // The empty duplicate is hidden while empty: not awaited either
-          return joined
-            .filter(id => nameOf(id) !== 'space' && id !== emptyId)
-            .every(id => entries.some(e => e.room.id === id))
+          return awaited.every(id => entries.some(e => e.room.id === id))
             ? entries
             : null
-          // A stray empty room is hidden for good: the rows say what is listed,
-          // the invariants below name what went wrong
-        }).catch(() => users[side].app.rooms.fetchRoomList())
+          // A stray empty room stays hidden: the rows say what is listed, and
+          // the rooms never listed are named among the broken invariants
+        }).catch(async () => {
+          const entries = await users[side].app.rooms.fetchRoomList()
+          unlisted.push(
+            ...awaited
+              .filter(id => !entries.some(e => e.room.id === id))
+              .map(id => `${side} never lists ${nameOf(id)}`)
+          )
+          return entries
+        })
         for (const entry of list) {
           if (joined.includes(entry.room.id)) {
             rows[side][nameOf(entry.room.id)] = entry.room.kind
@@ -970,7 +981,7 @@ async function run(
   }
 
   // The invariants of the need, every broken one listed at once
-  const broken: string[] = []
+  const broken: string[] = [...new Set(unlisted)]
   if (!record.historyKept) broken.push('history changed (D679, D758)')
   for (const side of ['a', 'b'] as const) {
     // No room is ever left, the empty duplicate DM of cases 5 and 11
@@ -1492,8 +1503,16 @@ describe('the review of PR #1379 on a real Synapse', () => {
     let user: ChatUser | null = null
     try {
       user = await startedCold(alice)
+      const clicked = Date.now()
       await user.app.rooms.adoptConversation(roomId)
+      const ms = Date.now() - clicked
       coldStart.lift()
+      if (process.env.DM_SCENARIOS_OUT) {
+        appendFileSync(
+          process.env.DM_SCENARIOS_OUT,
+          `${JSON.stringify({ id: 'review-bot', mode: 'cold', ms })}\n`
+        )
+      }
 
       await expect(
         user.app.rooms.fetchConversationOf(roomId)

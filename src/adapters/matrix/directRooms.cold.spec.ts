@@ -290,20 +290,23 @@ interface Account {
  * The account of Alice: `loaded` the rooms the list brought, `unloaded`
  * those it has not; `direct` her m.direct as the sync gave it (undefined:
  * not arrived yet), `serverDirect` the copy of the server. With `auto`, every
- * new subscription gets a response that brings its rooms at once.
+ * new subscription gets a response that brings its rooms at once. With
+ * `isIndexDown`, the room index fails from the start of the app.
  */
 async function account({
   loaded,
   unloaded = [],
   direct,
   serverDirect = direct,
-  auto = true
+  auto = true,
+  isIndexDown = false
 }: {
   loaded: Shape[]
   unloaded?: Shape[]
   direct?: Record<string, string[]>
   serverDirect?: Record<string, string[]>
   auto?: boolean
+  isIndexDown?: boolean
 }): Promise<Account> {
   const client = createClient({
     baseUrl: HOMESERVER,
@@ -348,7 +351,7 @@ async function account({
     .mockImplementation(() =>
       Promise.resolve({ joined_rooms: server.rooms.map(shape => shape.id) })
     )
-  const index = { isDown: false, asked: 0 }
+  const index = { isDown: isIndexDown, asked: 0 }
   jest.spyOn(client, 'slidingSync').mockImplementation(request => {
     index.asked += 1
     return index.isDown
@@ -518,16 +521,21 @@ const SPACE: Shape = {
 
 describe('« Message » chooses among every candidate, whatever the list loaded (PR #1379)', () => {
   it('opens the group of two with messages the list has not loaded, not the empty DM m.direct lists (case 5)', async () => {
-    const { rooms, create, stored } = await account({
+    const { rooms, index, create, stored } = await account({
       loaded: [EMPTY_DM, NAMED],
       unloaded: [GROUP, THREE, WITH_CAROL],
       direct: { [BOB]: [EMPTY_DM.id] }
     })
+    // Asked from the start of the app, for every account
+    const askedAtStart = index.asked
+    expect(askedAtStart).toBeGreaterThan(0)
 
     expect(await rooms.saveDirectRoom(BOB)).toEqual({
       ok: true,
       roomId: GROUP.id
     })
+    // Not at the click: 2.3 s for 115 rooms on linagora.com
+    expect(index.asked).toBe(askedAtStart)
     expect(create).not.toHaveBeenCalled()
     expect(stored(EventType.Direct)).toEqual({
       [BOB]: [EMPTY_DM.id, GROUP.id]
@@ -638,9 +646,9 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
     const { rooms, index, create, save } = await account({
       loaded: [EMPTY_DM],
       unloaded: [GROUP],
-      direct: { [BOB]: [EMPTY_DM.id] }
+      direct: { [BOB]: [EMPTY_DM.id] },
+      isIndexDown: true
     })
-    index.isDown = true
 
     expect(await rooms.saveDirectRoom(BOB)).toEqual({
       ok: false,
@@ -729,13 +737,13 @@ describe('a room of two opened from the list, the list not loaded (saveConversat
   })
 
   it('adopts nothing, and never fails, when the room index cannot be read', async () => {
-    const { rooms, index, save } = await account({
+    const { rooms, save } = await account({
       loaded: [GROUP],
       unloaded: [OLD_DM],
       direct: undefined,
-      serverDirect: {}
+      serverDirect: {},
+      isIndexDown: true
     })
-    index.isDown = true
 
     await expect(
       rooms.saveConversationAdoption(GROUP.id)
@@ -760,12 +768,12 @@ describe('the links of a room of two, the list not loaded (fetchConversationOf, 
   })
 
   it('fails, rather than answering no link, when the room index cannot be read: the screen asks again', async () => {
-    const { rooms, index } = await account({
+    const { rooms } = await account({
       loaded: [NEWER_GROUP],
       unloaded: [OLD_DM],
-      direct: { [BOB]: [OLD_DM.id] }
+      direct: { [BOB]: [OLD_DM.id] },
+      isIndexDown: true
     })
-    index.isDown = true
 
     await expect(rooms.fetchConversationOf(NEWER_GROUP.id)).rejects.toThrow()
   })
