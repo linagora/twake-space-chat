@@ -10649,7 +10649,7 @@ On ng, threads with new replies did not open their window (D692). Two causes, bo
 - **Meet in a frame later**: `PreCallDialog({ roomId, isDirect, isOngoing, onClose })` is the one entry of `usePreCall`; replacing the whole screen by a frame of Meet touches that file only. The pieces are `ui/calls/PreCall*.tsx`, `usePreCall{Preview,Devices,Join}.ts` and `ds/CameraPreview`.
 - e2e `precall-dialog` written, not run (D616).
 
-## D752. The window of a code block wraps its lines, selects its code on Cmd+A and copies it (asked by Clément, 2026-11-20; updates D656)
+## D753. The window of a code block wraps its lines, selects its code on Cmd+A and copies it (asked by Clément, 2026-11-20; updates D656)
 
 Clément: in the full screen of a code block, force the line breaks instead of a sideways scroll; Cmd+A should select the code only, not the whole page, or a button should copy it, to read it in an IDE.
 
