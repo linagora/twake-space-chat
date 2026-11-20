@@ -35,12 +35,14 @@ export interface Presence {
   subscribe(listener: StatusListener): () => void
   /**
    * The person is on screen: read again while one screen shows them, in
-   * any tab. Returns the unshow.
+   * any tab (8 people at most, once a minute). `priority`, for the person
+   * the user looks at (header, profile), reads them every 15 s with the
+   * focus and keeps them among the 8. Returns the unshow.
    */
-  subscribeShown(userId: string): () => void
+  subscribeShown(userId: string, options?: { priority?: boolean }): () => void
   /**
-   * A tab has the focus: the people shown are read every 15 s while one
-   * has, every minute otherwise. Returns the blur.
+   * A tab has the focus: the priority people shown are read every 15 s
+   * while one has, every minute otherwise. Returns the blur.
    */
   subscribeFocus(): () => void
   /**

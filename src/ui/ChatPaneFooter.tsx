@@ -15,6 +15,7 @@ import { UnavailableNotice, UnblockBar } from './DirectBanners'
 import { RoomReplaced } from './RoomReplaced'
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
+import { useOpenScheduled } from './scheduledRoute'
 import { useComposerStyle } from './useComposerStyle'
 import { type ConversationRoom } from './useConversationRoom'
 import { useI18n } from './useI18n'
@@ -124,6 +125,7 @@ function RoomComposerField({
   const isToCompose =
     (useLocation().state as { compose?: boolean } | null)?.compose === true
   const { listedRoom } = room
+  const openScheduled = useOpenScheduled()
   return (
     <ConversationComposer
       roomId={roomId}
@@ -135,6 +137,9 @@ function RoomComposerField({
       report={report}
       hasScribe={listedRoom !== undefined && offersScribe(listedRoom)}
       canSendSilently
+      canSchedule
+      isEncrypted={listedRoom?.isEncrypted === true}
+      onOpenScheduled={openScheduled}
       focusKey={roomId}
       // eslint-disable-next-line jsx-a11y-x/no-autofocus -- asked for: the user picked this room in Spotchat to write in it (D509)
       autoFocus={isToCompose}

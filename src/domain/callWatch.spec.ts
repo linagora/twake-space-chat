@@ -41,6 +41,7 @@ const BOB = '@bob:test'
 const ALICE = '@alice:test'
 const RING = '$ring'
 const CALL_MEMBER = 'org.matrix.msc3401.call.member'
+const FOUR_HOURS = 4 * 60 * 60 * 1000
 
 const member = (
   sender: string,
@@ -49,6 +50,7 @@ const member = (
   type: CALL_MEMBER,
   sender,
   state_key: `_${sender}_D_m.call`,
+  origin_server_ts: Date.now(),
   content
 })
 const left = (sender: string): Record<string, unknown> => member(sender, {})
@@ -186,11 +188,27 @@ describe('ringIsOver', () => {
     expect(ringIsOver([named], BOB, RING)).toBe(false)
   })
 
-  it('keeps a membership with no expiry, whatever its age', () => {
-    const old = member(ALICE, { device_id: 'D', created_ts: 1 })
-    const zero = member(ALICE, { device_id: 'D', created_ts: 1, expires: 0 })
-    expect(ringIsOver([old], BOB, RING, 1e12)).toBe(false)
-    expect(ringIsOver([zero], BOB, RING, 1e12)).toBe(false)
+  it('keeps a membership with no expiry for 4 h after its start', () => {
+    const open = {
+      ...member(ALICE, { device_id: 'D', created_ts: 1000 }),
+      origin_server_ts: 1000 + FOUR_HOURS
+    }
+    expect(ringIsOver([open], BOB, RING, 1000 + FOUR_HOURS - 1)).toBe(false)
+    expect(ringIsOver([open], BOB, RING, 1000 + FOUR_HOURS)).toBe(true)
+  })
+
+  it('counts the 4 h from the time of the event when the membership gives no start', () => {
+    const open = {
+      ...member(ALICE, { device_id: 'D' }),
+      origin_server_ts: 1000
+    }
+    expect(ringIsOver([open], BOB, RING, 1000 + FOUR_HOURS - 1)).toBe(false)
+    expect(ringIsOver([open], BOB, RING, 1000 + FOUR_HOURS)).toBe(true)
+  })
+
+  it('ends at once a membership whose expiry is 0', () => {
+    const zero = member(ALICE, { device_id: 'D', created_ts: 1000, expires: 0 })
+    expect(ringIsOver([zero], BOB, RING, 1000)).toBe(true)
   })
 
   it('ends at the instant the membership expires, not before', () => {

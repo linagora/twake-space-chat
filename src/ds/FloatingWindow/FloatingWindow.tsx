@@ -3,6 +3,7 @@
 // its header, or closes. On a phone, the whole screen. Not modal: the
 // conversation behind stays usable. Candidate for twake-ui.
 import {
+  type KeyboardEventHandler,
   type ReactElement,
   type ReactNode,
   useEffect,
@@ -111,6 +112,7 @@ export function FloatingWindow({
   header,
   isMinimized,
   children,
+  onKeyDown,
   'data-testid': testId
 }: {
   /** Names the window: « Thread ». */
@@ -120,6 +122,8 @@ export function FloatingWindow({
   /** Only the header shows; the content stays mounted (its draft, its scroll). */
   isMinimized: boolean
   children: ReactNode
+  /** A key pressed anywhere in the window, the menus it opened included. */
+  onKeyDown?: KeyboardEventHandler<HTMLElement>
   'data-testid'?: string
 }): ReactElement {
   const theme = useTheme()
@@ -131,6 +135,7 @@ export function FloatingWindow({
       aria-label={label}
       data-testid={testId}
       data-minimized={isMinimized}
+      onKeyDown={onKeyDown}
       sx={{
         position: 'relative',
         // Narrower ones share the width of a small screen

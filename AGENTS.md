@@ -11,7 +11,7 @@ and the skills it lists. This file only adds what is specific to this app.
 
 Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
-messages on the right) (hover, with a mouse only: the quick reactions over its top right, Reply and « … »; the menu of the « … », also opened by a right click at the pointer or a long press at the finger (D634), holds the same reactions, the row of the hover hidden while it is open (D489), « Seen » and « Reactions » (who gave what, also in a direct room, D738), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), Delete last (D201, D234, D274); a pinned message shows a pin; a forwarded one says « Forwarded message » at the top of its bubble (D745); ticked messages show a dark bar at the top, D183), the composer (the text on top, the reply and the files above it, and under it one row of small tools (D675): « + », Scribe, « Aa », the smiley, then the microphone while there is nothing to send, the blue Send once there is; « Aa » unfolds the formats, no lists, and the Scribe its options, to their right in the same row, one at a time, the row scrolling sideways when narrow, `ds/Composer/ComposerBar`; Settings › Appearance lets each user choose the classic composer instead, the formats bar over the text and the round Send button outside the field, `app.twake.chat.composer_style`, `Composer`'s `layout`, `ds/Composer/ClassicBar`, D681) and the
+messages on the right) (hover, with a mouse only: the quick reactions over its top right, Reply, « Start a thread » where the menu offers it (D766) and « … »; the menu of the « … », also opened by a right click at the pointer or a long press at the finger (D634), holds the same reactions, the row of the hover hidden while it is open (D489), « Seen » and « Reactions » (who gave what, also in a direct room, D738), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), Delete last (D201, D234, D274); a pinned message shows a pin; a forwarded one says « Forwarded message » at the top of its bubble (D745); ticked messages show a dark bar at the top, D183), the composer (the text on top, the reply and the files above it, and under it one row of small tools (D675): « + », Scribe, « Aa », the smiley, then the microphone while there is nothing to send, the blue Send once there is; « Aa » unfolds the formats, no lists, and the Scribe its options, to their right in the same row, one at a time, the row scrolling sideways when narrow, `ds/Composer/ComposerBar`; Settings › Appearance lets each user choose the classic composer instead, the formats bar over the text and the round Send button outside the field, `app.twake.chat.composer_style`, `Composer`'s `layout`, `ds/Composer/ClassicBar`, D681; a right click or a long press on Send opens its menu: « Send without sound », D714, and « Schedule message », D763, whose clock in the composer opens the scheduled messages of the room in place of the conversation) and the
 info of the room, opened by its header beside the conversation (D192)
 (the header has a « … » menu of the room or of the person (Report, Room info, Delete chat, Leave room; for a direct message Contact info, Report, Block user, Delete chat), with Delete chat, which
 hides the history for the user alone in the account data
@@ -271,9 +271,12 @@ settled in silence (D620).
   with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
   polls are MSC3381, read under both names, sent under the unstable ones
   (`adapters/matrix/polls.ts`); the status is the `status_msg` of presence,
-  read where a person is shown and read again while still shown, every 15 s
-  with the focus, every minute without (D474); a visible tab keeps the user
-  online (`MatrixPresence`); a person
+  read where a person is shown and read again while still shown: 8 people at
+  most, once a minute, the person in focus (priority) every 15 s with the
+  focus, everyone once a minute without (D474, D761); a visible tab keeps the
+  user online, a GET of their own status before each PUT (two browsers of one
+  account would overwrite each other's status otherwise)
+  (`MatrixPresence`); a person
   shows a presence dot on the avatar (`ds/PresenceBadge`) and `status ·
   presence` under the name of a direct message (`ds/StatusLine`, D466); never a
   second `/sync`: it would take the to-device messages of the sliding sync; votes are sent in the clear in an
@@ -404,7 +407,9 @@ re-authentication page of Synapse in the app (not written yet).
 Twake Space opens Chat by a link (D15): `/rooms/:roomId` with `?event=` (a
 message), `?thread=` (the thread opens in a window over the room, which stays open
 across navigation, D3; its button expands it into the middle column, in place of the
-conversation, D406) or
+conversation, D406; Escape with the focus in it folds the window, or sends the
+expanded thread back to its window, folded, after whatever else Escape closes
+there, `ds/escapeKey.ts`, D762) or
 `?user=` (the side pane shows the profile in place of the room info), and
 `?via=`: the servers of a matrix.to link, through which a room the user is not
 in is previewed (MSC3266 summary) and joined (D581; Spotchat offers « Join » for one such address typed whole, D678). `TWAKE_SPACE_URL` (run time) is the

@@ -57,6 +57,20 @@ describe('formatDay', () => {
     expect(formatDay(at('2026-10-04T23:00:00'), NOW, 'fr')).toBe('Hier')
   })
 
+  // #1185: a scheduled message goes on a day to come
+  it('says tomorrow in words, by the calendar day and not by 24 hours', () => {
+    expect(formatDay(at('2026-10-06T15:00:00'), NOW, 'en')).toBe('Tomorrow')
+    expect(formatDay(at('2026-10-06T00:30:00'), NOW, 'en')).toBe('Tomorrow')
+    expect(formatDay(at('2026-10-06T23:59:00'), NOW, 'fr')).toBe('Demain')
+    expect(formatDay(at('2026-10-05T23:30:00'), NOW, 'en')).toBe('Today')
+  })
+
+  it('gives the date from the day after tomorrow on', () => {
+    expect(formatDay(at('2026-10-07T00:30:00'), NOW, 'en')).toBe(
+      'Wednesday, October 7'
+    )
+  })
+
   it('gives the date, and the year only when it is not this one', () => {
     expect(formatDay(at('2026-10-01T10:00:00'), NOW, 'en')).toBe(
       'Thursday, October 1'

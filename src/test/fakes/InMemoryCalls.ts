@@ -26,6 +26,8 @@ import { type Result } from '@/domain/result'
 export class InMemoryCalls implements Calls {
   focusUrl: string | null = 'https://rtc.test/jwt'
   serverError: CallError | null = null
+  /** The HTTP status of a call server that refuses (`token_refused`). */
+  serverStatus: number | null = null
   /** The token the call server gives; by default one per room. */
   serverToken: string | null = null
   joinError: CallError | null = null
@@ -83,7 +85,11 @@ export class InMemoryCalls implements Calls {
   fetchCallServer(roomId: string): Promise<CallServerResult> {
     return Promise.resolve(
       this.serverError
-        ? { ok: false, error: this.serverError }
+        ? {
+            ok: false,
+            error: this.serverError,
+            ...(this.serverStatus !== null && { status: this.serverStatus })
+          }
         : {
             ok: true,
             server: {
@@ -108,13 +114,8 @@ export class InMemoryCalls implements Calls {
     return Promise.resolve({ ok: true })
   }
 
-  /** The encryption of the calls going on, as their members say it. */
-  readonly callEncryption = new Map<string, boolean>()
-
   fetchCallEncryption(roomId: string): Promise<boolean> {
-    return Promise.resolve(
-      this.callEncryption.get(roomId) ?? this.encryptedRooms.has(roomId)
-    )
+    return Promise.resolve(this.encryptedRooms.has(roomId))
   }
 
   saveLeave(roomId: string): Promise<void> {

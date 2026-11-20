@@ -112,7 +112,13 @@ describe('the registry of keys and the sync', () => {
     'doNotDisturb',
     // Read once per opening of « Schedule a meeting »: a refresh would reload
     // the form of Calendar and count it opened twice
-    'meeting-attendees'
+    'meeting-attendees',
+    // The server's list of delayed events (#1185): a refresh at each sync
+    // would cost a GET each time. The list of a room is read again when a
+    // message reaches it (the specs of ScheduledMessagesView and of the
+    // composer), whether the server schedules does not change
+    'canSchedule',
+    'scheduled'
   ]
   const keys = Object.values(chatKeys).map(make =>
     (make as (...args: string[]) => readonly unknown[])(

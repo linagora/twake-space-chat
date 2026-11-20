@@ -25,6 +25,7 @@ import { useI18n } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { type useMessageActions } from './useMessageActions'
 import { useRoomSuggestions } from './useRoomSuggestions'
+import { useScheduleMessage } from './useScheduleMessage'
 import { useScribe } from './useScribe'
 
 /**
@@ -49,6 +50,78 @@ function fileProps(
   }
 }
 
+/** A trigger that offers nothing inside a code block. */
+const outsideCode =
+  (find: ComposerTrigger['find']): ComposerTrigger['find'] =>
+  (text, caret) =>
+    isInCodeBlock(text, caret) ? null : find(text, caret)
+
+/**
+ * The words that offer suggestions in the composer of a conversation:
+ * commands of the bots after « / », emojis after « : », people after « @ »,
+ * rooms after « # ».
+ *
+ * Used by: ConversationComposer.
+ */
+function useComposerTriggers(
+  roomId: string,
+  botCommands: ReturnType<typeof useCommandSuggestions>
+): ComposerTrigger[] {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  const suggestMembers = useMemberSuggestions(roomId)
+  const suggestRooms = useRoomSuggestions()
+  // Asked in order: a command only at the start, an emoji outside code
+  return [
+    ...(botCommands.commands.length > 0
+      ? [
+          {
+            kind: 'command' as const,
+            find: findCommandQuery,
+            suggest: botCommands.suggest,
+            label: t('chat.commandSuggestions')
+          }
+        ]
+      : []),
+    {
+      kind: 'emoji',
+      find: outsideCode(findEmojiQuery),
+      suggest: emojiSuggestions,
+      label: t('chat.emojiSuggestions'),
+      onPicked: suggestion => {
+        if (suggestion.insert) rememberEmoji(suggestion.insert)
+      }
+    },
+    {
+      kind: 'mention',
+      find: findMentionQuery,
+      suggest: suggestMembers,
+      label: t('chat.mentionSuggestions')
+    },
+    {
+      kind: 'room',
+      find: outsideCode(findRoomQuery),
+      suggest: suggestRooms,
+      label: t('chat.roomSuggestions'),
+      onPicked: (_suggestion, input) => {
+        app.tracking.trackUiAction({
+          name: 'room_mention_inserted',
+          roomId,
+          input
+        })
+      }
+    }
+  ]
+}
+
+/** Text alone: no file waiting, no correction under way. */
+function isTextAlone(
+  uploads: ReturnType<typeof useConversationUploads>,
+  composer: ReturnType<typeof useMessageActions>['composer']
+): boolean {
+  return !uploads.attachments.composerAttachments && !composer.isEditing
+}
+
 /**
  * The composer of a conversation, in the room or in a thread: the same
  * suggestions (people, commands of the assistant, emojis), formatting,
@@ -65,6 +138,9 @@ export function ConversationComposer({
   report,
   hasScribe = false,
   canSendSilently = false,
+  canSchedule,
+  isEncrypted,
+  onOpenScheduled,
   onTextChange,
   ...own
 }: {
@@ -84,6 +160,15 @@ export function ConversationComposer({
    * composer only; never a thread reply, a file, a correction (D714).
    */
   canSendSilently?: boolean
+  /**
+   * « Schedule message » under it, and the button of the scheduled messages
+   * (#1185): the room's composer only, where the server schedules messages.
+   */
+  canSchedule?: boolean
+  /** An encrypted room: « Schedule message » is shown disabled. */
+  isEncrypted?: boolean
+  /** Opens the scheduled messages of the room. */
+  onOpenScheduled?: () => void
   /** On top of the draft: the pane tells « is typing ». */
   onTextChange?: (text: string) => void
 } & Pick<
@@ -93,94 +178,67 @@ export function ConversationComposer({
   const { t } = useI18n()
   const { app } = useChatApp()
   const composerStyle = useComposerStyle()
-  const suggestMembers = useMemberSuggestions(roomId)
-  const suggestRooms = useRoomSuggestions()
   const scribe = useScribe(roomId, report)
   const { composer } = messageActions
-  // Asked in order: a command only at the start, an emoji outside code
-  const triggers: ComposerTrigger[] = [
-    ...(botCommands.commands.length > 0
-      ? [
-          {
-            kind: 'command' as const,
-            find: findCommandQuery,
-            suggest: botCommands.suggest,
-            label: t('chat.commandSuggestions')
-          }
-        ]
-      : []),
-    {
-      kind: 'emoji',
-      find: (text, caret) =>
-        isInCodeBlock(text, caret) ? null : findEmojiQuery(text, caret),
-      suggest: emojiSuggestions,
-      label: t('chat.emojiSuggestions'),
-      onPicked: suggestion => {
-        if (suggestion.insert) rememberEmoji(suggestion.insert)
-      }
-    },
-    {
-      kind: 'mention',
-      find: findMentionQuery,
-      suggest: suggestMembers,
-      label: t('chat.mentionSuggestions')
-    },
-    {
-      kind: 'room',
-      find: (text, caret) =>
-        isInCodeBlock(text, caret) ? null : findRoomQuery(text, caret),
-      suggest: suggestRooms,
-      label: t('chat.roomSuggestions'),
-      onPicked: (_suggestion, input) => {
-        app.tracking.trackUiAction({
-          name: 'room_mention_inserted',
-          roomId,
-          input
-        })
-      }
-    }
-  ]
+  const triggers = useComposerTriggers(roomId, botCommands)
   const files = fileProps(uploads, composer)
+  // « Send without sound » and « Schedule message »: plain text only (D714)
+  const isPlainText = isTextAlone(uploads, composer)
+  const scheduling = useScheduleMessage({
+    roomId,
+    isRoomComposer: canSchedule === true,
+    isPlainText,
+    isEncrypted: isEncrypted === true,
+    commands: botCommands.commands,
+    composer,
+    onTextChange,
+    onOpenScheduled
+  })
   return (
-    <Composer
-      {...own}
-      layout={composerStyle}
-      key={composer.key}
-      focusRef={uploads.composerFocus}
-      placeholder={placeholder}
-      attachLabel={t('chat.attach')}
-      computerLabel={t('chat.attachComputer')}
-      sendLabel={t('common.send')}
-      sendSilentLabel={
-        canSendSilently &&
-        !uploads.attachments.composerAttachments &&
-        !composer.isEditing
-          ? t('chat.sendSilently')
-          : undefined
-      }
-      context={composer.context}
-      initialText={composer.initialText}
-      initialPicked={composer.initialPicked}
-      onPickedChange={composer.onPickedChange}
-      attachments={files.attachments}
-      onSend={files.onSend}
-      triggers={triggers}
-      mentionPattern={mentionPattern}
-      formatting={composerFormatting(t, app, roomId)}
-      scribe={hasScribe ? scribe : undefined}
-      emoji={{
-        buttonLabel: t('emoji.insert'),
-        picker: (onPick, close) => (
-          <ComposerPicker gif={uploads.gif.tab} onPick={onPick} close={close} />
-        )
-      }}
-      onTextChange={text => {
-        composer.onTextChange(text)
-        onTextChange?.(text)
-      }}
-      onEditLast={() => composer.editLatest(messages)}
-      onAttach={files.onAttach}
-      drive={files.drive}
-    />
+    <>
+      <Composer
+        {...own}
+        layout={composerStyle}
+        key={scheduling.start.key}
+        focusRef={uploads.composerFocus}
+        placeholder={placeholder}
+        attachLabel={t('chat.attach')}
+        computerLabel={t('chat.attachComputer')}
+        sendLabel={t('common.send')}
+        sendSilentLabel={
+          canSendSilently && isPlainText ? t('chat.sendSilently') : undefined
+        }
+        schedule={scheduling.schedule}
+        scheduled={scheduling.scheduled}
+        context={composer.context}
+        initialText={scheduling.start.initialText}
+        initialPicked={scheduling.start.initialPicked}
+        onPickedChange={composer.onPickedChange}
+        attachments={files.attachments}
+        onSend={files.onSend}
+        triggers={triggers}
+        mentionPattern={mentionPattern}
+        formatting={composerFormatting(t, app, roomId)}
+        scribe={hasScribe ? scribe : undefined}
+        emoji={{
+          buttonLabel: t('emoji.insert'),
+          picker: (onPick, close) => (
+            <ComposerPicker
+              gif={uploads.gif.tab}
+              onPick={onPick}
+              close={close}
+            />
+          )
+        }}
+        onTextChange={text => {
+          composer.onTextChange(text)
+          onTextChange?.(text)
+        }}
+        onEditLast={() => composer.editLatest(messages)}
+        onAttach={files.onAttach}
+        drive={files.drive}
+      />
+      {scheduling.dialog}
+    </>
   )
 }

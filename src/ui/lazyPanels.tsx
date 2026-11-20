@@ -49,6 +49,10 @@ const loaders = {
     import('./RoomImageViewer').then(module => ({
       default: module.RoomImageViewer
     })),
+  ScheduledMessagesView: () =>
+    import('./ScheduledMessagesView').then(module => ({
+      default: module.ScheduledMessagesView
+    })),
   EmojiPickerPanel: () =>
     import('./EmojiPickerPanel').then(module => ({
       default: module.EmojiPickerPanel
@@ -103,6 +107,7 @@ export const CreateRoomScreen = panel(loaders.CreateRoomScreen)
 export const CreateRoomView = panel(loaders.CreateRoomView)
 export const RoomPdfViewer = panel(loaders.RoomPdfViewer)
 export const RoomImageViewer = panel(loaders.RoomImageViewer)
+export const ScheduledMessagesView = panel(loaders.ScheduledMessagesView)
 export const EmojiPickerPanel = panel(
   loaders.EmojiPickerPanel,
   PickerPlaceholder

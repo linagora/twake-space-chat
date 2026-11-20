@@ -3,11 +3,14 @@ import { describeCallsContract } from '@/application/ports/contracts/Calls.contr
 import { InMemoryCalls } from './InMemoryCalls'
 
 describe('InMemoryCalls', () => {
-  describeCallsContract(() =>
-    Promise.resolve({
-      port: new InMemoryCalls(),
+  describeCallsContract(() => {
+    const port = new InMemoryCalls()
+    port.encryptedRooms.add('!secret:test')
+    return Promise.resolve({
+      port,
       userId: '@me:test',
       roomId: '!room:test',
+      encryptedRoomId: '!secret:test',
       unknownRoomId: '!nowhere:test',
       focusUrl: 'https://rtc.test/jwt',
       // The fake answers at once: nothing to wait for
@@ -17,5 +20,5 @@ describe('InMemoryCalls', () => {
         return value
       }
     })
-  )
+  })
 })

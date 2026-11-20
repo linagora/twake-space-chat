@@ -28,6 +28,42 @@ export type DrivePick =
   | { kind: 'links'; links: readonly DriveLink[] }
 
 /**
+ * Where a picker that fails stopped (#1257): `sdk` (no client of the stack
+ * can be built), `token` (the exchange of the ID token failed), `intent-create`
+ * (the stack gives no picker), `intent-timeout` (the picker never showed).
+ * The one list of the stages: the type and its guard are derived from it.
+ */
+export const DRIVE_PICK_STAGES = [
+  'sdk',
+  'token',
+  'intent-create',
+  'intent-timeout'
+] as const
+
+export type DrivePickStage = (typeof DRIVE_PICK_STAGES)[number]
+
+/**
+ * Says whether a value read on an error is a stage of the picker. An error
+ * comes from outside the types (anything may be thrown, with any `stage`):
+ * the diagnostics take a known stage for name, never such a value as is.
+ * Used by: `useDrivePicker` (`reportStage`).
+ */
+export function isDrivePickStage(value: unknown): value is DrivePickStage {
+  return (DRIVE_PICK_STAGES as readonly unknown[]).includes(value)
+}
+
+/** What `pick` rejects with at one of the stages: never carries a token. */
+export class DrivePickError extends Error {
+  readonly stage: DrivePickStage
+
+  constructor(stage: DrivePickStage, message = `drive_${stage}`) {
+    super(message)
+    this.name = 'DrivePickError'
+    this.stage = stage
+  }
+}
+
+/**
  * The file picker of Twake Drive: the user browses their Drive and picks
  * files, which come back downloaded, to be sent as attachments, or as
  * public sharing links (D200).
@@ -39,7 +75,8 @@ export interface DrivePicker {
   signIn: () => Promise<void>
   /**
    * Shows the picker in `container`. What the user picked, null when they
-   * cancel. Rejects when Drive cannot be reached or gives no file.
+   * cancel. Rejects when Drive cannot be reached or gives no file, with a
+   * `DrivePickError` at the stages it names.
    */
   pick: (
     container: HTMLElement,

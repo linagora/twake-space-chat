@@ -1,22 +1,3 @@
-import { ENCRYPTED_KEY } from '@/domain/extensions'
-
-export { ENCRYPTED_KEY }
-
-/**
- * What the call decided: the flag of the oldest membership that carries one,
- * which is the one who started it, so that a later member cannot turn the
- * call to clear for those who join after. Null when no membership has it.
- * ponytail: `createdAt` is the member's own `created_ts`, a lie there beats it.
- */
-export function chooseCallEncryption(
-  members: readonly { createdAt: number; content: Record<string, unknown> }[]
-): boolean | null {
-  const flagged = members
-    .filter(member => typeof member.content[ENCRYPTED_KEY] === 'boolean')
-    .sort((a, b) => a.createdAt - b.createdAt)
-  return (flagged[0]?.content[ENCRYPTED_KEY] as boolean | undefined) ?? null
-}
-
 /**
  * Whether a membership is one of the call of the room (MSC4143): the `m.call`
  * application and no other call id. Another application of the room is not

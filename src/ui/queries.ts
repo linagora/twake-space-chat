@@ -131,6 +131,10 @@ export const chatKeys = {
     ['pageStyle', accountKey, roomId] as const,
   sharedSettings: (accountKey: string) =>
     ['sharedSettings', accountKey] as const,
+  // « Schedule message » (#1185): what the server can do, and holds for a room
+  canSchedule: (accountKey: string) => ['canSchedule', accountKey] as const,
+  scheduled: (accountKey: string, roomId: string) =>
+    ['scheduled', accountKey, roomId] as const,
   gifsPlaceholder: (accountKey: string) =>
     ['gifsPlaceholder', accountKey] as const,
   gifs: (accountKey: string, search: string) =>
@@ -265,6 +269,9 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   followRequests: true,
   pageStyle: true,
   sharedSettings: false,
+  canSchedule: false,
+  // A request to the server: read again by `useScheduledMessages` alone
+  scheduled: false,
   gifsPlaceholder: true,
   gifs: true,
   devices: true,
@@ -820,4 +827,26 @@ export const ignoredUsersQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.ignoredUsers(accountKey),
     queryFn: () => app.members.fetchIgnoredUsers()
+  })
+
+/** Whether the homeserver schedules messages (MSC4140): asked once a page. */
+export const canScheduleQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.canSchedule(accountKey),
+    queryFn: async () => (await app.scheduled?.canSchedule()) ?? false,
+    staleTime: Infinity
+  })
+
+/** The messages the user scheduled in a room (#1185), the next to go first. */
+export const scheduledMessagesQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.scheduled(accountKey, roomId),
+    queryFn: async () =>
+      (await app.scheduled?.fetchScheduledMessages(roomId)) ?? [],
+    // One more try, then the screen says it failed and offers Retry
+    retry: 1
   })

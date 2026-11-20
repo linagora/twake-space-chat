@@ -1,12 +1,13 @@
-import { type StartedIntent } from 'cozy-interapp'
-
+import { READY_TIMEOUT_MS } from '@/adapters/mail/TwakeMailComposer'
 import {
+  DrivePickError,
+  type DrivePickStage,
   type DrivePick,
   type DrivePickOptions,
   type DrivePicker
 } from '@/application/ports/DrivePicker'
 
-import { intentsOf, type WorkplaceStack } from './WorkplaceStack'
+import { NOT_READY, ShownIntent, type WorkplaceStack } from './WorkplaceStack'
 
 /** One file the picker of Drive gives back (twake-drive file-picker-intent). */
 interface FilePickerEntry {
@@ -28,6 +29,54 @@ export function isShortcut(entry: FilePickerEntry): boolean {
   )
 }
 
+/** What `WorkplaceStack.sdk` says when it cannot even try the exchange. */
+const NO_CLIENT = new Set(['no_workplace', 'not_signed_in'])
+
+/** The stage a failure belongs to; null once Drive shows (its own failure). */
+function stageOf(
+  error: unknown,
+  phase: 'sdk' | 'intent' | 'ready'
+): DrivePickStage | null {
+  if (error instanceof Error && error.message === NOT_READY) {
+    return 'intent-timeout'
+  }
+  if (phase === 'ready') return null
+  if (phase === 'intent') return 'intent-create'
+  return error instanceof Error && NO_CLIENT.has(error.message)
+    ? 'sdk'
+    : 'token'
+}
+
+/** What the picker gave back, as the port says it (links, or files downloaded). */
+async function toDrivePick(entries: FilePickerEntry[]): Promise<DrivePick> {
+  // Every entry comes from the one action the user pressed
+  if (entries.some(entry => entry.sharingLink)) {
+    return {
+      kind: 'links',
+      links: entries.map(entry => {
+        if (!entry.sharingLink) throw new Error('no_sharing_link')
+        return { name: entry.name, url: entry.sharingLink }
+      })
+    }
+  }
+  const attachable = entries.filter(entry => !isShortcut(entry))
+  const files = await Promise.all(
+    attachable.map(async entry => {
+      if (!entry.downloadLink) throw new Error('no_download_link')
+      const response = await fetch(entry.downloadLink)
+      if (!response.ok) throw new Error(`download_${String(response.status)}`)
+      return new File([await response.blob()], entry.name, {
+        type: entry.mimeType ?? 'application/octet-stream'
+      })
+    })
+  )
+  return {
+    kind: 'files',
+    files,
+    shortcuts: entries.length - attachable.length
+  }
+}
+
 /**
  * The picker of Twake Drive, a Cozy intent (PICK io.cozy.files) shown with
  * cozy-interapp (D36). Drive takes the ID token of the Twake SSO in exchange
@@ -37,12 +86,16 @@ export function isShortcut(entry: FilePickerEntry): boolean {
  */
 export class TwakeDrivePicker implements DrivePicker {
   readonly #stack: WorkplaceStack
-  #started: StartedIntent | null = null
-  /** Each pick, and each stop, starts a new run: a stopped one gives up */
-  #run = 0
+  readonly #intent: ShownIntent
 
   constructor(stack: WorkplaceStack) {
     this.#stack = stack
+    this.#intent = new ShownIntent(
+      stack,
+      'io.cozy.files',
+      READY_TIMEOUT_MS,
+      'PICK'
+    )
   }
 
   isSignedIn(): boolean {
@@ -57,77 +110,57 @@ export class TwakeDrivePicker implements DrivePicker {
     container: HTMLElement,
     options: DrivePickOptions
   ): Promise<DrivePick | null> {
-    this.#run += 1
-    const run = this.#run
-    const sdk = await this.#stack.sdk()
-    // Stopped during the sign-in: no frame left behind
-    if (run !== this.#run) return null
-    const intent = intentsOf(sdk).create(
-      'PICK',
-      'io.cozy.files',
-      {
-        theme: { type: options.theme },
-        multiple: true,
-        // Two buttons in Drive: a public link, or the files attached (D200)
-        sharingLink: { label: options.linkLabel },
-        downloadLink: {
-          label: options.attachLabel,
-          allowFolder: false,
-          maxFileSize: options.maxFileSize
-        }
-      },
-      ['GET']
-    )
-    // cozy-interapp sizes `container` as the picker asks (`resize`)
-    const started = intent.start(container, {
-      onReadyToUse: options.onReady,
-      onShowCross: () => {
-        options.onCloseButton(true)
-      },
-      onHideCross: () => {
-        options.onCloseButton(false)
-      }
-    })
-    this.#started = started
+    // Where a failure happened: `sdk` until the stack is signed in, then
+    // `intent` until Drive shows, after which a failure is the picker's own
+    let phase: 'sdk' | 'intent' | 'ready' = 'sdk'
     let result: unknown
     try {
-      result = await started
-    } finally {
-      if (this.#started === started) this.#started = null
+      // cozy-interapp sizes `container` as the picker asks (`resize`)
+      result = await this.#intent.start(
+        container,
+        {
+          theme: { type: options.theme },
+          multiple: true,
+          // Two buttons in Drive: a public link, or the files attached (D200)
+          sharingLink: { label: options.linkLabel },
+          downloadLink: {
+            label: options.attachLabel,
+            allowFolder: false,
+            maxFileSize: options.maxFileSize
+          }
+        },
+        {
+          onSdk: () => {
+            phase = 'intent'
+          },
+          onReady: () => {
+            phase = 'ready'
+            options.onReady()
+          },
+          onShowCross: () => {
+            options.onCloseButton(true)
+          },
+          onHideCross: () => {
+            options.onCloseButton(false)
+          }
+        },
+        ['GET']
+      )
+    } catch (error: unknown) {
+      const stage = stageOf(error, phase)
+      if (stage === null) throw error
+      // Only the reasons of `sdk` are ours to say; any other may echo a token
+      throw new DrivePickError(
+        stage,
+        stage === 'sdk' && error instanceof Error ? error.message : undefined
+      )
     }
-    if (!Array.isArray(result)) return null
-    const entries = result as FilePickerEntry[]
-    // Every entry comes from the one action the user pressed
-    if (entries.some(entry => entry.sharingLink)) {
-      return {
-        kind: 'links',
-        links: entries.map(entry => {
-          if (!entry.sharingLink) throw new Error('no_sharing_link')
-          return { name: entry.name, url: entry.sharingLink }
-        })
-      }
-    }
-    const attachable = entries.filter(entry => !isShortcut(entry))
-    const files = await Promise.all(
-      attachable.map(async entry => {
-        if (!entry.downloadLink) throw new Error('no_download_link')
-        const response = await fetch(entry.downloadLink)
-        if (!response.ok) throw new Error(`download_${String(response.status)}`)
-        return new File([await response.blob()], entry.name, {
-          type: entry.mimeType ?? 'application/octet-stream'
-        })
-      })
-    )
-    return {
-      kind: 'files',
-      files,
-      shortcuts: entries.length - attachable.length
-    }
+    return Array.isArray(result)
+      ? toDrivePick(result as FilePickerEntry[])
+      : null
   }
 
   stop(): void {
-    this.#run += 1
-    this.#started?.stop()
-    this.#started = null
+    this.#intent.stop()
   }
 }
