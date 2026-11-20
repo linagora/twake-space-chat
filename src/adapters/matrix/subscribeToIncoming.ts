@@ -1,6 +1,7 @@
 import {
   MatrixEventEvent,
   RoomEvent,
+  THREAD_RELATION_TYPE,
   type MatrixClient,
   type MatrixEvent,
   type Room as ClientRoom
@@ -10,19 +11,47 @@ import { SILENT_KEY } from '@/domain/extensions'
 import { describeEmote } from '@/domain/message'
 import { type IncomingNotice } from '@/domain/notifications'
 import { stripBidi } from '@/domain/text'
+import {
+  resolveThreadFollow,
+  type ThreadFollow,
+  type ThreadPref
+} from '@/domain/threadFollow'
 
 import { ASSISTANT_REQUEST_TYPE } from './assistantConsent'
 import { isMention, isShownMessage } from './isShownMessage'
 import { readBody } from './readBody'
+import { isTakingPart } from './readThreadStates'
 
 /** How old a live message may be and still be news (clock skew). */
 const INCOMING_GRACE_MS = 10_000
+
+/** A reply in a thread: whether the user follows it, as its unread count. */
+function threadOf(
+  room: ClientRoom,
+  event: MatrixEvent,
+  userId: string,
+  prefs: ReadonlyMap<string, ThreadPref>
+): { thread?: ThreadFollow } {
+  if (!event.isRelation(THREAD_RELATION_TYPE.name)) return {}
+  const rootId = event.getRelation()?.event_id ?? ''
+  const thread = room.getThread(rootId)
+  // The first reply may come before the SDK knows the root of its thread
+  const isOwnRoot = room.findEventById(rootId)?.getSender() === userId
+  return {
+    thread: resolveThreadFollow(
+      isOwnRoot || (thread !== null && isTakingPart(thread, userId)),
+      prefs.get(rootId)
+    )
+  }
+}
 
 /** Calls the listener for each new message of the other people. */
 export function subscribeToIncoming(
   client: MatrixClient,
   directRoomIds: () => Set<string>,
-  listener: (notice: IncomingNotice) => void
+  listener: (notice: IncomingNotice) => void,
+  /** By thread id: what the user chose for the threads of a room (D60). */
+  threadPrefs: (roomId: string) => ReadonlyMap<string, ThreadPref>
 ): () => void {
   const userId = client.getUserId() ?? ''
   // The first sync brings history as live events: older than the start
@@ -73,6 +102,7 @@ export function subscribeToIncoming(
         isOwn: senderId === userId,
         isDirect: directRoomIds().has(room.roomId),
         isMention: isMention(room, event, userId),
+        ...threadOf(room, event, userId, threadPrefs(room.roomId)),
         ...(event.getContent()[SILENT_KEY] === true ? { isSilent: true } : {})
       })
     }

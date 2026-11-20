@@ -1,0 +1,214 @@
+import {
+  createClient,
+  EventType,
+  FeatureSupport,
+  MatrixEvent,
+  RoomEvent,
+  Room,
+  Thread,
+  type MatrixClient
+} from 'matrix-js-sdk'
+
+import { type IncomingNotice } from '@/domain/notifications'
+import { type ThreadPref } from '@/domain/threadFollow'
+
+import { subscribeToIncoming } from './subscribeToIncoming'
+
+const ME = '@me:twake.app'
+const ALICE = '@alice:twake.app'
+const BOB = '@bob:twake.app'
+const ROOM_ID = '!room:twake.app'
+const ROOT = '$root'
+
+const message = (
+  eventId: string,
+  sender: string,
+  threadRootId?: string
+): MatrixEvent =>
+  new MatrixEvent({
+    event_id: eventId,
+    room_id: ROOM_ID,
+    sender,
+    type: EventType.RoomMessage,
+    // Live news: older than the start, a message is history
+    origin_server_ts: Date.now(),
+    content: {
+      msgtype: 'm.text',
+      body: 'hello',
+      ...(threadRootId && {
+        'm.relates_to': { rel_type: 'm.thread', event_id: threadRootId }
+      })
+    }
+  })
+
+/**
+ * A room of a client with threads, as sliding sync builds it, and the
+ * notices that reach the listener.
+ */
+const setup = (
+  prefs: ReadonlyMap<string, ThreadPref> = new Map()
+): {
+  client: MatrixClient
+  arrive: (...events: MatrixEvent[]) => Promise<void>
+  noticesOf: (eventId: string) => IncomingNotice[]
+} => {
+  const client = createClient({
+    baseUrl: 'https://matrix.twake.app',
+    userId: ME
+  })
+  // What startClient({ threadSupport: true }) sets, without a network
+  Object.assign(client, { clientOpts: { threadSupport: true } })
+  const room = new Room(ROOM_ID, client, ME)
+  // What SlidingSyncSdk.createRoom does for every room (sliding-sync-sdk.js):
+  // the client re-emits the timeline events of the room
+  client.reEmitter.reEmit(room, [RoomEvent.Timeline])
+  const notices: IncomingNotice[] = []
+  subscribeToIncoming(
+    client,
+    () => new Set<string>(),
+    notice => notices.push(notice),
+    (roomId: string) => new Map(roomId === ROOM_ID ? prefs : [])
+  )
+  return {
+    client,
+    // One sync response at a time, as the server sends them
+    arrive: async (...events) => {
+      for (const event of events) {
+        await room.addLiveEvents([event], { addToState: false })
+      }
+    },
+    noticesOf: eventId => notices.filter(notice => notice.messageId === eventId)
+  }
+}
+
+// The badge counts a thread reply only in a thread the user follows (D60):
+// the notification and its sound tell the same replies, so the notice says
+// whether the thread is followed
+
+describe('subscribeToIncoming, a reply in a thread', () => {
+  it('tells a reply in a thread once', async () => {
+    const { arrive, noticesOf } = setup()
+
+    await arrive(message(ROOT, ALICE), message('$reply', BOB, ROOT))
+
+    expect(noticesOf('$reply')).toHaveLength(1)
+    expect(noticesOf(ROOT)).toHaveLength(1)
+  })
+
+  it('marks a reply in the thread of someone else, never answered, as not followed', async () => {
+    const { arrive, noticesOf } = setup()
+
+    await arrive(message(ROOT, ALICE), message('$reply', BOB, ROOT))
+
+    expect(noticesOf('$reply')).toEqual([
+      expect.objectContaining({
+        thread: { isFollowing: false, isMuted: false }
+      })
+    ])
+  })
+
+  it('marks the first reply to a root of the user as followed', async () => {
+    const { arrive, noticesOf } = setup()
+
+    await arrive(message(ROOT, ME), message('$reply', BOB, ROOT))
+
+    expect(noticesOf('$reply')).toEqual([
+      expect.objectContaining({
+        thread: { isFollowing: true, isMuted: false }
+      })
+    ])
+  })
+
+  it('marks a reply in a thread the user answered earlier as followed', async () => {
+    const { arrive, noticesOf } = setup()
+
+    await arrive(
+      message(ROOT, ALICE),
+      message('$mine', ME, ROOT),
+      message('$reply', BOB, ROOT)
+    )
+
+    expect(noticesOf('$reply')).toEqual([
+      expect.objectContaining({
+        thread: { isFollowing: true, isMuted: false }
+      })
+    ])
+  })
+
+  it('marks a reply as followed when the user chose to follow the thread without taking part', async () => {
+    const { arrive, noticesOf } = setup(new Map([[ROOT, 'follow']]))
+
+    await arrive(message(ROOT, ALICE), message('$reply', BOB, ROOT))
+
+    expect(noticesOf('$reply')).toEqual([
+      expect.objectContaining({
+        thread: { isFollowing: true, isMuted: false }
+      })
+    ])
+  })
+
+  it('marks a reply as not followed when the user unfollowed the thread they started', async () => {
+    const { arrive, noticesOf } = setup(new Map([[ROOT, 'unfollow']]))
+
+    await arrive(message(ROOT, ME), message('$reply', BOB, ROOT))
+
+    expect(noticesOf('$reply')).toEqual([
+      expect.objectContaining({
+        thread: { isFollowing: false, isMuted: false }
+      })
+    ])
+  })
+
+  it('marks a reply in a muted thread as muted', async () => {
+    const { arrive, noticesOf } = setup(new Map([[ROOT, 'mute']]))
+
+    await arrive(message(ROOT, ME), message('$reply', BOB, ROOT))
+
+    expect(noticesOf('$reply')).toEqual([
+      expect.objectContaining({
+        thread: { isFollowing: true, isMuted: true }
+      })
+    ])
+  })
+
+  it('leaves a message of the main timeline without a thread, beside a thread', async () => {
+    const { arrive, noticesOf } = setup(new Map([[ROOT, 'unfollow']]))
+
+    await arrive(
+      message(ROOT, ALICE),
+      message('$reply', BOB, ROOT),
+      message('$main', BOB)
+    )
+
+    expect(noticesOf(ROOT)).toHaveLength(1)
+    expect(noticesOf(ROOT)[0]).not.toHaveProperty('thread')
+    expect(noticesOf('$main')).toHaveLength(1)
+    expect(noticesOf('$main')[0]).not.toHaveProperty('thread')
+  })
+})
+
+// Synapse has threads: the SDK takes another branch to add a reply, and
+// fetches the root and the first page of a new thread
+describe('subscribeToIncoming, a reply in a thread, on a server with threads', () => {
+  beforeAll(() => {
+    Thread.hasServerSideSupport = FeatureSupport.Stable
+  })
+  afterAll(() => {
+    Thread.hasServerSideSupport = FeatureSupport.None
+  })
+
+  it('tells a reply in a thread once, marked as a thread reply', async () => {
+    const { client, arrive, noticesOf } = setup()
+    const root = message(ROOT, ME)
+    jest.spyOn(client, 'fetchRoomEvent').mockResolvedValue(root.event)
+    jest.spyOn(client, 'paginateEventTimeline').mockResolvedValue(true)
+
+    await arrive(root, message('$reply', BOB, ROOT))
+
+    expect(noticesOf('$reply')).toEqual([
+      expect.objectContaining({
+        thread: { isFollowing: true, isMuted: false }
+      })
+    ])
+  })
+})
