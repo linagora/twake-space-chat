@@ -1,4 +1,5 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { type RoomListProgress } from '@/application/ports/RoomList'
 import { NO_PERMISSIONS, type RoomMemberDetail } from '@/domain/roomManagement'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
@@ -27,12 +28,33 @@ import {
   makeStartDirectChat
 } from './roomManagement'
 
+/**
+ * The room list as the sync brings it: `progress` changes over time, as the
+ * sliding sync widens the window step by step.
+ */
+class ChangingRoomList {
+  progress: RoomListProgress = { shown: 0, total: 0, isLoadingMore: false }
+
+  fetchRoomListProgress(): Promise<RoomListProgress> {
+    return Promise.resolve(this.progress)
+  }
+}
+
+/** A list the sync has brought in full: nothing to wait for. */
+const settledList = (): ChangingRoomList => {
+  const list = new ChangingRoomList()
+  list.progress = { shown: 3, total: 3, isLoadingMore: false }
+  return list
+}
+
 const setup = (): {
   roomManagement: InMemoryRoomManagement
   analytics: InMemoryAnalytics
+  roomList: ChangingRoomList
 } => ({
   roomManagement: new InMemoryRoomManagement(),
-  analytics: new InMemoryAnalytics()
+  analytics: new InMemoryAnalytics(),
+  roomList: settledList()
 })
 
 describe('createRoom', () => {
@@ -175,6 +197,136 @@ describe('adoptConversation', () => {
       .mockRejectedValue(new Error('server down'))
 
     await expect(makeAdoptConversation(deps)('!grp')).resolves.toBeUndefined()
+  })
+})
+
+// PR #1379, e2e former-conversations.e2e.ts:58: « Message » clicked as the
+// page loads chose among the rooms the client held, none yet, and opened the
+// empty DM of m.direct. The choice of the conversation waits for the room
+// list to be settled (every room up to 500, no step in flight), 10 s at most
+describe('the choice of the conversation waits for the room list', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  /** The sync is still bringing the rooms: 100 of 478, between two steps. */
+  const partialList = (): ChangingRoomList => {
+    const list = new ChangingRoomList()
+    list.progress = { shown: 100, total: 478, isLoadingMore: false }
+    return list
+  }
+
+  const settle = (list: ChangingRoomList): void => {
+    list.progress = { shown: 478, total: 478, isLoadingMore: false }
+  }
+
+  it('starts a conversation at once when the list is already settled', async () => {
+    const deps = setup()
+
+    await expect(
+      makeStartDirectChat(deps)('@bob:t', 'pointer')
+    ).resolves.toEqual({ ok: true, roomId: '!dm-@bob:t' })
+  })
+
+  it('does not choose the conversation before the sync has brought the rooms', async () => {
+    const deps = { ...setup(), roomList: new ChangingRoomList() }
+    const save = jest.spyOn(deps.roomManagement, 'saveDirectRoom')
+
+    void makeStartDirectChat(deps)('@bob:t', 'pointer')
+    await jest.advanceTimersByTimeAsync(5_000)
+
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('does not choose the conversation between two steps of the list', async () => {
+    const deps = { ...setup(), roomList: partialList() }
+    const save = jest.spyOn(deps.roomManagement, 'saveDirectRoom')
+
+    void makeStartDirectChat(deps)('@bob:t', 'pointer')
+    await jest.advanceTimersByTimeAsync(5_000)
+
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('does not choose the conversation while a step of the list is in flight', async () => {
+    const deps = { ...setup(), roomList: partialList() }
+    deps.roomList.progress = { shown: 100, total: 478, isLoadingMore: true }
+    const save = jest.spyOn(deps.roomManagement, 'saveDirectRoom')
+
+    void makeStartDirectChat(deps)('@bob:t', 'pointer')
+    await jest.advanceTimersByTimeAsync(5_000)
+
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('starts the conversation once the list is settled', async () => {
+    const deps = { ...setup(), roomList: partialList() }
+    const started = makeStartDirectChat(deps)('@bob:t', 'pointer')
+    await jest.advanceTimersByTimeAsync(2_000)
+
+    settle(deps.roomList)
+    await jest.advanceTimersByTimeAsync(1_000)
+
+    await expect(started).resolves.toEqual({ ok: true, roomId: '!dm-@bob:t' })
+  })
+
+  it('starts the conversation all the same when the list never settles, after the time limit', async () => {
+    const deps = { ...setup(), roomList: partialList() }
+    const save = jest.spyOn(deps.roomManagement, 'saveDirectRoom')
+    const started = makeStartDirectChat(deps)('@bob:t', 'pointer')
+
+    await jest.advanceTimersByTimeAsync(9_000)
+    expect(save).not.toHaveBeenCalled()
+
+    await jest.advanceTimersByTimeAsync(6_000)
+    await expect(started).resolves.toEqual({ ok: true, roomId: '!dm-@bob:t' })
+  })
+
+  it('adopts the room opened only once the list is settled', async () => {
+    const deps = { ...setup(), roomList: partialList() }
+    const adopted = makeAdoptConversation(deps)('!grp')
+    await jest.advanceTimersByTimeAsync(5_000)
+
+    expect(deps.roomManagement.adopted).toEqual([])
+
+    settle(deps.roomList)
+    await jest.advanceTimersByTimeAsync(1_000)
+    await adopted
+
+    expect(deps.roomManagement.adopted).toEqual(['!grp'])
+  })
+
+  it('adopts nothing when the list never settles, and never fails the open', async () => {
+    const deps = { ...setup(), roomList: partialList() }
+    const adopted = makeAdoptConversation(deps)('!grp')
+
+    await jest.advanceTimersByTimeAsync(15_000)
+
+    await expect(adopted).resolves.toBeUndefined()
+    expect(deps.roomManagement.adopted).toEqual([])
+  })
+
+  it('reads the conversation of a room only once the list is settled', async () => {
+    const deps = { ...setup(), roomList: partialList() }
+    await deps.roomManagement.saveDirectRoom('@bob:test')
+    const read = jest.spyOn(deps.roomManagement, 'fetchConversationOf')
+    const link = makeFetchConversationOf(deps)('!dm-@bob:test')
+    await jest.advanceTimersByTimeAsync(5_000)
+
+    expect(read).not.toHaveBeenCalled()
+
+    settle(deps.roomList)
+    await jest.advanceTimersByTimeAsync(1_000)
+
+    await expect(link).resolves.toEqual({
+      peerId: '@bob:test',
+      conversationRoomId: '!dm-@bob:test',
+      formerRoomIds: []
+    })
   })
 })
 
