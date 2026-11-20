@@ -32,20 +32,31 @@ function isPeerPresent(room: Room | null, userId: string): boolean {
   )
 }
 
-/** A room of the two of us, with no name and no type: a conversation. */
+/** A room of the two of us, class B of D679: a conversation, not a group. */
 function isUnnamedPairWith(room: Room, userId: string): boolean {
-  const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
-  const type: unknown = state
-    ?.getStateEvents(EventType.RoomCreate, '')
-    ?.getContent().type
-  const name: unknown = state
-    ?.getStateEvents(EventType.RoomName, '')
-    ?.getContent().name
   return (
-    !type &&
-    !name &&
+    isPlainRoom(room) &&
     room.getInvitedAndJoinedMemberCount() === 2 &&
     directPeerGuess(room, room.myUserId) === userId
+  )
+}
+
+/**
+ * No name, topic, avatar, space link nor type (space, voice room,
+ * broadcast), and invite only: no join rule event is `invite` by the spec.
+ */
+function isPlainRoom(room: Room): boolean {
+  const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+  const read = (type: string, key: string): unknown =>
+    state?.getStateEvents(type, '')?.getContent()[key]
+  const joinRule = read(EventType.RoomJoinRules, 'join_rule') ?? 'invite'
+  return (
+    !read(EventType.RoomCreate, 'type') &&
+    !read(EventType.RoomName, 'name') &&
+    !read(EventType.RoomTopic, 'topic') &&
+    !read(EventType.RoomAvatar, 'url') &&
+    (state?.getStateEvents(EventType.SpaceParent).length ?? 0) === 0 &&
+    joinRule === 'invite'
   )
 }
 
@@ -175,8 +186,10 @@ export async function createDirectRoom(
   options: { isEncrypted?: boolean } = {}
 ): Promise<CreateRoomResult<RoomManagementError>> {
   const existing = existingDirectRoom(client, userId)
+  // Not written to m.direct: a room of two found by its members is a guess,
+  // and m.direct is read by every client (an is_direct one is repaired by
+  // the room list)
   if (existing && !existing.isPeerGone) {
-    await rememberDirectRoom(client, userId, existing.roomId)
     return { ok: true, roomId: existing.roomId }
   }
   const found = await reuseOrAsk(client, userId, existing?.roomId)
