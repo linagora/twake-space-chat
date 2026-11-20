@@ -22,15 +22,22 @@ export type MoveToThread = (
 
 /**
  * Moves a reply into the thread of the message it quotes: a copy there, then
- * the original deleted. A failed copy deletes nothing.
+ * the original deleted. A failed copy deletes nothing. A second call while the
+ * move of that message runs joins it (one copy, one event), since the item
+ * stays offered until the deletion lands.
  */
 export function makeMoveToThread(deps: {
   messageSender: Pick<MessageSender, 'saveCopyToThread' | 'saveRedaction'>
   analytics: Analytics
 }): MoveToThread {
   const { messageSender, analytics } = deps
+  const running = new Map<string, Promise<MoveToThreadResult>>()
 
-  return (roomId, messageId, input) =>
+  const move = (
+    roomId: string,
+    messageId: string,
+    input: InputMethod
+  ): Promise<MoveToThreadResult> =>
     tracked(
       analytics,
       { name: 'message_moved_to_thread', roomId, input },
@@ -48,4 +55,15 @@ export function makeMoveToThread(deps: {
         errorCode
       })
     )
+
+  return (roomId, messageId, input) => {
+    const key = `${roomId}\u0000${messageId}`
+    const current = running.get(key)
+    if (current) return current
+    const started = move(roomId, messageId, input).finally(() => {
+      running.delete(key)
+    })
+    running.set(key, started)
+    return started
+  }
 }

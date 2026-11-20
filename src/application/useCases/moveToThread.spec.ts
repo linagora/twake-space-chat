@@ -152,6 +152,70 @@ describe('moveToThread', () => {
     expect((await original(deps))?.notice).toBeNull()
   })
 
+  // Clément, 2026-11-20: the item stays offered until the deletion lands, so
+  // the menu may be opened and clicked again meanwhile.
+  describe('a second click while the move is under way', () => {
+    it('copies once and deletes once, both clicks answered with the same result', async () => {
+      const deps = setup()
+      const moveToThread = makeMoveToThread(deps)
+
+      const [first, second] = await Promise.all([
+        moveToThread(ROOM, '$m', 'pointer'),
+        moveToThread(ROOM, '$m', 'pointer')
+      ])
+
+      expect(
+        (await thread(deps, '$q')).filter(m => m.text === REPLY_TEXT)
+      ).toHaveLength(1)
+      expect(deps.chatRepository.redactions).toEqual([
+        { roomId: ROOM, eventId: '$m' }
+      ])
+      expect(first).toEqual({ ok: true, threadId: '$q' })
+      expect(second).toEqual(first)
+    })
+
+    it('copies again on a retry once the failed move has ended', async () => {
+      const deps = setup()
+      const moveToThread = makeMoveToThread(deps)
+      deps.chatRepository.failSendingWith('request_failed')
+      expect(await moveToThread(ROOM, '$m', 'pointer')).toMatchObject({
+        ok: false
+      })
+      deps.chatRepository.failSendingWith(null)
+
+      const retry = await moveToThread(ROOM, '$m', 'pointer')
+
+      expect(retry).toEqual({ ok: true, threadId: '$q' })
+      expect(
+        (await thread(deps, '$q')).filter(m => m.text === REPLY_TEXT)
+      ).toHaveLength(1)
+      expect(deps.chatRepository.redactions).toHaveLength(1)
+    })
+
+    it('still moves another message moved at the same time', async () => {
+      const other = aMessage({
+        ...replyTo('$q', question.text),
+        id: '$m2',
+        text: 'or at one',
+        sentAt: 3
+      })
+      const deps = setup([question, replyTo('$q', question.text), other])
+      const moveToThread = makeMoveToThread(deps)
+
+      await Promise.all([
+        moveToThread(ROOM, '$m', 'pointer'),
+        moveToThread(ROOM, '$m2', 'pointer')
+      ])
+
+      expect((await thread(deps, '$q')).map(m => m.text)).toEqual(
+        expect.arrayContaining([REPLY_TEXT, 'or at one'])
+      )
+      expect(deps.chatRepository.redactions.map(r => r.eventId).sort()).toEqual(
+        ['$m', '$m2']
+      )
+    })
+  })
+
   it('tracks the move with its room and input, never the text', async () => {
     const deps = setup()
 

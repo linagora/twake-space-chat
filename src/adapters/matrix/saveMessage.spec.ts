@@ -797,6 +797,54 @@ describe('MatrixChatRepository.saveCopyToThread', () => {
     expect(shown.filter(message => message.sendStatus !== 'sent')).toEqual([])
   })
 
+  // An open thread window reads the thread again when the repository tells
+  // it something changed: told nothing once the refused copy is taken away,
+  // it keeps showing that copy.
+  it('tells the subscribers when a refused copy is taken out of a thread that already exists', async () => {
+    homeserver = await startFakeHomeserver(403)
+    const repository = await repositoryHolding(homeserver, [
+      aQuestion(),
+      anEvent(
+        '$t1',
+        BOB,
+        {
+          msgtype: 'm.text',
+          body: 'the canteen?',
+          'm.relates_to': { rel_type: 'm.thread', event_id: '$q' }
+        },
+        3
+      ),
+      aReply('$q')
+    ])
+    const threadIds = async (): Promise<string[]> =>
+      (
+        (await repository.timelines.fetchThreadMessages(ROOM_ID, '$q')) ?? []
+      ).map(message => message.id)
+    const before = await threadIds()
+    // What the open thread window shows: read again at each notification
+    let shown: Promise<string[]> = Promise.resolve(before)
+    let told = 0
+    const stop = repository.subscribe(() => {
+      told += 1
+      shown = threadIds()
+    })
+
+    try {
+      const result = await repository.messageSender.saveCopyToThread(
+        ROOM_ID,
+        '$m'
+      )
+      expect(result).toEqual({ ok: false, error: 'request_failed' })
+      // Let a notification queued by the removal reach the window
+      await new Promise(resolve => setImmediate(resolve))
+    } finally {
+      stop()
+    }
+
+    expect(told).toBeGreaterThan(0)
+    expect(await shown).toEqual(before)
+  })
+
   it('answers, sending nothing, when the room has no state yet and no copy was made', async () => {
     homeserver = await startFakeHomeserver(200)
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] })
