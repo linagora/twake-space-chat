@@ -23,6 +23,7 @@ describe('MatrixCalls', () => {
       port: new MatrixCalls(me.chat.client, () => Promise.resolve(FOCUS)),
       userId: me.chat.client.getUserId() ?? '',
       roomId: await makeSharedRoom(me, other, false),
+      encryptedRoomId: await makeSharedRoom(me, other, true),
       unknownRoomId: `!nowhere${id}:localhost`,
       focusUrl: FOCUS,
       settle: waitFor
