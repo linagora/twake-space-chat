@@ -261,23 +261,65 @@ describe('the notification schedule in Settings › Notifications', () => {
     expect(startTime().type).toBe('time')
     expect(endTime().type).toBe('time')
     expect(zoneShown('Europe/Paris')).not.toBeNull()
-    expect(zoneShown(BROWSER_ZONE)).toBeNull()
+  })
+
+  it('says when the saved zone is not the one of the browser, which a save would use', async () => {
+    await renderOffice()
+
+    expect(
+      await screen.findByText(
+        /saved in Europe\/Paris.*saving uses America\/Montreal/i
+      )
+    ).not.toBeNull()
+  })
+
+  it('says nothing of the zones when the saved one is the browser’s', async () => {
+    renderSettings({ saved: { ...OFFICE, timezone: BROWSER_ZONE } })
+    await waitFor(async () => {
+      expect((await theSwitch()).checked).toBe(true)
+    })
+
+    expect(screen.queryByText(/saving uses/i)).toBeNull()
+  })
+
+  it('each save writes the zone of the browser now: moved, saved again, the zone follows', async () => {
+    const { repository } = await renderOffice()
+
+    fireEvent.click(day('Saturday'))
+    await save()
+
+    await waitFor(() => {
+      expect(repository.notificationSchedule?.timezone).toBe(BROWSER_ZONE)
+    })
   })
 
   it('turned on and saved, keeps a schedule in the account in the zone of the browser, shown', async () => {
     const { repository } = renderSettings()
 
     fireEvent.click(await readySwitch())
-    for (const name of DAYS) expect(day(name)).not.toBeNull()
-    if (!isChosen(day('Monday'))) fireEvent.click(day('Monday'))
     expect(zoneShown(BROWSER_ZONE)).not.toBeNull()
     await save()
 
     await waitFor(() => {
-      expect(repository.notificationSchedule?.enabled).toBe(true)
+      expect(repository.notificationSchedule).toEqual({
+        ...OFFICE,
+        timezone: BROWSER_ZONE
+      })
     })
-    expect(repository.notificationSchedule?.timezone).toBe(BROWSER_ZONE)
-    expect(repository.notificationSchedule?.days).toContain(1)
+  })
+
+  it('turned on for an account without a schedule, offers Monday to Friday 09:00–18:00, not written yet', async () => {
+    const { repository } = renderSettings()
+
+    fireEvent.click(await readySwitch())
+
+    for (const name of DAYS.slice(0, 5)) expect(isChosen(day(name))).toBe(true)
+    expect(isChosen(day('Saturday'))).toBe(false)
+    expect(isChosen(day('Sunday'))).toBe(false)
+    expect(startTime().value).toBe('09:00')
+    expect(endTime().value).toBe('18:00')
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+    expect(repository.notificationSchedule).toBeNull()
   })
 
   it('writes nothing before « Save »', async () => {
@@ -461,6 +503,25 @@ describe('the notification schedule in Settings › Notifications', () => {
     expect(endTime().value).toBe('18:00')
   })
 
+  it('keeps the unsaved edits when another device changes the schedule meanwhile', async () => {
+    const { repository } = renderSettings({
+      saved: OFFICE,
+      withLiveUpdates: true
+    })
+    await waitFor(async () => {
+      expect((await theSwitch()).checked).toBe(true)
+    })
+    fireEvent.change(startTime(), { target: { value: '08:30' } })
+
+    act(() => {
+      repository.notificationSchedule = { ...OFFICE, start: '10:00' }
+      repository.notifyChange([{ kind: 'account' }])
+    })
+    await act(() => new Promise(resolve => setTimeout(resolve, 100)))
+
+    expect(startTime().value).toBe('08:30')
+  })
+
   it('never touches « Do not disturb »: the moon is the master rule, the module flips it', async () => {
     const { repository } = await renderOffice()
     const saveDoNotDisturb = jest.spyOn(repository, 'saveDoNotDisturb')
@@ -491,6 +552,33 @@ describe('what the section says under the switch, in the zone of the schedule', 
     await renderOffice()
 
     expect(await screen.findByText(/paused until 09:00/i)).not.toBeNull()
+  })
+
+  it('names the day when the hours begin another day: paused until Monday 09:00', async () => {
+    // Fri 20/11/2026 20:00 Paris
+    clockAt('2026-11-20T19:00:00Z')
+    await renderOffice()
+
+    expect(await screen.findByText(/paused until Monday 09:00/i)).not.toBeNull()
+  })
+
+  it('names the day when a night ends tomorrow: on until Tuesday 06:00', async () => {
+    // Mon 16/11/2026 23:00 Paris, within Monday 22:00–06:00
+    clockAt('2026-11-16T22:00:00Z')
+    renderSettings({
+      saved: { ...OFFICE, days: [1], start: '22:00', end: '06:00' }
+    })
+
+    expect(await screen.findByText(/on until Tuesday 06:00/i)).not.toBeNull()
+  })
+
+  it('says no day when the change is today: on until 18:00, not « Monday 18:00 »', async () => {
+    // Mon 16/11/2026 10:00 Paris
+    clockAt('2026-11-16T09:00:00Z')
+    await renderOffice()
+
+    await screen.findByText(/on until 18:00/i)
+    expect(screen.queryByText(/until Monday/i)).toBeNull()
   })
 
   it('says neither for a schedule turned off', async () => {

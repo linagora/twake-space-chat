@@ -221,6 +221,35 @@ describe('the night of Sunday runs into Monday', () => {
   })
 })
 
+describe('a start equal to the end: the whole 24 h from the start (D761)', () => {
+  const mondayFromNine = {
+    ...OFFICE,
+    days: [1],
+    start: '09:00',
+    end: '09:00'
+  }
+
+  it('is in from 09:00 on Monday until 08:59 on Tuesday', () => {
+    // Mon 16/11 09:00 and Tue 17/11 08:59 Paris
+    expect(isWithinSchedule(mondayFromNine, at('2026-11-16T08:00:00Z'))).toBe(
+      true
+    )
+    expect(isWithinSchedule(mondayFromNine, at('2026-11-17T07:59:00Z'))).toBe(
+      true
+    )
+  })
+
+  it('is out at 09:00 on Tuesday, and before 09:00 on Monday', () => {
+    // Tue 17/11 09:00 and Mon 16/11 08:59 Paris
+    expect(isWithinSchedule(mondayFromNine, at('2026-11-17T08:00:00Z'))).toBe(
+      false
+    )
+    expect(isWithinSchedule(mondayFromNine, at('2026-11-16T07:59:00Z'))).toBe(
+      false
+    )
+  })
+})
+
 describe('no schedule to follow: always within', () => {
   // Sat 21/11 03:00 Paris: out of any office hours
   const saturdayNight = at('2026-11-21T02:00:00Z')
