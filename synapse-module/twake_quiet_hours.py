@@ -45,6 +45,7 @@ MASTER = "/_matrix/client/v3/pushrules/global/override/.m.rule.master/enabled"
 LOGOUT = "/_matrix/client/v3/logout"
 TOKEN_LIFETIME_MS = 60_000
 HHMM = re.compile(r"([01]\d|2[0-3]):([0-5]\d)")
+USER_ID = re.compile(r"@[^:]+:.+")
 
 
 def minutes_of(text: Any) -> Optional[int]:
@@ -120,7 +121,7 @@ class QuietHours:
         if not raw.get("admin_token"):
             raise ValueError("admin_token is required")
         service = raw.get("service_user")
-        if not isinstance(service, str) or not service.startswith("@"):
+        if not isinstance(service, str) or not USER_ID.fullmatch(service):
             raise ValueError("service_user must be a Matrix user id")
         interval = raw.get("interval_seconds", 60)
         if isinstance(interval, bool) or not isinstance(interval, (int, float)) or interval <= 0:
