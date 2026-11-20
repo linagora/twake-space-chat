@@ -16,6 +16,7 @@ import { ChatPaneEmptyCard } from './ChatPaneEmptyCard'
 import { ChatPaneFooter, useBroadcastFollowers } from './ChatPaneFooter'
 import { ChatPaneHeader } from './ChatPaneHeader'
 import { ChatPaneTop, useAddContact } from './ChatPaneTop'
+import { useAdoptOnOpen } from './FormerConversations'
 import { IdentityLines } from './IdentityLines'
 import { MessageRun } from './MessageRun'
 import { MessageSelectionBar } from './MessageSelectionBar'
@@ -90,6 +91,8 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
   // link): kept here, not in the address, which the jump leaves (D560)
   const [anchor, setAnchor] = useState<string | null>(null)
   const room = useConversationRoom(roomId, isEmbedded, anchor)
+  // An old group of two may be the conversation with its person (PR #1379)
+  useAdoptOnOpen(roomId)
   const [problem, setProblem] = useState<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
   // In a call of a channel, its chat goes to a thread of its own (D105); the

@@ -8,6 +8,7 @@ import { MessagesSkeleton } from '@/ds/MessagesSkeleton/MessagesSkeleton'
 import { Stack } from '@/ds/Stack/Stack'
 import { type TimelineProps } from '@/ds/Timeline/Timeline'
 
+import { FormerConversations } from './FormerConversations'
 import { RoomUnavailable } from './RoomUnavailable'
 import { useChatApp } from './chatAppContext'
 import { SpaceLanding } from './lazyPanels'
@@ -19,8 +20,9 @@ type History = ReturnType<typeof useTimelineHistory>
 
 /**
  * The top of the timeline, above the messages: older messages to load, the
- * date of a Delete chat, the link to the room this one replaced, a room that
- * is not there, the wait, and the landing of a space. Each part decides
+ * date of a Delete chat, the link to the room this one replaced, the earlier
+ * conversations with the person of a direct message, a room that is not
+ * there, the wait, and the landing of a space. Each part decides
  * nothing: `timelineHeadOf` (domain) says which show.
  *
  * Used by: ChatPane (first children of its Timeline).
@@ -46,6 +48,7 @@ export function TimelineHead({
       <OlderMessages isShown={head.hasOlder} loadOlder={loadOlder} />
       <DeletedBefore date={head.deletedBefore} />
       <Predecessor roomId={head.predecessor} />
+      <FormerConversations roomId={roomId} />
       {head.isUnavailable ? (
         <RoomUnavailable
           roomId={roomId}

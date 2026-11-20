@@ -34,6 +34,8 @@ export const chatKeys = {
     ['permissions', accountKey, roomId] as const,
   roomAccess: (accountKey: string, roomId: string) =>
     ['room-access', accountKey, roomId] as const,
+  conversationOf: (accountKey: string, roomId: string) =>
+    ['conversation-of', accountKey, roomId] as const,
   // The people of a room: named by the composer and the calls, managed by
   // the lists (power level)
   members: (accountKey: string, roomId: string) =>
@@ -211,6 +213,9 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   threads: true,
   permissions: true,
   'room-access': false,
+  // Read once per opening of the room: the read may ask the server for the
+  // first events of each room of two with the person (is_direct)
+  'conversation-of': false,
   members: true,
   // Read once per opening of « Schedule a meeting »: a refetch reloads the form
   'meeting-attendees': false,
@@ -636,6 +641,22 @@ export const roomAccessQuery = (
   queryOptions({
     queryKey: chatKeys.roomAccess(accountKey, roomId),
     queryFn: () => app.rooms.fetchRoomAccess(roomId)
+  })
+
+/**
+ * The person of a room of two and the conversation with them, read while it
+ * is in the list (before, the client does not hold it yet and says null).
+ */
+export const conversationOfQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string,
+  isListed: boolean
+) =>
+  queryOptions({
+    queryKey: chatKeys.conversationOf(accountKey, roomId),
+    queryFn: () => app.rooms.fetchConversationOf(roomId),
+    enabled: isListed
   })
 
 export const actionLevelsQuery = (

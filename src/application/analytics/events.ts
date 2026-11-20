@@ -156,6 +156,12 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'search_result_opened'; roomId: string; input: InputMethod }
+  | {
+      name: 'direct_conversation_opened_from_banner'
+      roomId: string
+      input: InputMethod
+    }
+  | { name: 'former_conversation_opened'; roomId: string; input: InputMethod }
   | { name: 'drive_picker_opened'; roomId: string; input: InputMethod }
   | { name: 'gif_picker_opened'; roomId: string; input: InputMethod }
   | {
