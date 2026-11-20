@@ -50,7 +50,8 @@ describe('the picker of « Schedule message » (#1185)', () => {
 
     const dialog = await openPicker(DRAFT)
 
-    expect(dialog.getAttribute('data-testid')).toBe('schedule-dialog')
+    // The id is on the root of the dialog (dialogRootIds.spec), around it
+    expect(screen.getByTestId('schedule-dialog').contains(dialog)).toBe(true)
     expect(whenField().type).toBe('datetime-local')
     expect(server.scheduled).toEqual([])
     expect(onSend).not.toHaveBeenCalled()
