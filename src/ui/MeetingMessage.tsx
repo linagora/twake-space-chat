@@ -1,12 +1,19 @@
-import { type ReactElement } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { type ReactElement, type ReactNode } from 'react'
+
+import { Avatar } from '@linagora/twake-mui'
 
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { type AnnouncedMeeting, meetingWhen } from '@/domain/meeting'
+import { type RoomMemberDetail } from '@/domain/roomManagement'
 import { MeetingCard } from '@/ds/MeetingCard/MeetingCard'
 
 import { notifyMessage, notifyMessageFailed } from './MessageDialogs'
+import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { membersQuery } from './queries'
 import { useI18n } from './useI18n'
+import { useMeetingAnswer } from './useMeetingAnswer'
 
 /**
  * The meeting of Twake Calendar a message announces (D769), as its card, in
@@ -20,16 +27,26 @@ import { useI18n } from './useI18n'
  * any member can send the meeting, any other link shows its host, and a
  * video link not of Meet is a plain link, never the orange join. The join
  * goes through `openCallInTwakeSpace`, as a link to Meet in a text does.
+ * Who is invited shows as avatars and a count (Dxxx): one with a Matrix id
+ * as the room knows that member (TanStack Query, the members of the room),
+ * else by the name of the key. A reader whose own Matrix id is among them,
+ * who did not send it, gets « Yes » / « No » with the stack of the
+ * workplace (`useMeetingAnswer`).
  *
  * Used by: MessageItem.
  */
 export function MeetingMessage({
-  meeting
+  roomId,
+  meeting,
+  isOwn
 }: {
+  roomId: string
   meeting: AnnouncedMeeting
+  /** Sent by the reader: the organizer, who answers nothing. */
+  isOwn: boolean
 }): ReactElement {
   const { t, lang } = useI18n()
-  const { app, twakeCalendarUrl } = useChatApp()
+  const { app, accountKey, userId, twakeCalendarUrl } = useChatApp()
   const readerZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   // The day on the tile: the one « When » starts on
   const tileZone = meeting.allDay ? 'UTC' : readerZone
@@ -48,29 +65,99 @@ export function MeetingMessage({
     twakeCalendarUrl,
     t('meeting.seeInCalendar')
   )
+  // Calendar opens an event by its uid; any member writes the key: a name
+  // proves nobody, only the reader's own Matrix id does
+  const isInvited =
+    !isOwn &&
+    meeting.uid !== '' &&
+    app.meetingScheduler !== null &&
+    meeting.attendees.some(attendee => attendee.userId === userId)
+  const answer = useMeetingAnswer(
+    roomId,
+    meeting,
+    calendar?.isService ? calendar.href : null
+  )
+  const avatars = useAttendeeAvatars(roomId, accountKey, meeting)
   return (
-    <MeetingCard
-      title={meeting.title}
-      month={part({ month: 'short' })}
-      day={part({ day: 'numeric' })}
-      whenLabel={t('meeting.when')}
-      when={meetingWhen(meeting, lang, readerZone)}
-      video={
-        video && {
-          ...video,
-          copyLabel: t('chat.copyLink'),
-          onCopy: () => {
-            void copyLink(video.href, {
-              copied: t('chat.linkCopied'),
-              refused: t('chat.copyRefused')
-            })
+    <>
+      <MeetingCard
+        title={meeting.title}
+        month={part({ month: 'short' })}
+        day={part({ day: 'numeric' })}
+        whenLabel={t('meeting.when')}
+        when={meetingWhen(meeting, lang, readerZone)}
+        video={
+          video && {
+            ...video,
+            copyLabel: t('chat.copyLink'),
+            onCopy: () => {
+              void copyLink(video.href, {
+                copied: t('chat.linkCopied'),
+                refused: t('chat.copyRefused')
+              })
+            }
           }
         }
-      }
-      calendar={calendar}
-      onJoinClick={href => openCallInTwakeSpace(href, app.meetUrl)}
-    />
+        calendar={calendar}
+        onJoinClick={href => openCallInTwakeSpace(href, app.meetUrl)}
+        attendees={{
+          avatars,
+          label: t('meeting.participants', { smart_count: avatars.length })
+        }}
+        {...(isInvited
+          ? {
+              answers: {
+                label: t('meeting.answerLabel'),
+                yesLabel: t('meeting.yes'),
+                noLabel: t('meeting.no'),
+                onAnswer: answer.answer
+              }
+            }
+          : {})}
+      />
+      {answer.dialog}
+    </>
   )
+}
+
+/** Size of an attendee's avatar on the card. */
+const FACE = 24
+
+/**
+ * An avatar for each attendee of the meeting: one with a Matrix id drawn as
+ * the room knows that member, picture and name, else by the name of the
+ * key; one with neither, a generic one. The members are read only for a
+ * meeting that names someone by an id.
+ */
+function useAttendeeAvatars(
+  roomId: string,
+  accountKey: string,
+  meeting: AnnouncedMeeting
+): ReactNode[] {
+  const { app } = useChatApp()
+  const { data: members = [] } = useQuery({
+    ...membersQuery(app, accountKey, roomId),
+    enabled: meeting.attendees.some(attendee => attendee.userId !== null)
+  })
+  const byId = new Map<string, RoomMemberDetail>(
+    members.map(member => [member.userId, member])
+  )
+  return meeting.attendees.map((attendee, index) => {
+    const member = attendee.userId ? byId.get(attendee.userId) : undefined
+    const name = member?.name ?? attendee.name ?? attendee.userId
+    // The list never changes: its place is its key
+    const key = `${String(index)}${attendee.userId ?? ''}`
+    return name ? (
+      <PersonAvatar
+        key={key}
+        name={name}
+        mxcUrl={member?.avatarUrl ?? null}
+        size={FACE}
+      />
+    ) : (
+      <Avatar key={key} size={FACE} alt="" />
+    )
+  })
 }
 
 /**

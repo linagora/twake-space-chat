@@ -1127,7 +1127,11 @@ function MessageItemView({
         />
       ) : null}
       {message.calendarEvent ? (
-        <MeetingMessage meeting={message.calendarEvent} />
+        <MeetingMessage
+          roomId={roomId}
+          meeting={message.calendarEvent}
+          isOwn={message.isOwn}
+        />
       ) : null}
       {question ? (
         <QuestionAnswers roomId={roomId} question={question} />

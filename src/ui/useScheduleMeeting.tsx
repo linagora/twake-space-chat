@@ -3,7 +3,6 @@ import { useState, type ReactElement } from 'react'
 
 import { Button, Snackbar } from '@linagora/twake-mui'
 
-import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
 import {
   type AnnouncedMeeting,
   announceMeeting,
@@ -14,6 +13,7 @@ import {
 
 import { type MeetingEnd } from './MeetingDialog'
 import { inputOf } from './analyticsCapture'
+import { openTab, signInThenOpen } from './calendarTab'
 import { useChatApp } from './chatAppContext'
 import { MeetingDialog } from './lazyPanels'
 import { meetingAttendeesQuery, readAddressBookOnce } from './queries'
@@ -140,45 +140,6 @@ export function useScheduleMeeting(
       </>
     )
   }
-}
-
-/**
- * Signs in to the Twake SSO as the Drive picker does (hidden frame, then
- * popup), then `onSignedIn`; a refused sign-in (popup blocked or closed), or
- * a page still signed out after it, goes to `onFailed`. The sign-in is asked
- * synchronously, so call it within the click: a popup opened after an await
- * is blocked by the browser.
- */
-function signInThenOpen(
-  scheduler: MeetingScheduler,
-  onSignedIn: () => void,
-  onFailed: () => void
-): void {
-  void scheduler
-    .signIn()
-    .then(() => scheduler.isSignedIn())
-    .catch(() => false)
-    .then(isSignedIn => {
-      if (isSignedIn) onSignedIn()
-      else onFailed()
-      return isSignedIn
-    })
-}
-
-/**
- * A tab of Calendar, opened now and sent to `url` once known: a tab opened
- * after a request, or without a click of the user, is blocked. A refused
- * one goes to `onRefused` with its address.
- */
-function openTab(url: Promise<string>, onRefused: (url: string) => void): void {
-  // Not `noopener`: the browser would then answer null, refused or not
-  const tab = window.open('', '_blank')
-  if (tab) tab.opener = null
-  void url.then(address => {
-    if (tab) tab.location.href = address
-    else onRefused(address)
-    return address
-  })
 }
 
 /** The form of Calendar one click away, when the browser refused its tab. */
