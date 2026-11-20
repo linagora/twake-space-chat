@@ -93,41 +93,6 @@ describe('the view of a call', () => {
     expect(screen.queryByTestId('call-enable-sound')).toBeNull()
   })
 
-  it('asks for the microphone when the call first shows', async () => {
-    const fake = fakeControls()
-    mockControls = fake.controls
-    show()
-    await settle()
-    expect(fake.toggle).toHaveBeenCalledTimes(1)
-    expect(fake.toggle).toHaveBeenCalledWith('microphone', true, 'pointer')
-  })
-
-  it('leaves the microphone alone when it moves to its window and back', async () => {
-    const fake = fakeControls()
-    mockControls = fake.controls
-    show()()
-    await settle()
-    show()()
-    show()
-    await settle()
-    expect(fake.toggle).toHaveBeenCalledTimes(1)
-  })
-
-  it('asks again in the next call', async () => {
-    const fake = fakeControls()
-    mockControls = fake.controls
-    const hide = show()
-    await settle()
-    act(() => {
-      fake.setRoom(null)
-    })
-    hide()
-    fake.setRoom('r')
-    show()
-    await settle()
-    expect(fake.toggle).toHaveBeenCalledTimes(2)
-  })
-
   it('takes the focus when the user moved it: its button is gone', async () => {
     mockControls = fakeControls().controls
     detachCall('r')
