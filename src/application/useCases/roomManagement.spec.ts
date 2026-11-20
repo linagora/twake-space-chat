@@ -265,8 +265,10 @@ describe('the choice of the conversation waits for the room list', () => {
 
   it('starts the conversation once the list is settled', async () => {
     const deps = { ...setup(), roomList: partialList() }
+    const save = jest.spyOn(deps.roomManagement, 'saveDirectRoom')
     const started = makeStartDirectChat(deps)('@bob:t', 'pointer')
     await jest.advanceTimersByTimeAsync(2_000)
+    expect(save).not.toHaveBeenCalled()
 
     settle(deps.roomList)
     await jest.advanceTimersByTimeAsync(1_000)

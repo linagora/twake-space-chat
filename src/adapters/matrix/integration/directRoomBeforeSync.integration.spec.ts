@@ -5,7 +5,9 @@
 // an older group, written to m.direct for good. The conversation with a
 // person is chosen once the room list is settled, whenever « Message » is
 // clicked.
-import { startUser, type ChatUser } from './chatUsers'
+import { EventType } from 'matrix-js-sdk'
+
+import { startUser, waitFor, type ChatUser } from './chatUsers'
 import { registerUser } from './registerUser'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
@@ -137,58 +139,111 @@ function holdFirstSync(): { release: () => void; restore: () => void } {
   }
 }
 
+interface Seeded {
+  a: Account
+  b: Account
+  olderGroup: string
+  newerGroup: string
+  emptyDm: string
+}
+
+/** Empty DM in m.direct of a, older group, newer group, both with messages. */
+async function seed(tag: string): Promise<Seeded> {
+  const a = await signUp(`early${RUN}${tag}a`)
+  const b = await signUp(`early${RUN}${tag}b`)
+  const olderGroup = await roomOfTwo(a, b)
+  await talk(olderGroup, [a, b], 4)
+  const newerGroup = await roomOfTwo(a, b)
+  await talk(newerGroup, [a, b], 3)
+  const emptyDm = await roomOfTwo(a, b, { is_direct: true })
+  await call(
+    'PUT',
+    `/_matrix/client/v3/user/${enc(a.id)}/account_data/m.direct`,
+    a.token,
+    { [b.id]: [emptyDm] }
+  )
+  return { a, b, olderGroup, newerGroup, emptyDm }
+}
+
+/** « Message » on the profile of b: what opened, and what m.direct got. */
+async function writeToB(
+  user: ChatUser,
+  seeded: Seeded,
+  beforeAwait: () => void = () => undefined
+): Promise<Json> {
+  const { a, b, olderGroup, newerGroup, emptyDm } = seeded
+  const roomsAtClick = user.chat.client.getRooms().length
+  const started = user.app.rooms.startDirectChat(b.id, 'pointer')
+  beforeAwait()
+  const result = await started
+  const labels = new Map([
+    [olderGroup, 'older group'],
+    [newerGroup, 'newer group'],
+    [emptyDm, 'empty DM']
+  ])
+  const name = (roomId: string): string =>
+    labels.get(roomId) ?? `another room (${roomId})`
+  const direct = (await readAccountData(a, 'm.direct'))[b.id] as
+    string[] | undefined
+  const record = await readAccountData(a, 'app.twake.chat.direct_migrated')
+  return {
+    roomsAtClick,
+    opened: result.ok ? name(result.roomId) : result.error,
+    olderGroupInDirect: direct?.includes(olderGroup) ?? false,
+    olderGroupRecorded: JSON.stringify(record).includes(olderGroup)
+  }
+}
+
 describe('« Message » before the sync brought the rooms (PR #1379)', () => {
   it('opens the newer group with messages, not the empty DM of m.direct, and never writes the older group to m.direct', async () => {
-    const a = await signUp(`early${RUN}a`)
-    const b = await signUp(`early${RUN}b`)
-    const olderGroup = await roomOfTwo(a, b)
-    await talk(olderGroup, [a, b], 4)
-    const newerGroup = await roomOfTwo(a, b)
-    await talk(newerGroup, [a, b], 3)
-    const emptyDm = await roomOfTwo(a, b, { is_direct: true })
-    await call(
-      'PUT',
-      `/_matrix/client/v3/user/${enc(a.id)}/account_data/m.direct`,
-      a.token,
-      { [b.id]: [emptyDm] }
-    )
-
+    const seeded = await seed('h')
     const held = holdFirstSync()
     let user: ChatUser | null = null
+    let releasing: ReturnType<typeof setTimeout> | undefined
     try {
-      user = await startUser(a.name, { isNewDevice: true })
-      const roomsAtClick = user.chat.client.getRooms().length
-      // « Message » on the profile of b, 0.5 s after the page loaded
-      const started = user.app.rooms.startDirectChat(b.id, 'pointer')
-      const releasing = setTimeout(held.release, 2_000)
-      const result = await started
-      clearTimeout(releasing)
-
-      const labels = new Map([
-        [olderGroup, 'older group'],
-        [newerGroup, 'newer group'],
-        [emptyDm, 'empty DM']
-      ])
-      const name = (roomId: string): string =>
-        labels.get(roomId) ?? `another room (${roomId})`
-      const direct = (await readAccountData(a, 'm.direct'))[b.id] as
-        string[] | undefined
-      const record = await readAccountData(a, 'app.twake.chat.direct_migrated')
-      expect({
-        roomsAtClick,
-        opened: result.ok ? name(result.roomId) : result.error,
-        olderGroupInDirect: direct?.includes(olderGroup) ?? false,
-        olderGroupRecorded: JSON.stringify(record).includes(olderGroup)
-      }).toEqual({
+      user = await startUser(seeded.a.name, { isNewDevice: true })
+      // Clicked 0.5 s after the page loaded: the rooms come 2 s later
+      const outcome = await writeToB(user, seeded, () => {
+        releasing = setTimeout(held.release, 2_000)
+      })
+      expect(outcome).toEqual({
         roomsAtClick: 0,
         opened: 'newer group',
         olderGroupInDirect: false,
         olderGroupRecorded: false
       })
     } finally {
+      clearTimeout(releasing)
       held.release()
       held.restore()
       user?.chat.stop()
+    }
+  }, 120_000)
+
+  // Control, same seed: once the client holds every room, the rule of the
+  // choice opens the newer group (the expectation above is the need, not a
+  // guess)
+  it('opens the newer group when clicked once the client holds every room', async () => {
+    const seeded = await seed('s')
+    const { olderGroup, newerGroup, emptyDm } = seeded
+    const user = await startUser(seeded.a.name, { isNewDevice: true })
+    try {
+      const client = user.chat.client
+      await waitFor(() =>
+        Promise.resolve(
+          [olderGroup, newerGroup, emptyDm].every(
+            id => client.getRoom(id)?.getMyMembership() === 'join'
+          ) && client.getAccountData(EventType.Direct) !== undefined
+        )
+      )
+      expect(await writeToB(user, seeded)).toEqual({
+        roomsAtClick: 3,
+        opened: 'newer group',
+        olderGroupInDirect: false,
+        olderGroupRecorded: false
+      })
+    } finally {
+      user.chat.stop()
     }
   }, 120_000)
 })
