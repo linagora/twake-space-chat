@@ -28,4 +28,25 @@ describe('the events of the advanced settings of a room', () => {
     expect(row).toContain('`followAllThreads`')
     expect(row).toContain('`badgeEveryMessage`')
   })
+
+  // Lot D (Clément, 2026-11-20): the change also carries « Desktop
+  // notifications » and « Mobile notifications »
+  it('documents Desktop and Mobile in the change', () => {
+    const row =
+      docs
+        .split('\n')
+        .find(line => line.includes('`room_notification_prefs_changed`')) ?? ''
+
+    expect(row).toContain('`desktop`')
+    expect(row).toContain('`mobile`')
+  })
+
+  it('declares Desktop and Mobile as booleans of the change in the catalogue', () => {
+    const entry =
+      /name: 'room_notification_prefs_changed'[^}]*\}/.exec(catalogue)?.[0] ??
+      ''
+
+    expect(entry).toMatch(/\bdesktop: boolean\b/)
+    expect(entry).toMatch(/\bmobile: boolean\b/)
+  })
 })

@@ -37,6 +37,56 @@ export type WatchNotifications = (screen: {
   assistantRequestText?: string
 }) => () => void
 
+/** The system notification of a message, as the preferences show it. */
+function notificationOf(
+  notice: IncomingNotice,
+  preferences: NotificationPreferences,
+  screen: Parameters<WatchNotifications>[0]
+): Parameters<Notifier['show']>[0] {
+  const spaceId = screen.spaceOf?.(notice.roomId)
+  return {
+    title: notice.isDirect
+      ? notice.senderName
+      : `${notice.senderName} · ${notice.roomName}`,
+    // Hidden on a shared screen: the person, never what they wrote
+    body: notice.isAssistantRequest
+      ? (screen.assistantRequestText ?? '')
+      : preferences.showText
+        ? notice.text
+        : '',
+    // The same message from two tabs, the push worker, or twice: once
+    tag: notice.messageId,
+    roomId: notice.roomId,
+    ...(notice.isSilent ? { silent: true } : {}),
+    ...(spaceId === undefined ? {} : { spaceId })
+  }
+}
+
+/** The message deserves a notice here: the screen, the master rule, the room. */
+async function isTold(
+  deps: Pick<
+    Parameters<typeof makeWatchNotifications>[0],
+    'roomList' | 'notificationRules'
+  >,
+  notice: IncomingNotice,
+  screen: Parameters<WatchNotifications>[0]
+): Promise<boolean> {
+  const { roomList, notificationRules } = deps
+  if (screen.isRoomOnScreen(notice.roomId)) return false
+  // The master push rule: nothing here either, whatever the room
+  if (await notificationRules.fetchDoNotDisturb()) return false
+  const [flags, settings] = await Promise.all([
+    roomList.fetchRoomFlags(notice.roomId),
+    notificationRules.fetchNotificationSettings()
+  ])
+  // « Desktop notifications » off: no notification, no sound, whatever the
+  // level; the counts are not touched (they never read this flag)
+  return (
+    flags.desktop !== false &&
+    shouldNotify(notice, flags.notificationLevel, settings)
+  )
+}
+
 export function makeWatchNotifications(deps: {
   chatRepository: Pick<ChatRepository, 'subscribeToIncoming'>
   roomList: Pick<RoomList, 'fetchRoomFlags'>
@@ -46,39 +96,16 @@ export function makeWatchNotifications(deps: {
   >
   notifier: Notifier
 }): WatchNotifications {
-  const { chatRepository, roomList, notificationRules, notifier } = deps
+  const { chatRepository, notifier } = deps
 
   const tell = async (
     notice: IncomingNotice,
     screen: Parameters<WatchNotifications>[0]
   ): Promise<void> => {
-    if (screen.isRoomOnScreen(notice.roomId)) return
-    // The master push rule: nothing here either, whatever the room
-    if (await notificationRules.fetchDoNotDisturb()) return
-    const [flags, settings] = await Promise.all([
-      roomList.fetchRoomFlags(notice.roomId),
-      notificationRules.fetchNotificationSettings()
-    ])
-    if (!shouldNotify(notice, flags.notificationLevel, settings)) return
+    if (!(await isTold(deps, notice, screen))) return
     const preferences = notifier.fetchPreferences()
     if (preferences.browser && !screen.isShownByWorker?.()) {
-      const spaceId = screen.spaceOf?.(notice.roomId)
-      notifier.show({
-        title: notice.isDirect
-          ? notice.senderName
-          : `${notice.senderName} · ${notice.roomName}`,
-        // Hidden on a shared screen: the person, never what they wrote
-        body: notice.isAssistantRequest
-          ? (screen.assistantRequestText ?? '')
-          : preferences.showText
-            ? notice.text
-            : '',
-        // The same message from two tabs, the push worker, or twice: once
-        tag: notice.messageId,
-        roomId: notice.roomId,
-        ...(notice.isSilent ? { silent: true } : {}),
-        ...(spaceId === undefined ? {} : { spaceId })
-      })
+      notifier.show(notificationOf(notice, preferences, screen))
     }
     if (preferences.sound && !notice.isSilent) notifier.playSound()
   }

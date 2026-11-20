@@ -90,6 +90,7 @@ import { EASE_OUT, MENU_TIMEOUT } from '@/ds/motion'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
 
 import { LinkPreview } from './LinkPreview'
+import { MeetingMessage } from './MeetingMessage'
 import { notifyMessageFailed } from './MessageDialogs'
 import { TranslatedText, useMessageTranslation } from './MessageTranslation'
 import { PersonAvatar } from './PersonAvatar'
@@ -876,8 +877,11 @@ function MessageItemView({
         />
       }
       content={
-        // A poll draws its question in its card
-        message.undecryptable || message.notice || message.poll ? null : (
+        // A poll draws its question in its card, a meeting its own (D769)
+        message.undecryptable ||
+        message.notice ||
+        message.poll ||
+        message.calendarEvent ? null : (
           <>
             <TranslatedText
               translation={translation.shown}
@@ -1121,6 +1125,9 @@ function MessageItemView({
           poll={message.poll}
           isSent={message.sendStatus === 'sent'}
         />
+      ) : null}
+      {message.calendarEvent ? (
+        <MeetingMessage meeting={message.calendarEvent} />
       ) : null}
       {question ? (
         <QuestionAnswers roomId={roomId} question={question} />

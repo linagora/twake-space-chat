@@ -477,6 +477,10 @@
       "listedHelp": "Chiunque può trovare questa stanza nell’elenco pubblico."
     },
     "advancedSettings": "Impostazioni avanzate",
+    "desktopNotifications": "Notifiche desktop",
+    "desktopNotificationsHelp": "Vedrai un banner all'arrivo di nuovi messaggi.",
+    "mobileNotifications": "Notifiche mobili",
+    "mobileNotificationsHelp": "Il tuo telefono viene avvisato dei nuovi messaggi.",
     "followAllThreads": "Segui tutti i thread",
     "followAllThreadsHelp": "Ricevi una notifica per ogni nuovo thread e le sue risposte.",
     "badgeEveryMessage": "Badge per ogni nuovo messaggio",
@@ -1189,7 +1193,10 @@
     "schedule": "Pianifica una riunione",
     "unavailable": "Impossibile aprire Twake Calendar qui.",
     "openCalendar": "Apri Twake Calendar",
-    "attendeesUnavailable": "Non è stato possibile aggiungere i partecipanti"
+    "attendeesUnavailable": "Non è stato possibile aggiungere i partecipanti",
+    "when": "Quando",
+    "join": "Partecipa",
+    "seeInCalendar": "Vedi nel tuo calendario"
   },
   "status": {
     "set": "Imposta il mio stato",

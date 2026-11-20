@@ -42,8 +42,10 @@ export interface RoomList {
     isIn: boolean
   ): Promise<Result<RoomRequestError>>
   /**
-   * « Follow every thread » and « Badge every new message » of the room,
-   * read back in its flags; its notification level is left as it is.
+   * The advanced settings of the room: Desktop (account data), Mobile (a
+   * push rule of the server), « Follow every thread » and « Badge every new
+   * message », read back in its flags; its notification level is left as it
+   * is. A refused Mobile saves nothing.
    */
   saveRoomNotificationPrefs(
     roomId: string,

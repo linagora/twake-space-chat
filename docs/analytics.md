@@ -274,7 +274,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_marked_unread_failed` | | `roomId`, `errorCode` |
 | `room_tag_changed` | A room filed among the favourites, at the bottom (low priority), or back by its kind | `roomId`, `tag`: `favourite`, `low_priority`, `none`, `input` |
 | `room_tag_failed` | | `roomId`, `errorCode` |
-| `room_notification_prefs_changed` | « Advanced settings » of a room saved: « Follow every thread », « Badge every new message » | `roomId`, `followAllThreads`, `badgeEveryMessage`: booleans, `input` |
+| `room_notification_prefs_changed` | « Advanced settings » of a room saved: « Desktop notifications », « Mobile notifications », « Follow every thread », « Badge every new message » | `roomId`, `desktop`, `mobile`, `followAllThreads`, `badgeEveryMessage`: booleans, `input` |
 | `room_notification_prefs_failed` | | `roomId`, `errorCode` |
 | `room_folder_changed` | A room put in a folder of the user, or taken out (create, rename and delete of a folder send one per room) (D237) | `roomId`, `isIn`: boolean, `input` |
 | `room_folder_failed` | | `roomId`, `errorCode` |

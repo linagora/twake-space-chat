@@ -7,10 +7,19 @@ import {
 // the global account data `app.twake.chat.room_notification_prefs`,
 // `{ rooms: { "<roomId>": { follow_all_threads?: true, badge_every_message?: true } } }`.
 // Another client may have written anything there: it reads as off.
+// Lot D adds « Desktop notifications » to the same entry, `desktop: false`
+// while off, absent = on: every read carries it (on unless written false),
+// see roomNotificationPrefs.desktop.spec.ts. « Mobile notifications » is a
+// push rule, not a key of this account data.
 
 const ROOM = '!room:twake.app'
 const OTHER = '!other:twake.app'
-const OFF = { followAllThreads: false, badgeEveryMessage: false }
+// A room never set: both switches off, Desktop on
+const NEVER_SET = {
+  followAllThreads: false,
+  badgeEveryMessage: false,
+  desktop: true
+}
 
 describe('reading the advanced settings of a room', () => {
   it('reads both switches of the room', () => {
@@ -20,7 +29,8 @@ describe('reading the advanced settings of a room', () => {
 
     expect(readRoomNotificationPrefs(content, ROOM)).toEqual({
       followAllThreads: true,
-      badgeEveryMessage: true
+      badgeEveryMessage: true,
+      desktop: true
     })
   })
 
@@ -29,20 +39,21 @@ describe('reading the advanced settings of a room', () => {
 
     expect(readRoomNotificationPrefs(content, ROOM)).toEqual({
       followAllThreads: false,
-      badgeEveryMessage: true
+      badgeEveryMessage: true,
+      desktop: true
     })
   })
 
   it('reads a room that is not in the map as both off', () => {
     const content = { rooms: { [OTHER]: { follow_all_threads: true } } }
 
-    expect(readRoomNotificationPrefs(content, ROOM)).toEqual(OFF)
+    expect(readRoomNotificationPrefs(content, ROOM)).toEqual(NEVER_SET)
   })
 
   it('reads no account data at all as both off', () => {
-    expect(readRoomNotificationPrefs(undefined, ROOM)).toEqual(OFF)
-    expect(readRoomNotificationPrefs(null, ROOM)).toEqual(OFF)
-    expect(readRoomNotificationPrefs({}, ROOM)).toEqual(OFF)
+    expect(readRoomNotificationPrefs(undefined, ROOM)).toEqual(NEVER_SET)
+    expect(readRoomNotificationPrefs(null, ROOM)).toEqual(NEVER_SET)
+    expect(readRoomNotificationPrefs({}, ROOM)).toEqual(NEVER_SET)
   })
 
   it('reads whatever another client wrote that is not the format as off', () => {
@@ -57,7 +68,7 @@ describe('reading the advanced settings of a room', () => {
       { rooms: { [ROOM]: null } },
       { rooms: { [ROOM]: [true, true] } }
     ]) {
-      expect(readRoomNotificationPrefs(content, ROOM)).toEqual(OFF)
+      expect(readRoomNotificationPrefs(content, ROOM)).toEqual(NEVER_SET)
     }
   })
 
@@ -66,7 +77,7 @@ describe('reading the advanced settings of a room', () => {
       rooms: { [ROOM]: { follow_all_threads: 'true', badge_every_message: 1 } }
     }
 
-    expect(readRoomNotificationPrefs(content, ROOM)).toEqual(OFF)
+    expect(readRoomNotificationPrefs(content, ROOM)).toEqual(NEVER_SET)
   })
 })
 
@@ -75,7 +86,8 @@ describe('writing the advanced settings of a room', () => {
     expect(
       withRoomNotificationPrefs(undefined, ROOM, {
         followAllThreads: true,
-        badgeEveryMessage: true
+        badgeEveryMessage: true,
+        desktop: true
       })
     ).toEqual({
       rooms: { [ROOM]: { follow_all_threads: true, badge_every_message: true } }
@@ -86,7 +98,8 @@ describe('writing the advanced settings of a room', () => {
     expect(
       withRoomNotificationPrefs(undefined, ROOM, {
         followAllThreads: true,
-        badgeEveryMessage: false
+        badgeEveryMessage: false,
+        desktop: true
       })
     ).toEqual({ rooms: { [ROOM]: { follow_all_threads: true } } })
   })
@@ -99,7 +112,7 @@ describe('writing the advanced settings of a room', () => {
       }
     }
 
-    expect(withRoomNotificationPrefs(content, ROOM, OFF)).toEqual({
+    expect(withRoomNotificationPrefs(content, ROOM, NEVER_SET)).toEqual({
       rooms: { [OTHER]: { badge_every_message: true } }
     })
   })
@@ -114,7 +127,8 @@ describe('writing the advanced settings of a room', () => {
     expect(
       withRoomNotificationPrefs(content, ROOM, {
         followAllThreads: false,
-        badgeEveryMessage: true
+        badgeEveryMessage: true,
+        desktop: true
       })
     ).toEqual({
       rooms: {
@@ -129,14 +143,19 @@ describe('writing the advanced settings of a room', () => {
       expect(
         withRoomNotificationPrefs(content, ROOM, {
           followAllThreads: true,
-          badgeEveryMessage: false
+          badgeEveryMessage: false,
+          desktop: true
         })
       ).toEqual({ rooms: { [ROOM]: { follow_all_threads: true } } })
     }
   })
 
   it('reads back what it wrote', () => {
-    const prefs = { followAllThreads: false, badgeEveryMessage: true }
+    const prefs = {
+      followAllThreads: false,
+      badgeEveryMessage: true,
+      desktop: true
+    }
 
     expect(
       readRoomNotificationPrefs(
@@ -147,30 +166,32 @@ describe('writing the advanced settings of a room', () => {
   })
 })
 
-// A later version adds other keys to the entry of a room (`desktop`,
-// `mobile`): a tab left open on this version must not erase them
+// A later version adds other keys to the entry of a room: a tab left open on
+// this version must not erase them. `desktop` is a key of this version now
+// (lot D); `mobile` is not (the phone is a push rule), so it stays unknown
 describe('writing the advanced settings of a room, beside keys of a later version', () => {
   it('keeps the other keys of the room when a switch goes off', () => {
     const content = {
-      rooms: { [ROOM]: { desktop: false, follow_all_threads: true } }
+      rooms: { [ROOM]: { sound: 'ping', follow_all_threads: true } }
     }
 
-    expect(withRoomNotificationPrefs(content, ROOM, OFF)).toEqual({
-      rooms: { [ROOM]: { desktop: false } }
+    expect(withRoomNotificationPrefs(content, ROOM, NEVER_SET)).toEqual({
+      rooms: { [ROOM]: { sound: 'ping' } }
     })
   })
 
   it('keeps the other keys of the room when a switch goes on', () => {
-    const content = { rooms: { [ROOM]: { desktop: false, mobile: false } } }
+    const content = { rooms: { [ROOM]: { sound: 'ping', mobile: false } } }
 
     expect(
       withRoomNotificationPrefs(content, ROOM, {
         followAllThreads: false,
-        badgeEveryMessage: true
+        badgeEveryMessage: true,
+        desktop: true
       })
     ).toEqual({
       rooms: {
-        [ROOM]: { desktop: false, mobile: false, badge_every_message: true }
+        [ROOM]: { sound: 'ping', mobile: false, badge_every_message: true }
       }
     })
   })
@@ -186,7 +207,7 @@ describe('writing the advanced settings of a room, beside keys of a later versio
       }
     }
 
-    expect(withRoomNotificationPrefs(content, ROOM, OFF)).toEqual({
+    expect(withRoomNotificationPrefs(content, ROOM, NEVER_SET)).toEqual({
       rooms: { [ROOM]: { mobile: false } }
     })
   })
@@ -194,6 +215,8 @@ describe('writing the advanced settings of a room, beside keys of a later versio
   it('still removes a room left with no key at all', () => {
     const content = { rooms: { [ROOM]: { follow_all_threads: true } } }
 
-    expect(withRoomNotificationPrefs(content, ROOM, OFF)).toEqual({ rooms: {} })
+    expect(withRoomNotificationPrefs(content, ROOM, NEVER_SET)).toEqual({
+      rooms: {}
+    })
   })
 })

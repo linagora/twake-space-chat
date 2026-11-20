@@ -477,6 +477,10 @@
       "listedHelp": "Jeder kann diesen Raum im öffentlichen Verzeichnis finden."
     },
     "advancedSettings": "Erweiterte Einstellungen",
+    "desktopNotifications": "Desktop-Benachrichtigungen",
+    "desktopNotificationsHelp": "Bei neuen Nachrichten erscheint ein Banner.",
+    "mobileNotifications": "Mobile Benachrichtigungen",
+    "mobileNotificationsHelp": "Ihr Telefon wird über neue Nachrichten informiert.",
     "followAllThreads": "Allen Threads folgen",
     "followAllThreadsHelp": "Bei jedem neuen Thread und seinen Antworten benachrichtigt werden.",
     "badgeEveryMessage": "Badge für jede neue Nachricht",
@@ -1189,7 +1193,10 @@
     "schedule": "Besprechung planen",
     "unavailable": "Twake Calendar konnte hier nicht geöffnet werden.",
     "openCalendar": "Twake Calendar öffnen",
-    "attendeesUnavailable": "Teilnehmende konnten nicht hinzugefügt werden"
+    "attendeesUnavailable": "Teilnehmende konnten nicht hinzugefügt werden",
+    "when": "Wann",
+    "join": "Beitreten",
+    "seeInCalendar": "Im Kalender ansehen"
   },
   "status": {
     "set": "Meinen Status festlegen",

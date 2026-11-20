@@ -189,7 +189,23 @@ describe('the language a message is translated into by itself', () => {
     ['a message of the user', { isOwn: true }],
     ['a message without text', { text: '' }],
     ['a message that cannot be decrypted', { undecryptable: 'missing_keys' }],
-    ['a notice', { notice: 'unsupported' }]
+    ['a notice', { notice: 'unsupported' }],
+    // Drawn as a card: its text is only the fallback of other clients (D769)
+    [
+      'a meeting of Twake Calendar',
+      {
+        calendarEvent: {
+          uid: 'uid-1',
+          title: 'Réunion',
+          start: '2026-11-12T09:00:00Z',
+          end: '2026-11-12T10:00:00Z',
+          allDay: false,
+          timeZone: 'Europe/Paris',
+          videoConferenceUrl: null,
+          url: null
+        }
+      }
+    ]
   ])('is none for %s', (_case, overrides) => {
     const message = aMessage({ text: FRENCH, ...overrides })
     expect(autoTranslationOf(message, 'translate-english')).toBeUndefined()
