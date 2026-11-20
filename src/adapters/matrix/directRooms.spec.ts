@@ -500,15 +500,96 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
     expect(create).not.toHaveBeenCalled()
   })
 
-  it('writes nothing to m.direct for a room of two found by its members: every client reads it, and that room is a guess (D758)', async () => {
-    const direct = { [CAROL]: ['!carolroom:t'], [BOB]: ['!rooma:t'] }
-    const { rooms, save } = await account([ROOM_A, ROOM_C], direct)
+  // The click writes what it opens (Clément, 2026-11-20): little by little the
+  // old rooms of two become the conversations every client reads
+
+  it('lists the room of two it opens in m.direct under them, after their other rooms, the server copy kept', async () => {
+    const { rooms, save } = await account(
+      [ROOM_A, ROOM_C],
+      { [CAROL]: ['!carolroom:t'], [BOB]: ['!rooma:t'] },
+      {
+        // A conversation another device listed, not synced here yet
+        direct: {
+          [CAROL]: ['!carolroom:t'],
+          '@dave:t': ['!daveroom:t'],
+          [BOB]: ['!rooma:t']
+        }
+      }
+    )
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!roomc:t'
+    })
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(save).toHaveBeenCalledWith(EventType.Direct, {
+      [CAROL]: ['!carolroom:t'],
+      '@dave:t': ['!daveroom:t'],
+      [BOB]: ['!rooma:t', '!roomc:t']
+    })
+  })
+
+  it('lists the room of their is_direct invitation it opens in m.direct when it has no entry for them', async () => {
+    const { rooms, save } = await account(
+      [{ id: '!bobdm:t', creator: BOB, invitedBy: BOB, messages: [NOW - DAY] }],
+      { [CAROL]: ['!carolroom:t'] }
+    )
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!bobdm:t'
+    })
+    expect(save).toHaveBeenCalledWith(EventType.Direct, {
+      [CAROL]: ['!carolroom:t'],
+      [BOB]: ['!bobdm:t']
+    })
+  })
+
+  it('writes nothing when m.direct already lists the room it opens under them', async () => {
+    const { rooms, save } = await account([ROOM_A, ROOM_C], {
+      [BOB]: ['!rooma:t', '!roomc:t']
+    })
 
     await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
       ok: true,
       roomId: '!roomc:t'
     })
     expect(save).not.toHaveBeenCalled()
+  })
+
+  it('opens the room anyway when listing it in m.direct fails', async () => {
+    const { rooms, save, create } = await account([ROOM_A, ROOM_C], IN_DIRECT)
+    save.mockRejectedValue(new MatrixError({ errcode: 'M_UNKNOWN' }, 502))
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!roomc:t'
+    })
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('opens the room anyway when the server copy of m.direct cannot be read for the write', async () => {
+    const { rooms, create } = await account([ROOM_A, ROOM_C], IN_DIRECT, {
+      fails: 'direct'
+    })
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!roomc:t'
+    })
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('only reads when asked which room is the conversation (fetchDirectRoomId writes nothing)', async () => {
+    const { rooms, save, create, invite } = await account(
+      [ROOM_A, ROOM_C],
+      IN_DIRECT
+    )
+
+    await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe('!roomc:t')
+    expect(save).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
+    expect(invite).not.toHaveBeenCalled()
   })
 
   it('takes a room of two with no join rule for invite-only, the default of the spec', async () => {
