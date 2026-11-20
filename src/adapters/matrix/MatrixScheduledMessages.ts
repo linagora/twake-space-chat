@@ -71,18 +71,22 @@ function mentionsRead(content: IContent): Mention[] {
   return mentions
 }
 
+/** When the server sends it: the moment its delay started plus the delay. */
+const sendAtOf = (event: DelayedEvent): number =>
+  (event.delayed_since_ts ?? event.running_since ?? 0) +
+  (event.delay_ms ?? event.delay ?? 0)
+
 function toScheduled(event: DelayedEvent): ScheduledMessage {
   const body = event.content.body as string
-  const replyTo = event.content['m.relates_to']?.['m.in_reply_to']?.event_id
+  const isEmote = event.content.msgtype === 'm.emote'
   return {
     id: event.delay_id,
     roomId: event.room_id,
     // « /me » goes back through the same preparation when it is scheduled again
-    text: event.content.msgtype === 'm.emote' ? `/me ${body}` : body,
-    sendAt:
-      (event.delayed_since_ts ?? event.running_since ?? 0) +
-      (event.delay_ms ?? event.delay ?? 0),
-    replyToId: replyTo ?? null,
+    text: isEmote ? `/me ${body}` : body,
+    sendAt: sendAtOf(event),
+    replyToId:
+      event.content['m.relates_to']?.['m.in_reply_to']?.event_id ?? null,
     mentions: mentionsRead(event.content)
   }
 }
