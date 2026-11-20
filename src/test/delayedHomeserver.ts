@@ -15,11 +15,12 @@ import {
 import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { MatrixChatRepository } from '@/adapters/matrix/MatrixChatRepository'
+import { DELAYED_EVENTS_FLAG } from '@/domain/extensions'
 
 export const ROOM_ID = '!room:twake.app'
 export const ENCRYPTED_ROOM_ID = '!secret:twake.app'
 const ME = '@me:twake.app'
-const DELAYED = '/_matrix/client/unstable/org.matrix.msc4140/delayed_events'
+const DELAYED = `/_matrix/client/unstable/${DELAYED_EVENTS_FLAG}/delayed_events`
 
 interface Answer {
   status: number
@@ -46,7 +47,7 @@ export interface DelayedHomeserver {
 }
 
 export interface DelayedHomeserverOptions {
-  /** `org.matrix.msc4140` in `/versions`; true by default. */
+  /** The MSC4140 flag in `/versions`; true by default. */
   isSupported?: boolean
   /** The answer to a delayed send; `{ delay_id: 'delay-1' }` by default. */
   send?: Answer
@@ -67,13 +68,13 @@ function answerTo(
       body: {
         versions: ['v1.11'],
         unstable_features: {
-          'org.matrix.msc4140': options.isSupported !== false
+          [DELAYED_EVENTS_FLAG]: options.isSupported !== false
         }
       }
     }
   }
   if (method === 'PUT' && path.includes('/send/')) {
-    if (!('org.matrix.msc4140.delay' in request.query)) {
+    if (!(`${DELAYED_EVENTS_FLAG}.delay` in request.query)) {
       return { status: 200, body: { event_id: '$sent' } }
     }
     return options.send ?? { status: 200, body: { delay_id: 'delay-1' } }
