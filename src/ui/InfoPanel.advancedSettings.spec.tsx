@@ -10,6 +10,7 @@ import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 import { withToasts } from '@/test/withToasts'
 
 import { InfoPanel } from './InfoPanel'
+import { LiveUpdates } from './LiveUpdates'
 
 // « Advanced settings » of a room (Clément, 2026-11-20, after Slack): the
 // « … » menu of the room info, beside the levels Every message / Mentions only
@@ -80,7 +81,13 @@ function setup(): InMemoryChatRepository {
   })
   repository.syncState = 'ready'
   renderInChatApp(
-    withToasts(<InfoPanel roomId={ROOM} onClose={() => undefined} />),
+    // As the app: the changes of the account reach the screens
+    withToasts(
+      <>
+        <LiveUpdates />
+        <InfoPanel roomId={ROOM} onClose={() => undefined} />
+      </>
+    ),
     repository
   )
   return repository

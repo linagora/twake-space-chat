@@ -50,4 +50,11 @@ describe('following a thread in a room that does not follow every thread', () =>
       isMuted: false
     })
   })
+
+  it('is the case when the room says nothing of it', () => {
+    expect(resolveThreadFollow(false, undefined)).toEqual({
+      isFollowing: false,
+      isMuted: false
+    })
+  })
 })

@@ -1,6 +1,10 @@
 import { createClient, EventType, MatrixEvent, Room } from 'matrix-js-sdk'
 
-import { computeRoomUnread, NO_FLAGS } from '@/domain/readState'
+import {
+  computeRoomUnread,
+  NO_FLAGS,
+  type ThreadReadState
+} from '@/domain/readState'
 import { type ThreadPref } from '@/domain/threadFollow'
 
 import { readThreadStates } from './readThreadStates'
@@ -59,7 +63,7 @@ const read = (
   room: Room,
   followsAllThreads: boolean,
   prefs: ReadonlyMap<string, ThreadPref> = new Map()
-) =>
+): ThreadReadState | undefined =>
   readThreadStates(
     room,
     ME,

@@ -51,6 +51,13 @@ describe('the follow of a thread in a room that follows every thread', () => {
     })
   })
 
+  it('reads a thread as not followed when no setting was ever saved', async () => {
+    expect(await prefsWith({}).fetchThreadFollow(ROOM, '$root')).toEqual({
+      isFollowing: false,
+      isMuted: false
+    })
+  })
+
   it('reads a thread of another room as not followed, as before', async () => {
     expect(
       await prefsWith(followsAll).fetchThreadFollow('!other:twake.app', '$root')

@@ -140,6 +140,32 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
     expect(flags.followAllThreads).toBe(true)
   })
 
+  it('keeps two rooms saved before the sync brought either back', async () => {
+    const { reader, setAccountData } = setUp()
+
+    await reader.saveRoomNotificationPrefs(ROOM, {
+      followAllThreads: true,
+      badgeEveryMessage: false
+    })
+    await reader.saveRoomNotificationPrefs(OTHER, {
+      followAllThreads: false,
+      badgeEveryMessage: true
+    })
+
+    expect(setAccountData).toHaveBeenLastCalledWith(TYPE, {
+      rooms: {
+        [ROOM]: { follow_all_threads: true },
+        [OTHER]: { badge_every_message: true }
+      }
+    })
+    expect(await reader.fetchRoomFlags(ROOM)).toMatchObject({
+      followAllThreads: true
+    })
+    expect(await reader.fetchRoomFlags(OTHER)).toMatchObject({
+      badgeEveryMessage: true
+    })
+  })
+
   it('says a refused write failed, and keeps the settings as they were', async () => {
     const { reader, setAccountData } = setUp()
     setAccountData.mockRejectedValue(new Error('M_FORBIDDEN'))

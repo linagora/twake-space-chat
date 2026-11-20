@@ -47,6 +47,13 @@ describe('readThreadSummaries in a room that follows every thread', () => {
     expect(summary?.isParticipating).toBe(false)
   })
 
+  it('lists it as not followed when the room says nothing of it, as before', () => {
+    expect(
+      readThreadSummaries(roomWithAliensThread(), ME, new Map())[0]
+        ?.isParticipating
+    ).toBe(false)
+  })
+
   it('lists it as not followed when the room does not follow every thread, as before', () => {
     const [summary] = readThreadSummaries(
       roomWithAliensThread(),

@@ -225,3 +225,32 @@ describe('the notifications of a room that badges every new message', () => {
     expect(notifier.shown).toEqual([])
   })
 })
+
+// Decision of the coordinator (2026-11-20): opening a « Nothing » room that
+// badges every new message reads what its row shows, as for the other rooms
+describe('opening a « nothing » room', () => {
+  it('starts at its unread messages when it badges every new message', async () => {
+    const { app, repository } = setup()
+    repository.flags.set(ROOM, { ...NO_FLAGS, notificationLevel: 'none' })
+    await app.rooms.setRoomNotificationPrefs(
+      ROOM,
+      { followAllThreads: false, badgeEveryMessage: true },
+      'pointer'
+    )
+
+    expect(await app.rooms.fetchTimelineUnread(ROOM)).toEqual({
+      main: 3,
+      threadId: null
+    })
+  })
+
+  it('counts nothing to read when it does not, as before', async () => {
+    const { app, repository } = setup()
+    repository.flags.set(ROOM, { ...NO_FLAGS, notificationLevel: 'none' })
+
+    expect(await app.rooms.fetchTimelineUnread(ROOM)).toEqual({
+      main: 0,
+      threadId: null
+    })
+  })
+})
