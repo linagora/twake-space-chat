@@ -1121,7 +1121,12 @@ export class InMemoryChatRepository
 
   fetchRoomListProgress(): Promise<RoomListProgress> {
     const total = this.#rooms.length
-    return Promise.resolve({ shown: total, total, isLoadingMore: false })
+    return Promise.resolve({
+      shown: total,
+      total,
+      isLoadingMore: false,
+      isSynced: true
+    })
   }
 
   fetchRoomList(): Promise<readonly RoomListItem[]> {

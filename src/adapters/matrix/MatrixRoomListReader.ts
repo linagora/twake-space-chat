@@ -23,6 +23,7 @@ import {
 } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
+import { ROOM_LIST_AUTO_MAX } from '@/domain/roomListProgress'
 import {
   readRoomNotificationPrefs,
   withRoomNotificationPrefs,
@@ -70,13 +71,8 @@ import {
 /** The list of `startSlidingSync`, widened by this many rooms at a time. */
 export const ROOM_LIST = 'all'
 export const ROOM_LIST_STEP = 100
-/**
- * The list widens by itself, a step after the other, up to this many rooms;
- * past it, only scrolling (or « Load more ») widens it. A step is a
- * response of about 800 KB for 100 rooms: an account of thousands of rooms
- * does not download them all unasked.
- */
-export const ROOM_LIST_AUTO_MAX = 500
+// The automatic maximum of the list lives in the domain, with `isRoomListSettled`
+export { ROOM_LIST_AUTO_MAX }
 /** The pause before an automatic step: the open room and the typing go first. */
 const ROOM_LIST_STEP_DELAY_MS = 250
 
@@ -98,6 +94,8 @@ export class MatrixRoomListReader implements RoomList {
    * opens), sent and not answered yet, or none. Never two at a time.
    */
   #step: 'idle' | 'waiting' | 'sent' = 'idle'
+  /** The first response of the sync is in: before it, `joinedCount` is 0. */
+  #isSynced = false
   /** The tag chosen here, shown before the sync confirms it. */
   readonly #tags = new Map<string, RoomTag | null>()
   /** The folders chosen here, shown before the sync confirms them. */
@@ -149,6 +147,7 @@ export class MatrixRoomListReader implements RoomList {
   fetchRoomListProgress(): Promise<RoomListProgress> {
     const { total } = this.#window()
     return Promise.resolve({
+      isSynced: this.#isSynced,
       shown: Math.min(this.#snapshots.size, total),
       total,
       isLoadingMore: this.#step !== 'idle'
@@ -160,6 +159,7 @@ export class MatrixRoomListReader implements RoomList {
    * over, and the list widens again up to `ROOM_LIST_AUTO_MAX` rooms.
    */
   continueFilling(): void {
+    this.#isSynced = true
     if (this.#step === 'sent') this.#step = 'idle'
     const { end, total } = this.#window()
     if (
