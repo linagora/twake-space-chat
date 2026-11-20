@@ -1189,6 +1189,10 @@
       "translate-english": "En anglais",
       "translate-russian": "En russe",
       "translate-vietnamese": "En vietnamien",
+      "translate-german": "En allemand",
+      "translate-spanish": "En espagnol",
+      "translate-italian": "En italien",
+      "translate-mongolian": "En mongol",
       "summarize": "Résumer"
     }
   },

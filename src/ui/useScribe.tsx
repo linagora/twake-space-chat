@@ -32,7 +32,11 @@ const OPTION_ICONS: Partial<Record<string, typeof AiText>> = {
   'translate-french': Globe,
   'translate-english': Globe,
   'translate-russian': Globe,
-  'translate-vietnamese': Globe
+  'translate-vietnamese': Globe,
+  'translate-german': Globe,
+  'translate-spanish': Globe,
+  'translate-italian': Globe,
+  'translate-mongolian': Globe
 }
 
 /**

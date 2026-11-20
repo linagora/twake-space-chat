@@ -129,10 +129,19 @@ const pickLanguage = async (
   const combobox = input.parentElement?.querySelector('[role="combobox"]')
   if (!combobox) throw new Error('no combobox for the language')
   fireEvent.mouseDown(combobox)
-  // The four languages of the Scribe, in the order of its menu
+  // The eight languages of the Scribe, in the order of its menu
   expect(
     (await screen.findAllByRole('option')).map(option => option.textContent)
-  ).toEqual(['Into French', 'Into English', 'Into Russian', 'Into Vietnamese'])
+  ).toEqual([
+    'Into French',
+    'Into English',
+    'Into Russian',
+    'Into Vietnamese',
+    'Into German',
+    'Into Spanish',
+    'Into Italian',
+    'Into Mongolian'
+  ])
   fireEvent.click(await screen.findByRole('option', { name: label }))
 }
 
@@ -169,6 +178,9 @@ describe('the automatic translation in Settings › Appearance', () => {
 
   it.each<[SupportedLanguage, ScribePrompt]>([
     ['fr', 'translate-french'],
+    ['de', 'translate-german'],
+    ['es', 'translate-spanish'],
+    ['it', 'translate-italian'],
     ['ru', 'translate-russian'],
     ['vi', 'translate-vietnamese']
   ])(
@@ -182,14 +194,6 @@ describe('the automatic translation in Settings › Appearance', () => {
     }
   )
 
-  it('turning it on with a screen in a language the Scribe lacks translates into English', async () => {
-    const { repository } = renderSettings({ lang: 'de' })
-    fireEvent.click(await theSwitch())
-    await waitFor(async () => {
-      expect(await repository.fetchAutoTranslate()).toBe('translate-english')
-    })
-  })
-
   it('shows the language saved, switch on', async () => {
     renderSettings({ saved: 'translate-russian' })
     await waitFor(async () => {
@@ -200,16 +204,17 @@ describe('the automatic translation in Settings › Appearance', () => {
     expect(screen.getByText(HELP)).toBeTruthy()
   })
 
-  it('offers the four languages of the Scribe and saves the one picked', async () => {
+  it('offers the eight languages of the Scribe and saves the one picked', async () => {
     const { repository } = renderSettings({ saved: 'translate-english' })
     await waitFor(async () => {
       expect((await theSwitch()).checked).toBe(true)
     })
 
-    await pickLanguage('translate-vietnamese', 'Into Vietnamese')
+    // Mongolian has no screen of its own: picked here only
+    await pickLanguage('translate-mongolian', 'Into Mongolian')
 
     await waitFor(async () => {
-      expect(await repository.fetchAutoTranslate()).toBe('translate-vietnamese')
+      expect(await repository.fetchAutoTranslate()).toBe('translate-mongolian')
     })
     const input = theLanguage()
     if (input instanceof HTMLSelectElement) {
@@ -217,7 +222,11 @@ describe('the automatic translation in Settings › Appearance', () => {
         'translate-french',
         'translate-english',
         'translate-russian',
-        'translate-vietnamese'
+        'translate-vietnamese',
+        'translate-german',
+        'translate-spanish',
+        'translate-italian',
+        'translate-mongolian'
       ])
     }
   })

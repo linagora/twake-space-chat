@@ -17,6 +17,10 @@ export type ScribePrompt =
   | 'translate-english'
   | 'translate-russian'
   | 'translate-vietnamese'
+  | 'translate-german'
+  | 'translate-spanish'
+  | 'translate-italian'
+  | 'translate-mongolian'
   | 'summarize'
 
 /** An option of the scribe: a prompt, or a menu of prompts. */
@@ -29,7 +33,11 @@ export const TRANSLATE_PROMPTS = [
   'translate-french',
   'translate-english',
   'translate-russian',
-  'translate-vietnamese'
+  'translate-vietnamese',
+  'translate-german',
+  'translate-spanish',
+  'translate-italian',
+  'translate-mongolian'
 ] as const satisfies readonly ScribePrompt[]
 
 /**

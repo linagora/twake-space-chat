@@ -1190,7 +1190,7 @@ button or call banner ».
 display-capture` (each app asks for its own permissions); no `autoplay`:
   the user joins with a click in the frame.
 
-## D53. The Scribe of Twake Assistant in the composer (decided, 2026-10-07)
+## D53. The Scribe of Twake Assistant in the composer (decided, 2026-10-07; updated by D718, 2026-11-17)
 
 Asked by Clément: a « Scribe » chip (icon and name) at the left of the
 formatting toolbar. A click folds the formats to the left behind it (they
@@ -9331,7 +9331,7 @@ still asks for one); a failure is read in the nightly results. The e2e section
 of `AGENTS.md` moves to `docs/e2e.md`, the root keeping a summary;
 `docs/release.md` follows.
 
-## D617. Translate received messages automatically with the Scribe, off by default (asked by Clément, 2026-11-09; completes D588)
+## D617. Translate received messages automatically with the Scribe, off by default (asked by Clément, 2026-11-09; completes D588; updated by D718, 2026-11-17)
 
 Asked by Clément: an option in the settings so that the messages received show translated into a language of the reader by themselves, by the Scribe only, braked, off by default: every message translated is a request to the Scribe of the workplace.
 
@@ -10308,6 +10308,16 @@ last image, which carries the caption (D89).
 - **Mechanism**: `Composer` loses `expandLabel` and `onExpandChange`; `MarkdownField` has a fixed `60dvh` cap. Event `composer_expanded` and key `chat.expandComposer` removed.
 - **Cap bounded by its container**: 60% was chosen without Clément; the cap is bounded by the container. The thread window is lower than the window (`min(640px, 100dvh - 180px - clearance)`), so it sets `--composer-field-max` to `min(60dvh, its height - 280px)` and the timeline keeps about 160 px; full screen on a phone and the room keep 60dvh. The column beside a call is the full-height pane of the room (band above), so it keeps 60dvh too.
 - `src/ds/Composer/Composer.tsx`, `src/ds/Composer/MarkdownField.tsx`, `src/ds/Composer/fieldMax.ts`, `src/ds/FloatingWindow/FloatingWindow.tsx`, `src/ui/ConversationComposer.tsx`, `src/ui/ComposerStylePreview.tsx`.
+
+## D718. The Scribe translates into German, Spanish, Italian and Mongolian too (asked by Théo, 2026-11-16; updates D53, D617)
+
+The catalogue of linagora/ai-prompts (https://files.twake.app/prompts/scribe/latest.json, generated 2026-11-12) adds `translate-german`, `translate-spanish`, `translate-italian` and `translate-mongolian`, with the same system message and the same instruction as the four languages before (« Translate the text to German. »). Twake Mail offers them already.
+
+- **Where**: the four follow the four languages of before in `TRANSLATE_PROMPTS`, so in the composer, in « Translate » of a message (D588) and in the language of the automatic translation (D617). The prompts stay copied in `src/adapters/assistant/scribePrompts.ts`, as before: the rest of the catalogue is unchanged.
+- **Automatic translation**: turning it on picks German, Spanish or Italian on a screen in that language. Mongolian is never picked by itself: the app has no Mongolian screen.
+- **Telling the language** (`isLikelyIn`): German, Spanish and Italian by their common words, as French and English; the language with the most of them wins, a tie or fewer than two tells nothing. Mongolian is Cyrillic: a text with ө or ү, the two letters Russian does not write, is Mongolian; without them it reads as Russian.
+- **Risk**: a Mongolian text without ө nor ү (« Сайн байна уу ») reads as Russian: with Mongolian chosen, it is translated into Mongolian for nothing, one request; with Russian chosen, it is left alone. Kazakh or Kyrgyz, which write ө and ү too, read as Mongolian. A language outside the eight, Portuguese say, may win on the common words it shares with Spanish or Italian. The translations of the four labels are not reviewed by native speakers. The e2e is written, not run (nightly, D616).
+- `src/domain/scribe.ts`, `src/domain/languageGuess.ts`, `src/adapters/assistant/scribePrompts.ts`, `src/ui/AutoTranslateSetting.tsx`, `src/ui/useScribe.tsx`.
 
 ## D719. A read-only member is not offered « Add members » (reported 2026-11-17; updates D82)
 
