@@ -146,3 +146,54 @@ describe('writing the advanced settings of a room', () => {
     ).toEqual(prefs)
   })
 })
+
+// A later version adds other keys to the entry of a room (`desktop`,
+// `mobile`): a tab left open on this version must not erase them
+describe('writing the advanced settings of a room, beside keys of a later version', () => {
+  it('keeps the other keys of the room when a switch goes off', () => {
+    const content = {
+      rooms: { [ROOM]: { desktop: false, follow_all_threads: true } }
+    }
+
+    expect(withRoomNotificationPrefs(content, ROOM, OFF)).toEqual({
+      rooms: { [ROOM]: { desktop: false } }
+    })
+  })
+
+  it('keeps the other keys of the room when a switch goes on', () => {
+    const content = { rooms: { [ROOM]: { desktop: false, mobile: false } } }
+
+    expect(
+      withRoomNotificationPrefs(content, ROOM, {
+        followAllThreads: false,
+        badgeEveryMessage: true
+      })
+    ).toEqual({
+      rooms: {
+        [ROOM]: { desktop: false, mobile: false, badge_every_message: true }
+      }
+    })
+  })
+
+  it('keeps the room while it has other keys, both switches off', () => {
+    const content = {
+      rooms: {
+        [ROOM]: {
+          mobile: false,
+          follow_all_threads: true,
+          badge_every_message: true
+        }
+      }
+    }
+
+    expect(withRoomNotificationPrefs(content, ROOM, OFF)).toEqual({
+      rooms: { [ROOM]: { mobile: false } }
+    })
+  })
+
+  it('still removes a room left with no key at all', () => {
+    const content = { rooms: { [ROOM]: { follow_all_threads: true } } }
+
+    expect(withRoomNotificationPrefs(content, ROOM, OFF)).toEqual({ rooms: {} })
+  })
+})

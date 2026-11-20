@@ -149,6 +149,38 @@ describe('the advanced settings of a room', () => {
     })
   })
 
+  // A real keyboard path: the closing menu hands the focus back to its
+  // button, and must not take it from the title of the dialog
+  it('keep the focus on the title once the menu, opened from the keyboard, has closed', async () => {
+    setup()
+    const more = await screen.findByTestId('info-more')
+    more.focus()
+    // Enter on a focused button is its click
+    fireEvent.keyDown(more, { key: 'Enter' })
+    fireEvent.click(more)
+    const item = await screen.findByRole('menuitem', {
+      name: /Advanced settings/
+    })
+    item.focus()
+    fireEvent.keyDown(item, { key: 'Enter' })
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Advanced settings'
+    })
+    const heading = within(dialog).getByRole('heading', {
+      name: 'Advanced settings'
+    })
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).toBeNull()
+    })
+    // Past the end of the transitions of the menu and of the dialog
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 500))
+    })
+
+    expect(document.activeElement).toBe(heading)
+  })
+
   // Every control is told by its own static test id (D404)
   it('give every control of the dialog its own test id', async () => {
     setup()
