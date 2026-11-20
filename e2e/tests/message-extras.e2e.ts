@@ -385,12 +385,17 @@ test('the hover of a message offers reply then the menu; a right click and the f
   const message = screen.getByTestId('message').filter({ hasText: 'hover me' })
   const hover = message.getByTestId('message-hover')
   await hover.hover()
-  // Reply first, then « … »: no forward, no assistant button
+  // Reply first, then « Start a thread » (Clément, 2026-11-20), then « … »:
+  // no forward, no assistant button
   const buttons = message.getByTestId('message-toolbar').getByRole('button')
-  await expect(buttons).toHaveCount(2)
+  await expect(buttons).toHaveCount(3)
   await expect(buttons.first()).toHaveAttribute(
     'data-testid',
     'message-reply-quick'
+  )
+  await expect(buttons.nth(1)).toHaveAttribute(
+    'data-testid',
+    'message-start-thread-quick'
   )
   await expect(buttons.last()).toHaveAttribute('data-testid', 'message-more')
   await expect(message.getByTestId('message-forward-quick')).toHaveCount(0)

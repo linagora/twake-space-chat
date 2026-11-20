@@ -216,7 +216,11 @@ describe('a space on the room list', () => {
       }),
       makeEvent('$1', ALICE, 'a message in the space itself')
     )
-    const client = { getRoom: () => room, getUserId: () => ME }
+    const client = {
+      getRoom: () => room,
+      getUserId: () => ME,
+      getAccountData: () => undefined
+    }
     const reader = new MatrixRoomListReader(
       client as never,
       {} as never,

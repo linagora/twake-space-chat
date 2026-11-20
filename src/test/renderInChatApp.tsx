@@ -8,6 +8,7 @@ import { ChatAppProvider } from '@/ui/chatAppContext'
 import { type InMemoryChatRepository } from './fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from './fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from './fakes/InMemoryRoomManagement'
+import { InMemoryScheduledMessages } from './fakes/InMemoryScheduledMessages'
 import { chatPorts } from './fakes/chatPorts'
 import { renderWithTheme } from './renderWithTheme'
 
@@ -20,6 +21,8 @@ export function renderInChatApp(
 ): ChatApp {
   const app = createChatApp({
     ...chatPorts(repository),
+    // A homeserver with delayed events, nothing scheduled (#1185)
+    scheduledMessages: new InMemoryScheduledMessages(),
     roomManagement,
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),

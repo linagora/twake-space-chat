@@ -21,7 +21,6 @@ import {
 } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
-import { SILENT_KEY } from '@/domain/extensions'
 import { type Mention } from '@/domain/mention'
 import { type Result } from '@/domain/result'
 
@@ -35,9 +34,9 @@ import {
 import {
   buildEditContent,
   buildTextContent,
-  mentionRepliedAuthor,
   newlyMentioned
 } from './mentionContent'
+import { buildOutgoingContent } from './outgoingContent'
 import { toCopiedContent, toForwardedContent } from './readMessages'
 import { quotedIdOf, threadRootFor } from './threadRoot'
 
@@ -170,33 +169,14 @@ export class MatrixMessageSender implements MessageSender {
   async saveMessage(
     roomId: string,
     text: string,
-    {
-      replyToId = null,
-      mentions = [],
-      command = null,
-      isEmote = false,
-      isSilent = false
-    }: OutgoingMessageOptions = {}
+    options: OutgoingMessageOptions = {}
   ): Promise<SendMessageResult> {
     // Chosen here, to find the message the timeline keeps if it fails
     const txnId = this.#client.makeTxnId()
     const result = await this.#send(roomId, () =>
       this.#client.sendMessage(
         roomId,
-        {
-          ...mentionRepliedAuthor(
-            buildTextContent(text, mentions, isEmote),
-            replyToId && this.#authorOf(roomId, replyToId),
-            this.#client.getUserId()
-          ),
-          ...(command ? buildCommandContent(text, command) : {}),
-          // Custom key, no push rule of the server (D418, D714)
-          ...(isSilent ? { [SILENT_KEY]: true } : {}),
-          // No fallback quote in the body: removed from the spec in v1.13
-          ...(replyToId
-            ? { 'm.relates_to': { 'm.in_reply_to': { event_id: replyToId } } }
-            : {})
-        } as never,
+        buildOutgoingContent(this.#client, roomId, text, options) as never,
         txnId
       )
     )
@@ -233,10 +213,6 @@ export class MatrixMessageSender implements MessageSender {
         }
       })
     })
-  }
-
-  #authorOf(roomId: string, eventId: string): string | undefined {
-    return this.#client.getRoom(roomId)?.findEventById(eventId)?.getSender()
   }
 
   /** A message of this session that the server refused or never got. */

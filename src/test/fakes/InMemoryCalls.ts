@@ -114,13 +114,8 @@ export class InMemoryCalls implements Calls {
     return Promise.resolve({ ok: true })
   }
 
-  /** The encryption of the calls going on, as their members say it. */
-  readonly callEncryption = new Map<string, boolean>()
-
   fetchCallEncryption(roomId: string): Promise<boolean> {
-    return Promise.resolve(
-      this.callEncryption.get(roomId) ?? this.encryptedRooms.has(roomId)
-    )
+    return Promise.resolve(this.encryptedRooms.has(roomId))
   }
 
   saveLeave(roomId: string): Promise<void> {

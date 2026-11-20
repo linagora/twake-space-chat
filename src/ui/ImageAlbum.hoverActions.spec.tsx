@@ -174,4 +174,32 @@ describe('ImageAlbum, the actions of the hover of its bubble (#1246)', () => {
     )
     expect(onOpenThread).toHaveBeenCalledWith('$i3')
   })
+
+  // Need of 2026-11-20 (Clément): « Start a thread » on the hover too, where
+  // the menu offers it; the album goes with its last image (D89)
+  it('opens the thread of the last image from « Start a thread » of the hover of the bubble', () => {
+    const onOpenThread = jest.fn()
+    renderAlbum(new Map(), { onOpenThread })
+    const toolbar = within(screen.getByTestId('image-album')).getByTestId(
+      'message-toolbar'
+    )
+    fireEvent.click(
+      within(toolbar).getByRole('button', { name: 'chat.startThread' })
+    )
+    expect(onOpenThread).toHaveBeenCalledTimes(1)
+    expect(onOpenThread).toHaveBeenCalledWith('$i3')
+  })
+
+  it('offers no « Start a thread » on the hover where no thread opens (a thread window)', () => {
+    renderAlbum(new Map())
+    const toolbar = within(screen.getByTestId('image-album')).getByTestId(
+      'message-toolbar'
+    )
+    expect(
+      within(toolbar).getByRole('button', { name: 'chat.actions' })
+    ).toBeTruthy()
+    expect(
+      within(toolbar).queryByRole('button', { name: 'chat.startThread' })
+    ).toBeNull()
+  })
 })

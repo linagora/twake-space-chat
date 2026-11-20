@@ -51,8 +51,10 @@ export function makeFetchTimelineUnread(deps: {
       deps.roomList.fetchRoomFlags(roomId)
     ])
     if (!state) return null
-    // A room that says nothing counts nothing (`computeRoomUnread`)
-    if (flags.notificationLevel === 'none') return { main: 0, threadId: null }
+    // A room that says nothing counts nothing (`computeRoomUnread`), unless
+    // it badges every new message: opening it reads what its row shows
+    if (flags.notificationLevel === 'none' && flags.badgeEveryMessage !== true)
+      return { main: 0, threadId: null }
     return {
       main: state.main.unreadCount - (state.main.requestCount ?? 0),
       threadId: state.threads.find(keepsRoomUnread)?.threadId ?? null

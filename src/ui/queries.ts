@@ -90,6 +90,9 @@ export const chatKeys = {
     ['unread-threads', accountKey] as const,
   threadFollow: (accountKey: string, roomId: string, threadId: string) =>
     ['thread-follow', accountKey, roomId, threadId] as const,
+  // Not room-scoped: global account data, which a change of no room moves
+  roomNotificationPrefs: (accountKey: string, roomId: string) =>
+    ['room-notification-prefs', accountKey, roomId] as const,
   contactsAll: (accountKey: string) => ['contacts', accountKey] as const,
   contacts: (accountKey: string, text: string) =>
     ['contacts', accountKey, text] as const,
@@ -106,6 +109,8 @@ export const chatKeys = {
   autoplay: (accountKey: string) => ['autoplay', accountKey] as const,
   autoTranslate: (accountKey: string) => ['autoTranslate', accountKey] as const,
   composerStyle: (accountKey: string) => ['composerStyle', accountKey] as const,
+  notificationSchedule: (accountKey: string) =>
+    ['notificationSchedule', accountKey] as const,
   personalizedSteps: (accountKey: string) =>
     ['personalizedSteps', accountKey] as const,
   doNotDisturb: (accountKey: string) => ['doNotDisturb', accountKey] as const,
@@ -128,6 +133,10 @@ export const chatKeys = {
     ['pageStyle', accountKey, roomId] as const,
   sharedSettings: (accountKey: string) =>
     ['sharedSettings', accountKey] as const,
+  // « Schedule message » (#1185): what the server can do, and holds for a room
+  canSchedule: (accountKey: string) => ['canSchedule', accountKey] as const,
+  scheduled: (accountKey: string, roomId: string) =>
+    ['scheduled', accountKey, roomId] as const,
   gifsPlaceholder: (accountKey: string) =>
     ['gifsPlaceholder', accountKey] as const,
   gifs: (accountKey: string, search: string) =>
@@ -236,6 +245,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   thread: true,
   'thread-resolution': true,
   'thread-follow': true,
+  'room-notification-prefs': true,
   'timeline-unread': true,
   'unread-threads': true,
   contacts: false,
@@ -247,6 +257,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   autoplay: true,
   autoTranslate: true,
   composerStyle: true,
+  notificationSchedule: true,
   personalizedSteps: true,
   // The master push rule: set by its subscription (useDoNotDisturb); a read
   // at each sync could lag a save and turn the moon back for a moment
@@ -261,6 +272,9 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   followRequests: true,
   pageStyle: true,
   sharedSettings: false,
+  canSchedule: false,
+  // A request to the server: read again by `useScheduledMessages` alone
+  scheduled: false,
   gifsPlaceholder: true,
   gifs: true,
   devices: true,
@@ -399,6 +413,23 @@ export const timelineUnreadQuery = (
     // Not kept: a count from the last visit would open the room at its end
     // and read what came since, unseen
     gcTime: 0
+  })
+
+/**
+ * « Advanced settings » of a room: follow every thread, badge every new
+ * message. Global account data: refetched by `LiveUpdates` at every change
+ * of the account, so a change made in another tab shows. Used by:
+ * RoomNotificationPrefsDialog.
+ */
+export const roomNotificationPrefsQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.roomNotificationPrefs(accountKey, roomId),
+    queryFn: () => app.rooms.fetchRoomNotificationPrefs(roomId),
+    networkMode: LOCAL_READ
   })
 
 /**
@@ -799,4 +830,26 @@ export const ignoredUsersQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.ignoredUsers(accountKey),
     queryFn: () => app.members.fetchIgnoredUsers()
+  })
+
+/** Whether the homeserver schedules messages (MSC4140): asked once a page. */
+export const canScheduleQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.canSchedule(accountKey),
+    queryFn: async () => (await app.scheduled?.canSchedule()) ?? false,
+    staleTime: Infinity
+  })
+
+/** The messages the user scheduled in a room (#1185), the next to go first. */
+export const scheduledMessagesQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.scheduled(accountKey, roomId),
+    queryFn: async () =>
+      (await app.scheduled?.fetchScheduledMessages(roomId)) ?? [],
+    // One more try, then the screen says it failed and offers Retry
+    retry: 1
   })
