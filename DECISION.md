@@ -10649,7 +10649,7 @@ On ng, threads with new replies did not open their window (D692). Two causes, bo
 - **Meet in a frame later**: `PreCallDialog({ roomId, isDirect, isOngoing, onClose })` is the one entry of `usePreCall`; replacing the whole screen by a frame of Meet touches that file only. The pieces are `ui/calls/PreCall*.tsx`, `usePreCall{Preview,Devices,Join}.ts` and `ds/CameraPreview`.
 - e2e `precall-dialog` written, not run (D616).
 
-## Dxxx. A thread reply rings only as its unread counts (bug reported by Clément, 2026-11-20; completes D60)
+## D752. A thread reply rings only as its unread counts (bug reported by Clément, 2026-11-20; completes D60)
 
 Report: « threads that I don't follow: I don't have any unread badges for them, but I still get the browser notification sound when a reply to them arrives ». The tab told every live message of the room (`subscribeToIncoming`), thread replies included, by the level of the room alone: the follow of a thread (D60) counted for the badge, not for the notification.
 

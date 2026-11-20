@@ -100,7 +100,7 @@ settled in silence (D620).
 - **Unread**: computed by the client, not by the server (Synapse sends none
   with sliding sync): one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`); a thread reply notifies the tab
-  only as it counts there (`shouldNotify`, Dxxx). « Mark as read » sends a receipt for
+  only as it counts there (`shouldNotify`, D752). « Mark as read » sends a receipt for
   the main timeline and for every unread thread. On its own a timeline reads
   only what it shows (`useReadOnScreen`, D558, D575): up to the last message
   fully on screen, to its latest event at its end, a thread only from its window,
