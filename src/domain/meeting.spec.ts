@@ -457,9 +457,9 @@ describe('the attendees of the meeting Calendar created', () => {
 })
 
 /*
- * The date and hours of a meeting, one line: the same words in the text of
- * the message (in the zone of the meeting) and in the card (in the zone of
- * the reader), so the two never drift apart.
+ * The date and hours of a meeting, one line, in the text of the message (in
+ * the zone of the meeting). The card says it in its own short words, in the
+ * zone of the reader (design « B modified », meetingCardWhen.spec.ts).
  */
 describe('when a meeting is', () => {
   it('gives the date and the hours in the zone it is asked for, named', () => {

@@ -87,7 +87,13 @@ test('a meeting announced in a room shows as its card, without its raw links', a
   const message = screen.getByTestId('message').filter({ hasText: title })
   const card = message.getByTestId('meeting-card')
   await expect(card).toBeVisible({ timeout: 30_000 })
-  await expect(card).toContainText('When')
+  // Design « B modified »: one short line « day · hours », no year, the
+  // zone of the reader on its own line; no visible « When »
+  await expect(card.getByText(/^Thursday, Nov 12 · /)).toBeVisible()
+  await expect(card.getByText(/^Thursday, Nov 12 · /)).not.toContainText(
+    /2026|UTC|GMT/
+  )
+  await expect(card.getByText(/(?:UTC|GMT)(?:[+\-−]\d+)?\)?$/)).toBeVisible()
   // The tile: the month and the day, each its own words
   await expect(card.getByText('Nov', { exact: true })).toBeVisible()
   await expect(card.getByText('12', { exact: true })).toBeVisible()
