@@ -43,7 +43,14 @@ export function makeSendMessage(deps: {
   return async (
     roomId,
     text,
-    { input, replyToId = null, mentions = [], commands = [], isSilent = false }
+    {
+      input,
+      replyToId = null,
+      mentions = [],
+      commands = [],
+      isSilent = false,
+      meeting
+    }
   ) => {
     const outgoing = prepareOutgoing(text, mentions, commands)
     analytics.track({
@@ -63,7 +70,8 @@ export function makeSendMessage(deps: {
           mentions: outgoing.mentions,
           command: outgoing.command,
           isEmote: outgoing.isEmote,
-          ...(isSilent ? { isSilent } : {})
+          ...(isSilent ? { isSilent } : {}),
+          ...(meeting ? { meeting } : {})
         })
 
     analytics.track(

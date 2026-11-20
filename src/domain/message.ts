@@ -322,7 +322,8 @@ export function isTranslatable(message: Message): boolean {
     !message.isOwn &&
     message.text !== '' &&
     !message.undecryptable &&
-    !message.notice
+    !message.notice &&
+    !message.calendarEvent
   )
 }
 
@@ -333,6 +334,7 @@ export function isEditable(message: Message): boolean {
     !message.attachment?.voice &&
     !message.location &&
     !message.poll &&
+    !message.calendarEvent &&
     !message.undecryptable &&
     !message.notice
   )
