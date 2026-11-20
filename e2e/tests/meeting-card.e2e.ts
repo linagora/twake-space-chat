@@ -76,10 +76,37 @@ test('a meeting announced in a room shows as its card, without its raw links', a
   // The tile: the month and the day, each its own words
   await expect(card.getByText('Nov', { exact: true })).toBeVisible()
   await expect(card.getByText('12', { exact: true })).toBeVisible()
-  await expect(
-    card.getByRole('link', { name: 'Join the video conference' })
-  ).toHaveAttribute('href', VIDEO)
+  await expect(card.getByRole('link', { name: 'Join' })).toHaveAttribute(
+    'href',
+    VIDEO
+  )
   await expect(card.getByRole('button', { name: 'Copy link' })).toBeVisible()
+  // The join and its copy on one row, the label of the join on one line,
+  // never cut (design feedback 2026-10-27: one line, one or two words)
+  const join = (await card.getByRole('link', { name: 'Join' }).boundingBox())!
+  const copy = (await card
+    .getByRole('button', { name: 'Copy link' })
+    .boundingBox())!
+  const joinMiddle = join.y + join.height / 2
+  expect(joinMiddle).toBeGreaterThan(copy.y)
+  expect(joinMiddle).toBeLessThan(copy.y + copy.height)
+  const label = await browser.evaluate((href: string) => {
+    const link = document.querySelector<HTMLElement>(
+      `[data-testid="meeting-card"] a[href="${href}"]`
+    )
+    if (!link) return null
+    // A text that wraps has one box per line
+    const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT)
+    let lines = 0
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent?.trim()) continue
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      lines = Math.max(lines, range.getClientRects().length)
+    }
+    return { lines, cut: link.scrollWidth > link.clientWidth }
+  }, VIDEO)
+  expect(label).toEqual({ lines: 1, cut: false })
   await expect(
     card.getByRole('link', { name: 'See in your Calendar' })
   ).toHaveAttribute('href', EVENT)

@@ -3,7 +3,7 @@
 // showed as its raw text and an empty preview « Twake Calendar ». A message
 // that carries a meeting of Calendar (Dxxx) is drawn as its card: a date
 // tile, the title, when it is in the language and the zone of the reader,
-// « Join the video conference », its copy, and « See in your Calendar ». Its
+// « Join », its copy, and « See in your Calendar ». Its
 // links come from any member, with any client: a label that vouches for a
 // link is given only to a link of the services of the deployment.
 import { act, fireEvent, screen, within } from '@testing-library/react'
@@ -38,7 +38,7 @@ const CALENDAR = 'https://twake.test/calendar'
 const VIDEO = 'https://meet.twake.test/abc-defg-hij'
 const EVENT = 'https://twake.test/calendar/events/uid-1'
 
-const JOIN = 'Join the video conference'
+const JOIN = 'Join'
 const SEE = 'See in your Calendar'
 const COPY = 'Copy link'
 
@@ -204,6 +204,18 @@ describe('a meeting of Twake Calendar in the conversation', () => {
     )
   })
 
+  // A button label holds on one line of a card 320 px wide, in one or two
+  // words (design feedback 2026-10-27): « Join », never « Join the video
+  // conference », which wrapped
+  it('names the join in one word, in the language of the reader', async () => {
+    renderMeeting({ lang: 'fr' })
+    await card()
+
+    expect(
+      screen.getByRole('link', { name: 'Rejoindre' }).getAttribute('href')
+    ).toBe(VIDEO)
+  })
+
   it('offers neither join nor copy without a video conference, nor Calendar without a link', async () => {
     renderMeeting({ meeting: { videoConferenceUrl: null, url: null } })
     await card()
@@ -282,7 +294,7 @@ describe('a meeting of Twake Calendar in the conversation', () => {
         'meet.twake.test'
       ]
     ])(
-      'shows its host in place of « Join the video conference »: %s',
+      'shows its host in place of « Join »: %s',
       async (_case, videoConferenceUrl, host) => {
         renderMeeting({ meeting: { videoConferenceUrl } })
         await card()

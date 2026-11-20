@@ -28,7 +28,7 @@ function renderCard(overrides: Partial<Props> = {}): {
       when="Thursday, November 12, 2026, 9:00 – 10:00 AM UTC"
       video={{
         href: VIDEO,
-        label: 'Join the video conference',
+        label: 'Join',
         copyLabel: 'Copy link',
         onCopy
       }}
@@ -58,7 +58,7 @@ describe('MeetingCard', () => {
   it('joins the video conference in another tab', () => {
     renderCard()
 
-    const join = screen.getByRole('link', { name: 'Join the video conference' })
+    const join = screen.getByRole('link', { name: 'Join' })
     expect(join.getAttribute('href')).toBe(VIDEO)
     expect(join.getAttribute('target')).toBe('_blank')
     expect(join.getAttribute('rel')).toContain('noopener')
@@ -80,7 +80,7 @@ describe('MeetingCard', () => {
     renderCard({ onJoinClick })
 
     const isFollowed = fireEvent.click(
-      screen.getByRole('link', { name: 'Join the video conference' })
+      screen.getByRole('link', { name: 'Join' })
     )
 
     expect(onJoinClick).toHaveBeenCalledWith(VIDEO)
@@ -92,7 +92,7 @@ describe('MeetingCard', () => {
     renderCard({ onJoinClick })
 
     const isFollowed = fireEvent.click(
-      screen.getByRole('link', { name: 'Join the video conference' })
+      screen.getByRole('link', { name: 'Join' })
     )
 
     expect(onJoinClick).toHaveBeenCalledWith(VIDEO)
@@ -111,9 +111,7 @@ describe('MeetingCard', () => {
   it('offers neither the join nor its copy without a video conference', () => {
     renderCard({ video: null })
 
-    expect(
-      screen.queryByRole('link', { name: 'Join the video conference' })
-    ).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Join' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull()
     expect(
       screen.getByRole('link', { name: 'See in your Calendar' })
@@ -126,9 +124,7 @@ describe('MeetingCard', () => {
     expect(
       screen.queryByRole('link', { name: 'See in your Calendar' })
     ).toBeNull()
-    expect(
-      screen.getByRole('link', { name: 'Join the video conference' })
-    ).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Join' })).toBeTruthy()
   })
 
   it('keeps the whole of a long title', () => {
