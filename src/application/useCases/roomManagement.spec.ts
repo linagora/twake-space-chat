@@ -366,6 +366,18 @@ describe('the choice of the conversation waits for the room list', () => {
       formerRoomIds: []
     })
   })
+
+  it('links no conversation when the list never settles, after the time limit', async () => {
+    const deps = { ...setup(), roomList: partialList() }
+    await deps.roomManagement.saveDirectRoom('@bob:test')
+    const read = jest.spyOn(deps.roomManagement, 'fetchConversationOf')
+    const link = makeFetchConversationOf(deps)('!dm-@bob:test')
+
+    await jest.advanceTimersByTimeAsync(15_000)
+
+    await expect(link).resolves.toBeNull()
+    expect(read).not.toHaveBeenCalled()
+  })
 })
 
 describe('answerInvite', () => {
