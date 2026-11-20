@@ -1,5 +1,8 @@
 /** @jest-environment jsdom */
 import { act, screen } from '@testing-library/react'
+import { type ReactElement } from 'react'
+
+import { I18n } from 'twake-i18n'
 
 import { type CallError } from '@/domain/call'
 import en from '@/locales/en.json'
@@ -24,19 +27,18 @@ const lookup = (dictionary: unknown, key: string): string | undefined => {
 }
 const english = (key: string): string | undefined => lookup(en, key)
 
-// English as the app writes it: Polyglot fills `%{…}`
-jest.mock('../useI18n', () => {
-  type Polyglot = new (options: { phrases: unknown; locale: string }) => {
-    t: (key: string, options?: Record<string, unknown>) => string
-  }
-  const polyglot = new (jest.requireActual<Polyglot>('node-polyglot'))({
-    phrases: jest.requireActual('@/locales/en.json'),
-    locale: 'en'
-  })
-  const t = (key: string, options?: Record<string, unknown>): string =>
-    polyglot.t(key, options)
-  return { useI18n: () => ({ t, lang: 'en' }) }
-})
+/** English as the app writes it: the real provider, Polyglot fills `%{…}`. */
+const inEnglish = (ui: ReactElement): ReactElement => (
+  <I18n
+    lang="en"
+    defaultLang="en"
+    dictRequire={() => en}
+    polyglot={null}
+    context={null}
+  >
+    {ui}
+  </I18n>
+)
 let mockListeners = new Set<(error: CallError) => void>()
 jest.mock('../chatAppContext', () => ({
   useChatApp: () => ({
@@ -76,14 +78,14 @@ describe('the toast of a call server that fails', () => {
     code => {
       const words = english(`call.error.${code}`)
       expect(words).toEqual(expect.any(String))
-      renderWithTheme(withToasts(<CallFailedNotice />))
+      renderWithTheme(inEnglish(withToasts(<CallFailedNotice />)))
       fails(code)
       expect(screen.queryByText(words ?? '')).not.toBe(null)
     }
   )
 
   it('says a refusal whose status is unknown without a hole in the sentence', () => {
-    renderWithTheme(withToasts(<CallFailedNotice />))
+    renderWithTheme(inEnglish(withToasts(<CallFailedNotice />)))
     fails('token_refused')
     const toast = screen.getByText(/^The call server refused the call\b/)
     expect(toast.textContent).not.toContain('%{')
@@ -91,7 +93,7 @@ describe('the toast of a call server that fails', () => {
   })
 
   it('does not say « refused the call » for an unreachable server', () => {
-    renderWithTheme(withToasts(<CallFailedNotice />))
+    renderWithTheme(inEnglish(withToasts(<CallFailedNotice />)))
     fails('connection_failed')
     expect(screen.queryByText(english('call.error.token_failed') ?? '')).toBe(
       null

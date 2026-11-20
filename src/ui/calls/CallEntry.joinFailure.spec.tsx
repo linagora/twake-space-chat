@@ -1,7 +1,11 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, screen } from '@testing-library/react'
+import { type ReactElement } from 'react'
 
+import { I18n } from 'twake-i18n'
+
+import en from '@/locales/en.json'
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { withToasts } from '@/test/withToasts'
 
@@ -65,19 +69,20 @@ jest.mock('../chatAppContext', () => ({
     }
   })
 }))
-jest.mock('../useI18n', () => {
-  type Polyglot = new (options: { phrases: unknown; locale: string }) => {
-    t: (key: string, options?: Record<string, unknown>) => string
-  }
-  const polyglot = new (jest.requireActual<Polyglot>('node-polyglot'))({
-    phrases: jest.requireActual('@/locales/en.json'),
-    locale: 'en'
-  })
-  const t = (key: string, options?: Record<string, unknown>): string =>
-    polyglot.t(key, options)
-  return { useI18n: () => ({ t, lang: 'en' }) }
-})
 jest.mock('@linagora/twake-icons', () => ({ Cross: null, Icon: () => null }))
+
+/** English as the app writes it: the real provider, Polyglot fills `%{…}`. */
+const inEnglish = (ui: ReactElement): ReactElement => (
+  <I18n
+    lang="en"
+    defaultLang="en"
+    dictRequire={() => en}
+    polyglot={null}
+    context={null}
+  >
+    {ui}
+  </I18n>
+)
 
 beforeEach(() => {
   Object.defineProperty(navigator, 'mediaDevices', {
@@ -97,10 +102,12 @@ beforeEach(() => {
 async function failToJoin(failure: Record<string, unknown>): Promise<void> {
   mockJoin.mockResolvedValue({ ok: false, ...failure })
   renderWithTheme(
-    withToasts(
-      <QueryClientProvider client={new QueryClient()}>
-        <CallButton roomId="!team:localhost" isDirect={false} />
-      </QueryClientProvider>
+    inEnglish(
+      withToasts(
+        <QueryClientProvider client={new QueryClient()}>
+          <CallButton roomId="!team:localhost" isDirect={false} />
+        </QueryClientProvider>
+      )
     )
   )
   fireEvent.click(screen.getByTestId('start-call'))
