@@ -86,9 +86,15 @@ export class MatrixRoomManagement implements RoomManagement {
   readonly #client: MatrixClient
   readonly #archive: RoomArchiveKeeper
   readonly #assistant: AssistantRequests
+  /** `suggestions_user_id` of the well-known: no person (D74). */
+  readonly #listenerId: string | null
 
-  constructor(client: MatrixClient) {
+  constructor(
+    client: MatrixClient,
+    options: { suggestionsUserId?: string | null } = {}
+  ) {
     this.#client = client
+    this.#listenerId = options.suggestionsUserId ?? null
     this.#archive = new RoomArchiveKeeper(client)
     this.#assistant = new AssistantRequests(client)
   }
@@ -116,22 +122,22 @@ export class MatrixRoomManagement implements RoomManagement {
   }
 
   fetchDirectRoomId(userId: string): Promise<string | null> {
-    return readDirectRoomId(this.#client, userId)
+    return readDirectRoomId(this.#client, userId, this.#listenerId)
   }
 
   fetchConversationOf(roomId: string): Promise<ConversationLink | null> {
-    return readConversationOf(this.#client, roomId)
+    return readConversationOf(this.#client, roomId, this.#listenerId)
   }
 
   saveConversationAdoption(roomId: string): Promise<void> {
-    return adoptConversation(this.#client, roomId)
+    return adoptConversation(this.#client, roomId, this.#listenerId)
   }
 
   saveDirectRoom(
     userId: string,
     options: { isEncrypted?: boolean } = {}
   ): Promise<CreateRoomResult<RoomManagementError>> {
-    return createDirectRoom(this.#client, userId, options)
+    return createDirectRoom(this.#client, userId, options, this.#listenerId)
   }
 
   fetchInvites(): Promise<readonly RoomInvite[]> {

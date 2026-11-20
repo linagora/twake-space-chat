@@ -175,6 +175,8 @@ export async function startMatrixChat(
     searchIndex?: SearchIndex
     /** The room on screen: in the first request of the sync (D559). */
     openRoomId?: string
+    /** `suggestions_user_id` of the well-known: no person of a direct room. */
+    suggestionsUserId?: string | null
     /** Where an unexpected failure of the key backup is reported. */
     diagnostics?: Diagnostics
   } = {}
@@ -219,7 +221,9 @@ export async function startMatrixChat(
   )
   // Before the first request: the first message does not wait for a second
   if (options.openRoomId) void repository.saveOpenRoom(options.openRoomId)
-  const roomManagement = new MatrixRoomManagement(client)
+  const roomManagement = new MatrixRoomManagement(client, {
+    suggestionsUserId: options.suggestionsUserId ?? null
+  })
   const useIndexedDB = options.useIndexedDB ?? true
   try {
     await client.initRustCrypto({

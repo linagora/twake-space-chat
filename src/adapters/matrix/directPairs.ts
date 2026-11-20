@@ -6,6 +6,7 @@ import {
   type Room
 } from 'matrix-js-sdk'
 
+import { isBotMember } from './botCommands'
 import { directPeerGuess } from './roomFlags'
 
 /** The other joined, is invited, or is not loaded yet in a room of two. */
@@ -40,9 +41,20 @@ export function spaceChildren(client: MatrixClient): Set<string> {
   )
 }
 
-/** A room of the two of us, class B of D679: a conversation, not a group. */
-export function isUnnamedPairWith(room: Room, userId: string): boolean {
+/**
+ * A room of the two of us, class B of D679: a conversation, not a group.
+ * Never with a bot nor the listener of the suggestions (`listenerId`): they
+ * are no person; their rooms count only as m.direct or an invitation names
+ * them (D98).
+ */
+export function isUnnamedPairWith(
+  room: Room,
+  userId: string,
+  listenerId: string | null
+): boolean {
   return (
+    userId !== listenerId &&
+    !isBotMember(room, userId) &&
     isPlainRoom(room) &&
     room.getInvitedAndJoinedMemberCount() === 2 &&
     directPeerGuess(room, room.myUserId) === userId

@@ -101,9 +101,10 @@ async function reuseOrAsk(
 
 export async function readDirectRoomId(
   client: MatrixClient,
-  userId: string
+  userId: string,
+  listenerId: string | null
 ): Promise<string | null> {
-  const existing = await existingDirectRoom(client, userId)
+  const existing = await existingDirectRoom(client, userId, listenerId)
   return existing && !existing.isPeerGone ? existing.roomId : null
 }
 
@@ -112,7 +113,11 @@ export async function readDirectRoomId(
  * m.direct or an is_direct invitation names, else the other of an unnamed
  * room of two that no space lists as a channel.
  */
-function peerOf(client: MatrixClient, roomId: string): string | undefined {
+function peerOf(
+  client: MatrixClient,
+  roomId: string,
+  listenerId: string | null
+): string | undefined {
   const room = client.getRoom(roomId)
   if (room?.getMyMembership() !== KnownMembership.Join) return undefined
   const named =
@@ -122,7 +127,7 @@ function peerOf(client: MatrixClient, roomId: string): string | undefined {
   const guess = directPeerGuess(room, client.getSafeUserId())
   return guess &&
     !spaceChildren(client).has(roomId) &&
-    isUnnamedPairWith(room, guess)
+    isUnnamedPairWith(room, guess, listenerId)
     ? guess
     : undefined
 }
@@ -134,10 +139,13 @@ function peerOf(client: MatrixClient, roomId: string): string | undefined {
  */
 export async function readConversationOf(
   client: MatrixClient,
-  roomId: string
+  roomId: string,
+  listenerId: string | null
 ): Promise<ConversationLink | null> {
-  const peerId = peerOf(client, roomId)
-  const found = peerId ? await existingDirectRoom(client, peerId) : null
+  const peerId = peerOf(client, roomId, listenerId)
+  const found = peerId
+    ? await existingDirectRoom(client, peerId, listenerId)
+    : null
   if (!peerId || !found || found.isPeerGone) return null
   return {
     peerId,
@@ -160,11 +168,14 @@ export async function readConversationOf(
  */
 export async function adoptConversation(
   client: MatrixClient,
-  roomId: string
+  roomId: string,
+  listenerId: string | null
 ): Promise<void> {
   try {
-    const peerId = peerOf(client, roomId)
-    const found = peerId ? await existingDirectRoom(client, peerId) : null
+    const peerId = peerOf(client, roomId, listenerId)
+    const found = peerId
+      ? await existingDirectRoom(client, peerId, listenerId)
+      : null
     if (peerId && found?.roomId === roomId && !found.isPeerGone) {
       await adoptConversationRoom(client, peerId, roomId)
     }
@@ -177,11 +188,12 @@ export async function adoptConversation(
 export async function createDirectRoom(
   client: MatrixClient,
   userId: string,
-  options: { isEncrypted?: boolean } = {}
+  options: { isEncrypted?: boolean },
+  listenerId: string | null
 ): Promise<CreateRoomResult<RoomManagementError>> {
-  const existing = await existingDirectRoom(client, userId)
+  const existing = await existingDirectRoom(client, userId, listenerId)
   // Listed in m.direct: little by little, the old groups of two become the
-  // direct messages every client reads (D760)
+  // direct messages every client reads (D771)
   if (existing && !existing.isPeerGone) {
     await adoptConversationRoom(client, userId, existing.roomId)
     return { ok: true, roomId: existing.roomId }

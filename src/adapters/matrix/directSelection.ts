@@ -41,7 +41,8 @@ export interface ExistingRoom {
  */
 function candidatesWith(
   client: MatrixClient,
-  userId: string
+  userId: string,
+  listenerId: string | null
 ): { flagged: Set<string>; candidates: Room[] } {
   const direct: Record<string, string[] | undefined> = readDirectRooms(client)
   const invited = [...readDirectFromInvites(client)]
@@ -52,7 +53,9 @@ function candidatesWith(
   const pairs = client
     .getRooms()
     .filter(
-      room => !channels.has(room.roomId) && isUnnamedPairWith(room, userId)
+      room =>
+        !channels.has(room.roomId) &&
+        isUnnamedPairWith(room, userId, listenerId)
     )
   const candidates = [
     ...new Set([...[...flagged].map(id => client.getRoom(id)), ...pairs])
@@ -100,9 +103,10 @@ async function flaggedByHistory(
  */
 export async function existingDirectRoom(
   client: MatrixClient,
-  userId: string
+  userId: string,
+  listenerId: string | null
 ): Promise<ExistingRoom | null> {
-  const { flagged, candidates } = candidatesWith(client, userId)
+  const { flagged, candidates } = candidatesWith(client, userId, listenerId)
   const present = candidates.filter(room => isPeerPresent(room, userId))
   const pool = present.length > 0 ? present : candidates
   const room = chooseRoom(

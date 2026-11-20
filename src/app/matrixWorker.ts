@@ -64,6 +64,8 @@ export interface SharedSessionControl {
 
 export interface StartOptions {
   liveKitUrl: string | null
+  /** The listener of the suggestions, from the well-known (D74). */
+  suggestionsUserId?: string | null
   /** The room on screen in the tab that starts the client. */
   openRoomId?: string | null
   /**
@@ -155,6 +157,7 @@ async function startRunning(
           ? lastTab.openSsoFallback(url)
           : Promise.reject(new Error('reauthentication_cancelled')),
       liveKitUrl: options.liveKitUrl,
+      suggestionsUserId: options.suggestionsUserId ?? null,
       openRoomId: options.openRoomId ?? null,
       diagnostics
     })
