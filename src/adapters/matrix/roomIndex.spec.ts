@@ -109,30 +109,33 @@ describe('catching up the rooms of the last messages (D503)', () => {
     expect(subscribe).toHaveBeenLastCalledWith(new Set(['!dm']))
   })
 
-  it('asks nothing while every room fits in the window', async () => {
-    const { askIndex, complete } = setup({ '!dm': 9 })
+  // PR #1379: the conversation with a person is found by the index, on every
+  // account, from the start; only the catch-up waits for the window
+  it('asks the index, and subscribes to nothing, while every room fits in the window', async () => {
+    const { askIndex, subscribe, complete } = setup({ '!dm': 9 })
     complete(80)
     await flush()
-    expect(askIndex).not.toHaveBeenCalled()
+    expect(askIndex).toHaveBeenCalled()
+    expect(subscribe).not.toHaveBeenCalled()
   })
 
-  it('waits for the list to pass its small first window before it asks', async () => {
-    const { askIndex, subscribe, complete } = setup({ '!dm': 9 }, 29)
+  it('waits for the list to pass its small first window before it catches rooms up', async () => {
+    const { subscribe, complete } = setup({ '!dm': 9 }, 29)
     complete(151)
     await flush()
-    expect(askIndex).not.toHaveBeenCalled()
+    expect(subscribe).not.toHaveBeenCalled()
     widenTo(129)
     complete(151)
     await flush()
-    expect(askIndex).toHaveBeenCalledTimes(1)
     expect(subscribe).toHaveBeenLastCalledWith(new Set(['!dm']))
   })
 
-  it('asks nothing when every room fits in the small first window', async () => {
-    const { askIndex, complete } = setup({ '!dm': 9 }, 29)
+  it('asks the index, and subscribes to nothing, when every room fits in the small first window', async () => {
+    const { askIndex, subscribe, complete } = setup({ '!dm': 9 }, 29)
     complete(12)
     await flush()
-    expect(askIndex).not.toHaveBeenCalled()
+    expect(askIndex).toHaveBeenCalled()
+    expect(subscribe).not.toHaveBeenCalled()
   })
 
   it('asks once, not at each response', async () => {

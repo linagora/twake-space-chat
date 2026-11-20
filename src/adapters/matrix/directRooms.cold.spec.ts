@@ -1,0 +1,772 @@
+// PR #1379, measured on 2026-11-21: « Message » clicked as the page loads
+// waited for the whole room list, 10 s at most; on an account of 486 rooms the
+// timer decided (10.9 s), and a first run saw no room and no m.direct at the
+// click. The window of the sliding sync is filled by the last event of any
+// type: a room the list has not loaded is not an older one.
+//
+// The need: the conversation with a person is chosen on complete candidates.
+// The room index (every joined room with its counts, its people and whether
+// it is named, asked from the start for every account) and the server copy
+// of m.direct find them, whatever the list loaded; a room a space lists by
+// `m.space.child` is never one, even when the client does not hold the space.
+// The candidates the client does not hold are subscribed beside the other
+// subscriptions, and the rule of D772/D773 runs once a sync response that
+// brings them has completed (D518). No timer decides: a failure is an error,
+// nothing made nor written.
+//
+// The seam assumed: MatrixRoomManagement is given the repository of the same
+// client (`{ repository }`). Here it is the real MatrixChatRepository on a
+// real SlidingSync; only the network is faked: the room index
+// (`client.slidingSync`) answers as Synapse does (MSC4186: lists with their
+// ranges, filters and required_state, room subscriptions), and each new set
+// of room subscriptions gets a sync response that brings its rooms.
+import {
+  createClient,
+  EventType,
+  type MatrixClient,
+  MatrixError,
+  MatrixEvent,
+  Room,
+  SlidingSyncEvent
+} from 'matrix-js-sdk'
+import {
+  type Extension,
+  type MSC3575List,
+  type MSC3575RoomData,
+  type MSC3575RoomSubscription,
+  type MSC3575SlidingSyncRequest,
+  type MSC3575SlidingSyncResponse,
+  SlidingSync,
+  SlidingSyncState
+} from 'matrix-js-sdk/lib/sliding-sync'
+
+import { MatrixChatRepository } from './MatrixChatRepository'
+import { ROOM_LIST } from './MatrixRoomListReader'
+import { MatrixRoomManagement } from './MatrixRoomManagement'
+
+const HOMESERVER = 'https://matrix.twake.app'
+const ME = '@alice:t'
+const BOB = '@bob:t'
+const CAROL = '@carol:t'
+const DAY = 86_400_000
+const NOW = Date.UTC(2026, 10, 21, 12)
+const RECORD = 'app.twake.chat.direct_migrated'
+
+type Membership = 'join' | 'invite' | 'leave'
+
+/** A room as the server holds it. */
+interface Shape {
+  id: string
+  /** Besides the user. Default: Bob joined. */
+  members?: Record<string, Membership>
+  name?: string
+  /** The `type` of `m.room.create`: `m.space` for a space. */
+  type?: string
+  /** A space: the rooms its `m.space.child` links list. */
+  children?: string[]
+  createdAt?: number
+  /** Times of its messages, sent by Bob. */
+  messages?: number[]
+}
+
+const membersOf = (shape: Shape): Record<string, Membership> =>
+  shape.members ?? { [BOB]: 'join' }
+
+/** The state the server keeps for the room, as `required_state` gives it. */
+function stateOf(shape: Shape): MSC3575RoomData['required_state'] {
+  const at = shape.createdAt ?? NOW - 100 * DAY
+  let n = 0
+  const state = (
+    type: string,
+    stateKey: string,
+    content: Record<string, unknown>,
+    sender = ME
+  ): MSC3575RoomData['required_state'][number] => ({
+    type,
+    state_key: stateKey,
+    content,
+    sender,
+    event_id: `$s${shape.id.slice(1, -2)}${String((n += 1))}`,
+    origin_server_ts: at
+  })
+  return [
+    state(EventType.RoomCreate, '', {
+      creator: ME,
+      room_version: '10',
+      ...(shape.type && { type: shape.type })
+    }),
+    state(EventType.RoomMember, ME, { membership: 'join' }),
+    ...Object.entries(membersOf(shape)).map(([userId, membership]) =>
+      state(EventType.RoomMember, userId, { membership }, userId)
+    ),
+    state(EventType.RoomJoinRules, '', { join_rule: 'invite' }),
+    ...(shape.name === undefined
+      ? []
+      : [state(EventType.RoomName, '', { name: shape.name })]),
+    ...(shape.children ?? []).map(child =>
+      state(EventType.SpaceChild, child, { via: ['t'] })
+    )
+  ]
+}
+
+/** The room as the SDK builds it from a sync that brought it whole. */
+async function makeRoom(client: MatrixClient, shape: Shape): Promise<Room> {
+  const room = new Room(shape.id, client, ME)
+  await room.addLiveEvents(
+    stateOf(shape).map(
+      event => new MatrixEvent({ ...event, room_id: shape.id })
+    ),
+    { addToState: true }
+  )
+  await room.addLiveEvents(
+    (shape.messages ?? []).map(
+      (ts, index) =>
+        new MatrixEvent({
+          type: EventType.RoomMessage,
+          sender: BOB,
+          event_id: `$m${shape.id.slice(1, -2)}${String(index)}`,
+          room_id: shape.id,
+          origin_server_ts: ts,
+          content: { msgtype: 'm.text', body: 'hi' }
+        })
+    ),
+    { addToState: false }
+  )
+  room.updateMyMembership('join')
+  room.recalculate()
+  return room
+}
+
+/** `required_state` of MSC4186: `*` for any type or key, `$ME` the user. */
+function requiredState(
+  shape: Shape,
+  wanted: string[][] = []
+): MSC3575RoomData['required_state'] {
+  return stateOf(shape).filter(event =>
+    wanted.some(
+      ([type, key]) =>
+        (type === '*' || type === event.type) &&
+        (key === '*' ||
+          key === event.state_key ||
+          (key === '$ME' && event.state_key === ME))
+    )
+  )
+}
+
+const lastActivity = (shape: Shape): number =>
+  Math.max(shape.createdAt ?? NOW - 100 * DAY, ...(shape.messages ?? []))
+
+/** A list filter of MSC4186: `null` among `room_types` is a room with no type. */
+function passes(
+  shape: Shape,
+  filters: MSC3575List['filters'],
+  isDm: boolean
+): boolean {
+  const type = shape.type ?? null
+  return (
+    (!filters?.room_types ||
+      (filters.room_types as (string | null)[]).includes(type)) &&
+    !(filters?.not_room_types as (string | null)[] | undefined)?.includes(
+      type
+    ) &&
+    (filters?.is_dm === undefined || filters.is_dm === isDm)
+  )
+}
+
+/** What Synapse answers for a room: counts, heroes for an unnamed room, is_dm. */
+function roomData(
+  shape: Shape,
+  isDm: boolean,
+  wanted: MSC3575RoomSubscription
+): MSC3575RoomData {
+  const members = Object.entries(membersOf(shape))
+  const count = (membership: Membership): number =>
+    members.filter(([, value]) => value === membership).length
+  const present = members.filter(([, value]) => value !== 'leave')
+  const heroes = (present.length > 0 ? present : members).map(([userId]) => ({
+    user_id: userId,
+    displayname: userId.slice(1, -2)
+  }))
+  return {
+    ...(shape.name === undefined ? { heroes } : { name: shape.name }),
+    joined_count: 1 + count('join'),
+    invited_count: count('invite'),
+    ...(isDm && { is_dm: true }),
+    bump_stamp: lastActivity(shape),
+    initial: true,
+    required_state: requiredState(shape, wanted.required_state),
+    timeline: []
+  } as MSC3575RoomData
+}
+
+interface Server {
+  /** Every room of the user on the server, loaded by the sync or not. */
+  rooms: Shape[]
+  /** m.direct as the server holds it now. */
+  direct: () => Record<string, string[]>
+}
+
+/** The room index: one sliding sync request, answered as Synapse does. */
+function answerIndex(
+  server: Server,
+  request: MSC3575SlidingSyncRequest
+): MSC3575SlidingSyncResponse {
+  const dms = new Set(Object.values(server.direct()).flat())
+  const response: MSC3575SlidingSyncResponse = {
+    pos: 'index',
+    lists: {},
+    rooms: {},
+    extensions: {}
+  }
+  const give = (shape: Shape, wanted: MSC3575RoomSubscription): void => {
+    const data = roomData(shape, dms.has(shape.id), wanted)
+    const before = response.rooms[shape.id]
+    // A room of two lists comes once, with the state both asked for
+    const seen = new Set(before?.required_state.map(event => event.event_id))
+    response.rooms[shape.id] = before
+      ? {
+          ...before,
+          required_state: [
+            ...before.required_state,
+            ...data.required_state.filter(event => !seen.has(event.event_id))
+          ]
+        }
+      : data
+  }
+  for (const [name, list] of Object.entries(request.lists ?? {})) {
+    const pool = server.rooms
+      .filter(shape => passes(shape, list.filters, dms.has(shape.id)))
+      .sort((a, b) => lastActivity(b) - lastActivity(a))
+    response.lists[name] = { count: pool.length }
+    for (const [start = 0, end = 0] of list.ranges) {
+      for (const shape of pool.slice(start, end + 1)) give(shape, list)
+    }
+  }
+  for (const [roomId, wanted] of Object.entries(
+    request.room_subscriptions ?? {}
+  )) {
+    const shape = server.rooms.find(entry => entry.id === roomId)
+    if (shape) give(shape, wanted)
+  }
+  return response
+}
+
+const flush = async (times = 20): Promise<void> => {
+  for (let i = 0; i < times; i++) {
+    await new Promise(resolve => setTimeout(resolve, 0))
+  }
+}
+
+/** The adapter as the session wires it: the repository of the same client. */
+const RoomManagement = MatrixRoomManagement as new (
+  client: MatrixClient,
+  options: {
+    suggestionsUserId?: string | null
+    repository: MatrixChatRepository
+  }
+) => MatrixRoomManagement
+
+interface Account {
+  rooms: MatrixRoomManagement
+  repository: MatrixChatRepository
+  /** Every set of room subscriptions given to the sliding sync, in order. */
+  subscriptions: Set<string>[]
+  /** Every room id ever subscribed to. */
+  subscribed: () => Set<string>
+  /** Brings these rooms in a response: in the client, its RoomData told. */
+  deliver: (roomIds: readonly string[]) => Promise<void>
+  /** Ends the response being read: its last extension is done (D518). */
+  complete: () => Promise<void>
+  /** The sync fails before its response is read. */
+  fail: () => void
+  /** The room index request fails while true. */
+  index: { isDown: boolean; asked: number }
+  create: jest.SpyInstance
+  save: jest.SpyInstance
+  stored: (type: string) => unknown
+}
+
+/**
+ * The account of Alice: `loaded` the rooms the list brought, `unloaded`
+ * those it has not; `direct` her m.direct as the sync gave it (undefined:
+ * not arrived yet), `serverDirect` the copy of the server. With `auto`, every
+ * new subscription gets a response that brings its rooms at once.
+ */
+async function account({
+  loaded,
+  unloaded = [],
+  direct,
+  serverDirect = direct,
+  auto = true
+}: {
+  loaded: Shape[]
+  unloaded?: Shape[]
+  direct?: Record<string, string[]>
+  serverDirect?: Record<string, string[]>
+  auto?: boolean
+}): Promise<Account> {
+  const client = createClient({
+    baseUrl: HOMESERVER,
+    userId: ME,
+    // Any request the spec does not fake fails at once
+    fetchFn: () => Promise.reject(new Error('not faked'))
+  })
+  const held = await Promise.all(loaded.map(shape => makeRoom(client, shape)))
+  const byId = new Map(held.map(room => [room.roomId, room]))
+  jest.spyOn(client, 'getRooms').mockImplementation(() => [...byId.values()])
+  jest
+    .spyOn(client, 'getRoom')
+    .mockImplementation(roomId => byId.get(roomId ?? '') ?? null)
+  const onServer = new Map<string, unknown>([
+    [EventType.Direct, serverDirect ?? null],
+    [RECORD, null]
+  ])
+  jest.spyOn(client, 'getAccountData').mockImplementation(type => {
+    const content = type === EventType.Direct ? direct : undefined
+    return content ? new MatrixEvent({ type, content }) : undefined
+  })
+  jest
+    .spyOn(client, 'getAccountDataFromServer')
+    .mockImplementation(type =>
+      new Promise(resolve => setTimeout(resolve, 0)).then(
+        () => (onServer.get(type) ?? null) as never
+      )
+    )
+  const save = jest
+    .spyOn(client, 'setAccountData')
+    .mockImplementation((type, content) => {
+      onServer.set(type, content)
+      return Promise.resolve({})
+    })
+  const server: Server = {
+    rooms: [...loaded, ...unloaded],
+    direct: () =>
+      (onServer.get(EventType.Direct) ?? {}) as Record<string, string[]>
+  }
+  jest
+    .spyOn(client, 'getJoinedRooms')
+    .mockImplementation(() =>
+      Promise.resolve({ joined_rooms: server.rooms.map(shape => shape.id) })
+    )
+  const index = { isDown: false, asked: 0 }
+  jest.spyOn(client, 'slidingSync').mockImplementation(request => {
+    index.asked += 1
+    return index.isDown
+      ? Promise.reject(new MatrixError({ errcode: 'M_UNKNOWN' }, 502))
+      : Promise.resolve(answerIndex(server, request))
+  })
+  // The original invitation is not readable: rule 1 finds nothing there
+  jest
+    .spyOn(client, 'createMessagesRequest')
+    .mockRejectedValue(new MatrixError({ errcode: 'M_FORBIDDEN' }, 403))
+  const create = jest
+    .spyOn(client, 'createRoom')
+    .mockResolvedValue({ room_id: '!new:t' })
+  jest.spyOn(client, 'invite').mockResolvedValue({})
+  jest.spyOn(client, 'getProfileInfo').mockResolvedValue({})
+
+  const slidingSync = new SlidingSync(
+    HOMESERVER,
+    new Map([[ROOM_LIST, { ranges: [[0, 29]] }]]),
+    {},
+    client,
+    30_000
+  )
+  const extensions: Extension<object, object>[] = []
+  jest.spyOn(slidingSync, 'registerExtension').mockImplementation(extension => {
+    extensions.push(extension as Extension<object, object>)
+  })
+  const subscriptions: Set<string>[] = []
+  let pos = 0
+  let response: MSC3575SlidingSyncResponse | null = null
+  const open = (): MSC3575SlidingSyncResponse => {
+    if (response) return response
+    response = {
+      pos: String((pos += 1)),
+      lists: { [ROOM_LIST]: { count: server.rooms.length } },
+      rooms: {},
+      extensions: {}
+    }
+    slidingSync.emit(
+      SlidingSyncEvent.Lifecycle,
+      SlidingSyncState.RequestFinished,
+      response
+    )
+    return response
+  }
+  const deliver = async (roomIds: readonly string[]): Promise<void> => {
+    open()
+    for (const roomId of roomIds) {
+      const shape = server.rooms.find(entry => entry.id === roomId)
+      if (!shape) continue
+      if (!byId.has(roomId)) byId.set(roomId, await makeRoom(client, shape))
+      slidingSync.emit(
+        SlidingSyncEvent.RoomData,
+        roomId,
+        roomData(shape, false, {})
+      )
+    }
+  }
+  const complete = async (): Promise<void> => {
+    const read = open()
+    response = null
+    slidingSync.emit(
+      SlidingSyncEvent.Lifecycle,
+      SlidingSyncState.Complete,
+      read
+    )
+    for (const extension of extensions) await extension.onResponseComplete?.()
+  }
+  jest
+    .spyOn(slidingSync, 'modifyRoomSubscriptions')
+    .mockImplementation(roomIds => {
+      const before = subscriptions.at(-1) ?? new Set<string>()
+      subscriptions.push(new Set(roomIds))
+      const added = [...roomIds].filter(roomId => !before.has(roomId))
+      if (auto && added.length > 0) {
+        setTimeout(() => {
+          void deliver(added).then(complete)
+        }, 0)
+      }
+    })
+  const repository = new MatrixChatRepository(client, slidingSync)
+  repository.watchResponses()
+  // The first response of the sync: the rooms the list loaded
+  await deliver(loaded.map(shape => shape.id))
+  await complete()
+  await flush()
+  return {
+    rooms: new RoomManagement(client, { suggestionsUserId: null, repository }),
+    repository,
+    subscriptions,
+    subscribed: () => new Set(subscriptions.flatMap(set => [...set])),
+    deliver,
+    complete,
+    fail: () => {
+      response = null
+      slidingSync.emit(
+        SlidingSyncEvent.Lifecycle,
+        SlidingSyncState.RequestFinished,
+        null,
+        new MatrixError({ errcode: 'M_UNKNOWN' }, 502)
+      )
+    },
+    index,
+    create,
+    save,
+    stored: type => onServer.get(type)
+  }
+}
+
+/** Whether the promise has settled yet, without waiting for it. */
+function watch<T>(promise: Promise<T>): { isDone: () => boolean } {
+  let isDone = false
+  const settled = (): void => {
+    isDone = true
+  }
+  promise.then(settled, settled).catch(settled)
+  return { isDone: () => isDone }
+}
+
+const directWrites = (save: jest.SpyInstance): unknown[] =>
+  save.mock.calls.filter(([type]) => type === EventType.Direct)
+
+/** The empty direct room m.direct lists for Bob (case 5). */
+const EMPTY_DM: Shape = { id: '!emptydm:t', createdAt: NOW - 30 * DAY }
+/** An old unnamed group of two with Bob, with messages. */
+const GROUP: Shape = {
+  id: '!group:t',
+  createdAt: NOW - 200 * DAY,
+  messages: [NOW - 40 * DAY, NOW - 2 * DAY]
+}
+/** The direct room with Bob that holds messages, older. */
+const OLD_DM: Shape = {
+  id: '!olddm:t',
+  createdAt: NOW - 300 * DAY,
+  messages: [NOW - 60 * DAY, NOW - 50 * DAY]
+}
+/** An unnamed group of two with Bob, with a later message. */
+const NEWER_GROUP: Shape = {
+  id: '!newergroup:t',
+  createdAt: NOW - 20 * DAY,
+  messages: [NOW - DAY]
+}
+const NAMED: Shape = {
+  id: '!named:t',
+  name: 'Project X',
+  messages: [NOW - 60_000]
+}
+const THREE: Shape = {
+  id: '!three:t',
+  members: { [BOB]: 'join', [CAROL]: 'join' },
+  messages: [NOW - 120_000]
+}
+const WITH_CAROL: Shape = {
+  id: '!withcarol:t',
+  members: { [CAROL]: 'join' },
+  messages: [NOW - 180_000]
+}
+/** An unnamed room of two with Bob that a space lists as its child. */
+const CHANNEL: Shape = { id: '!channel:t', messages: [NOW - 3_600_000] }
+const SPACE: Shape = {
+  id: '!space:t',
+  type: 'm.space',
+  name: 'Team',
+  members: { [CAROL]: 'join' },
+  children: [CHANNEL.id]
+}
+
+describe('« Message » chooses among every candidate, whatever the list loaded (PR #1379)', () => {
+  it('opens the group of two with messages the list has not loaded, not the empty DM m.direct lists (case 5)', async () => {
+    const { rooms, create, stored } = await account({
+      loaded: [EMPTY_DM, NAMED],
+      unloaded: [GROUP, THREE, WITH_CAROL],
+      direct: { [BOB]: [EMPTY_DM.id] }
+    })
+
+    expect(await rooms.saveDirectRoom(BOB)).toEqual({
+      ok: true,
+      roomId: GROUP.id
+    })
+    expect(create).not.toHaveBeenCalled()
+    expect(stored(EventType.Direct)).toEqual({
+      [BOB]: [EMPTY_DM.id, GROUP.id]
+    })
+  })
+
+  it('takes the rooms of the server copy of m.direct when the sync has not brought m.direct yet (case 7)', async () => {
+    const { rooms, create } = await account({
+      loaded: [NEWER_GROUP],
+      unloaded: [OLD_DM],
+      direct: undefined,
+      serverDirect: { [BOB]: [OLD_DM.id] }
+    })
+
+    // The room of m.direct with a message comes first, though the group is newer
+    expect(await rooms.saveDirectRoom(BOB)).toEqual({
+      ok: true,
+      roomId: OLD_DM.id
+    })
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('subscribes to the candidates it lacks beside the open room, never to a room that cannot be the conversation', async () => {
+    const account_ = await account({
+      loaded: [EMPTY_DM, NAMED],
+      unloaded: [GROUP, THREE, WITH_CAROL],
+      direct: { [BOB]: [EMPTY_DM.id] },
+      // An old room of m.direct the user left: not in the index
+      serverDirect: { [BOB]: [EMPTY_DM.id, '!gone:t'] }
+    })
+    await account_.repository.saveOpenRoom(NAMED.id)
+
+    await account_.rooms.saveDirectRoom(BOB)
+
+    const sets = account_.subscriptions
+    expect(sets.some(set => set.has(GROUP.id))).toBe(true)
+    // The open room is never dropped by the candidates
+    expect(sets.every(set => set.has(NAMED.id))).toBe(true)
+    for (const roomId of [THREE.id, WITH_CAROL.id, '!gone:t']) {
+      expect(account_.subscribed()).not.toContain(roomId)
+    }
+  })
+
+  it('never takes a channel of two that a space lists by m.space.child, though the client does not hold the space (case 13d)', async () => {
+    const { rooms, create, save } = await account({
+      loaded: [CHANNEL],
+      unloaded: [SPACE]
+    })
+
+    expect(await rooms.saveDirectRoom(BOB)).toEqual({
+      ok: true,
+      roomId: '!new:t'
+    })
+    expect(create).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(directWrites(save))).not.toContain(CHANNEL.id)
+  })
+
+  it('chooses only once the response that brings the rooms has completed, not when they show in the client', async () => {
+    const { rooms, subscribed, deliver, complete, create, save } =
+      await account({
+        loaded: [EMPTY_DM],
+        unloaded: [GROUP],
+        direct: { [BOB]: [EMPTY_DM.id] },
+        auto: false
+      })
+
+    const started = rooms.saveDirectRoom(BOB)
+    const state = watch(started)
+    await flush()
+    expect(state.isDone()).toBe(false)
+    expect(subscribed()).toContain(GROUP.id)
+
+    // The SDK fills a response room by room: the group is held, the
+    // response is not read whole yet
+    await deliver([GROUP.id])
+    await flush()
+    expect(state.isDone()).toBe(false)
+    expect(create).not.toHaveBeenCalled()
+    expect(directWrites(save)).toEqual([])
+
+    await complete()
+    expect(await started).toEqual({ ok: true, roomId: GROUP.id })
+  })
+
+  it('is not released by a response that does not bring the rooms (the one in flight before the subscription)', async () => {
+    const { rooms, subscribed, deliver, complete } = await account({
+      loaded: [EMPTY_DM],
+      unloaded: [GROUP],
+      direct: { [BOB]: [EMPTY_DM.id] },
+      auto: false
+    })
+
+    const started = rooms.saveDirectRoom(BOB)
+    const state = watch(started)
+    await flush()
+    expect(subscribed()).toContain(GROUP.id)
+    await deliver([])
+    await complete()
+    await flush()
+    expect(state.isDone()).toBe(false)
+
+    await deliver([GROUP.id])
+    await complete()
+    expect(await started).toEqual({ ok: true, roomId: GROUP.id })
+  })
+
+  it('answers an error, and makes and writes nothing, when the room index cannot be read; the next click opens the room', async () => {
+    const { rooms, index, create, save } = await account({
+      loaded: [EMPTY_DM],
+      unloaded: [GROUP],
+      direct: { [BOB]: [EMPTY_DM.id] }
+    })
+    index.isDown = true
+
+    expect(await rooms.saveDirectRoom(BOB)).toEqual({
+      ok: false,
+      error: 'request_failed'
+    })
+    expect(create).not.toHaveBeenCalled()
+    expect(save).not.toHaveBeenCalled()
+
+    index.isDown = false
+    expect(await rooms.saveDirectRoom(BOB)).toEqual({
+      ok: true,
+      roomId: GROUP.id
+    })
+  })
+
+  it('answers an error, and makes and writes nothing, when the sync fails before it brings the rooms', async () => {
+    const { rooms, subscribed, fail, create, save } = await account({
+      loaded: [EMPTY_DM],
+      unloaded: [GROUP],
+      direct: { [BOB]: [EMPTY_DM.id] },
+      auto: false
+    })
+
+    const started = rooms.saveDirectRoom(BOB)
+    await flush()
+    expect(subscribed()).toContain(GROUP.id)
+    fail()
+
+    expect(await started).toEqual({ ok: false, error: 'request_failed' })
+    expect(create).not.toHaveBeenCalled()
+    expect(save).not.toHaveBeenCalled()
+  })
+})
+
+describe('no timer chooses the conversation (PR #1379)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({
+      doNotFake: ['queueMicrotask', 'nextTick', 'setImmediate']
+    })
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('opens, makes and writes nothing for a minute while the rooms are not brought, then opens the conversation', async () => {
+    const setup = account({
+      loaded: [EMPTY_DM],
+      unloaded: [GROUP],
+      direct: { [BOB]: [EMPTY_DM.id] },
+      auto: false
+    })
+    await jest.advanceTimersByTimeAsync(100)
+    const { rooms, deliver, complete, create, save } = await setup
+
+    const started = rooms.saveDirectRoom(BOB)
+    const state = watch(started)
+    await jest.advanceTimersByTimeAsync(60_000)
+
+    expect(state.isDone()).toBe(false)
+    expect(create).not.toHaveBeenCalled()
+    expect(directWrites(save)).toEqual([])
+
+    await deliver([GROUP.id])
+    await complete()
+    await jest.advanceTimersByTimeAsync(100)
+    expect(await started).toEqual({ ok: true, roomId: GROUP.id })
+  })
+})
+
+describe('a room of two opened from the list, the list not loaded (saveConversationAdoption, PR #1379)', () => {
+  it('adopts the group opened once it and the other candidates are brought, the client holding none of them (case 5, the side that did not click)', async () => {
+    const { rooms, stored } = await account({
+      loaded: [],
+      unloaded: [GROUP, EMPTY_DM],
+      direct: undefined,
+      serverDirect: { [BOB]: [EMPTY_DM.id] }
+    })
+
+    await rooms.saveConversationAdoption(GROUP.id)
+
+    expect(stored(EventType.Direct)).toEqual({
+      [BOB]: [EMPTY_DM.id, GROUP.id]
+    })
+    expect(stored(RECORD)).toEqual({ added: { [GROUP.id]: BOB } })
+  })
+
+  it('adopts nothing, and never fails, when the room index cannot be read', async () => {
+    const { rooms, index, save } = await account({
+      loaded: [GROUP],
+      unloaded: [OLD_DM],
+      direct: undefined,
+      serverDirect: {}
+    })
+    index.isDown = true
+
+    await expect(
+      rooms.saveConversationAdoption(GROUP.id)
+    ).resolves.toBeUndefined()
+    expect(save).not.toHaveBeenCalled()
+  })
+})
+
+describe('the links of a room of two, the list not loaded (fetchConversationOf, PR #1379)', () => {
+  it('leads an old group to the conversation the list has not loaded', async () => {
+    const { rooms } = await account({
+      loaded: [NEWER_GROUP],
+      unloaded: [OLD_DM],
+      direct: { [BOB]: [OLD_DM.id] }
+    })
+
+    expect(await rooms.fetchConversationOf(NEWER_GROUP.id)).toEqual({
+      peerId: BOB,
+      conversationRoomId: OLD_DM.id,
+      formerRoomIds: [NEWER_GROUP.id]
+    })
+  })
+
+  it('fails, rather than answering no link, when the room index cannot be read: the screen asks again', async () => {
+    const { rooms, index } = await account({
+      loaded: [NEWER_GROUP],
+      unloaded: [OLD_DM],
+      direct: { [BOB]: [OLD_DM.id] }
+    })
+    index.isDown = true
+
+    await expect(rooms.fetchConversationOf(NEWER_GROUP.id)).rejects.toThrow()
+  })
+})

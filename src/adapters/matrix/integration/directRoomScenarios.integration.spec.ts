@@ -10,14 +10,25 @@
 // each side ends with one direct room listed for the other. An empty
 // duplicate DM is hidden from the list while empty, never left: a message
 // written there later lists it again (Clément, 2026-11-20, evening).
+// PR #1379, cold (measured 2026-11-21: a click on a big account waited for
+// the whole room list and a 10 s timer decided): every scenario runs a second
+// time on its own pair, seeded alike, each side behind 40 rooms touched after
+// the seed. The first « Message » of A, then B's open, are fired as their
+// client starts, its first response held 12 s and its list kept to the first
+// window: the candidates can only come by the room index and the
+// subscriptions. Each opens the same room and writes the same m.direct as the
+// warm run; DM_SCENARIOS_OUT records the time from click to open (`ms`).
 import { spawnSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { EventType } from 'matrix-js-sdk'
+import { type MSC3575SlidingSyncRequest } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { startUser, waitFor, type ChatUser } from './chatUsers'
 import { registerUser } from './registerUser'
+import { ROOM_LIST } from '../MatrixRoomListReader'
+import { ROOM_INDEX_CONNECTION } from '../roomIndex'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 const RUN = Date.now().toString(36)
@@ -669,6 +680,10 @@ interface StepRecord {
   opened: string
   created: boolean
   error?: string
+  /** From the click (or the open) to its answer. */
+  ms: number
+  /** Cold: what the client held when the click was fired. */
+  atClick?: { rooms: number; hasDirect: boolean }
   directAfterOpen: { a: Json; b: Json }
   /** Rooms this step added to m.direct for the other, not made by it. */
   addedByStep: string[]
@@ -678,28 +693,72 @@ interface StepRecord {
   rows: { a: Record<string, string>; b: Record<string, string> }
 }
 
-async function run(scenario: Scenario): Promise<string[]> {
-  const pair = pairs.get(scenario.id)
+/**
+ * `warm`: both clients hold every room before the first click. `cold`: the
+ * first click of A, then the open of B, are fired as their client starts,
+ * behind `ColdStart`.
+ */
+type Mode = 'warm' | 'cold'
+
+/** The key of a seeded pair: the cold run has its own, seeded alike. */
+const keyOf = (scenario: Scenario, mode: Mode): string =>
+  mode === 'warm' ? scenario.id : `${scenario.id}c`
+
+/** What a run opened and wrote, by room label: warm and cold must match. */
+type Summary = {
+  actor: string
+  how: string
+  opened: string
+  created: boolean
+  directAfterOpen: { a: Json; b: Json }
+  directAfterList: { a: Json; b: Json }
+}[]
+
+const warmSummaries = new Map<string, Summary>()
+
+async function run(
+  scenario: Scenario,
+  mode: Mode = 'warm'
+): Promise<{ broken: string[]; summary: Summary }> {
+  const key = keyOf(scenario, mode)
+  const isCold = mode === 'cold'
+  const pair = pairs.get(key)
   if (!pair) throw new Error('not seeded')
   const label = new Map(pair.rooms.map(room => [room.roomId, room.label]))
   const nameOf = (roomId: string): string => {
     if (!label.has(roomId)) label.set(roomId, `new${String(label.size)}`)
     return label.get(roomId) ?? roomId
   }
+  const settleJoined = async (
+    user: ChatUser,
+    side: 'a' | 'b'
+  ): Promise<void> => {
+    const joined = (await readJoined(pair.tokens[side] ?? '')).filter(id =>
+      label.has(id)
+    )
+    await settle(user, pair, side, joined)
+  }
+  // Cold: B runs and holds its rooms first (its sync seen before the gate
+  // is armed), then A starts cold for its click
+  const startB = (): Promise<ChatUser> =>
+    startUser(pair.names.b, { isNewDevice: true })
+  const b0 = isCold ? await startB() : null
+  if (b0) await settleJoined(b0, 'b')
+  if (isCold) coldStart.arm()
   const a = await startUser(pair.names.a, { isNewDevice: true })
-  const b = await startUser(pair.names.b, { isNewDevice: true })
-  const users = { a, b }
+  const users = { a, b: b0 ?? (await startB()) }
   const record: Json = {
     id: scenario.id,
+    mode,
     title: scenario.title,
     seeded: pair.rooms.map(room => `${room.label}=${room.roomId}`),
     migrateDirect: Object.fromEntries(
       pair.rooms.map(room => [room.label, migrate.get(room.roomId) ?? 'absent'])
     ),
-    directAfterSeed: seedDirect.get(scenario.id),
+    directAfterSeed: seedDirect.get(key),
     messages: Object.fromEntries(
-      Object.entries(history.get(scenario.id) ?? {}).map(([key, ids]) => [
-        key,
+      Object.entries(history.get(key) ?? {}).map(([room, ids]) => [
+        room,
         (ids as string[]).length
       ])
     )
@@ -712,11 +771,11 @@ async function run(scenario: Scenario): Promise<string[]> {
   /** The empty DM listed again for a, unread, once b wrote in it. */
   let reappeared: boolean | undefined
   try {
-    for (const side of ['a', 'b'] as const) {
-      const joined = (await readJoined(pair.tokens[side] ?? '')).filter(id =>
-        label.has(id)
-      )
-      await settle(users[side], pair, side, joined)
+    // Cold: A holds nothing yet, as a page that just loaded; B is settled
+    if (!isCold) {
+      for (const side of ['a', 'b'] as const) {
+        await settleJoined(users[side], side)
+      }
     }
     record.directAfterSync = {
       a: await readDirect(pair, 'a'),
@@ -726,15 +785,32 @@ async function run(scenario: Scenario): Promise<string[]> {
     // A writes, B opens that room from its list without the Message button
     // (a notification, the list: adoption, rule 4), then B writes, A writes
     let conversation = ''
-    for (const [actor, how] of [
-      ['a', 'write'],
-      ['b', 'open'],
-      ['b', 'write'],
-      ['a', 'write']
-    ] as const) {
+    for (const [index, [actor, how]] of (
+      [
+        ['a', 'write'],
+        ['b', 'open'],
+        ['b', 'write'],
+        ['a', 'write']
+      ] as const
+    ).entries()) {
       const other = actor === 'a' ? 'b' : 'a'
+      const isColdStep = isCold && index < 2
+      // Cold: B opens the room on a client that starts as it opens it
+      if (isColdStep && actor === 'b') {
+        users.b.chat.stop()
+        coldStart.arm()
+        users.b = await startB()
+      }
       const before = await readJoined(pair.tokens[actor] ?? '')
       const directBefore = await readDirect(pair, actor)
+      const client = users[actor].chat.client
+      const atClick = isColdStep
+        ? {
+            rooms: client.getRooms().length,
+            hasDirect: client.getAccountData(EventType.Direct) !== undefined
+          }
+        : undefined
+      const clicked = Date.now()
       let result: { ok: true; roomId: string } | { ok: false; error: string }
       if (how === 'open') {
         await users[actor].app.rooms.adoptConversation(conversation)
@@ -745,6 +821,8 @@ async function run(scenario: Scenario): Promise<string[]> {
           'pointer'
         )
       }
+      const ms = Date.now() - clicked
+      if (isColdStep) coldStart.lift()
       const opened = result.ok ? result.roomId : ''
       if (!conversation) conversation = opened
       const directAfterOpen = {
@@ -785,7 +863,9 @@ async function run(scenario: Scenario): Promise<string[]> {
             .every(id => entries.some(e => e.room.id === id))
             ? entries
             : null
-        })
+          // A stray empty room is hidden for good: the rows say what is listed,
+          // the invariants below name what went wrong
+        }).catch(() => users[side].app.rooms.fetchRoomList())
         for (const entry of list) {
           if (joined.includes(entry.room.id)) {
             rows[side][nameOf(entry.room.id)] = entry.room.kind
@@ -806,6 +886,8 @@ async function run(scenario: Scenario): Promise<string[]> {
         opened: result.ok ? nameOf(opened) : 'error',
         created,
         ...(!result.ok && { error: result.error }),
+        ms,
+        ...(atClick && { atClick }),
         directAfterOpen,
         directAfterList: {
           a: await readDirect(pair, 'a'),
@@ -819,7 +901,7 @@ async function run(scenario: Scenario): Promise<string[]> {
     for (const side of ['a', 'b'] as const) {
       const still = await readJoined(pair.tokens[side] ?? '')
       for (const room of pair.rooms) {
-        const spoken = (history.get(scenario.id)?.[`${room.label}/${side}`] ??
+        const spoken = (history.get(key)?.[`${room.label}/${side}`] ??
           []) as string[]
         if (!still.includes(room.roomId) || room.roomId === conversation)
           continue
@@ -841,12 +923,12 @@ async function run(scenario: Scenario): Promise<string[]> {
     if (emptyId) {
       await call(
         'PUT',
-        `/_matrix/client/v3/rooms/${enc(emptyId)}/send/m.room.message/late${RUN}${scenario.id}`,
+        `/_matrix/client/v3/rooms/${enc(emptyId)}/send/m.room.message/late${RUN}${key}`,
         pair.tokens.b ?? null,
         { msgtype: 'm.text', body: 'still writing here' }
       )
       reappeared = await waitFor(async () =>
-        (await a.app.rooms.fetchRoomList()).some(
+        (await users.a.app.rooms.fetchRoomList()).some(
           entry =>
             entry.room.id === emptyId &&
             entry.lastMessage !== null &&
@@ -858,13 +940,14 @@ async function run(scenario: Scenario): Promise<string[]> {
       )
     }
   } finally {
-    a.chat.stop()
-    b.chat.stop()
+    coldStart.lift()
+    users.a.chat.stop()
+    users.b.chat.stop()
   }
   record.steps = steps
   record.links = links
   record.reappeared = reappeared
-  const historyBefore = history.get(scenario.id) ?? {}
+  const historyBefore = history.get(key) ?? {}
   const historyAfter = await readHistory(pair)
   const joinedAfter = {
     a: await readJoined(pair.tokens.a ?? ''),
@@ -878,9 +961,9 @@ async function run(scenario: Scenario): Promise<string[]> {
   // The message B sent last in the empty DM is new: only rooms that had
   // messages are compared
   record.historyKept = Object.entries(historyBefore).every(
-    ([key, ids]) =>
+    ([room, ids]) =>
       (ids as string[]).length === 0 ||
-      JSON.stringify(historyAfter[key]) === JSON.stringify(ids)
+      JSON.stringify(historyAfter[room]) === JSON.stringify(ids)
   )
   if (process.env.DM_SCENARIOS_OUT) {
     appendFileSync(process.env.DM_SCENARIOS_OUT, `${JSON.stringify(record)}\n`)
@@ -892,7 +975,7 @@ async function run(scenario: Scenario): Promise<string[]> {
   for (const side of ['a', 'b'] as const) {
     // No room is ever left, the empty duplicate DM of cases 5 and 11
     // neither: hidden from the list, still joined by both
-    for (const roomId of joinedBefore.get(`${scenario.id}/${side}`) ?? []) {
+    for (const roomId of joinedBefore.get(`${key}/${side}`) ?? []) {
       if (!joinedAfter[side].includes(roomId)) {
         broken.push(`${side} left ${nameOf(roomId)}`)
       }
@@ -909,6 +992,12 @@ async function run(scenario: Scenario): Promise<string[]> {
     )
   }
   for (const step of steps) {
+    // The cold run is cold: nothing held at the click but what the index gives
+    if (step.atClick && step.atClick.rooms > 0) {
+      broken.push(
+        `${step.actor} held ${String(step.atClick.rooms)} rooms at the click: not a cold start`
+      )
+    }
     if (step.error) broken.push(`${step.actor} failed: ${step.error}`)
     if (scenario.hasConversation === true && step.created) {
       broken.push(
@@ -958,19 +1047,177 @@ async function run(scenario: Scenario): Promise<string[]> {
     }
     // Rule 5: each side leads its rooms of two to the conversation
     const expected = steps[0]?.opened ?? ''
-    for (const [key, link] of Object.entries(links)) {
-      const label = key.split('/')[0] ?? ''
-      const isGroup = pair.rooms.some(r => r.label === label && r.excluded)
+    for (const [room, link] of Object.entries(links)) {
+      const roomLabel = room.split('/')[0] ?? ''
+      const isGroup = pair.rooms.some(r => r.label === roomLabel && r.excluded)
       const want = isGroup ? null : expected
       if (link !== want) {
         broken.push(
-          `${key} leads to ${String(link)}, not ${String(want)} (rule 5)`
+          `${room} leads to ${String(link)}, not ${String(want)} (rule 5)`
         )
       }
     }
   }
-  return broken
+  // m.direct by room label and side, comparable from one pair to the other
+  const sideOf = (userId: string): string =>
+    (['a', 'b', 'c'] as const).find(s => pair.ids[s] === userId) ?? userId
+  const labelled = (direct: Json): Json =>
+    Object.fromEntries(
+      Object.entries(direct)
+        .map(([userId, ids]): [string, string[]] => [
+          sideOf(userId),
+          ((ids as string[] | undefined) ?? []).map(nameOf).sort()
+        ])
+        .sort(([x], [y]) => x.localeCompare(y))
+    )
+  const summary: Summary = steps.map(step => ({
+    actor: step.actor,
+    how: step.how,
+    opened: step.opened,
+    created: step.created,
+    directAfterOpen: {
+      a: labelled(step.directAfterOpen.a),
+      b: labelled(step.directAfterOpen.b)
+    },
+    directAfterList: {
+      a: labelled(step.directAfterList.a),
+      b: labelled(step.directAfterList.b)
+    }
+  }))
+  return { broken, summary }
 }
+
+// --- the cold start --------------------------------------------------------
+
+/**
+ * Longer than a first response of a big account (10.9 s measured on alice,
+ * 486 rooms) and than the 10 s the client waited before: no timer of the
+ * client may decide in place of the rooms.
+ */
+const HOLD_MS = 12_000
+/** The first window of the room list (D559): 30 rooms. */
+const FIRST_WINDOW: number[][] = [[0, 29]]
+
+/**
+ * The next client that syncs once `arm` is called starts cold: the first
+ * response of its room list is held HOLD_MS, and its list kept to the first
+ * window until `lift`. The room index (its own connection) and the room
+ * subscriptions are left as they are: the candidates can come only by them.
+ * Keyed by access token: the other client of the pair syncs untouched.
+ */
+class ColdStart {
+  readonly #seen = new Set<string>()
+  readonly #clamped = new Set<string>()
+  #isArmed = false
+  #realFetch: typeof fetch | null = null
+
+  install(): void {
+    const realFetch = globalThis.fetch
+    this.#realFetch = realFetch
+    globalThis.fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : input.toString()
+      const raw = typeof init?.body === 'string' ? init.body : ''
+      if (!url.includes('msc3575/sync') || !raw) return realFetch(input, init)
+      const body = JSON.parse(raw) as MSC3575SlidingSyncRequest & {
+        conn_id?: string
+      }
+      const list = body.lists?.[ROOM_LIST]
+      if (body.conn_id === ROOM_INDEX_CONNECTION || !list) {
+        return realFetch(input, init)
+      }
+      const token = new Headers(init?.headers).get('authorization') ?? ''
+      const isHeld = this.#isArmed && !this.#seen.has(token)
+      this.#seen.add(token)
+      if (isHeld) {
+        this.#isArmed = false
+        this.#clamped.add(token)
+      }
+      const sent = this.#clamped.has(token)
+        ? {
+            ...init,
+            body: JSON.stringify({
+              ...body,
+              lists: {
+                ...body.lists,
+                [ROOM_LIST]: { ...list, ranges: FIRST_WINDOW }
+              }
+            })
+          }
+        : init
+      const response = await realFetch(input, sent)
+      if (isHeld) await new Promise(resolve => setTimeout(resolve, HOLD_MS))
+      return response
+    }
+  }
+
+  restore(): void {
+    if (this.#realFetch) globalThis.fetch = this.#realFetch
+  }
+
+  arm(): void {
+    this.#isArmed = true
+  }
+
+  lift(): void {
+    this.#isArmed = false
+    this.#clamped.clear()
+  }
+}
+
+const coldStart = new ColdStart()
+
+const FILLER_COUNT = 40
+
+/**
+ * Rooms touched after the seed, more than the first window holds: the
+ * window of the sliding sync, filled by the last event of any type, keeps
+ * them and leaves the candidates out.
+ */
+class Fillers {
+  #owner = { id: '', token: '' }
+  #roomIds: string[] = []
+
+  async create(): Promise<void> {
+    if (this.#roomIds.length > 0) return
+    const name = `fill${RUN}`
+    await registerUser(HOMESERVER, name, 'password')
+    this.#owner = {
+      id: `@${name}:localhost`,
+      token: await login(name, 'password')
+    }
+    this.#roomIds = await Promise.all(
+      Array.from({ length: FILLER_COUNT }, async (_, n) => {
+        const { room_id: roomId } = (await call(
+          'POST',
+          '/_matrix/client/v3/createRoom',
+          this.#owner.token,
+          { preset: 'public_chat', name: `Filler ${String(n)}` }
+        )) as { room_id: string }
+        return roomId
+      })
+    )
+  }
+
+  async join(token: string): Promise<void> {
+    await Promise.all(
+      this.#roomIds.map(roomId =>
+        call('POST', `/_matrix/client/v3/join/${enc(roomId)}`, token, {})
+      )
+    )
+  }
+
+  /** A new name of their owner: a new event in every one of them. */
+  async touch(): Promise<void> {
+    await call(
+      'PUT',
+      `/_matrix/client/v3/profile/${enc(this.#owner.id)}/displayname`,
+      this.#owner.token,
+      { displayname: `Filler ${String(Date.now())}` }
+    )
+  }
+}
+
+const fillers = new Fillers()
 
 // --- seeding, before any client starts -------------------------------------
 
@@ -982,46 +1229,53 @@ const seedDirect = new Map<string, Json>()
 /** room id → what migrate-direct.mjs would do, in a dry run on the seed. */
 const migrate = new Map<string, string>()
 
+/** The users of one scenario and its rooms, under `key`. */
+async function seedPair(
+  scenario: Scenario,
+  key: string,
+  prefix: string
+): Promise<Pair> {
+  const sides: Side[] = scenario.withThird ? ['a', 'b', 'c'] : ['a', 'b']
+  const names = Object.fromEntries(
+    (['a', 'b', 'c'] as const).map(side => [
+      side,
+      `${prefix}${scenario.id}${side}`
+    ])
+  ) as Record<Side, string>
+  const pair: Pair = {
+    names,
+    ids: Object.fromEntries(
+      Object.entries(names).map(([side, name]) => [side, `@${name}:localhost`])
+    ) as Record<Side, string>,
+    tokens: {},
+    rooms: []
+  }
+  for (const side of sides) {
+    await registerUser(HOMESERVER, names[side], 'password')
+    pair.tokens[side] = await login(names[side], 'password')
+  }
+  await scenario.seed(new Seed(pair))
+  pairs.set(key, pair)
+  history.set(key, await readHistory(pair))
+  seedDirect.set(key, {
+    a: await readDirect(pair, 'a'),
+    b: await readDirect(pair, 'b')
+  })
+  for (const side of ['a', 'b'] as const) {
+    joinedBefore.set(
+      `${key}/${side}`,
+      (await readJoined(pair.tokens[side] ?? '')).filter(id =>
+        pair.rooms.some(room => room.roomId === id)
+      )
+    )
+  }
+  return pair
+}
+
 beforeAll(async () => {
   admin = await login('tomadmin', 'tomadmin-password')
   for (const scenario of CHOSEN) {
-    const sides: Side[] = scenario.withThird ? ['a', 'b', 'c'] : ['a', 'b']
-    const names = Object.fromEntries(
-      (['a', 'b', 'c'] as const).map(side => [
-        side,
-        `dm${RUN}s${scenario.id}${side}`
-      ])
-    ) as Record<Side, string>
-    const pair: Pair = {
-      names,
-      ids: Object.fromEntries(
-        Object.entries(names).map(([side, name]) => [
-          side,
-          `@${name}:localhost`
-        ])
-      ) as Record<Side, string>,
-      tokens: {},
-      rooms: []
-    }
-    for (const side of sides) {
-      await registerUser(HOMESERVER, names[side], 'password')
-      pair.tokens[side] = await login(names[side], 'password')
-    }
-    await scenario.seed(new Seed(pair))
-    pairs.set(scenario.id, pair)
-    history.set(scenario.id, await readHistory(pair))
-    seedDirect.set(scenario.id, {
-      a: await readDirect(pair, 'a'),
-      b: await readDirect(pair, 'b')
-    })
-    for (const side of ['a', 'b'] as const) {
-      joinedBefore.set(
-        `${scenario.id}/${side}`,
-        (await readJoined(pair.tokens[side] ?? '')).filter(id =>
-          pair.rooms.some(room => room.roomId === id)
-        )
-      )
-    }
+    await seedPair(scenario, scenario.id, `dm${RUN}s`)
   }
   // What the migration of D679 would do on the same rooms, untouched yet.
   // ponytail: opt-in, it reads every room of the server (minutes on a used
@@ -1064,10 +1318,47 @@ describe('writing to a person on a real Synapse, both sides (D758, D760)', () =>
   it.each(CHOSEN.map(scenario => [scenario.id, scenario.title, scenario]))(
     '%s. %s: same room on both sides, history kept, no stray room',
     async (_id, _title, scenario) => {
-      expect(await run(scenario)).toEqual([])
+      const { broken, summary } = await run(scenario)
+      warmSummaries.set(scenario.id, summary)
+      expect(broken).toEqual([])
     },
     // Four steps, then the links and the records: ~1.5 s a call on a busy stack
     480_000
+  )
+})
+
+describe('writing to a person as the page loads, the candidates out of the first window (PR #1379, cold)', () => {
+  beforeAll(async () => {
+    admin ||= await login('tomadmin', 'tomadmin-password')
+    await fillers.create()
+    for (const scenario of CHOSEN) {
+      const pair = await seedPair(
+        scenario,
+        keyOf(scenario, 'cold'),
+        `dm${RUN}c`
+      )
+      await fillers.join(pair.tokens.a ?? '')
+      await fillers.join(pair.tokens.b ?? '')
+    }
+    // After every seed: the 40 rooms are the most recent of each account
+    await fillers.touch()
+    coldStart.install()
+  }, 1_800_000)
+
+  afterAll(() => {
+    coldStart.restore()
+  })
+
+  it.each(CHOSEN.map(scenario => [scenario.id, scenario.title, scenario]))(
+    '%s. %s: the same room and the same m.direct as when every room is held',
+    async (id, _title, scenario) => {
+      const warm = warmSummaries.get(id)
+      if (!warm) throw new Error(`the warm run of ${id} did not run`)
+      const { broken, summary } = await run(scenario, 'cold')
+      expect({ broken, summary }).toEqual({ broken: [], summary: warm })
+    },
+    // Two cold starts held 12 s each, then the warm steps
+    600_000
   )
 })
 
@@ -1180,4 +1471,78 @@ describe('the review of PR #1379 on a real Synapse', () => {
       user.chat.stop()
     }
   }, 120_000)
+
+  /**
+   * The same two cases cold (PR #1379): the rooms behind 40 more recent
+   * ones, the client opening them as it starts, its first response held.
+   */
+  async function startedCold(user: Account): Promise<ChatUser> {
+    await fillers.create()
+    await fillers.join(user.token)
+    await fillers.touch()
+    coldStart.install()
+    coldStart.arm()
+    return startUser(user.name, { isNewDevice: true })
+  }
+
+  it('never takes the room of a bot for a conversation either when it is opened as the page loads (cold)', async () => {
+    const alice = await signUp(`dm${RUN}cbota`)
+    const bot = await signUp(`bot_${RUN}c`)
+    const roomId = await groupOfTwo(alice, bot)
+    let user: ChatUser | null = null
+    try {
+      user = await startedCold(alice)
+      await user.app.rooms.adoptConversation(roomId)
+      coldStart.lift()
+
+      await expect(
+        user.app.rooms.fetchConversationOf(roomId)
+      ).resolves.toBeNull()
+      expect(await accountData(alice, EventType.Direct)).toEqual({})
+      expect(
+        await accountData(alice, 'app.twake.chat.direct_migrated')
+      ).toEqual({})
+    } finally {
+      coldStart.lift()
+      coldStart.restore()
+      user?.chat.stop()
+    }
+  }, 180_000)
+
+  it('lists both old groups of two in m.direct and records both when they are opened at the same time as the page loads (cold)', async () => {
+    const alice = await signUp(`dm${RUN}cracea`)
+    const bob = await signUp(`dm${RUN}craceb`)
+    const carol = await signUp(`dm${RUN}cracec`)
+    const withBob = await groupOfTwo(alice, bob)
+    const withCarol = await groupOfTwo(alice, carol)
+    let user: ChatUser | null = null
+    try {
+      user = await startedCold(alice)
+      const clicked = Date.now()
+      await Promise.all([
+        user.app.rooms.adoptConversation(withBob),
+        user.app.rooms.adoptConversation(withCarol)
+      ])
+      const ms = Date.now() - clicked
+      coldStart.lift()
+      if (process.env.DM_SCENARIOS_OUT) {
+        appendFileSync(
+          process.env.DM_SCENARIOS_OUT,
+          `${JSON.stringify({ id: 'review-race', mode: 'cold', ms })}\n`
+        )
+      }
+
+      expect(await accountData(alice, EventType.Direct)).toEqual({
+        [bob.id]: [withBob],
+        [carol.id]: [withCarol]
+      })
+      expect(
+        (await accountData(alice, 'app.twake.chat.direct_migrated')).added
+      ).toEqual({ [withBob]: bob.id, [withCarol]: carol.id })
+    } finally {
+      coldStart.lift()
+      coldStart.restore()
+      user?.chat.stop()
+    }
+  }, 180_000)
 })
