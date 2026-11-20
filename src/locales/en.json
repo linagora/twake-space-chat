@@ -826,8 +826,10 @@
       "end": "End",
       "save": "Save",
       "noDay": "Pick at least one day to save the schedule.",
-      "onUntil": "Notifications on until %{when}",
-      "pausedUntil": "Notifications paused until %{when}",
+      "pausesAt": "The schedule pauses notifications at %{time}",
+      "pausesOn": "The schedule pauses notifications %{day} at %{time}",
+      "resumesAt": "The schedule resumes notifications at %{time}",
+      "resumesOn": "The schedule resumes notifications %{day} at %{time}",
       "zone": "Time zone: %{zone}",
       "zoneMoved": "Saved in %{saved}; saving uses %{here}, the time zone of this browser.",
       "failed": "The notification schedule could not be saved. Try again."

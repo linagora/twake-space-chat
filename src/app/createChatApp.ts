@@ -352,6 +352,11 @@ export function createChatApp(deps: {
   supportContact?: string | null
   /** Bans in the members of a room (B2C); off when absent (D252). */
   bansEnabled?: boolean
+  /**
+   * The homeserver applies the notification schedule (well-known
+   * `quiet_hours`, D764); off when absent: the settings offer none (D768).
+   */
+  quietHoursEnabled?: boolean
   /** Absent without Twake Drive and the Twake SSO (D36). */
   drivePicker?: DrivePicker
   /** Absent without the stack of the workplace and the Twake SSO (D53). */
@@ -402,6 +407,7 @@ export function createChatApp(deps: {
     meetUrl = null,
     supportContact,
     bansEnabled = false,
+    quietHoursEnabled = false,
     drivePicker,
     scribe,
     mailComposer,
@@ -478,6 +484,7 @@ export function createChatApp(deps: {
   return {
     meetUrl,
     bansEnabled,
+    quietHoursEnabled,
     /** Null without Twake Drive and the Twake SSO (D36): no Drive button. */
     drivePicker: drivePicker ?? null,
     /** Null without the stack of the workplace and the Twake SSO (D53). */

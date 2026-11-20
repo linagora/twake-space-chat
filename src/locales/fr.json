@@ -826,8 +826,10 @@
       "end": "Fin",
       "save": "Enregistrer",
       "noDay": "Choisissez au moins un jour pour enregistrer les horaires.",
-      "onUntil": "Notifications actives jusqu’à %{when}",
-      "pausedUntil": "Notifications en pause jusqu’à %{when}",
+      "pausesAt": "Les horaires mettent les notifications en pause à %{time}",
+      "pausesOn": "Les horaires mettent les notifications en pause %{day} à %{time}",
+      "resumesAt": "Les horaires reprennent les notifications à %{time}",
+      "resumesOn": "Les horaires reprennent les notifications %{day} à %{time}",
       "zone": "Fuseau horaire : %{zone}",
       "zoneMoved": "Enregistré en %{saved} ; enregistrer utilise %{here}, le fuseau de ce navigateur.",
       "failed": "Les horaires des notifications n’ont pas pu être enregistrés. Réessayez."

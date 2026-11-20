@@ -826,8 +826,10 @@
       "end": "Fine",
       "save": "Salva",
       "noDay": "Scegli almeno un giorno per salvare l’orario.",
-      "onUntil": "Notifiche attive fino a %{when}",
-      "pausedUntil": "Notifiche in pausa fino a %{when}",
+      "pausesAt": "L’orario mette in pausa le notifiche alle %{time}",
+      "pausesOn": "L’orario mette in pausa le notifiche %{day} alle %{time}",
+      "resumesAt": "L’orario riprende le notifiche alle %{time}",
+      "resumesOn": "L’orario riprende le notifiche %{day} alle %{time}",
       "zone": "Fuso orario: %{zone}",
       "zoneMoved": "Salvato in %{saved}; il salvataggio usa %{here}, il fuso orario di questo browser.",
       "failed": "Impossibile salvare l’orario delle notifiche. Riprova."

@@ -826,8 +826,10 @@
       "end": "Ende",
       "save": "Speichern",
       "noDay": "Wählen Sie mindestens einen Tag, um den Zeitplan zu speichern.",
-      "onUntil": "Benachrichtigungen an bis %{when}",
-      "pausedUntil": "Benachrichtigungen pausiert bis %{when}",
+      "pausesAt": "Der Zeitplan pausiert Benachrichtigungen um %{time}",
+      "pausesOn": "Der Zeitplan pausiert Benachrichtigungen am %{day} um %{time}",
+      "resumesAt": "Der Zeitplan setzt Benachrichtigungen um %{time} fort",
+      "resumesOn": "Der Zeitplan setzt Benachrichtigungen am %{day} um %{time} fort",
       "zone": "Zeitzone: %{zone}",
       "zoneMoved": "Gespeichert in %{saved}; beim Speichern wird %{here} verwendet, die Zeitzone dieses Browsers.",
       "failed": "Der Benachrichtigungszeitplan konnte nicht gespeichert werden. Versuchen Sie es erneut."

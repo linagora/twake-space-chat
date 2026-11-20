@@ -826,8 +826,10 @@
       "end": "Fin",
       "save": "Guardar",
       "noDay": "Elija al menos un día para guardar el horario.",
-      "onUntil": "Notificaciones activas hasta %{when}",
-      "pausedUntil": "Notificaciones en pausa hasta %{when}",
+      "pausesAt": "El horario pausa las notificaciones a las %{time}",
+      "pausesOn": "El horario pausa las notificaciones el %{day} a las %{time}",
+      "resumesAt": "El horario reanuda las notificaciones a las %{time}",
+      "resumesOn": "El horario reanuda las notificaciones el %{day} a las %{time}",
       "zone": "Zona horaria: %{zone}",
       "zoneMoved": "Guardado en %{saved}; al guardar se usa %{here}, la zona horaria de este navegador.",
       "failed": "No se pudo guardar el horario de notificaciones. Inténtelo de nuevo."

@@ -826,8 +826,10 @@
       "end": "Kết thúc",
       "save": "Lưu",
       "noDay": "Chọn ít nhất một ngày để lưu lịch.",
-      "onUntil": "Thông báo bật đến %{when}",
-      "pausedUntil": "Thông báo tạm dừng đến %{when}",
+      "pausesAt": "Lịch sẽ tạm dừng thông báo lúc %{time}",
+      "pausesOn": "Lịch sẽ tạm dừng thông báo vào %{day} lúc %{time}",
+      "resumesAt": "Lịch sẽ bật lại thông báo lúc %{time}",
+      "resumesOn": "Lịch sẽ bật lại thông báo vào %{day} lúc %{time}",
       "zone": "Múi giờ: %{zone}",
       "zoneMoved": "Đã lưu theo %{saved}; khi lưu sẽ dùng %{here}, múi giờ của trình duyệt này.",
       "failed": "Không thể lưu lịch thông báo. Hãy thử lại."

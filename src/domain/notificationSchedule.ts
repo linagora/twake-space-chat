@@ -32,12 +32,12 @@ export interface ScheduleChange {
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 const DAY_MINUTES = 24 * 60
 
-const isDay = (day: unknown): boolean =>
+const isDay = (day: unknown): day is number =>
   Number.isInteger(day) && (day as number) >= 1 && (day as number) <= 7
 
-/** A list of ISO days, not empty. */
-const isDays = (days: unknown): days is number[] =>
-  Array.isArray(days) && days.length > 0 && days.every(isDay)
+/** The ISO days of the list, the others dropped, as the module does (D764). */
+const daysOf = (days: unknown): number[] =>
+  Array.isArray(days) ? days.filter(isDay) : []
 
 const isTime = (time: unknown): time is string =>
   typeof time === 'string' && TIME.test(time)
@@ -50,7 +50,8 @@ const timeOf = (minutes: number): string =>
 
 /**
  * The schedule in the content of its account data; null when absent or
- * malformed (the module ignores it too). No day is no schedule (D764).
+ * malformed (the module ignores it too). Unknown days are dropped; no
+ * day left is no schedule (D764).
  * Fields of a later version are left aside.
  */
 export function readNotificationSchedule(
@@ -61,9 +62,10 @@ export function readNotificationSchedule(
     string,
     unknown
   >
+  const listed = daysOf(days)
   if (typeof enabled !== 'boolean' || typeof timezone !== 'string') return null
-  if (!isDays(days) || !isTime(start) || !isTime(end)) return null
-  return { enabled, timezone, days, start, end }
+  if (listed.length === 0 || !isTime(start) || !isTime(end)) return null
+  return { enabled, timezone, days: listed, start, end }
 }
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']

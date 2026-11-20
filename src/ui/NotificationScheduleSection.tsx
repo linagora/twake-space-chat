@@ -41,6 +41,15 @@ const officeHours = (timezone: string): NotificationSchedule => ({
   end: '18:00'
 })
 
+/**
+ * No edit, and the saved schedule is already in the zone of this browser: a
+ * browser moved elsewhere may save at once, to write its zone (D768).
+ */
+const isUnchanged = (
+  draft: NotificationSchedule | null,
+  saved: NotificationSchedule | null | undefined
+): boolean => draft === null && (!saved || saved.timezone === browserZone())
+
 /** The name of an ISO day in the language of the app (16/11/2026 is a Monday). */
 const dayName = (lang: string, day: number): string =>
   new Intl.DateTimeFormat(lang, { weekday: 'long', timeZone: 'UTC' }).format(
@@ -62,7 +71,10 @@ function useScheduleForm(): {
   /** What the form shows: the edits, else the saved one, else office hours. */
   shown: NotificationSchedule
   edit: (change: Partial<NotificationSchedule>) => void
-  /** Nothing to save: no edit, no day, or a save on its way. */
+  /**
+   * Nothing to save: no edit and the saved zone is the browser's, no day, or
+   * a save on its way.
+   */
   cannotSave: boolean
   isSaving: boolean
   save: () => void
@@ -101,7 +113,7 @@ function useScheduleForm(): {
       setDraft({ ...shown, ...change })
     },
     cannotSave:
-      draft === null ||
+      isUnchanged(draft, saved) ||
       (shown.enabled && shown.days.length === 0) ||
       mutation.isPending,
     isSaving: mutation.isPending,
@@ -118,9 +130,18 @@ function useScheduleForm(): {
  * module of Synapse turns the master push rule on outside the hours, the app
  * goes quiet on it (D652).
  *
+ * Shown only where the homeserver applies it (well-known `quiet_hours`,
+ * D768): elsewhere nothing would act on the schedule.
+ *
  * Used by: NotificationSettings.
  */
-export function NotificationScheduleSection(): ReactElement {
+export function NotificationScheduleSection(): ReactElement | null {
+  const { app } = useChatApp()
+  return app.quietHoursEnabled ? <ScheduleSection /> : null
+}
+
+/** The section itself, once the homeserver applies schedules. */
+function ScheduleSection(): ReactElement {
   const { t } = useI18n()
   const size = useDense() ? 'small' : 'medium'
   const { saved, shown, edit, cannotSave, isSaving, save } = useScheduleForm()
@@ -231,8 +252,10 @@ function ScheduleFields({
 }
 
 /**
- * « Notifications on until 18:00 » / « paused until Monday 09:00 », in the
- * wall time of the saved schedule.
+ * « The schedule pauses notifications at 18:00 » / « … resumes notifications
+ * Monday at 09:00 », in the wall time of the saved schedule. It describes the
+ * schedule, never the state of the account: the module or a moon set by hand
+ * may differ (D768). Nothing when the hours never change.
  */
 function ScheduleNow({
   schedule
@@ -245,17 +268,13 @@ function ScheduleNow({
   const [now] = useState(() => new Date())
   const change = nextScheduleChange(schedule, now)
   if (change === null) return null
-  const when = change.isToday
-    ? change.time
-    : `${dayName(lang, change.day)} ${change.time}`
+  const verb = change.isWithin ? 'pauses' : 'resumes'
   return (
     <SettingHelper role="status">
-      {t(
-        change.isWithin
-          ? 'notifications.schedule.onUntil'
-          : 'notifications.schedule.pausedUntil',
-        { when }
-      )}
+      {t(`notifications.schedule.${verb}${change.isToday ? 'At' : 'On'}`, {
+        time: change.time,
+        day: dayName(lang, change.day)
+      })}
     </SettingHelper>
   )
 }
