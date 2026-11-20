@@ -18,13 +18,16 @@ import {
   MatrixRTCSessionManagerEvents
 } from 'matrix-js-sdk/lib/matrixrtc'
 
-import { REQUEST_TIMEOUT_MS } from '@/adapters/http'
+import { REQUEST_TIMEOUT_MS, retryAfterMs, wait } from '@/adapters/http'
 import {
   type CallServerResult,
   type Calls,
   type MediaKeyListener
 } from '@/application/ports/Calls'
-import { type Diagnostics } from '@/application/ports/Diagnostics'
+import {
+  type DiagnosticCause,
+  type Diagnostics
+} from '@/application/ports/Diagnostics'
 import {
   RING_MS,
   type CallError,
@@ -44,6 +47,17 @@ import {
 import { CALL_THREAD_KEY } from './callThread'
 import { liveState } from './liveState'
 import { OutgoingCalls } from './outgoingCalls'
+import { isMatrixErrcode } from './quietLogger'
+
+/** The longest Retry-After waited for: a user is waiting to start a call. */
+const MAX_RETRY_WAIT_MS = 5000
+
+/** The delay after which a busy call server (429, 503) is asked again; null: not at all. */
+function retryDelay(response: Response): number | null {
+  if (response.status !== 429 && response.status !== 503) return null
+  const delay = retryAfterMs(response.headers.get('retry-after'))
+  return delay !== null && delay <= MAX_RETRY_WAIT_MS ? delay : null
+}
 
 /** How far back the timeline of a room in a call is read for its ring. */
 const RING_SCAN = 20
@@ -190,33 +204,17 @@ export class MatrixCalls implements Calls {
   ): Promise<CallServerResult> {
     let response: Response
     try {
-      const openidToken = await this.#client.getOpenIdToken()
-      response = await fetch(`${focusUrl}/sfu/get`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          room: roomId,
-          openid_token: openidToken,
-          device_id: this.#client.getDeviceId()
-        }),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-      })
+      response = await this.#postCallServer(roomId, focusUrl)
     } catch (error) {
-      // Network, CORS or timeout. Only the error name goes to the diagnostics:
-      // its message may carry the focus address.
-      this.#reportCallServer(error instanceof Error ? error.name : 'NonError')
-      return { ok: false, error: 'connection_failed' }
+      return this.#unreachable(error)
     }
-    if (!response.ok) {
-      this.#reportCallServer(`HTTP ${String(response.status)}`)
-      return { ok: false, error: 'token_refused', status: response.status }
-    }
+    if (!response.ok) return this.#refused(response)
     const body = await response.json().then(
       (json: unknown) => json as { url?: unknown; jwt?: unknown } | null,
       () => null
     )
     if (typeof body?.url !== 'string' || typeof body.jwt !== 'string') {
-      this.#reportCallServer('bad answer')
+      this.#reportCallServer('bad_answer', { httpStatus: response.status })
       return { ok: false, error: 'token_bad_response' }
     }
     return {
@@ -231,11 +229,69 @@ export class MatrixCalls implements Calls {
     }
   }
 
+  /** The token request; a busy server (429, 503) is asked once more after the delay it gave. */
+  async #postCallServer(roomId: string, focusUrl: string): Promise<Response> {
+    const body = JSON.stringify({
+      room: roomId,
+      openid_token: await this.#client.getOpenIdToken(),
+      device_id: this.#client.getDeviceId()
+    })
+    const post = (): Promise<Response> =>
+      fetch(`${focusUrl}/sfu/get`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+      })
+    const response = await post()
+    const delay = response.ok ? null : retryDelay(response)
+    if (delay === null) return response
+    await wait(delay)
+    return post()
+  }
+
+  /** Network, CORS or timeout. Only the error name goes to the diagnostics: its message may carry the focus address. */
+  #unreachable(error: unknown): CallServerResult {
+    const errorClass = error instanceof Error ? error.name : 'NonError'
+    const isTimeout = errorClass === 'TimeoutError'
+    this.#reportCallServer(isTimeout ? 'timeout' : 'unreachable', {
+      errorClass
+    })
+    return {
+      ok: false,
+      error: isTimeout ? 'token_timeout' : 'connection_failed'
+    }
+  }
+
+  /** The call server answered with an HTTP error: its status and, if it has the shape of one, its errcode. */
+  async #refused(response: Response): Promise<CallServerResult> {
+    const body = await response.json().then(
+      (json: unknown) => json as { errcode?: unknown } | null,
+      () => null
+    )
+    const errcode = isMatrixErrcode(body?.errcode) ? body.errcode : undefined
+    const status = response.status
+    this.#reportCallServer('refused', {
+      httpStatus: status,
+      ...(errcode && { errcode })
+    })
+    return {
+      ok: false,
+      error: 'token_refused',
+      status,
+      ...(errcode && { errcode })
+    }
+  }
+
   /** Tells the diagnostics why the call server failed: a status or a name, nothing personal. */
-  #reportCallServer(reason: string): void {
+  #reportCallServer(
+    reason: 'refused' | 'unreachable' | 'timeout' | 'bad_answer',
+    cause: DiagnosticCause
+  ): void {
     this.#diagnostics?.report(new Error(`call server: ${reason}`), {
       area: 'calls',
-      operation: 'fetch-call-server'
+      operation: `fetch-call-server:${reason}`,
+      cause
     })
   }
 

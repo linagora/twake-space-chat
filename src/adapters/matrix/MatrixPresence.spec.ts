@@ -35,10 +35,10 @@ function fakeClient(
   return { presence: new MatrixPresence(client), sent }
 }
 
-/** What a watch call takes (Dxxx); typed here until the port says it. */
+/** What a watch call takes (D761); typed here until the port says it. */
 type Show = (userId: string, options?: { priority?: boolean }) => () => void
 
-/** The person is watched by a screen that marks them as priority (Dxxx). */
+/** The person is watched by a screen that marks them as priority (D761). */
 function showPriority(presence: MatrixPresence, userId: string): () => void {
   const show: Show = presence.subscribeShown.bind(presence)
   return show(userId, { priority: true })
@@ -296,7 +296,7 @@ describe('MatrixPresence.subscribe', () => {
     expect(server.reads(BOB)).toBe(withOneScreen)
   })
 
-  // #1297, Dxxx (updates D474): 8 people watched, not 20
+  // #1297, D761 (updates D474): 8 people watched, not 20
   it('reads the eight people shown last, someone shown again among them', async () => {
     const server = polledServer()
     watching(server)
@@ -315,7 +315,7 @@ describe('MatrixPresence.subscribe', () => {
     expect(server.reads('@user0:localhost')).toBe(0)
   })
 
-  // #1297, Dxxx: the screen read Bob when it showed him; the poll comes back
+  // #1297, D761: the screen read Bob when it showed him; the poll comes back
   // a minute later, not every 15 s
   it('reads a person shown once a minute at most, with the focus', async () => {
     const server = polledServer()
@@ -397,7 +397,7 @@ describe('MatrixPresence.subscribe', () => {
     expect(server.reads(BOB)).toBe(3)
   })
 
-  // #1297, Dxxx: neither all at once nor one after the other
+  // #1297, D761: neither all at once nor one after the other
   it('reads three people at a time, a slow answer holding back no one else', async () => {
     const server = polledServer({ held: true })
     watching(server)
@@ -438,7 +438,7 @@ describe('MatrixPresence.subscribe', () => {
   })
 })
 
-// #1298, Dxxx (D474 stands): before saying the user online, the class reads
+// #1298, D761 (D474 stands): before saying the user online, the class reads
 // their status from the server and puts that one back: Synapse rewrites
 // status_msg on every PUT, and another device or browser may have changed it.
 // Only a status saved here while that read is on its way wins over it.

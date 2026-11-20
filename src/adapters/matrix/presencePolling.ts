@@ -1,6 +1,6 @@
 // Sliding sync carries no presence, and a second /sync on the device would
 // take its to-device messages (verification, room keys) away from the
-// sliding sync: the people shown are read again instead (D474, Dxxx)
+// sliding sync: the people shown are read again instead (D474, D761)
 export const POLL_MS = 15_000
 /** A tick says the user online every other time: Synapse keeps it a minute. */
 export const KEEP_ONLINE_EVERY = 2

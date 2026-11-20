@@ -275,7 +275,7 @@ describe('ProfilePanel', () => {
     expect(breaksAnywhere(shown)).toBe(true)
   })
 
-  // #1297, Dxxx: the person of the profile pane is read every 15 s, the
+  // #1297, D761: the person of the profile pane is read every 15 s, the
   // others once a minute
   it('watches the presence of its person as a priority', async () => {
     const { watched } = renderPanel({ status: 'Lunch' })

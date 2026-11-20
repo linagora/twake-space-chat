@@ -66,7 +66,10 @@ export function usePreCallJoin({
         return
       }
       preview.resume()
-      showToast({ message: describeCallError(result.error, t), isError: true })
+      showToast({
+        message: describeCallError(result.error, t, result.status),
+        isError: true
+      })
     }
   })
 }

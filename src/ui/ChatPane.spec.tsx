@@ -568,7 +568,7 @@ describe('ChatPane', () => {
       expect(screen.queryByText(/info\.members/)).toBeNull()
     })
 
-    // #1297, Dxxx: the person of the open direct message is read every
+    // #1297, D761: the person of the open direct message is read every
     // 15 s; the authors of a channel once a minute
     describe('the presence it watches', () => {
       function watchedPresence(): {
