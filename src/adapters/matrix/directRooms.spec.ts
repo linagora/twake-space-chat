@@ -35,6 +35,8 @@ interface Shape {
   parent?: string
   /** The space of a removed link: `m.space.parent` with an empty content. */
   unlinkedFrom?: string
+  /** A space: its `m.space.child` links, child room id to content (`{}`: removed). */
+  children?: Record<string, object>
   /** `m.room.join_rules`. Default: `invite`; null: no such event (the spec reads invite). */
   joinRule?: string | null
   /** The `type` of `m.room.create` (space, voice room, broadcast). */
@@ -105,7 +107,14 @@ async function makeRoom(
     [
       EventType.RoomJoinRules,
       joinRule === null ? undefined : { join_rule: joinRule }
-    ]
+    ],
+    ...Object.entries(shape.children ?? {}).map(
+      ([child, content]): [string, object, string] => [
+        EventType.SpaceChild,
+        content,
+        child
+      ]
+    )
   ]
   // Synapse gives no prev_content / prev_sender on these joins: no is_direct
   // can be read from them
@@ -221,6 +230,26 @@ async function account(
   const invite = jest.spyOn(fake, 'invite').mockResolvedValue({})
   jest.spyOn(fake, 'getProfileInfo').mockResolvedValue({})
   return { rooms: new MatrixRoomManagement(fake), create, save, invite }
+}
+
+/** A space the user is in, of her and Carol, that lists this room as its child. */
+function spaceListing(childId: string, content: object): Shape {
+  return {
+    id: '!space:t',
+    type: 'm.space',
+    name: 'Team',
+    members: { [CAROL]: 'join' },
+    children: { [childId]: content }
+  }
+}
+
+/** Every room the user's writes of m.direct listed, whoever under. */
+function listedInDirect(save: jest.SpyInstance): string[] {
+  return save.mock.calls
+    .filter(([type]) => type === EventType.Direct)
+    .flatMap(([, content]) =>
+      Object.values(content as Record<string, string[]>).flat()
+    )
 }
 
 /** The rooms of the real account, 2026-11-20 (see the notes of the bug). */
@@ -402,6 +431,20 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
       roomId: '!unlinked:t'
     })
     await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe('!unlinked:t')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('opens an unnamed room of two whose child link in a space was removed (an m.space.child with an empty content)', async () => {
+    const { rooms, create } = await account([
+      { id: '!unlisted:t', messages: [NOW - DAY] },
+      spaceListing('!unlisted:t', {})
+    ])
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!unlisted:t'
+    })
+    await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe('!unlisted:t')
     expect(create).not.toHaveBeenCalled()
   })
 
@@ -743,6 +786,39 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
       expect(create).toHaveBeenCalled()
     }
   )
+
+  // A channel of a space, listed by the space alone (no m.space.parent in the
+  // room, as older clients made them): Clément, 2026-11-20, case 13d
+  it('never opens an unnamed room of two that a space lists as its child: a new room is made, and m.direct never lists the channel', async () => {
+    const { rooms, create, save } = await account([
+      { id: '!childonly:t', messages: [NOW - DAY] },
+      spaceListing('!childonly:t', { via: ['t'] })
+    ])
+
+    await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBeNull()
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!new:t'
+    })
+    expect(create).toHaveBeenCalled()
+    expect(listedInDirect(save)).not.toContain('!childonly:t')
+  })
+
+  it('opens their unnamed room of two over a newer one a space lists as its child', async () => {
+    const { rooms, create, save } = await account([
+      { id: '!group:t', messages: [NOW - 10 * DAY] },
+      { id: '!childonly:t', messages: [NOW - 60_000] },
+      spaceListing('!childonly:t', { via: ['t'] })
+    ])
+
+    await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe('!group:t')
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!group:t'
+    })
+    expect(create).not.toHaveBeenCalled()
+    expect(listedInDirect(save)).not.toContain('!childonly:t')
+  })
 
   it('never opens an unnamed room of three, nor a room of two with someone else', async () => {
     const { rooms, create } = await account([
