@@ -62,7 +62,8 @@ export function getFeedbackService(): FeedbackService | null {
 }
 
 /**
- * An error the shared worker met: Sentry scrubs it (D40). The message
+ * An error the shared worker met, or one a screen caught and names (the
+ * stage of a failed Drive picker, #1257): Sentry scrubs it (D40). The message
  * is scrubbed of ids and cut; nothing else of the error leaves.
  */
 export function reportDiagnostic(
