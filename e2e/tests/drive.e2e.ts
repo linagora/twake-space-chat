@@ -214,3 +214,87 @@ test('the dialog of Drive is 900 × 800 within the window, and closes by its own
   await close.click()
   await expect(screen.getByTestId('drive-dialog')).toHaveCount(0)
 })
+
+// #1257 (Dxxx): « Add from Twake Drive » turned the whole page white on dev.
+// A picker of Drive that fails, or never shows, leaves the conversation and
+// what was being written on screen, and says so in a toast.
+const FAILED = 'Twake Drive could not be opened'
+
+// The picker of Drive greets, then fails
+const FAILING_PICKER = `<!doctype html><html lang="en"><title>Drive</title><body><script>
+window.addEventListener('message', () => {
+  parent.postMessage({
+    type: '${INTENT}:error',
+    error: { name: 'Error', message: 'The picker broke' }
+  }, '*')
+})
+parent.postMessage({ type: '${INTENT}:ready' }, '*')
+</script></body></html>`
+
+// A page of Drive that never says a word: a blank frame
+const SILENT_PICKER = `<!doctype html><html lang="en"><title>Drive</title><body></body></html>`
+
+test('a picker of Drive that fails leaves the conversation and the draft, and says so in a toast', async fixtures => {
+  const { browser, screen } = fixtures
+  await routeTwakeServices(browser, FAILING_PICKER)
+  const name = `Drive fails ${String(Date.now())}`
+  await createRoom(name, 'Send me the report')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen.getByTestId('composer-input').fill('Here is the report')
+
+  await screen.getByTestId('composer-attach').click()
+  await screen.getByTestId('composer-drive').click()
+
+  // A toast, never an alert inside the dialog, and no dialog left
+  await expect(
+    screen.getByRole('alert').filter({ hasText: FAILED })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('drive-dialog')).toHaveCount(0)
+  // Neither a white page nor the crash screen: the conversation is there
+  await expect(screen.getByTestId('crash-screen')).toHaveCount(0)
+  await expect(screen.getByTestId('timeline')).toContainText(
+    'Send me the report'
+  )
+  await expect(screen.getByTestId('composer-input')).toHaveText(
+    'Here is the report'
+  )
+  expect(await browser.url()).toContain('/rooms/')
+})
+
+test('a picker of Drive that never shows closes on Escape, and is given up after 30 s with a toast', async fixtures => {
+  const { browser, screen } = fixtures
+  await routeTwakeServices(browser, SILENT_PICKER)
+  const name = `Drive silent ${String(Date.now())}`
+  await createRoom(name, 'Send me the report')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen.getByTestId('composer-input').fill('Here is the report')
+
+  // While it loads, the dialog has its close button, and Escape closes it
+  await screen.getByTestId('composer-attach').click()
+  await screen.getByTestId('composer-drive').click()
+  await expect(screen.getByTestId('drive-close')).toBeVisible({
+    timeout: 30_000
+  })
+  await browser.keyboard.press('Escape')
+  await expect(screen.getByTestId('drive-dialog')).toHaveCount(0)
+  await expect(
+    screen.getByRole('alert').filter({ hasText: FAILED })
+  ).toHaveCount(0)
+
+  // Left open, it is given up after 30 s (READY_TIMEOUT_MS)
+  await screen.getByTestId('composer-attach').click()
+  await screen.getByTestId('composer-drive').click()
+  await expect(screen.getByTestId('drive-close')).toBeVisible()
+  await expect(
+    screen.getByRole('alert').filter({ hasText: FAILED })
+  ).toBeVisible({ timeout: 45_000 })
+  await expect(screen.getByTestId('drive-dialog')).toHaveCount(0)
+  await expect(screen.getByTestId('timeline')).toContainText(
+    'Send me the report'
+  )
+  await expect(screen.getByTestId('composer-input')).toHaveText(
+    'Here is the report'
+  )
+})

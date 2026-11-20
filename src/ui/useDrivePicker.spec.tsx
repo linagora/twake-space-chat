@@ -19,6 +19,7 @@ import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { withToasts } from '@/test/withToasts'
 
 import { ChatAppProvider } from './chatAppContext'
 import { useDrivePicker } from './useDrivePicker'
@@ -69,22 +70,25 @@ function renderComposer(drivePicker: DrivePicker): void {
     analytics: new InMemoryAnalytics(),
     drivePicker
   })
+  // With the toasts of the app: a failure is told in one (#1257, Dxxx)
   renderWithTheme(
-    <I18n
-      lang="en"
-      defaultLang="en"
-      dictRequire={() => en}
-      polyglot={null}
-      context={null}
-    >
-      <QueryClientProvider client={new QueryClient()}>
-        <ChatAppProvider
-          value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
-        >
-          <Composer />
-        </ChatAppProvider>
-      </QueryClientProvider>
-    </I18n>
+    withToasts(
+      <I18n
+        lang="en"
+        defaultLang="en"
+        dictRequire={() => en}
+        polyglot={null}
+        context={null}
+      >
+        <QueryClientProvider client={new QueryClient()}>
+          <ChatAppProvider
+            value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
+          >
+            <Composer />
+          </ChatAppProvider>
+        </QueryClientProvider>
+      </I18n>
+    )
   )
 }
 
@@ -108,7 +112,8 @@ test.each([
   })
 })
 
-// Today's screen stays as it is: the user is told to try again
+// The user is told to try again, wherever the app says it (a toast since
+// #1257, Dxxx; `useDrivePicker.failures.spec.tsx` pins where)
 test('a pick that fails still tells the user to try again', async () => {
   renderComposer(aPicker(() => Promise.reject(new Error('download_500'))))
 
@@ -181,7 +186,8 @@ describe('the box of the picker while the owner re-renders', () => {
     openDrive()
 
     await screen.findByText(FAILED)
+    // Asked once: no loop. The dialog closes on a failure since #1257
+    // (Dxxx), which stops the picker: `stop` is no longer pinned here
     expect(picker.pick).toHaveBeenCalledTimes(1)
-    expect(picker.stop).not.toHaveBeenCalled()
   })
 })
