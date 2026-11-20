@@ -5,6 +5,9 @@
 // DM_SCENARIOS_OUT=<file> appends one JSON line per scenario: what each step
 // opened, m.direct of both sides, the rows of both lists. DM_MIGRATE_DRY_RUN=1
 // adds what synapse-module/migrate-direct.mjs would do (slow on a used stack).
+// PR #1379: the other side opens that room from its list (adoption), empty
+// duplicates are left, every change is recorded in app.twake.chat.direct_migrated,
+// and each side ends with one direct room for the other.
 import { spawnSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -189,6 +192,8 @@ interface Scenario {
    * B. 'open' when the need does not say (recorded, not asserted).
    */
   hasConversation: boolean | 'open'
+  /** The room both sides must end in, where the need names it. */
+  conversation?: string
   withThird?: boolean
   seed(seed: Seed): Promise<void>
 }
@@ -236,6 +241,8 @@ const SCENARIOS: Scenario[] = [
     id: '5',
     title: 'empty DM in m.direct + group with history',
     hasConversation: true,
+    // Rule 2: the empty DM is left on both sides, one DM row each
+    conversation: 'grp',
     seed: async s => {
       await s.room('grp')
       await s.talk('grp', 4)
@@ -335,6 +342,8 @@ const SCENARIOS: Scenario[] = [
     title:
       'is_direct DM missing from m.direct of both, both renamed since (invite no longer readable) + newer group',
     hasConversation: true,
+    // Rule 1: the invitation read in the history makes it the DM
+    conversation: 'dm',
     seed: async s => {
       await s.room('dm', { create: isDirect })
       await s.talk('dm', 3)
@@ -349,6 +358,8 @@ const SCENARIOS: Scenario[] = [
     title:
       'DM in m.direct of A only, both renamed since (invite no longer readable) + newer group',
     hasConversation: true,
+    // Rule 1: B reads the invitation in the history and converges on A's room
+    conversation: 'dm',
     seed: async s => {
       await s.room('dm', { create: isDirect })
       await s.talk('dm', 3)
@@ -539,6 +550,22 @@ async function readDirect(pair: Pair, side: 'a' | 'b'): Promise<Json> {
   }
 }
 
+/** The record of what the app changed in m.direct, to undo it (rule 3). */
+async function readRecord(
+  pair: Pair,
+  side: 'a' | 'b'
+): Promise<{ added: Json; left: Json }> {
+  const record = await call(
+    'GET',
+    `/_matrix/client/v3/user/${enc(pair.ids[side])}/account_data/app.twake.chat.direct_migrated`,
+    pair.tokens[side] ?? null
+  ).catch((): Json => ({}))
+  return {
+    added: (record.added ?? {}) as Json,
+    left: (record.left ?? {}) as Json
+  }
+}
+
 async function readMessageIds(
   token: string,
   roomId: string
@@ -625,10 +652,16 @@ async function settle(
 
 interface StepRecord {
   actor: 'a' | 'b'
+  /** `write`: the Message button; `open`: the room opened from the list. */
+  how: 'write' | 'open'
   opened: string
   created: boolean
   error?: string
   directAfterOpen: { a: Json; b: Json }
+  /** Rooms this step added to m.direct for the other, not made by it. */
+  addedByStep: string[]
+  /** Those of them missing from the record of rule 3, or under someone else. */
+  unrecorded: string[]
   directAfterList: { a: Json; b: Json }
   rows: { a: Record<string, string>; b: Record<string, string> }
 }
@@ -660,6 +693,7 @@ async function run(scenario: Scenario): Promise<string[]> {
     )
   }
   const steps: StepRecord[] = []
+  const links: Record<string, string | null> = {}
   try {
     for (const side of ['a', 'b'] as const) {
       const joined = (await readJoined(pair.tokens[side] ?? '')).filter(id =>
@@ -672,18 +706,40 @@ async function run(scenario: Scenario): Promise<string[]> {
       b: await readDirect(pair, 'b')
     }
 
-    for (const actor of ['a', 'b', 'a'] as const) {
+    // A writes, B opens that room from its list without the Message button
+    // (a notification, the list: adoption, rule 4), then B writes, A writes
+    let conversation = ''
+    for (const [actor, how] of [
+      ['a', 'write'],
+      ['b', 'open'],
+      ['b', 'write'],
+      ['a', 'write']
+    ] as const) {
       const other = actor === 'a' ? 'b' : 'a'
       const before = await readJoined(pair.tokens[actor] ?? '')
-      const result = await users[actor].app.rooms.startDirectChat(
-        pair.ids[other],
-        'pointer'
-      )
+      const directBefore = await readDirect(pair, actor)
+      let result: { ok: true; roomId: string } | { ok: false; error: string }
+      if (how === 'open') {
+        await users[actor].app.rooms.adoptConversation(conversation)
+        result = { ok: true, roomId: conversation }
+      } else {
+        result = await users[actor].app.rooms.startDirectChat(
+          pair.ids[other],
+          'pointer'
+        )
+      }
       const opened = result.ok ? result.roomId : ''
+      if (!conversation) conversation = opened
       const directAfterOpen = {
         a: await readDirect(pair, 'a'),
         b: await readDirect(pair, 'b')
       }
+      // What this step added to m.direct for the other, a room it made aside
+      const listedBefore = (directBefore[pair.ids[other]] ?? []) as string[]
+      const addedByStep = (
+        (directAfterOpen[actor][pair.ids[other]] ?? []) as string[]
+      ).filter(id => !listedBefore.includes(id) && before.includes(id))
+      const recordAfterOpen = await readRecord(pair, actor)
       const created =
         result.ok &&
         !before.includes(opened) &&
@@ -724,6 +780,11 @@ async function run(scenario: Scenario): Promise<string[]> {
       }
       steps.push({
         actor,
+        how,
+        addedByStep: addedByStep.map(nameOf),
+        unrecorded: addedByStep
+          .filter(id => recordAfterOpen.added[id] !== pair.ids[other])
+          .map(nameOf),
         opened: result.ok ? nameOf(opened) : 'error',
         created,
         ...(!result.ok && { error: result.error }),
@@ -735,18 +796,58 @@ async function run(scenario: Scenario): Promise<string[]> {
         rows
       })
     }
+    // Rule 5: every room of two with messages leads to the conversation;
+    // a group D758 never reuses leads nowhere
+    for (const side of ['a', 'b'] as const) {
+      const still = await readJoined(pair.tokens[side] ?? '')
+      for (const room of pair.rooms) {
+        const spoken = (history.get(scenario.id)?.[`${room.label}/${side}`] ??
+          []) as string[]
+        if (!still.includes(room.roomId) || room.roomId === conversation)
+          continue
+        if (!room.excluded && spoken.length === 0) continue
+        const link = await users[side].app.rooms.fetchConversationOf(
+          room.roomId
+        )
+        links[`${room.label}/${side}`] = link
+          ? nameOf(link.conversationRoomId)
+          : null
+      }
+      const own = await users[side].app.rooms.fetchConversationOf(conversation)
+      links[`conversation/${side}`] = own
+        ? nameOf(own.conversationRoomId)
+        : null
+    }
   } finally {
     a.chat.stop()
     b.chat.stop()
   }
   record.steps = steps
+  record.links = links
+  const historyBefore = history.get(scenario.id) ?? {}
   const historyAfter = await readHistory(pair)
   const joinedAfter = {
     a: await readJoined(pair.tokens.a ?? ''),
     b: await readJoined(pair.tokens.b ?? '')
   }
-  record.historyKept =
-    JSON.stringify(historyAfter) === JSON.stringify(history.get(scenario.id))
+  const records = {
+    a: await readRecord(pair, 'a'),
+    b: await readRecord(pair, 'b')
+  }
+  record.records = records
+  /** A seeded room with no message for either side: rule 2 may leave it. */
+  const isEmpty = (label: string): boolean =>
+    (['a', 'b'] as const).every(
+      side =>
+        ((historyBefore[`${label}/${side}`] ?? []) as string[]).length === 0
+    )
+  // An empty room left and forgotten reads nothing after: only rooms that
+  // had messages are compared
+  record.historyKept = Object.entries(historyBefore).every(
+    ([key, ids]) =>
+      (ids as string[]).length === 0 ||
+      JSON.stringify(historyAfter[key]) === JSON.stringify(ids)
+  )
   if (process.env.DM_SCENARIOS_OUT) {
     appendFileSync(process.env.DM_SCENARIOS_OUT, `${JSON.stringify(record)}\n`)
   }
@@ -755,9 +856,16 @@ async function run(scenario: Scenario): Promise<string[]> {
   const broken: string[] = []
   if (!record.historyKept) broken.push('history changed (D679, D758)')
   for (const side of ['a', 'b'] as const) {
+    const other = pair.ids[side === 'a' ? 'b' : 'a']
     for (const roomId of joinedBefore.get(`${scenario.id}/${side}`) ?? []) {
-      if (!joinedAfter[side].includes(roomId)) {
-        broken.push(`${side} no longer in ${nameOf(roomId)}`)
+      if (joinedAfter[side].includes(roomId)) continue
+      // Rule 2 leaves an empty duplicate only, and rule 3 records it
+      if (!isEmpty(nameOf(roomId))) {
+        broken.push(`${side} left ${nameOf(roomId)}, which holds messages`)
+      } else if (records[side].left[roomId] !== other) {
+        broken.push(
+          `${side} left ${nameOf(roomId)} without recording it (rule 3)`
+        )
       }
     }
   }
@@ -771,6 +879,11 @@ async function run(scenario: Scenario): Promise<string[]> {
     if (pair.rooms.some(room => room.excluded && room.label === step.opened)) {
       broken.push(`${step.actor} reused the group ${step.opened} (D758)`)
     }
+    for (const name of step.unrecorded) {
+      broken.push(
+        `${step.actor} added ${name} to m.direct without recording it (rule 3)`
+      )
+    }
     const listed =
       step.directAfterOpen[step.actor][pair.ids[step.actor === 'a' ? 'b' : 'a']]
     const openedId = [...label].find(([, name]) => name === step.opened)?.[0]
@@ -783,8 +896,39 @@ async function run(scenario: Scenario): Promise<string[]> {
   const opened = new Set(steps.map(step => step.opened))
   if (opened.size > 1) {
     broken.push(
-      `the sides open different rooms: ${steps.map(s => `${s.actor}→${s.opened}`).join(', ')}`
+      `the sides open different rooms: ${steps.map(s => `${s.actor} ${s.how}→${s.opened}`).join(', ')}`
     )
+  }
+  if (scenario.hasConversation !== 'open') {
+    // The list ends with one direct room per person, on each side
+    const last = steps.at(-1)
+    for (const side of ['a', 'b'] as const) {
+      const direct = Object.entries(last?.rows[side] ?? {})
+        .filter(([, kind]) => kind === 'direct')
+        .map(([name]) => name)
+      if (direct.length !== 1) {
+        broken.push(
+          `${side} lists ${String(direct.length)} direct rooms: ${direct.join(', ')}`
+        )
+      }
+    }
+    if (scenario.conversation && steps[0]?.opened !== scenario.conversation) {
+      broken.push(
+        `the conversation is ${steps[0]?.opened ?? 'none'}, not ${scenario.conversation}`
+      )
+    }
+    // Rule 5: each side leads its rooms of two to the conversation
+    const expected = steps[0]?.opened ?? ''
+    for (const [key, link] of Object.entries(links)) {
+      const label = key.split('/')[0] ?? ''
+      const isGroup = pair.rooms.some(r => r.label === label && r.excluded)
+      const want = isGroup ? null : expected
+      if (link !== want) {
+        broken.push(
+          `${key} leads to ${String(link)}, not ${String(want)} (rule 5)`
+        )
+      }
+    }
   }
   return broken
 }

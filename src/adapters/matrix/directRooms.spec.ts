@@ -3,7 +3,9 @@
 // when one with X already exists (bug seen on a real account, 2026-11-20).
 import {
   createClient,
+  Direction,
   EventType,
+  type Filter,
   MatrixError,
   MatrixEvent,
   Room
@@ -53,6 +55,177 @@ interface Shape {
   mine?: Membership
   /** Who invited the user with `is_direct`, read on her join (its unsigned). */
   invitedBy?: string
+  /**
+   * The invitation of the other one, among the first events of its history,
+   * carried `is_direct` (the server keeps it; the state of the sync no longer
+   * shows it once a member renamed: case 10p).
+   */
+  isDirectInHistory?: boolean
+  /** Events only the server holds: past the window of the sync, before it. */
+  older?: { type: string; content: object; stateKey?: string }[]
+  /** `/messages` of this room is refused. */
+  historyFails?: boolean
+}
+
+/** The account data that keeps what the app changed, to undo it (rule 3). */
+const RECORD = 'app.twake.chat.direct_migrated'
+
+type Raw = Record<string, unknown> & { type: string }
+
+/**
+ * The history the server answers on `/messages`, oldest first: the events
+ * Synapse writes for a new room (create, creator join, power levels, join
+ * rules, history visibility, guest access, the marks, the invitation, the
+ * join), then the events past the sync window, then those of the sync.
+ */
+function historyOf(shape: Shape): Raw[] {
+  const {
+    id,
+    creator = ME,
+    members = { [BOB]: 'join' },
+    createdAt = NOW - 30 * DAY
+  } = shape
+  let n = 0
+  const raw = (
+    type: string,
+    sender: string,
+    content: object,
+    stateKey?: string
+  ): Raw => ({
+    type,
+    sender,
+    content,
+    ...(stateKey !== undefined && { state_key: stateKey }),
+    event_id: `$h${id.slice(1, -2)}${String((n += 1))}`,
+    room_id: id,
+    origin_server_ts: createdAt + n
+  })
+  const others = [ME, ...Object.keys(members)].filter(user => user !== creator)
+  const marks: Raw[] = [
+    shape.name === undefined
+      ? null
+      : raw(EventType.RoomName, creator, { name: shape.name }, ''),
+    shape.topic
+      ? raw(EventType.RoomTopic, creator, { topic: shape.topic }, '')
+      : null,
+    shape.avatar
+      ? raw(EventType.RoomAvatar, creator, { url: shape.avatar }, '')
+      : null,
+    shape.parent
+      ? raw(EventType.SpaceParent, creator, { via: ['t'] }, shape.parent)
+      : null,
+    ...Object.entries(shape.children ?? {}).map(([child, content]) =>
+      raw(EventType.SpaceChild, creator, content, child)
+    )
+  ].filter((event): event is Raw => event !== null)
+  const membership = (user: string): string =>
+    user === ME ? (shape.mine ?? 'join') : (members[user] ?? 'join')
+  const talk = [
+    ...(shape.messages ?? []).map(ts => ({ ts, type: EventType.RoomMessage })),
+    ...(shape.encrypted ?? []).map(ts => ({
+      ts,
+      type: EventType.RoomMessageEncrypted
+    }))
+  ].sort((a, b) => a.ts - b.ts)
+  return [
+    raw(
+      EventType.RoomCreate,
+      creator,
+      { creator, room_version: '10', ...(shape.type && { type: shape.type }) },
+      ''
+    ),
+    raw(EventType.RoomMember, creator, { membership: 'join' }, creator),
+    raw(EventType.RoomPowerLevels, creator, { users: { [creator]: 100 } }, ''),
+    ...(shape.joinRule === null
+      ? []
+      : [
+          raw(
+            EventType.RoomJoinRules,
+            creator,
+            { join_rule: shape.joinRule ?? 'invite' },
+            ''
+          )
+        ]),
+    raw(
+      EventType.RoomHistoryVisibility,
+      creator,
+      { history_visibility: 'shared' },
+      ''
+    ),
+    raw(EventType.RoomGuestAccess, creator, { guest_access: 'forbidden' }, ''),
+    ...marks,
+    ...others.flatMap(user => [
+      raw(
+        EventType.RoomMember,
+        creator,
+        {
+          membership: 'invite',
+          ...(shape.isDirectInHistory && { is_direct: true })
+        },
+        user
+      ),
+      ...(membership(user) === 'invite'
+        ? []
+        : [raw(EventType.RoomMember, user, { membership: 'join' }, user)]),
+      ...(membership(user) === 'leave'
+        ? [raw(EventType.RoomMember, user, { membership: 'leave' }, user)]
+        : [])
+    ]),
+    ...(shape.older ?? []).map(event =>
+      raw(event.type, BOB, event.content, event.stateKey)
+    ),
+    ...talk.map(({ ts, type }) => ({
+      ...raw(
+        type,
+        BOB,
+        type === EventType.RoomMessage
+          ? { msgtype: 'm.text', body: 'hi' }
+          : { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'x' }
+      ),
+      origin_server_ts: ts
+    }))
+  ]
+}
+
+/** A type of a filter: an exact type, or a prefix ending with `*` (spec). */
+const matchesType = (pattern: string, type: string): boolean =>
+  pattern.endsWith('*')
+    ? type.startsWith(pattern.slice(0, -1))
+    : pattern === type
+
+/**
+ * `/messages` as the server answers it: from the first event (`dir=f`) or
+ * the last (`dir=b`) without `from`, `limit` events of the room filtered by
+ * the `types` / `not_types` of the timeline filter, `end` while more remain.
+ */
+function serveMessages(
+  shapes: Shape[],
+  roomId: string,
+  from: string | null,
+  limit: number,
+  dir: Direction,
+  filter?: Filter
+): { start: string; end?: string; chunk: Raw[] } {
+  const shape = shapes.find(entry => entry.id === roomId)
+  if (!shape || shape.historyFails) {
+    throw new MatrixError({ errcode: 'M_FORBIDDEN' }, 403)
+  }
+  const timeline = filter?.getDefinition().room?.timeline ?? {}
+  const kept = historyOf(shape).filter(
+    event =>
+      (!timeline.types ||
+        timeline.types.some(type => matchesType(type, event.type))) &&
+      !(timeline.not_types ?? []).some(type => matchesType(type, event.type))
+  )
+  const ordered = dir === Direction.Backward ? kept.reverse() : kept
+  const start = from ? Number(from.slice(1)) : 0
+  const chunk = ordered.slice(start, start + limit)
+  const next = start + chunk.length
+  return {
+    start: `t${String(start)}`,
+    ...(next < ordered.length && { end: `t${String(next)}` }),
+    chunk
+  }
 }
 
 async function makeRoom(
@@ -192,44 +365,114 @@ async function account(
     joined?: string[]
     /** The question that fails: the server copy of m.direct, or the joined rooms. */
     fails?: 'direct' | 'joined'
+    /** The record of rule 3 already there, on the server and synced. */
+    migrated?: object
   } = {}
 ): Promise<{
   rooms: MatrixRoomManagement
   create: jest.SpyInstance
   save: jest.SpyInstance
   invite: jest.SpyInstance
+  leave: jest.SpyInstance
+  forget: jest.SpyInstance
+  /** The account data the server holds now, by type. */
+  stored: (type: string) => unknown
 }> {
-  const fake = createClient({ baseUrl: 'https://matrix.twake.app', userId: ME })
+  const fake = createClient({
+    baseUrl: 'https://matrix.twake.app',
+    userId: ME,
+    // Any request the spec does not fake fails at once
+    fetchFn: () => Promise.reject(new Error('not faked'))
+  })
   const loaded = await Promise.all(shapes.map(shape => makeRoom(fake, shape)))
   const byId = new Map(loaded.map(room => [room.roomId, room]))
   jest.spyOn(fake, 'getRooms').mockReturnValue(loaded)
   jest
     .spyOn(fake, 'getRoom')
     .mockImplementation(roomId => byId.get(roomId ?? '') ?? null)
-  jest
-    .spyOn(fake, 'getAccountData')
-    .mockImplementation(type =>
-      type === EventType.Direct && direct
-        ? new MatrixEvent({ type, content: direct })
-        : undefined
-    )
+  // What the sync brought: stays as it was until the next sync
+  const synced = new Map<string, object | undefined>([
+    [EventType.Direct, direct],
+    [RECORD, server.migrated]
+  ])
+  jest.spyOn(fake, 'getAccountData').mockImplementation(type => {
+    const content = synced.get(type)
+    return content ? new MatrixEvent({ type, content }) : undefined
+  })
   const down = new MatrixError({ errcode: 'M_UNKNOWN' }, 502)
-  const askDirect = jest.spyOn(fake, 'getAccountDataFromServer')
-  if (server.fails === 'direct') askDirect.mockRejectedValue(down)
-  else askDirect.mockResolvedValue(server.direct ?? direct ?? null)
+  // What the server holds: every write lands there
+  const onServer = new Map<string, unknown>([
+    [EventType.Direct, server.direct ?? direct ?? null],
+    [RECORD, server.migrated ?? null]
+  ])
+  jest
+    .spyOn(fake, 'getAccountDataFromServer')
+    .mockImplementation(type =>
+      server.fails === 'direct' && type === EventType.Direct
+        ? Promise.reject(down)
+        : Promise.resolve((onServer.get(type) ?? null) as never)
+    )
+  const joined = new Set(server.joined ?? shapes.map(shape => shape.id))
   const askJoined = jest.spyOn(fake, 'getJoinedRooms')
   if (server.fails === 'joined') askJoined.mockRejectedValue(down)
   else
-    askJoined.mockResolvedValue({
-      joined_rooms: server.joined ?? shapes.map(shape => shape.id)
-    })
+    askJoined.mockImplementation(() =>
+      Promise.resolve({ joined_rooms: [...joined] })
+    )
+  jest
+    .spyOn(fake, 'createMessagesRequest')
+    .mockImplementation((roomId, from, limit = 30, dir, filter) =>
+      Promise.resolve().then(
+        () => serveMessages(shapes, roomId, from, limit, dir, filter) as never
+      )
+    )
   const create = jest
     .spyOn(fake, 'createRoom')
     .mockResolvedValue({ room_id: '!new:t' })
-  const save = jest.spyOn(fake, 'setAccountData').mockResolvedValue({})
+  const save = jest
+    .spyOn(fake, 'setAccountData')
+    .mockImplementation((type, content) => {
+      onServer.set(type, content)
+      return Promise.resolve({})
+    })
   const invite = jest.spyOn(fake, 'invite').mockResolvedValue({})
+  const leave = jest.spyOn(fake, 'leave').mockImplementation(roomId => {
+    joined.delete(roomId)
+    return Promise.resolve({})
+  })
+  const forget = jest.spyOn(fake, 'forget').mockResolvedValue({})
   jest.spyOn(fake, 'getProfileInfo').mockResolvedValue({})
-  return { rooms: new MatrixRoomManagement(fake), create, save, invite }
+  return {
+    rooms: new MatrixRoomManagement(fake),
+    create,
+    save,
+    invite,
+    leave,
+    forget,
+    stored: type => onServer.get(type)
+  }
+}
+
+/** The contents of every write of this account data, in order. */
+function writesOf(save: jest.SpyInstance, type: string): unknown[] {
+  return save.mock.calls
+    .filter(([written]) => written === type)
+    .map(([, content]) => content as unknown)
+}
+
+/** The rooms left by the user and forgotten after, each forget after its leave. */
+function leftAndForgotten(
+  leave: jest.SpyInstance,
+  forget: jest.SpyInstance
+): string[] {
+  return leave.mock.calls.flatMap(([roomId], index) => {
+    const at = forget.mock.calls.findIndex(([id]) => id === roomId)
+    return at !== -1 &&
+      (forget.mock.invocationCallOrder[at] ?? 0) >
+        (leave.mock.invocationCallOrder[index] ?? 0)
+      ? [roomId as string]
+      : []
+  })
 }
 
 /** A space the user is in, of her and Carol, that lists this room as its child. */
@@ -338,7 +581,8 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
         roomId: '!latest:t'
       })
       await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe('!latest:t')
-      expect(save).not.toHaveBeenCalled()
+      // Rule 2 leaves the empty one and rule 3 records it: no write of m.direct
+      expect(writesOf(save, EventType.Direct)).toEqual([])
     }
   })
 
@@ -564,12 +808,14 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
       ok: true,
       roomId: '!roomc:t'
     })
-    expect(save).toHaveBeenCalledTimes(1)
-    expect(save).toHaveBeenCalledWith(EventType.Direct, {
-      [CAROL]: ['!carolroom:t'],
-      '@dave:t': ['!daveroom:t'],
-      [BOB]: ['!rooma:t', '!roomc:t']
-    })
+    // One write of m.direct; rule 3 writes its record beside it
+    expect(writesOf(save, EventType.Direct)).toEqual([
+      {
+        [CAROL]: ['!carolroom:t'],
+        '@dave:t': ['!daveroom:t'],
+        [BOB]: ['!rooma:t', '!roomc:t']
+      }
+    ])
   })
 
   it('lists the room of their is_direct invitation it opens in m.direct when it has no entry for them', async () => {
@@ -588,7 +834,7 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
     })
   })
 
-  it('writes nothing when m.direct already lists the room it opens under them', async () => {
+  it('writes nothing to m.direct when it already lists the room it opens under them', async () => {
     const { rooms, save } = await account([ROOM_A, ROOM_C], {
       [BOB]: ['!rooma:t', '!roomc:t']
     })
@@ -597,7 +843,8 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
       ok: true,
       roomId: '!roomc:t'
     })
-    expect(save).not.toHaveBeenCalled()
+    // The empty room A is left by rule 2 and recorded by rule 3
+    expect(writesOf(save, EventType.Direct)).toEqual([])
   })
 
   it('opens the room anyway when listing it in m.direct fails', async () => {
@@ -951,4 +1198,677 @@ describe('a new conversation with a person (saveDirectRoom)', () => {
       expect(create).not.toHaveBeenCalled()
     }
   )
+})
+
+// Old groups of two become the conversation little by little, never losing
+// a message, and the list ends with one direct room per person (Clément,
+// 2026-11-20, PR #1379: rules 1 to 5)
+
+/** The case of the real account (case 5): an empty DM of m.direct, the old group beside it. */
+const GROUP: Shape = {
+  id: '!grp:t',
+  createdAt: NOW - 200 * DAY,
+  messages: [NOW - 5 * DAY, NOW - DAY]
+}
+const EMPTY_DM: Shape = {
+  id: '!emptydm:t',
+  isDirectInHistory: true,
+  createdAt: NOW - 7 * DAY
+}
+const EMPTY_IN_DIRECT = { [BOB]: ['!emptydm:t'] }
+
+/** The record of rule 3 the server holds now. */
+function recordOf(stored: (type: string) => unknown): {
+  added?: Record<string, string>
+  left?: Record<string, string>
+} {
+  return stored(RECORD) ?? {}
+}
+
+describe('the original invitation read in the history (rule 1, case 10p)', () => {
+  it.each([
+    ['they invited the user', BOB],
+    ['the user invited them', ME]
+  ])(
+    'opens the older room whose first events hold their is_direct invitation (%s) over a newer group of two, when no room of m.direct has a message',
+    async (_, creator) => {
+      const dm: Shape = {
+        id: '!dm:t',
+        creator,
+        isDirectInHistory: true,
+        createdAt: NOW - 120 * DAY,
+        messages: [NOW - 90 * DAY]
+      }
+      const group: Shape = { id: '!grp:t', messages: [NOW - DAY] }
+      // m.direct lost the room on this side, and the renames hid the invitation
+      const { rooms, create, save } = await account([group, dm], {
+        [CAROL]: ['!carolroom:t']
+      })
+
+      await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+        ok: true,
+        roomId: '!dm:t'
+      })
+      expect(listedInDirect(save)).toContain('!dm:t')
+      expect(listedInDirect(save)).not.toContain('!grp:t')
+      expect(create).not.toHaveBeenCalled()
+    }
+  )
+
+  it('opens the newer group of two when the first events of the older room hold a plain invitation', async () => {
+    const plain: Shape = {
+      id: '!plain:t',
+      createdAt: NOW - 120 * DAY,
+      messages: [NOW - 90 * DAY]
+    }
+    const { rooms } = await account([
+      plain,
+      { id: '!grp:t', messages: [NOW - DAY] }
+    ])
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!grp:t'
+    })
+  })
+
+  it('keeps the room of m.direct that has a message before a newer room whose history holds an is_direct invitation', async () => {
+    const flagged: Shape = {
+      id: '!flagged:t',
+      createdAt: NOW - 120 * DAY,
+      messages: [NOW - 90 * DAY]
+    }
+    const older: Shape = {
+      id: '!older:t',
+      isDirectInHistory: true,
+      messages: [NOW - DAY]
+    }
+    const { rooms } = await account([older, flagged], { [BOB]: ['!flagged:t'] })
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!flagged:t'
+    })
+  })
+
+  it('still opens a room when the history of the older room cannot be read', async () => {
+    const unread: Shape = {
+      id: '!unread:t',
+      isDirectInHistory: true,
+      historyFails: true,
+      createdAt: NOW - 120 * DAY,
+      messages: [NOW - 90 * DAY]
+    }
+    const { rooms, create } = await account([
+      unread,
+      { id: '!grp:t', messages: [NOW - DAY] }
+    ])
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!grp:t'
+    })
+    expect(create).not.toHaveBeenCalled()
+  })
+})
+
+describe('the empty duplicates of the conversation, left (rule 2)', () => {
+  it('leaves and forgets the empty room m.direct lists for them once the room opened holds messages (case 5)', async () => {
+    const { rooms, leave, forget } = await account(
+      [EMPTY_DM, GROUP],
+      EMPTY_IN_DIRECT
+    )
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!grp:t'
+    })
+    expect(leftAndForgotten(leave, forget)).toEqual(['!emptydm:t'])
+  })
+
+  it('leaves every empty room m.direct lists for them, never the one opened', async () => {
+    const second: Shape = { id: '!emptydm2:t', createdAt: NOW - 3 * DAY }
+    const { rooms, leave, forget } = await account([EMPTY_DM, second, GROUP], {
+      [BOB]: ['!emptydm:t', '!grp:t', '!emptydm2:t']
+    })
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!grp:t'
+    })
+    expect(leftAndForgotten(leave, forget).sort()).toEqual([
+      '!emptydm2:t',
+      '!emptydm:t'
+    ])
+  })
+
+  // The sync holds 20 events: a room empty there may hold a message further back
+  it.each<[string, { type: string; content: object; stateKey?: string }]>([
+    [
+      'a message',
+      { type: 'm.room.message', content: { msgtype: 'm.text', body: 'old' } }
+    ],
+    [
+      'an encrypted message',
+      {
+        type: 'm.room.encrypted',
+        content: { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'x' }
+      }
+    ],
+    [
+      'a sticker',
+      {
+        type: 'm.sticker',
+        content: { body: 'cat', url: 'mxc://t/cat', info: {} }
+      }
+    ],
+    [
+      'a poll',
+      {
+        type: 'org.matrix.msc3381.poll.start',
+        content: {
+          'org.matrix.msc3381.poll.start': { question: {}, answers: [] }
+        }
+      }
+    ],
+    [
+      'a poll under its stable name',
+      {
+        type: 'm.poll.start',
+        content: { 'm.poll': { question: {}, answers: [] } }
+      }
+    ],
+    [
+      'a call',
+      {
+        type: 'm.call.invite',
+        content: { call_id: 'c', version: '1', lifetime: 60_000 }
+      }
+    ],
+    [
+      'a ring of a call',
+      {
+        type: 'org.matrix.msc4075.rtc.notification',
+        content: { notification_type: 'ring', 'm.mentions': { user_ids: [ME] } }
+      }
+    ]
+  ])(
+    'keeps the room m.direct lists for them whose only %s lies before the window of the sync',
+    async (_, event) => {
+      const { rooms, leave } = await account(
+        [{ ...EMPTY_DM, older: [event] }, GROUP],
+        EMPTY_IN_DIRECT
+      )
+
+      await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+        ok: true,
+        roomId: '!grp:t'
+      })
+      expect(leave).not.toHaveBeenCalled()
+    }
+  )
+
+  it('keeps a room whose one message comes after many other events of its history', async () => {
+    const renames = Array.from({ length: 40 }, (_, i) => ({
+      type: 'm.room.member',
+      stateKey: BOB,
+      content: { membership: 'join', displayname: `Bob ${String(i)}` }
+    }))
+    const { rooms, leave } = await account(
+      [
+        {
+          ...EMPTY_DM,
+          older: [
+            ...renames,
+            {
+              type: 'm.room.message',
+              content: { msgtype: 'm.text', body: 'once' }
+            }
+          ]
+        },
+        GROUP
+      ],
+      EMPTY_IN_DIRECT
+    )
+
+    await rooms.saveDirectRoom(BOB)
+
+    expect(leave).not.toHaveBeenCalled()
+  })
+
+  it('keeps a room whose history the server does not give', async () => {
+    const { rooms, leave } = await account(
+      [{ ...EMPTY_DM, historyFails: true }, GROUP],
+      EMPTY_IN_DIRECT
+    )
+
+    await rooms.saveDirectRoom(BOB)
+
+    expect(leave).not.toHaveBeenCalled()
+  })
+
+  it('leaves nothing when the room opened is empty too', async () => {
+    const second: Shape = { id: '!emptydm2:t', createdAt: NOW - 3 * DAY }
+    const { rooms, leave } = await account([EMPTY_DM, second], {
+      [BOB]: ['!emptydm:t', '!emptydm2:t']
+    })
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!emptydm:t'
+    })
+    expect(leave).not.toHaveBeenCalled()
+  })
+
+  it('never leaves an empty group of two that m.direct does not list', async () => {
+    const { rooms, leave } = await account([
+      GROUP,
+      { id: '!emptygrp:t', createdAt: NOW - 3 * DAY }
+    ])
+
+    await rooms.saveDirectRoom(BOB)
+
+    expect(leave).not.toHaveBeenCalled()
+  })
+
+  it('never leaves an empty room m.direct lists for them that holds a third person, or someone else instead of them', async () => {
+    const { rooms, leave } = await account(
+      [
+        GROUP,
+        { id: '!three:t', members: { [BOB]: 'join', [CAROL]: 'join' } },
+        { id: '!carolpair:t', members: { [CAROL]: 'join' } }
+      ],
+      { [BOB]: ['!three:t', '!carolpair:t'] }
+    )
+
+    await rooms.saveDirectRoom(BOB)
+
+    expect(leave).not.toHaveBeenCalled()
+  })
+
+  it('never leaves an empty room m.direct lists for someone else', async () => {
+    const { rooms, leave } = await account(
+      [GROUP, { id: '!caroldm:t', members: { [CAROL]: 'join' } }],
+      { [BOB]: ['!grp:t'], [CAROL]: ['!caroldm:t'] }
+    )
+
+    await rooms.saveDirectRoom(BOB)
+
+    expect(leave).not.toHaveBeenCalled()
+  })
+
+  it('never leaves a room m.direct lists for them that the user is only invited to', async () => {
+    const { rooms, leave } = await account(
+      [GROUP, { ...EMPTY_DM, creator: BOB, mine: 'invite' }],
+      EMPTY_IN_DIRECT
+    )
+
+    await rooms.saveDirectRoom(BOB)
+
+    expect(leave).not.toHaveBeenCalled()
+  })
+
+  // Case 5 seen from the second side: the first one already left the empty
+  // DM, so for the list to end with one row per person the second leaves it too
+  it('leaves the empty room m.direct lists for them that they already left, nobody else ever in it', async () => {
+    const { rooms, leave, forget } = await account(
+      [{ ...EMPTY_DM, creator: BOB, members: { [BOB]: 'leave' } }, GROUP],
+      EMPTY_IN_DIRECT
+    )
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!grp:t'
+    })
+    expect(leftAndForgotten(leave, forget)).toEqual(['!emptydm:t'])
+  })
+
+  it('opens the room anyway when leaving the empty one fails', async () => {
+    const { rooms, leave, create } = await account(
+      [EMPTY_DM, GROUP],
+      EMPTY_IN_DIRECT
+    )
+    leave.mockRejectedValue(new MatrixError({ errcode: 'M_UNKNOWN' }, 502))
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!grp:t'
+    })
+    expect(create).not.toHaveBeenCalled()
+  })
+})
+
+describe('the record of what changed, to undo it (rule 3)', () => {
+  it('records the room added to m.direct and the room left, under the person, merged with the record already there', async () => {
+    const { rooms, stored } = await account(
+      [EMPTY_DM, GROUP],
+      EMPTY_IN_DIRECT,
+      {
+        migrated: {
+          added: { '!before:t': CAROL },
+          left: { '!gone:t': CAROL }
+        }
+      }
+    )
+
+    await rooms.saveDirectRoom(BOB)
+
+    expect(recordOf(stored)).toEqual({
+      added: { '!before:t': CAROL, '!grp:t': BOB },
+      left: { '!gone:t': CAROL, '!emptydm:t': BOB }
+    })
+  })
+
+  it('records nothing for a room it makes itself', async () => {
+    const { rooms, stored } = await account([])
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!new:t'
+    })
+    expect(recordOf(stored).added?.['!new:t']).toBeUndefined()
+  })
+
+  it('records no room m.direct already listed', async () => {
+    const { rooms, stored } = await account([GROUP], { [BOB]: ['!grp:t'] })
+
+    await rooms.saveDirectRoom(BOB)
+
+    expect(recordOf(stored).added?.['!grp:t']).toBeUndefined()
+  })
+
+  it('leaves no room when the record cannot be written', async () => {
+    const { rooms, save, leave } = await account(
+      [EMPTY_DM, GROUP],
+      EMPTY_IN_DIRECT
+    )
+    save.mockImplementation((type: string) =>
+      type === RECORD
+        ? Promise.reject(new MatrixError({ errcode: 'M_UNKNOWN' }, 502))
+        : Promise.resolve({})
+    )
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!grp:t'
+    })
+    expect(leave).not.toHaveBeenCalled()
+  })
+})
+
+describe('a room of two opened from the list becomes the conversation (saveConversationAdoption, rule 4)', () => {
+  it('lists the old group of two in m.direct, records it and leaves the empty duplicate, making and inviting nothing (case 5, the side that did not click)', async () => {
+    const { rooms, stored, leave, forget, create, invite } = await account(
+      [EMPTY_DM, GROUP],
+      EMPTY_IN_DIRECT
+    )
+
+    await expect(
+      rooms.saveConversationAdoption('!grp:t')
+    ).resolves.toBeUndefined()
+
+    expect(
+      (stored(EventType.Direct) as Record<string, string[]>)[BOB]
+    ).toContain('!grp:t')
+    expect(recordOf(stored)).toEqual({
+      added: { '!grp:t': BOB },
+      left: { '!emptydm:t': BOB }
+    })
+    expect(leftAndForgotten(leave, forget)).toEqual(['!emptydm:t'])
+    expect(create).not.toHaveBeenCalled()
+    expect(invite).not.toHaveBeenCalled()
+  })
+
+  it('lists an old group of two that is alone with them in m.direct', async () => {
+    const { rooms, stored } = await account([GROUP], {
+      [CAROL]: ['!carolroom:t']
+    })
+
+    await rooms.saveConversationAdoption('!grp:t')
+
+    expect(stored(EventType.Direct)).toEqual({
+      [CAROL]: ['!carolroom:t'],
+      [BOB]: ['!grp:t']
+    })
+  })
+
+  it('writes nothing to m.direct for the conversation it already lists, and still leaves its empty duplicates', async () => {
+    const { rooms, save, leave, forget } = await account([EMPTY_DM, GROUP], {
+      [BOB]: ['!emptydm:t', '!grp:t']
+    })
+
+    await rooms.saveConversationAdoption('!grp:t')
+
+    expect(writesOf(save, EventType.Direct)).toEqual([])
+    expect(leftAndForgotten(leave, forget)).toEqual(['!emptydm:t'])
+  })
+
+  it.each<[string, Shape[], Record<string, string[]> | undefined, string]>([
+    [
+      'a named group of two',
+      [{ id: '!named:t', name: 'Project X', messages: [NOW - DAY] }],
+      undefined,
+      '!named:t'
+    ],
+    [
+      'a channel a space lists',
+      [
+        { id: '!childonly:t', messages: [NOW - DAY] },
+        spaceListing('!childonly:t', { via: ['t'] })
+      ],
+      undefined,
+      '!childonly:t'
+    ],
+    [
+      'a room of three',
+      [
+        {
+          id: '!three:t',
+          members: { [BOB]: 'join', [CAROL]: 'join' },
+          messages: [NOW - DAY]
+        }
+      ],
+      undefined,
+      '!three:t'
+    ],
+    [
+      'a space of two',
+      [{ id: '!space2:t', type: 'm.space', messages: [NOW - DAY] }],
+      undefined,
+      '!space2:t'
+    ],
+    [
+      'an older group of two beside a newer one',
+      [
+        { id: '!old:t', messages: [NOW - 10 * DAY] },
+        { id: '!new2:t', messages: [NOW - DAY] }
+      ],
+      undefined,
+      '!old:t'
+    ],
+    [
+      'a group of two beside the room of m.direct that holds messages',
+      [
+        { id: '!dm:t', createdAt: NOW - 120 * DAY, messages: [NOW - 90 * DAY] },
+        { id: '!grp:t', messages: [NOW - DAY] }
+      ],
+      { [BOB]: ['!dm:t'] },
+      '!grp:t'
+    ],
+    [
+      'a group of two beside the older room whose history holds their is_direct invitation (case 10p)',
+      [
+        {
+          id: '!dm:t',
+          creator: BOB,
+          isDirectInHistory: true,
+          createdAt: NOW - 120 * DAY,
+          messages: [NOW - 90 * DAY]
+        },
+        { id: '!grp:t', messages: [NOW - DAY] }
+      ],
+      undefined,
+      '!grp:t'
+    ],
+    ['a room the sync has not loaded', [GROUP], undefined, '!elsewhere:t']
+  ])('does nothing for %s', async (_, shapes, direct, opened) => {
+    const { rooms, save, leave, create, invite } = await account(
+      [...shapes, { id: '!emptydm:t', createdAt: NOW - 3 * DAY }],
+      { ...direct, [BOB]: [...(direct?.[BOB] ?? []), '!emptydm:t'] }
+    )
+
+    await expect(
+      rooms.saveConversationAdoption(opened)
+    ).resolves.toBeUndefined()
+
+    expect(save).not.toHaveBeenCalled()
+    expect(leave).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
+    expect(invite).not.toHaveBeenCalled()
+  })
+
+  it('never asks back a person who left the group of two opened, and writes nothing', async () => {
+    const { rooms, save, invite, create } = await account([
+      { ...GROUP, members: { [BOB]: 'leave' } }
+    ])
+
+    await expect(
+      rooms.saveConversationAdoption('!grp:t')
+    ).resolves.toBeUndefined()
+
+    expect(invite).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('never fails the open when a write fails', async () => {
+    const { rooms, save } = await account([EMPTY_DM, GROUP], EMPTY_IN_DIRECT)
+    save.mockRejectedValue(new MatrixError({ errcode: 'M_UNKNOWN' }, 502))
+
+    await expect(
+      rooms.saveConversationAdoption('!grp:t')
+    ).resolves.toBeUndefined()
+  })
+
+  it('never fails the open when the server cannot be read', async () => {
+    const { rooms } = await account(
+      [
+        { ...EMPTY_DM, historyFails: true },
+        { ...GROUP, historyFails: true }
+      ],
+      EMPTY_IN_DIRECT,
+      { fails: 'direct' }
+    )
+
+    await expect(
+      rooms.saveConversationAdoption('!grp:t')
+    ).resolves.toBeUndefined()
+  })
+})
+
+describe('the links between the rooms of a person (fetchConversationOf, rule 5)', () => {
+  /** A DM with an older DM and old groups of two beside it, and rooms that are no conversation. */
+  const ROOMS: Shape[] = [
+    { id: '!dm:t', createdAt: NOW - 60 * DAY, messages: [NOW - DAY] },
+    { id: '!dmold:t', createdAt: NOW - 300 * DAY, messages: [NOW - 200 * DAY] },
+    {
+      id: '!grpold:t',
+      createdAt: NOW - 400 * DAY,
+      messages: [NOW - 100 * DAY]
+    },
+    { id: '!grpempty:t', createdAt: NOW - 10 * DAY },
+    { id: '!named:t', name: 'Project X', messages: [NOW - 2 * DAY] },
+    {
+      id: '!three:t',
+      members: { [BOB]: 'join', [CAROL]: 'join' },
+      messages: [NOW - 2 * DAY]
+    },
+    { id: '!childonly:t', messages: [NOW - 2 * DAY] },
+    spaceListing('!childonly:t', { via: ['t'] })
+  ]
+  const DIRECT = { [BOB]: ['!dmold:t', '!dm:t'] }
+
+  it('gives, for the direct room, the person, the room itself as the conversation, and their other rooms of two that hold messages', async () => {
+    const { rooms } = await account(ROOMS, DIRECT)
+
+    const link = await rooms.fetchConversationOf('!dm:t')
+
+    expect(link).toEqual({
+      peerId: BOB,
+      conversationRoomId: '!dm:t',
+      formerRoomIds: expect.any(Array) as unknown
+    })
+    expect([...(link?.formerRoomIds ?? [])].sort()).toEqual([
+      '!dmold:t',
+      '!grpold:t'
+    ])
+  })
+
+  it('gives, for an old group of two, the conversation with the person, the group among the former rooms', async () => {
+    const { rooms } = await account(ROOMS, DIRECT)
+
+    const link = await rooms.fetchConversationOf('!grpold:t')
+
+    expect(link?.peerId).toBe(BOB)
+    expect(link?.conversationRoomId).toBe('!dm:t')
+    expect([...(link?.formerRoomIds ?? [])].sort()).toEqual([
+      '!dmold:t',
+      '!grpold:t'
+    ])
+  })
+
+  it('leads a group of two to the older room whose history holds their is_direct invitation (case 10p)', async () => {
+    const { rooms } = await account([
+      {
+        id: '!dm:t',
+        creator: BOB,
+        isDirectInHistory: true,
+        createdAt: NOW - 120 * DAY,
+        messages: [NOW - 90 * DAY]
+      },
+      { id: '!grp:t', messages: [NOW - DAY] }
+    ])
+
+    await expect(rooms.fetchConversationOf('!grp:t')).resolves.toEqual({
+      peerId: BOB,
+      conversationRoomId: '!dm:t',
+      formerRoomIds: ['!grp:t']
+    })
+  })
+
+  it.each([
+    ['a named group of two', '!named:t'],
+    ['a room of three', '!three:t'],
+    ['a channel a space lists', '!childonly:t'],
+    ['a space', '!space:t'],
+    ['a room the sync has not loaded', '!elsewhere:t']
+  ])('answers null for %s', async (_, roomId) => {
+    const { rooms } = await account(ROOMS, DIRECT)
+
+    await expect(rooms.fetchConversationOf(roomId)).resolves.toBeNull()
+  })
+
+  it('answers null for a room of two the user is only invited to', async () => {
+    const { rooms } = await account([
+      { id: '!pending:t', creator: BOB, mine: 'invite', messages: [NOW - DAY] }
+    ])
+
+    await expect(rooms.fetchConversationOf('!pending:t')).resolves.toBeNull()
+  })
+
+  it('only reads: writes, leaves and makes nothing', async () => {
+    const { rooms, save, leave, forget, create, invite } = await account(
+      [EMPTY_DM, GROUP],
+      EMPTY_IN_DIRECT
+    )
+
+    await rooms.fetchConversationOf('!grp:t')
+    await rooms.fetchConversationOf('!emptydm:t')
+
+    expect(save).not.toHaveBeenCalled()
+    expect(leave).not.toHaveBeenCalled()
+    expect(forget).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
+    expect(invite).not.toHaveBeenCalled()
+  })
 })

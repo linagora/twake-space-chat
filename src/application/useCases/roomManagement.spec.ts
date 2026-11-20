@@ -4,6 +4,8 @@ import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import {
   makeAcceptInvites,
+  makeAdoptConversation,
+  makeFetchConversationOf,
   makeAnswerInvite,
   makeFetchInvites,
   makeBanMember,
@@ -130,6 +132,49 @@ describe('startDirectChat', () => {
       error: 'invalid_user'
     })
     expect(JSON.stringify(deps.analytics.events)).not.toContain('bob')
+  })
+})
+
+// PR #1379, rules 4 and 5: a room of two opened from the list becomes the
+// conversation, and every room of two leads to the conversation
+describe('fetchConversationOf', () => {
+  it('gives the person of a direct room and the conversation with them, null for a group', async () => {
+    const deps = setup()
+    await deps.roomManagement.saveDirectRoom('@bob:test')
+    const group = await deps.roomManagement.saveRoom({
+      name: 'Project X',
+      topic: '',
+      kind: 'discussion',
+      parentSpaceId: null
+    })
+    if (!group.ok) throw new Error(group.error)
+    const fetchConversationOf = makeFetchConversationOf(deps)
+
+    expect(await fetchConversationOf('!dm-@bob:test')).toEqual({
+      peerId: '@bob:test',
+      conversationRoomId: '!dm-@bob:test',
+      formerRoomIds: []
+    })
+    expect(await fetchConversationOf(group.roomId)).toBeNull()
+  })
+})
+
+describe('adoptConversation', () => {
+  it('asks the port to make the room opened the conversation', async () => {
+    const deps = setup()
+
+    await makeAdoptConversation(deps)('!grp')
+
+    expect(deps.roomManagement.adopted).toEqual(['!grp'])
+  })
+
+  it('never fails the open of the room when the adoption fails', async () => {
+    const deps = setup()
+    jest
+      .spyOn(deps.roomManagement, 'saveConversationAdoption')
+      .mockRejectedValue(new Error('server down'))
+
+    await expect(makeAdoptConversation(deps)('!grp')).resolves.toBeUndefined()
   })
 })
 
