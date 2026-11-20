@@ -40,9 +40,10 @@ test('Escape in an open thread window folds it, the draft kept', async fixtures 
   const field = threadWindow.getByTestId('composer-input')
   await field.click()
   await field.fill('@bo')
-  await expect(threadWindow.getByTestId('mention-suggestions')).toBeVisible()
+  // The list is a layer of its own, outside the window
+  await expect(screen.getByTestId('mention-suggestions')).toBeVisible()
   await browser.keyboard.press('Escape')
-  await expect(threadWindow.getByTestId('mention-suggestions')).toHaveCount(0)
+  await expect(screen.getByTestId('mention-suggestions')).toHaveCount(0)
   await expect(threadWindow).toHaveAttribute('data-minimized', 'false')
 
   // The next one folds the window: not closed, the keyboard on its bar

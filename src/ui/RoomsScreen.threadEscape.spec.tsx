@@ -39,6 +39,24 @@ import { ChatAppProvider } from './chatAppContext'
 // under test.
 let mockPath = '/'
 let mockSearch = new URLSearchParams()
+// What a screen left in its navigation (the caret of D509), and its entry
+let mockLocationState: unknown = null
+let mockLocationKey = 0
+/** `navigate`, as far as the screens use it: an address, with a state. */
+function mockNavigate(
+  to: string | number | { pathname?: string; search?: string },
+  options?: { state?: unknown }
+): void {
+  if (typeof to === 'number') return
+  const [pathname = '', query = ''] =
+    typeof to === 'string'
+      ? to.split('?')
+      : [to.pathname ?? mockPath, (to.search ?? '').replace(/^\?/, '')]
+  mockPath = pathname || mockPath
+  mockSearch = new URLSearchParams(query)
+  mockLocationState = options?.state ?? null
+  mockLocationKey += 1
+}
 function mockSetSearchParams(
   update:
     | URLSearchParams
@@ -87,16 +105,16 @@ jest.mock('react-router', () => {
     useParams: () => useContext(Params),
     useLocation: () => ({
       pathname: mockPath,
-      search: '',
-      state: null,
-      key: 'k'
+      search: mockSearch.toString(),
+      state: mockLocationState,
+      key: String(mockLocationKey)
     }),
     useSearchParams: () => [mockSearch, mockSetSearchParams],
     useMatch: (pattern: string) => {
       const params = mockMatch(pattern)
       return params ? { params } : null
     },
-    useNavigate: () => () => undefined,
+    useNavigate: () => mockNavigate,
     useNavigationType: () => 'POP',
     NavigationType: { Replace: 'REPLACE', Pop: 'POP', Push: 'PUSH' }
   }
@@ -196,6 +214,10 @@ jest.mock('./RoomList', () => ({
   )
 }))
 
+// Whole screens on real use cases: the first test also pays for the modules,
+// and a timeout there would leave its screen to the tests after it
+jest.setTimeout(120_000)
+
 const ME = '@me:test'
 const CREATOR = '@creator:test'
 const ROOM = '!room:test'
@@ -227,6 +249,7 @@ async function renderAt(address: string): Promise<Screen> {
   const [pathname = '', query = ''] = address.split('?')
   mockPath = pathname
   mockSearch = new URLSearchParams(query)
+  mockLocationState = null
   const lunch = root(ROOT, 'Lunch on Friday?')
   const budget = root(OTHER_ROOT, 'Budget')
   const repository = new InMemoryChatRepository({
@@ -406,6 +429,12 @@ const reply = (text: string): HTMLElement => {
   return found
 }
 
+/** The keyboard goes there (Tab, a click): the composers follow the focus. */
+const focusOn = (element: HTMLElement | null | undefined): void => {
+  act(() => {
+    element?.focus()
+  })
+}
 const press = async (button: HTMLElement): Promise<void> => {
   fireEvent.click(button)
   await settle()
@@ -419,7 +448,7 @@ const escape = async (init: KeyboardEventInit = {}): Promise<void> => {
   await settle()
 }
 const typeInto = (field: HTMLElement, value: string): void => {
-  field.focus()
+  focusOn(field)
   field.textContent = value
   const node = field.firstChild ?? field
   document
@@ -458,7 +487,7 @@ const expectLeft = (): void => {
 describe('Escape in a thread expanded into the middle column (#1351, Dxxx)', () => {
   it('gives the middle column back to the conversation of the room', async () => {
     await openThread('expanded')
-    threadField().focus()
+    focusOn(threadField())
 
     await escape()
 
@@ -470,7 +499,7 @@ describe('Escape in a thread expanded into the middle column (#1351, Dxxx)', () 
 
   it('sends the thread back to its window, folded, not closed', async () => {
     await openThread('expanded')
-    threadField().focus()
+    focusOn(threadField())
 
     await escape()
 
@@ -480,12 +509,15 @@ describe('Escape in a thread expanded into the middle column (#1351, Dxxx)', () 
 
   it('puts the caret in the message field of the room', async () => {
     await openThread('expanded')
-    threadField().focus()
+    focusOn(threadField())
 
     await escape()
 
     expect(roomField()).not.toBe(null)
-    expect(document.activeElement).toBe(roomField())
+    // The conversation mounts again, and may take the caret a tick later
+    await waitFor(() => {
+      expect(document.activeElement).toBe(roomField())
+    })
   })
 
   it('keeps the reply the user was writing', async () => {
@@ -501,7 +533,7 @@ describe('Escape in a thread expanded into the middle column (#1351, Dxxx)', () 
 
   it('leaves from a reply of the thread too, not only from its field', async () => {
     await openThread('expanded')
-    reply('Why not').focus()
+    focusOn(reply('Why not'))
     expect(document.activeElement).toBe(reply('Why not'))
 
     await escape()
@@ -509,9 +541,10 @@ describe('Escape in a thread expanded into the middle column (#1351, Dxxx)', () 
     expectLeft()
   })
 
-  it('leaves from a button of its header', async () => {
+  it('leaves from its title too', async () => {
     await openThread('expanded')
-    screen.getByRole('button', { name: 'chat.shrinkThread' }).focus()
+    focusOn(screen.getByRole('heading', { name: 'Lunch on Friday?' }))
+    expect(document.activeElement?.textContent).toBe('Lunch on Friday?')
 
     await escape()
 
@@ -522,7 +555,7 @@ describe('Escape in a thread expanded into the middle column (#1351, Dxxx)', () 
 describe('Escape in an open thread window (#1351, Dxxx)', () => {
   it('folds the window, without closing it', async () => {
     await openThread('window')
-    threadField().focus()
+    focusOn(threadField())
 
     await escape()
 
@@ -532,12 +565,14 @@ describe('Escape in an open thread window (#1351, Dxxx)', () => {
 
   it('leaves the keyboard on the folded window, from where it opens again', async () => {
     await openThread('window')
-    threadField().focus()
+    focusOn(threadField())
 
     await escape()
 
     expect(isFolded(threadWindow())).toBe(true)
-    expect(restoreButtons()).toContain(document.activeElement)
+    await waitFor(() => {
+      expect(restoreButtons()).toContain(document.activeElement)
+    })
   })
 
   it('keeps the reply the user was writing', async () => {
@@ -553,7 +588,7 @@ describe('Escape in an open thread window (#1351, Dxxx)', () => {
 
   it('folds from a reply of the thread too, not only from its field', async () => {
     await openThread('window')
-    reply('Why not').focus()
+    focusOn(reply('Why not'))
 
     await escape()
 
@@ -585,9 +620,11 @@ describe('Escape in an open thread window (#1351, Dxxx)', () => {
       if (!found) throw new Error(`no window titled « ${title} »`)
       return found
     }
-    within(windowOf('Budget'))
-      .getByRole('textbox', { name: 'chat.replyInThread' })
-      .focus()
+    focusOn(
+      within(windowOf('Budget')).getByRole('textbox', {
+        name: 'chat.replyInThread'
+      })
+    )
 
     await escape()
 
@@ -597,7 +634,7 @@ describe('Escape in an open thread window (#1351, Dxxx)', () => {
 
   it('says to the analytics that the window was folded from the keyboard', async () => {
     const { analytics } = await openThread('window')
-    threadField().focus()
+    focusOn(threadField())
 
     await escape()
 
@@ -618,7 +655,7 @@ describe.each<Mode>(['window', 'expanded'])(
     /** The first Escape closed what was open; the user is in the reply field. */
     const thenLeaves = async (): Promise<void> => {
       expectStillOpen(mode)
-      threadField().focus()
+      focusOn(threadField())
       await escape()
       expectLeft()
     }
@@ -647,7 +684,7 @@ describe.each<Mode>(['window', 'expanded'])(
 
     it('cancels the correction of a message first, then leaves the thread', async () => {
       await openThread(mode)
-      threadField().focus()
+      focusOn(threadField())
       fireEvent.keyDown(threadField(), { key: 'ArrowUp' })
       await settle()
       expect(screen.queryByText('chat.editing')).not.toBe(null)
@@ -667,7 +704,7 @@ describe.each<Mode>(['window', 'expanded'])(
       if (!emoji) throw new Error('the reply field has no emoji button')
       await press(emoji)
       const picker = await screen.findByRole('group', { name: 'emoji.picker' })
-      picker.closest<HTMLElement>('[tabindex]')?.focus()
+      focusOn(picker.closest<HTMLElement>('[tabindex]'))
 
       await escape()
 
@@ -681,7 +718,7 @@ describe.each<Mode>(['window', 'expanded'])(
       await openThread(mode)
       await press(screen.getByRole('button', { name: 'chat.moreActions' }))
       const menu = await screen.findByRole('menu')
-      within(menu).getAllByRole('menuitem')[0]?.focus()
+      focusOn(within(menu).getAllByRole('menuitem')[0])
       expect(menu.contains(document.activeElement)).toBe(true)
 
       await escape()
@@ -698,7 +735,7 @@ describe.each<Mode>(['window', 'expanded'])(
         within(reply('Why not')).getByRole('button', { name: 'chat.actions' })
       )
       const menu = await screen.findByRole('menu')
-      within(menu).getAllByRole('menuitem')[0]?.focus()
+      focusOn(within(menu).getAllByRole('menuitem')[0])
       expect(menu.contains(document.activeElement)).toBe(true)
 
       await escape()
@@ -741,7 +778,7 @@ describe.each<Mode>(['window', 'expanded'])(
       await waitFor(() => {
         expect(screen.queryByText(/^chat\.selectedMessages/)).not.toBe(null)
       })
-      screen.getByRole('log', { name: 'chat.threadTimeline' }).focus()
+      focusOn(screen.getByRole('log', { name: 'chat.threadTimeline' }))
 
       await escape()
 
@@ -755,7 +792,7 @@ describe.each<Mode>(['window', 'expanded'])(
 describe('Escape that is not for the thread', () => {
   it('leaves an open window alone when the keyboard is in the field of the room', async () => {
     await openThread('window')
-    roomField()?.focus()
+    focusOn(roomField())
     expect(document.activeElement).toBe(roomField())
 
     await escape()
@@ -765,7 +802,7 @@ describe('Escape that is not for the thread', () => {
 
   it('leaves an open window alone when the keyboard is in the room list', async () => {
     await openThread('window')
-    screen.getByRole('button', { name: 'A room of the list' }).focus()
+    focusOn(screen.getByRole('button', { name: 'A room of the list' }))
 
     await escape()
 
@@ -774,7 +811,7 @@ describe('Escape that is not for the thread', () => {
 
   it('leaves an expanded thread alone when the keyboard is in the room list', async () => {
     await openThread('expanded')
-    screen.getByRole('button', { name: 'A room of the list' }).focus()
+    focusOn(screen.getByRole('button', { name: 'A room of the list' }))
 
     await escape()
 
@@ -788,7 +825,7 @@ describe('Escape that is not for the thread', () => {
         name: 'chat.minimizeThread'
       })
     )
-    restoreButtons()[0]?.focus()
+    focusOn(restoreButtons()[0])
     expect(restoreButtons()).toContain(document.activeElement)
 
     await escape()
@@ -796,6 +833,20 @@ describe('Escape that is not for the thread', () => {
     expect(threadWindows()).toHaveLength(1)
     expect(isFolded(threadWindow())).toBe(true)
   })
+
+  /** Escape as the key of a composition; says what the page was told. */
+  const composingEscape = async (
+    init: KeyboardEventInit
+  ): Promise<KeyboardEvent | undefined> => {
+    let seen: KeyboardEvent | undefined
+    const see = (event: KeyboardEvent): void => {
+      seen = event
+    }
+    window.addEventListener('keydown', see, true)
+    await escape(init)
+    window.removeEventListener('keydown', see, true)
+    return seen
+  }
 
   it.each<Mode>(['window', 'expanded'])(
     'leaves the thread in its %s alone while a character is being composed (IME)',
@@ -805,13 +856,27 @@ describe('Escape that is not for the thread', () => {
       typeInto(field, 'にほ')
       fireEvent.compositionStart(field)
 
-      // Chrome and Firefox flag the key; Safari only gives keyCode 229
-      await escape({ isComposing: true })
-      // oxlint-disable-next-line typescript/no-deprecated -- Safari reports isComposing false, keyCode 229 is its only signal (ds/imeEnter.ts)
-      await escape({ keyCode: 229 })
+      const key = await composingEscape({ isComposing: true })
 
+      expect(key?.isComposing).toBe(true)
       expectStillOpen(mode)
       expect(threadField().textContent).toBe('にほ')
     }
   )
+
+  // Safari reports isComposing false on that key: keyCode 229 is its only
+  // signal, as for Enter (ds/imeEnter.ts)
+  it('leaves the window alone on the Escape of a composition as Safari reports it', async () => {
+    await openThread('window')
+    const field = threadField()
+    typeInto(field, 'にほ')
+    fireEvent.compositionStart(field)
+
+    // oxlint-disable-next-line typescript/no-deprecated -- the only signal of Safari
+    const key = await composingEscape({ keyCode: 229 })
+
+    // oxlint-disable-next-line typescript/no-deprecated -- the only signal of Safari
+    expect(key?.keyCode).toBe(229)
+    expect(isFolded(threadWindow())).toBe(false)
+  })
 })
