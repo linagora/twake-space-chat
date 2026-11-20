@@ -28,6 +28,13 @@ interface Shape {
   /** Besides the user, joined. Default: Bob joined. */
   members?: Record<string, Membership>
   name?: string
+  topic?: string
+  /** The url of `m.room.avatar`. */
+  avatar?: string
+  /** The space of its `m.space.parent` link. */
+  parent?: string
+  /** `m.room.join_rules`. Default: `invite`; null: no such event (the spec reads invite). */
+  joinRule?: string | null
   /** The `type` of `m.room.create` (space, voice room, broadcast). */
   type?: string
   /** When the room was made: its state events stand in the timeline then. */
@@ -50,7 +57,8 @@ async function makeRoom(
     id,
     creator = ME,
     members = { [BOB]: 'join' },
-    createdAt = NOW - 30 * DAY
+    createdAt = NOW - 30 * DAY,
+    joinRule = 'invite'
   } = shape
   const room = new Room(id, client, ME)
   let n = 0
@@ -70,6 +78,24 @@ async function makeRoom(
       origin_server_ts: ts,
       content
     })
+  // The marks of a group (D679, class B), each set only when the shape has it
+  const marks: [string, object | undefined, string?][] = [
+    [
+      EventType.RoomName,
+      shape.name === undefined ? undefined : { name: shape.name }
+    ],
+    [EventType.RoomTopic, shape.topic ? { topic: shape.topic } : undefined],
+    [EventType.RoomAvatar, shape.avatar ? { url: shape.avatar } : undefined],
+    [
+      EventType.SpaceParent,
+      shape.parent ? { via: ['t'] } : undefined,
+      shape.parent
+    ],
+    [
+      EventType.RoomJoinRules,
+      joinRule === null ? undefined : { join_rule: joinRule }
+    ]
+  ]
   // Synapse gives no prev_content / prev_sender on these joins: no is_direct
   // can be read from them
   const state = [
@@ -96,17 +122,9 @@ async function makeRoom(
         userId
       )
     ),
-    ...(shape.name === undefined
-      ? []
-      : [
-          event(
-            EventType.RoomName,
-            createdAt,
-            { name: shape.name },
-            creator,
-            ''
-          )
-        ])
+    ...marks.flatMap(([type, content, stateKey = '']) =>
+      content ? [event(type, createdAt, content, creator, stateKey)] : []
+    )
   ]
   await room.addLiveEvents(state, { addToState: true })
   const talk = [
@@ -360,20 +378,27 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
     expect(create).not.toHaveBeenCalled()
   })
 
-  it('writes the room it opens into m.direct, keeping the other conversations', async () => {
+  it('writes nothing to m.direct for a room of two found by its members: every client reads it, and that room is a guess (D752)', async () => {
     const direct = { [CAROL]: ['!carolroom:t'], [BOB]: ['!rooma:t'] }
     const { rooms, save } = await account([ROOM_A, ROOM_C], direct)
 
-    await rooms.saveDirectRoom(BOB)
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!roomc:t'
+    })
+    expect(save).not.toHaveBeenCalled()
+  })
 
-    expect(save).toHaveBeenCalledTimes(1)
-    const [type, written] = save.mock.calls[0] as [
-      string,
-      Record<string, string[]>
-    ]
-    expect(type).toBe(EventType.Direct)
-    expect(written[CAROL]).toEqual(['!carolroom:t'])
-    expect([...(written[BOB] ?? [])].sort()).toEqual(['!rooma:t', '!roomc:t'])
+  it('takes a room of two with no join rule for invite-only, the default of the spec', async () => {
+    const { rooms, create } = await account([
+      { id: '!norule:t', joinRule: null, messages: [NOW - DAY] }
+    ])
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!norule:t'
+    })
+    expect(create).not.toHaveBeenCalled()
   })
 
   it('asks the server before making a room: a joined room of its m.direct the sync has not loaded is opened', async () => {
@@ -418,6 +443,33 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
     })
     expect(create).toHaveBeenCalled()
   })
+
+  // The other marks of a group (D679, class B): red until the rule checks them
+  it.each<[string, Partial<Shape>]>([
+    ['a topic', { topic: 'Plans for Q1' }],
+    ['an avatar', { avatar: 'mxc://t/picture' }],
+    ['a link to a space', { parent: '!space:t' }],
+    ['the join rule public', { joinRule: 'public' }],
+    ['the join rule knock', { joinRule: 'knock' }],
+    [
+      'the join rule restricted (members of a space)',
+      { joinRule: 'restricted' }
+    ]
+  ])(
+    'never opens an unnamed room of two with %s: a new room is made',
+    async (_, mark) => {
+      const { rooms, create } = await account([
+        { id: '!group:t', messages: [NOW - DAY], ...mark }
+      ])
+
+      await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBeNull()
+      await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+        ok: true,
+        roomId: '!new:t'
+      })
+      expect(create).toHaveBeenCalled()
+    }
+  )
 
   it('never opens an unnamed room of three, nor a room of two with someone else', async () => {
     const { rooms, create } = await account([
