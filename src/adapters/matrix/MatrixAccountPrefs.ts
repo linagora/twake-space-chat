@@ -18,6 +18,7 @@ import {
 import {
   AUTO_TRANSLATE_TYPE,
   COMPOSER_STYLE_TYPE,
+  NOTIFICATION_SCHEDULE_TYPE,
   AUTOPLAY_TYPE,
   DELETED_CHATS_TYPE,
   DISMISSED_QUESTIONS_TYPE,
@@ -30,6 +31,10 @@ import {
   THREAD_RULE_PREFIX
 } from '@/domain/extensions'
 import { readFolders, writeFolders, type Folder } from '@/domain/folders'
+import {
+  readNotificationSchedule,
+  type NotificationSchedule
+} from '@/domain/notificationSchedule'
 import { readSeenSteps } from '@/domain/personalizedSteps'
 import { type Result } from '@/domain/result'
 import {
@@ -365,6 +370,41 @@ export class MatrixAccountPrefs implements AccountPrefs {
     this.#composerStyleHere = style
     this.#notify()
     return { ok: true }
+  }
+
+  /** As `#autoplayHere`: what was just saved here, before the sync echoes it. */
+  #notificationScheduleHere: NotificationSchedule | undefined
+
+  fetchNotificationSchedule(): Promise<NotificationSchedule | null> {
+    const synced = readNotificationSchedule(
+      this.#client.getAccountData(NOTIFICATION_SCHEDULE_TYPE)?.getContent()
+    )
+    const { value, isEchoed } = localEcho(
+      this.#notificationScheduleHere,
+      synced,
+      sameJson
+    )
+    if (isEchoed) this.#notificationScheduleHere = undefined
+    return Promise.resolve(value)
+  }
+
+  saveNotificationSchedule(
+    schedule: NotificationSchedule
+  ): Promise<Result<RoomRequestError>> {
+    return this.#client
+      .setAccountData(NOTIFICATION_SCHEDULE_TYPE, schedule)
+      .then(
+        (): Result<RoomRequestError> => {
+          this.#notificationScheduleHere = schedule
+          this.#notify()
+          return { ok: true }
+        },
+        (error: unknown): Result<RoomRequestError> => {
+          // The result tells the user; the cause stays readable in the console
+          console.warn('notification schedule not saved', error)
+          return { ok: false, error: 'request_failed' }
+        }
+      )
   }
 
   fetchPersonalizedSteps(): Promise<string[]> {

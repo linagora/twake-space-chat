@@ -14,6 +14,7 @@ import {
   SettingsSection
 } from '@/ds/SettingsSection/SettingsSection'
 
+import { NotificationScheduleSection } from './NotificationScheduleSection'
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
@@ -140,6 +141,7 @@ export function NotificationSettings(): ReactElement {
           />
         ))}
       </SettingsSection>
+      <NotificationScheduleSection />
       <SettingsSection title={t('notifications.thisDevice')}>
         <FormControlLabel
           control={

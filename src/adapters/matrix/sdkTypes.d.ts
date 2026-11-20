@@ -15,6 +15,7 @@ import {
   type ThreadPrefsContent,
   type ThreadResolvedContent
 } from '@/domain/extensions'
+import { type NotificationSchedule } from '@/domain/notificationSchedule'
 
 /**
  * The custom types of the app, in the maps of the SDK: a typed call needs no
@@ -26,6 +27,7 @@ declare module 'matrix-js-sdk/lib/@types/event' {
     'app.twake.chat.autoplay': EnabledContent
     'app.twake.chat.auto_translate': AutoTranslateContent
     'app.twake.chat.composer_style': ComposerStyleContent
+    'app.twake.chat.notification_schedule': NotificationSchedule
     'app.twake.chat.personalized': PersonalizedContent
     'app.twake.chat.saved_messages': SavedMessagesContent
     'app.twake.chat.deleted_chats': DeletedChats

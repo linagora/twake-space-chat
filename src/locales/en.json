@@ -796,7 +796,21 @@
     "mentionsOfMe": "Mentions of my name or user name",
     "invitations": "Room invitations",
     "memberEvents": "Member events (joins, leaves)",
-    "notices": "Notices from bots"
+    "notices": "Notices from bots",
+    "schedule": {
+      "title": "Notification schedule",
+      "switch": "Notify me on a schedule",
+      "days": "Days",
+      "start": "Start",
+      "end": "End",
+      "save": "Save",
+      "noDay": "Pick at least one day to save the schedule.",
+      "onUntil": "Notifications on until %{when}",
+      "pausedUntil": "Notifications paused until %{when}",
+      "zone": "Time zone: %{zone}",
+      "zoneMoved": "Saved in %{saved}; saving uses %{here}, the time zone of this browser.",
+      "failed": "The notification schedule could not be saved. Try again."
+    }
   },
   "activity": {
     "title": "Activity",

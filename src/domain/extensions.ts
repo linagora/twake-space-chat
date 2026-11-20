@@ -45,6 +45,13 @@ export interface ComposerStyleContent {
 }
 
 /**
+ * Account data. When the user is told (D761): `NotificationSchedule`. Read by
+ * `synapse-module/twake_quiet_hours.py`, which turns the master push rule on
+ * outside the hours. Absent or malformed: no schedule.
+ */
+export const NOTIFICATION_SCHEDULE_TYPE = 'app.twake.chat.notification_schedule'
+
+/**
  * Account data. The steps of the first-run dialog the user has seen, by id,
  * on every browser: `{ seen: string[] }`. Absent or malformed: none. ToM has
  * no write endpoint, so the Matrix account data carries it (D418).

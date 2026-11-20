@@ -2,6 +2,7 @@ import { type ComposerStyle } from '@/domain/composerStyle'
 import { type DeletedChats } from '@/domain/deletedChats'
 import { type DismissedQuestions } from '@/domain/dismissedQuestions'
 import { type Folder } from '@/domain/folders'
+import { type NotificationSchedule } from '@/domain/notificationSchedule'
 import { type Result } from '@/domain/result'
 import { type SavedMessage } from '@/domain/savedMessages'
 import { type ScribePrompt } from '@/domain/scribe'
@@ -46,6 +47,14 @@ export interface AccountPrefs {
   /** The composer of the account, on every device; the new one by default (D681). */
   fetchComposerStyle(): Promise<ComposerStyle>
   saveComposerStyle(style: ComposerStyle): Promise<Result<RoomRequestError>>
+  /**
+   * When the user is told, on every device (D761); null: none. Written only:
+   * a module of Synapse turns the master push rule on outside the hours.
+   */
+  fetchNotificationSchedule(): Promise<NotificationSchedule | null>
+  saveNotificationSchedule(
+    schedule: NotificationSchedule
+  ): Promise<Result<RoomRequestError>>
   /** The steps of the first-run dialog seen on any browser, by id; none until one is. */
   fetchPersonalizedSteps(): Promise<string[]>
   savePersonalizedSteps(seen: string[]): Promise<Result<RoomRequestError>>

@@ -796,7 +796,21 @@
     "mentionsOfMe": "Erwähnungen meines Namens oder Benutzernamens",
     "invitations": "Einladungen zu Räumen",
     "memberEvents": "Mitgliederereignisse (Beitritte, Austritte)",
-    "notices": "Hinweise von Bots"
+    "notices": "Hinweise von Bots",
+    "schedule": {
+      "title": "Benachrichtigungszeiten",
+      "switch": "Nach Zeitplan benachrichtigen",
+      "days": "Tage",
+      "start": "Beginn",
+      "end": "Ende",
+      "save": "Speichern",
+      "noDay": "Wählen Sie mindestens einen Tag, um den Zeitplan zu speichern.",
+      "onUntil": "Benachrichtigungen an bis %{when}",
+      "pausedUntil": "Benachrichtigungen pausiert bis %{when}",
+      "zone": "Zeitzone: %{zone}",
+      "zoneMoved": "Gespeichert in %{saved}; beim Speichern wird %{here} verwendet, die Zeitzone dieses Browsers.",
+      "failed": "Der Benachrichtigungszeitplan konnte nicht gespeichert werden. Versuchen Sie es erneut."
+    }
   },
   "activity": {
     "title": "Aktivität",

@@ -106,6 +106,8 @@ export const chatKeys = {
   autoplay: (accountKey: string) => ['autoplay', accountKey] as const,
   autoTranslate: (accountKey: string) => ['autoTranslate', accountKey] as const,
   composerStyle: (accountKey: string) => ['composerStyle', accountKey] as const,
+  notificationSchedule: (accountKey: string) =>
+    ['notificationSchedule', accountKey] as const,
   personalizedSteps: (accountKey: string) =>
     ['personalizedSteps', accountKey] as const,
   doNotDisturb: (accountKey: string) => ['doNotDisturb', accountKey] as const,
@@ -247,6 +249,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   autoplay: true,
   autoTranslate: true,
   composerStyle: true,
+  notificationSchedule: true,
   personalizedSteps: true,
   // The master push rule: set by its subscription (useDoNotDisturb); a read
   // at each sync could lag a save and turn the moon back for a moment

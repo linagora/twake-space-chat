@@ -796,7 +796,21 @@
     "mentionsOfMe": "Mentions de mon nom ou de mon identifiant",
     "invitations": "Invitations à des salons",
     "memberEvents": "Événements de membres (arrivées, départs)",
-    "notices": "Notices des bots"
+    "notices": "Notices des bots",
+    "schedule": {
+      "title": "Horaires des notifications",
+      "switch": "Me notifier selon des horaires",
+      "days": "Jours",
+      "start": "Début",
+      "end": "Fin",
+      "save": "Enregistrer",
+      "noDay": "Choisissez au moins un jour pour enregistrer les horaires.",
+      "onUntil": "Notifications actives jusqu’à %{when}",
+      "pausedUntil": "Notifications en pause jusqu’à %{when}",
+      "zone": "Fuseau horaire : %{zone}",
+      "zoneMoved": "Enregistré en %{saved} ; enregistrer utilise %{here}, le fuseau de ce navigateur.",
+      "failed": "Les horaires des notifications n’ont pas pu être enregistrés. Réessayez."
+    }
   },
   "activity": {
     "title": "Activité",

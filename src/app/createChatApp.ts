@@ -170,6 +170,7 @@ import {
   makeAnswerNewDevices,
   makeWatchNewDevices
 } from '@/application/useCases/newDevices'
+import { makeSaveNotificationSchedule } from '@/application/useCases/notificationSchedule'
 import {
   makeFetchActivity,
   makeFetchNotificationDevice,
@@ -948,6 +949,12 @@ export function createChatApp(deps: {
       saveAutoTranslate: makeSaveAutoTranslate({ accountPrefs, analytics }),
       fetchComposerStyle: makeFetchComposerStyle({ accountPrefs }),
       saveComposerStyle: makeSaveComposerStyle({ accountPrefs, analytics }),
+      /** When the user is told (D761); null: none. */
+      fetchNotificationSchedule: () => accountPrefs.fetchNotificationSchedule(),
+      saveNotificationSchedule: makeSaveNotificationSchedule({
+        accountPrefs,
+        analytics
+      }),
       fetchPersonalizedSteps: makeFetchPersonalizedSteps({ accountPrefs }),
       savePersonalizedSteps: makeSavePersonalizedSteps({ accountPrefs })
     },
