@@ -3,7 +3,8 @@
 # 8118), never on the stack of e2e/. Needs docker, curl and jq.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-data=$(mktemp -d)
+# Under $HOME: Colima does not share /var/folders with its containers
+data=$(mktemp -d "$HOME/.twake-check.XXXXXX")
 name=twake-listener-check
 image=${SYNAPSE_IMAGE:-ghcr.io/element-hq/synapse:latest}
 url=http://127.0.0.1:8118
@@ -138,3 +139,31 @@ sed -i.bak '/^encryption_enabled_by_default_for_room_type/d' "$data/homeserver.y
 start
 api "$admin" POST /_synapse/admin/v1/deactivate/@twake-assistant:localtest '{}' >/dev/null
 expect 'room still created, no invitation' "$(room "$alice" '{"name":"x"}')" none
+
+echo '— quiet hours (schedule in Europe/Paris)'
+user twake-quiet-hours >/dev/null
+sleeper=$(user dora)
+# The module reaches Synapse on its own loopback, which modules may not by default
+cat >>"$data/homeserver.yaml" <<EOF
+  - module: twake_quiet_hours.QuietHours
+    config:
+      admin_token: "$admin"
+      service_user: "@twake-quiet-hours:localtest"
+      interval_seconds: 2
+ip_range_whitelist: ['127.0.0.1']
+EOF
+start
+master() { api "$sleeper" GET /_matrix/client/v3/pushrules/global/override/.m.rule.master/enabled | jq -r .enabled; }
+schedule() { # days of the whole-day window
+  api "$sleeper" PUT /_matrix/client/v3/user/@dora:localtest/account_data/app.twake.chat.notification_schedule \
+    "{\"enabled\":true,\"timezone\":\"Europe/Paris\",\"days\":$1,\"start\":\"00:00\",\"end\":\"00:00\"}" >/dev/null
+}
+settle() { # the rule takes this value within 20 s
+  for _ in $(seq 10); do [ "$(master)" = "$1" ] && return 0; sleep 2; done
+  return 1
+}
+today=$(TZ=Europe/Paris date +%u)
+schedule "[$((today % 7 + 1))]" # not today in Paris: outside the window
+settle true && echo '✓ outside the window: Do not disturb on' || { echo '✗ rule still off'; exit 1; }
+schedule "[$today]" # the whole of today: inside the window
+settle false && echo '✓ inside the window: Do not disturb off again' || { echo '✗ rule still on'; exit 1; }
