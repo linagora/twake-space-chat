@@ -132,6 +132,7 @@
     "scheduledCancel": "Hủy",
     "scheduledSave": "Lưu",
     "scheduledActionFailed": "Thao tác thất bại, có thể tin nhắn đã được gửi",
+    "scheduledInEncryptedRoom": "Đã lên lịch trước khi phòng được mã hóa: các tin nhắn này sẽ được gửi không mã hóa. Hãy hủy chúng.",
     "newBelow": "%{smart_count} tin nhắn mới, cuộn xuống",
     "jumpToLatest": "Đến mới nhất",
     "older": "Tải tin nhắn cũ hơn",

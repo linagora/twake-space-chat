@@ -1,7 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
 import { Clock, Icon, Pen, Previous, Send, Trash } from '@linagora/twake-icons'
-import { Button, List } from '@linagora/twake-mui'
+import { Alert, Button, List } from '@linagora/twake-mui'
 
 import { type ChatApp } from '@/app/createChatApp'
 import { type InputMethod } from '@/application/analytics/events'
@@ -21,6 +22,7 @@ import { inputOf } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { formatDay, formatTime } from './format'
+import { roomListQuery } from './queries'
 import { groupByDay } from './scheduleMoment'
 import { useI18n } from './useI18n'
 import {
@@ -43,7 +45,11 @@ type Action = (typeof ACTIONS)[number][0]
 /**
  * What the view shows under its header: loading, the failure with Retry,
  * « No scheduled message », or the messages under the day they go, each
- * with its four actions.
+ * with its four actions. In an encrypted room (`isEncrypted`) a line above
+ * them says they would go out unencrypted, and only Cancel is left on: the
+ * server sends a scheduled message as it was written, in the clear. The
+ * three other actions are off too while the room is not known yet
+ * (`undefined`).
  *
  * Used by: ScheduledMessagesView.
  */
@@ -51,6 +57,7 @@ function ScheduledList({
   messages,
   isFailed,
   isBusy,
+  isEncrypted,
   onRetry,
   onAction
 }: {
@@ -58,6 +65,8 @@ function ScheduledList({
   messages: readonly ScheduledMessage[] | undefined
   isFailed: boolean
   isBusy: boolean
+  /** Undefined while the rooms are not read yet. */
+  isEncrypted: boolean | undefined
   onRetry: () => void
   onAction: (
     action: Action,
@@ -85,6 +94,11 @@ function ScheduledList({
   const now = Date.now()
   return (
     <>
+      {isEncrypted ? (
+        <Alert severity="warning" data-testid="scheduled-in-encrypted-room">
+          {t('chat.scheduledInEncryptedRoom')}
+        </Alert>
+      ) : null}
       {groupByDay(messages).map(({ day, messages: ofDay }) => (
         <Stack component="section" key={day} data-testid="scheduled-day">
           {/* The wording of the day separators of a conversation */}
@@ -96,20 +110,30 @@ function ScheduledList({
                 text={message.text}
                 time={formatTime(message.sendAt, lang, clock)}
               >
-                {ACTIONS.map(([action, label, testId, icon]) => (
-                  <IconAction
-                    key={action}
-                    size="small"
-                    label={t(label)}
-                    data-testid={testId}
-                    disabled={isBusy}
-                    onClick={event => {
-                      onAction(action, message, inputOf(event.nativeEvent))
-                    }}
-                  >
-                    <Icon icon={icon} size={20} />
-                  </IconAction>
-                ))}
+                {ACTIONS.map(([action, label, testId, icon]) => {
+                  // Sending, or scheduling again, would send in the clear
+                  const isOff = action !== 'cancel' && isEncrypted !== false
+                  return (
+                    <IconAction
+                      key={action}
+                      size="small"
+                      label={t(label)}
+                      // The reason, as on the entry of the menu of Send
+                      tooltip={
+                        isOff && isEncrypted
+                          ? t('chat.scheduleEncrypted')
+                          : undefined
+                      }
+                      data-testid={testId}
+                      disabled={isBusy || isOff}
+                      onClick={event => {
+                        onAction(action, message, inputOf(event.nativeEvent))
+                      }}
+                    >
+                      <Icon icon={icon} size={20} />
+                    </IconAction>
+                  )
+                })}
               </ScheduledRow>
             ))}
           </List>
@@ -192,6 +216,8 @@ function useScheduledActions(refresh: () => Promise<void>): {
  * How it works: the list is the server's (`useScheduledMessages`, a
  * TanStack query read again when a message reaches the room); the actions
  * are `useScheduledActions`. Edit and Change time open a dialog first.
+ * Whether the room is encrypted is selected from the room list query, so
+ * that encryption turned on while the view shows locks the actions.
  *
  * Used by: RoomsScreen (`?scheduled`, `scheduledRoute`).
  */
@@ -203,7 +229,13 @@ export function ScheduledMessagesView({
   onBack: () => void
 }): ReactElement {
   const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
   const { canSchedule, list, refresh } = useScheduledMessages(roomId)
+  const { data: isEncrypted } = useQuery({
+    ...roomListQuery(app, accountKey),
+    select: rooms =>
+      rooms.find(entry => entry.room.id === roomId)?.room.isEncrypted === true
+  })
   const actions = useScheduledActions(refresh)
   const { open } = actions
   return (
@@ -231,6 +263,7 @@ export function ScheduledMessagesView({
         messages={canSchedule === false ? [] : list.data}
         isFailed={list.isError}
         isBusy={actions.isBusy}
+        isEncrypted={isEncrypted}
         onRetry={() => void list.refetch()}
         onAction={actions.act}
       />

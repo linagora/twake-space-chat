@@ -72,15 +72,18 @@ function useEmptiedComposer(
  * `dialog` is the picker while it is open.
  *
  * How it works: the draft is local state while the picker shows (the text
- * stays in the field). Schedule calls the use case: done, the picker closes,
- * `onDone` runs and a toast says the date and time; a failure keeps the
- * picker and the draft and says why in an error toast.
+ * stays in the field). Schedule calls the use case, as an answer to the
+ * message being answered (`reply`): done, the picker closes, the reply bar
+ * goes as after a send, `onDone` runs and a toast says the date and time; a
+ * failure keeps the picker, the draft and the reply bar and says why in an
+ * error toast.
  *
  * Used by: useScheduleMessage.
  */
 function useSchedulePicker(
   roomId: string,
   commands: readonly BotCommand[],
+  reply: RoomComposer['reply'],
   onDone: () => void
 ): {
   open: (text: string, picked: readonly ComposerSuggestion[]) => void
@@ -104,7 +107,12 @@ function useSchedulePicker(
       roomId,
       draft.text,
       sendAt,
-      { input, mentions: pickedMentions(draft.picked), commands }
+      {
+        input,
+        replyToId: reply.id,
+        mentions: pickedMentions(draft.picked),
+        commands
+      }
     )
     setIsBusy(false)
     if (!result.ok) {
@@ -112,6 +120,7 @@ function useSchedulePicker(
       return
     }
     close()
+    reply.clear()
     onDone()
     showToast({
       message: t('chat.scheduleDone', {
@@ -185,7 +194,7 @@ export function useScheduleMessage({
     isRoomComposer
   )
   const { start, empty } = useEmptiedComposer(composer, onTextChange)
-  const picker = useSchedulePicker(roomId, commands, () => {
+  const picker = useSchedulePicker(roomId, commands, composer.reply, () => {
     empty()
     void refresh()
   })

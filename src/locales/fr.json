@@ -132,6 +132,7 @@
     "scheduledCancel": "Annuler",
     "scheduledSave": "Enregistrer",
     "scheduledActionFailed": "L'action a échoué, le message est peut-être déjà parti",
+    "scheduledInEncryptedRoom": "Programmés avant le chiffrement du salon : ces messages partiraient en clair. Annulez-les.",
     "newBelow": "%{smart_count} nouveau message, descendre le lire |||| %{smart_count} nouveaux messages, descendre les lire",
     "jumpToLatest": "Aller aux plus récents",
     "older": "Charger les messages précédents",

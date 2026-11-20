@@ -19,10 +19,6 @@ import {
 } from './scheduleMoment'
 import { useI18n } from './useI18n'
 
-// On the paper, the element that is the dialog (the root only holds it);
-// `role` is the one MUI gives it
-const PAPER = { role: 'dialog', 'data-testid': 'schedule-dialog' }
-
 /**
  * The picker of « Schedule message » and of « Change time » (#1185): one
  * date-and-time field, the time zone of the device under it, Schedule and
@@ -64,7 +60,8 @@ export function ScheduleDialog({
       onClose={onCancel}
       size="small"
       aria-labelledby={titleId}
-      slotProps={{ paper: PAPER }}
+      // On the root, the element `dialog_left` reads its id from
+      data-testid="schedule-dialog"
     >
       {/* A form: Enter in the field presses Schedule */}
       <form>

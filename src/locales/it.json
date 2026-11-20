@@ -132,6 +132,7 @@
     "scheduledCancel": "Annulla",
     "scheduledSave": "Salva",
     "scheduledActionFailed": "Azione non riuscita, il messaggio potrebbe essere già stato inviato",
+    "scheduledInEncryptedRoom": "Programmati prima della cifratura della stanza: questi messaggi partirebbero non cifrati. Annullali.",
     "newBelow": "%{smart_count} nuovo messaggio, scendi a leggerlo |||| %{smart_count} nuovi messaggi, scendi a leggerli",
     "jumpToLatest": "Vai ai più recenti",
     "older": "Carica i messaggi precedenti",

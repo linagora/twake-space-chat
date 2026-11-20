@@ -132,6 +132,7 @@
     "scheduledCancel": "Abbrechen",
     "scheduledSave": "Speichern",
     "scheduledActionFailed": "Aktion fehlgeschlagen, die Nachricht ist vielleicht schon gesendet",
+    "scheduledInEncryptedRoom": "Vor der Verschlüsselung des Raums geplant: Diese Nachrichten würden unverschlüsselt gesendet. Brechen Sie sie ab.",
     "newBelow": "%{smart_count} neue Nachricht, nach unten gehen |||| %{smart_count} neue Nachrichten, nach unten gehen",
     "jumpToLatest": "Zu den neuesten",
     "older": "Ältere Nachrichten laden",

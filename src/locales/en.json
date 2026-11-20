@@ -132,6 +132,7 @@
     "scheduledCancel": "Cancel",
     "scheduledSave": "Save",
     "scheduledActionFailed": "The action failed, the message may already be sent",
+    "scheduledInEncryptedRoom": "Scheduled before this room was encrypted: these messages would be sent unencrypted. Cancel them.",
     "newBelow": "%{smart_count} new message, go down to it |||| %{smart_count} new messages, go down to them",
     "jumpToLatest": "Jump to latest",
     "older": "Load earlier messages",

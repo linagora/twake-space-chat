@@ -14,10 +14,6 @@ import { type InputMethod } from '@/application/analytics/events'
 import { inputOf } from './analyticsCapture'
 import { useI18n } from './useI18n'
 
-// On the paper, the element that is the dialog (the root only holds it);
-// `role` is the one MUI gives it
-const PAPER = { role: 'dialog', 'data-testid': 'scheduled-edit-dialog' }
-
 /**
  * « Edit » of a scheduled message (#1185): its words in a text area, Save
  * and Cancel. Save is off while the text is empty or unchanged. Plain local
@@ -47,7 +43,8 @@ export function ScheduledEditDialog({
       onClose={onCancel}
       size="small"
       aria-labelledby={titleId}
-      slotProps={{ paper: PAPER }}
+      // On the root, the element `dialog_left` reads its id from
+      data-testid="scheduled-edit-dialog"
     >
       <DialogTitle id={titleId}>{t('chat.scheduledEdit')}</DialogTitle>
       <DialogContent>
