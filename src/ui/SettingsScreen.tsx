@@ -34,6 +34,7 @@ import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SettingsList } from '@/ds/SettingsList/SettingsList'
 import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
+import { Keyboard } from '@/ds/icons'
 
 import { AccountsSettings } from './AccountsSettings'
 import { useAnalyticsConsent } from './AnalyticsConsentBar'
@@ -57,6 +58,7 @@ import { ProfileSettings } from './ProfileSettings'
 import { QuestionPopupsSetting } from './QuestionPopupsSetting'
 import { SecurityBanner } from './SecurityBanner'
 import { SecuritySettings } from './SecuritySettings'
+import { ShortcutsSettings } from './ShortcutsSettings'
 import { useChatApp } from './chatAppContext'
 import { useDevReveal } from './devFlags'
 import {} from './displayPreferences'
@@ -69,6 +71,7 @@ type SectionId =
   | 'accounts'
   | 'notifications'
   | 'appearance'
+  | 'shortcuts'
   | 'archive'
   | 'folders'
   | 'assistant'
@@ -138,6 +141,12 @@ export function SettingsScreen(): ReactElement {
       label: t('settings.appearance'),
       icon: <Icon icon={Palette} />,
       content: <AppearanceSettings />
+    },
+    {
+      id: 'shortcuts',
+      label: t('shortcuts.title'),
+      icon: <Icon icon={Keyboard} />,
+      content: <ShortcutsSettings />
     },
     {
       id: 'folders',

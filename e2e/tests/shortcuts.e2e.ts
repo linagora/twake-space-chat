@@ -1,0 +1,93 @@
+// Settings › Shortcuts (Clément, 2026-11-20): the user gives « Next
+// channel » a key of their own, then moves down the room list with it and
+// back up with Alt+↑; Alt+T opens the newest thread of the room in its
+// window, Alt+W closes it. Written for the nightly run (D616), never run on a
+// pull request.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, signIn } from './flows'
+import { createRoom } from './rooms'
+
+/** The address of a room, its id encoded or not. */
+const roomUrl = (roomId: string): RegExp => {
+  const escape = (text: string): string =>
+    text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(
+    `/rooms/(${escape(roomId)}|${escape(encodeURIComponent(roomId))})([?/]|$)`
+  )
+}
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('a key chosen in Settings moves to the next channel, Alt+T and Alt+W open and close a thread', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const threaded = `Keys thread ${stamp}`
+  const other = `Keys other ${stamp}`
+  const reply = `Keys reply ${stamp}`
+  await createRoom(threaded, `Keys root ${stamp}`, [reply])
+  const otherId = await createRoom(other, `Keys other root ${stamp}`)
+  try {
+    await signIn(fixtures)
+    await expect(screen.getByTestId('room-list')).toBeVisible({
+      timeout: 30_000
+    })
+
+    // Settings › Shortcuts: « Next channel » becomes Alt+N
+    await screen.getByTestId('open-settings').click()
+    await screen.getByTestId('open-shortcuts').click()
+    await screen.getByTestId('shortcut-change-nextRoom').click()
+    await expect(screen.getByTestId('shortcut-recorder-nextRoom')).toBeVisible()
+    await browser.keyboard.press('Alt+n')
+    await expect(screen.getByTestId('shortcut-recorder-nextRoom')).toHaveCount(
+      0
+    )
+    // The key as the platform writes it (Alt or ⌥), the letter in any case
+    await expect(screen.getByTestId('shortcut-nextRoom')).toContainText('N')
+    await expect(screen.getByTestId('shortcut-reset-nextRoom')).toBeVisible()
+
+    // Back to the rooms: Alt+N opens the room under the one shown
+    await screen.getByTestId('nav-chat').click()
+    await openRoom(fixtures, other)
+    await expect(browser).toHaveURL(roomUrl(otherId), { timeout: 30_000 })
+    // The rows on screen, in their order, each room once
+    const below = await browser.evaluate(id => {
+      const ids = [
+        ...new Set(
+          [...document.querySelectorAll<HTMLElement>('[data-select-id]')].map(
+            row => row.dataset.selectId ?? ''
+          )
+        )
+      ]
+      return ids[ids.indexOf(id) + 1] ?? null
+    }, otherId)
+    expect(below).not.toBeNull()
+    await browser.keyboard.press('Alt+n')
+    await expect(browser).toHaveURL(roomUrl(below ?? ''), { timeout: 30_000 })
+    // Alt+↑, its default key, goes back up
+    await browser.keyboard.press('Alt+ArrowUp')
+    await expect(browser).toHaveURL(roomUrl(otherId), { timeout: 30_000 })
+
+    // Alt+T: the window of the newest thread of the room; Alt+W closes it
+    await openRoom(fixtures, threaded)
+    await expect(screen.getByTestId('timeline').first()).toContainText(
+      `Keys root ${stamp}`,
+      { timeout: 30_000 }
+    )
+    await browser.keyboard.press('Alt+t')
+    const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
+    await expect(threadWindow).toContainText(reply, { timeout: 30_000 })
+    await browser.keyboard.press('Alt+w')
+    await expect(screen.getByTestId('thread-panel')).toHaveCount(0)
+  } finally {
+    // The next test starts on the default keys
+    await browser.evaluate(() => {
+      localStorage.removeItem('twake-chat.shortcuts')
+      return true
+    })
+  }
+})

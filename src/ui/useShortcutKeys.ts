@@ -1,0 +1,154 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useEffectEvent } from 'react'
+import { useLocation, useNavigate } from 'react-router'
+
+import { type InputMethod } from '@/application/analytics/events'
+import { matchesShortcut, type ShortcutAction } from '@/domain/shortcuts'
+import { IS_MAC } from '@/ds/platform'
+
+import { useChatApp } from './chatAppContext'
+import { chatViewQuery } from './queries'
+import { useShortcuts } from './shortcutPreferences'
+
+// The keys of Settings › Shortcuts that act on the rooms screen (Clément,
+// 2026-11-20). Spotchat listens to its own key (QuickSwitcher).
+
+/** What a key does; true when it did something, false when nothing was to do. */
+type ShortcutHandlers = Partial<
+  Record<Exclude<ShortcutAction, 'openSpotchat'>, () => boolean>
+>
+
+/** A modal dialog of the app over the screen: the keys wait. A thread window
+ *  is a dialog too, but `aria-modal="false"`: part of the page. */
+const MODAL = '[role="dialog"][aria-modal="true"]'
+
+/**
+ * Runs the handler of the action whose key (as the user set it) was pressed.
+ *
+ * How it works: one `keydown` listener on the page, added by an Effect;
+ * `useEffectEvent` lets it read the latest handlers and keys without being
+ * added again. It leaves a key another handler already took
+ * (`defaultPrevented`, e.g. the recorder of the Settings) and every key under
+ * a modal dialog. A key of an action is always taken (`preventDefault`), even
+ * when there is nothing to do, so that it never moves the caret at the end
+ * of the list; it is counted (`shortcut_used`) only when it acted.
+ */
+function useShortcutKeys(handlers: ShortcutHandlers): void {
+  const { app } = useChatApp()
+  const bindings = useShortcuts()
+  const onKeyDown = useEffectEvent((event: KeyboardEvent): void => {
+    if (event.defaultPrevented || document.querySelector(MODAL)) return
+    const actions = Object.keys(handlers) as (keyof ShortcutHandlers)[]
+    const action = actions.find(one =>
+      matchesShortcut(bindings[one], event, IS_MAC)
+    )
+    if (action === undefined) return
+    event.preventDefault()
+    if (handlers[action]?.() !== true) return
+    app.tracking.trackUiAction({
+      name: 'shortcut_used',
+      action,
+      input: 'keyboard'
+    })
+  })
+  useEffect(() => {
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
+}
+
+/**
+ * The room `step` rows away from `current` among `rows`, in their order on
+ * screen; a room shown twice (a favourite in its space) counts once, where
+ * it shows first. Without a current room among them: the first row going
+ * down, the last going up. Null past either end.
+ */
+function roomNextTo(
+  rows: readonly string[],
+  current: string | null,
+  step: 1 | -1
+): string | null {
+  const rooms = [...new Set(rows)]
+  const index = current === null ? -1 : rooms.indexOf(current)
+  if (index < 0) return (step > 0 ? rooms[0] : rooms.at(-1)) ?? null
+  return rooms[index + step] ?? null
+}
+
+/** The rooms of the room list on screen, in order: a folded section has none. */
+const roomRows = (): string[] =>
+  [
+    ...document.querySelectorAll<HTMLElement>(
+      '[data-testid="room-list"] [data-select-id]'
+    )
+  ].map(row => row.dataset.selectId ?? '')
+
+/** The room an address shows, if any. */
+function roomOfPath(pathname: string): string | null {
+  const found = /^\/rooms\/([^/]+)/.exec(pathname)
+  return found?.[1] ? decodeURIComponent(found[1]) : null
+}
+
+/**
+ * The keys of the rooms screen: the previous and the next room of the room
+ * list (opened by their address, never by a click: a voice row would join
+ * its call) and the closing of the thread window opened last, through
+ * `onCloseThread`, the code of its close button.
+ *
+ * Used by: RoomsScreen.
+ * @param threads - The thread windows, the one opened last first.
+ */
+export function useRoomsScreenKeys<T>(
+  threads: readonly T[],
+  onCloseThread: (thread: T) => void
+): void {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const openRoomNextTo = (step: 1 | -1): boolean => {
+    const next = roomNextTo(roomRows(), roomOfPath(pathname), step)
+    if (next === null) return false
+    void navigate(`/rooms/${encodeURIComponent(next)}`)
+    return true
+  }
+  useShortcutKeys({
+    previousRoom: () => openRoomNextTo(-1),
+    nextRoom: () => openRoomNextTo(1),
+    closeThread: () => {
+      const [last] = threads
+      if (last === undefined) return false
+      onCloseThread(last)
+      return true
+    }
+  })
+}
+
+/**
+ * The key that opens the newest thread of the room on screen: the last
+ * message with replies in the view of the room already loaded, read from
+ * the query cache at the press (no subscription: the screen does not render
+ * again on every message). Opens it through `openThread`, the path of the
+ * thread button.
+ *
+ * Used by: RoomScreen (useRoomThreads).
+ */
+export function useOpenThreadKey(
+  roomId: string,
+  openThread: (threadId: string, input: InputMethod) => void
+): void {
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  useShortcutKeys({
+    openThread: () => {
+      const view = queryClient.getQueryData(
+        chatViewQuery(app, accountKey, roomId).queryKey
+      )
+      // ponytail: the latest messages only; a view jumped far back (?event=)
+      // is another query and is not read
+      const newest = view?.messages.findLast(message => message.thread)?.thread
+      if (!newest) return false
+      openThread(newest.threadId, 'keyboard')
+      return true
+    }
+  })
+}

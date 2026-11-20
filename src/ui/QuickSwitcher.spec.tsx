@@ -97,7 +97,7 @@ describe('QuickSwitcher', () => {
     )
 
     act(() => {
-      fireEvent.keyDown(document, { key: 'k', metaKey: true })
+      fireEvent.keyDown(document, { key: 'k', code: 'KeyK', ctrlKey: true })
     })
     await screen.findByTestId('switcher-option')
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
@@ -146,7 +146,7 @@ describe('QuickSwitcher', () => {
       </QueryClientProvider>
     )
     act(() => {
-      fireEvent.keyDown(document, { key: 'k', metaKey: true })
+      fireEvent.keyDown(document, { key: 'k', code: 'KeyK', ctrlKey: true })
     })
     fireEvent.change(screen.getByRole('combobox'), {
       target: { value: 'quentin' }
@@ -190,7 +190,7 @@ describe('QuickSwitcher', () => {
       expect(fetchAddressBook).not.toHaveBeenCalled()
 
       act(() => {
-        fireEvent.keyDown(document, { key: 'k', metaKey: true })
+        fireEvent.keyDown(document, { key: 'k', code: 'KeyK', ctrlKey: true })
       })
       await act(() => Promise.resolve())
       expect(fetchAddressBook).toHaveBeenCalledTimes(1)
@@ -223,7 +223,7 @@ describe('QuickSwitcher', () => {
         </QueryClientProvider>
       )
       act(() => {
-        fireEvent.keyDown(document, { key: 'k', metaKey: true })
+        fireEvent.keyDown(document, { key: 'k', code: 'KeyK', ctrlKey: true })
       })
       if (query)
         fireEvent.change(screen.getByRole('combobox'), {
@@ -304,7 +304,7 @@ describe('QuickSwitcher', () => {
         </QueryClientProvider>
       )
       act(() => {
-        fireEvent.keyDown(document, { key: 'k', metaKey: true })
+        fireEvent.keyDown(document, { key: 'k', code: 'KeyK', ctrlKey: true })
       })
       await screen.findByTestId('switcher-option')
       return screen.getByRole('combobox')
@@ -345,7 +345,7 @@ describe('QuickSwitcher', () => {
         </QueryClientProvider>
       )
       act(() => {
-        fireEvent.keyDown(document, { key: 'k', metaKey: true })
+        fireEvent.keyDown(document, { key: 'k', code: 'KeyK', ctrlKey: true })
       })
       await act(async () => {
         fireEvent.change(screen.getByRole('combobox'), {

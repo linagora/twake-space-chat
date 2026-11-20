@@ -17,9 +17,10 @@ import { type FormatShortcut, type TextFormat } from './applyFormat'
 import { FORMAT_ICONS } from './formatIcons'
 import { ROW_ICON, rowButtonSx } from './rowButton'
 import { type ComposerLayout } from './types'
-import { IS_MAC, type Formatting } from './useFormatting'
+import { type Formatting } from './useFormatting'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
 import { unfolding } from '../motion'
+import { IS_MAC } from '../platform'
 
 /** What the toolbar says; the `formatting` prop of the composer. */
 export interface FormattingLabels {

@@ -149,6 +149,11 @@ jest.mock('@/ds/IconAction/IconAction', () => ({ IconAction: () => null }))
 jest.mock('@tanstack/react-query', () => ({
   queryOptions: (options: unknown) => options,
   useQuery: () => ({ data: undefined }),
+  // The key of « Open thread » reads the cache at the press (useOpenThreadKey)
+  useQueryClient: () => ({
+    getQueryData: () => undefined,
+    invalidateQueries: () => Promise.resolve()
+  }),
   useQueries: () => [],
   useMutation: () => ({ reset: () => undefined, mutate: () => undefined })
 }))

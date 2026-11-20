@@ -24,6 +24,7 @@ import { NewVersionDialog } from '@linagora/twake-react-new-version'
 
 import { BUILD_ID } from '@/app/config'
 import { isEmbedded } from '@/app/embedSignIn'
+import { type InputMethod } from '@/application/analytics/events'
 import { findSpaceGeneral } from '@/domain/room'
 import { roomIdOfRoute } from '@/domain/roomRoute'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
@@ -73,6 +74,7 @@ import { useScheduledView } from './scheduledRoute'
 import { useFolders } from './useFolders'
 import { useI18n } from './useI18n'
 import { useMyAssistantRoomId } from './useMyBot'
+import { useOpenThreadKey, useRoomsScreenKeys } from './useShortcutKeys'
 
 // The settings stay out of the first page: their own chunk, once opened
 const SettingsScreen = lazy(
@@ -407,15 +409,15 @@ function useRoomThreads(
   setSearchParams: SetURLSearchParams,
   { onThread, expandedThread }: RoomScreenProps
 ): {
-  openThread: (threadId: string) => void
+  openThread: (threadId: string, input?: InputMethod) => void
   shownThread: ExpandedThread | null
   focusEventId: string | null
 } {
   const { app } = useChatApp()
   const threadId = searchParams.get('thread')
   const openThread = useCallback(
-    (nextThreadId: string): void => {
-      app.threads.trackThreadOpened(id, 'pointer')
+    (nextThreadId: string, input: InputMethod = 'pointer'): void => {
+      app.threads.trackThreadOpened(id, input)
       // The window now, so that a folded one unfolds at the click (D690);
       // `?thread=` then finds it open
       onThread({ roomId: id, threadId: nextThreadId })
@@ -423,6 +425,7 @@ function useRoomThreads(
     },
     [app, id, onThread, setSearchParams]
   )
+  useOpenThreadKey(id, openThread)
   // `?thread=` only opens the window: it stays open when the user moves to
   // another room (D3), and never opens again for the room shown next
   const openThreadWindow = useEffectEvent((nextThreadId: string) => {
@@ -915,6 +918,20 @@ export function RoomsScreen(): ReactElement {
       open.map(other => ({ ...other, isExpanded: other === thread }))
     )
   }, [])
+  // The close button of a window, and its key (Settings › Shortcuts)
+  const closeThread = (thread: OpenThread): void => {
+    setThreads(open => open.filter(other => other !== thread))
+    // Read from the address as it is now: a value of an earlier render
+    // would leave `?thread=`, and the same thread could not open again from it
+    setSearchParams(params => {
+      if (params.get('thread') === thread.threadId) {
+        params.delete('thread')
+        params.delete('event')
+      }
+      return params
+    })
+  }
+  useRoomsScreenKeys(threads, closeThread)
   const renderThread = (thread: OpenThread): ReactElement => (
     <ThreadPanel
       key={`${thread.roomId}:${thread.threadId}`}
@@ -951,17 +968,7 @@ export function RoomsScreen(): ReactElement {
         )
       }}
       onClose={() => {
-        setThreads(open => open.filter(other => other !== thread))
-        // Read from the address as it is now: a value of an earlier render
-        // would leave `?thread=`, and the same thread could not open again
-        // from it
-        setSearchParams(params => {
-          if (params.get('thread') === thread.threadId) {
-            params.delete('thread')
-            params.delete('event')
-          }
-          return params
-        })
+        closeThread(thread)
       }}
       onOpenProfile={(userId, source) => {
         app.profile.trackProfileOpened(thread.roomId, source, 'pointer')

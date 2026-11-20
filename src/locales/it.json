@@ -1574,14 +1574,12 @@
   },
   "help": {
     "shortcuts": "Scorciatoie da tastiera",
-    "search": "Cerca conversazioni e messaggi",
     "regionNext": "Vai all'area successiva dello schermo",
     "regionPrevious": "Vai all'area precedente",
     "send": "Invia il messaggio",
     "newline": "Nuova riga nel messaggio",
     "editLast": "Modifica il tuo ultimo messaggio (casella messaggio vuota)",
-    "escape": "Chiudi una finestra o esci dalla selezione",
-    "modKey": "Ctrl o ⌘"
+    "escape": "Chiudi una finestra o esci dalla selezione"
   },
   "roomLine": {
     "created": "%{actor} ha creato la conversazione",
@@ -1594,5 +1592,20 @@
     "changes": "%{count} modifiche",
     "showMore": "Mostra di più",
     "showLess": "Mostra meno"
+  },
+  "shortcuts": {
+    "title": "Scorciatoie",
+    "openSpotchat": "Apri Spotchat",
+    "previousRoom": "Canale precedente",
+    "nextRoom": "Canale successivo",
+    "openThread": "Apri thread",
+    "closeThread": "Chiudi thread",
+    "change": "Modifica",
+    "reset": "Ripristina",
+    "press": "Premi i nuovi tasti",
+    "noModifier": "Aggiungi Ctrl o Alt (⌘ o ⌥ su un Mac)",
+    "reserved": "Questo tasto appartiene al browser o all’app",
+    "taken": "Già usato da «%{action}»",
+    "help": "Questi tasti valgono solo su questo dispositivo."
   }
 }

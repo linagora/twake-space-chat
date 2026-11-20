@@ -1574,14 +1574,12 @@
   },
   "help": {
     "shortcuts": "Tastenkürzel",
-    "search": "Unterhaltungen und Nachrichten durchsuchen",
     "regionNext": "Zum nächsten Bereich des Bildschirms wechseln",
     "regionPrevious": "Zum vorherigen Bereich wechseln",
     "send": "Nachricht senden",
     "newline": "Neue Zeile in der Nachricht",
     "editLast": "Letzte Nachricht bearbeiten (leeres Nachrichtenfeld)",
-    "escape": "Fenster schließen oder Auswahl beenden",
-    "modKey": "Strg oder ⌘"
+    "escape": "Fenster schließen oder Auswahl beenden"
   },
   "roomLine": {
     "created": "%{actor} hat die Unterhaltung erstellt",
@@ -1594,5 +1592,20 @@
     "changes": "%{count} Änderungen",
     "showMore": "Mehr anzeigen",
     "showLess": "Weniger anzeigen"
+  },
+  "shortcuts": {
+    "title": "Tastenkürzel",
+    "openSpotchat": "Spotchat öffnen",
+    "previousRoom": "Vorheriger Kanal",
+    "nextRoom": "Nächster Kanal",
+    "openThread": "Thread öffnen",
+    "closeThread": "Thread schließen",
+    "change": "Ändern",
+    "reset": "Zurücksetzen",
+    "press": "Neue Tasten drücken",
+    "noModifier": "Strg oder Alt hinzufügen (⌘ oder ⌥ auf einem Mac)",
+    "reserved": "Diese Taste gehört dem Browser oder der App",
+    "taken": "Bereits belegt durch „%{action}“",
+    "help": "Diese Tasten gelten nur auf diesem Gerät."
   }
 }

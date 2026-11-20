@@ -10814,3 +10814,18 @@ Clément: « une plage horaire de notifications », on every device. D764 made t
 - **What the app does not do**: it never silences anything by the schedule and never writes `.m.rule.master`. Silence comes from the server module (D764), which turns Do not disturb on (D652): a user who turns the moon off during quiet time is told again, everywhere. Without the module (no `quiet_hours` in the well-known), the section is hidden.
 - Analytics: `notification_schedule_changed` (`enabled`, number of days, `start`, `end`; no time zone), `notification_schedule_failed`.
 - `src/domain/notificationSchedule.ts` (`readNotificationSchedule`, `isWithinSchedule`), `src/ui/NotificationScheduleSection.tsx`, `src/adapters/matrix/MatrixAccountPrefs.ts`; e2e in `do-not-disturb` written, not run (D616).
+
+## D770. Keyboard shortcuts the user sets (asked by Clément, 2026-11-20; updates D42, D379)
+
+Clément: « dans les settings une option shortcut, qui permet à l'utilisateur de configurer ses propres shortcuts », to go from one channel to the next, open and close a thread, open Spotchat.
+
+- **Where**: Settings › Shortcuts (`/settings/shortcuts`, after Appearance). One row per action with its key; « Change » listens to the next combination, « Reset » brings back the default. A refused key says why and the row keeps listening; Escape cancels; Tab leaves (no keyboard trap). A key pressed while listening never runs its action.
+- **Actions and defaults**: Open Spotchat ⌘K / Ctrl+K (D42, now changeable); Previous / Next channel Alt+↑ / Alt+↓ (as Slack and Discord); Open thread Alt+T; Close thread Alt+W.
+- **Refused**: a key without ⌘/Ctrl or Alt (it would fire while typing); keys of the browser (⌘/Ctrl + W, T, N, Q, R, L, Tab, ⇧T, ⇧N); keys of the app (the formats of the composer, ⌘/Ctrl+Enter, F6, Shift+F6); a key another action has.
+- **Physical keys**: matched on `KeyboardEvent.code`, as the formats of the composer: Option on a Mac and the dead keys of US International never change the key, an AZERTY keeps the place of the letter. On a Mac, ⌘ or Ctrl, either one (Clément: Ctrl+K and ⌘K both open Spotchat, as before); elsewhere Ctrl only. The keys read ⌘ on a Mac. AltGr (Ctrl+Alt on Windows) writes characters and is never a shortcut.
+- **What the keys do**: Previous / Next channel go through the rows of the room list as shown (filters, folders, folded spaces), a room shown twice counting once; with no room open, the first or the last row; nothing past the ends or where no list shows (Twake Space frame, Contacts, Settings, a phone). A row opens by its address, never by a click: a voice row would join its call (D61). Open thread opens the thread of the newest message with replies in the loaded conversation. Close thread closes the window opened last, as its close button does (a window an unread reply opened, D690, counts). The keys of the rooms and the threads wait while a modal dialog is open (Spotchat included).
+- **Per device**: in the storage of the browser (`twake-chat.shortcuts`), as the display settings; a Mac and a PC do not share keys. The settings say so.
+- Help › Keyboard shortcuts (D379) lists the five actions with the keys chosen, then the fixed keys.
+- Known cost: Alt+↑/↓ take Option+↑/↓ (caret to the start of the paragraph) in the composer on a Mac, as Slack does; the key can be changed.
+- Analytics: `shortcut_used`, `shortcut_changed`, `shortcut_reset` (`action`), `settings_opened` with `shortcuts`.
+- `src/domain/shortcuts.ts`, `src/ui/shortcutPreferences.ts`, `src/ui/ShortcutsSettings.tsx`, `src/ui/useShortcutKeys.ts`, `src/ds/platform.ts`; e2e `e2e/tests/shortcuts.e2e.ts` written, not run (D616).

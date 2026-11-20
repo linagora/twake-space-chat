@@ -16,10 +16,12 @@ import { type Contact } from '@/domain/contact'
 import { parseRoomAddress } from '@/domain/permalink'
 import { type PublicRoom } from '@/domain/roomManagement'
 import { type IndexedMessage } from '@/domain/search'
+import { matchesShortcut } from '@/domain/shortcuts'
 import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { Spotlight, SpotlightSection } from '@/ds/Spotlight/Spotlight'
 import { Stack } from '@/ds/Stack/Stack'
 import { isSubmitEnter } from '@/ds/imeEnter'
+import { IS_MAC } from '@/ds/platform'
 
 import { PersonAvatar } from './PersonAvatar'
 import { ShortcutsDialog } from './ShortcutsDialog'
@@ -30,6 +32,7 @@ import { chatKeys, roomListQuery } from './queries'
 import { rankRooms, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
 import { describeLastMessage, describeTime } from './roomRowText'
+import { useShortcuts } from './shortcutPreferences'
 import { useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
@@ -69,6 +72,7 @@ export function QuickSwitcher(): ReactElement | null {
   const [hasJoinFailed, setHasJoinFailed] = useState(false)
   const [hasAsked, setHasAsked] = useState(false)
   const [hasShortcuts, setHasShortcuts] = useState(false)
+  const { openSpotchat } = useShortcuts()
   const listId = useId()
   const field = useRef<HTMLInputElement>(null)
   // The letters typed go to the field as soon as it shows
@@ -106,7 +110,8 @@ export function QuickSwitcher(): ReactElement | null {
 
   useEffect(() => {
     const toggle = (event: KeyboardEvent): void => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      // The key of Settings › Shortcuts, Ctrl or ⌘ K until changed
+      if (matchesShortcut(openSpotchat, event, IS_MAC)) {
         event.preventDefault()
         if (isOpen) {
           setIsOpen(false)
@@ -128,7 +133,7 @@ export function QuickSwitcher(): ReactElement | null {
     return () => {
       document.removeEventListener('keydown', toggle)
     }
-  }, [app, isOpen])
+  }, [app, isOpen, openSpotchat])
 
   const shortcuts = hasShortcuts ? (
     <ShortcutsDialog

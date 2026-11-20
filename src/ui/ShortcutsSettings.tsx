@@ -1,0 +1,235 @@
+import {
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactElement,
+  type RefObject
+} from 'react'
+
+import { Button, TextField, Typography } from '@linagora/twake-mui'
+
+import {
+  checkShortcut,
+  DEFAULT_SHORTCUTS,
+  formatShortcut,
+  sameShortcut,
+  SHORTCUT_ACTIONS,
+  shortcutOf,
+  type ShortcutAction,
+  type ShortcutBindings,
+  type ShortcutCheck
+} from '@/domain/shortcuts'
+import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
+import { Stack } from '@/ds/Stack/Stack'
+import { IS_MAC } from '@/ds/platform'
+
+import { inputOf } from './analyticsCapture'
+import { useChatApp } from './chatAppContext'
+import {
+  resetShortcut,
+  saveShortcut,
+  useShortcuts
+} from './shortcutPreferences'
+import { type Translate, useI18n } from './useI18n'
+
+/** Why a key was refused, in the words of the user. */
+function refusalText(
+  check: Exclude<ShortcutCheck, { ok: true }>,
+  t: Translate
+): string {
+  if (check.reason === 'taken')
+    return t('shortcuts.taken', { action: t(`shortcuts.${check.takenBy}`) })
+  return t(
+    check.reason === 'reserved' ? 'shortcuts.reserved' : 'shortcuts.noModifier'
+  )
+}
+
+/** The recorder takes the keyboard as it shows: « Change » was pressed. */
+const takeKeyboard = (input: HTMLInputElement | null): void => {
+  input?.focus()
+}
+
+/**
+ * The field that records the next key combination for `action`. It takes
+ * the keyboard at once (a ref that focuses it) and stops each combination it reads
+ * (preventDefault + stopPropagation), so that the listeners of the page
+ * (Spotchat, useShortcutKeys) never see it. Tab goes through: no keyboard
+ * trap. A refused key says why and waits for another; Escape gives up.
+ */
+function ShortcutRecorder({
+  action,
+  bindings,
+  onDone,
+  onLeave
+}: {
+  action: ShortcutAction
+  bindings: ShortcutBindings
+  /** Saved or given up: the keyboard goes back to « Change ». */
+  onDone: () => void
+  /** The keyboard went elsewhere: given up, without moving it. */
+  onLeave: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  const [refusal, setRefusal] = useState<string | null>(null)
+  const record = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key === 'Tab') return
+    const shortcut = shortcutOf(event.nativeEvent, IS_MAC)
+    // A modifier alone: the user is reaching for the key
+    if (!shortcut) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (event.key === 'Escape') {
+      onDone()
+      return
+    }
+    const check = checkShortcut(shortcut, action, bindings)
+    if (!check.ok) {
+      setRefusal(refusalText(check, t))
+      return
+    }
+    saveShortcut(action, shortcut)
+    app.tracking.trackUiAction({
+      name: 'shortcut_changed',
+      action,
+      input: 'keyboard'
+    })
+    onDone()
+  }
+  return (
+    <Stack data-testid={`shortcut-recorder-${action}`} gap={0.5}>
+      <TextField
+        size="small"
+        inputRef={takeKeyboard}
+        label={t(`shortcuts.${action}`)}
+        helperText={t('shortcuts.press')}
+        onBlur={onLeave}
+        slotProps={{ htmlInput: { readOnly: true, onKeyDown: record } }}
+      />
+      {refusal ? (
+        <Typography
+          role="alert"
+          color="error"
+          variant="body2"
+          data-testid="shortcut-error"
+        >
+          {refusal}
+        </Typography>
+      ) : null}
+    </Stack>
+  )
+}
+
+/** One action: its name, its key or the recorder, « Change », « Reset ». */
+function ShortcutRow({
+  action,
+  bindings,
+  isRecording,
+  onRecord
+}: {
+  action: ShortcutAction
+  bindings: ShortcutBindings
+  isRecording: boolean
+  /** Starts recording this action (`true`) or stops (`false`). */
+  onRecord: (isOn: boolean) => void
+}): ReactElement {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  // « Change » stays on screen while recording: the keyboard comes back to it
+  const change: RefObject<HTMLButtonElement | null> = useRef(null)
+  const backToChange = (): void => {
+    onRecord(false)
+    change.current?.focus()
+  }
+  const shortcut = bindings[action]
+  return (
+    <Stack
+      direction="row"
+      align="center"
+      // A phone: the buttons go under the name rather than past the edge
+      wrap
+      gap={1}
+      data-testid={`shortcut-${action}`}
+    >
+      <Stack grow>
+        <Typography variant="body2">{t(`shortcuts.${action}`)}</Typography>
+      </Stack>
+      {isRecording ? (
+        <ShortcutRecorder
+          action={action}
+          bindings={bindings}
+          onDone={backToChange}
+          onLeave={() => {
+            onRecord(false)
+          }}
+        />
+      ) : (
+        <Typography variant="body2" component="span">
+          <kbd>{formatShortcut(shortcut, IS_MAC)}</kbd>
+        </Typography>
+      )}
+      <Button
+        ref={change}
+        size="small"
+        variant="outlined"
+        data-testid={`shortcut-change-${action}`}
+        onClick={() => {
+          onRecord(true)
+        }}
+      >
+        {t('shortcuts.change')}
+      </Button>
+      {sameShortcut(shortcut, DEFAULT_SHORTCUTS[action]) ? null : (
+        <Button
+          size="small"
+          variant="text"
+          data-testid={`shortcut-reset-${action}`}
+          onClick={event => {
+            resetShortcut(action)
+            app.tracking.trackUiAction({
+              name: 'shortcut_reset',
+              action,
+              input: inputOf(event.nativeEvent)
+            })
+            // The button goes: the keyboard stays in the row
+            change.current?.focus()
+          }}
+        >
+          {t('shortcuts.reset')}
+        </Button>
+      )}
+    </Stack>
+  )
+}
+
+/**
+ * Settings › Shortcuts (Clément, 2026-11-20): the keys of Spotchat, of the
+ * previous and next channel, of opening and closing a thread, each one
+ * changed by « Change » (the next combination pressed) and given back by
+ * « Reset ». The keys live on the device (shortcutPreferences), read with
+ * useSyncExternalStore: a key saved works at once. One action records at a
+ * time, kept in local state here.
+ *
+ * Used by: SettingsScreen (section `shortcuts`).
+ */
+export function ShortcutsSettings(): ReactElement {
+  const { t } = useI18n()
+  const bindings = useShortcuts()
+  const [recording, setRecording] = useState<ShortcutAction | null>(null)
+  return (
+    <Stack gap={1.5}>
+      <SettingHelper>{t('shortcuts.help')}</SettingHelper>
+      {SHORTCUT_ACTIONS.map(action => (
+        <ShortcutRow
+          key={action}
+          action={action}
+          bindings={bindings}
+          isRecording={recording === action}
+          onRecord={isOn => {
+            setRecording(isOn ? action : null)
+          }}
+        />
+      ))}
+    </Stack>
+  )
+}
