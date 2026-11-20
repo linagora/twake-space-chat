@@ -20,17 +20,127 @@ import {
   useScheduledMessages
 } from './useScheduledMessages'
 
+type RoomComposer = ReturnType<typeof useMessageActions>['composer']
+type ComposerStart = Pick<ComposerProps, 'initialText' | 'initialPicked'> & {
+  key: string
+}
+
+/**
+ * What the composer starts from, and `empty`, which restarts it with no
+ * text once its text was scheduled.
+ *
+ * How it works: the Composer reads its text only when it mounts, so
+ * emptying it is a new `key` (React remounts it). The text its parent read
+ * before is then stale: the start is empty until the parent changes the
+ * key itself (a correction, a draft given back). The draft is told too.
+ *
+ * Used by: useScheduleMessage.
+ */
+function useEmptiedComposer(
+  composer: RoomComposer,
+  onTextChange?: (text: string) => void
+): { start: ComposerStart; empty: () => void } {
+  const [emptied, setEmptied] = useState({ key: '', count: 0 })
+  const empty = (): void => {
+    composer.onTextChange('')
+    composer.onPickedChange([])
+    onTextChange?.('')
+    setEmptied({ key: composer.key, count: emptied.count + 1 })
+  }
+  const start =
+    emptied.key === composer.key
+      ? {
+          key: `${composer.key}:${String(emptied.count)}`,
+          initialText: '',
+          initialPicked: []
+        }
+      : {
+          key: composer.key,
+          initialText: composer.initialText,
+          initialPicked: composer.initialPicked
+        }
+  return { start, empty }
+}
+
+/**
+ * The picker of the composer: `open` takes the draft the menu hands over,
+ * `dialog` is the picker while it is open.
+ *
+ * How it works: the draft is local state while the picker shows (the text
+ * stays in the field). Schedule calls the use case: done, the picker closes,
+ * `onDone` runs and a toast says the date and time; a failure keeps the
+ * picker and the draft and says why in an error toast.
+ *
+ * Used by: useScheduleMessage.
+ */
+function useSchedulePicker(
+  roomId: string,
+  commands: readonly BotCommand[],
+  onDone: () => void
+): {
+  open: (text: string, picked: readonly ComposerSuggestion[]) => void
+  dialog: ReactElement | null
+} {
+  const { t, lang } = useI18n()
+  const { app } = useChatApp()
+  const { clock } = useDisplayPreferences()
+  const [draft, setDraft] = useState<{
+    text: string
+    picked: readonly ComposerSuggestion[]
+  } | null>(null)
+  const [isBusy, setIsBusy] = useState(false)
+  const close = (): void => {
+    setDraft(null)
+  }
+  const confirm = async (sendAt: number, input: InputMethod): Promise<void> => {
+    if (!draft || !app.scheduled) return
+    setIsBusy(true)
+    const result = await app.scheduled.scheduleMessage(
+      roomId,
+      draft.text,
+      sendAt,
+      { input, mentions: pickedMentions(draft.picked), commands }
+    )
+    setIsBusy(false)
+    if (!result.ok) {
+      showScheduleFailed(t, lang, result)
+      return
+    }
+    close()
+    onDone()
+    showToast({
+      message: t('chat.scheduleDone', {
+        when: `${formatDay(sendAt, Date.now(), lang)}, ${formatTime(sendAt, lang, clock)}`
+      }),
+      testId: 'schedule-done-toast'
+    })
+  }
+  return {
+    open: (text, picked) => {
+      setDraft({ text, picked })
+    },
+    dialog: draft ? (
+      <ScheduleDialog
+        title={t('chat.scheduleMessage')}
+        isBusy={isBusy}
+        onConfirm={(sendAt, input) => {
+          void confirm(sendAt, input)
+        }}
+        onCancel={close}
+      />
+    ) : null
+  }
+}
+
 /**
  * « Schedule message » of a room composer (#1185): the entry of the menu of
  * Send, the picker it opens, and the button of the scheduled messages.
  *
- * How it works: keeps the draft handed by the menu while the picker is open
- * (local state; the text stays in the field). Schedule calls the use case:
- * on success the draft is forgotten and the composer restarts empty
- * (`start`, a new `key`), the list is read again and a toast says the date and time; a failure keeps
- * the picker and the draft, and says why in an error toast. The entry is
- * offered only where the server schedules messages, the button only while
- * the list of the room holds some (`useScheduledMessages`).
+ * How it works: puts three hooks together. `useSchedulePicker` asks for the
+ * moment and schedules; once done the composer restarts empty
+ * (`useEmptiedComposer`: `start`, a new `key`) and the list is read again.
+ * The entry is offered only where the server schedules messages, the button
+ * only while the list of the room holds some (`useScheduledMessages`).
  *
  * Used by: ConversationComposer.
  */
@@ -53,7 +163,7 @@ export function useScheduleMessage({
   isEncrypted: boolean
   commands: readonly BotCommand[]
   /** The composer of the conversation: its key, its draft. */
-  composer: ReturnType<typeof useMessageActions>['composer']
+  composer: RoomComposer
   /** Told the field emptied (« is typing » stops). */
   onTextChange?: (text: string) => void
   onOpenScheduled?: () => void
@@ -62,57 +172,18 @@ export function useScheduleMessage({
   scheduled: ComposerProps['scheduled']
   dialog: ReactElement | null
   /** What the composer starts from, and the `key` that restarts it. */
-  start: Pick<ComposerProps, 'initialText' | 'initialPicked'> & { key: string }
+  start: ComposerStart
 } {
-  const { t, lang } = useI18n()
-  const { app } = useChatApp()
-  const { clock } = useDisplayPreferences()
+  const { t } = useI18n()
   const { canSchedule, list, refresh } = useScheduledMessages(
     roomId,
     isRoomComposer
   )
-  const [draft, setDraft] = useState<{
-    text: string
-    picked: readonly ComposerSuggestion[]
-  } | null>(null)
-  const [isBusy, setIsBusy] = useState(false)
-  // The composer whose text was scheduled starts again, empty: a new `key`
-  // remounts it, and the text its parent read before is no longer its start
-  const [emptied, setEmptied] = useState({ key: '', count: 0 })
-  const isEmptied = emptied.key === composer.key
-  const empty = (): void => {
-    composer.onTextChange('')
-    composer.onPickedChange([])
-    onTextChange?.('')
-    setEmptied({ key: composer.key, count: emptied.count + 1 })
-  }
-  const close = (): void => {
-    setDraft(null)
-  }
-  const confirm = async (sendAt: number, input: InputMethod): Promise<void> => {
-    if (!draft || !app.scheduled) return
-    setIsBusy(true)
-    const result = await app.scheduled.scheduleMessage(
-      roomId,
-      draft.text,
-      sendAt,
-      { input, mentions: pickedMentions(draft.picked), commands }
-    )
-    setIsBusy(false)
-    if (!result.ok) {
-      showScheduleFailed(t, lang, result)
-      return
-    }
+  const { start, empty } = useEmptiedComposer(composer, onTextChange)
+  const picker = useSchedulePicker(roomId, commands, () => {
     empty()
-    close()
     void refresh()
-    showToast({
-      message: t('chat.scheduleDone', {
-        when: `${formatDay(sendAt, Date.now(), lang)}, ${formatTime(sendAt, lang, clock)}`
-      }),
-      testId: 'schedule-done-toast'
-    })
-  }
+  })
   const hasScheduled = (list.data?.length ?? 0) > 0
   return {
     schedule:
@@ -122,35 +193,14 @@ export function useScheduleMessage({
             disabledReason: isEncrypted
               ? t('chat.scheduleEncrypted')
               : undefined,
-            onSelect: (text, picked) => {
-              setDraft({ text, picked })
-            }
+            onSelect: picker.open
           }
         : undefined,
     scheduled:
       hasScheduled && onOpenScheduled
         ? { label: t('chat.scheduledMessages'), onClick: onOpenScheduled }
         : undefined,
-    start: isEmptied
-      ? {
-          key: `${composer.key}:${String(emptied.count)}`,
-          initialText: '',
-          initialPicked: []
-        }
-      : {
-          key: composer.key,
-          initialText: composer.initialText,
-          initialPicked: composer.initialPicked
-        },
-    dialog: draft ? (
-      <ScheduleDialog
-        title={t('chat.scheduleMessage')}
-        isBusy={isBusy}
-        onConfirm={(sendAt, input) => {
-          void confirm(sendAt, input)
-        }}
-        onCancel={close}
-      />
-    ) : null
+    start,
+    dialog: picker.dialog
   }
 }

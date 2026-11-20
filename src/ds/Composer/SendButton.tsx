@@ -85,6 +85,38 @@ export interface ScheduleEntry {
   onSelect: () => void
 }
 
+/** The entries of the menu of Send the screen offers, in their order. */
+function sendMenuItems(
+  silentLabel: string | undefined,
+  onSendSilently: (() => void) | undefined,
+  schedule: ScheduleEntry | undefined
+): MessageToolbarMenuItem[] {
+  return [
+    ...(silentLabel && onSendSilently
+      ? [
+          {
+            label: silentLabel,
+            icon: <Icon icon={Send} size={16} />,
+            'data-testid': 'composer-send-silently',
+            onClick: onSendSilently
+          }
+        ]
+      : []),
+    ...(schedule
+      ? [
+          {
+            label: schedule.label,
+            icon: <Icon icon={Schedule} size={16} />,
+            disabledReason: schedule.disabledReason,
+            'aria-haspopup': 'dialog' as const,
+            'data-testid': 'composer-schedule',
+            onClick: schedule.onSelect
+          }
+        ]
+      : [])
+  ]
+}
+
 /**
  * The round Send, with its menu: « Send without sound » (D714) then
  * « Schedule message » (#1185), each only when the screen offers it. The menu
@@ -113,30 +145,7 @@ export function SendButton({
   children: ReactElement
 }): ReactElement {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const items: MessageToolbarMenuItem[] = [
-    ...(silentLabel && onSendSilently
-      ? [
-          {
-            label: silentLabel,
-            icon: <Icon icon={Send} size={16} />,
-            'data-testid': 'composer-send-silently',
-            onClick: onSendSilently
-          }
-        ]
-      : []),
-    ...(schedule
-      ? [
-          {
-            label: schedule.label,
-            icon: <Icon icon={Schedule} size={16} />,
-            disabledReason: schedule.disabledReason,
-            'aria-haspopup': 'dialog' as const,
-            'data-testid': 'composer-schedule',
-            onClick: schedule.onSelect
-          }
-        ]
-      : [])
-  ]
+  const items = sendMenuItems(silentLabel, onSendSilently, schedule)
   const isOffered = items.length > 0
   // The text wiped while the menu was open: it goes, and stays closed
   if (!canSend && anchor) setAnchor(null)

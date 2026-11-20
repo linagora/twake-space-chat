@@ -3,6 +3,7 @@ import { useState, type ReactElement } from 'react'
 import { Clock, Icon, Pen, Previous, Send, Trash } from '@linagora/twake-icons'
 import { Button, List } from '@linagora/twake-mui'
 
+import { type ChatApp } from '@/app/createChatApp'
 import { type InputMethod } from '@/application/analytics/events'
 import { type ScheduledMessage } from '@/domain/scheduledMessage'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
@@ -118,18 +119,81 @@ function ScheduledList({
   )
 }
 
+type Scheduled = NonNullable<ChatApp['scheduled']>
+interface OpenDialog {
+  dialog: 'edit' | 'reschedule'
+  message: ScheduledMessage
+}
+
+/**
+ * The actions of the view: `act` runs Send now and Cancel at once and opens
+ * the dialog of Edit and Change time, which `save` and `move` complete.
+ *
+ * How it works: each calls its use case, then reads the list again
+ * (`refresh`), done or not: a failure says why in an error toast and the
+ * message stays as the server has it. `isBusy` while one runs: no second
+ * request. Which dialog is open is local state.
+ *
+ * Used by: ScheduledMessagesView.
+ */
+function useScheduledActions(refresh: () => Promise<void>): {
+  isBusy: boolean
+  open: OpenDialog | null
+  close: () => void
+  act: (action: Action, message: ScheduledMessage, input: InputMethod) => void
+  save: (message: ScheduledMessage, text: string, input: InputMethod) => void
+  move: (message: ScheduledMessage, sendAt: number, input: InputMethod) => void
+} {
+  const { t, lang } = useI18n()
+  const { app } = useChatApp()
+  const [isBusy, setIsBusy] = useState(false)
+  const [open, setOpen] = useState<OpenDialog | null>(null)
+  const run = async (
+    action: (scheduled: Scheduled) => Promise<Outcome>
+  ): Promise<void> => {
+    if (!app.scheduled) return
+    setIsBusy(true)
+    const result = await action(app.scheduled)
+    if (result.ok) setOpen(null)
+    else showScheduleFailed(t, lang, result, 'chat.scheduledActionFailed')
+    await refresh()
+    setIsBusy(false)
+  }
+  return {
+    isBusy,
+    open,
+    close: () => {
+      setOpen(null)
+    },
+    act: (action, message, input) => {
+      if (action === 'edit' || action === 'reschedule')
+        setOpen({ dialog: action, message })
+      else if (action === 'sendNow')
+        void run(scheduled => scheduled.sendScheduledMessageNow(message, input))
+      else
+        void run(scheduled => scheduled.cancelScheduledMessage(message, input))
+    },
+    save: (message, text, input) => {
+      void run(scheduled =>
+        scheduled.editScheduledMessage(message, text, input)
+      )
+    },
+    move: (message, sendAt, input) => {
+      void run(scheduled => scheduled.rescheduleMessage(message, sendAt, input))
+    }
+  }
+}
+
 /**
  * The messages the user scheduled in a room (#1185), in the main pane in
  * place of the conversation: grouped by day of delivery on the device, the
  * next to go first, each with Edit, Change time, Send now and Cancel.
  *
  * How it works: the list is the server's (`useScheduledMessages`, a
- * TanStack query read again when a message reaches the room). An action
- * calls its use case, then the list is read again, done or not: a failure
- * says why in an error toast and the message stays as the server has it.
- * Edit and Change time open a dialog first; which one is local state.
+ * TanStack query read again when a message reaches the room); the actions
+ * are `useScheduledActions`. Edit and Change time open a dialog first.
  *
- * Used by: RoomsScreen (`?scheduled`).
+ * Used by: RoomsScreen (`?scheduled`, `scheduledRoute`).
  */
 export function ScheduledMessagesView({
   roomId,
@@ -138,37 +202,10 @@ export function ScheduledMessagesView({
   roomId: string
   onBack: () => void
 }): ReactElement {
-  const { t, lang } = useI18n()
-  const { app } = useChatApp()
+  const { t } = useI18n()
   const { canSchedule, list, refresh } = useScheduledMessages(roomId)
-  const [isBusy, setIsBusy] = useState(false)
-  const [open, setOpen] = useState<{
-    dialog: 'edit' | 'reschedule'
-    message: ScheduledMessage
-  } | null>(null)
-  const scheduled = app.scheduled
-
-  /** Runs an action, says a failure, and reads the list again either way. */
-  const run = async (action: Promise<Outcome> | undefined): Promise<void> => {
-    if (!action) return
-    setIsBusy(true)
-    const result = await action
-    if (result.ok) setOpen(null)
-    else showScheduleFailed(t, lang, result, 'chat.scheduledActionFailed')
-    await refresh()
-    setIsBusy(false)
-  }
-  const act = (
-    action: Action,
-    message: ScheduledMessage,
-    input: InputMethod
-  ): void => {
-    if (action === 'edit' || action === 'reschedule')
-      setOpen({ dialog: action, message })
-    else if (action === 'sendNow')
-      void run(scheduled?.sendScheduledMessageNow(message, input))
-    else void run(scheduled?.cancelScheduledMessage(message, input))
-  }
+  const actions = useScheduledActions(refresh)
+  const { open } = actions
   return (
     <DetailPage
       data-testid="scheduled-view"
@@ -193,33 +230,29 @@ export function ScheduledMessagesView({
         // A server that schedules nothing holds nothing
         messages={canSchedule === false ? [] : list.data}
         isFailed={list.isError}
-        isBusy={isBusy}
+        isBusy={actions.isBusy}
         onRetry={() => void list.refetch()}
-        onAction={act}
+        onAction={actions.act}
       />
       {open?.dialog === 'edit' ? (
         <ScheduledEditDialog
           initialText={open.message.text}
-          isBusy={isBusy}
+          isBusy={actions.isBusy}
           onSave={(text, input) => {
-            void run(scheduled?.editScheduledMessage(open.message, text, input))
+            actions.save(open.message, text, input)
           }}
-          onCancel={() => {
-            setOpen(null)
-          }}
+          onCancel={actions.close}
         />
       ) : null}
       {open?.dialog === 'reschedule' ? (
         <ScheduleDialog
           title={t('chat.scheduledChangeTime')}
           initialAt={open.message.sendAt}
-          isBusy={isBusy}
+          isBusy={actions.isBusy}
           onConfirm={(sendAt, input) => {
-            void run(scheduled?.rescheduleMessage(open.message, sendAt, input))
+            actions.move(open.message, sendAt, input)
           }}
-          onCancel={() => {
-            setOpen(null)
-          }}
+          onCancel={actions.close}
         />
       ) : null}
     </DetailPage>

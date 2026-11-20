@@ -50,6 +50,70 @@ function fileProps(
   }
 }
 
+/** A trigger that offers nothing inside a code block. */
+const outsideCode =
+  (find: ComposerTrigger['find']): ComposerTrigger['find'] =>
+  (text, caret) =>
+    isInCodeBlock(text, caret) ? null : find(text, caret)
+
+/**
+ * The words that offer suggestions in the composer of a conversation:
+ * commands of the bots after « / », emojis after « : », people after « @ »,
+ * rooms after « # ».
+ *
+ * Used by: ConversationComposer.
+ */
+function useComposerTriggers(
+  roomId: string,
+  botCommands: ReturnType<typeof useCommandSuggestions>
+): ComposerTrigger[] {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  const suggestMembers = useMemberSuggestions(roomId)
+  const suggestRooms = useRoomSuggestions()
+  // Asked in order: a command only at the start, an emoji outside code
+  return [
+    ...(botCommands.commands.length > 0
+      ? [
+          {
+            kind: 'command' as const,
+            find: findCommandQuery,
+            suggest: botCommands.suggest,
+            label: t('chat.commandSuggestions')
+          }
+        ]
+      : []),
+    {
+      kind: 'emoji',
+      find: outsideCode(findEmojiQuery),
+      suggest: emojiSuggestions,
+      label: t('chat.emojiSuggestions'),
+      onPicked: suggestion => {
+        if (suggestion.insert) rememberEmoji(suggestion.insert)
+      }
+    },
+    {
+      kind: 'mention',
+      find: findMentionQuery,
+      suggest: suggestMembers,
+      label: t('chat.mentionSuggestions')
+    },
+    {
+      kind: 'room',
+      find: outsideCode(findRoomQuery),
+      suggest: suggestRooms,
+      label: t('chat.roomSuggestions'),
+      onPicked: (_suggestion, input) => {
+        app.tracking.trackUiAction({
+          name: 'room_mention_inserted',
+          roomId,
+          input
+        })
+      }
+    }
+  ]
+}
+
 /** Text alone: no file waiting, no correction under way. */
 function isTextAlone(
   uploads: ReturnType<typeof useConversationUploads>,
@@ -114,53 +178,9 @@ export function ConversationComposer({
   const { t } = useI18n()
   const { app } = useChatApp()
   const composerStyle = useComposerStyle()
-  const suggestMembers = useMemberSuggestions(roomId)
-  const suggestRooms = useRoomSuggestions()
   const scribe = useScribe(roomId, report)
   const { composer } = messageActions
-  // Asked in order: a command only at the start, an emoji outside code
-  const triggers: ComposerTrigger[] = [
-    ...(botCommands.commands.length > 0
-      ? [
-          {
-            kind: 'command' as const,
-            find: findCommandQuery,
-            suggest: botCommands.suggest,
-            label: t('chat.commandSuggestions')
-          }
-        ]
-      : []),
-    {
-      kind: 'emoji',
-      find: (text, caret) =>
-        isInCodeBlock(text, caret) ? null : findEmojiQuery(text, caret),
-      suggest: emojiSuggestions,
-      label: t('chat.emojiSuggestions'),
-      onPicked: suggestion => {
-        if (suggestion.insert) rememberEmoji(suggestion.insert)
-      }
-    },
-    {
-      kind: 'mention',
-      find: findMentionQuery,
-      suggest: suggestMembers,
-      label: t('chat.mentionSuggestions')
-    },
-    {
-      kind: 'room',
-      find: (text, caret) =>
-        isInCodeBlock(text, caret) ? null : findRoomQuery(text, caret),
-      suggest: suggestRooms,
-      label: t('chat.roomSuggestions'),
-      onPicked: (_suggestion, input) => {
-        app.tracking.trackUiAction({
-          name: 'room_mention_inserted',
-          roomId,
-          input
-        })
-      }
-    }
-  ]
+  const triggers = useComposerTriggers(roomId, botCommands)
   const files = fileProps(uploads, composer)
   // « Send without sound » and « Schedule message »: plain text only (D714)
   const isPlainText = isTextAlone(uploads, composer)

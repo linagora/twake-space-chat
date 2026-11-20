@@ -14,15 +14,44 @@ import { showToast } from './toasts'
 import { type Translate } from './useI18n'
 
 /**
+ * Reads the scheduled messages of a room again when a message reaches it:
+ * the server sends a scheduled message without telling, so the arrival of
+ * the message is the only sign. An Effect, because it subscribes to the
+ * changes of the app (`app.subscribe`), outside React.
+ *
+ * Used by: useScheduledMessages.
+ */
+function useReadOnArrival(roomId: string, isOn: boolean): void {
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    if (!isOn) return undefined
+    const queryKey = chatKeys.scheduled(accountKey, roomId)
+    return app.subscribe(changes => {
+      // ponytail: one request per message received while some are scheduled
+      // here; with none, a message scheduled on another device shows at the
+      // next opening of the room or focus of the window
+      const held =
+        queryClient.getQueryData<readonly ScheduledMessage[]>(queryKey) ?? []
+      const hasArrival = changes.some(
+        change =>
+          change.kind === 'all' ||
+          (change.kind === 'timeline' && change.roomId === roomId)
+      )
+      if (hasArrival && held.length > 0)
+        void queryClient.invalidateQueries({ queryKey })
+    })
+  }, [app, accountKey, roomId, isOn, queryClient])
+}
+
+/**
  * The scheduled messages of a room (#1185), from the server alone.
  *
  * How it works: two TanStack queries, the list asked only once the server
  * said it schedules messages (`canSchedule`; false where `isOffered` is, as
- * in a thread, and nothing is asked). The server sends a scheduled message
- * without telling: an Effect listens to the changes of the app
- * (`app.subscribe`) and reads the list again when a message reaches this
- * room while some are scheduled, so that a delivered one leaves the list.
- * No polling. `refresh` reads it again after an action.
+ * in a thread, and nothing is asked). The list is read again when a message
+ * reaches this room while some are scheduled (`useReadOnArrival`), so that a
+ * delivered one leaves the list. No polling. `refresh` reads it again after an action.
  *
  * Used by: useScheduleMessage (the composer), ScheduledMessagesView.
  */
@@ -46,24 +75,7 @@ export function useScheduledMessages(
     ...scheduledMessagesQuery(app, accountKey, roomId),
     enabled: isOn
   })
-  useEffect(() => {
-    if (!isOn) return undefined
-    const queryKey = chatKeys.scheduled(accountKey, roomId)
-    return app.subscribe(changes => {
-      // ponytail: one request per message received while some are scheduled
-      // here; with none, a message scheduled on another device shows at the
-      // next opening of the room or focus of the window
-      const held =
-        queryClient.getQueryData<readonly ScheduledMessage[]>(queryKey)
-      const hasArrival = changes.some(
-        change =>
-          change.kind === 'all' ||
-          (change.kind === 'timeline' && change.roomId === roomId)
-      )
-      if (hasArrival && held && held.length > 0)
-        void queryClient.invalidateQueries({ queryKey })
-    })
-  }, [app, accountKey, roomId, isOn, queryClient])
+  useReadOnArrival(roomId, isOn)
   return {
     canSchedule: isOffered && app.scheduled !== null ? canSchedule : false,
     list,
