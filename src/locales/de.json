@@ -201,6 +201,8 @@
     "linkCopied": "Link kopiert",
     "expandCode": "Codeblock vergrößern",
     "codeBlock": "Codeblock",
+    "copyCode": "Code kopieren",
+    "codeCopied": "Code kopiert",
     "sessionDiscarded": "Ihre nächste Nachricht in dieser Unterhaltung verwendet neue Schlüssel.",
     "linkToCopy": "Diesen Link kopieren: %{link}",
     "sending": "Wird gesendet…",
