@@ -27,6 +27,7 @@ Requirements:
   That admin cannot have a schedule itself.
 """
 
+import asyncio
 import logging
 import re
 from collections.abc import Mapping
@@ -44,6 +45,50 @@ LOGOUT = "/_matrix/client/v3/logout"
 TOKEN_LIFETIME_MS = 60_000
 HHMM = re.compile(r"([01]\d|2[0-3]):([0-5]\d)")
 USER_ID = re.compile(r"@[^:]+:.+")
+
+
+class _Lock:
+    """Mutual exclusion for coroutines, under asyncio or the Twisted reactor.
+
+    ponytail: Synapse drives module coroutines as Deferreds, not asyncio tasks
+    (even on its asyncio reactor), and awaiting an asyncio lock there breaks;
+    in a task a DeferredLock cannot be awaited. So the kind is chosen at each
+    entry from `asyncio.current_task()` (it raises when no loop runs). Ceiling: one process. With the
+    account_data stream writer on another worker, the callback runs there and
+    the race stays possible across processes (needs a lock in the database).
+    """
+
+    def __init__(self) -> None:
+        self._asyncio = asyncio.Lock()
+        self._twisted: Any = None
+        self._held: Any = None
+
+    async def __aenter__(self) -> None:
+        try:
+            in_task = asyncio.current_task() is not None
+        except RuntimeError:  # no asyncio loop at all: the Twisted reactor
+            in_task = False
+        if in_task:
+            await self._asyncio.acquire()
+            self._held = self._asyncio
+            return
+        if self._twisted is None:
+            from twisted.internet.defer import DeferredLock
+
+            self._twisted = DeferredLock()
+        await self._twisted.acquire()
+        self._held = self._twisted
+
+    async def __aexit__(self, *_: Any) -> None:
+        self._held.release()
+
+
+class _Refused(Exception):
+    """The admin API refused the login of one user for good (403, 404)."""
+
+
+class _BadAdminToken(Exception):
+    """The admin token is refused (401): no user is to blame."""
 
 
 def minutes_of(text: Any) -> Optional[int]:
@@ -111,6 +156,7 @@ class QuietHours:
     def __init__(self, config: dict, api: Any):
         self._api = api
         self._config = config
+        self._lock = _Lock()
         api.register_account_data_callbacks(on_account_data_updated=self.on_data)
         api.looping_background_call(self.tick, config["interval_seconds"] * 1000)
 
@@ -140,13 +186,18 @@ class QuietHours:
         users = (data or {}).get("users") or {}
         return {user: (dict(rec) if rec else None) for user, rec in users.items()}
 
+    async def _update(self, change) -> None:
+        """Read, change and write the index, one at a time in this process."""
+        async with self._lock:
+            index = await self._index()
+            if change(index):
+                await self._write(index)
+
     async def _remember(self, user: str, record: Optional[dict]) -> None:
-        await self._write({**await self._index(), user: record})
+        await self._update(lambda index: index.update({user: record}) or True)
 
     async def _forget(self, user: str) -> None:
-        index = await self._index()
-        index.pop(user, None)
-        await self._write(index)
+        await self._update(lambda index: index.pop(user, None) or True)
 
     async def _write(self, index: dict) -> None:
         await self._api.account_data_manager.put_global(
@@ -158,9 +209,16 @@ class QuietHours:
     ) -> None:
         if room_id is not None or data_type != SCHEDULE_TYPE:
             return
-        if parse_schedule(content) is None or user in await self._index():
+        if parse_schedule(content) is None:
             return
-        await self._remember(user, None)
+
+        def add(index: dict) -> bool:
+            if user in index:
+                return False
+            index[user] = None
+            return True
+
+        await self._update(add)
 
     async def _request(self, method: str, path: str, token: str, body: Any = None):
         url = self._config["homeserver_url"] + path
@@ -174,12 +232,20 @@ class QuietHours:
 
     async def _as_user(self, user: str, work):
         """Run `work(token)` with a short-lived token of the user, then log it out."""
-        login = await self._request(
-            "POST",
-            f"/_synapse/admin/v1/users/{quote(user)}/login",
-            self._config["admin_token"],
-            {"valid_until_ms": int(datetime.now().timestamp() * 1000) + TOKEN_LIFETIME_MS},
-        )
+        try:
+            login = await self._request(
+                "POST",
+                f"/_synapse/admin/v1/users/{quote(user)}/login",
+                self._config["admin_token"],
+                {"valid_until_ms": int(datetime.now().timestamp() * 1000) + TOKEN_LIFETIME_MS},
+            )
+        except Exception as error:
+            code = getattr(error, "code", None)
+            if code == 401:
+                raise _BadAdminToken() from error
+            if code in (403, 404):
+                raise _Refused() from error
+            raise
         token = login["access_token"]
         try:
             return await work(token)
@@ -222,6 +288,12 @@ class QuietHours:
                     await self._forget(user)
                 elif record != previous:
                     await self._remember(user, record)
+            except _BadAdminToken:
+                logger.error("quiet hours: admin_token refused (401), tried again next tick")
+                return
+            except _Refused:
+                logger.warning("quiet hours: login refused for %s, no longer followed", user)
+                await self._forget(user)
             except Exception:
                 logger.warning("quiet hours: tick failed for %s", user, exc_info=True)
 
