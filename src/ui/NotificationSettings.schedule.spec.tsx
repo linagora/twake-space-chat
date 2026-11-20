@@ -27,7 +27,7 @@ import { ChatAppProvider } from './chatAppContext'
  * client never does. An end before the start is a night (22:00–06:00), never
  * an error. With the switch on and no day chosen, « Save » is refused and
  * the help says to pick a day. Under the switch, the section says whether
- * notifications are on or paused, and until when, in the zone of the
+ * schedule pauses or resumes notifications next, in the zone of the
  * schedule.
  *
  * Found by role and label: the switch is named after the schedule, each day
@@ -125,6 +125,8 @@ const renderSettings = (
     isPending?: boolean
     isUnreadable?: boolean
     withLiveUpdates?: boolean
+    /** The well-known says `quiet_hours: true`: on unless said (D768). */
+    quietHours?: boolean
   } = {}
 ): { repository: InMemoryChatRepository; analytics: InMemoryAnalytics } => {
   const repository = new InMemoryChatRepository({})
@@ -143,7 +145,8 @@ const renderSettings = (
     roomManagement: new InMemoryRoomManagement(),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
-    analytics
+    analytics,
+    quietHoursEnabled: options.quietHours ?? true
   })
   renderWithTheme(
     <I18nProvider lang="en">
@@ -216,6 +219,31 @@ const save = async (): Promise<void> => {
 }
 
 describe('the notification schedule in Settings › Notifications', () => {
+  // Without the module of Synapse, nothing would apply it (Clément, D768)
+  it('is not offered when the homeserver does not apply schedules', async () => {
+    renderSettings({ quietHours: false })
+    // The page is drawn: the switches of this device are there
+    await screen.findByRole('switch', { name: /sound/i })
+
+    expect(
+      screen.queryByRole('heading', { name: 'Notification schedule' })
+    ).toBeNull()
+    expect(screen.queryByRole('switch', { name: /schedule/i })).toBeNull()
+  })
+
+  it('a browser moved to another zone can save at once: the new zone, nothing else changed', async () => {
+    const { repository } = await renderOffice()
+
+    await save()
+
+    await waitFor(() => {
+      expect(repository.notificationSchedule).toEqual({
+        ...OFFICE,
+        timezone: BROWSER_ZONE
+      })
+    })
+  })
+
   it('has its own section, its switch off for an account without a schedule', async () => {
     const { repository } = renderSettings()
 
@@ -541,54 +569,99 @@ describe('the notification schedule in Settings › Notifications', () => {
 })
 
 describe('what the section says under the switch, in the zone of the schedule', () => {
-  it('within the hours: notifications on until the end', async () => {
+  // It describes the schedule, never a state: the module or a moon set by
+  // hand may differ (D768)
+  it('within the hours: the schedule pauses notifications at the end', async () => {
     // Mon 16/11/2026 10:00 Paris (04:00 in Montreal, the browser)
     clockAt('2026-11-16T09:00:00Z')
     await renderOffice()
 
-    expect(await screen.findByText(/on until 18:00/i)).not.toBeNull()
+    expect(
+      await screen.findByText(/the schedule pauses notifications at 18:00/i)
+    ).not.toBeNull()
   })
 
-  it('before the hours: notifications paused until the start', async () => {
+  it('before the hours: the schedule resumes notifications at the start', async () => {
     // Mon 16/11/2026 08:00 Paris (02:00 in Montreal)
     clockAt('2026-11-16T07:00:00Z')
     await renderOffice()
 
-    expect(await screen.findByText(/paused until 09:00/i)).not.toBeNull()
+    expect(
+      await screen.findByText(/the schedule resumes notifications at 09:00/i)
+    ).not.toBeNull()
   })
 
-  it('names the day when the hours begin another day: paused until Monday 09:00', async () => {
+  it('names the day when the hours begin another day: resumes Monday at 09:00', async () => {
     // Fri 20/11/2026 20:00 Paris
     clockAt('2026-11-20T19:00:00Z')
     await renderOffice()
 
-    expect(await screen.findByText(/paused until Monday 09:00/i)).not.toBeNull()
+    expect(
+      await screen.findByText(
+        /the schedule resumes notifications Monday at 09:00/i
+      )
+    ).not.toBeNull()
   })
 
-  it('names the day when a night ends tomorrow: on until Tuesday 06:00', async () => {
+  it('names the day when a night ends tomorrow: pauses Tuesday at 06:00', async () => {
     // Mon 16/11/2026 23:00 Paris, within Monday 22:00–06:00
     clockAt('2026-11-16T22:00:00Z')
     renderSettings({
       saved: { ...OFFICE, days: [1], start: '22:00', end: '06:00' }
     })
 
-    expect(await screen.findByText(/on until Tuesday 06:00/i)).not.toBeNull()
+    expect(
+      await screen.findByText(
+        /the schedule pauses notifications Tuesday at 06:00/i
+      )
+    ).not.toBeNull()
   })
 
-  it('says no day when the change is today: on until 18:00, not « Monday 18:00 »', async () => {
+  it('says no day when the change is today', async () => {
     // Mon 16/11/2026 10:00 Paris
     clockAt('2026-11-16T09:00:00Z')
     await renderOffice()
 
-    await screen.findByText(/on until 18:00/i)
-    expect(screen.queryByText(/until Monday/i)).toBeNull()
+    await screen.findByText(/the schedule pauses notifications at 18:00/i)
+    expect(screen.queryByText(/notifications Monday/i)).toBeNull()
   })
 
-  it('says neither for a schedule turned off', async () => {
+  it('two whole days in a row: on Monday it pauses Wednesday at 09:00', async () => {
+    // Mon 16/11/2026 10:00 Paris, Monday and Tuesday 09:00–09:00
+    clockAt('2026-11-16T09:00:00Z')
+    renderSettings({
+      saved: { ...OFFICE, days: [1, 2], start: '09:00', end: '09:00' }
+    })
+
+    expect(
+      await screen.findByText(
+        /the schedule pauses notifications Wednesday at 09:00/i
+      )
+    ).not.toBeNull()
+  })
+
+  it('says nothing when the hours never change: every day for 24 h', async () => {
+    clockAt('2026-11-16T09:00:00Z')
+    renderSettings({
+      saved: {
+        ...OFFICE,
+        days: [1, 2, 3, 4, 5, 6, 7],
+        start: '09:00',
+        end: '09:00'
+      }
+    })
+    await waitFor(async () => {
+      expect((await theSwitch()).checked).toBe(true)
+    })
+
+    expect(screen.queryByText(/the schedule (pauses|resumes)/i)).toBeNull()
+  })
+
+  it('says nothing for a schedule turned off', async () => {
     clockAt('2026-11-16T09:00:00Z')
     renderSettings({ saved: { ...OFFICE, enabled: false } })
     await readySwitch()
 
-    expect(screen.queryByText(/on until|paused until/i)).toBeNull()
+    expect(screen.queryByText(/the schedule (pauses|resumes)/i)).toBeNull()
   })
 })

@@ -1,5 +1,6 @@
 import {
   isWithinSchedule,
+  nextScheduleChange,
   readNotificationSchedule,
   type NotificationSchedule
 } from './notificationSchedule'
@@ -354,6 +355,16 @@ describe('the schedule read from the account data', () => {
     expect(readNotificationSchedule({ ...CONTENT, days: [] })).toBeNull()
   })
 
+  it('drops the days it does not know, as the module does (D764): [1, 8] is Monday', () => {
+    expect(readNotificationSchedule({ ...CONTENT, days: [1, 8] })).toEqual({
+      ...CONTENT,
+      days: [1]
+    })
+    expect(
+      readNotificationSchedule({ ...CONTENT, days: [0, 1] })?.days
+    ).toEqual([1])
+  })
+
   it('is no schedule when no listed day is a day of the week', () => {
     expect(readNotificationSchedule({ ...CONTENT, days: [0, 8] })).toBeNull()
   })
@@ -367,8 +378,6 @@ describe('the schedule read from the account data', () => {
     ['no time zone', { ...CONTENT, timezone: undefined }],
     ['a time zone that is no string', { ...CONTENT, timezone: 1 }],
     ['days that are no list', { ...CONTENT, days: '1,2,3' }],
-    ['a day 0', { ...CONTENT, days: [0, 1] }],
-    ['a day 8', { ...CONTENT, days: [1, 8] }],
     ['a day that is no whole number', { ...CONTENT, days: [1.5] }],
     ['a day that is a string', { ...CONTENT, days: ['1'] }],
     ['no start', { ...CONTENT, start: undefined }],
@@ -378,5 +387,92 @@ describe('the schedule read from the account data', () => {
     ['an end that is a number', { ...CONTENT, end: 1800 }]
   ])('is no schedule for malformed content: %s', (_case, content) => {
     expect(readNotificationSchedule(content)).toBeNull()
+  })
+})
+
+/*
+ * The next change of the hours, for the line under the switch (D768): it
+ * describes the schedule, never a state of the account (the module or a
+ * moon set by hand may differ). `isToday`: before midnight of today, in the
+ * zone of the schedule.
+ */
+describe('the next change of the hours', () => {
+  it('within the hours: they end at 18:00 today', () => {
+    // Mon 16/11 10:00 Paris
+    expect(nextScheduleChange(OFFICE, at('2026-11-16T09:00:00Z'))).toEqual({
+      isWithin: true,
+      day: 1,
+      time: '18:00',
+      isToday: true
+    })
+  })
+
+  it('before the hours: they begin at 09:00 today', () => {
+    // Mon 16/11 08:00 Paris
+    expect(nextScheduleChange(OFFICE, at('2026-11-16T07:00:00Z'))).toEqual({
+      isWithin: false,
+      day: 1,
+      time: '09:00',
+      isToday: true
+    })
+  })
+
+  it('on Friday evening: they begin on Monday at 09:00, not today', () => {
+    // Fri 20/11 20:00 Paris
+    expect(nextScheduleChange(OFFICE, at('2026-11-20T19:00:00Z'))).toEqual({
+      isWithin: false,
+      day: 1,
+      time: '09:00',
+      isToday: false
+    })
+  })
+
+  it('on Saturday: they begin on Monday at 09:00', () => {
+    // Sat 21/11 10:00 Paris
+    expect(nextScheduleChange(OFFICE, at('2026-11-21T09:00:00Z'))).toEqual({
+      isWithin: false,
+      day: 1,
+      time: '09:00',
+      isToday: false
+    })
+  })
+
+  it('in a night of Monday: it ends on Tuesday at 06:00', () => {
+    // Mon 16/11 23:00 Paris
+    expect(nextScheduleChange(nights([1]), at('2026-11-16T22:00:00Z'))).toEqual(
+      { isWithin: true, day: 2, time: '06:00', isToday: false }
+    )
+  })
+
+  it('every day for 24 h: no change ever, and it answers', () => {
+    const always = {
+      ...OFFICE,
+      days: [1, 2, 3, 4, 5, 6, 7],
+      start: '09:00',
+      end: '09:00'
+    }
+
+    expect(nextScheduleChange(always, at('2026-11-16T09:00:00Z'))).toBeNull()
+  })
+
+  it('Monday and Tuesday for 24 h each: on Monday the hours end on Wednesday at 09:00', () => {
+    const twoDays = { ...OFFICE, days: [1, 2], start: '09:00', end: '09:00' }
+
+    // Mon 16/11 10:00 Paris: Monday's window runs into Tuesday's
+    expect(nextScheduleChange(twoDays, at('2026-11-16T09:00:00Z'))).toEqual({
+      isWithin: true,
+      day: 3,
+      time: '09:00',
+      isToday: false
+    })
+  })
+
+  it('a time zone that does not exist: no change to tell', () => {
+    expect(
+      nextScheduleChange(
+        { ...OFFICE, timezone: 'Mars/Olympus' },
+        at('2026-11-16T09:00:00Z')
+      )
+    ).toBeNull()
   })
 })

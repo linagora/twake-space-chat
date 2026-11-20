@@ -382,6 +382,26 @@ describe('do not disturb', { serial: true }, () => {
       const { browser, screen } = fixtures
       await setsNotificationSchedule(ME, {})
       await setsDoNotDisturb(ME, false)
+      // The homeserver applies schedules (its module, D768): the stack does
+      // not run it, so its well-known says so for this test alone
+      const wellKnown = (await (
+        await fetch('http://127.0.0.1:8008/.well-known/matrix/client')
+      ).json()) as Record<string, Record<string, unknown>>
+      await browser.route(
+        'http://127.0.0.1:8008/.well-known/matrix/client',
+        route =>
+          route.fulfill({
+            status: 200,
+            headers: { 'access-control-allow-origin': '*' },
+            json: {
+              ...wellKnown,
+              'app.twake.chat': {
+                ...wellKnown['app.twake.chat'],
+                quiet_hours: true
+              }
+            }
+          })
+      )
       try {
         await signedIn(fixtures, ME)
         await screen.getByTestId('open-settings').click({ timeout: 30_000 })
