@@ -43,6 +43,7 @@ import {
   type Message,
   type MessageReader,
   type MessageVersion,
+  type QuotedMessage,
   type RoomInfo,
   type RoomPins
 } from '@/domain/message'
@@ -69,7 +70,11 @@ import {
   withSaved
 } from '@/domain/savedMessages'
 import { type ScribePrompt } from '@/domain/scribe'
-import { type ThreadResolution, type ThreadSummary } from '@/domain/thread'
+import {
+  computeThreadTitle,
+  type ThreadResolution,
+  type ThreadSummary
+} from '@/domain/thread'
 import {
   resolveThreadFollow,
   type ThreadFollow,
@@ -759,7 +764,7 @@ export class InMemoryChatRepository
         isEmote,
         ...(isSilent ? { isSilent } : {})
       })
-      this.#showSent(roomId, text)
+      this.#showSent(roomId, text, replyToId)
     })
   }
 
@@ -836,13 +841,23 @@ export class InMemoryChatRepository
     })
   }
 
+  #redactError: RoomRequestError | null = null
+
+  /** Makes every following `saveRedaction` alone fail; null: no more. */
+  failRedactingWith(error: RoomRequestError | null): void {
+    this.#redactError = error
+  }
+
   saveRedaction(
     roomId: string,
     eventId: string,
     reason?: string
   ): Promise<Result<RoomRequestError>> {
-    if (this.#sendError) {
-      return Promise.resolve({ ok: false, error: 'request_failed' })
+    if (this.#sendError || this.#redactError) {
+      return Promise.resolve({
+        ok: false,
+        error: this.#redactError ?? 'request_failed'
+      })
     }
     this.redactions.push({ roomId, eventId, ...(reason && { reason }) })
     this.#showRedaction(roomId, eventId)
@@ -894,33 +909,54 @@ export class InMemoryChatRepository
     }
   }
 
-  #showSent(roomId: string, text: string): void {
+  /** The quote of a reply, as the adapter draws it: from the room or a thread. */
+  #quoteOf(roomId: string, replyToId: string | null): QuotedMessage | null {
+    if (!replyToId) return null
+    const quoted = [
+      ...(this.#messages[roomId] ?? []),
+      ...[...this.#threadMessages.values()].flat()
+    ].find(message => message.id === replyToId)
+    return {
+      messageId: replyToId,
+      senderName: quoted?.senderName ?? null,
+      ...(quoted && { senderId: quoted.senderId }),
+      text: quoted?.text ?? ''
+    }
+  }
+
+  #showSent(
+    roomId: string,
+    text: string,
+    replyToId: string | null = null
+  ): void {
     const messages = this.#messages[roomId]
     if (!messages) return
+    this.#messages[roomId] = [...messages, this.#echo(roomId, text, replyToId)]
+  }
+
+  /** A message of the user, just sent. */
+  #echo(roomId: string, text: string, replyToId: string | null): Message {
     this.#echoCount += 1
-    this.#messages[roomId] = [
-      ...messages,
-      {
-        id: `$sent${String(this.#echoCount)}`,
-        senderId: this.#selfSender.userId,
-        senderName: this.#selfSender.name,
-        senderAvatarUrl: null,
-        isFromBot: false,
-        text,
-        html: null,
-        undecryptable: null,
-        notice: null,
-        attachment: null,
-        sentAt: messages.length + 1,
-        isOwn: true,
-        isReadByOthers: false,
-        thread: null,
-        replyTo: null,
-        isEdited: false,
-        reactions: [],
-        sendStatus: 'sent'
-      }
-    ]
+    return {
+      id: `$sent${String(this.#echoCount)}`,
+      senderId: this.#selfSender.userId,
+      senderName: this.#selfSender.name,
+      senderAvatarUrl: null,
+      isFromBot: false,
+      text,
+      html: null,
+      undecryptable: null,
+      notice: null,
+      attachment: null,
+      sentAt: this.#echoCount + (this.#messages[roomId]?.length ?? 0),
+      isOwn: true,
+      isReadByOthers: false,
+      thread: null,
+      replyTo: this.#quoteOf(roomId, replyToId),
+      isEdited: false,
+      reactions: [],
+      sendStatus: 'sent'
+    }
   }
 
   #showReaction(roomId: string, messageId: string, key: string): void {
@@ -1003,6 +1039,81 @@ export class InMemoryChatRepository
     this.#threadMessages.set(threadId, messages)
   }
 
+  /**
+   * A message the user sent in a thread, in a room the fake was seeded with:
+   * the thread shows it after its root, the root carries the card of the
+   * thread (as the adapter's echo does). A room without messages is only
+   * recorded.
+   */
+  #showInThread(roomId: string, threadId: string, sent: Message): void {
+    const messages = this.#messages[roomId]
+    const root = messages?.find(message => message.id === threadId)
+    if (!messages || !root) return
+    const thread = [...(this.#threadMessages.get(threadId) ?? [root]), sent]
+    this.#threadMessages.set(threadId, thread)
+    this.#change(roomId, threadId, message => ({
+      ...message,
+      thread: {
+        threadId,
+        title: computeThreadTitle(message.text),
+        replyCount: thread.length - 1,
+        lastReply: {
+          senderId: sent.senderId,
+          senderName: sent.senderName,
+          text: sent.text,
+          sentAt: sent.sentAt
+        },
+        unread: message.thread?.unread ?? { unreadCount: 0, mentionCount: 0 },
+        isParticipating: true
+      }
+    }))
+  }
+
+  /**
+   * Messages that cannot root a thread: they carry another relation (an
+   * edit, a reference), which the server refuses as a root. Set by the tests.
+   */
+  readonly cannotRootThread = new Set<string>()
+
+  /** The root of the thread a message answers in; null: the main timeline. */
+  #threadRootOf(messageId: string): string | null {
+    for (const [threadId, thread] of this.#threadMessages) {
+      if (thread.slice(1).some(message => message.id === messageId)) {
+        return threadId
+      }
+    }
+    return null
+  }
+
+  saveCopyToThread(
+    roomId: string,
+    messageId: string
+  ): Promise<
+    | { ok: true; threadId: string }
+    | { ok: false; error: SendMessageError | 'cannot_thread' }
+  > {
+    if (this.#sendError) {
+      return Promise.resolve({ ok: false, error: this.#sendError })
+    }
+    const message = this.#messages[roomId]?.find(
+      candidate => candidate.id === messageId
+    )
+    if (!message) return Promise.resolve({ ok: false, error: 'room_not_found' })
+    const quotedId = message.replyTo?.messageId
+    if (!quotedId || this.cannotRootThread.has(quotedId)) {
+      return Promise.resolve({ ok: false, error: 'cannot_thread' })
+    }
+    const threadId = this.#threadRootOf(quotedId) ?? quotedId
+    // Its latest text and its file, no quote, no forward mark
+    this.#showInThread(roomId, threadId, {
+      ...this.#echo(roomId, message.text, null),
+      html: message.html,
+      attachment: message.attachment
+    })
+    this.notifyChange()
+    return Promise.resolve({ ok: true, threadId })
+  }
+
   fetchThreadMessages(
     _roomId: string,
     threadId: string
@@ -1031,6 +1142,7 @@ export class InMemoryChatRepository
       command,
       isEmote
     })
+    this.#showInThread(roomId, threadId, this.#echo(roomId, text, null))
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }

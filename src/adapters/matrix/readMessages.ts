@@ -114,13 +114,13 @@ function stripHtmlReplyFallback(html: string): string {
  * no edit, nobody mentioned again, no command for a bot, and none of our own
  * marks (`app.twake.*`: a call thread, a question, a batch) that would give
  * the copy a role it never had. An incoming forward mark of MSC2723 is
- * dropped (it holds the origin room and sender); the copy gets our own mark.
+ * dropped (it holds the origin room and sender).
  */
-export function toForwardedContent(
+export function toCopiedContent(
   content: Record<string, unknown>
 ): Record<string, unknown> {
   const {
-    'm.relates_to': _relation,
+    'm.relates_to': relation,
     'm.new_content': _replacement,
     'm.mentions': _mentions,
     [BOT_COMMAND_KEY]: _command,
@@ -133,18 +133,21 @@ export function toForwardedContent(
         !(MSC2723_FORWARDED_KEYS as readonly string[]).includes(key)
     )
   )
-  const forwarded: Record<string, unknown> = {
-    ...rest,
-    'm.mentions': {},
-    [FORWARDED_KEY]: {}
-  }
-  if (typeof rest.body === 'string' && _relation !== undefined) {
-    forwarded.body = stripReplyFallback(rest.body)
+  const copied: Record<string, unknown> = { ...rest, 'm.mentions': {} }
+  if (typeof rest.body === 'string' && relation !== undefined) {
+    copied.body = stripReplyFallback(rest.body)
   }
   if (typeof rest.formatted_body === 'string') {
-    forwarded.formatted_body = stripHtmlReplyFallback(rest.formatted_body)
+    copied.formatted_body = stripHtmlReplyFallback(rest.formatted_body)
   }
-  return forwarded
+  return copied
+}
+
+/** A copy that says it is a forward: it gets our own mark. */
+export function toForwardedContent(
+  content: Record<string, unknown>
+): Record<string, unknown> {
+  return { ...toCopiedContent(content), [FORWARDED_KEY]: {} }
 }
 
 /** The ids of `m.room.pinned_events`, in the order of the list. */
