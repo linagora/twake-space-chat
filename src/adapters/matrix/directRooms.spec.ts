@@ -1,7 +1,13 @@
 // The conversation with a person: every « write to X » button of the app ends
 // in saveDirectRoom / fetchDirectRoomId, and must never make a second room
 // when one with X already exists (bug seen on a real account, 2026-11-20).
-import { createClient, EventType, MatrixEvent, Room } from 'matrix-js-sdk'
+import {
+  createClient,
+  EventType,
+  MatrixError,
+  MatrixEvent,
+  Room
+} from 'matrix-js-sdk'
 
 import { PAGE_ROOM_TYPE, VOICE_ROOM_TYPE } from '@/domain/extensions'
 
@@ -137,7 +143,12 @@ async function makeRoom(
 async function account(
   shapes: Shape[],
   direct?: Record<string, string[]>,
-  server: { direct?: Record<string, string[]>; joined?: string[] } = {}
+  server: {
+    direct?: Record<string, string[]>
+    joined?: string[]
+    /** The question that fails: the server copy of m.direct, or the joined rooms. */
+    fails?: 'direct' | 'joined'
+  } = {}
 ): Promise<{
   rooms: MatrixRoomManagement
   create: jest.SpyInstance
@@ -158,12 +169,16 @@ async function account(
         ? new MatrixEvent({ type, content: direct })
         : undefined
     )
-  jest
-    .spyOn(fake, 'getAccountDataFromServer')
-    .mockResolvedValue(server.direct ?? direct ?? null)
-  jest.spyOn(fake, 'getJoinedRooms').mockResolvedValue({
-    joined_rooms: server.joined ?? shapes.map(shape => shape.id)
-  })
+  const down = new MatrixError({ errcode: 'M_UNKNOWN' }, 502)
+  const askDirect = jest.spyOn(fake, 'getAccountDataFromServer')
+  if (server.fails === 'direct') askDirect.mockRejectedValue(down)
+  else askDirect.mockResolvedValue(server.direct ?? direct ?? null)
+  const askJoined = jest.spyOn(fake, 'getJoinedRooms')
+  if (server.fails === 'joined') askJoined.mockRejectedValue(down)
+  else
+    askJoined.mockResolvedValue({
+      joined_rooms: server.joined ?? shapes.map(shape => shape.id)
+    })
   const create = jest
     .spyOn(fake, 'createRoom')
     .mockResolvedValue({ room_id: '!new:t' })
@@ -446,4 +461,93 @@ describe('the conversation with a person (saveDirectRoom, fetchDirectRoomId)', (
     })
     expect(create).toHaveBeenCalled()
   })
+})
+
+describe('a new conversation with a person (saveDirectRoom)', () => {
+  /** What the room was asked to be made with. */
+  function madeWith(create: jest.SpyInstance): {
+    is_direct?: boolean
+    invite?: string[]
+    power_level_content_override?: { events?: Record<string, number> }
+    initial_state?: { type: string }[]
+  } {
+    expect(create).toHaveBeenCalledTimes(1)
+    return (create.mock.calls[0] as [object])[0]
+  }
+
+  it('invites the person to a room marked direct, so their client reads it as the conversation', async () => {
+    const { rooms, create } = await account([])
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!new:t'
+    })
+    const options = madeWith(create)
+    expect(options.is_direct).toBe(true)
+    expect(options.invite).toEqual([BOB])
+  })
+
+  it('lets either of the two start a call in it (D25)', async () => {
+    const { rooms, create } = await account([])
+
+    await rooms.saveDirectRoom(BOB)
+
+    expect(
+      madeWith(create).power_level_content_override?.events?.[
+        'org.matrix.msc3401.call.member'
+      ]
+    ).toBe(0)
+  })
+
+  it.each([
+    ['no choice', undefined],
+    ['the clear asked', { isEncrypted: false }]
+  ])('starts in the clear with %s (D203)', async (_, options) => {
+    const { rooms, create } = await account([])
+
+    await rooms.saveDirectRoom(BOB, options)
+
+    expect(
+      (madeWith(create).initial_state ?? []).map(event => event.type)
+    ).not.toContain(EventType.RoomEncryption)
+  })
+
+  it('is encrypted from the start when asked (D203)', async () => {
+    const { rooms, create } = await account([])
+
+    await rooms.saveDirectRoom(BOB, { isEncrypted: true })
+
+    expect(
+      (madeWith(create).initial_state ?? []).map(event => event.type)
+    ).toContain(EventType.RoomEncryption)
+  })
+
+  it('answers an error when the room cannot be made, and lists nothing in m.direct', async () => {
+    const { rooms, create, save } = await account([])
+    create.mockRejectedValue(
+      new MatrixError({ errcode: 'M_FORBIDDEN', error: 'no' }, 403)
+    )
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: false,
+      error: 'forbidden'
+    })
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['its copy of m.direct', 'direct' as const],
+    ['the rooms the user joined', 'joined' as const]
+  ])(
+    'answers an error and makes no room when the server cannot tell %s (D752)',
+    async (_, fails) => {
+      const { rooms, create } = await account([], undefined, { fails })
+
+      await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+        ok: false,
+        error: 'request_failed'
+      })
+      expect(create).not.toHaveBeenCalled()
+    }
+  )
 })
