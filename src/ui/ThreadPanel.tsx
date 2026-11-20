@@ -29,7 +29,6 @@ import { CloseFullscreen, OpenInFull, VolumeOff } from '@/ds/icons'
 import { PinnedBar } from './PinnedBar'
 import { ThreadConversation } from './ThreadConversation'
 import { useChatApp } from './chatAppContext'
-import { focusMessage } from './focusMessage'
 import { chatKeys, LOCAL_READ } from './queries'
 import { useI18n } from './useI18n'
 import { useThreadEscape } from './useThreadEscape'
@@ -275,13 +274,7 @@ export function ThreadPanel({
           <IconAction
             label={t('common.close')}
             data-testid="thread-close"
-            onClick={() => {
-              onClose()
-              // Back on the root of the thread in the conversation
-              setTimeout(() => {
-                focusMessage(threadId)
-              })
-            }}
+            onClick={onClose}
           >
             <Icon icon={Cross} />
           </IconAction>
@@ -312,7 +305,7 @@ export function ThreadPanel({
   // In the middle column, in place of the conversation: the column frames it
   if (isExpanded)
     return (
-      <KeyScope onKeyDown={onEscape}>
+      <KeyScope onKeyDown={onEscape} data-thread-id={threadId}>
         {header}
         <PinnedBar roomId={roomId} threadId={threadId} />
         {body}
@@ -323,6 +316,7 @@ export function ThreadPanel({
       label={t('chat.thread')}
       isMinimized={isMinimized}
       data-testid="thread-panel"
+      data-thread-id={threadId}
       header={header}
       onKeyDown={onEscape}
     >

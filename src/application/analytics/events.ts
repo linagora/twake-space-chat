@@ -16,6 +16,7 @@ import {
   type PageAccess
 } from '@/domain/roomManagement'
 import { type ScribePrompt } from '@/domain/scribe'
+import { type ShortcutAction } from '@/domain/shortcuts'
 import { type StatusPreset } from '@/domain/text'
 import { type TextFormat } from '@/domain/textFormat'
 import { type ThreadPref } from '@/domain/threadFollow'
@@ -234,6 +235,7 @@ export type UiActionEvent =
         | 'accounts'
         | 'notifications'
         | 'appearance'
+        | 'shortcuts'
         | 'archive'
         | 'folders'
         | 'assistant'
@@ -285,6 +287,10 @@ export type UiActionEvent =
       source: 'help_menu' | 'quick_search'
       input: InputMethod
     }
+  /** A key of Settings › Shortcuts pressed, and it acted (Spotchat sends quick_switcher_opened). */
+  | { name: 'shortcut_used'; action: ShortcutAction; input: InputMethod }
+  | { name: 'shortcut_changed'; action: ShortcutAction; input: InputMethod }
+  | { name: 'shortcut_reset'; action: ShortcutAction; input: InputMethod }
   | { name: 'account_added'; method: 'sso' | 'password'; input: InputMethod }
   | { name: 'account_switched'; input: InputMethod }
   | {

@@ -1584,14 +1584,12 @@
   },
   "help": {
     "shortcuts": "Atajos de teclado",
-    "search": "Buscar conversaciones y mensajes",
     "regionNext": "Ir a la siguiente zona de la pantalla",
     "regionPrevious": "Ir a la zona anterior",
     "send": "Enviar el mensaje",
     "newline": "Nueva línea en el mensaje",
     "editLast": "Editar su último mensaje (cuadro de mensaje vacío)",
-    "escape": "Cerrar una ventana o salir de la selección",
-    "modKey": "Ctrl o ⌘"
+    "escape": "Cerrar una ventana o salir de la selección"
   },
   "roomLine": {
     "created": "%{actor} creó la conversación",
@@ -1604,5 +1602,20 @@
     "changes": "%{count} cambios",
     "showMore": "Mostrar más",
     "showLess": "Mostrar menos"
+  },
+  "shortcuts": {
+    "title": "Atajos",
+    "openSpotchat": "Abrir Spotchat",
+    "previousRoom": "Canal anterior",
+    "nextRoom": "Canal siguiente",
+    "openThread": "Abrir hilo",
+    "closeThread": "Cerrar hilo",
+    "change": "Cambiar",
+    "reset": "Restablecer",
+    "press": "Pulsa las nuevas teclas",
+    "noModifier": "Añade Ctrl o Alt (⌘ o ⌥ en un Mac)",
+    "reserved": "Esta tecla es del navegador o de la aplicación",
+    "taken": "Ya la usa «%{action}»",
+    "help": "Estas teclas valen solo en este dispositivo."
   }
 }

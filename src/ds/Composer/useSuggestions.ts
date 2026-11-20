@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent } from 'react'
 
+import { hasCommandModifier } from '../commandModifier'
 import { type ComposerSuggestion, type ComposerTrigger } from './types'
 
 /**
@@ -77,7 +78,11 @@ export function useSuggestions({
     const chosen = suggestions[activeIndex]
     if (!chosen || !query) return false
     const count = suggestions.length
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    // Alt+↑/↓ move between rooms (Settings › Shortcuts), not in the list
+    if (
+      (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
+      !hasCommandModifier(event)
+    ) {
       event.preventDefault()
       setActive({
         text,

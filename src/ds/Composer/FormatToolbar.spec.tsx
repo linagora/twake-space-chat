@@ -153,6 +153,30 @@ describe('FormatToolbar, its keyboard', () => {
     fireEvent.keyDown(last, { key: 'Home' })
     expect(document.activeElement).toBe(first)
   })
+
+  // Alt+↑/↓ and the like are shortcuts of the page (Settings › Shortcuts)
+  it.each([
+    ['Alt+→', { key: 'ArrowRight', altKey: true }],
+    ['Alt+←', { key: 'ArrowLeft', altKey: true }],
+    ['Ctrl+End', { key: 'End', ctrlKey: true }],
+    ['⌘+→', { key: 'ArrowRight', metaKey: true }]
+  ])(
+    'leaves %s to the page: the keyboard and the tab stop stay on the format',
+    (_name, init) => {
+      const toolbar = renderToolbar()
+      const [first] = within(toolbar).getAllByRole('button')
+      if (!first) throw new Error('missing formats')
+      act(() => {
+        first.focus()
+      })
+
+      const allowed = fireEvent.keyDown(first, init)
+
+      expect(allowed).toBe(true)
+      expect(document.activeElement).toBe(first)
+      expect(tabStops(toolbar)).toEqual([first])
+    }
+  )
 })
 
 describe('FormatToolbar, its exit', () => {

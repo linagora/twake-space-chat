@@ -296,6 +296,7 @@ settled in silence (D620).
   The GIFs are a tab of the emoji picker of the composer (D276).
   The owner of a channel turns its GIFs off (`app.twake.chat.gifs`, D146):
   no GIFs tab, no GIF file, every `image/gif` shown as a notice.
+- **Shortcuts** (D772): Settings › Shortcuts sets the keys of Spotchat, previous/next channel, open/close thread (`domain/shortcuts.ts`, per device). Keys match by `code`; browser keys are refused by the letter they print. An arrow, Home or End pressed with Alt, Ctrl or ⌘ belongs to the shortcuts: every handler that moves with arrows leaves it (`ds/commandModifier.ts`), a new one too.
 - **Analytics**: every user action is an event of
   `src/application/analytics/events.ts`.
 

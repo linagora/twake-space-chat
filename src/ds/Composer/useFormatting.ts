@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent } from 'react'
 
+import { IS_MAC } from '../platform'
 import { type FieldHandle } from './MarkdownField'
 import {
   applyFormat,
@@ -11,10 +12,6 @@ import {
   type TextFormat
 } from './applyFormat'
 import { type ComposerLayout } from './types'
-
-export const IS_MAC =
-  typeof navigator !== 'undefined' &&
-  /Mac|iPhone|iPad/.test(navigator.userAgent)
 
 // The row of the new composer: every format but the lists, a Markdown habit
 // with no button (need of 2026-11-13); the classic bar has them all (D506)
