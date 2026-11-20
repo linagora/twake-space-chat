@@ -65,18 +65,17 @@ export function MeetingCard({
   return (
     <Box
       data-testid="meeting-card"
-      sx={theme => ({
+      // The bubble is the surface of the card: no grey box of the mockup
+      // inside it, whose padding would cost the join its one line on a phone
+      sx={{
         mt: 0.5,
         width: WIDTH,
         maxWidth: '100%',
-        p: 2,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'flex-start',
-        gap: 2,
-        borderRadius: '16px',
-        backgroundColor: theme.vars.palette.background.default
-      })}
+        gap: 2
+      }}
     >
       <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', minWidth: 0 }}>
         <DateTile month={month} day={day} />

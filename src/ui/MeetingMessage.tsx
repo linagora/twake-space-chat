@@ -44,7 +44,7 @@ export function MeetingMessage({
   )
   const calendar = labelled(
     meeting.url,
-    twakeCalendarUrl ?? null,
+    twakeCalendarUrl,
     t('meeting.seeInCalendar')
   )
   return (
@@ -79,18 +79,21 @@ export function MeetingMessage({
  */
 function labelled(
   href: string | null,
-  service: string | null,
+  service: string | null | undefined,
   label: string
 ): { href: string; label: string } | null {
   if (href === null) return null
-  const link = parsed(href)
-  const isService = link !== null && link.origin === parsed(service)?.origin
-  return { href, label: isService ? label : (link?.host ?? href) }
+  // A web link: the domain read it so (readMeetingContent)
+  const link = new URL(href)
+  return {
+    href,
+    label: link.origin === parsed(service)?.origin ? label : link.host
+  }
 }
 
-/** The URL, or null: a link of the message or of the config never throws. */
-function parsed(url: string | null): URL | null {
-  if (url === null) return null
+/** The URL of a service, or null: a broken config never throws in render. */
+function parsed(url: string | null | undefined): URL | null {
+  if (!url) return null
   try {
     return new URL(url)
   } catch {
