@@ -57,4 +57,71 @@ export function describeRoomListContract(
 
     expect(entry?.flags.isMarkedUnread).toBe(true)
   })
+
+  // « Advanced settings » of a room (Clément, 2026-11-20): « Follow every
+  // thread » and « Badge every new message », in the flags of the room
+  it('shows the advanced settings just saved in the flags of the room and of the list', async () => {
+    const saved = await port.saveRoomNotificationPrefs(subject.roomId, {
+      followAllThreads: true,
+      badgeEveryMessage: true
+    })
+
+    expect(saved).toEqual({ ok: true })
+    expect(await port.fetchRoomFlags(subject.roomId)).toMatchObject({
+      followAllThreads: true,
+      badgeEveryMessage: true
+    })
+    const entry = (await port.fetchRoomReadStates()).find(
+      each => each.roomId === subject.roomId
+    )
+    expect(entry?.flags).toMatchObject({
+      followAllThreads: true,
+      badgeEveryMessage: true
+    })
+  })
+
+  it('switches one setting off and keeps the other', async () => {
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      followAllThreads: true,
+      badgeEveryMessage: true
+    })
+
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      followAllThreads: false,
+      badgeEveryMessage: true
+    })
+    const flags = await port.fetchRoomFlags(subject.roomId)
+
+    expect(flags.followAllThreads ?? false).toBe(false)
+    expect(flags.badgeEveryMessage).toBe(true)
+  })
+
+  it('leaves the level of the room as it was', async () => {
+    const before = (await port.fetchRoomFlags(subject.roomId)).notificationLevel
+
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      followAllThreads: true,
+      badgeEveryMessage: true
+    })
+
+    expect((await port.fetchRoomFlags(subject.roomId)).notificationLevel).toBe(
+      before
+    )
+  })
+
+  it('reads a room with both settings off as neither', async () => {
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      followAllThreads: true,
+      badgeEveryMessage: true
+    })
+
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      followAllThreads: false,
+      badgeEveryMessage: false
+    })
+    const flags = await port.fetchRoomFlags(subject.roomId)
+
+    expect(flags.followAllThreads ?? false).toBe(false)
+    expect(flags.badgeEveryMessage ?? false).toBe(false)
+  })
 }

@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 // Clément, 2026-11-20: a meeting created by « Schedule a meeting » (D672)
 // showed as its raw text and an empty preview « Twake Calendar ». A message
-// that carries a meeting of Calendar (Dxxx) is drawn as its card: a date
+// that carries a meeting of Calendar (D769) is drawn as its card: a date
 // tile, the title, when it is in the language and the zone of the reader,
 // « Join », its copy, and « See in your Calendar ». Its
 // links come from any member, with any client: a label that vouches for a

@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-// The card of a meeting of Twake Calendar in a message (Dxxx, Figma
+// The card of a meeting of Twake Calendar in a message (D769, Figma
 // « Calendar / Event Invitation Card », Created): a date tile, the title,
 // when it is, and its links. What it says comes in its props; which label a
 // link gets is decided by the screen (MessageItem.meeting.spec.tsx).

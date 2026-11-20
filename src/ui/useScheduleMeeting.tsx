@@ -31,7 +31,7 @@ export interface ScheduleMeeting {
  * form of Twake Calendar in a dialog (`MeetingDialog`), a cozy-stack intent,
  * then, the event created, a message to the room through `send`, the
  * composer's: the text every client reads, and the meeting itself, which
- * Twake Chat draws as a card (Dxxx). Not signed in to the Twake SSO in this
+ * Twake Chat draws as a card (D769). Not signed in to the Twake SSO in this
  * page, the click signs in first, as the Drive picker does (hidden frame,
  * then popup); without the
  * stack of the workplace, or when that sign-in fails, `/newEvent` of

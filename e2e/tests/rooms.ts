@@ -510,7 +510,7 @@ export async function bobAsks(
 
 /**
  * Bob announces a meeting of Twake Calendar as « Schedule a meeting » does
- * (Dxxx): its text for every client, the meeting under
+ * (D769): its text for every client, the meeting under
  * `app.twake.chat.meeting` for the card of Twake Chat. Its id.
  */
 export async function bobAnnouncesMeeting(
@@ -1920,4 +1920,29 @@ export async function setsDoNotDisturb(
 export async function hasDoNotDisturb(user: string): Promise<boolean> {
   const json = await call('GET', MASTER_RULE, await login(user))
   return json.enabled === true
+}
+
+const SCHEDULE_TYPE = 'app.twake.chat.notification_schedule'
+const scheduleOf = (user: string): string =>
+  `/_matrix/client/v3/user/${encodeURIComponent(`@${user}:localhost`)}/account_data/${SCHEDULE_TYPE}`
+
+/**
+ * The notification schedule of a user (Clément, 2026-11-20): account data,
+ * set as another device of theirs would. It silences every tab of the
+ * account outside its hours: only erin's is set, in the serial group of
+ * `do-not-disturb.e2e.ts`, and `{}` (no schedule) puts it back.
+ */
+export async function setsNotificationSchedule(
+  user: string,
+  content: Record<string, unknown>
+): Promise<void> {
+  await call('PUT', scheduleOf(user), await login(user), content)
+}
+
+/** What the server holds as the notification schedule of the user; `{}` when none. */
+export async function notificationScheduleOf(
+  user: string
+): Promise<Record<string, unknown>> {
+  // Never set: M_NOT_FOUND
+  return call('GET', scheduleOf(user), await login(user)).catch(() => ({}))
 }

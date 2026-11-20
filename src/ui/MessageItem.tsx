@@ -877,7 +877,7 @@ function MessageItemView({
         />
       }
       content={
-        // A poll draws its question in its card, a meeting its own (Dxxx)
+        // A poll draws its question in its card, a meeting its own (D769)
         message.undecryptable ||
         message.notice ||
         message.poll ||

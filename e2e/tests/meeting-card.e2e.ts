@@ -1,4 +1,4 @@
-// A meeting of Twake Calendar announced in a room (Dxxx, updates D672): the
+// A meeting of Twake Calendar announced in a room (D769, updates D672): the
 // text every client reads, and the meeting under `app.twake.chat.meeting`,
 // drawn by Twake Chat as a card (Figma « Calendar / Event Invitation Card »)
 // in place of its raw text and of the preview of its links. The stack has no

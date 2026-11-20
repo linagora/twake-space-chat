@@ -109,7 +109,7 @@ describe('newEventUrl', () => {
 })
 
 /*
- * The meeting a message carries (Dxxx, updates D672): the sender writes it
+ * The meeting a message carries (D769, updates D672): the sender writes it
  * under `app.twake.chat.meeting` beside the text, every reader reads it back
  * as untrusted, since any member, with any client, can send that key.
  */

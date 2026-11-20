@@ -140,7 +140,7 @@ describe('isEditable', () => {
   })
 })
 
-/** A meeting of Twake Calendar, drawn as a card (Dxxx). */
+/** A meeting of Twake Calendar, drawn as a card (D769). */
 const calendarEvent: CreatedMeeting = {
   uid: 'uid-1',
   title: 'Sprint review',

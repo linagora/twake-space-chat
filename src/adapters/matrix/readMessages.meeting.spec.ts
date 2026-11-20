@@ -7,7 +7,7 @@ import { readMessages, toForwardedContent } from './readMessages'
 import { makeRoom, ME, ROOM_ID } from './testing'
 
 /*
- * A meeting of Twake Calendar announced in a room (Dxxx, updates D672): the
+ * A meeting of Twake Calendar announced in a room (D769, updates D672): the
  * text every client reads, and the key `app.twake.chat.meeting` that Twake
  * Chat draws as a card. Any member, with any client, can send that key: what
  * cannot be read as a meeting stays the text it always was.

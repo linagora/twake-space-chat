@@ -195,7 +195,7 @@ export function describeMessageSenderContract(
     ).toBeUndefined()
   })
 
-  // Dxxx (updates D672): the text for every client, the meeting for the card
+  // D769 (updates D672): the text for every client, the meeting for the card
   it('shows a meeting of Calendar sent with its text as that meeting', async () => {
     const meeting = {
       uid: 'uid-contract',

@@ -1,4 +1,4 @@
-// Local design system: a meeting of Twake Calendar inside a message (Dxxx),
+// Local design system: a meeting of Twake Calendar inside a message (D769),
 // after « Calendar / Event Invitation Card », variant Created, of Library
 // Twake: a date tile, the title, when it is, the join of its video
 // conference with a copy of its link, and the event in Calendar. The

@@ -475,7 +475,12 @@
       "other": "Les membres d’un espace peuvent rejoindre. Ce n’est pas modifié ici.",
       "listed": "Dans l’annuaire",
       "listedHelp": "Tout le monde peut trouver ce salon dans l’annuaire public."
-    }
+    },
+    "advancedSettings": "Paramètres avancés",
+    "followAllThreads": "Suivre tous les fils",
+    "followAllThreadsHelp": "Soyez notifié de chaque nouveau fil et de ses réponses.",
+    "badgeEveryMessage": "Badge pour chaque nouveau message",
+    "badgeEveryMessageHelp": "Afficher un badge sur le salon pour chaque nouveau message."
   },
   "security": {
     "banner": "Vous êtes connecté, mais cet appareil ne peut pas encore lire vos messages chiffrés. Vérifiez-le pour les lire.",
@@ -817,7 +822,23 @@
     "mentionsOfMe": "Mentions de mon nom ou de mon identifiant",
     "invitations": "Invitations à des salons",
     "memberEvents": "Événements de membres (arrivées, départs)",
-    "notices": "Notices des bots"
+    "notices": "Notices des bots",
+    "schedule": {
+      "title": "Horaires des notifications",
+      "switch": "Me notifier selon des horaires",
+      "days": "Jours",
+      "start": "Début",
+      "end": "Fin",
+      "save": "Enregistrer",
+      "noDay": "Choisissez au moins un jour pour enregistrer les horaires.",
+      "pausesAt": "Les horaires mettent les notifications en pause à %{time}",
+      "pausesOn": "Les horaires mettent les notifications en pause %{day} à %{time}",
+      "resumesAt": "Les horaires reprennent les notifications à %{time}",
+      "resumesOn": "Les horaires reprennent les notifications %{day} à %{time}",
+      "zone": "Fuseau horaire : %{zone}",
+      "zoneMoved": "Enregistré en %{saved} ; enregistrer utilise %{here}, le fuseau de ce navigateur.",
+      "failed": "Les horaires des notifications n’ont pas pu être enregistrés. Réessayez."
+    }
   },
   "activity": {
     "title": "Activité",

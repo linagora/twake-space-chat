@@ -38,7 +38,7 @@ export interface Message {
   /** A poll (D54): `text` is then its question. Absent for any other message. */
   poll?: Poll
   /**
-   * A meeting of Twake Calendar (Dxxx), drawn as a card: `text` is then its
+   * A meeting of Twake Calendar (D769), drawn as a card: `text` is then its
    * fallback. Absent for any other message.
    */
   calendarEvent?: CreatedMeeting

@@ -105,6 +105,7 @@ export function parseTwakeServices(wellKnown: unknown): TwakeServices {
     // Allowed unless the homeserver says no
     profileUpdatesAllowed: app.matrix_profile_updates_allowed !== false,
     bansEnabled: app.enable_bans === true,
+    quietHoursEnabled: app.quiet_hours === true,
     supportContact: typeof supportContact === 'string' ? supportContact : null,
     suggestionsUserId:
       typeof app.suggestions_user_id === 'string'

@@ -190,7 +190,7 @@ describe('the language a message is translated into by itself', () => {
     ['a message without text', { text: '' }],
     ['a message that cannot be decrypted', { undecryptable: 'missing_keys' }],
     ['a notice', { notice: 'unsupported' }],
-    // Drawn as a card: its text is only the fallback of other clients (Dxxx)
+    // Drawn as a card: its text is only the fallback of other clients (D769)
     [
       'a meeting of Twake Calendar',
       {

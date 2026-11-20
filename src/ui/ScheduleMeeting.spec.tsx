@@ -740,7 +740,7 @@ describe('Schedule a meeting from the composer', () => {
       expect(analytics.events).toContainEqual(closedWith('created'))
     })
 
-    // Dxxx (updates D672): the room shows the meeting as a card, the same
+    // D769 (updates D672): the room shows the meeting as a card, the same
     // text as before kept for every other client
     it('tells the room of the meeting itself, beside the same text', async () => {
       const { repository, scheduler } = renderPane()

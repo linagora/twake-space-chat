@@ -246,7 +246,7 @@ describe('MatrixChatRepository.saveMessage', () => {
     expect(homeserver.sent[0]?.body).not.toHaveProperty('app.twake.chat.silent')
   })
 
-  // Dxxx (updates D672): the text every client reads, the card for Twake Chat
+  // D769 (updates D672): the text every client reads, the card for Twake Chat
   it('sends a meeting of Calendar as its text, and the meeting beside it', async () => {
     homeserver = await startFakeHomeserver(200)
 

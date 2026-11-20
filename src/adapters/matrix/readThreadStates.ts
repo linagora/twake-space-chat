@@ -35,7 +35,8 @@ function readThread(
   userId: string,
   markedEventId: string | null,
   pref: ThreadPref | undefined,
-  isIgnored: (userId: string) => boolean
+  isIgnored: (userId: string) => boolean,
+  followsAllThreads: boolean
 ): ThreadReadState {
   const replies = thread.events.filter(
     event =>
@@ -71,7 +72,8 @@ function readThread(
 
   const { isFollowing, isMuted } = resolveThreadFollow(
     isTakingPart(thread, userId),
-    pref
+    pref,
+    followsAllThreads
   )
 
   return {
@@ -102,7 +104,9 @@ export function readThreadStates(
   /** By thread id: what the user chose for the thread (D60). */
   prefs: ReadonlyMap<string, ThreadPref> = new Map(),
   /** People the user ignores: their replies count for nothing. */
-  isIgnored: (userId: string) => boolean = () => false
+  isIgnored: (userId: string) => boolean = () => false,
+  /** « Follow every thread » of the room: a thread without a choice is followed. */
+  followsAllThreads = false
 ): ThreadReadState[] {
   return room
     .getThreads()
@@ -113,7 +117,8 @@ export function readThreadStates(
         userId,
         marked.get(thread.id) ?? null,
         prefs.get(thread.id),
-        isIgnored
+        isIgnored,
+        followsAllThreads
       )
     )
 }

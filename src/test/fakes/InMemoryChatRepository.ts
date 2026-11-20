@@ -81,6 +81,19 @@ interface SavedReadReceipts {
   targets: readonly ReceiptTarget[]
 }
 
+/**
+ * The notification schedule as the account data holds it (the shape of
+ * `NotificationSchedule` of the domain), written out so that the fake does
+ * not wait for it.
+ */
+interface FakeNotificationSchedule {
+  enabled: boolean
+  timezone: string
+  days: number[]
+  start: string
+  end: string
+}
+
 export class InMemoryChatRepository
   implements
     ChatRepository,
@@ -705,6 +718,30 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  /**
+   * The notification schedule of the account, on every device (account data
+   * `app.twake.chat.notification_schedule`); null: none. Set it directly to
+   * play a change made on another device.
+   */
+  notificationSchedule: FakeNotificationSchedule | null = null
+  /** True: the server refuses to write the schedule. */
+  failsNotificationSchedule = false
+
+  fetchNotificationSchedule(): Promise<FakeNotificationSchedule | null> {
+    return Promise.resolve(this.notificationSchedule)
+  }
+
+  saveNotificationSchedule(
+    schedule: FakeNotificationSchedule
+  ): Promise<Result<RoomRequestError>> {
+    if (this.failsNotificationSchedule) {
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    }
+    this.notificationSchedule = schedule
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
   /** The steps of the first-run dialog seen on any browser; none yet. */
   personalizedSeen: string[] = []
   /** True: the account data of the steps cannot be read or written. */
@@ -760,7 +797,7 @@ export class InMemoryChatRepository
         isEmote,
         ...(isSilent ? { isSilent } : {})
       })
-      // As the adapter reads its key back (Dxxx)
+      // As the adapter reads its key back (D769)
       this.#showSent(roomId, text, meeting ? { calendarEvent: meeting } : {})
     })
   }
@@ -885,7 +922,7 @@ export class InMemoryChatRepository
   ): void {
     const original = this.#messages[fromRoomId]?.find(m => m.id === messageId)
     if (!original) return
-    // The copy keeps the meeting it announces, as the adapter does (Dxxx)
+    // The copy keeps the meeting it announces, as the adapter does (D769)
     this.#showSent(
       toRoomId,
       original.text,
@@ -1136,6 +1173,26 @@ export class InMemoryChatRepository
     this.flags.set(roomId, {
       ...(this.flags.get(roomId) ?? NO_FLAGS),
       isMarkedUnread
+    })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  /** The next saves of the advanced settings of a room fail (tests). */
+  failsRoomNotificationPrefs = false
+
+  /** « Follow every thread » and « Badge every new message » of a room. */
+  saveRoomNotificationPrefs(
+    roomId: string,
+    prefs: { followAllThreads: boolean; badgeEveryMessage: boolean }
+  ): Promise<Result<RoomRequestError>> {
+    if (this.failsRoomNotificationPrefs) {
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    }
+    this.flags.set(roomId, {
+      ...(this.flags.get(roomId) ?? NO_FLAGS),
+      followAllThreads: prefs.followAllThreads,
+      badgeEveryMessage: prefs.badgeEveryMessage
     })
     this.notifyChange()
     return Promise.resolve({ ok: true })

@@ -34,7 +34,7 @@ const MEETING: CreatedMeeting = {
   url: 'https://twake.test/calendar/events/uid-1'
 }
 
-// Dxxx (updates D672): « Schedule a meeting » tells the room of the meeting
+// D769 (updates D672): « Schedule a meeting » tells the room of the meeting
 // created; the room shows it as a card, its text the fallback of the others
 describe('sendMessage with a meeting of Calendar', () => {
   it('shows the meeting in the room, with the text as written', async () => {

@@ -9,7 +9,7 @@ import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
 /**
- * The meeting of Twake Calendar a message announces (Dxxx), as its card, in
+ * The meeting of Twake Calendar a message announces (D769), as its card, in
  * place of its text and of the preview of its links.
  *
  * How it works: reads the language of the reader and the zone of the

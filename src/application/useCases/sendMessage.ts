@@ -24,7 +24,7 @@ export interface SendMessageOptions {
   commands?: readonly BotCommand[]
   /** « Send without sound »: the message is marked so that no sound plays for it. */
   isSilent?: boolean
-  /** The meeting of Twake Calendar the text announces (Dxxx). */
+  /** The meeting of Twake Calendar the text announces (D769). */
   meeting?: CreatedMeeting
 }
 
