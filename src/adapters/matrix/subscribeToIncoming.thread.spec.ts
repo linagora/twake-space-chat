@@ -42,6 +42,32 @@ const message = (
   })
 
 /**
+ * The root of a thread as the server sends it with /event (MSC3440): an old
+ * message, with the summary of its thread bundled in `unsigned`.
+ */
+const fetchedRoot = (
+  sender: string,
+  currentUserParticipated: boolean,
+  latestEvent: MatrixEvent
+): MatrixEvent['event'] => ({
+  ...message(ROOT, sender).event,
+  origin_server_ts: Date.now() - 3_600_000,
+  unsigned: {
+    'm.relations': {
+      'm.thread': {
+        count: 2,
+        current_user_participated: currentUserParticipated,
+        latest_event: latestEvent.event
+      }
+    }
+  }
+})
+
+/** Lets the SDK fetch the root and the client decide, a bounded time. */
+const settle = (): Promise<void> =>
+  new Promise(resolve => setTimeout(resolve, 50))
+
+/**
  * A room of a client with threads, as sliding sync builds it, and the
  * notices that reach the listener.
  */
@@ -208,6 +234,46 @@ describe('subscribeToIncoming, a reply in a thread, on a server with threads', (
     expect(noticesOf('$reply')).toEqual([
       expect.objectContaining({
         thread: { isFollowing: true, isMuted: false }
+      })
+    ])
+  })
+
+  // After a reload, sliding sync brings the last 20 events of a room: neither
+  // the root nor the earlier reply of the user may be there. The SDK makes the
+  // thread on the fly and fetches its root after the reply is told; the root
+  // bundles whether the user took part
+  it('marks a reply as followed when the root, fetched after a reload, says the user took part', async () => {
+    const { client, arrive, noticesOf } = setup()
+    const reply = message('$reply', BOB, ROOT)
+    jest
+      .spyOn(client, 'fetchRoomEvent')
+      .mockResolvedValue(fetchedRoot(ALICE, true, reply))
+    jest.spyOn(client, 'paginateEventTimeline').mockResolvedValue(true)
+
+    await arrive(reply)
+    await settle()
+
+    expect(noticesOf('$reply')).toEqual([
+      expect.objectContaining({
+        thread: { isFollowing: true, isMuted: false }
+      })
+    ])
+  })
+
+  it('marks a reply as not followed when the root, fetched after a reload, says the user never took part', async () => {
+    const { client, arrive, noticesOf } = setup()
+    const reply = message('$reply', BOB, ROOT)
+    jest
+      .spyOn(client, 'fetchRoomEvent')
+      .mockResolvedValue(fetchedRoot(ALICE, false, reply))
+    jest.spyOn(client, 'paginateEventTimeline').mockResolvedValue(true)
+
+    await arrive(reply)
+    await settle()
+
+    expect(noticesOf('$reply')).toEqual([
+      expect.objectContaining({
+        thread: { isFollowing: false, isMuted: false }
       })
     ])
   })
