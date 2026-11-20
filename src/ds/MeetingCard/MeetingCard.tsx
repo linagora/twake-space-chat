@@ -6,7 +6,12 @@
 // message carries none. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
-import { CalendarToday, Copy, Icon } from '@linagora/twake-icons'
+import {
+  CalendarToday,
+  Copy,
+  Icon,
+  type IconProps
+} from '@linagora/twake-icons'
 import { Box, Button, Link, Typography } from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
@@ -21,10 +26,15 @@ export interface MeetingCardProps {
   /** « When », and the date and hours of the meeting, one line. */
   whenLabel: string
   when: string
-  /** The video conference, its label and its copy; null: none. */
+  /**
+   * The video conference, its label and its copy; null: none. `isService`:
+   * the screen vouches for the link (the origin of Meet), which then gets
+   * the orange join; any other is a plain link showing its host.
+   */
   video: {
     href: string
     label: string
+    isService: boolean
     copyLabel: string
     onCopy: () => void
   } | null
@@ -46,9 +56,11 @@ const TILE = 50
  * A meeting announced in a message: what the screen gives, drawn as the
  * Figma card, the mobile variant, which fits a bubble at any width.
  *
- * How it works: pure props. The join is a link opened in a new tab, styled
- * as a button; a plain click first goes to `onJoinClick`, which may keep it
- * in the page (a call window of Twake Space). The copy is a `ds/IconAction`.
+ * How it works: pure props. The join of a link the screen vouches for is a
+ * link opened in a new tab, styled as a button; a plain click first goes to
+ * `onJoinClick`, which may keep it in the page (a call window of Twake
+ * Space). Any other video link is a plain link, as the one to Calendar, so
+ * that a look-alike never looks like the join. The copy is a `ds/IconAction`.
  *
  * Used by: ui/MeetingMessage.
  */
@@ -93,33 +105,41 @@ export function MeetingCard({
       {video ? (
         <Box
           sx={{
-            // One row: the copy stays beside the join, whose host, when
-            // the link is not of Meet, wraps inside the button instead
+            // One row: the copy stays beside the link, whose long host
+            // wraps instead
             display: 'flex',
             alignItems: 'center',
             gap: 1,
             maxWidth: '100%'
           }}
         >
-          {/* The orange of the mockup: the warning of the theme, which
-              follows the dark scheme */}
-          <Button
-            variant="contained"
-            color="warning"
-            component="a"
-            href={video.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="meeting-join"
-            startIcon={<Icon icon={Videocam} />}
-            sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
-            onClick={event => {
-              if (!modifiedClick(event) && onJoinClick?.(video.href))
-                event.preventDefault()
-            }}
-          >
-            {video.label}
-          </Button>
+          {video.isService ? (
+            // The orange of the mockup: the warning of the theme, which
+            // follows the dark scheme
+            <Button
+              variant="contained"
+              color="warning"
+              component="a"
+              href={video.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="meeting-join"
+              startIcon={<Icon icon={Videocam} />}
+              sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
+              onClick={event => {
+                if (!modifiedClick(event) && onJoinClick?.(video.href))
+                  event.preventDefault()
+              }}
+            >
+              {video.label}
+            </Button>
+          ) : (
+            // Not through onJoinClick: a link nobody vouches for never
+            // opens in the call window of Twake Space
+            <CardLink href={video.href} icon={Videocam}>
+              {video.label}
+            </CardLink>
+          )}
           <IconAction
             label={video.copyLabel}
             data-testid="meeting-copy"
@@ -139,29 +159,55 @@ export function MeetingCard({
         </Typography>
       </Box>
       {calendar ? (
-        // A link, not a text button: no padding, its icon on the left edge
-        // of « When » and of the join; 24 px high, the target of WCAG 2.2
-        <Link
+        <CardLink
           href={calendar.href}
-          target="_blank"
-          rel="noopener noreferrer"
+          icon={CalendarToday}
           data-testid="meeting-calendar"
-          variant="body3"
-          underline="hover"
-          sx={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 1,
-            minHeight: 24,
-            maxWidth: '100%',
-            overflowWrap: 'anywhere'
-          }}
         >
-          <Icon icon={CalendarToday} />
           {calendar.label}
-        </Link>
+        </CardLink>
       ) : null}
     </Box>
+  )
+}
+
+/**
+ * A link of the card, opened in a new tab: a link, not a text button, so no
+ * padding and its icon on the left edge of « When »; 24 px high, the target
+ * of WCAG 2.2. The event in Calendar, and a video link nobody vouches for.
+ */
+function CardLink({
+  href,
+  icon,
+  children,
+  'data-testid': testId
+}: {
+  href: string
+  icon: IconProps['icon']
+  children: string
+  'data-testid'?: string
+}): ReactElement {
+  return (
+    <Link
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-testid={testId}
+      variant="body3"
+      underline="hover"
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 1,
+        minHeight: 24,
+        minWidth: 0,
+        maxWidth: '100%',
+        overflowWrap: 'anywhere'
+      }}
+    >
+      <Icon icon={icon} />
+      {children}
+    </Link>
   )
 }
 
