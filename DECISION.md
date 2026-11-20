@@ -10854,3 +10854,12 @@ Feedback: « I replied to the message, but having a thread there would have been
 - **Lost with the original**: its reactions, read receipts, pin and saved mark; the moved copy lands at the end of the thread with the time of the move. The room keeps a « deleted message » notice where it was.
 - Analytics: `message_moved_to_thread`, `message_move_to_thread_failed`.
 - `src/domain/moveToThread.ts`, `src/application/useCases/moveToThread.ts`, `MatrixMessageSender.saveCopyToThread`, `src/ui/MessageItem.tsx`; specs beside them, contract `MessageSender.contract.ts`, `e2e/tests/move-to-thread.e2e.ts` (nightly).
+
+## Dxxx. Meetings in Chat: share, associate, remind, join (asked by Clément, 2026-11-20)
+
+Clément: « pas avoir besoin d'aller sur Calendar pour faire des trucs depuis Chat ». The plan is `docs/meetings-in-chat-plan.md`; each lot records its own Dnn when built.
+
+- **Asked**: send an event of Twake Calendar into a room as a card; associate meetings, one-off or recurring, with a channel or a direct room from its info pane; at the time of a meeting, a banner in the room and a floating card over the whole app, and « Join » from Chat.
+- **Decided by Clément**: the video is the Meet link of the event when it has one, else the call of the room; events already in Calendar and new ones; every member of the room sees the associations; only moderators associate; an association follows its event in Calendar (moved, cancelled); no reminder with the app closed in v1; we write the pull requests of Twake Calendar (intents) and tell its team.
+- **Not decided**: the storage in an encrypted room (proposal in the plan), a public room, both people of a direct room associating, « Share again ».
+- **Matrix spec (D418)**: MSC4496 and MSC4569 keep a calendar in Matrix and are not followed, as for D769; see the plan.

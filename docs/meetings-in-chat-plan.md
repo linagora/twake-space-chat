@@ -1,15 +1,20 @@
 # Meetings in Chat plan
 
-**Status (2026-11-20)**: proposal, validated in its outline by Clément the
-same day (« OK j'aime tes idées go »). Lot 1 is being built (branch
+**Status (2026-11-20)**: proposal. Clément validated its outline the same day
+(« OK j'aime tes idées go ») and decided the table below; everything marked
+**to decide** is not decided. Lot 1 is being built (branch
 `feat/meeting-card-v2`, Twake Calendar branch `feat/chat-intents-v2`). Lots
-2 to 4 are not built. Each lot records its own Dnn (number chosen at merge).
+2 to 4 are not built. The request is recorded in DECISION.md (Dxxx of this
+pull request); each lot records its own Dnn when built.
 
 Goal (Clément, 2026-11-20): « pas avoir besoin d'aller sur Calendar pour
 faire des trucs depuis Chat ». A member sends an event of Twake Calendar
 into a room as a card, a moderator associates meetings (one-off or
 recurring) with a room, and at the time of a meeting everyone in the room is
 told and joins it from Chat.
+
+UI labels below are the English ones of `src/locales/en.json` (new ones are
+proposals).
 
 ## Decided (Clément, 2026-11-20)
 
@@ -24,18 +29,42 @@ told and joins it from Chat.
 | App closed | no reminder in v1 (no push) |
 | Calendar side | we write the pull requests (intents) and tell the Calendar team |
 
+## To decide (Clément)
+
+1. **Storage in an encrypted room**: the proposal of « Encrypted rooms »
+   below (a state pointer to an encrypted event).
+2. **A public room** (`world_readable`, public page): the association, its
+   Meet link included, would be as public as any message of the room;
+   alternatives: refuse the association there, or leave the link out.
+3. **A direct room**: both people are at power level 100, so both may
+   associate a meeting.
+4. **« Share again »** for a moderator, when later members cannot read an
+   encrypted association.
+
+## Matrix spec (D418)
+
+No stable spec. MSC4496 (`m.calendar.event`, calendar rooms, invites,
+availability) and MSC4569 (`m.calendar` rooms, events kept as
+`m.jscalendar.event` state) are open and unimplemented (checked
+2026-11-20). Both keep a calendar in Matrix: here the event lives in Twake
+Calendar (CalDAV) and a channel is not a calendar room, so their types are
+not used; D769 already set them aside for the card. Risk: if MSC4569 lands,
+an association could become an `m.jscalendar.event` state of the room; the
+Dnn of lot 3 says how it would move.
+
 ## Lot 1: the card, v2 (in progress)
 
 The card of D769 shows the attendees and lets each invited member answer.
 
-- **Card** (design « B » chosen by Clément on 2026-11-20 among three mockups): a band in the
-  yellow-orange of Calendar holding the date tile, the title, the day and
-  hours, the zone; under it the attendees (avatars, « N participants »),
-  « Rejoindre » with its copy button, « Oui | Non », « Voir dans l'agenda ».
+- **Card** (design « B » chosen by Clément on 2026-11-20 among three
+  mockups): a band in the yellow-orange of Calendar holding the date tile,
+  the title, the day and hours, the zone; under it the attendees (avatars,
+  « N participants »), « Join » with its copy button, « Yes | No », « See in
+  your Calendar ».
 - **Attendees** come from the result of the `CREATE` intent of Calendar.
   The message carries them as `{ user_id, name }`, never their e-mail
   addresses (the room may be public, the message may be forwarded).
-- **Oui / Non**: a member whose user id is among the attendees, other than
+- **Yes / No**: a member whose user id is among the attendees, other than
   the sender, answers for themselves. A click opens the `OPEN` intent of
   Calendar with the answer; Calendar sends it and shows its own preview of
   the event (attendees and their answers). Without the intent, the event
@@ -46,71 +75,108 @@ The card of D769 shows the attendees and lets each invited member answer.
 
 ## Lot 2: share an event
 
-- **Where**: the « + » of the composer, « Partager un événement », beside
-  « Planifier une réunion ».
-- **When**: on the click, Chat opens the new `PICK io.cozy.calendar.events`
+- **Where**: the « + » of the composer, « Share an event », beside
+  « Schedule a meeting ».
+- **When**: on the click, Chat opens a new `PICK io.cozy.calendar.events`
   intent of Calendar in its `IntentDialog`: the coming events of the user,
-  with a search. The event picked comes back as the result of `CREATE`
-  (uid, title, start, end, zone, recurrence, links, attendees).
+  with a search.
+- **Result of `PICK`** (and of `CREATE` from then on): the result of
+  `CREATE` today plus `recurrence`, null for a one-off event:
+
+  ```json
+  "recurrence": {
+    "rrule": "FREQ=WEEKLY;BYDAY=MO",
+    "exdates": ["2026-12-28T10:00:00"],
+    "overrides": [
+      { "recurrenceId": "2026-12-07T10:00:00", "start": "…", "end": "…", "cancelled": false }
+    ]
+  }
+  ```
+
+  `rrule` is the RRULE of RFC 5545; `exdates`, the cancelled occurrences;
+  `overrides`, the occurrences moved one by one (RECURRENCE-ID), all local
+  times of `timeZone`. Occurrences are expanded in that zone, so a weekly
+  meeting at 10:00 Paris stays at 10:00 Paris across a change of daylight
+  saving time. This field joins the request to the Calendar team.
 - **Render**: the card of lot 1 in the room. A recurring event says its rule
-  (« Tous les lundis · 10:00 – 10:30 ») and its tile shows the next
+  (« Every Monday · 10:00 – 10:30 ») and its tile shows the next
   occurrence.
 - **Requests**: the intent only, at the click.
 
 ## Lot 3: meetings of a room
 
 - **Where**: the info pane of a channel or a direct room, a section
-  « Réunions » under the tiles (Message, Video, Search, More):
-  - the next three occurrences: small tile, title, hours, « Rejoindre »
-    while one is on;
-  - « Tout voir »: every associated meeting, a view of the pane as Media is;
-  - « Associer une réunion » (moderators): « Choisir dans mon agenda »
-    (`PICK`) or « Nouvelle réunion » (`CREATE`, the members as attendees);
-  - the « … » of a meeting: « Voir dans l'agenda », « Partager dans le
-    salon », « Retirer » (moderators).
+  « Meetings » under the tiles (Message, Video, Search, More):
+  - the next three occurrences: small tile, title, hours, « Join » while one
+    is on;
+  - « See all »: every associated meeting, a view of the pane as Media is;
+  - « Associate a meeting » (moderators): « Pick from my calendar »
+    (`PICK`) or « New meeting » (`CREATE`, the members as attendees);
+  - the « … » of a meeting: « See in your Calendar », « Share in the room »,
+    « Remove » (moderators).
 - **When a meeting is associated**: a message goes to the room with its card
-  (« Clément a associé « Point d'équipe », tous les lundis à 10:00 »), so
-  that the members learn of it.
+  (« Clément associated « Team sync », every Monday at 10:00 »), so that the
+  members learn of it.
 - **Storage**: one state event per meeting, `app.twake.chat.meeting`, its
   state key an opaque random id (never the uid of Calendar, which the
   operator could match; never an event id, which would take two writes per
   update). In a room in the clear, its content is the meeting as the card
-  reads it (no e-mail). In an encrypted room, its content is only
-  `{ "event_id": "$…" }`, pointing to an encrypted `m.text` of the room whose
-  readable `body` serves other clients and whose key `app.twake.chat.meeting`
-  holds the meeting (see « Encrypted rooms »). Removing it = an empty
-  content. Only a moderator may send it: it falls on `state_default` (50),
-  enforced by the server; the client checks `maySendStateEvent` first, as
-  the pins do. In a direct room both people are at 100, so both may
-  associate.
-- **Freshness**: when the pane opens (and before a reminder, lot 4), the
-  client of an attendee reads each associated event in Calendar (cache
-  5 min). Only attendees can read the event, so a moderator's client that
-  sees a difference (new hours, cancelled) writes the new content of the
-  association; the other members get it with the room. Needs the API of
-  Calendar read from the browser: the audience `tcalendar` of the client
-  `twake-chat-react` exists (Khaled, 2026-11-05); the CORS of
-  `calendar-backend` does not list Chat yet.
+  reads it (no e-mail). In an encrypted room, see « Encrypted rooms ».
+  Removing it = an empty content. Only a moderator may send it: it falls on
+  `state_default` (50), enforced by the server; the client checks
+  `maySendStateEvent` first, as the pins do.
+- **Sync**: `app.twake.chat.meeting` (every state key) joins
+  `REQUIRED_STATE` of `startMatrixChat.ts`: one more state type per room in
+  sliding sync.
+- **Freshness — to verify before lot 3**:
+  - the read: the endpoint of Twake Calendar that returns an event by uid
+    for the signed-in user is not identified yet (the `/events/:uid` link of
+    Calendar loads it through `getEventByUid`); the audience `tcalendar` of
+    the client `twake-chat-react` was reported added (Khaled, 2026-11-05),
+    never tried with a real token; the CORS of `calendar-backend` does not
+    list the origins of Chat, and it is the deploy configuration of another
+    team: a request, not our merge request;
+  - who reads: only the attendees of the event can read it, so the client of
+    a moderator who is an attendee reads it when the pane opens and before a
+    reminder (cache 5 min), and writes the new content of the association
+    when it differs; the others get it with the room;
+  - holes to close in the Dnn of lot 3: clients write to the room with no
+    action of a person; two moderators online write twice (last write
+    wins, same content); in an encrypted room each change posts a new
+    message; the card already in the timeline stays as sent; nothing updates
+    when no moderator is an attendee.
 
 ## Lot 4: at the time of a meeting
 
 - **Occurrences**: the client computes the next occurrences of the
-  associated meetings (one-off and RRULE) for the next 24 h, in the shared
-  worker, and arms one timer per occurrence. The repository has no RRULE
-  library yet: one is to be chosen (size budget).
+  associated meetings (one-off, `rrule`, `exdates`, `overrides`) for the
+  next 24 h and arms one timer per occurrence, in the shared worker (D19),
+  which holds the rooms. The repository has no RRULE library yet: one is to
+  be chosen (size budget).
+- **Encrypted targets**: the worker fetches and decrypts the target event of
+  each pointer once, at start and when a pointer changes (`GET
+  /rooms/{roomId}/event/{eventId}`), and keeps the meeting in memory.
+- **Limits**: only the rooms the room list holds (500 at most,
+  `MatrixRoomListReader`); a room beyond gets no reminder.
 - **15 min before**: the occurrence is read again in Calendar (hours,
-  cancellation).
+  cancellation). The token of the Twake SSO lives in the page, not in the
+  worker (`TwakeOidcSession`, tokens in memory): this read is done by an open
+  tab, the worker asks it.
 - **10 min before, until the end**: a banner at the top of the room
-  (« Point d'équipe dans 10 min », then « En cours depuis 3 min ») with
-  « Rejoindre »; a mark « en cours » on the row of the room in the list.
+  (« Team sync in 10 min », then « Started 3 min ago ») with « Join »; a
+  mark « Live » on the row of the room in the list.
 - **At the start**: a floating card over the whole app, at the bottom right
-  as the card of the questions of the assistant (D193): « Rejoindre »,
-  « Plus tard » (5 min), « Fermer ». Shown once per occurrence on a device,
+  as the card of the questions of the assistant (D193): « Join »,
+  « Later » (5 min), « Close ». Shown once per occurrence on a device,
   whatever the number of tabs (a Web Lock, as `AssistantQuestionHost`).
   Inside Twake Space, the same card on the overlay page.
-- **Rejoindre**: the Meet link of the event when it has one, in the call
-  window (`openCallInTwakeSpace` inside Twake Space); else the call of the
-  room, through the screen before a call (D751).
+- **What silences the floating card** (the banner stays): a room whose
+  notification level is « Mute », the presence « Do not disturb », the
+  notification schedule outside its hours (D764, D768); an account in the
+  background (D373) gets no card in v1.
+- **Join**: the Meet link of the event when it has one, in the call window
+  (`openCallInTwakeSpace` inside Twake Space); else the call of the room,
+  through the screen before a call (D751).
 - **Requests**: the read of Calendar 15 min before; nothing at the click.
 
 ## More, once the four lots work
@@ -119,16 +185,19 @@ The card of D769 shows the attendees and lets each invited member answer.
   before, the notes during.
 - **The summary after the meeting**: the Scribe posts the summary of the
   transcription of Meet in that thread.
-- **Live answers** in the banner: « 4 oui, 2 en attente ».
-- **« Mes réunions du jour »** in Activity, across rooms.
+- **Live answers** in the banner: « 4 yes, 2 waiting ».
+- **« My meetings today »** in Activity, across rooms.
 
-## Encrypted rooms
+## Encrypted rooms — proposal (to decide)
 
-The state of a room is never encrypted in Matrix, so in an encrypted room
-the state only points to an encrypted event, as `m.room.pinned_events` does
-(analysis of 2026-11-20, option chosen among five):
+The state of a room is never encrypted in Matrix. Proposal (analysis of
+2026-11-20, five options compared): in an encrypted room the state only
+points to an encrypted event, as `m.room.pinned_events` does. The state
+content is `{ "event_id": "$…" }`; the target is an encrypted `m.text`
+whose readable `body` serves other clients and whose key
+`app.twake.chat.meeting` holds the meeting.
 
-| Option | Rejected because |
+| Option | Set aside because |
 |---|---|
 | Whole meeting in the state | the server reads title, hours and links |
 | Encrypted state (MSC4362, MSC3414) | open MSCs; MSC4362 encrypts the whole state of the room (name, topic, pins), which breaks the readers of state in the clear (bots, the harness, other clients) |
@@ -137,11 +206,13 @@ the state only points to an encrypted event, as `m.room.pinned_events` does
 
 Client rules:
 
-- only the event the state points to counts; an edit (`m.replace`) of it is
-  ignored, an update is a new event and a new pointer;
-- a target redacted, missing or undecryptable shows « Détails
-  indisponibles », as the spec allows for pins (« the current user may not
-  be able to see some of the events pinned »);
+- only the event the state points to counts; an update is a new event and a
+  new pointer. An edit (`m.replace`) of the target is ignored: matrix-js-sdk
+  applies a replacement to `getContent()`, so the client reads the original
+  content (`getOriginalContent()`);
+- a target redacted, missing or undecryptable shows « Details unavailable »,
+  as the spec allows for pins (« the current user may not be able to see
+  some of the events pinned »);
 - the cache of a target that failed to decrypt is retried when its keys
   arrive (unlike `MatrixPins.findEvent` today).
 
@@ -151,12 +222,10 @@ Limits:
   history `shared`, keys are sent on invite from a cross-signed device (spec
   v1.19, « Sharing keys between users ») or come from the key backup; a
   `restricted` join of a channel of a space has no inviter, so no keys. A
-  moderator then uses « Partager à nouveau » (a new event, a new pointer);
-  no automatic resend on each join, which would fill the timeline;
+  moderator then uses « Share again » (a new event, a new pointer); no
+  automatic resend on each join, which would fill the timeline;
 - with the history `invited` or `joined`, a later member never reads it.
 
-A room in the clear and `world_readable` (public page): the association, its
-links included, is as public as any message of that room.
 ## Not in v1
 
 - A reminder with the app closed (push).
@@ -165,20 +234,22 @@ links included, is as public as any message of that room.
 ## Calendar side
 
 Pull requests on linagora/twake-calendar-frontend and the manifest
-cozy/cozy-twakecalendar, the Calendar team told (one message):
+cozy/cozy-twakecalendar, the Calendar team told in one message:
 
 - lot 1: page of the intents drawn in the page and sized, attendees in the
   result of `CREATE`, intent `OPEN` (branch `feat/chat-intents-v2`, manifest
   branch `feat/open-event-intent`);
-- lot 2: intent `PICK`;
-- lot 3: the CORS of `calendar-backend` for the origins of Chat.
-- lot 4: nothing.
+- lot 2: intent `PICK`, and `recurrence` in the results (not written yet);
+- lot 3: the endpoint to read an event by uid from Chat. The CORS of
+  `calendar-backend` is a request to the team that deploys it, not our pull
+  request.
 
 ## Decisions to record
 
-One Dnn per lot when it is built: the card v2 (updates D769), the share
+The request and the decided table: the Dxxx of this pull request. Then one
+Dnn per lot when it is built: the card v2 (updates D769), the share
 (lot 2), the association and its storage (lot 3: `app.twake.chat.meeting`,
-its two forms, the client rules above, no deviation from D418, MSC4362
-set aside), the reminders (lot 4). The name `app.twake.chat.meeting` is both
-the key of the card in a message (D769) and the type of the state event: one
+its two forms, the client rules above, no deviation from D418, MSC4362 set
+aside), the reminders (lot 4). The name `app.twake.chat.meeting` is both the
+key of the card in a message (D769) and the type of the state event: one
 meeting, one shape.
