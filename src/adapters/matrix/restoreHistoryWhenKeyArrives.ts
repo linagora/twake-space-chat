@@ -56,7 +56,13 @@ export function historyRestorer(
     const key = await client
       .getCrypto()
       ?.getSessionBackupPrivateKey()
-      .catch(() => null)
+      .catch((error: unknown) => {
+        diagnostics?.report(error, {
+          area: 'sdk',
+          operation: 'read-backup-key'
+        })
+        return null
+      })
     if (key && isWaiting()) onKey()
   }
 
