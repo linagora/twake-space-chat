@@ -226,7 +226,8 @@ export const ASSISTANT_REQUEST_RULE = 'app.twake.chat.assistant_request'
 export const THREAD_RULE_PREFIX = 'app.twake.chat.thread.'
 /**
  * Prefix of the push rule id of « Mobile notifications » off for a room; the
- * room id follows. An override rule with no action: the server pushes nothing.
+ * room id follows. An override rule with no action on `m.room.*`: the server
+ * pushes no message of the room, the ring of a call still.
  */
 export const PUSH_OFF_RULE_PREFIX = 'app.twake.chat.push_off.'
 /** The `app_id` of the pusher of the web app. Read by: the push gateway. */
