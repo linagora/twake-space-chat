@@ -143,14 +143,12 @@ expect 'room still created, no invitation' "$(room "$alice" '{"name":"x"}')" non
 echo '— quiet hours (schedule in Europe/Paris)'
 user twake-quiet-hours >/dev/null
 sleeper=$(user dora)
-# The module reaches Synapse on its own loopback, which modules may not by default
 cat >>"$data/homeserver.yaml" <<EOF
   - module: twake_quiet_hours.QuietHours
     config:
       admin_token: "$admin"
       service_user: "@twake-quiet-hours:localtest"
       interval_seconds: 2
-ip_range_whitelist: ['127.0.0.1']
 EOF
 start
 master() { api "$sleeper" GET /_matrix/client/v3/pushrules/global/override/.m.rule.master/enabled | jq -r .enabled; }

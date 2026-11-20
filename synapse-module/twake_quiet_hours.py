@@ -25,8 +25,6 @@ Requirements:
   (`POST /_synapse/admin/v1/users/<id>/login`, no new device) to change
   `.m.rule.master` through the client-server API, then logs the token out.
   That admin cannot have a schedule itself.
-- If `homeserver_url` points at a private address, allow it in Synapse's
-  `ip_range_whitelist`: the HTTP client of modules refuses blacklisted ranges.
 """
 
 import logging
