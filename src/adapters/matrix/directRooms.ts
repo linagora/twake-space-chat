@@ -49,16 +49,20 @@ function isPlainRoom(room: Room): boolean {
   const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
   const read = (type: string, key: string): unknown =>
     state?.getStateEvents(type, '')?.getContent()[key]
-  const joinRule = read(EventType.RoomJoinRules, 'join_rule') ?? 'invite'
   return (
-    !read(EventType.RoomCreate, 'type') &&
-    !read(EventType.RoomName, 'name') &&
-    !read(EventType.RoomTopic, 'topic') &&
-    !read(EventType.RoomAvatar, 'url') &&
+    PAIR_MARKS.every(([type, key]) => !read(type, key)) &&
     (state?.getStateEvents(EventType.SpaceParent).length ?? 0) === 0 &&
-    joinRule === 'invite'
+    (read(EventType.RoomJoinRules, 'join_rule') ?? 'invite') === 'invite'
   )
 }
+
+/** What makes a room of two a group: its type, name, topic or avatar. */
+const PAIR_MARKS = [
+  [EventType.RoomCreate, 'type'],
+  [EventType.RoomName, 'name'],
+  [EventType.RoomTopic, 'topic'],
+  [EventType.RoomAvatar, 'url']
+] as const
 
 /** The room with the latest message; one without any comes last. */
 function latestRoom(rooms: Room[]): Room | undefined {
