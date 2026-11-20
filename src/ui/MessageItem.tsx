@@ -878,7 +878,9 @@ function MessageItemView({
                 expandCode={{
                   buttonLabel: t('chat.expandCode'),
                   title: t('chat.codeBlock'),
-                  closeLabel: t('common.close')
+                  closeLabel: t('common.close'),
+                  copyLabel: t('chat.copyCode'),
+                  copiedLabel: t('chat.codeCopied')
                 }}
                 onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
                 parseLink={parseLink}

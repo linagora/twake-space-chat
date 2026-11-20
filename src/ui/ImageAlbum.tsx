@@ -245,7 +245,9 @@ export function ImageAlbum({
             expandCode={{
               buttonLabel: t('chat.expandCode'),
               title: t('chat.codeBlock'),
-              closeLabel: t('common.close')
+              closeLabel: t('common.close'),
+              copyLabel: t('chat.copyCode'),
+              copiedLabel: t('chat.codeCopied')
             }}
             onUserLinkClick={
               onOpenProfile

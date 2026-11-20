@@ -96,6 +96,84 @@ test('a code block opens in a windowed full screen, from a button on its hover',
   await expect(screen.getByTestId('code-expand-dialog')).toHaveCount(0)
 })
 
+// Clément, 2026-11-20: in the window of the code, a long line wraps, Copy
+// copies the code and Ctrl+A / Cmd+A selects the code alone, not the page
+test('the window of a code block wraps a long line, copies it and selects it alone', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Code wrap ${String(Date.now())}`
+  await createRoom(name, 'a long line')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  // One unbroken token, no space nor hyphen to break at: wider than any screen
+  const line = `total=${'abcdefgh'.repeat(40)}`
+  await screen.getByTestId('composer-input').click()
+  await unfoldFormats(screen)
+  await screen.getByTestId('format-code_block').click()
+  await screen.getByTestId('composer-code').pressSequentially(line)
+  await screen.getByTestId('composer-send').click()
+
+  // One selector: the runner has no chained locator
+  await browser
+    .locator('[data-testid="message"]:has-text("total=") pre')
+    .hover()
+  await screen.getByTestId('code-expand').click()
+  await expect(screen.getByTestId('code-expand-dialog')).toBeVisible()
+  const pre = '[data-testid="code-expand-dialog"] pre'
+  await expect(browser.locator(pre)).toHaveText(line)
+  // Wrapped: nothing to scroll sideways
+  expect(
+    await browser.evaluate(selector => {
+      const code = document.querySelector(selector)
+      return code !== null && code.scrollWidth <= code.clientWidth
+    }, pre)
+  ).toBe(true)
+
+  // The clipboard of the browser of the suite may refuse a write: the page
+  // records it instead, to check the text that went
+  await browser.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: (text: string) => {
+          ;(window as unknown as { copiedCode: string }).copiedCode = text
+          return Promise.resolve()
+        }
+      }
+    })
+  })
+  const copy = screen.getByTestId('code-expand-copy')
+  await expect(copy).toHaveAccessibleName('Copy the code')
+  await copy.click()
+  await expect(copy).toHaveAccessibleName('Code copied')
+  expect(
+    await browser.evaluate(
+      () => (window as unknown as { copiedCode?: string }).copiedCode
+    )
+  ).toBe(line)
+  // Back to « Copy the code » after a moment
+  await expect(copy).toHaveAccessibleName('Copy the code', { timeout: 5_000 })
+
+  // The focus is in the window (on Copy): Ctrl+A, then Cmd+A, select the code
+  const selection = (): Promise<string> =>
+    browser.evaluate(() => {
+      const selected = window.getSelection()
+      const code = document.querySelector(
+        '[data-testid="code-expand-dialog"] pre'
+      )
+      // The code of the window, not the same text in the message behind it
+      return code?.contains(selected?.anchorNode ?? null)
+        ? (selected?.toString() ?? '')
+        : 'outside the window'
+    })
+  for (const keys of ['Control+a', 'Meta+a']) {
+    await browser.evaluate(() => {
+      window.getSelection()?.removeAllRanges()
+    })
+    await browser.keyboard.press(keys)
+    await expect.poll(selection).toBe(line)
+  }
+})
+
 // Clément, 2026-11-08 (reverses the opening of 2026-11-06): « ```code »
 // stays text, the card appears when the closing « ``` » is typed
 test('typing « ```code``` » makes a code card at the closing fence, sent as a code block', async fixtures => {

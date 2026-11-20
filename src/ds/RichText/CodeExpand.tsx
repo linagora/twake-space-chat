@@ -1,19 +1,26 @@
 // Local design system: a code block of a message opened in a window that
 // fills the screen but stays a window, from a button that shows only while
-// the pointer is over the block (as in Slack). Candidate for twake-ui.
+// the pointer is over the block (as in Slack). The window wraps the long
+// lines, Cmd+A (Ctrl+A) selects its code alone, and a button copies it.
+// Candidate for twake-ui.
 import {
   useEffect,
   useId,
+  useRef,
   useState,
+  type KeyboardEvent,
   type MouseEvent,
   type ReactElement
 } from 'react'
 
-import { Cross, Icon } from '@linagora/twake-icons'
+import { Check, Copy, Cross, Icon } from '@linagora/twake-icons'
 import { Box, Dialog, Typography } from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
+import { LiveStatus } from '../LiveStatus/LiveStatus'
 import { OpenInFull } from '../icons'
+
+const COPIED_MS = 2000
 
 /**
  * The block of code the pointer is over, if any: set on mouse over, cleared
@@ -100,26 +107,85 @@ export function CodeExpandButton({
 }
 
 /**
+ * Copies a text to the clipboard; `isCopied` is true for 2 s after the
+ * browser took it, and stays false when it refuses. A copy of `useCopy` of
+ * `src/ui`, which the design system may not import; the timer is cleared
+ * on unmount (the cleanup of the Effect).
+ */
+function useCopied(): {
+  isCopied: boolean
+  copy: (text: string) => Promise<void>
+} {
+  const [isCopied, setIsCopied] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current)
+    },
+    []
+  )
+  return {
+    isCopied,
+    copy: async text => {
+      try {
+        await navigator.clipboard.writeText(text)
+      } catch {
+        // Refused (no https, no permission): the button keeps its name
+        return
+      }
+      setIsCopied(true)
+      clearTimeout(timer.current)
+      timer.current = setTimeout(() => {
+        setIsCopied(false)
+      }, COPIED_MS)
+    }
+  }
+}
+
+/** Cmd+A or Ctrl+A: the shortcut that selects all. */
+function isSelectAll(event: KeyboardEvent): boolean {
+  return event.key === 'a' && (event.metaKey || event.ctrlKey)
+}
+
+/**
  * The windowed full screen of a code block: as wide and tall as the screen
- * keeps it a window (full screen on a phone), the code in a scroll area.
+ * keeps it a window (full screen on a phone), the code in a scroll area
+ * that wraps the long lines and that the keyboard can reach (tabIndex 0).
+ * Cmd+A (Ctrl+A), wherever the focus is in the window, selects the code
+ * alone, not the page behind it: the key handler is on the Dialog. The Copy
+ * button of the header puts the code on the clipboard and says « copied »
+ * for 2 s, also to a screen reader (`LiveStatus`).
+ *
+ * Used by: RichText (the messages of MessageItem and ImageAlbum).
  */
 export function CodeExpandDialog({
   code,
   title,
   closeLabel,
+  copyLabel,
+  copiedLabel,
   onClose
 }: {
   code: string
   title: string
   closeLabel: string
+  copyLabel: string
+  copiedLabel: string
   onClose: () => void
 }): ReactElement {
   const titleId = useId()
+  const pre = useRef<HTMLPreElement>(null)
+  const { isCopied, copy } = useCopied()
   return (
     <Dialog
       open
       size="full"
       onClose={onClose}
+      onKeyDown={(event: KeyboardEvent) => {
+        if (!isSelectAll(event) || !pre.current) return
+        event.preventDefault()
+        window.getSelection()?.selectAllChildren(pre.current)
+      }}
       aria-labelledby={titleId}
       data-testid="code-expand-dialog"
       slotProps={{
@@ -143,6 +209,15 @@ export function CodeExpandDialog({
           {title}
         </Typography>
         <IconAction
+          label={isCopied ? copiedLabel : copyLabel}
+          data-testid="code-expand-copy"
+          onClick={() => {
+            void copy(code)
+          }}
+        >
+          <Icon icon={isCopied ? Check : Copy} size={20} />
+        </IconAction>
+        <IconAction
           label={closeLabel}
           data-testid="code-expand-close"
           onClick={onClose}
@@ -152,12 +227,16 @@ export function CodeExpandDialog({
       </Box>
       <Box
         component="pre"
+        ref={pre}
+        tabIndex={0}
         sx={theme => ({
           flex: 1,
           m: 0,
           p: 2,
           overflow: 'auto',
-          whiteSpace: 'pre',
+          // No sideways scroll: a long line wraps, even with no space in it
+          whiteSpace: 'pre-wrap',
+          overflowWrap: 'anywhere',
           tabSize: 4,
           fontFamily:
             'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -168,6 +247,7 @@ export function CodeExpandDialog({
       >
         {code}
       </Box>
+      <LiveStatus text={isCopied ? copiedLabel : ''} />
     </Dialog>
   )
 }
