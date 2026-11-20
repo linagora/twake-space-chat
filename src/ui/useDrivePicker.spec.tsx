@@ -72,14 +72,16 @@ function renderComposer(drivePicker: DrivePicker): void {
   })
   // With the toasts of the app: a failure is told in one (#1257, Dxxx)
   renderWithTheme(
-    withToasts(
-      <I18n
-        lang="en"
-        defaultLang="en"
-        dictRequire={() => en}
-        polyglot={null}
-        context={null}
-      >
+    // The toasts inside the i18n of the app, as `App` mounts them: the Close
+    // button of an error toast is translated
+    <I18n
+      lang="en"
+      defaultLang="en"
+      dictRequire={() => en}
+      polyglot={null}
+      context={null}
+    >
+      {withToasts(
         <QueryClientProvider client={new QueryClient()}>
           <ChatAppProvider
             value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
@@ -87,8 +89,8 @@ function renderComposer(drivePicker: DrivePicker): void {
             <Composer />
           </ChatAppProvider>
         </QueryClientProvider>
-      </I18n>
-    )
+      )}
+    </I18n>
   )
 }
 

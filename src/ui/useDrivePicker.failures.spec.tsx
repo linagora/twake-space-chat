@@ -125,14 +125,16 @@ function renderConversation(drivePicker: DrivePicker): void {
     drivePicker
   })
   renderWithTheme(
-    withToasts(
-      <I18n
-        lang="en"
-        defaultLang="en"
-        dictRequire={() => en}
-        polyglot={null}
-        context={null}
-      >
+    // The toasts inside the i18n of the app, as `App` mounts them: the Close
+    // button of an error toast is translated
+    <I18n
+      lang="en"
+      defaultLang="en"
+      dictRequire={() => en}
+      polyglot={null}
+      context={null}
+    >
+      {withToasts(
         <QueryClientProvider client={new QueryClient()}>
           <ChatAppProvider
             value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
@@ -140,8 +142,8 @@ function renderConversation(drivePicker: DrivePicker): void {
             <Conversation />
           </ChatAppProvider>
         </QueryClientProvider>
-      </I18n>
-    )
+      )}
+    </I18n>
   )
 }
 
@@ -232,6 +234,19 @@ test('a failed picker can be asked again', async () => {
   })
 })
 
+// The stage is the name of an operation in the diagnostics: only a stage of
+// the picker is one, never whatever an error happens to carry
+test('a failure with a stage the picker does not know is reported, without that stage for name', async () => {
+  const cause = failureAt('made-up')
+  renderConversation(aPicker(() => Promise.reject(cause)))
+
+  openDrive()
+
+  await expectToastAndNoDialog()
+  expect(globalThis.reportError).toHaveBeenCalledWith(cause)
+  expect(stagesReported()).not.toContain('made-up')
+})
+
 test('what is reported of a failure never holds a token, even when its message does', async () => {
   const leaky = failureAt(
     'token',
@@ -281,6 +296,21 @@ describe('the dialog of Drive breaks while it is drawn', () => {
 
     await waitFor(() => {
       expect(stagesReported()).toEqual(['render'])
+    })
+  })
+
+  it('opens again at the next try, once the dialog draws', async () => {
+    const picker = aPicker(() => new Promise(() => undefined))
+    renderConversation(picker)
+    openDrive()
+    await expectToastAndNoDialog()
+
+    mockDialog.isBroken = false
+    openDrive()
+
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    await waitFor(() => {
+      expect(picker.pick).toHaveBeenCalledTimes(1)
     })
   })
 })
