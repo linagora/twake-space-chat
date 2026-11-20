@@ -1,4 +1,4 @@
-// Saving the image of a message (#1254, Dxxx). « Save image as… » of the
+// Saving the image of a message (#1254, D759). « Save image as… » of the
 // browser fetches the address of the image again, outside the service worker
 // that holds the token: on a media URL of the homeserver it saves the JSON
 // error. So wherever the menu of the browser shows on an image of a message,

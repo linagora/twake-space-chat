@@ -51,7 +51,7 @@ export function MediaTile({
   /**
    * A right click on the tile. The caller takes it (`preventDefault`) to show
    * its own menu: the menu of the browser would save the address of the
-   * picture, which it cannot fetch (Dxxx).
+   * picture, which it cannot fetch (D759).
    */
   onContextMenu?: MouseEventHandler<HTMLElement>
 }): ReactElement {

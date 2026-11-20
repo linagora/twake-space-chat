@@ -4,7 +4,7 @@ import { downloadName } from '@/domain/downloadName'
 
 /**
  * Saves the file of a message on the device, decrypted if need be, under a
- * safe and complete name (`downloadName`, Dxxx). Every « Download » of the
+ * safe and complete name (`downloadName`, D759). Every « Download » of the
  * app goes through here: the viewers, the menu of a message, the selection
  * bar and the info of the room.
  */

@@ -85,7 +85,7 @@ interface TileMenu {
  * which only the service worker can fetch (D536). « Save image as » of the
  * browser would fetch it without the token and save the JSON error, so the
  * tile takes the right click and one menu for the whole grid, placed at the
- * pointer, offers what the app can do: open in the viewer, download (Dxxx).
+ * pointer, offers what the app can do: open in the viewer, download (D759).
  * The state lives here (`useState`), not in the room info above.
  *
  * Used by: SharedContent.

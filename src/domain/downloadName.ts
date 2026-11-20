@@ -7,7 +7,7 @@ function isUnsafe(char: string): boolean {
 }
 
 /**
- * The name a file of a message is saved under (Dxxx): the name its sender
+ * The name a file of a message is saved under (D759): the name its sender
  * gave, without path separators nor control characters, and with the
  * extension of its type when it is an image sent without one (`image` of
  * `image/png` is saved as `image.png`). A name that ends with an extension

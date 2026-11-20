@@ -5,7 +5,7 @@
 // the one of its own « Download » (the menu of the message, the button of
 // the viewer).
 //
-// Need (Dxxx): « Download » saves the image under the name its sender gave
+// Need (D759): « Download » saves the image under the name its sender gave
 // it, made safe for a file system, with an extension from its type when the
 // name has none (the Twake Flutter client sends an image without a name: it
 // reads « image » here).

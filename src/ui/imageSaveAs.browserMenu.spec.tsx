@@ -4,7 +4,7 @@
 // that holds the token, so a media URL of the homeserver (authenticated
 // media) comes back as the JSON error « M_MISSING_TOKEN ».
 //
-// Need (Dxxx): wherever a right click on an image of a message shows the menu
+// Need (D759): wherever a right click on an image of a message shows the menu
 // of the browser, what that menu saves is the picture itself (a blob typed as
 // an image), never the media URL of the homeserver. Where the app takes the
 // right click, its own menu must offer to download the file.
