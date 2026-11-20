@@ -97,8 +97,11 @@ export function MeetingCard({
             maxWidth: '100%'
           }}
         >
+          {/* The orange of the mockup: the warning of the theme, which
+              follows the dark scheme */}
           <Button
             variant="contained"
+            color="warning"
             component="a"
             href={video.href}
             target="_blank"
@@ -175,8 +178,8 @@ function DateTile({
       <Box
         component="span"
         sx={theme => ({
-          backgroundColor: theme.vars.palette.primary.main,
-          color: theme.vars.palette.primary.contrastText,
+          backgroundColor: theme.vars.palette.warning.main,
+          color: theme.vars.palette.warning.contrastText,
           fontSize: 9,
           fontWeight: 600,
           lineHeight: '16px',
