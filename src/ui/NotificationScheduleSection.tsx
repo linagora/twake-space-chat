@@ -175,11 +175,11 @@ function ScheduleFields({
   const size = useDense() ? 'small' : 'medium'
   const toggle = (day: number, isOn: boolean): void => {
     const others = schedule.days.filter(listed => listed !== day)
-    onChange({ days: isOn ? [...others, day].sort((a, b) => a - b) : others })
+    onChange({ days: isOn ? [...others, day] : others })
   }
   return (
     <>
-      <FormGroup row aria-label={t('notifications.schedule.days')}>
+      <FormGroup row role="group" aria-label={t('notifications.schedule.days')}>
         {ISO_DAYS.map(day => (
           <FormControlLabel
             key={day}
