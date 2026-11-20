@@ -27,6 +27,9 @@ jest.mock('../chatAppContext', () => ({
     }
   })
 }))
+jest.mock('../useI18n', () => ({
+  useI18n: () => ({ t: (key: string) => key, lang: 'en' })
+}))
 
 const FLAG = 'twake-chat.dev.meetIframe'
 const CHOICE = { ...DEFAULT_CALL_CHOICE, withCamera: true }
