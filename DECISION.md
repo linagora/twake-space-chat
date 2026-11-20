@@ -10789,3 +10789,15 @@ Feedback: « I replied to the message, but having a thread there would have been
 - **Touch**: hidden under a finger, as Reply and « … » (the long press opens the menu, which keeps the item).
 - **Not covered**: a reply already sent stays where it is; moving it to a thread is a later step.
 - `src/ui/MessageItem.tsx` (`MessageToolbarFor`), specs `MessageItem.hoverStartThread.spec.tsx`, `ImageAlbum.hoverActions.spec.tsx`, `e2e/tests/hover-start-thread.e2e.ts` (nightly).
+
+## Dxxx. A meeting of Twake Calendar is drawn as a card (asked by Clément, 2026-11-20; updates D672)
+
+The message D672 sends when a meeting is created read as raw text: « 📅 » and the title, the date, two long links, and under them an empty preview « Twake Calendar ». Clément: « faire une vraie card pour les messages des créations de réunion depuis l'intégration calendar ». D672 had said « No card, no custom event »; the card was left for later until asked (notes of 2026-11-07).
+
+- **Format**: the same `m.text`, its body unchanged (every other client reads it), plus the key `app.twake.chat.meeting` (`MEETING_KEY` of `src/domain/extensions.ts`): `uid`, `title`, `start`, `end`, `all_day`, `time_zone`, `video_conference_url`, `url`. Twake Chat draws a message carrying it as a card, without the text nor the preview of its links.
+- **Matrix spec (D418)**: no stable spec. MSC4496 (`m.calendar.event`, calendar rooms, invites) and MSC4569 (`m.calendar` rooms, JSCalendar state events) are open, without implementation (searched 2026-11-20), and keep a calendar in Matrix; the event here lives in Twake Calendar (CalDAV). An `m.calendar.event` timeline event would be unreadable to the clients without it. Risk: if MSC4496 lands, the key is read beside its event and the sending moved to it.
+- **The card** (Figma, Library Twake, « Calendar / Event Invitation Card », variant Created): a date tile, the title, « When » with the date and hours in the language and the zone of the reader, named (an all-day event: its days in UTC, as D672), « Join the video conference » with a button that copies the link, « See in your Calendar ». The text keeps the zone of the meeting (D672).
+- **Untrusted**: any member or client can write the key. Read once where the message enters: a title (capped), valid dates with the start before the end, links `http(s)` only; anything else leaves the message as text. The join label only for a link of Meet, the Calendar label only for a link of `TWAKE_CALENDAR_URL`; any other link shows its host. The join goes through the handler of a link in a text (`openCallInTwakeSpace`).
+- **The message**: not editable, as a poll; no « Translate » and no automatic translation; a forward keeps the card; the sender's own copy shows the card while it is being sent.
+- **Limits**: the card is the meeting as created: a change or a cancellation in Calendar does not reach it. Messages sent before this decision stay text.
+- `src/domain/meeting.ts`, `src/adapters/matrix/outgoingContent.ts`, `src/adapters/matrix/readMessages.ts`, `src/ds/MeetingCard`, `src/ui/MessageItem.tsx`, `src/ui/useScheduleMeeting.tsx`, `e2e/tests/meeting-card.e2e.ts` (nightly).
