@@ -88,6 +88,7 @@ export function connectSharedSession(): SharedSession | null {
           chatRepository: remote('chatRepository'),
           timelines: remote('timelines'),
           messageSender: remote('messageSender'),
+          scheduledMessages: remote('scheduledMessages'),
           notificationRules: remote('notificationRules'),
           accountPrefs: remote('accountPrefs'),
           roomList: remote('roomList'),

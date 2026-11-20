@@ -27,6 +27,7 @@ import {
   Paper,
   Popover,
   Popper,
+  Typography,
   type SxProps,
   type Theme
 } from '@linagora/twake-mui'
@@ -223,6 +224,8 @@ export interface MessageToolbarMenuItem {
   isDestructive?: boolean
   /** A line above it: the first item of a new section. */
   startsSection?: boolean
+  /** Shown disabled, this reason under its label; a press only closes the menu. */
+  disabledReason?: string
   /** The item opens a dialog. */
   'aria-haspopup'?: 'dialog'
   /** The item opens a submenu (arrow right, press or hover) with these rows. */
@@ -344,6 +347,12 @@ function itemSx(isDestructive: boolean): SxProps<Theme> {
     minHeight: 32,
     typography: 'body2',
     color: isDestructive ? 'error.main' : undefined,
+    // Disabled with its reason: greyed, the reason still easy to read
+    '&[aria-disabled="true"]': {
+      color: 'text.disabled',
+      cursor: 'default',
+      '& p': { color: 'text.secondary' }
+    },
     // twake-mui sizes the icon column to its icon, and greys it with a rule
     // of its own, which only a rule here outranks
     '& .MuiListItemIcon-root': {
@@ -365,7 +374,18 @@ function ItemContent({ item }: { item: MessageToolbarMenuItem }): ReactElement {
   return (
     <>
       <ListItemIcon aria-hidden>{item.icon}</ListItemIcon>
-      <ListItemText disableTypography>{item.label}</ListItemText>
+      <ListItemText
+        disableTypography
+        secondary={
+          item.disabledReason ? (
+            <Typography variant="caption" component="p">
+              {item.disabledReason}
+            </Typography>
+          ) : null
+        }
+      >
+        {item.label}
+      </ListItemText>
       {item.submenu ? (
         <>
           {item.submenu.trailing}
@@ -410,6 +430,9 @@ function MenuEntry({
       aria-haspopup={item.submenu ? 'menu' : item['aria-haspopup']}
       aria-expanded={item.submenu ? isExpanded : undefined}
       data-testid={item['data-testid']}
+      // Not MUI's `disabled`, which takes the item out of the keyboard: a
+      // screen reader still reaches it and reads why
+      aria-disabled={item.disabledReason ? true : undefined}
       onClick={event => {
         if (item.submenu) onOpen(event.currentTarget)
         else onPick(event.nativeEvent)
@@ -560,7 +583,8 @@ function MenuItems({
             onLeave={submenu.leave}
             onPick={event => {
               onClose()
-              item.onClick(event)
+              // A press on a disabled item only closes the menu
+              if (!item.disabledReason) item.onClick(event)
             }}
           />
         ])}

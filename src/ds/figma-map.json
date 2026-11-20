@@ -611,5 +611,9 @@
   "PickedStrip": {
     "status": "todo",
     "note": "Strip of avatars of the people picked (Figma draft in #878)"
+  },
+  "ScheduledRow": {
+    "status": "todo",
+    "note": "Row of « Scheduled messages » (#1185); only an approximate draft in Feature-draft (74:161), no component in Library Twake"
   }
 }
