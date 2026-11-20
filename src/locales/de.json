@@ -475,7 +475,12 @@
       "other": "Mitglieder eines Space können beitreten. Das wird hier nicht geändert.",
       "listed": "Im Verzeichnis",
       "listedHelp": "Jeder kann diesen Raum im öffentlichen Verzeichnis finden."
-    }
+    },
+    "advancedSettings": "Erweiterte Einstellungen",
+    "followAllThreads": "Allen Threads folgen",
+    "followAllThreadsHelp": "Bei jedem neuen Thread und seinen Antworten benachrichtigt werden.",
+    "badgeEveryMessage": "Badge für jede neue Nachricht",
+    "badgeEveryMessageHelp": "Für jede neue Nachricht ein Badge am Raum anzeigen."
   },
   "security": {
     "banner": "Sie sind angemeldet, aber dieses Gerät kann Ihre verschlüsselten Nachrichten noch nicht lesen. Verifizieren Sie es, um sie zu lesen.",

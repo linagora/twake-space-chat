@@ -12,13 +12,19 @@ import { readResolvedThreadIds } from './threadResolved'
 export function readThreadSummaries(
   room: Room,
   userId: string,
-  prefs?: ReadonlyMap<string, ThreadPref>
+  prefs?: ReadonlyMap<string, ThreadPref>,
+  /** « Follow every thread » of the room: a thread without a choice is followed. */
+  followsAllThreads = false
 ): ThreadSummary[] {
   const states = new Map(
-    readThreadStates(room, userId, undefined, prefs).map(state => [
-      state.threadId,
-      state
-    ])
+    readThreadStates(
+      room,
+      userId,
+      undefined,
+      prefs,
+      undefined,
+      followsAllThreads
+    ).map(state => [state.threadId, state])
   )
   const resolved = readResolvedThreadIds(room)
   return (

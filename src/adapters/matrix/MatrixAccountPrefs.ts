@@ -26,6 +26,7 @@ import {
   FOLDERS_TYPE,
   PRIVATE_RECEIPTS_TYPE,
   QUESTION_POPUPS_TYPE,
+  ROOM_NOTIFICATION_PREFS_TYPE,
   SAVED_MESSAGES_TYPE,
   THREAD_PREFS_TYPE,
   THREAD_RULE_PREFIX
@@ -37,6 +38,7 @@ import {
 } from '@/domain/notificationSchedule'
 import { readSeenSteps } from '@/domain/personalizedSteps'
 import { type Result } from '@/domain/result'
+import { readRoomNotificationPrefs } from '@/domain/roomNotificationPrefs'
 import {
   readSavedRefs,
   type SavedMessage,
@@ -81,10 +83,21 @@ export function readIgnoredUsers(client: MatrixClient): readonly string[] {
 export class MatrixAccountPrefs implements AccountPrefs {
   readonly #client: MatrixClient
   readonly #notify: () => void
+  readonly #followsAllThreads: (roomId: string) => boolean
 
-  constructor(client: MatrixClient, notify: () => void) {
+  constructor(
+    client: MatrixClient,
+    notify: () => void,
+    /** « Follow every thread » of a room; by default, as the sync holds it. */
+    followsAllThreads: (roomId: string) => boolean = roomId =>
+      readRoomNotificationPrefs(
+        client.getAccountData(ROOM_NOTIFICATION_PREFS_TYPE)?.getContent(),
+        roomId
+      ).followAllThreads
+  ) {
     this.#client = client
     this.#notify = notify
+    this.#followsAllThreads = followsAllThreads
   }
 
   /** The list chosen here, shown before the sync brings it back. */
@@ -159,11 +172,19 @@ export class MatrixAccountPrefs implements AccountPrefs {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
     const prefs = this.threadPrefs(roomId)
+    // In a room that follows every thread, one the user never wrote in can be
+    // unfollowed: the menu offers it to a followed thread only
+    const followsAll = this.#followsAllThreads(roomId)
     const state =
       room && userId
-        ? readThreadStates(room, userId, undefined, prefs).find(
-            thread => thread.threadId === threadId
-          )
+        ? readThreadStates(
+            room,
+            userId,
+            undefined,
+            prefs,
+            undefined,
+            followsAll
+          ).find(thread => thread.threadId === threadId)
         : undefined
     return Promise.resolve(
       // A thread the SDK does not hold yet: the choice, or not followed
@@ -172,7 +193,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
             isFollowing: state.isParticipating,
             isMuted: state.isMuted ?? false
           }
-        : resolveThreadFollow(false, prefs.get(threadId))
+        : resolveThreadFollow(false, prefs.get(threadId), followsAll)
     )
   }
 

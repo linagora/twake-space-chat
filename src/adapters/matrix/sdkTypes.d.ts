@@ -11,6 +11,7 @@ import {
   type FoldersContent,
   type PersonalizedContent,
   type PageStyleContent,
+  type RoomNotificationPrefsContent,
   type SavedMessagesContent,
   type ThreadPrefsContent,
   type ThreadResolvedContent
@@ -35,6 +36,7 @@ declare module 'matrix-js-sdk/lib/@types/event' {
     'app.twake.chat.question_popups': EnabledContent
     'app.twake.chat.folders': FoldersContent
     'app.twake.chat.thread_prefs': ThreadPrefsContent
+    'app.twake.chat.room_notification_prefs': RoomNotificationPrefsContent
     'app.twake.chat.archived_rooms': ArchiveContent
     'app.twake.chat.analytics_consent': AnalyticsConsentContent
   }

@@ -1166,6 +1166,26 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  /** The next saves of the advanced settings of a room fail (tests). */
+  failsRoomNotificationPrefs = false
+
+  /** « Follow every thread » and « Badge every new message » of a room. */
+  saveRoomNotificationPrefs(
+    roomId: string,
+    prefs: { followAllThreads: boolean; badgeEveryMessage: boolean }
+  ): Promise<Result<RoomRequestError>> {
+    if (this.failsRoomNotificationPrefs) {
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    }
+    this.flags.set(roomId, {
+      ...(this.flags.get(roomId) ?? NO_FLAGS),
+      followAllThreads: prefs.followAllThreads,
+      badgeEveryMessage: prefs.badgeEveryMessage
+    })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
   saveRoomTag(
     roomId: string,
     tag: RoomTag | null

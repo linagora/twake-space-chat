@@ -90,6 +90,9 @@ export const chatKeys = {
     ['unread-threads', accountKey] as const,
   threadFollow: (accountKey: string, roomId: string, threadId: string) =>
     ['thread-follow', accountKey, roomId, threadId] as const,
+  // Not room-scoped: global account data, which a change of no room moves
+  roomNotificationPrefs: (accountKey: string, roomId: string) =>
+    ['room-notification-prefs', accountKey, roomId] as const,
   contactsAll: (accountKey: string) => ['contacts', accountKey] as const,
   contacts: (accountKey: string, text: string) =>
     ['contacts', accountKey, text] as const,
@@ -242,6 +245,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   thread: true,
   'thread-resolution': true,
   'thread-follow': true,
+  'room-notification-prefs': true,
   'timeline-unread': true,
   'unread-threads': true,
   contacts: false,
@@ -409,6 +413,23 @@ export const timelineUnreadQuery = (
     // Not kept: a count from the last visit would open the room at its end
     // and read what came since, unseen
     gcTime: 0
+  })
+
+/**
+ * « Advanced settings » of a room: follow every thread, badge every new
+ * message. Global account data: refetched by `LiveUpdates` at every change
+ * of the account, so a change made in another tab shows. Used by:
+ * RoomNotificationPrefsDialog.
+ */
+export const roomNotificationPrefsQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.roomNotificationPrefs(accountKey, roomId),
+    queryFn: () => app.rooms.fetchRoomNotificationPrefs(roomId),
+    networkMode: LOCAL_READ
   })
 
 /**

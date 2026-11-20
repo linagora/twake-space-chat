@@ -14,6 +14,7 @@ import {
   type RoomList,
   type RoomListProgress
 } from '@/application/ports/RoomList'
+import { ROOM_NOTIFICATION_PREFS_TYPE } from '@/domain/extensions'
 import {
   type RoomFlags,
   type RoomReadState,
@@ -22,6 +23,11 @@ import {
 } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
+import {
+  readRoomNotificationPrefs,
+  withRoomNotificationPrefs,
+  type RoomNotificationPrefs
+} from '@/domain/roomNotificationPrefs'
 import { type ThreadPref } from '@/domain/threadFollow'
 
 import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
@@ -96,6 +102,8 @@ export class MatrixRoomListReader implements RoomList {
   readonly #folders = new Map<string, string[]>()
   /** « Mark as unread » chosen here, shown before the sync confirms it. */
   readonly #markedUnread = new Map<string, boolean>()
+  /** The advanced settings saved here, shown before the sync confirms them. */
+  readonly #notificationPrefsHere = new Map<string, RoomNotificationPrefs>()
   /** By room, the last message past the sync window: null while asked or none. */
   readonly #lastBeyondSync = new Map<string, MatrixEvent | null>()
   /** One request at a time: a large account would send them all at once. */
@@ -352,8 +360,76 @@ export class MatrixRoomListReader implements RoomList {
       ),
       isMarkedUnread: markedUnread.value,
       tag: tag.value,
-      folders: folders.value
+      folders: folders.value,
+      ...this.#notificationFlags(roomId)
     })
+  }
+
+  /** Only the switches that are on: a room never set has neither flag. */
+  #notificationFlags(
+    roomId: string
+  ): Pick<RoomFlags, 'followAllThreads' | 'badgeEveryMessage'> {
+    const { followAllThreads, badgeEveryMessage } =
+      this.#notificationPrefs(roomId)
+    return {
+      ...(followAllThreads && { followAllThreads }),
+      ...(badgeEveryMessage && { badgeEveryMessage })
+    }
+  }
+
+  /** The advanced settings of the room: saved here, until the sync echoes them. */
+  #notificationPrefs(roomId: string): RoomNotificationPrefs {
+    const { value, isEchoed } = localEcho(
+      this.#notificationPrefsHere.get(roomId),
+      readRoomNotificationPrefs(this.#syncedNotificationPrefs(), roomId),
+      sameJson
+    )
+    if (isEchoed) this.#notificationPrefsHere.delete(roomId)
+    return value
+  }
+
+  #syncedNotificationPrefs(): unknown {
+    return this.#client
+      .getAccountData(ROOM_NOTIFICATION_PREFS_TYPE)
+      ?.getContent()
+  }
+
+  /**
+   * « Follow every thread » of the room. Read by the notifications of the
+   * tab, the activity and the menu of a thread, so that they follow the
+   * threads as the unread count does.
+   */
+  followsAllThreads(roomId: string): boolean {
+    return this.#notificationPrefs(roomId).followAllThreads
+  }
+
+  async saveRoomNotificationPrefs(
+    roomId: string,
+    prefs: RoomNotificationPrefs
+  ): Promise<Result<RoomRequestError>> {
+    let content = withRoomNotificationPrefs(
+      this.#syncedNotificationPrefs(),
+      roomId,
+      prefs
+    )
+    // A save of another room the sync has not brought back yet is kept
+    for (const [otherId, other] of this.#notificationPrefsHere) {
+      if (otherId !== roomId)
+        content = withRoomNotificationPrefs(content, otherId, other)
+    }
+    try {
+      await this.#client.setAccountData(ROOM_NOTIFICATION_PREFS_TYPE, content)
+      // eslint-disable-next-line no-restricted-syntax -- expected: the result tells the user it was not saved
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    // As read back, so that the echo compares field by field
+    this.#notificationPrefsHere.set(
+      roomId,
+      readRoomNotificationPrefs(content, roomId)
+    )
+    this.#notify()
+    return { ok: true }
   }
 
   async saveRoomTag(
@@ -444,7 +520,8 @@ export class MatrixRoomListReader implements RoomList {
               userId,
               this.#readMarks.get(roomId),
               this.#threadPrefs(roomId),
-              this.#isIgnored
+              this.#isIgnored,
+              this.followsAllThreads(roomId)
             )
           }
         : readState

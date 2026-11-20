@@ -45,13 +45,21 @@ export function withThreadPref(
   return [{ roomId, threadId, pref }, ...others].slice(0, MAX_THREAD_PREFS)
 }
 
-/** The choice beats taking part; a muted thread is still followed. */
+/**
+ * The choice beats taking part; a muted thread is still followed. In a room
+ * that follows every thread (« Advanced settings »), a thread without a
+ * choice is followed even when the user never wrote in it.
+ */
 export function resolveThreadFollow(
   isParticipating: boolean,
-  pref: ThreadPref | undefined
+  pref: ThreadPref | undefined,
+  followsAllThreads = false
 ): ThreadFollow {
   return {
-    isFollowing: pref === undefined ? isParticipating : pref !== 'unfollow',
+    isFollowing:
+      pref === undefined
+        ? isParticipating || followsAllThreads
+        : pref !== 'unfollow',
     isMuted: pref === 'mute'
   }
 }

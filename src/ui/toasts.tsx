@@ -7,7 +7,7 @@ import {
   type ReactNode
 } from 'react'
 
-import { Snackbar } from '@linagora/twake-mui'
+import { Portal, Snackbar } from '@linagora/twake-mui'
 
 import { ToastClose } from './ToastClose'
 import { describeError } from './describeError'
@@ -96,7 +96,9 @@ function dismiss(id: number): void {
  * it under the pointer) or a click elsewhere; one with an action, or an
  * error, has no timer, a Close button, and ignores clicks elsewhere.
  * Mounted once by App (and by the specs, through withToasts); unmounting it
- * drops what was waiting.
+ * drops what was waiting. In a portal of its own, added to the page when it
+ * shows: an open dialog hides the rest of the page from screen readers
+ * (`aria-hidden`), and an error of that dialog must still be heard.
  */
 export function ToastHost(): ReactElement | null {
   const shown = useSyncExternalStore(
@@ -118,24 +120,26 @@ export function ToastHost(): ReactElement | null {
   }
   const isSticky = shown.isError === true || shown.action !== undefined
   return (
-    <Snackbar
-      // A new toast starts its own timer
-      key={shown.id}
-      open
-      autoHideDuration={isSticky ? null : TOAST_MS}
-      message={shown.message}
-      data-testid={shown.testId}
-      onClose={(_event, reason) => {
-        if (!isSticky || reason !== 'clickaway') close()
-      }}
-      action={
-        isSticky ? (
-          <>
-            {shown.action?.(close)}
-            <ToastClose onClose={close} />
-          </>
-        ) : undefined
-      }
-    />
+    <Portal>
+      <Snackbar
+        // A new toast starts its own timer
+        key={shown.id}
+        open
+        autoHideDuration={isSticky ? null : TOAST_MS}
+        message={shown.message}
+        data-testid={shown.testId}
+        onClose={(_event, reason) => {
+          if (!isSticky || reason !== 'clickaway') close()
+        }}
+        action={
+          isSticky ? (
+            <>
+              {shown.action?.(close)}
+              <ToastClose onClose={close} />
+            </>
+          ) : undefined
+        }
+      />
+    </Portal>
   )
 }
