@@ -39,6 +39,7 @@ import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type OpenIdToken } from '@/application/ports/OpenId'
 import { type OwnProfile } from '@/application/ports/OwnProfile'
 import { type Polls } from '@/application/ports/Polls'
+import { type ScheduledMessages } from '@/application/ports/ScheduledMessages'
 import { type Presence } from '@/application/ports/Presence'
 import { type PushPusher } from '@/application/ports/PushPusher'
 import { type RoomList } from '@/application/ports/RoomList'
@@ -72,6 +73,7 @@ export interface MatrixServices {
   chatRepository: ChatRepository
   timelines: Timelines
   messageSender: MessageSender
+  scheduledMessages: ScheduledMessages
   notificationRules: NotificationRules
   accountPrefs: AccountPrefs
   roomList: RoomList
@@ -223,6 +225,7 @@ export async function startMatrixServices(
     chatRepository: chat.repository,
     timelines: chat.timelines,
     messageSender: chat.messageSender,
+    scheduledMessages: chat.scheduledMessages,
     notificationRules: chat.notificationRules,
     accountPrefs: chat.accountPrefs,
     roomList: chat.roomList,

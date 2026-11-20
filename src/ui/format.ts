@@ -70,8 +70,9 @@ const startOfDay = (epochMs: number): number => {
 }
 
 /**
- * « Today », « Yesterday », then « Monday 5 October » (the year when it is
- * not this one), in the language of the interface.
+ * « Today », « Yesterday », « Tomorrow » (a scheduled message), then
+ * « Monday 5 October » (the year when it is not this one), in the language
+ * of the interface.
  */
 export function formatDay(
   epochMs: number,
@@ -79,7 +80,7 @@ export function formatDay(
   locale: string
 ): string {
   const days = Math.round((startOfDay(epochMs) - startOfDay(now)) / DAY_MS)
-  if (days === 0 || days === -1) {
+  if (Math.abs(days) <= 1) {
     const word = new Intl.RelativeTimeFormat(locale, {
       numeric: 'auto'
     }).format(days, 'day')

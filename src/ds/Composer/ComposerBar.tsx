@@ -12,7 +12,12 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { useUnfold } from '../motion'
 import { AttachMenu } from './AttachMenu'
-import { EmojiButton, Trailing, type EmojiProps } from './ComposerTools'
+import {
+  EmojiButton,
+  ScheduledButton,
+  Trailing,
+  type EmojiProps
+} from './ComposerTools'
 import {
   FormatToolbar,
   type FormattingLabels,
@@ -128,6 +133,7 @@ export function ComposerBar({
   emoji,
   onEmoji,
   voice,
+  scheduled,
   send
 }: {
   attach: AttachProps
@@ -139,9 +145,12 @@ export function ComposerBar({
   emoji?: EmojiProps
   onEmoji: (emoji: string) => void
   voice?: Parameters<typeof Trailing>[0]['voice']
+  /** Opens the scheduled messages of the room, while there are some. */
+  scheduled?: { label: string; onClick: () => void }
   send: {
     label: string
     silentLabel?: string
+    schedule?: Parameters<typeof Trailing>[0]['schedule']
     onSendSilently?: () => void
     /** Something to send, or a file waiting: Send shows. */
     hasContent: boolean
@@ -189,10 +198,12 @@ export function ComposerBar({
           <EmojiButton emoji={emoji} disabled={disabled} onInsert={onEmoji} />
         ) : null}
       </Box>
+      {scheduled ? <ScheduledButton {...scheduled} /> : null}
       <Trailing
         voice={voice}
         sendLabel={send.label}
         sendSilentLabel={send.silentLabel}
+        schedule={send.schedule}
         onSendSilently={send.onSendSilently}
         disabled={disabled}
         hasContent={send.hasContent}
