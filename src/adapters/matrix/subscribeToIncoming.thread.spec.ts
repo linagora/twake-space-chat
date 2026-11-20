@@ -301,7 +301,7 @@ describe('subscribeToIncoming, a reply in a thread, on a server with threads', (
     const { client, arrive, noticesOf } = setup()
     jest
       .spyOn(client, 'fetchRoomEvent')
-      .mockReturnValue(new Promise<never>(() => {}))
+      .mockReturnValue(new Promise<never>(() => undefined))
     jest.spyOn(client, 'paginateEventTimeline').mockResolvedValue(true)
 
     await arrive(message(ROOT, ALICE), message('$reply', BOB, ROOT))
@@ -318,7 +318,7 @@ describe('subscribeToIncoming, a reply in a thread, on a server with threads', (
     const { client, arrive, noticesOf } = setup()
     jest
       .spyOn(client, 'fetchRoomEvent')
-      .mockReturnValue(new Promise<never>(() => {}))
+      .mockReturnValue(new Promise<never>(() => undefined))
     jest.spyOn(client, 'paginateEventTimeline').mockResolvedValue(true)
 
     await arrive(message('$reply', BOB, ROOT))
@@ -342,7 +342,7 @@ describe('subscribeToIncoming, a reply in a thread, on a server with threads', (
       .spyOn(client, 'fetchRoomEvent')
       .mockRejectedValue(new Error('M_NOT_FOUND'))
     // The SDK logs the failure and goes on
-    jest.spyOn(console, 'error').mockImplementation(() => {})
+    jest.spyOn(console, 'error').mockImplementation(() => undefined)
     jest.spyOn(client, 'paginateEventTimeline').mockResolvedValue(true)
 
     await arrive(message('$reply', BOB, ROOT))
