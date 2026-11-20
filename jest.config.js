@@ -23,6 +23,9 @@ const ESM_PACKAGES = [
 /** @type {import('jest').Config} */
 export default {
   testEnvironment: 'node',
+  // Whole screens are rendered: a test takes 0.2 to 1 s alone but passed the
+  // default 5 s when a full parallel run starves the CPU
+  testTimeout: 20000,
   // Set by the build (rsbuild.config.ts), read by the blur of the camera
   globals: { __MEDIAPIPE_VERSION__: '0.10.14' },
   resetMocks: true,

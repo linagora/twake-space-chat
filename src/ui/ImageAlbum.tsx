@@ -31,6 +31,22 @@ import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 import { useStillFrame } from './useStillFrame'
 
+/** « Forward » on a tile forwards the whole album: one message to its sender. */
+function forwardingAlbum(
+  actions: MessageActions | undefined,
+  messages: readonly Message[]
+): MessageActions | undefined {
+  const { onForwardMany } = actions ?? {}
+  return actions && onForwardMany
+    ? {
+        ...actions,
+        onForward: () => {
+          onForwardMany(messages)
+        }
+      }
+    : actions
+}
+
 /**
  * One image of an album, still a message of its own: its menu of actions,
  * its reactions, its place for a link (`message-<id>`).
@@ -101,6 +117,7 @@ function AlbumTile({
             roomId={roomId}
             messageId={message.id}
             actions={actions}
+            reactions={message.reactions}
             onOpenProfile={onOpenProfile}
             hoverAlign={column}
             onStartThread={
@@ -125,19 +142,12 @@ function AlbumTile({
                 emoji: reaction.key,
                 smart_count: reaction.count
               }),
-              names: reaction.senders.map(sender => sender.name),
-              avatars: reaction.senders.map((sender, index) => (
-                <PersonAvatar
-                  key={index}
-                  name={sender.name}
-                  mxcUrl={sender.avatarUrl}
-                  size={18}
-                  inButton
-                />
-              ))
+              reactors: reaction.senders.map(sender => ({
+                id: sender.userId ?? sender.name,
+                name: sender.name
+              }))
             }))}
             onToggle={actions.onReact}
-            moreLabel={t('chat.whoReacted')}
           />
         ) : undefined
       }
@@ -188,7 +198,9 @@ export function ImageAlbum({
   const last = messages.at(-1)
   if (!first || !last) return null
   // Asked once per image: the bubble and the tile of the last one share it
-  const allActions = messages.map(actionsFor)
+  const allActions = messages.map(message =>
+    forwardingAlbum(actionsFor(message), messages)
+  )
   return (
     <MessageBubble
       data-testid="image-album"
@@ -244,6 +256,12 @@ export function ImageAlbum({
             }
           />
         ) : null
+      }
+      // Once for the album, never per tile: its images are all forwarded or none is (`groupAlbums`)
+      forwardedLabel={
+        messages.every(message => message.isForwarded)
+          ? t('chat.forwardedMessage')
+          : null
       }
       quote={
         first.replyTo

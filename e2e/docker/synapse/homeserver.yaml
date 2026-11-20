@@ -1,5 +1,5 @@
 # Copied over the generated file by scripts/start.sh, which keeps the signing
-# key and the log config that `generate` made.
+# key that `generate` made; log.config is copied next to it.
 server_name: localhost
 public_baseurl: http://localhost:8008/
 pid_file: /data/homeserver.pid
@@ -23,6 +23,22 @@ listeners:
     bind_addresses: ['0.0.0.0']
     resources:
       - names: [client, federation]
+  # Prometheus metrics, for the load runs: the time to get a database
+  # connection (synapse_storage_schedule_time), the transactions, the GC. Not
+  # published on the host: reached from the stack's network only
+  - port: 9000
+    type: metrics
+    bind_addresses: ['0.0.0.0']
+  # Replication, for the sync worker of the load runs (SYNAPSE_SYNC_WORKERS=1:
+  # workers.yaml, appended by scripts/start.sh, then names it in instance_map).
+  # Unused without a worker
+  - port: 9093
+    type: http
+    bind_addresses: ['0.0.0.0']
+    resources:
+      - names: [replication]
+
+enable_metrics: true
 
 tls_certificate_path: /data/tls.crt
 tls_private_key_path: /data/tls.key
@@ -35,9 +51,16 @@ database:
     database: synapse
     host: postgres
     cp_min: 2
-    cp_max: 10
+    # 10 made the cheap reads queue behind the commits under load (100 req/s);
+    # PostgreSQL allows 100 connections
+    cp_max: 30
 
-log_config: /data/localhost.log.config
+log_config: /data/log.config
+
+# Python's [700, 10, 10] collected the young generation every few requests
+# under load, each time pausing the reactor (5.5% of it). gc_min_interval is
+# not set: this Synapse does not apply it
+gc_thresholds: [50000, 20, 20]
 media_store_path: /data/media_store
 signing_key_path: /data/localhost.signing.key
 registration_shared_secret: e2e-registration-secret

@@ -13,6 +13,51 @@ import {
 
 const SPACE = 'https://space.twake.test'
 
+// The overlay of Twake Space is told by twake-mui; a fake stands for it
+let mockOverlay: SpaceOverlay | null = null
+jest.mock('@linagora/twake-mui', () => ({
+  ...jest.requireActual<Record<string, unknown>>('@linagora/twake-mui'),
+  connectSpaceOverlay: (): SpaceOverlay | null => mockOverlay
+}))
+
+/** An overlay that connects on demand, whose body a previous frame filled */
+function staleOverlay(status: 'connecting' | 'connected' = 'connecting'): {
+  body: HTMLElement
+  overlay: SpaceOverlay
+  connect: () => void
+  notify: () => void
+} {
+  const body = document.createElement('body')
+  body.append(document.createElement('div')) // the dialog a dead frame left
+  let state = status
+  const listeners = new Set<() => void>()
+  const overlay: SpaceOverlay = {
+    getStatus: () => state,
+    getBody: () => (state === 'connected' ? body : null),
+    subscribe: listener => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    }
+  }
+  return {
+    body,
+    overlay,
+    connect: () => {
+      state = 'connected'
+      listeners.forEach(listener => {
+        listener()
+      })
+    },
+    notify: () => {
+      listeners.forEach(listener => {
+        listener()
+      })
+    }
+  }
+}
+
 /** Twake Space greets the frame on each of its loads */
 function greet(parent: Window, origin: string = SPACE): void {
   window.dispatchEvent(
@@ -244,5 +289,92 @@ describe('the contract with Twake Space', () => {
     releaseCall()
 
     expect(fills()).toEqual([true, false])
+  })
+
+  describe('the overlay a previous frame of Chat left behind', () => {
+    afterEach(() => {
+      mockOverlay = null
+    })
+
+    function open(fake: ReturnType<typeof staleOverlay>): SpaceOverlay {
+      mockOverlay = fake.overlay
+      connectTwakeSpace()
+      greet(parent)
+      const overlay = connectChatOverlay()
+      if (!overlay) throw new Error('no overlay')
+      return overlay
+    }
+
+    it('is empty by the time the dialogs of this frame may use it', () => {
+      const fake = staleOverlay()
+      const overlay = open(fake)
+      const seen: number[] = []
+      overlay.subscribe(() => {
+        seen.push(overlay.getBody()?.childNodes.length ?? -1)
+      })
+
+      fake.connect()
+
+      expect(seen).toEqual([0])
+      expect(overlay.getBody()?.childNodes).toHaveLength(0)
+    })
+
+    it('is empty when the overlay was already connected', () => {
+      const overlay = open(staleOverlay('connected'))
+
+      expect(overlay.getBody()?.childNodes).toHaveLength(0)
+    })
+
+    it('keeps what this frame renders after the connection', () => {
+      const fake = staleOverlay()
+      const overlay = open(fake)
+      fake.connect()
+      const portal = document.createElement('div')
+      overlay.getBody()?.append(portal)
+
+      fake.notify()
+      overlay.getBody()
+      overlay.getStatus()
+
+      expect(Array.from(fake.body.childNodes)).toEqual([portal])
+    })
+
+    // The raw body is read: nothing is called on the returned wrapper, as
+    // Twake Space reads the region from the body by itself
+    it('is emptied on return when already connected, whatever the app calls', () => {
+      const fake = staleOverlay('connected')
+      open(fake)
+
+      expect(fake.body.childNodes).toHaveLength(0)
+    })
+
+    it('is emptied when it connects, whatever the app calls', () => {
+      const fake = staleOverlay()
+      open(fake)
+      expect(fake.body.childNodes).toHaveLength(1)
+
+      fake.connect()
+
+      expect(fake.body.childNodes).toHaveLength(0)
+    })
+
+    it('keeps the nodes this frame adds after it was emptied', () => {
+      const fake = staleOverlay('connected')
+      open(fake)
+      const portal = document.createElement('div')
+      fake.body.append(portal)
+
+      fake.notify()
+
+      expect(Array.from(fake.body.childNodes)).toEqual([portal])
+    })
+
+    it('leaves the body of an overlay that is still connecting alone', () => {
+      const fake = staleOverlay()
+      const overlay = open(fake)
+
+      expect(overlay.getBody()).toBeNull()
+      expect(fake.body.childNodes).toHaveLength(1)
+    })
   })
 })

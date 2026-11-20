@@ -131,7 +131,11 @@ export function ThreadConversation({
   const { attachments } = uploads
 
   return (
-    <DropZone label={t('chat.dropToSend')} onDrop={uploads.attach}>
+    <DropZone
+      label={t('chat.dropToSend')}
+      onDrop={uploads.attach}
+      disabled={messageActions.composer.isEditing}
+    >
       <Stack grow>
         {messageActions.selection.ids ? (
           <MessageSelectionBar

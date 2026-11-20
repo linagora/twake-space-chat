@@ -18,6 +18,7 @@ import {
 import { Box, useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import { arriving, EASE_DRAWER } from '../motion'
+import { barShownOnScroll, showBarOnScroll } from '../scrollbarOnScroll'
 import { visuallyHidden } from '../visuallyHidden'
 import { MIN_CONVERSATION_WIDTH, PANE_GAPS, PANE_WIDTH } from './layout'
 
@@ -139,6 +140,13 @@ export function ChatShell({
       document.removeEventListener('keydown', close)
     }
   }, [isOverlaid, isEndModal, hasEnd, onEndClose])
+  // The side pane shows its scroll bar while it scrolls. An Effect, not its
+  // ref: that ref is made again at each render, which would drop the bar
+  const showsEnd = Boolean(end)
+  useEffect(() => {
+    const pane = regions.current[4]
+    return showsEnd && pane ? showBarOnScroll(pane) : undefined
+  }, [showsEnd])
   const mainRole = (pane: ShellPane): 'main' | undefined =>
     isNarrow && narrowPane === pane && pane !== 'main' ? 'main' : undefined
   const shownWhenNarrow = (pane: ShellPane, extra: object = {}): object => ({
@@ -367,6 +375,7 @@ export function ChatShell({
             }}
             sx={{
               ...sidePane,
+              ...barShownOnScroll,
               // Scrolls down only: what arrives from the side, or a title
               // read by screen readers, never adds a bar across
               overflowX: 'hidden',

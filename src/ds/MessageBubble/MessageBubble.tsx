@@ -29,6 +29,7 @@ import { oneLine } from '@/ds/text'
 
 import { CAN_HOVER, CANNOT_HOVER } from '../hover'
 import { EASE_OUT } from '../motion'
+import { ForwardedMark } from './ForwardedMark'
 
 /** A stronger tint that settles on the highlight: the eye finds the message after a jump. */
 const settling = keyframes({ from: { opacity: 1 }, to: { opacity: 0 } })
@@ -86,6 +87,8 @@ export interface MessageBubbleProps {
   isHideAuthor?: boolean
   /** The message this one answers, shown above the text; a click goes to it. */
   quote?: { author: string; text: string; onClick?: () => void } | null
+  /** « Forwarded message »: a line at the top of the bubble, above the quote. */
+  forwardedLabel?: string | null
   /** « edited », after the time. */
   editedLabel?: string | null
   /**
@@ -93,7 +96,10 @@ export interface MessageBubbleProps {
    * Null keeps their place: the bubble does not move once they come.
    */
   toolbar?: ReactNode
-  /** Reactions: under the bubble, which keeps its size once one comes. */
+  /**
+   * Reactions: a pill over the foot of the bubble, which gets 12 px more at
+   * its foot once one comes, so that the time and the ticks stay in view.
+   */
   reactions?: ReactNode
   /** The message is pinned: a pin before the time; `pinnedLabel` names it. */
   isPinned?: boolean
@@ -222,6 +228,7 @@ function MessageBubbleView({
   authorLabel,
   botLabel,
   quote,
+  forwardedLabel,
   editedLabel,
   toolbar,
   reactions,
@@ -250,7 +257,6 @@ function MessageBubbleView({
     : palette.background.paper
   // Under an image, a GIF or a poll, the time closes the bubble
   const hasChildren = Children.toArray(children).length > 0
-  // The reactions stand under the bubble: adding one never resizes it
   const hasBottomRow = hasChildren
   const meta = (
     <Typography
@@ -501,7 +507,14 @@ function MessageBubbleView({
                 // The compact layout tightens the space between messages, not
                 // inside them: the text keeps its margin in the bubble (Figma: 16 px)
                 px: 2,
-                py: isDense ? 0.75 : 1,
+                pt: isDense ? 0.75 : 1,
+                // The reactions come 12 px up over the foot: that much more
+                // under the time and the ticks, which they would cover
+                pb: reactions
+                  ? `calc(${theme.spacing(isDense ? 0.75 : 1)} + 12px)`
+                  : isDense
+                    ? 0.75
+                    : 1,
                 borderRadius: '16px',
                 backgroundColor: jumboEmoji ? 'transparent' : bubbleColor,
                 boxShadow: jumboEmoji ? 'none' : '0 1px 1px rgba(0, 0, 0, 0.1)',
@@ -546,6 +559,7 @@ function MessageBubbleView({
                   {botLabel ? <BotBadge label={botLabel} /> : null}
                 </Box>
               ) : null}
+              <ForwardedMark label={forwardedLabel} />
               {quote ? (
                 <Box
                   data-testid="message-quote"
@@ -695,8 +709,18 @@ function MessageBubbleView({
           {reactions ? (
             <Box
               sx={{
-                // Under the bubble, past the place of the avatar
-                ml: onRight ? 0 : `${String(AVATAR_SIZE + AVATAR_GAP)}px`
+                // Past the place of the avatar, over the bottom edge of the
+                // bubble (Messenger): 12 px up over it (the bubble keeps that
+                // much more at its foot, see `pb`), 12 px down, the 4 px
+                // of gap and the 4 px under it keeping the next message clear
+                // 12 px in from the corner
+                [onRight ? 'mr' : 'ml']: onRight
+                  ? '12px'
+                  : `${String(AVATAR_SIZE + AVATAR_GAP + 12)}px`,
+                mt: '-16px',
+                mb: '4px',
+                position: 'relative',
+                zIndex: 1
               }}
             >
               {reactions}

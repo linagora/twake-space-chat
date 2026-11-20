@@ -167,7 +167,7 @@
     "moreReactions": "Thêm cảm xúc",
     "quickReactions": "Cảm xúc nhanh",
     "reaction": "%{emoji}: %{smart_count} lượt bày tỏ cảm xúc",
-    "whoReacted": "Ai đã bày tỏ cảm xúc",
+    "reactions": "Cảm xúc",
     "replyingTo": "Đang trả lời %{name}",
     "editing": "Đang chỉnh sửa tin nhắn",
     "edited": "(đã chỉnh sửa)",
@@ -177,6 +177,7 @@
     "deleteText": "Tin nhắn sẽ bị xóa đối với mọi người trong cuộc trò chuyện.",
     "actionFailed": "Thao tác không thành công. %{reason}",
     "typingOne": "%{name} đang nhập…",
+    "typingDirect": "đang nhập…",
     "typingTwo": "%{first} và %{second} đang nhập…",
     "typingMany": "Nhiều người đang nhập…",
     "mentionSuggestions": "Người để nhắc đến",
@@ -206,6 +207,7 @@
     "notSent": "Chưa gửi được.",
     "discard": "Bỏ",
     "unavailable": "Cuộc trò chuyện này không tồn tại, hoặc bạn không tham gia.",
+    "privateOrMissing": "Cuộc trò chuyện này là riêng tư hoặc không tồn tại. Hãy nhờ một thành viên mời bạn.",
     "tryJoin": "Thử tham gia",
     "joinFailed": "Không thể tham gia: hãy nhờ một thành viên mời bạn.",
     "loadingTooLong": "Cuộc trò chuyện tải quá lâu. Hãy kiểm tra kết nối rồi thử lại.",
@@ -237,6 +239,7 @@
     "assistantMeeting": "Tạo cuộc họp",
     "forwardTitle": "Chuyển tiếp tới…",
     "forwarded": "Đã chuyển tiếp tới %{name}",
+    "forwardedMessage": "Tin nhắn được chuyển tiếp",
     "pin": "Ghim",
     "unpin": "Bỏ ghim",
     "save": "Lưu",
@@ -325,10 +328,17 @@
       "space": "Thông tin không gian"
     },
     "members": "%{smart_count} thành viên",
+    "accessLine": {
+      "invite": "Riêng tư · Chỉ khi được mời",
+      "knock": "Riêng tư · Theo yêu cầu",
+      "public": "Công khai",
+      "other": "Thành viên của Space"
+    },
     "search": "Tìm kiếm",
     "publicLink": "Liên kết công khai",
     "description": "Mô tả",
     "shareLink": "Chia sẻ liên kết",
+    "shareLinkInviteOnly": "Chỉ người được mời mới mở được.",
     "linkCopied": "Đã sao chép liên kết",
     "linkRefused": "Trình duyệt từ chối sao chép liên kết",
     "copy": "Sao chép",
@@ -559,6 +569,9 @@
     "add": "Thêm thành viên",
     "searchContacts": "Tìm liên hệ",
     "addSubmit": "Thêm",
+    "inviteReaders": "Mời người đọc",
+    "inviteReadersSubmit": "Mời",
+    "roleOf": "Vai trò của %{name}",
     "moreFor": "Thao tác cho %{name}",
     "readOnly": "Chỉ đọc",
     "makeReadOnly": "Đặt chỉ đọc",
@@ -898,13 +911,14 @@
   "analytics": {
     "title": "Giúp cải thiện Twake Chat?",
     "text": "Đo lường cách dùng ứng dụng, không có nội dung tin nhắn hay tên của bạn. Bạn có thể đổi ý trong phần cài đặt.",
-    "textErrors": "Gửi báo cáo ẩn danh khi ứng dụng gặp lỗi, không kèm nội dung tin nhắn của bạn. Bạn có thể đổi ý trong phần cài đặt.",
-    "textBoth": "Đo mức sử dụng ứng dụng và gửi báo cáo lỗi, không kèm nội dung tin nhắn hay tên của bạn. Bạn có thể đổi ý trong phần cài đặt.",
     "accept": "Đồng ý",
     "refuse": "Từ chối",
-    "setting": "Đo lường sử dụng",
-    "settingErrors": "Báo cáo lỗi",
-    "settingBoth": "Đo mức sử dụng và báo cáo lỗi"
+    "setting": "Đo lường sử dụng"
+  },
+  "crash": {
+    "title": "Đã xảy ra lỗi",
+    "text": "Ứng dụng gặp sự cố. Hãy tải lại trang để tiếp tục.",
+    "reload": "Tải lại"
   },
   "call": {
     "title": "Cuộc gọi",
@@ -1181,6 +1195,10 @@
       "translate-english": "Sang tiếng Anh",
       "translate-russian": "Sang tiếng Nga",
       "translate-vietnamese": "Sang tiếng Việt",
+      "translate-german": "Sang tiếng Đức",
+      "translate-spanish": "Sang tiếng Tây Ban Nha",
+      "translate-italian": "Sang tiếng Ý",
+      "translate-mongolian": "Sang tiếng Mông Cổ",
       "summarize": "Tóm tắt"
     }
   },
@@ -1349,7 +1367,6 @@
     "block": "Chặn",
     "deleteTitle": "Xóa cuộc trò chuyện này?",
     "deleteText": "Cuộc trò chuyện biến mất khỏi danh sách và lịch sử bị ẩn với bạn; các thành viên khác vẫn giữ nó. Bạn vẫn là thành viên nên nó sẽ quay lại khi có tin nhắn mới. Để không nhận nữa, hãy rời cuộc trò chuyện.",
-    "addToContacts": "Thêm %{name} vào danh bạ",
     "unavailable": "Người dùng này không còn khả dụng.",
     "disabled": "Tin nhắn và tương tác đã bị tắt.",
     "congrats": "Chúc mừng cuộc trò chuyện mới của bạn!",

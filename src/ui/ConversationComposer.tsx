@@ -28,6 +28,28 @@ import { useRoomSuggestions } from './useRoomSuggestions'
 import { useScribe } from './useScribe'
 
 /**
+ * What the composer offers for files: nothing while a message is corrected.
+ * A product choice (D737): an edit changes the text, and a file goes out as
+ * its own message (the text of an edit never becomes the caption of files
+ * picked before). Otherwise files waiting take the text as their caption.
+ */
+function fileProps(
+  uploads: ReturnType<typeof useConversationUploads>,
+  composer: ReturnType<typeof useMessageActions>['composer']
+): Pick<ComposerProps, 'attachments' | 'onSend' | 'onAttach' | 'drive'> {
+  if (composer.isEditing) return { onSend: composer.onSend }
+  const { composerAttachments, confirm } = uploads.attachments
+  return {
+    attachments: composerAttachments,
+    onSend: composerAttachments ? confirm : composer.onSend,
+    onAttach: file => {
+      uploads.attach([file])
+    },
+    drive: uploads.drive.button
+  }
+}
+
+/**
  * The composer of a conversation, in the room or in a thread: the same
  * suggestions (people, commands of the assistant, emojis), formatting,
  * Scribe, emoji picker and sources of files. The pane keeps what is its own:
@@ -118,6 +140,7 @@ export function ConversationComposer({
       }
     }
   ]
+  const files = fileProps(uploads, composer)
   return (
     <Composer
       {...own}
@@ -139,13 +162,8 @@ export function ConversationComposer({
       initialText={composer.initialText}
       initialPicked={composer.initialPicked}
       onPickedChange={composer.onPickedChange}
-      attachments={uploads.attachments.composerAttachments}
-      // Files waiting: the text goes with them as their caption
-      onSend={
-        uploads.attachments.composerAttachments
-          ? uploads.attachments.confirm
-          : composer.onSend
-      }
+      attachments={files.attachments}
+      onSend={files.onSend}
       triggers={triggers}
       mentionPattern={mentionPattern}
       formatting={composerFormatting(t, app, roomId)}
@@ -161,10 +179,8 @@ export function ConversationComposer({
         onTextChange?.(text)
       }}
       onEditLast={() => composer.editLatest(messages)}
-      onAttach={file => {
-        uploads.attach([file])
-      }}
-      drive={uploads.drive.button}
+      onAttach={files.onAttach}
+      drive={files.drive}
     />
   )
 }

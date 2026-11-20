@@ -190,6 +190,8 @@ export const BATCH_KEY = 'app.twake.chat.batch'
 export const BOT_COMMAND_KEY = 'org.matrix.msc4332.command'
 /** Key of a message content: marks the root of the thread of a call (D105). */
 export const CALL_THREAD_KEY = 'app.twake.chat.call_thread'
+/** Key of a message content: marks the copy made by a forward (`{}`). Read by: the message bubble. */
+export const FORWARDED_KEY = 'app.twake.chat.forwarded'
 /** Key of a message content: sent without a notification (silent message). */
 export const SILENT_KEY = 'app.twake.chat.silent'
 /**
@@ -255,7 +257,6 @@ export const STORAGE_KEYS = {
   /** Trial switch of this device, the Meet call in a frame (D658): `'true'`. */
   devMeetIframe: 'twake-chat.dev.meetIframe',
   /** Trial switch of this device, the Meet call as a Cozy intent: `'true'`. */
-  devMeetIntent: 'twake-chat.dev.meetIntent',
   recentEmojis: 'twake-chat.recent-emojis',
   personalized: 'twake-chat.personalized',
   seenDevices: 'twake-chat.seenDevices:',

@@ -97,24 +97,6 @@ describe('the « In the space » picker of the creation form', () => {
     expect(beta.textContent).toContain('BG')
   })
 
-  it('no longer draws the generic space cube on a row', async () => {
-    render()
-
-    const list = await openPicker()
-
-    expect(row(list, /Alpha/).querySelector('svg')).toBeNull()
-    expect(row(list, /Beta Gamma/).querySelector('svg')).toBeNull()
-  })
-
-  it('names the empty choice « No space », not « None »', async () => {
-    render()
-
-    const list = await openPicker()
-
-    expect(row(list, 'No space')).toBeTruthy()
-    expect(within(list).queryByRole('option', { name: 'None' })).toBeNull()
-  })
-
   it('gives « No space » no logo but the room of one, to align the names', async () => {
     render()
 

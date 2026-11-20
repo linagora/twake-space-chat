@@ -1066,6 +1066,8 @@ condition on `TWAKE_SPACE_URL`.
 
 ## D40. Sentry for errors and user feedback (decided, 2026-10-07; ADR 011 of Twake Space)
 
+> Errors no longer wait for the consent, which covers the analytics alone: D728.
+
 Under the contract of ADR 011 of
 [twake-space-architecture](https://github.com/linagora/twake-space-architecture)
 (user feedback with Sentry, the same configuration in every app). D26 stays:
@@ -1188,7 +1190,7 @@ button or call banner ».
 display-capture` (each app asks for its own permissions); no `autoplay`:
   the user joins with a click in the frame.
 
-## D53. The Scribe of Twake Assistant in the composer (decided, 2026-10-07)
+## D53. The Scribe of Twake Assistant in the composer (decided, 2026-10-07; updated by D718, 2026-11-17)
 
 Asked by Clément: a « Scribe » chip (icon and name) at the left of the
 formatting toolbar. A click folds the formats to the left behind it (they
@@ -6345,7 +6347,7 @@ direct room « Message / Video / Search / More ».
 - The info of a room keeps its own set (D188, D189), on the same tiles.
 - The tiles follow the density (D261): less padding in the compact view.
 - Bob: « When I'm in DMs and open your profile, I see your role. We don't
-  need to show the role in DMs ». The role (read only, D353) shows only for
+  need to show the role in DMs ». The role (read only, D353; a menu where it may change, D727) shows only for
   a member of a group, channel or space: not in a direct room, nor where
   there is no room (Contacts).
 
@@ -8493,7 +8495,7 @@ The lint took 4 min 15 of the 5 min 30 of a pull request check: the type-aware r
 - Locally: about 6 s for Oxlint and 10 s for ESLint, in place of 4 minutes.
 - Oxlint now sees one deprecated option, `e2ee` of livekit-client: kept, as `encryption` also encrypts the data channel of the call.
 
-## D542. The card of a space lists its channels, and a new space comes with General (asked by Clément, 2026-11-02; completes D170)
+## D542. The card of a space lists its channels, and a new space comes with General (asked by Clément, 2026-11-02; completes D170; updated by D729: the channel is named like the space)
 
 « Y'a rien, on peut pas parler dedans, ça sert pas à grand chose » : the card of a space led nowhere. A space stays no conversation, as D170 and the spec ask (`m.room.message` is discouraged in a space).
 
@@ -9067,7 +9069,7 @@ Feedback with a screenshot: hovering a reaction showed a raw list of every name 
 
 ```` ```code``` ```` on one line, or ```` ```a ```` … ```` b``` ```` across lines, is sent as a code block (`<pre><code>`), as Slack and Discord do: people type it that way, and the toolbar button already makes one. A line that opens and closes a fence is a block of its own; otherwise a later fence line closes it, as before (```` ```js ```` keeps dropping its language); a block closed by text glued to the fence needs text after the opening fence too, so a bare ```` ``` ```` never swallows the lines below it. Risk: CommonMark makes an inline code span of ```` ```code``` ````; another client shows the body as typed, the HTML as a block. `src/adapters/matrix/markdown.ts`, `findFence`.
 
-## D585. The forward list names the space of a channel beside it (asked by Clément, 2026-11-06; adds to D234)
+## D585. The forward list names the space of a channel beside it (asked by Clément, 2026-11-06; adds to D234; updated by D729: a channel named like its space reads once)
 
 Every space created in Chat comes with its « General », so the list of the Forward dialog showed several « General » nobody could tell apart.
 
@@ -9329,7 +9331,7 @@ still asks for one); a failure is read in the nightly results. The e2e section
 of `AGENTS.md` moves to `docs/e2e.md`, the root keeping a summary;
 `docs/release.md` follows.
 
-## D617. Translate received messages automatically with the Scribe, off by default (asked by Clément, 2026-11-09; completes D588)
+## D617. Translate received messages automatically with the Scribe, off by default (asked by Clément, 2026-11-09; completes D588; updated by D718, 2026-11-17)
 
 Asked by Clément: an option in the settings so that the messages received show translated into a language of the reader by themselves, by the Scribe only, braked, off by default: every message translated is a request to the Scribe of the workplace.
 
@@ -10307,7 +10309,336 @@ last image, which carries the caption (D89).
 - **Cap bounded by its container**: 60% was chosen without Clément; the cap is bounded by the container. The thread window is lower than the window (`min(640px, 100dvh - 180px - clearance)`), so it sets `--composer-field-max` to `min(60dvh, its height - 280px)` and the timeline keeps about 160 px; full screen on a phone and the room keep 60dvh. The column beside a call is the full-height pane of the room (band above), so it keeps 60dvh too.
 - `src/ds/Composer/Composer.tsx`, `src/ds/Composer/MarkdownField.tsx`, `src/ds/Composer/fieldMax.ts`, `src/ds/FloatingWindow/FloatingWindow.tsx`, `src/ui/ConversationComposer.tsx`, `src/ui/ComposerStylePreview.tsx`.
 
-## D718. The screen before a call is a pre-join screen, as Meet's (asked by Clément, 2026-11-16; updates D91, D430, D570, D573, D715)
+## D718. The Scribe translates into German, Spanish, Italian and Mongolian too (asked by Théo, 2026-11-16; updates D53, D617)
+
+The catalogue of linagora/ai-prompts (https://files.twake.app/prompts/scribe/latest.json, generated 2026-11-12) adds `translate-german`, `translate-spanish`, `translate-italian` and `translate-mongolian`, with the same system message and the same instruction as the four languages before (« Translate the text to German. »). Twake Mail offers them already.
+
+- **Where**: the four follow the four languages of before in `TRANSLATE_PROMPTS`, so in the composer, in « Translate » of a message (D588) and in the language of the automatic translation (D617). The prompts stay copied in `src/adapters/assistant/scribePrompts.ts`, as before: the rest of the catalogue is unchanged.
+- **Automatic translation**: turning it on picks German, Spanish or Italian on a screen in that language. Mongolian is never picked by itself: the app has no Mongolian screen.
+- **Telling the language** (`isLikelyIn`): German, Spanish and Italian by their common words, as French and English; the language with the most of them wins, a tie or fewer than two tells nothing. Mongolian is Cyrillic: a text with ө or ү, the two letters Russian does not write, is Mongolian; without them it reads as Russian.
+- **Risk**: a Mongolian text without ө nor ү (« Сайн байна уу ») reads as Russian: with Mongolian chosen, it is translated into Mongolian for nothing, one request; with Russian chosen, it is left alone. Kazakh or Kyrgyz, which write ө and ү too, read as Mongolian. A language outside the eight, Portuguese say, may win on the common words it shares with Spanish or Italian. The translations of the four labels are not reviewed by native speakers. The e2e is written, not run (nightly, D616).
+- `src/domain/scribe.ts`, `src/domain/languageGuess.ts`, `src/adapters/assistant/scribePrompts.ts`, `src/ui/AutoTranslateSetting.tsx`, `src/ui/useScribe.tsx`.
+
+## D719. A read-only member is not offered « Add members » (reported 2026-11-17; updates D82)
+
+A tester reported that a member with view permissions only still saw « Add members » in the right panel. In Matrix the `invite` level is 0 by default, so `room.canInvite` is true for a follower of a broadcast channel (`events_default` 50, the follower at 0): the spec lets them invite, the product does not. The report did not name the room: this is the case the code explains, not one reproduced.
+
+`readPermissions` sets `canInvite` to false for a member at or below `readOnlyLevel` (`events_default` - 1): « Add members » (`RoomMembers`), the empty-channel « Invite followers » of D82 (`BroadcastActions`, which then shows nothing without a public link) and the other invitation entries are hidden. A member who can post keeps `room.canInvite`; a room with no posting limit has `readOnlyLevel` -1, so nothing changes there. A Space is exempt (`mayOfferInvite`): nobody posts in it (`events_default` 100), its members are not read-only and keep the card of D170.
+
+- **Reason**: the right panel must offer only what the role does.
+- **Risk**: hiding only. The server still lets that member invite through another client, as the levels of the room say; raising the `invite` level of the room would close it, and no decision asks for that yet.
+- `src/adapters/matrix/roomPermissions.ts`, `e2e/tests/broadcasts.e2e.ts`.
+
+## D720. Every member sees who may join the room, under the member count (asked by Clément, 2026-11-17; updates D516)
+
+A moderator or a read-only member could not tell whether a room was private: « Who can join » (D516) is offered to who may change it only. The header of the info of a room (`InfoPanel`, both heroes) now shows one line under « N members », read by every member (`AccessLine`, over `roomAccessQuery`): invitation only → « Private · Invite only », on request → « Private · On request », anyone → « Public », a rule of a Space (`restricted`, `knock_restricted`) → « Space members ». The labels are provisional (Clément has not confirmed them). Nothing is drawn in a direct message, in a Space (its card says « Public space » / « Private space », D170: one wording per fact), while the read is pending, or when it fails. A public room that is not listed reads « Public ». Changing the rule stays with who may (D516).
+
+- `readRoomAccess` reads the join rule from the state of the room and also asks the directory for `isListed`: one request each time the info opens, which the member did not pay before. The value is read again at each opening, not live while the info stays open.
+- `private` (« reserved ») and a known room with no rule read as invitation only, as the Matrix spec has it; a room the client does not know reads `other`, nothing is claimed.
+- **Reason**: a member should know what the room is without being able to edit it.
+- **Risk**: the join rule is a state event every member can read, so nothing new is exposed; the texts of ru, vi and de are to be read by a native speaker; a rule changed while the info is open shows at the next opening.
+- `src/ui/AccessLine.tsx`, `src/ui/InfoPanel.tsx`, `src/adapters/matrix/roomAccess.ts`, `info.accessLine.*` of the locales.
+
+## D721. The list of « Move to a Space » scrolls inside its dialog and shows the picture of each Space (reported by Clément, 2026-11-17; updates D170)
+
+The dialog scrolled as a whole (the paper and the content were two scroll zones, the list had no height cap), the rows showed initials where a Space has a picture (the `mxc://` URL went to the avatar unresolved), and the last row touched the bottom edge.
+
+`ds/ListDialog` is a dialog whose paper does not scroll: its content is capped at `min(60vh, 480px)` and is the only scroll zone, so the title and the cross stay in place. `SpaceTree` takes an optional `avatar` node per row, which `MoveToSpaceDialog` fills with `PersonAvatar` (`mxcUrl`, resolved like everywhere else); a Space with no picture keeps its initials, « No space » no avatar. The tree has 24 px under it, as the content has above.
+
+- **Not done**: the « In the space » picker of the creation screen (`ParentSelect`) passes the raw `mxc://` the same way; its spec uses an `https://` URL and needs a decision before it changes.
+- **Not checked** in a browser: the cap on a small screen or a phone, and a horizontal overflow of the paper (`overflow-y: hidden` computes `overflow-x` to `auto`).
+- **Deviation from the rule of twake-mui** (no restyle of a twake-mui component in `ds/`): `ListDialog` sets `overflow-y: hidden` on the paper and a `max-height` on the content of the twake-mui `Dialog`. No prop of that `Dialog` (`scroll="paper"`, `scroll="body"`) gives a content that alone scrolls under a fixed title with a height cap: both were tried and the layout spec still finds two scroll zones (paper and content). Needed upstream in twake-ui: a list dialog with a capped content (a `maxContentHeight`); then `ListDialog` goes. The jsdom spec reads computed styles: in a real browser the flex layout may already scroll the content alone, which no one has seen yet.
+- `src/ds/ListDialog/ListDialog.tsx`, `src/ds/SpaceTree/SpaceLabel.tsx`, `src/ds/SpaceTree/SpaceTree.tsx`, `src/ui/MoveToSpaceDialog.tsx`.
+
+## D722. A visit with no session goes straight to the SSO, no welcome page (asked by Clément, 2026-11-17; updates D4, D39)
+
+Outside Twake Space, a visit with no device from an earlier sign-in and no `no-auto-sign-in` flag showed « Welcome to Twake Chat » and a « Sign in with Twake » button, one click before the SSO. `bootstrap-empty` keeps its branches (a known device and no flag: `redirect-sso`; `session-ended`: the message) and its last fallback, which showed the welcome page, now redirects at once (`redirect-sso`, the user of the last device when there is one) unless the flag is set: that fallback is the only change. The person lands on the SSO portal or on the « Continue » page of Synapse, whichever its redirect shows. The automatic redirect replaces its entry of the history (`replacePage`, `src/app/navigatePage.ts`), so Back from the portal does not land on a page that redirects again; the « Sign in » button assigns (`assignPage`).
+
+The welcome page stays where an automatic redirect would loop or hide something: after a deliberate sign-out (the `no-auto-sign-in` flag, also set when the last account leaves from the bar of Twake), when the session ended on the server (`session-ended`, with its message), and after a failed sign-in (`sign-in-rejected`, rate limit, error), which comes back on the page itself and never re-enters `bootstrap-empty`. In Twake Space nothing changes: a silent sign-in in a hidden frame, then the button and a popup (D39).
+
+- **Risk**: a page reloaded after a rejected sign-in link goes to the SSO again instead of showing the page (no flag is set on that error); a person with a broken SSO sees the portal's error, not ours.
+- **e2e**: the tests that expect the welcome page set the `no-auto-sign-in` flag before loading (`seeNoAutoSignIn` in `e2e/tests/flows.ts`), `reachSsoLogin` accepts a page already at the SSO; written, not run (nightly).
+- `src/app/sessionMachine.ts`, `src/app/navigatePage.ts`, `src/app/session.tsx`, `e2e/tests/flows.ts`, `e2e/scripts/real-devices.mjs`.
+
+## D723. An error of the SDK reaches Sentry with its code, its status and its class (reported through Sentry, 2026-11-17; updates D40, D610)
+
+« Error sending event » was reported 150 times (the count is Clément's, not checked in Sentry) with nothing to tell the causes apart: the shared worker passed only the first text of a log of the SDK, and every SDK error shared one fingerprint (`sdk`, `error`, `Error`).
+
+- `quietLogger` also reads, among the other arguments, a `MatrixError` or `HTTPError` (by `instanceof`, never by name: the build minifies) and passes its Matrix `errcode` (only when it has the shape `M_…` and at most 64 characters, since the server writes it), its HTTP status and its class to the diagnostics (`DiagnosticCause`). `SentryReporting.report` adds them as tags (`errcode`, `http_status`, `error_class`) and to the fingerprint, so two causes are two issues. The message is not in the fingerprint: two different SDK messages with the same cause still share an issue, and an error with no cause stays in the former lump (`sdk`, `error`, `Error`).
+- **Not sent**: the message of that error, its URL, ids and data: the rest of the arguments still carries them (D40: no user is set).
+- **Reason**: a failed send, a rate limit or a permission error must be told apart to be fixed.
+- **Risk**: a `ConnectionError` (network, CORS, timeout) has its class alone as its cause; any other error (a `TypeError`...) still has none; the errcode of a server shows on Sentry once its shape is valid. The Matrix spec lists the `M_*` codes; nothing is added to it.
+- `src/adapters/matrix/quietLogger.ts`, `src/adapters/sentry/SentryReporting.ts`, `src/app/errorReporting.ts`, `src/app/matrixWorker.ts`, `src/application/ports/Diagnostics.ts`.
+
+## D724. The dialog of a service gives its box to its owner once, not at every render (reported through Sentry, 2026-11-17; updates D158)
+
+Sentry showed « Maximum update depth exceeded » thrown from a `ref` right under `IntentDialog`. It could not be reproduced; what is proven is that its `ref` was an inline arrow, which React detaches and attaches again at every render, so `onContainer` (a state setter in `useDrivePicker`, `MailCompose` and `MeetingDialog`) got `null` and then the box each time.
+
+- The `ref` is stable (`useCallback`) and calls the latest `onContainer`, kept in a ref refreshed by a layout effect: a new prop never moves the box.
+- **Not proven**: that this was the loop of Sentry, only that the useless detach is gone. If the error comes back, the component stack of the event or the bundle of its release is what is missing.
+- **Reason**: a ref that calls a setter must not change identity.
+- **Risk**: a dialog that opens in the same commit as a new `onContainer` calls the previous one (the ref reads the `onContainer` of the last committed render); harmless for the state setters the three callers hand over, which never change.
+- `src/ds/IntentDialog/IntentDialog.tsx`.
+
+## D725. The app and matrix-js-sdk share one copy of matrix-sdk-crypto-wasm, so an attachment of an encrypted room goes (reported by Clément, 2026-11-17; updates D19, D218)
+
+In an encrypted room no file could be sent, and a received one could be neither read nor downloaded. The cause is read in the error the bare `catch` of `saveAttachment` hid: « @matrix-org/matrix-sdk-crypto-wasm was used before it was initialized. Call `initAsync` first. » (`Attachment.encrypt`). Dependabot #1184 (`ab72e580`, 2026-11-13, in v0.13.1) put the direct dependency at 19.0.1; `matrix-js-sdk` 43.0.0 (range `^18.7.0`) kept its own nested 18.9.0 and initialises that one only. `matrixAttachments.ts` imports `Attachment` and `EncryptedAttachment` from the direct one, which nobody initialises. The build of ng (`f461a265`, 2026-11-16) has the commit.
+
+- The direct dependency is pinned to 18.9.0, exact, so `npm ls` shows one copy, deduped; Dependabot ignores the package: it follows the version `matrix-js-sdk` uses and is bumped by hand with it. No npm `overrides`.
+- **Proof**: `cryptoWasmSingleCopy.spec.ts` (red with two copies, green with one); `e2e/tests/encrypted-attachments.e2e.ts` is red 4 of 5 with two copies and green 5 of 5 (twice) with one: Alice sends a photo, a file and a PDF in an encrypted room, the server keeps `m.room.encrypted`, Bob on his own device previews, opens and downloads them (`bob-media.mjs`, same bytes).
+- **Reading and downloading**: never seen red in the app (sending failed first, so Bob had nothing to read); `downloadAttachment` uses the same module, so the cause is the same. Proved green, not red.
+- **Risk**: a bump of `matrix-js-sdk` to a version that wants another major of the module needs both changed together; the spec fails if they diverge again. Not fixed here: the viewer of a PDF closing when the room list finishes widening (seen once in `pdf-viewer.e2e.ts`, which also failed on this stack, not investigated), and four perf tests red on this stack (`perf-large`, `perf-pin-jump`, `perf-thread-send`, `room-list-window`), not compared with main.
+- `package.json`, `package-lock.json`, `.github/dependabot.yml`, `src/adapters/matrix/cryptoWasmSingleCopy.spec.ts`, `e2e/tests/encrypted-attachments.e2e.ts`, `e2e/tests/bob-media.mjs`.
+
+## D726. The Meet call frame is the Cozy intent alone, the embed frame is removed (asked by Quentin, 2026-11-12; Clément, 2026-11-17; reverses D663; the frame host of D661, the join sites of D664 and the token of D665 stay)
+
+- **What**: `MeetCallFrame` (the iframe on the `/embed/<room>` page of Meet) and the `meetIntent` switch (`devMeetIntent`) are gone. `pickCallFrame({ meet, workplace })` returns the `CozyIntentCallFrame` when Meet and the workplace are there; the existing `meetIframe` switch turns it on. Without a workplace the call stays native.
+- **Reason**: Quentin refuses the embed. The old frame loads `/embed/<room>` of Meet, a page the dev Meet does not have: an error after about 17 s.
+- **Risk**: nothing works on dev until Meet linto-ai/meet#18 and the manifest of Visio cozy/cozy-lasuite-visio#17 are deployed.
+- `src/app/pickCallFrame.ts`, `src/app/wireChatApp.ts`, `src/domain/extensions.ts`, `src/adapters/meet/CozyIntentCallFrame.ts`; deleted `src/adapters/meet/MeetCallFrame.ts`, `src/test/fakes/FakeMeetPage.ts`.
+## D727. The Role row of a profile is a menu for who may change it; the Add button is opaque; the header holds its place while the room loads; the hover reactions leave after a mouse-opened picker (asked by Clément, 2026-11-18; reverses D353 on the role select in a profile, updates D236)
+
+Four reports in one batch.
+
+- **Role in a profile**: in a group, the « Role » row of « Contact info » is the same menu as in « Permissions » (`RoleMenu`, `MemberRole`) when `canChangeRole` allows it; for the owner, the user, a higher level or an invited one it stays text. The « admin » role asks the same confirmation. This reverses the « read only » of D353; « Permissions » stays the place that lists roles.
+- **« Add Admins/moderators »**: `variant="contained"`, no longer the translucent ghost over the list.
+- **Header of a conversation**: an avatar and a title skeleton (`PaneHeader titlePlaceholder`) stand where the avatar and name of the room come, so the header does not jump; no avatar skeleton inside Twake Space.
+- **Hover reactions**: a menu or picker opened with the mouse no longer gives the focus back to the bar on closing (a restored focus is `:focus-visible` and kept the bar on screen); the keyboard keeps its restoration.
+- **Risk**: the cause of the reactions bar is read in the code and proved in jsdom, never seen in a browser. The title skeleton is chosen by comparing the title to `common.loading`.
+- `src/ui/MemberRole.tsx`, `src/ui/ProfilePanel.tsx`, `src/ui/RoomPermissions.tsx`, `src/ui/ChatPaneHeader.tsx`, `src/ds/PaneHeader/PaneHeader.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ui/MessageItem.tsx`.
+
+## D728. Errors reach Sentry without a consent, scrubbed; the consent covers the analytics alone; a root error boundary (asked by Clément, 2026-11-18; updates D40, D26, D567)
+
+Users met errors and Sentry had nothing: `beforeSend` dropped every error until the user answered « yes » to the analytics bar, which shows only once the first sync is ready, and nothing before the sign-in left at all. Clément chose option b of the audit: send the errors anyway, anonymous and scrubbed.
+
+- Errors are sent whatever the consent: `beforeSend` only scrubs the URL (`scrub.ts`); no `setUser`, no screenshot, no replay, no console breadcrumb, as before. This includes the errors of the shared worker (`reportDiagnostic`) and those before the sign-in. `consentFilter.ts`, `ErrorReportingConsent` and `setErrorReportingConsent` are gone.
+- The consent (`app.twake.chat.analytics_consent`, unchanged key) covers the analytics alone: no bar and no setting without an analytics endpoint (`consentStore` only with `analyticsUrl`); the scopes `errors` and `both` and their texts are removed. A « yes » given before still holds. The feedback form stays the user's own act.
+- `RootErrorBoundary` (`ui/RootErrorBoundary.tsx`, above the query client) shows « Recharger » (`crash.*`) in place of a white page; the error still reaches `onCaughtError` of `createRoot`, so Sentry gets it once. This replaces « there is no error boundary » of D567 for a panel that breaks once drawn.
+- **Risk**: an error message can hold what a user typed or a server answered; `scrubEvent` passes the message, the exception texts, the breadcrumb messages and the URL and Referer of the request through `scrubUrl`, which hides Matrix ids and tokens; the worker also cuts its message at 200 characters. The `aria-label`, `title`, `alt` and `name` attributes of the `ui.*` breadcrumb messages (clicks and inputs) are removed, and `code`, `state` and `id_token` are masked like the other tokens. Known limits: `@scope/pkg` and `a !== b` become `[id]` (over-scrubbing); the local part of an e-mail address is kept (`alice[id]`); free text a user typed that is no id or token is not recognised. The privacy text of the deployment must say that anonymous error reports are sent. The SDK sends no user and no IP of its own (`sendDefaultPii` stays off), but the Sentry server may still record the IP of the request: that is a setting of the project, not checked here. Not done here (next PRs of the audit): the ~270 swallowed `catch`, the handled errors shown as toasts, the search-index and E2EE workers, the service workers, tags and tracing.
+- `src/adapters/sentry/SentryReporting.ts`, `src/adapters/sentry/scrub.ts`, `src/app/errorReporting.ts`, `src/app/wireChatApp.ts`, `src/app/createChatApp.ts`, `src/application/useCases/analyticsConsent.ts`, `src/ui/RootErrorBoundary.tsx`, `src/ui/AnalyticsConsentBar.tsx`, `src/ui/SettingsScreen.tsx`, `src/app/main.tsx`, `src/ui/App.tsx`, `e2e/tests/root-error.e2e.ts`.
+
+## D729. The first channel of a new space is named like the space (asked by Clément, 2026-11-18; updates D542; D129 stands)
+
+A space created in Chat comes with its first channel (`makeCreateRoom`), now
+named as the space, not « General »: with several spaces, the search, the
+notifications and the mentions showed the same « General » N times with no
+context. No field is added to the creation: a new one is a second step for a
+rare need.
+
+- Whoever may send `m.room.name` in that channel (an admin, or a moderator
+  where the power levels say so: `permissions.canEditSettings`) renames it
+  afterwards in its info, as any channel. Nothing special-cases it.
+- `findSpaceGeneral` reads the alias `#twake-space-<id>-general`, never the
+  name, so a rename breaks nothing (D129).
+- The name is copied at creation: renaming the space does not rename the
+  channel.
+- The Forward dialog (D585) reads a channel as « name (space) »: where both
+  names are the same, it reads the name once, never « Alpha (Alpha) »
+  (`roomLabelWithSpace`).
+- The General made by ToM-Bridge for Twake Space keeps its name: that code is
+  not in this repository.
+## D730. « Forward » on a tile of an album forwards the whole album (reported by Clément, 2026-11-18; completes D89, D234)
+
+Each image of an album is a message of its own, so « Forward » on a tile sent that image only. Every tile (and the bubble) now opens the forward dialog with all the images of its album, in order (`onForwardMany`, `forwardingAlbum` of `ImageAlbum`). The copies lose their `app.twake.*` batch mark, as any forward, and join again as one album by the same sender, a minute apart at most. Proof: `ImageAlbumForward.spec.tsx`, `e2e/tests/image-album.e2e.ts` (nightly).
+
+## D731 — A pinned channel comes first in its space (reported by Clément, 2026-11-18)
+
+A channel pinned (`favourite`) stays in the tree of its space (D2b) and now
+comes first among the channels of that space, as it does at the top of the
+list. The others keep the order of the list (`arrangeRooms`, stable sort);
+a search ignores pins (D238). The pinned rows at the top of the list do not
+name their space under the channel.
+
+## D732. A read-only member is offered « Add members » again (asked by Clément, 2026-11-18; cancels D719)
+
+D719 hid « Add members » from a member at or below `readOnlyLevel` (`mayOfferInvite`). It was wrong: anyone can join a public room, and a read-only member may invite people to a private one too. `readPermissions` is back to `canInvite = !isManagedBySpace && room.canInvite(userId)`: the levels of the room decide, as the Matrix spec says. `mayOfferInvite` is removed.
+
+- **Reason**: the right panel offers what the room's levels allow; hiding it removed a legitimate action.
+- **Risk**: a follower of a broadcast sees « Add members » while the `invite` level is 0 (D719's report); raising that level on the room hides it.
+- `src/adapters/matrix/roomPermissions.ts`, `e2e/tests/broadcasts.e2e.ts`.
+
+## D733. In a feed, « Add members » becomes « Invite readers », with a role per person (reported and asked by Clément, 2026-11-18; updates D82, D90; D593 stands)
+
+A tester said that people added to a feed became members who write. Cause open, not reproduced: a feed (`broadcast`, `events_default` 50) invites at level 0, Synapse answers 403 `user_level (0) < send_level (50)` to such an invitee, and the Members tab reads « Read-only » for them (`RoomMembers`). Clément confirmed it was a feed; the room was not named, so its levels were not read. What was true: nothing said the invitee is a reader, and no role could be chosen at the invitation.
+
+In a Broadcast the dialog and the row of the Members tab say « Invite readers » (`members.inviteReaders`). Who may change levels (`permissions.canSetLevels`) gets a Read-only / Moderator / Admin choice per person checked (`InviteRoles`, the words of `members.readOnly`), only the roles at or below the user's own level (as `Assign roles`): Read-only writes no level (the room's default), the others are saved with `setMemberRole` once the invitation is done (Admin is level 80, D706). A failed level leaves the invitation done and shows a toast. Elsewhere nothing changes: « Add members », no role. Mismatch left open: the empty broadcast channel of D82 still says « Invite followers » on its button, and the dialog it opens now says « Invite readers »; Clément to choose one word.
+
+- **Reason**: a feed is a stage, most invitees only listen; the role is chosen where the person is added, not later in « Assign roles ».
+- **Risk**: the role is a second request after the invitation; if it fails the person stays read-only until changed from the Members tab. Translations of de, es, it, ru, vi are mine and unreviewed.
+- `src/ui/AddMembersDialog.tsx`, `src/ui/InviteRoles.tsx`, `src/ui/invitePeople.ts`, `src/ui/RoomMembers.tsx`, `e2e/tests/broadcasts.e2e.ts`.
+
+## D734 — Quieter reaction chips (reported by Clément, 2026-11-18; refines D632)
+
+The « … » chip under a message ("who reacted") shows only when at least one
+emoji has several people: a one-person chip already shows its face and names
+them in its tooltip, so two emojis of one person each need no « … ». The
+« +N » of D632 stays. The user's own reactions are no longer a solid primary
+fill: they are outlined, with a primary border and a translucent primary tint
+(16 %, from `theme.vars`, so dark follows). Proof: `ReactionChips.spec.tsx`.
+
+## D735. ⌘Z works after a paste in the composer (reported by a colleague, 2026-11-18; completes D332)
+
+The field of the composer writes its page again after a paste, a new line or a change of the text by the parent, which empties the undo of the browser: ⌘Z did nothing after a pasted link. The field now keeps its own history of texts and selections (`fieldHistory`): ⌘Z, Ctrl+Z, ⇧⌘Z, Ctrl+Y move in it; a native `beforeinput` listener also answers `historyUndo` / `historyRedo` of the Undo menu of the browser (sent by hand in the specs, not seen from a real browser). Typing less than 1 s apart is one step; a paste, a new line or a text set by the parent is a step of its own and gives back the selection it replaced. When the parent empties the field (a send) the history starts again, so ⌘Z never brings a sent message back. 200 steps at most. Proof: `fieldHistory.spec.ts`, `Composer.spec.tsx`, `e2e/tests/composer-undo.e2e.ts` (nightly).
+
+## D736. A frame of Chat that reloads empties the overlay of Twake Space it finds (reported by a colleague on NG, 2026-11-18; completes D111, D684)
+
+« Reload » of the new version dialog reloaded the frame, but the dialog stayed on screen in the overlay of Twake Space, its two buttons dead. The overlay is a frame of its own that Twake Space keeps when the frame of Chat reloads: what the previous page drew there stays, wired to a page that is gone, and the new frame sees its modal and asks Twake Space to show it again. Reproduced on space.linagora.com (build 0.13.7) by forcing the check from the console of the frame; `inFrame` was false and the dialog survived the reload.
+
+`offTheCall` (`src/app/twakeSpace.ts`) now empties the body of the overlay once, at once: when `main.tsx` connects (the overlay is already loaded after a reload), or when it turns connected. That is before Twake Space reads the region, which it would otherwise show as a full-page dialog, and before this frame renders anything there. It never empties it again, so the portals of this frame are kept. `main.tsx` calls it once per page.
+
+- **Reason**: a reload must start from a clean overlay; one decision, one place.
+- **Risk**: two frames of Chat sharing one overlay would lose each other's dialogs at the second connection; Twake Space gives each frame its own overlay (`<name>:overlay`). Drive, Mail and Calendar overlays likely have the same defect in `connectSpaceOverlay` of twake-mui, left to a ticket there.
+- Proof: `src/app/twakeSpace.spec.ts`, `e2e/tests/embed.e2e.ts` (nightly, not run).
+
+## D737. A message being edited takes no file (reported by Clément, 2026-11-19; completes D93)
+
+Editing a message and adding a screenshot sent a new message: the files waiting took the corrected text as their caption (`ConversationComposer` sent through `uploads.attachments.confirm`), and the old message stayed as it was. The user expected the screenshot on the edited message.
+
+While a message is being edited the composer offers no file: no « From my computer », no Drive, no paste, and its drop zone (`DropZone`, `disabled`) shows no veil and takes nothing. It hides the files picked before and sends the edit as an edit; they come back when the edit ends. The « + » stays where it also holds a poll, which is a message of its own. A GIF of the emoji picker likewise goes out at once as its own message.
+
+- **Reason**: a product choice, the default until decided otherwise. The spec lets a replacement change `msgtype` (Matrix client-server API, « Validity of replacement events »: only room, sender and `type` must match), so an `m.text` could become an `m.image` by edit; it says nothing of media in an edit, and the clients render that case unevenly (not checked). An edit changes the text, a file goes out as its own message, one rule for every client.
+- **Risk**: someone who wants to add a picture to a sent message must finish the edit, then send the picture. Reversible: adding one file to an edit would be a new decision.
+
+## D738. The reactions are one Messenger-style pill over the foot of the bubble (asked by Clément, 2026-11-19; reverses D118; updates D168, D524, D583, D632, D734; completes D486)
+
+Feedback: the reactions were too invasive (a chip per emoji, faces of who gave it, a « … » popover).
+
+One pill (`ds/ReactionChips`) straddles the bottom edge of the bubble, 12 px up over it and 12 px below, 12 px in from its corner (the left one, the right one for an own message on the right, `MessageBubble`); 4 px stay free under it so that it never touches the next message. It shows the emojis side by side, then the total of the people, each counted once by Matrix id, so one person with two emojis is 1 (« 😲 ❤️ 2 »; the sum of the counts when the people are not known): no avatar, no count per emoji. At most 12 emojis are drawn, then « +N » counts the others (D632); the total stays that of everyone. Each emoji stays a button that toggles the user's own, tinted by the primary colour. Hovering the pill names the people, each once (an emoji pair from one person names them once): all up to 6, else the first 5 and « +N » (after half a second, not the second of the theme: the names are the point of the pill). The « … » popover (`chat.whoReacted`) is gone.
+
+Who gave what moved to the menu of the message (« … » and right click): a « Reactions » row (`chat.reactions`, `message-reactions`) right under « Seen », absent without reactions. Unlike « Seen » (absent in a direct room, D501), it exists in a direct room too: the faces that said who reacted are gone. Its rows carry `message-reaction-row`. Its submenu opens on hover and lists one row per person, their emojis at the end (`MessageToolbarSubmenuRow.trailing`). `MessageToolbarFor` takes `reactions`, passed by `MessageItem` and `ImageAlbum`.
+
+- **Reason**: Messenger draws reactions this way; the footprint under the bubble drops to a few pixels.
+- **Risk**: the overlap clips nothing (the clip margin of D410 is 48 px) but the pill can cover the last pixels of a short bubble or its tail.
+- `src/ds/ReactionChips/ReactionChips.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ui/MessageItem.tsx`, `src/ui/ImageAlbum.tsx`; e2e `e2e/tests/message-extras.e2e.ts`.
+
+## D739. Room list: inset selected row, inset divider, filled kind badges (asked by Clément, 2026-11-19; reverses D603; updates D230)
+
+Feedback: the divider ran edge to edge, the selected row touched both edges with square corners, and the kind badges (group, space, public) were outlines.
+
+- The divider starts where the name starts and ends where the time ends (`RoomRow`, 16 px padding + avatar + 8 px gap, 16 px on the right), plus the 8 px inset of the row. None in the compact view, as before (Figma).
+- The row keeps 8 px on each side and its selected and hover fill has 12 px corners (a pill, as WhatsApp). The scroller of the list reserves the gutter on both edges (`scrollbar-gutter: stable both-edges`, `Stack scrollbarGutter`, the room list only) so that the left gap equals the one the scrollbar makes on the right. This reverses D603 (« the selected row reaches the edges of the column »).
+- The `space`, `channel` and `public` badges are solid (`ds/icons.tsx`: `WorkspacesFilled` is the Space cube of the Library Twake, node 18050:10651; `GroupsFilled` is the « group fill on 16px » of the Library Twake, node 11175:15192; `PublicFilled` is a Material solid): `twake-icons` has outlines only for these.
+
+- **Reason**: the product feedback above; the inset keeps the pill off the scrollbar.
+- **Risk**: the divider and the absolute boxes of the row (menu, chevron) carry the 8 px inset as numbers; a change of the button padding must follow (`RoomRow.divider.spec.tsx`, `RoomRow.selected.spec.tsx`).
+- `src/ds/RoomRow/RoomRow.tsx`, `src/ds/icons.tsx`, `src/ds/Stack/Stack.tsx`, `src/ui/RoomList.tsx`; e2e `e2e/tests/room-list-figma.e2e.ts`.
+
+## D740. Settings: the profile block opens Profile; blocked people look like contacts (asked by Clément, 2026-11-19)
+
+- The block at the top of Settings (avatar, name, id) is a button with a chevron that opens « Profile » (`SettingsList`, `onOpenProfile`).
+- « Blocked people » (Security and devices) shows a row as the contacts do: avatar, name and Matrix id, with « Unblock user ». A person the directory does not know shows the id once, wrapped, never cut.
+
+- **Reason**: feedback on the Settings screens.
+- **Risk**: the name and avatar come from the ToM directory; without it the row shows the id alone.
+- `src/ds/SettingsList/SettingsList.tsx`, `src/ui/SettingsScreen.tsx`, `src/ui/SecuritySettings.tsx`; e2e `e2e/tests/settings.e2e.ts`.
+
+## D741. Thread window: the title is the root message; a folded one opens from its whole bar (asked by Clément, 2026-11-19; updates D173)
+
+The title of a thread window is the text of its root message, large, with « Thread » small under it (as the chats: title, then details). A folded window opens from a click anywhere on its bar (`PaneHeader isBarClickable`, set by `ThreadPanel` only while folded; buttons keep their own action), not from the arrow alone. The main header of a room does not take the click.
+
+- **Reason**: feedback; the arrow was the only target.
+- **Risk**: a root without text (an image alone) keeps « Thread » as its title.
+- `src/ui/ThreadPanel.tsx`, `src/ds/PaneHeader/PaneHeader.tsx`; e2e `e2e/tests/thread-window.e2e.ts`, `e2e/tests/message-deleted.e2e.ts`.
+
+## D742. Contact details: small fixes (asked by Clément, 2026-11-19)
+
+- The « Role » of a member and its value are on one line, as the list of admins (`PanelSection isInline`).
+- The banner and the menu entry to add a person to the contacts say « Add to contacts », without the name (`header.addContact`; `header.addToContacts` is gone).
+- The avatar of « Group info » and « Contact info » share one size, `HERO_AVATAR_SIZE` (112 px); both were already 112 px, nothing was seen to differ.
+
+- **Reason**: feedback on the info screens.
+- **Risk**: none. The oversized selection when dragging a folder (Settings › Folders) was reported as minor and is left for later: the drag works.
+- `src/ui/ProfilePanel.tsx`, `src/ds/PanelCard/PanelCard.tsx`, `src/ui/DirectBanners.tsx`, `src/ds/heroAvatar.ts`.
+
+## D743. A recovery key opens any key holding the master secret, not only the default one (reported by a user, 2026-11-19; completes D14, D281)
+
+A user's account holds five secret storage keys (`m.secret_storage.key.*`), the default one holding no secret. The recovery key his mobile and the former client give is refused by Twake Chat (« not the recovery key of your account », `invalid_key`). `saveDeviceVerification` compared the key typed to the default key alone, while a secret can be encrypted under other keys of the account.
+
+The key typed is accepted when it opens one of the keys that encrypt `m.cross_signing.master` (`isStored`), one function for that check (`#findOpenedStorageKey`, also used to put a set-aside storage back). Where nothing lists the master secret, it is still compared with the default key, as before. The SDK reads a secret with the entry of the key id the callback names (`ServerSideSecretStorageImpl.get`): `RecoveryKeyHolder` keeps the id found and names it when the secret is encrypted under it (it named the first entry, whoever it fit). The recovery key kept by ToM (D14) is read as no key when its `words` are blank, so that the row « Recovery key » of the settings never offers to copy nothing.
+
+- **Reason**: the check compared the key typed to the default key alone. On the reporting account the secrets (master, self-signing, user-signing, backup) are all encrypted under one key that is not the default, and the default key encrypts none: the right key was refused.
+- **After the key is accepted**: the identity and the backup key are read from the secret storage under the key id of each secret (`get`), whatever the default key is, so the import does not need the default key. A new backup is made only when the key opens the default key (`#mayMakeBackup`): `resetKeyBackup` creates it on the server before storing its key. The banner rests on the signature of the device by the identity (`crossSigningVerified`), not on the default key. The default key is not repointed (it would edit the account data; to decide).
+- **Risk**: not tested on the real account; whether the key typed opens that key is unknown. The SDK writes a secret under the default key and replaces its whole `encrypted` map (`store()` with no key list), so a key that opens another key must never be given for the default one: `RecoveryKeyHolder` answers nothing when the key id it holds is not among those asked, and a write that needs the default key fails. The other secrets are not checked beyond the master one. Left open: after a verification by a device that sends no secrets, this device holds no private key (`no private device signing key`); `onDone` waits for them and never asks.
+- `src/adapters/matrix/MatrixEncryption.ts`, `src/adapters/matrix/RecoveryKeyHolder.ts`, `src/adapters/tom/TomRecoveryVault.ts`; specs `MatrixEncryption.recoveryKey.spec.ts`, `RecoveryKeyHolder.spec.ts`, `TomRecoveryVault.spec.ts`, `SecuritySettings.recoveryKey.spec.tsx`.
+
+## D744. The new version dialog shows the release notes (asked by Clément, 2026-11-19; updates D698)
+
+Clément asked for the release notes in the dialog that offers a reload. `@linagora/twake-react-new-version` 1.2.0 (twake-libs #68) shows them when `/version.json` carries `notes: { "<lang>": "<text>" }`: the notes of the app language, else `en`, in place of the generic sentence; lines starting with `- ` are a list, the zone scrolls past 60vh. « Not now » becomes a text button.
+
+- The notes live in `release-notes.json` at the root of the repo, one text per language (`en`, `fr`); `{}` means no notes. The build copies its non-empty entries into `/version.json` (`versionFileContent` of `src/app/versionFile.ts`, called by the plugin of `rsbuild.config.ts`); without any, the file stays `{ "build": "<id>" }` and the dialog shows its usual sentence.
+- The file is written with the release note posted in the rooms, by a pull request merged before the image is built: same words, shortened to a list.
+- **Who sees them**: the dialog is drawn by the tab's own bundle, the old one. A tab still on 1.1.1 ignores the notes: they show from the first deployment made over a build that has 1.2.0. The file starts as `{}`.
+- **Risk**: a build made without updating the file shows the notes of the release before (`{}` shows none). The file holds one release: an instance that skips several (ng) reads the last one only. The other languages of the app read the English notes.
+- `release-notes.json`, `src/app/versionFile.ts`, `rsbuild.config.ts`; e2e `new-version.e2e.ts`.
+
+## D745. A forwarded message says so in its bubble (asked by Clément, 2026-11-19; adds to D234, D418)
+
+A forward copied the content of the message as it was: the copy read as if the forwarder had written it. The copy now shows « Forwarded message » with the forward icon (D444) at the top of its bubble, under the name of the author and above a quote, a text, a picture or a file, for every reader, in a thread too. An album forwarded (D730) says it once, on the album. A forwarded image and one its sender wrote never share an album (`groupAlbums`), so the album never says it of an image that is not. A screen reader hears it after the author (`messageLabel`).
+
+- **On the wire**: the copy carries `app.twake.chat.forwarded: {}` (`FORWARDED_KEY`), set by `toForwardedContent`. It says nothing of the origin: neither the room nor the author of the original.
+- **Deviation from an MSC (D418)**: the Matrix spec has no mark for a forward. MSC2723 (open since 2020, `needs-implementation`) adds `m.forwarded`, unstable `com.famedly.app.forwarded`, with `room_id`, `sender` and `origin_server_ts` required: writing it would tell the readers of the copy which private room and which person the message comes from. We read both names as a forward (`isForwarded`), never write them, and drop them from a copy, so that a forward of a forward does not pass an origin on.
+- **Edited copy**: the mark is read from the first content of the event (`getOriginalContent`), since an edit replaces the content read: an edited forward still says it is one.
+- **Risk**: a client that does not know the key (the Flutter client, Element) shows the copy as before, with no mark; no fallback is added to the body. Anyone can set the key on a message they write: it claims nothing about an origin, so there is nothing to forge. To move to `m.forwarded` if the MSC merges with the origin optional.
+- **Left open**: the bubble of an album has no accessible name of its own, so a screen reader does not hear the mark there.
+- `src/adapters/matrix/forwarded.ts`, `src/adapters/matrix/readMessages.ts`, `src/ds/MessageBubble/ForwardedMark.tsx`, `src/ui/MessageItem.tsx`, `src/ui/ImageAlbum.tsx`, `src/ui/messageLabel.ts`; specs `readMessages.forwarded.spec.ts`, `MessageSender.contract.ts`, `MessageBubble.spec.tsx`, `MessageItem.forwarded.spec.tsx`; e2e `message-extras.e2e.ts`, `image-album.e2e.ts` (nightly).
+
+## D746. The reaction pill: room for the time, tinted whole, no « 1 », one emoji clickable everywhere (asked by Clément, 2026-11-19; updates D738)
+
+Clément, on the pill of D738: it covered the time and the read ticks; only the emoji was light blue, not the pill; « 💜 1 » says nothing more than « 💜 »; only the emoji took the click.
+
+- **Room**: a bubble with reactions gets 12 px more at its foot, the height the pill takes over it, so the time and the ticks stay clear. This reverses « adding a reaction never resizes the bubble » of D738: the bubble keeps its width and grows 12 px when the first reaction comes.
+- **Tint**: the whole pill is light blue (16 % of the primary colour mixed with the paper, opaque since it sits over the bubble) and has a blue border (the primary colour; on an own bubble, itself 12 % primary, the tint alone barely shows) when one of its emojis is the user's own, one folded behind « +N » too (confirmed by Clément). The emoji has no tint of its own; it stays a button with `aria-pressed`.
+- **Count**: none when one person reacted (« 💜 », also for one person with two emojis); from two people, as before. « +N » is unchanged.
+- **Click**: a pill of one emoji toggles it from anywhere on it (emoji, count, padding), once per click. With several emojis each emoji stays its own target and the count toggles nothing: it would not say which.
+- **Risk**: the list moves by 12 px when the first reaction comes on a message on screen.
+- `src/ds/ReactionChips/ReactionChips.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`; their specs; e2e `chat.e2e.ts`, `message-extras.e2e.ts`, `message-stable.e2e.ts`.
+
+## D747. A right click keeps the browser menu only on the selected text (reported by Clément, 2026-11-19; updates D653)
+
+Clément: a right click on a message opened the browser menu, not the menu of the message. Any text selected anywhere in the page, in another message or elsewhere in the same bubble, kept the browser menu (D653 read « is there a selection », not « is the click on it »).
+
+- **Rule**: the browser menu (Copy) is kept only when the right press lands on the selected text: the pointer in one of the rectangles of the selection (`Range.getClientRects`, one per line, never the box around them) or in the gap between two consecutive lines (the rectangles of two lines do not touch, 4 px apart at 14px/1.5 in Chrome 157, while the highlight is painted whole: a gap smaller than the line above it, within the width the two lines share), tested when the button goes down, before macOS moves the selection to the word under the pointer. A selection anywhere else is cleared and the menu of the message opens at the pointer (`ds/menuAtPointer`, messages and album tiles).
+- **Kept**: the menu key of the keyboard, which has no pointer, keeps the browser menu while a text is selected; the viewer, a phone number and a long press as in D653.
+- **Risk**: not confirmed on Clément's screen that a selection was the cause of his report; the rule is right either way. A selection of the whole page compares its rectangles two by two on each right click.
+- `src/ds/menuAtPointer.ts`; spec `src/ui/MessageItem.contextMenu.spec.tsx`; e2e `message-extras.e2e.ts`.
+
+## D748. Scroll bars of the panes: hidden at rest, shown while scrolling (asked by Clément, 2026-11-19; reverses the scroll bar of D255; updates D244)
+
+Clément: the conversation showed no scroll bar at all, not even while scrolling (hidden by D255), and the room list showed its own all the time; both should show theirs when a scroll starts.
+
+- **Rule**: the conversation (main and thread timelines), the room list and the side pane keep the place of their scroll bar (`scrollbar-gutter: stable`, thin) and paint it only from the first scroll until 1.5 s after the last one. Only the colour of the bar changes, never its width, so the messages do not move: measured in Chrome 157 on a static page, the content is as wide at rest, while scrolling and after (D244 and D255 hid the bar because showing it on hover moved the messages).
+- **How**: a passive scroll listener sets `data-scrolling` on the scroller itself, no React state and no render (`ds/scrollbarOnScroll`; 1.4 µs per call of the marker, measured on a copy of it in Chrome); the styles read the attribute. A scroll made by the app (a room opening, a message coming in at the bottom) shows the bar too. Hover alone shows nothing.
+- **Kept**: every other scroller (dialogs, menus, code blocks, fields, the Create pages) keeps its bar as before.
+- **Cost**: with classic scroll bars (a mouse plugged in) the messages lose the width of the bar, 11 px, for good; with the overlay bars of macOS nothing changes in width.
+- **Risk**: checked in the running app only by injecting the same rules into another build (Chrome 157, classic bars): the bubbles keep the same left and right edges at rest, while scrolling and after; the branch itself was not seen running. The « messages moving on hover » of D255 came from `content-visibility`, found later (PR #780, #922), not from the gutter. Older Safari, which ignores `scrollbar-color`, gets the same rule on its webkit thumb, untested.
+- `src/ds/scrollbarOnScroll.ts`, `src/ds/Timeline/Timeline.tsx`, `src/ds/Stack/Stack.tsx` (`barOnScroll`), `src/ds/ChatShell/ChatShell.tsx`, `src/ui/RoomList.tsx`; their specs and `src/test/barShownOnScroll.ts`; e2e `message-stable.e2e.ts`.
+
+## D749. Every room but a direct one shows its share link; the screen of a link says private or missing (asked by Clément, 2026-11-19; updates D517, D162, D581)
+
+Feedback: « every right panel of every channel except the DMs must show the URL of the group, to join it or at least have it ». The share link showed only for a room with an address (D517), never the alias of the bridge of Twake Space (D162): a private group and every channel of a space had none.
+
+- **The link**: by the address when there is one (D517), else `<origin of Chat>/rooms/<room id>?via=<server of the user>`. A room id names no server since room version 12: the `via` lets the homeserver of whoever opens it reach the room (MSC3266 preview, then join, D581). The « Share link » of the « … » menu copies the same link. The card of a direct room shows none; its menu keeps the item it had (D172 put it in the menu of the info, direct rooms included), to be decided.
+- **Invite only**: under the link of a room whose join rule is `invite`, « Only people invited can open it »: whoever shares it knows that the link alone lets nobody in.
+- **The screen of a link** to a room the user is not in: public, « Join · N members »; on request, « Ask to join », and « Request sent » while the request waits, read from the membership `knock` of the summary, which Synapse gives for a room on request (it was lost on reload); no summary, « This conversation is private or does not exist. Ask a member to invite you. » Synapse answers the same 404 « Room not found or is not accessible » for both (`handlers/room_summary.py`, `_is_local_room_accessible`), so the screen cannot say which. A room for the members of a space (`restricted`) is described only to them (or when its history is `world_readable`): the others get the same screen.
+- **Not done**: reading a room without joining it. Only possible for a history `world_readable`, and sliding sync does not peek: it needs a read-only view through `/messages`, with no live update nor receipt. The public page of a Broadcast (D398) already serves part of it.
+- **Risk**: the `via` names the server of the user alone; the link stops resolving for another server if every member of that server leaves. The routing appendix of the spec suggests up to three servers.
+
+## D750. After a gap of the sync, the client asks the server for the threads the user takes part in (bug reported by Clément on ng, 2026-11-19; completes D692)
+
+On ng, threads with new replies did not open their window (D692). Two causes, both reproduced on a real Synapse (`unreadThreadWindow.integration.spec.ts`); a reply that arrives live was never the problem.
+
+- **A thread never received**: sliding sync brings 20 events per room (`TIMELINE_LIMIT`). A reply older than that, received while no client ran, never reaches the client, which knows a thread only by the events it holds: no thread, no window, and nothing in the badge of the room or the activity either.
+- **A thread emptied**: on a gap (`limited`), matrix-js-sdk resets the live timeline of every thread the room holds (`room.resetLiveTimeline`), and nobody loads them again. A client left open through a sleep or a network cut then reads 0 unread for a thread it knew.
+- **Behaviour**: at the very end of a sync response (after its receipts), for each room whose data had a gap and whose main timeline has unread messages, the client asks once `GET /_matrix/client/v1/rooms/{roomId}/threads?include=participated` (Matrix v1.4, 10 threads, the newest first). Only a thread that may be unread is loaded: the latest reply its root bundles exists, is not held, is not the user's, and is not the event of the user's own receipt of the thread (`mayHaveUnreadReply`; the receipt is read on the thread when the room holds it, else in `room.cachedThreadReadReceipts`). The SDK makes the new ones and loads them itself; one the room already held is loaded again (its newest page, as the first fetch of the SDK does). The others are left alone, with no request. Then the screens are told (`timeline` change). Synapse delivers the user's threaded receipt for an event outside the timeline window, so a thread read elsewhere stays read.
+- **Where**: in the sync path of the adapter (`watchParticipatedThreads`, flushed by `onResponseComplete` of `watchResponses`, the real end of a response: the SDK reads the receipts after `SlidingSyncState.Complete`), never in a read: `fetchRoomReadStates` stays without network (D692).
+- **Cost**: no request for a room without a gap or with nothing unread; one request per room otherwise, one at a time per room, plus the requests of the threads that may be unread only (for a new one its root, which the SDK asks twice, and a page; a page for a stale one), never those of a thread already read. A failure is not tried again: the next gap asks again.
+- **The unread is the client's**: Synapse sends `notification_count` 0 with sliding sync whatever is unread, so the guard reads `readMainState`, with the read marks of the device and the ignored people as the room list does.
+- **Not covered**: (1) after a reload, a room whose main timeline is read to its end but with an unread reply in a buried thread asks nothing, the server giving no count to tell it from a read room; covering it costs one request per room with a gap at every start. (2) Beyond the 10 newest threads of a room, a buried thread stays unknown; so does one already read: after a start the client does not know it, as before the fix. (3) The count of a thread loaded again stops at one page of replies. (4) All the rooms of a response ask at once, without a queue.
+- **Risk**: a start after a long absence sends one request per unread room, and three per unread thread it makes (its root twice, its replies). A thread the SDK is loading for the first time is left to it, since a second page beside the SDK's own left its timeline empty about one time in three (seen in the tests): its first fetch is waited for, 10 s at most, and the thread is loaded by us only if it still misses its latest reply then. The SDK never tries a failed first fetch again and says nothing of the failure: such a thread waits the whole 10 s, once (our page marks it fetched, without replaying the edits and reactions the SDK had set aside for it). A first fetch of the SDK still running after 10 s gets our page beside its own, the race above. A thread on screen whose latest reply is gone gets its timeline reset; it was stale already.
+- `src/adapters/matrix/participatedThreads.ts`, `src/adapters/matrix/MatrixChatRepository.ts`; specs `participatedThreads.spec.ts`, `integration/unreadThreadWindow.integration.spec.ts`.
+
+
+## D751. The screen before a call is a pre-join screen, as Meet's (asked by Clément, 2026-11-16; updates D91, D430, D570, D573, D715)
 
 - **Why**: « Avant l'appel » was a title and one button: it prepared nothing.
 - **Screen**: title = the room name; the number of people already in the call; a line when the call is end-to-end encrypted (D430, the room decides); a camera preview; switches « Microphone » (on by default, as the call turned it on once joined) and « Camera » (off); native pickers for the microphone, the camera and the speaker; the blur of D715; « Cancel » and « Start a call » / « Join the call (N people) ». Avatars of who is in the call wait for a participants list on `callControls` (`useCall` has the count only).

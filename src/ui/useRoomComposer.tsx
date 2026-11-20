@@ -60,7 +60,10 @@ export function useRoomComposer({
   stickToBottom
 }: {
   roomId: string
-  room: Pick<ConversationRoom, 'view' | 'isPending' | 'mayPost' | 'messages'>
+  room: Pick<
+    ConversationRoom,
+    'view' | 'isPending' | 'mayPost' | 'messages' | 'isDirect'
+  >
   /** Where a failure is told, in words; null clears it. */
   report: (problem: string | null) => void
   /** Down to the last message: the user sends one. */
@@ -76,7 +79,7 @@ export function useRoomComposer({
       : t('chat.sendFailed', { reason: describeError(t, error) })
 
   const botCommands = useCommandSuggestions(roomId)
-  const typingLabel = useTypingLabel(roomId)
+  const typingLabel = useTypingLabel(roomId, room.isDirect)
 
   // Typed or made for the user (the meeting): sent, shown at once, its
   // failure told
@@ -166,7 +169,7 @@ function useKeepDraftOnLeave(
 }
 
 /** « Pierre is typing… », null when nobody is. */
-function useTypingLabel(roomId: string): string | null {
+function useTypingLabel(roomId: string, isDirect: boolean): string | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const { data: typingNames = [] } = useQuery({
@@ -180,7 +183,7 @@ function useTypingLabel(roomId: string): string | null {
     },
     [app, roomId]
   )
-  return describeTyping(typingNames, t)
+  return describeTyping(typingNames, t, isDirect)
 }
 
 /** The button of a new poll, where the client can send one, and its dialog. */

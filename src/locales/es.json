@@ -167,7 +167,7 @@
     "moreReactions": "Más reacciones",
     "quickReactions": "Reacciones rápidas",
     "reaction": "%{emoji}: %{smart_count} reacción |||| %{emoji}: %{smart_count} reacciones",
-    "whoReacted": "Quién reaccionó",
+    "reactions": "Reacciones",
     "replyingTo": "Respondiendo a %{name}",
     "editing": "Editando tu mensaje",
     "edited": "(editado)",
@@ -177,6 +177,7 @@
     "deleteText": "Se eliminará para todos en la conversación.",
     "actionFailed": "La acción ha fallado. %{reason}",
     "typingOne": "%{name} está escribiendo…",
+    "typingDirect": "está escribiendo…",
     "typingTwo": "%{first} y %{second} están escribiendo…",
     "typingMany": "Varias personas están escribiendo…",
     "mentionSuggestions": "Personas para mencionar",
@@ -206,6 +207,7 @@
     "notSent": "No enviado.",
     "discard": "Descartar",
     "unavailable": "Esta conversación no existe o no formas parte de ella.",
+    "privateOrMissing": "Esta conversación es privada o no existe. Pide a un miembro que te invite.",
     "tryJoin": "Intentar unirse",
     "joinFailed": "No puedes unirte: pide a un miembro que te invite.",
     "loadingTooLong": "La conversación tarda demasiado en cargar. Comprueba tu conexión e inténtalo de nuevo.",
@@ -237,6 +239,7 @@
     "assistantMeeting": "Crear una reunión",
     "forwardTitle": "Reenviar a…",
     "forwarded": "Reenviado a %{name}",
+    "forwardedMessage": "Mensaje reenviado",
     "pin": "Fijar",
     "unpin": "Dejar de fijar",
     "save": "Guardar",
@@ -325,10 +328,17 @@
       "space": "Información del espacio"
     },
     "members": "%{smart_count} miembro |||| %{smart_count} miembros",
+    "accessLine": {
+      "invite": "Privado · Solo por invitación",
+      "knock": "Privado · Previa solicitud",
+      "public": "Público",
+      "other": "Miembros de un Space"
+    },
     "search": "Buscar",
     "publicLink": "Enlace público",
     "description": "Descripción",
     "shareLink": "Compartir enlace",
+    "shareLinkInviteOnly": "Solo las personas invitadas pueden abrirlo.",
     "linkCopied": "Enlace copiado",
     "linkRefused": "El navegador se negó a copiar el enlace",
     "copy": "Copiar",
@@ -559,6 +569,9 @@
     "add": "Añadir miembros",
     "searchContacts": "Buscar contactos",
     "addSubmit": "Añadir",
+    "inviteReaders": "Invitar lectores",
+    "inviteReadersSubmit": "Invitar",
+    "roleOf": "Rol de %{name}",
     "moreFor": "Acciones para %{name}",
     "readOnly": "Solo lectura",
     "makeReadOnly": "Pasar a solo lectura",
@@ -898,13 +911,14 @@
   "analytics": {
     "title": "¿Ayudar a mejorar Twake Chat?",
     "text": "Medir el uso de la aplicación, sin el contenido de tus mensajes ni tu nombre. Puedes cambiar de opinión en los ajustes.",
-    "textErrors": "Enviar un informe anónimo cuando la aplicación tenga un error, sin el contenido de tus mensajes. Puedes cambiar de opinión en los ajustes.",
-    "textBoth": "Medir el uso de la aplicación y enviar informes de errores, sin el contenido de tus mensajes ni tu nombre. Puedes cambiar de opinión en los ajustes.",
     "accept": "Aceptar",
     "refuse": "Rechazar",
-    "setting": "Medición de uso",
-    "settingErrors": "Informes de errores",
-    "settingBoth": "Medición de uso e informes de errores"
+    "setting": "Medición de uso"
+  },
+  "crash": {
+    "title": "Se ha producido un error",
+    "text": "La aplicación ha encontrado un problema. Recarga la página para continuar.",
+    "reload": "Recargar"
   },
   "call": {
     "title": "Llamada",
@@ -1181,6 +1195,10 @@
       "translate-english": "Al inglés",
       "translate-russian": "Al ruso",
       "translate-vietnamese": "Al vietnamita",
+      "translate-german": "Al alemán",
+      "translate-spanish": "Al español",
+      "translate-italian": "Al italiano",
+      "translate-mongolian": "Al mongol",
       "summarize": "Resumir"
     }
   },
@@ -1349,7 +1367,6 @@
     "block": "Bloquear",
     "deleteTitle": "¿Eliminar este chat?",
     "deleteText": "Desaparece de tu lista y su historial se oculta para ti; los demás miembros lo conservan. Sigues siendo miembro, así que vuelve con el próximo mensaje. Para dejar de recibirlo, sal del chat.",
-    "addToContacts": "Añadir a %{name} a contactos",
     "unavailable": "Este usuario ya no está disponible.",
     "disabled": "Los mensajes y las interacciones están desactivados.",
     "congrats": "¡Enhorabuena por tu nuevo chat!",

@@ -35,10 +35,21 @@ if [ ! -f "$DATA/tls.crt" ]; then
     -out "$DATA/tls.crt" >/dev/null 2>&1
   chmod 644 "$DATA/tls.key"
 fi
-cp docker/synapse/homeserver.yaml docker/synapse/side-service.yaml docker/synapse/harness.yaml "$DATA/"
+cp docker/synapse/homeserver.yaml docker/synapse/log.config docker/synapse/side-service.yaml docker/synapse/harness.yaml "$DATA/"
+
+# SYNAPSE_SYNC_WORKERS=1 (load runs): Synapse with a sync worker behind
+# synapse-router (docker/synapse/sync-worker.yaml). Redis comes first: the main
+# process connects to it at its start
+FIRST="postgres mailpit dex ldap synapse"
+if [ "${SYNAPSE_SYNC_WORKERS:-0}" = 1 ]; then
+  export COMPOSE_PROFILES="${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}sync-workers"
+  cat docker/synapse/workers.yaml >> "$DATA/homeserver.yaml"
+  cp docker/synapse/sync-worker.yaml "$DATA/"
+  FIRST="redis $FIRST synapse-sync-1 synapse-router"
+fi
 
 # ToM logs in to Synapse as an admin: Synapse and its users come first
-docker compose -f docker/docker-compose.yaml up -d --wait postgres mailpit dex ldap synapse
+docker compose -f docker/docker-compose.yaml up -d --wait $FIRST
 
 # The users exist in Synapse before their first SSO sign-in, with a password
 # for the checks that do not go through the browser. Synapse answers its

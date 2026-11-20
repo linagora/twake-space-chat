@@ -297,3 +297,88 @@ test('on a phone, the folded thread tab leaves the composer and its send button 
   // The tab lies above the composer, never over it
   expect(tab.y + tab.height).toBeLessThanOrEqual(field.y + 1)
 })
+
+test('a thread window is titled by its root message, « Thread » small under it, and a press on a card opens it', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const room = `Window title ${stamp}`
+  const root = `Title root ${stamp}`
+  await createRoom(room, root, [`Title reply ${stamp}`])
+  await signIn(fixtures)
+  await openRoom(fixtures, room)
+
+  // A press on the text of the card, not on its arrow
+  await screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('thread-card')
+    .getByText(/message/)
+    .click({ timeout: 30_000 })
+  const threadWindow = screen.getByTestId('thread-panel')
+  await expect(threadWindow.getByRole('heading', { name: root })).toBeVisible()
+  await expect(threadWindow.getByTestId('pane-subtitle')).toHaveText('Thread')
+
+  // Folded, a press on its title opens it again
+  await threadWindow
+    .getByRole('button', { name: 'Minimize the thread' })
+    .click()
+  await expect(threadWindow).toHaveAttribute('data-minimized', 'true')
+  await threadWindow.getByRole('heading', { name: root }).click()
+  await expect(threadWindow).toHaveAttribute('data-minimized', 'false')
+})
+
+test('a folded thread window opens from the empty part of its bar, and Close does not open it (D741)', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const room = `Window bar ${stamp}`
+  await createRoom(room, `Bar root ${stamp}`, [`Bar reply ${stamp}`])
+  await signIn(fixtures)
+  await openRoom(fixtures, room)
+  await screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('thread-card')
+    .click({ timeout: 30_000 })
+  const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
+  await expect(threadWindow).toContainText(`Bar reply ${stamp}`, {
+    timeout: 30_000
+  })
+
+  await threadWindow
+    .getByRole('button', { name: 'Minimize the thread' })
+    .click()
+  await expect(threadWindow).toHaveAttribute('data-minimized', 'true')
+
+  // The blank of the bar, between the title and its first action, at mid height
+  const blank = await browser.evaluate(() => {
+    const header = document.querySelector<HTMLElement>(
+      '[data-testid="thread-panel"] [data-testid="pane-header"]'
+    )
+    const title = header?.querySelector<HTMLElement>(
+      '[data-testid="pane-title-button"]'
+    )
+    if (!header || !title) throw new Error('no folded header with a title')
+    const textEnd = title.getBoundingClientRect().right
+    const actionsStart = Math.min(
+      ...[...header.querySelectorAll('button')]
+        .filter(button => button !== title)
+        .map(button => button.getBoundingClientRect().left)
+        .filter(left => left > textEnd)
+    )
+    if (!Number.isFinite(actionsStart))
+      throw new Error('no button right of the title')
+    const box = header.getBoundingClientRect()
+    return { x: (textEnd + actionsStart) / 2, y: box.top + box.height / 2 }
+  })
+  await browser.mouse.click(blank.x, blank.y)
+  await expect(threadWindow).toHaveAttribute('data-minimized', 'false')
+  await expect(threadWindow.getByText(`Bar reply ${stamp}`)).toBeVisible()
+
+  // Folded again, Close closes the window and does not open it first
+  await threadWindow
+    .getByRole('button', { name: 'Minimize the thread' })
+    .click()
+  await expect(threadWindow).toHaveAttribute('data-minimized', 'true')
+  await threadWindow.getByRole('button', { name: 'Close' }).click()
+  await expect(screen.getByTestId('thread-panel')).toHaveCount(0)
+})

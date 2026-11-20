@@ -25,6 +25,9 @@ import { useI18n } from './useI18n'
 function promptOfLanguage(lang: string): ScribePrompt {
   const prompt: Partial<Record<string, ScribePrompt>> = {
     fr: 'translate-french',
+    de: 'translate-german',
+    es: 'translate-spanish',
+    it: 'translate-italian',
     ru: 'translate-russian',
     vi: 'translate-vietnamese'
   }

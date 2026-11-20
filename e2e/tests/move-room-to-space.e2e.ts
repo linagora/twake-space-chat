@@ -138,3 +138,58 @@ test('a user moves a channel to a sub-space, then out of any space', async fixtu
     ).toBeUndefined()
   }).toPass({ timeout: 30_000 })
 })
+
+// Clément's screenshot (2026-11-17): with many Spaces the list was cut and
+// could not scroll. It scrolls inside the dialog; title and close stay in view.
+test('with many Spaces the list scrolls inside the dialog', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const alice = await login('alice')
+  for (let i = 0; i < 25; i++)
+    await createSpace(alice, `Crowd ${String(i).padStart(2, '0')} ${stamp}`)
+  await api('POST', '/_matrix/client/v3/createRoom', alice, {
+    name: `Move crowd ${stamp}`
+  })
+
+  await signIn(fixtures)
+  await openRoom(fixtures, `Move crowd ${stamp}`)
+  await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures)
+  await screen.getByRole('button', { name: 'Move to a Space' }).click()
+  const dialog = screen.getByRole('dialog', { name: 'Move to a Space' })
+  await expect(dialog.getByRole('tree')).toBeVisible()
+
+  await expect(async () => {
+    const m = await browser.evaluate(() => {
+      const dialogEl = document.querySelector('[role="dialog"]')
+      const tree = dialogEl?.querySelector('[role="tree"]')
+      const close = dialogEl?.querySelector('[data-testid="dialog-close"]')
+      let zone = tree?.parentElement ?? null
+      while (zone && zone !== dialogEl) {
+        if (/auto|scroll/.test(getComputedStyle(zone).overflowY)) break
+        zone = zone.parentElement
+      }
+      if (!dialogEl || !zone || zone === dialogEl || !close) return null
+      const before = zone.scrollTop
+      zone.scrollTop = zone.scrollHeight
+      return {
+        overflows: zone.scrollHeight > zone.clientHeight,
+        scrolled: zone.scrollTop > before,
+        dialogInViewport:
+          dialogEl.getBoundingClientRect().height <= innerHeight,
+        closeInViewport: close.getBoundingClientRect().top >= 0
+      }
+    })
+    expect(m).toEqual({
+      overflows: true,
+      scrolled: true,
+      dialogInViewport: true,
+      closeInViewport: true
+    })
+  }).toPass({ timeout: 5_000 })
+  // The last row, « No space », is reachable and the title stays visible
+  await expect(dialog.getByRole('treeitem', { name: 'No space' })).toBeVisible()
+  await expect(
+    dialog.getByRole('heading', { name: 'Move to a Space' })
+  ).toBeVisible()
+})

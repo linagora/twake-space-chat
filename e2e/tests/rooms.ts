@@ -969,6 +969,29 @@ export async function createSpaceWithChannel(
   return { spaceId, channelId }
 }
 
+/** Adds a second channel, created after the first, to the space of `createSpaceWithChannel`. */
+export async function addChannelToSpace(
+  spaceId: string,
+  channelName: string
+): Promise<string> {
+  const alice = await login('alice')
+  const channelId = (
+    await call('POST', '/_matrix/client/v3/createRoom', alice, {
+      name: channelName
+    })
+  ).room_id as string
+  const state = (room: string, type: string, key: string): string =>
+    `/_matrix/client/v3/rooms/${encodeURIComponent(room)}/state/${type}/${encodeURIComponent(key)}`
+  await call('PUT', state(spaceId, 'm.space.child', channelId), alice, {
+    via: ['localhost']
+  })
+  await call('PUT', state(channelId, 'm.space.parent', spaceId), alice, {
+    via: ['localhost'],
+    canonical: true
+  })
+  return channelId
+}
+
 /** A new space of alice, named `name`, holding her room `roomId`. */
 export async function putInSpace(
   name: string,

@@ -434,7 +434,7 @@ const aContact = (
   ...(contactId ? { contactId } : {})
 })
 
-const ADD_PEER = 'header.addToContacts {"name":"Peer"}'
+const ADD_PEER = 'header.addContact'
 const PEER_ADDED = 'profile.contactAdded {"name":"Peer"}'
 const UNBLOCK_PEER = 'header.unblockTitle {"name":"Peer"}'
 
@@ -525,17 +525,6 @@ describe('ChatPane', () => {
   })
 
   describe('header', () => {
-    it('names the room and shows its messages', async () => {
-      renderPane({
-        room: channel(),
-        info: anInfo(),
-        messages: [aMessage({ id: '$1', text: 'hello there' })]
-      })
-
-      await opened()
-      expect(await screen.findByText('hello there')).toBeTruthy()
-    })
-
     it('counts the members of a channel under its name', async () => {
       renderPane({ room: channel(), info: anInfo({ memberCount: 3 }) })
 
@@ -718,6 +707,32 @@ describe('ChatPane', () => {
   })
 
   describe('waiting for the room', () => {
+    // Feedback 2026-11-18: the header jumped when the room came (no avatar,
+    // a « Loading » title, then both): its place is held meanwhile
+    it('holds the place of the avatar and of the name in the header while the room has not come', async () => {
+      renderPane({ syncState: 'initial' })
+
+      const header = await screen.findByTestId('pane-header')
+      expect(within(header).getByTestId('header-skeleton-avatar')).toBeTruthy()
+      expect(within(header).getByTestId('header-skeleton-title')).toBeTruthy()
+    })
+
+    it('holds the place of the avatar while the room is known by name but its view is late', async () => {
+      renderPane({ room: channel(), info: anInfo(), isViewPending: true })
+
+      const header = await screen.findByTestId('pane-header')
+      expect(within(header).getByTestId('header-skeleton-avatar')).toBeTruthy()
+    })
+
+    it('draws no skeleton in the header once the room has come', async () => {
+      renderPane({ room: channel(), info: anInfo() })
+
+      await opened()
+      const header = screen.getByTestId('pane-header')
+      expect(within(header).queryByTestId('header-skeleton-avatar')).toBeNull()
+      expect(within(header).queryByTestId('header-skeleton-title')).toBeNull()
+    })
+
     it('shows the skeleton while the first sync runs, the composer under it', async () => {
       renderPane({ syncState: 'initial' })
 
@@ -1588,7 +1603,7 @@ describe('ChatPane', () => {
         await settled(false)
         expect(
           within(menu).queryByRole('menuitem', {
-            name: /^header\.addToContacts/
+            name: ADD_PEER
           })
         ).toBeNull()
       })

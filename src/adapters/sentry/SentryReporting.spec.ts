@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { init, reactErrorHandler } from '@sentry/react'
+import { captureException, init, reactErrorHandler } from '@sentry/react'
 
 import {
   attachFeedback,
@@ -11,6 +11,7 @@ import { makeShrinkingTransport } from './shrinkScreenshots'
 
 jest.mock('@sentry/react', () => ({
   init: jest.fn(),
+  captureException: jest.fn(),
   reactErrorHandler: jest.fn()
 }))
 
@@ -35,8 +36,7 @@ const options = {
   dsn: 'https://key@sentry.test/7',
   environment: 'staging',
   release: '1.2.3',
-  isFeedbackEnabled: false,
-  isConsented: () => false
+  isFeedbackEnabled: false
 }
 
 describe('startSentry', () => {
@@ -87,15 +87,79 @@ describe('startSentry', () => {
     expect(integration.setTheme).not.toHaveBeenCalled()
   })
 
-  it('drops errors before the consent through beforeSend', () => {
-    let isConsented = false
-    startSentry({ ...options, isConsented: () => isConsented })
-    const beforeSend = jest.mocked(init).mock.calls[0]?.[0]
-      ?.beforeSend as (event: { type?: string }) => unknown
+  it('sends an error with no consent given, scrubbed of ids and tokens, with no user', () => {
+    startSentry(options)
+    const beforeSend = jest.mocked(init).mock.calls[0]?.[0]?.beforeSend as (
+      event: object
+    ) => { request?: { url?: string }; user?: unknown } | null
 
-    expect(beforeSend({})).toBe(null)
-    isConsented = true
-    expect(beforeSend({})).not.toBe(null)
+    const sent = beforeSend({
+      request: {
+        url: 'https://chat.test/rooms/!abc:hs.test?loginToken=tok'
+      }
+    })
+
+    expect(sent).not.toBe(null)
+    expect(sent?.request?.url).toBe(
+      'https://chat.test/rooms/[id]?loginToken=[redacted]'
+    )
+    expect(sent).not.toHaveProperty('user')
+  })
+
+  it('sends no Matrix id nor token from the messages, breadcrumbs and headers of an error', () => {
+    startSentry(options)
+    const beforeSend = jest.mocked(init).mock.calls[0]?.[0]?.beforeSend as (
+      event: object
+    ) => object | null
+
+    const sent = beforeSend({
+      message: 'sync of @alice:ex.org failed in !abc:ex.org',
+      exception: {
+        values: [
+          {
+            type: 'Error',
+            value:
+              'Cannot send $Ev3ntId_01234 as @alice:ex.org to !abc:ex.org?access_token=xyz&loginToken=xyz'
+          }
+        ]
+      },
+      breadcrumbs: [
+        { category: 'fetch', message: 'GET !abc:ex.org with access_token=xyz' }
+      ],
+      request: {
+        url: 'https://chat.test/',
+        headers: {
+          Referer: 'https://chat.test/rooms/!abc:ex.org?loginToken=xyz'
+        }
+      }
+    })
+
+    const text = JSON.stringify(sent)
+    expect(text).not.toMatch(/alice|abc|Ev3ntId|xyz/)
+    expect(text).toContain('access_token=[redacted]')
+  })
+
+  it('sends no contact nor room name from a click, nor the code of an OIDC callback', () => {
+    startSentry(options)
+    const opts = jest.mocked(init).mock.calls[0]?.[0]
+    const crumb = opts?.beforeBreadcrumb?.({
+      category: 'ui.click',
+      message:
+        'button.x[aria-label="Alice Martin"][title="Room Secret"][alt="Bob"][name="Carol"]'
+    })
+    const sent = (opts?.beforeSend as (e: object) => object | null)({
+      message: 'at /oidc/callback?code=abc123&state=xyz789',
+      breadcrumbs: [
+        {
+          category: 'ui.input',
+          message: 'input[aria-label="Alice Martin"][name="Carol"]'
+        }
+      ]
+    })
+
+    expect(JSON.stringify([crumb, sent])).not.toMatch(
+      /Alice|Martin|Room Secret|Bob|Carol|abc123|xyz789/
+    )
   })
 
   it('sends through the transport that shrinks the screenshots of a feedback', () => {
@@ -103,6 +167,83 @@ describe('startSentry', () => {
 
     expect(jest.mocked(init).mock.calls[0]?.[0]?.transport).toBe(
       makeShrinkingTransport
+    )
+  })
+})
+
+describe('report of an error met out of the page', () => {
+  const sent = (cause?: {
+    errcode?: string
+    httpStatus?: number
+    errorClass?: string
+  }): { tags: Record<string, string>; fingerprint: string[] } => {
+    jest.mocked(captureException).mockClear()
+    startSentry(options).report(
+      new Error('Error sending event'),
+      'sdk',
+      'error',
+      cause
+    )
+    return jest.mocked(captureException).mock.calls[0]?.[1] as never
+  }
+
+  it('groups by where, as before, without a cause', () => {
+    const { tags, fingerprint } = sent()
+
+    expect(tags).toEqual({ area: 'sdk', operation: 'error' })
+    expect(fingerprint).toEqual(['sdk', 'error', 'Error'])
+  })
+
+  it('tags the errcode, the HTTP status and the class of the cause', () => {
+    const { tags } = sent({
+      errcode: 'M_FORBIDDEN',
+      httpStatus: 403,
+      errorClass: 'MatrixError'
+    })
+
+    expect(tags).toEqual({
+      area: 'sdk',
+      operation: 'error',
+      errcode: 'M_FORBIDDEN',
+      http_status: '403',
+      error_class: 'MatrixError'
+    })
+  })
+
+  it('tags the class alone of a cause without errcode nor status', () => {
+    const { tags, fingerprint } = sent({ errorClass: 'ConnectionError' })
+
+    expect(tags).toEqual({
+      area: 'sdk',
+      operation: 'error',
+      error_class: 'ConnectionError'
+    })
+    expect(tags).not.toHaveProperty('errcode')
+    expect(tags).not.toHaveProperty('http_status')
+    expect(fingerprint).toEqual([
+      'sdk',
+      'error',
+      'Error',
+      '',
+      '',
+      'ConnectionError'
+    ])
+  })
+
+  it('makes two causes two issues, and one cause one issue', () => {
+    const forbidden = { errcode: 'M_FORBIDDEN', httpStatus: 403 }
+    const limited = { errcode: 'M_LIMIT_EXCEEDED', httpStatus: 429 }
+
+    expect(sent(forbidden).fingerprint).toEqual(
+      sent({ ...forbidden }).fingerprint
+    )
+    expect(sent(forbidden).fingerprint).not.toEqual(sent(limited).fingerprint)
+    expect(sent(forbidden).fingerprint).not.toEqual(sent().fingerprint)
+    expect(sent({ httpStatus: 502 }).fingerprint).not.toEqual(
+      sent({ httpStatus: 504 }).fingerprint
+    )
+    expect(sent({ errorClass: 'ConnectionError' }).fingerprint).not.toEqual(
+      sent({ errorClass: 'HTTPError' }).fingerprint
     )
   })
 })

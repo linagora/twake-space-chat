@@ -196,7 +196,7 @@ describe('the Scribe translates a message for the reader alone', () => {
     cleanup()
   }, 30_000)
 
-  it('offers « Translate » with the four languages of the Scribe on a message of someone else', async () => {
+  it('offers « Translate » with the eight languages of the Scribe on a message of someone else', async () => {
     await renderConversation()
     openMenu()
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Translate' }))
@@ -204,7 +204,11 @@ describe('the Scribe translates a message for the reader alone', () => {
       'Into French',
       'Into English',
       'Into Russian',
-      'Into Vietnamese'
+      'Into Vietnamese',
+      'Into German',
+      'Into Spanish',
+      'Into Italian',
+      'Into Mongolian'
     ])
       expect(
         await screen.findByRole('menuitem', { name: language })

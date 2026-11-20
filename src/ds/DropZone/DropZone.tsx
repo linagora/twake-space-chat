@@ -18,11 +18,14 @@ const hasFiles = (event: DragEvent): boolean =>
 export function DropZone({
   label,
   onDrop,
+  disabled = false,
   children
 }: {
   /** « Drop to send ». */
   label: string
   onDrop: (files: File[]) => void
+  /** When true the pane takes no drop: no veil, the browser keeps its default. */
+  disabled?: boolean
   children: ReactNode
 }): ReactElement {
   const theme = useTheme()
@@ -31,6 +34,7 @@ export function DropZone({
   const [isOver, setIsOver] = useState(false)
   // dragenter / dragleave fire for every child crossed: count them
   const depth = useRef(0)
+  const accepts = (event: DragEvent): boolean => !disabled && hasFiles(event)
 
   return (
     <Box
@@ -44,20 +48,20 @@ export function DropZone({
         minHeight: 0
       }}
       onDragEnter={event => {
-        if (!hasFiles(event)) return
+        if (!accepts(event)) return
         depth.current += 1
         setIsOver(true)
       }}
       onDragLeave={event => {
-        if (!hasFiles(event)) return
+        if (!accepts(event)) return
         depth.current = Math.max(0, depth.current - 1)
         if (depth.current === 0) setIsOver(false)
       }}
       onDragOver={event => {
-        if (hasFiles(event)) event.preventDefault()
+        if (accepts(event)) event.preventDefault()
       }}
       onDrop={event => {
-        if (!hasFiles(event)) return
+        if (!accepts(event)) return
         event.preventDefault()
         depth.current = 0
         setIsOver(false)

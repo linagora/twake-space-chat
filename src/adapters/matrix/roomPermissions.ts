@@ -200,6 +200,8 @@ export function readPermissions(
   if (!room || !state) return NO_PERMISSIONS
   const level = room.getMember(userId)?.powerLevel ?? 0
   const isManagedBySpace = isSpaceManaged(room.getCanonicalAlias())
+  const readOnlyLevel =
+    readPowerLevel(powerLevelsOf(room), 'events_default') - 1
   return {
     canInvite: !isManagedBySpace && room.canInvite(userId),
     canRemove:
@@ -207,7 +209,7 @@ export function readPermissions(
     canBan: !isManagedBySpace && state.hasSufficientPowerLevelFor('ban', level),
     canSetLevels: state.maySendStateEvent(EventType.RoomPowerLevels, userId),
     canRedact: state.hasSufficientPowerLevelFor('redact', level),
-    readOnlyLevel: readPowerLevel(powerLevelsOf(room), 'events_default') - 1,
+    readOnlyLevel,
     defaultLevel: readPowerLevel(powerLevelsOf(room), 'users_default'),
     canEditSettings: state.maySendStateEvent(EventType.RoomName, userId),
     canEncrypt: mayEncrypt(room, state, userId),

@@ -10,6 +10,8 @@ import {
   bobIsTheAssistant,
   openChildProject,
   openRoom,
+  reachSsoLogin,
+  seeNoAutoSignIn,
   showRoomInfo,
   signIn,
   skipPersonalization
@@ -545,8 +547,12 @@ test('a user opens a thread from its card and replies in it', async fixtures => 
   await mine.getByTestId('message-more').click()
   await screen.getByRole('button', { name: /👍/ }).click()
   await expect(mine.getByTestId('reaction')).toContainText('👍')
-  // The face of who reacted stands for the count while they are few
-  await expect(mine.getByTestId('reaction-avatars')).toBeVisible()
+  // One pill: the emoji alone for one person (no « 1 »), no face; the names
+  // show on hover
+  await expect(mine.getByTestId('reactions')).toHaveText(/^\s*👍\s*$/)
+  await expect(mine.getByTestId('reaction-avatars')).toHaveCount(0)
+  await mine.getByTestId('reactions').hover()
+  await expect(screen.getByRole('tooltip')).toBeVisible({ timeout: 2_000 })
   await mine.getByTestId('message-hover').hover()
   await mine.getByTestId('message-more').click()
   await screen.getByTestId('message-edit').click()
@@ -1360,18 +1366,25 @@ test('a new user creates a space and a channel, invites a contact found through 
   await screen.getByTestId('create-space').click()
   await screen.getByTestId('create-name').fill(`Space ${stamp}`)
   await screen.getByTestId('create-submit').click()
-  // It comes with a first channel, on its card, which opens from there
+  // It comes with a first channel named like the space, on its card, which
+  // opens from there
   const landing = screen.getByTestId('space-landing')
   const general = landing
     .getByTestId('space-channel')
-    .filter({ hasText: 'General' })
+    .filter({ hasText: `Space ${stamp}` })
   await expect(general).toBeVisible({ timeout: 30_000 })
   await general.click()
   await expect(
-    screen.getByRole('heading', { level: 1, name: 'General' })
+    screen.getByRole('heading', { level: 1, name: `Space ${stamp}` })
   ).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('composer-input')).toBeVisible()
-  await openRoom(fixtures, `Space ${stamp}`)
+  // The space and its first channel share a name, so two rows match: the
+  // space comes first, its channels under it (D2b)
+  await screen
+    .getByTestId('room-row')
+    .filter({ has: screen.getByText(`Space ${stamp}`, { exact: true }) })
+    .first()
+    .click({ timeout: 30_000 })
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toBeVisible({
     timeout: 30_000
@@ -1757,11 +1770,12 @@ test('a link from Twake Space opens the message after the sign-in, far back in t
   }
 
   // As Twake Space does: a link to Chat, from another origin, signed out
+  await seeNoAutoSignIn(fixtures)
   await app.open(
     `/rooms/${encodeURIComponent(roomId)}?event=${encodeURIComponent(eventId)}`
   )
   await skipPersonalization(fixtures)
-  await screen.getByTestId('sign-in').click()
+  await reachSsoLogin(fixtures)
   await screen.getByLabel('Email Address').fill(alice.username)
   await screen.getByLabel('Password').fill(alice.password)
   await screen.getByRole('button', { name: 'Login' }).click()
@@ -2501,4 +2515,15 @@ test('a user without a camera is told so when they try to scan the code of the o
   } finally {
     other.stop()
   }
+})
+
+test('a fresh visit with no session goes straight to the SSO form, without the welcome page', async fixtures => {
+  const { app, screen } = fixtures
+  // No flag of a sign-out on purpose, no device: the page does not stop
+  await app.open('/')
+  await expect(screen.getByLabel('Email Address')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('login')).toHaveCount(0)
+  await expect(screen.getByTestId('sign-in')).toHaveCount(0)
 })

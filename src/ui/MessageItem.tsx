@@ -53,7 +53,8 @@ import { openStreetMapUrl } from '@/domain/location'
 import {
   describeEmote,
   type Message,
-  type MessageReader
+  type MessageReader,
+  type Reaction
 } from '@/domain/message'
 import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
 import { TRANSLATE_PROMPTS, type ScribePrompt } from '@/domain/scribe'
@@ -84,7 +85,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
-import { DoneAll, ExpandMore, Forward } from '@/ds/icons'
+import { DoneAll, ExpandMore, Forward, Smiley } from '@/ds/icons'
 import { EASE_OUT, MENU_TIMEOUT } from '@/ds/motion'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
 
@@ -210,11 +211,14 @@ export function MessageToolbarFor({
   onStartThread,
   onOpenProfile,
   onTranslate,
-  hoverAlign
+  hoverAlign,
+  reactions
 }: {
   roomId: string
   messageId: string
   actions: MessageActions
+  /** Who gave what: the « Reactions » row of the menu, under « Seen ». */
+  reactions?: readonly Reaction[]
   /** A message with no thread yet, in a room the user may post in. */
   onStartThread?: () => void
   onOpenProfile?: (userId: string, source: 'author') => void
@@ -229,6 +233,10 @@ export function MessageToolbarFor({
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const isPickerBuilt = useOpenedOnce(menuAnchor !== null)
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
+  // A menu or picker opened with the mouse must not give the focus back to
+  // the bar on closing: a restored focus counts as :focus-visible and keeps
+  // the hover reactions on screen. The keyboard keeps its restoration.
+  const [isPointer, setIsPointer] = useState(false)
   // Where a right click opened the menu: under the pointer (D234)
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
   const moreButton = useRef<HTMLButtonElement>(null)
@@ -274,6 +282,20 @@ export function MessageToolbarFor({
                 onOpenProfile
               )
             }
+          }
+        ]
+      : []
+  // Under « Seen », a direct room too: a row per person
+  const reactors = reactions ? reactionRows(reactions) : []
+  const reactionsItem: MessageToolbarMenuItem[] =
+    reactors.length > 0
+      ? [
+          {
+            label: t('chat.reactions'),
+            icon: <Icon icon={Smiley} size={16} />,
+            onClick: () => undefined,
+            'data-testid': 'message-reactions',
+            submenu: { label: t('chat.reactions'), rows: reactors }
           }
         ]
       : []
@@ -375,7 +397,7 @@ export function MessageToolbarFor({
         actions.onShowVersions
       )
     ],
-    seen,
+    [...seen, ...reactionsItem],
     [
       ...item(t('chat.report'), Flag, 'message-report', actions.onReport),
       ...item(t('chat.delete'), Trash, 'message-delete', actions.onDelete, {
@@ -439,7 +461,8 @@ export function MessageToolbarFor({
   // opening the picker on itself; hidden while the menu that holds it is open
   const hoverReactions = [
     ...quick,
-    moreReactions('hover-more-reactions', anchor => {
+    moreReactions('hover-more-reactions', (anchor, byPointer) => {
+      setIsPointer(byPointer)
       setMenuAnchor(anchor)
     })
   ]
@@ -473,6 +496,7 @@ export function MessageToolbarFor({
         aria-haspopup="menu"
         aria-expanded={moreAnchor !== null || menuAnchor !== null}
         onClick={event => {
+          setIsPointer(event.detail > 0)
           setPoint(null)
           setMoreAnchor(event.currentTarget)
         }}
@@ -480,6 +504,7 @@ export function MessageToolbarFor({
         onContextMenu={event => {
           event.preventDefault()
           event.stopPropagation()
+          setIsPointer(true)
           setPoint({ top: event.clientY, left: event.clientX })
           setMoreAnchor(event.currentTarget)
         }}
@@ -490,6 +515,7 @@ export function MessageToolbarFor({
         label={t('chat.actions')}
         anchor={moreAnchor}
         point={point}
+        disableRestoreFocus={isPointer}
         header={
           <MessageToolbar label={t('chat.actions')} actions={toolbarActions} />
         }
@@ -503,6 +529,7 @@ export function MessageToolbarFor({
         <Popover
           anchorEl={menuAnchor}
           open={menuAnchor !== null}
+          disableRestoreFocus={isPointer}
           anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
           transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
           onClose={() => {
@@ -549,6 +576,31 @@ function useMessageReaders(
       app.messages.fetchMessageReaders(roomId, messageId, 'pointer'),
     enabled
   })
+}
+
+/** One row per person, their emojis at its end (one person may give several). */
+function reactionRows(
+  reactions: readonly Reaction[]
+): MessageToolbarSubmenuRow[] {
+  const byPerson = new Map<string, { name: string; emojis: string[] }>()
+  for (const reaction of reactions)
+    for (const sender of reaction.senders) {
+      // A sender with no id is told apart by name
+      const id = sender.userId ?? sender.name
+      const person = byPerson.get(id) ?? {
+        name: sender.name,
+        emojis: []
+      }
+      person.emojis.push(reaction.key)
+      byPerson.set(id, person)
+    }
+  return [...byPerson].map(([userId, { name, emojis }]) => ({
+    key: userId,
+    label: name,
+    trailing: <span aria-hidden>{emojis.join('')}</span>,
+    'data-testid': 'message-reaction-row',
+    onClick: () => undefined
+  }))
 }
 
 function readerRows(
@@ -736,8 +788,11 @@ function MessageItemView({
     actions?.autoTranslate
   )
   const time = formatTime(message.sentAt, lang, display.clock)
+  // Shown in the bubble and read by a screen reader, right after the author
+  const forwardedLabel = message.isForwarded ? t('chat.forwardedMessage') : null
   const label = messageLabel({
     author: message.senderName,
+    forwarded: forwardedLabel,
     body: message.undecryptable
       ? t('chat.undecryptable')
       : message.notice
@@ -894,6 +949,7 @@ function MessageItemView({
             }
           : null
       }
+      forwardedLabel={forwardedLabel}
       editedLabel={message.isEdited ? t('chat.edited') : null}
       // A message not on the server yet takes no action but its own
       toolbar={
@@ -911,6 +967,7 @@ function MessageItemView({
                 ? 'bubble'
                 : 'safe-bubble'
             }
+            reactions={message.reactions}
             onOpenProfile={onOpenProfile}
             onStartThread={
               // A thread starts where one may answer, and opens from its
@@ -941,19 +998,12 @@ function MessageItemView({
                 emoji: reaction.key,
                 smart_count: reaction.count
               }),
-              names: reaction.senders.map(sender => sender.name),
-              avatars: reaction.senders.map((sender, index) => (
-                <PersonAvatar
-                  key={index}
-                  name={sender.name}
-                  mxcUrl={sender.avatarUrl}
-                  size={18}
-                  inButton
-                />
-              ))
+              reactors: reaction.senders.map(sender => ({
+                id: sender.userId ?? sender.name,
+                name: sender.name
+              }))
             }))}
             onToggle={actions.onReact}
-            moreLabel={t('chat.whoReacted')}
           />
         ) : null
       }

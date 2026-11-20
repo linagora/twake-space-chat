@@ -301,6 +301,10 @@
     },
     "note": "Page ❖ Chat / File type list, Style=Links"
   },
+  "ListDialog": {
+    "status": "no-figma",
+    "note": "Dialog whose one long list scrolls by itself, candidate for twake-ui"
+  },
   "ListRow": {
     "status": "mapped",
     "figma": {

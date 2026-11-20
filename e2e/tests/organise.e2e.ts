@@ -4,10 +4,12 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
 import {
+  addChannelToSpace,
   aliceFilesLowPriority,
   aliceKnockRoom,
   createPublicRoom,
   createRoom,
+  createSpaceWithChannel,
   membershipOf,
   publicRoomNames
 } from './rooms'
@@ -432,4 +434,39 @@ test('an empty name is said under the field of a new feed', async fixtures => {
     timeout: 10_000
   })
   await expect(screen.getByTestId('create-name')).toBeFocused()
+})
+
+test('a pinned channel comes first under its space, and shows no space name at the top', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const space = `Pin space ${stamp}`
+  const older = `Pin older ${stamp}`
+  const newer = `Pin newer ${stamp}`
+  const { spaceId } = await createSpaceWithChannel(space, older)
+  await addChannelToSpace(spaceId, newer)
+  await signIn(fixtures)
+  const rows = screen.getByTestId('room-row')
+  const olderRow = rows.filter({ hasText: older })
+  await expect(olderRow.first()).toBeVisible({ timeout: 30_000 })
+
+  // The older channel would come after the newer one: pin it
+  await olderRow.first().hover()
+  await screen
+    .getByRole('button', { name: `Options of ${older}` })
+    .first()
+    .click()
+  await screen.getByTestId('toggle-favourite').click()
+
+  // Under its space, the pinned channel is before the other one
+  await expect
+    .poll(async () => {
+      const names = await screen.getByTestId('room-name').allTextContents()
+      const at = names.lastIndexOf(older)
+      return at > names.indexOf(space) && at < names.lastIndexOf(newer)
+    })
+    .toBe(true)
+
+  // The pinned row at the top of the list does not name its space
+  await expect(rows.first().getByTestId('room-name')).toHaveText(older)
+  await expect(rows.first().getByTestId('room-row-detail')).toHaveCount(0)
 })

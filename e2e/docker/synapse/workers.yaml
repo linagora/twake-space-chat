@@ -1,0 +1,12 @@
+# --- Appended to homeserver.yaml by scripts/start.sh when SYNAPSE_SYNC_WORKERS=1
+# (docker/synapse/workers.yaml): the main process and its sync worker
+# (synapse-sync-1, sync-worker.yaml) talk through the replication listener of
+# the main process (port 9093) and Redis. The main process keeps everything
+# else, the event persister included.
+instance_map:
+  main:
+    host: synapse
+    port: 9093
+redis:
+  enabled: true
+  host: redis

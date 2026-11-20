@@ -45,7 +45,7 @@ services:
       - |
         tcp() { socat TCP-LISTEN:$$1,fork,reuseaddr TCP:$$2 & }
         tcp 3100 app:8080
-        tcp 8008 synapse:8008
+        tcp 8008 ${SYNAPSE_ENTRY:-synapse}:8008
         tcp 3001 synapse:3000
         tcp 3003 side-service:8080
         tcp 7880 synapse:7880

@@ -1,7 +1,7 @@
 import {
   resetErrorReporting,
-  setErrorReportingConsent,
   getFeedbackService,
+  reportDiagnostic,
   startErrorReporting
 } from './errorReporting'
 import { APP_VERSION, BUILD_ID } from './config'
@@ -32,20 +32,18 @@ describe('error reporting', () => {
     expect(load).not.toHaveBeenCalled()
   })
 
-  it('starts Sentry with the version and the build, and reads the consent when an error leaves', async () => {
+  it('starts Sentry with the version and the build, and no consent gate on the errors', async () => {
     const sentry = fakeSentry()
     await startErrorReporting(config, () => Promise.resolve(sentry as never))
 
     const started = sentry.startSentry.mock.calls[0]?.[0] as {
       release: string
       isFeedbackEnabled: boolean
-      isConsented: () => boolean
     }
     expect(started.release).toBe(`${APP_VERSION}+${BUILD_ID}`)
     expect(started.isFeedbackEnabled).toBe(true)
-    expect(started.isConsented()).toBe(false)
-    setErrorReportingConsent(true)
-    expect(started.isConsented()).toBe(true)
+    // Errors leave with no consent at all, before and after sign-in (D40)
+    expect(started).not.toHaveProperty('isConsented')
   })
 
   it('lets the app run when the SDK cannot load', async () => {
@@ -75,5 +73,72 @@ describe('error reporting', () => {
     await startErrorReporting(config, () => Promise.resolve(sentry as never))
     expect(getFeedbackService()).toHaveProperty('attach')
     expect(getFeedbackService()).toHaveProperty('setColorScheme')
+  })
+
+  const sentryWithReport = (report: jest.Mock): { startSentry: jest.Mock } => ({
+    startSentry: jest.fn(() => ({
+      handlers: {},
+      attach: jest.fn(),
+      setColorScheme: jest.fn(),
+      report
+    }))
+  })
+  const diagnostic = { area: 'sdk', operation: 'error' } as const
+
+  it('reports nothing, and does not throw, while Sentry is not started', async () => {
+    const report = jest.fn()
+    await startErrorReporting(config, () =>
+      Promise.resolve(sentryWithReport(report) as never)
+    )
+    resetErrorReporting()
+
+    expect(() => {
+      reportDiagnostic(new Error('Error sending event'), diagnostic)
+    }).not.toThrow()
+    expect(report).not.toHaveBeenCalled()
+  })
+
+  it('reports nothing when what the worker met is not an error', async () => {
+    const report = jest.fn()
+    await startErrorReporting(config, () =>
+      Promise.resolve(sentryWithReport(report) as never)
+    )
+
+    expect(() => {
+      reportDiagnostic('Error sending event', diagnostic)
+    }).not.toThrow()
+    expect(report).not.toHaveBeenCalled()
+  })
+
+  it('reports what the worker met with no consent given, before any sign-in', async () => {
+    const report = jest.fn()
+    await startErrorReporting(config, () =>
+      Promise.resolve(sentryWithReport(report) as never)
+    )
+
+    reportDiagnostic(new Error('Error sending event'), diagnostic)
+
+    expect(report).toHaveBeenCalledTimes(1)
+  })
+
+  it('passes the cause of a worker report to Sentry, with the message scrubbed', async () => {
+    const report = jest.fn()
+    await startErrorReporting(config, () =>
+      Promise.resolve(sentryWithReport(report) as never)
+    )
+    const cause = { errcode: 'M_FORBIDDEN', httpStatus: 403 }
+
+    reportDiagnostic(new Error('Error sending event'), {
+      area: 'sdk',
+      operation: 'error',
+      cause
+    })
+
+    expect(report).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Error sending event' }),
+      'sdk',
+      'error',
+      cause
+    )
   })
 })

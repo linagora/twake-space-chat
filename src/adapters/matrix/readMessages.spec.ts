@@ -314,6 +314,89 @@ describe('readMessages', () => {
     })
   })
 
+  describe('the quote of an attachment', () => {
+    const quoteOf = async (
+      quotedContent: object,
+      failDecryption = false
+    ): Promise<unknown> => {
+      const room = makeRoom()
+      const quoted = new MatrixEvent({
+        event_id: '$q',
+        room_id: ROOM_ID,
+        sender: PIERRE,
+        type: EventType.RoomMessage,
+        origin_server_ts: 1,
+        content: quotedContent
+      })
+      if (failDecryption) {
+        jest.spyOn(quoted, 'isDecryptionFailure').mockReturnValue(true)
+      }
+      await room.addLiveEvents(
+        [
+          quoted,
+          new MatrixEvent({
+            event_id: '$a',
+            room_id: ROOM_ID,
+            sender: ME,
+            type: EventType.RoomMessage,
+            origin_server_ts: 2,
+            content: {
+              msgtype: 'm.text',
+              body: 'nice',
+              'm.relates_to': { 'm.in_reply_to': { event_id: '$q' } }
+            }
+          })
+        ],
+        { addToState: false }
+      )
+      return readMessages(room, ME)[1]?.replyTo
+    }
+
+    it('reads the name of an image without caption whose body is empty', async () => {
+      const replyTo = await quoteOf({
+        msgtype: 'm.image',
+        body: '',
+        filename: 'sunset.png',
+        url: 'mxc://twake.app/sunset',
+        info: { mimetype: 'image/png' }
+      })
+
+      expect(replyTo).toMatchObject({ messageId: '$q', text: 'sunset.png' })
+    })
+
+    it('reads the name of an image whose body is its file name', async () => {
+      const replyTo = await quoteOf({
+        msgtype: 'm.image',
+        body: 'sunset.png',
+        url: 'mxc://twake.app/sunset',
+        info: { mimetype: 'image/png' }
+      })
+
+      expect(replyTo).toMatchObject({ text: 'sunset.png' })
+    })
+
+    it('keeps the caption of an image that has one', async () => {
+      const replyTo = await quoteOf({
+        msgtype: 'm.image',
+        body: 'The sunset',
+        filename: 'sunset.png',
+        url: 'mxc://twake.app/sunset',
+        info: { mimetype: 'image/png' }
+      })
+
+      expect(replyTo).toMatchObject({ text: 'The sunset' })
+    })
+
+    it('leaves the quote of a message not decrypted empty', async () => {
+      const replyTo = await quoteOf(
+        { msgtype: 'm.image', body: '', filename: 'sunset.png' },
+        true
+      )
+
+      expect(replyTo).toMatchObject({ messageId: '$q', text: '' })
+    })
+  })
+
   it('shows no thread card on a message that starts no thread', async () => {
     const room = makeRoom()
     await room.addLiveEvents([makeEvent('$1', PIERRE, 'hello')], {
@@ -1045,6 +1128,38 @@ describe('readRoomInfo', () => {
     expect(readRoomInfo(room, 'all').shareAlias).toBe(null)
   })
 
+  // Every room but a direct one has a link to share: without an alias, its
+  // id names no server (room version 12), the link joins through the own one
+  it('shares a room through the own server', () => {
+    expect(readRoomInfo(makeRoom(), 'all').shareVia).toEqual(['twake.app'])
+  })
+
+  it.each([
+    ['invite', true],
+    ['public', undefined],
+    ['knock', undefined]
+  ])(
+    'with the join rule %s, says the room is invite only: %s',
+    (rule, said) => {
+      const room = makeRoom()
+      room
+        .getLiveTimeline()
+        .getState(EventTimeline.FORWARDS)
+        ?.setStateEvents([
+          new MatrixEvent({
+            type: 'm.room.join_rules',
+            state_key: '',
+            sender: ME,
+            event_id: '$rule',
+            room_id: ROOM_ID,
+            content: { join_rule: rule }
+          })
+        ])
+
+      expect(readRoomInfo(room, 'all').isInviteOnly).toBe(said)
+    }
+  )
+
   it('does not count the bridge of Twake Space among the members', () => {
     const room = makeSpaceRoom('@matrixadmin:twake.app', [ME])
     jest.spyOn(room, 'getJoinedMemberCount').mockReturnValue(2)
@@ -1083,7 +1198,8 @@ describe('toForwardedContent', () => {
       body: 'answer',
       formatted_body: 'answer',
       format: 'org.matrix.custom.html',
-      'm.mentions': {}
+      'm.mentions': {},
+      'app.twake.chat.forwarded': {}
     })
   })
 
@@ -1096,7 +1212,58 @@ describe('toForwardedContent', () => {
         'app.twake.assistant.question': { id: 'q1' },
         'org.matrix.msc4332.command': { command: 'reset' }
       })
-    ).toEqual({ msgtype: 'm.text', body: 'Call', 'm.mentions': {} })
+    ).toEqual({
+      msgtype: 'm.text',
+      body: 'Call',
+      'm.mentions': {},
+      'app.twake.chat.forwarded': {}
+    })
+  })
+
+  it('marks the copy as forwarded, without saying where it comes from', () => {
+    expect(
+      toForwardedContent({ msgtype: 'm.text', body: 'news' })
+    ).toHaveProperty(['app.twake.chat.forwarded'], {})
+  })
+
+  // MSC2723 names: they hold the room and the sender of the original
+  it.each(['m.forwarded', 'com.famedly.app.forwarded'])(
+    'never passes on the origin another client wrote in « %s »',
+    key => {
+      const forwarded = toForwardedContent({
+        msgtype: 'm.text',
+        body: 'news',
+        [key]: {
+          event_id: '$origin',
+          room_id: '!secret:twake.app',
+          sender: '@pierre:twake.app',
+          origin_server_ts: 1
+        }
+      })
+
+      expect(forwarded).toEqual({
+        msgtype: 'm.text',
+        body: 'news',
+        'm.mentions': {},
+        'app.twake.chat.forwarded': {}
+      })
+      expect(JSON.stringify(forwarded)).not.toContain('!secret:twake.app')
+    }
+  )
+
+  it('forwards a forwarded message with an empty mark, whatever the first one held', () => {
+    expect(
+      toForwardedContent({
+        msgtype: 'm.text',
+        body: 'news',
+        'app.twake.chat.forwarded': { room_id: '!secret:twake.app' }
+      })
+    ).toEqual({
+      msgtype: 'm.text',
+      body: 'news',
+      'm.mentions': {},
+      'app.twake.chat.forwarded': {}
+    })
   })
 
   it('keeps the key of an encrypted file', () => {

@@ -40,8 +40,9 @@ export interface MessageToolbarAction {
   label: string
   /** An icon, or an emoji for a quick reaction. */
   icon: ReactNode
-  /** `anchor`: the button, to open a menu beside it. */
-  onClick: (anchor: HTMLElement) => void
+  /** `anchor`: the button, to open a menu beside it; `isPointer`: a mouse
+   * click rather than the keyboard (`detail` is 0 for a key press). */
+  onClick: (anchor: HTMLElement, isPointer: boolean) => void
   /** Opens a menu: whether it is open, which keeps the toolbar shown. */
   isExpanded?: boolean
   'data-testid'?: string
@@ -187,7 +188,7 @@ export function MessageToolbar({
             setActive(index)
           }}
           onClick={event => {
-            action.onClick(event.currentTarget)
+            action.onClick(event.currentTarget, event.detail > 0)
           }}
           sx={{ width: 32, height: 32, fontSize: 18 }}
         >
@@ -205,6 +206,8 @@ export interface MessageToolbarSubmenuRow {
   secondary?: string
   /** A person shows one; an option may go without. */
   avatar?: ReactNode
+  /** Drawn at the end of the row (the emojis of a person who reacted). */
+  trailing?: ReactNode
   onClick: () => void
   /** Of the row, for the tests and the analytics; a reader by default. */
   'data-testid'?: string
@@ -325,6 +328,7 @@ function Submenu({
                 secondary={row.secondary}
                 slotProps={{ primary: { variant: 'body2' } }}
               />
+              {row.trailing}
             </MenuItem>
           ))}
         </MenuList>
@@ -674,7 +678,8 @@ export function MessageToolbarMenu({
   onClose,
   placement = 'above',
   align = 'right',
-  point
+  point,
+  disableRestoreFocus
 }: {
   /** Of the list of items, for the `aria-controls` of its button. */
   id?: string
@@ -691,6 +696,8 @@ export function MessageToolbarMenu({
   placement?: 'above' | 'below'
   /** The edge of the anchor the menu lines up with. */
   align?: 'left' | 'right'
+  /** Opened with the pointer: closing leaves the keyboard where it was. */
+  disableRestoreFocus?: boolean
 }): ReactElement | null {
   const isAbove = placement === 'above'
   const isOpen = anchor !== null || !!point
@@ -707,6 +714,7 @@ export function MessageToolbarMenu({
       // At a right click (or the menu key) it is just there, as a context
       // menu; from its « … » it opens quickly and closes at once (D633)
       transitionDuration={point ? 0 : MENU_TIMEOUT}
+      disableRestoreFocus={disableRestoreFocus}
       // Without a toolbar the keyboard starts on the first item, once the
       // popover has entered, as Menu of MUI does: a focus set on mount is
       // taken back by the focus trap in StrictMode

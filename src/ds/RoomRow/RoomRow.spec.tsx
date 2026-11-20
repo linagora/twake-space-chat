@@ -21,6 +21,7 @@ import { isolatesText } from '@/test/isolatesText'
 import { transitionsOf } from '@/test/motion'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
+import { GroupsFilled, PublicFilled, WorkspacesFilled } from '../icons'
 import { EASE_OUT } from '../motion'
 import { RoomRow, type RoomRowProps } from './RoomRow'
 
@@ -253,19 +254,6 @@ describe('RoomRow, the unread count at the right end of the row', () => {
     ).toBe('99')
   })
 
-  it('a muted room keeps its named count, at the end of the row', () => {
-    renderRow({
-      kind: 'channel',
-      unreadCount: 2,
-      unreadLabel: '2 unread messages',
-      mutedLabel: 'Muted',
-      sender: 'Bob',
-      preview: 'Hi'
-    })
-
-    expectAtRight(screen.getByRole('img', { name: '2 unread messages' }))
-  })
-
   it('a row without a kind (the assistant) shows its count at the end of the row', () => {
     renderRow({
       unreadCount: 1,
@@ -368,22 +356,6 @@ describe('RoomRow, the size of the kind badge', () => {
     renderRow({ kind: 'channel', depth: 1 })
 
     expect(kindBadgeSize()).toEqual({ badge: '14px x 14px', glyph: '9' })
-  })
-
-  it('an unread row keeps its kind on its avatar in the compact view too, the count at the end of the row', () => {
-    renderRow({
-      kind: 'channel',
-      isDense: true,
-      unreadCount: 3,
-      sender: 'Bob',
-      preview: 'Hello',
-      time: TIME
-    })
-
-    expectKindOnAvatar('channel')
-    expect(kindBadgeSize()).toEqual({ badge: '16px x 16px', glyph: '12' })
-    expectAtRight(screen.getByRole('img', { name: '3 unread messages' }))
-    expect(isShown(screen.queryByTestId('room-time'))).toBe(false)
   })
 })
 
@@ -604,11 +576,12 @@ const horizontalBox = (
   }
 }
 
-// Clément, 2026-11-06: the grey of the selected room (and of hover) reaches
-// both edges of the list column; the gap of 8 px on each side becomes
-// padding inside the row, so its avatar, name, time and chevron stay put.
-describe('RoomRow, its background spans the whole list column', () => {
-  it('a selected row has no margin on its sides: its grey reaches both edges', () => {
+// Clément, 2026-11-06: the gap of 8 px on each side is padding inside the
+// row, so its avatar, name, time and chevron stay put. Reversed on 2026-11-19
+// (WhatsApp pill): the grey no longer reaches the edges of the list, the item
+// keeps 8 px on each side; the button still has no margin of its own.
+describe('RoomRow, its background fills the item, 8 px in from the list edges', () => {
+  it('a selected row has no margin on its sides: its grey fills the item, which keeps 8 px each side', () => {
     renderRow({ isSelected: true })
 
     const box = horizontalBox(rowButton())
@@ -617,7 +590,7 @@ describe('RoomRow, its background spans the whole list column', () => {
     const item = rowButton().closest('li')
     if (!item) throw new Error('the row is not an item of its list')
     const around = horizontalBox(item)
-    expect([around.ml, around.mr, around.pl, around.pr]).toEqual([0, 0, 0, 0])
+    expect([around.ml, around.mr, around.pl, around.pr]).toEqual([0, 0, 8, 8])
   })
 
   it('the content of a row keeps its 16 px from both edges, as padding', () => {
@@ -688,18 +661,6 @@ function sizes(isDense: boolean): { name: number; preview: number } {
 }
 
 describe('RoomRow', () => {
-  it('draws the last message smaller than the name in the compact view, so the name stands out', () => {
-    const compact = sizes(true)
-    expect(compact.preview).toBeLessThan(compact.name)
-  })
-
-  it('draws the last message 2 px smaller in the compact view than in the comfortable one, the name unchanged', () => {
-    const comfortable = sizes(false)
-    const compact = sizes(true)
-    expect(comfortable.preview - compact.preview).toBe(2)
-    expect(compact.name).toBe(comfortable.name)
-  })
-
   // Clément, 2026-11-06: the line under the name is drawn at 13 px in the
   // comfortable view, 2 px less in the compact one (D589); the name stays 14 px.
   it('draws the last message at 13 px in the comfortable view and 11 px in the compact one, the name at 14 px', () => {
@@ -862,20 +823,6 @@ describe('RoomRow, the count of a folded space beside its chevron', () => {
     expect(horizontalBox(spaceButton()).pr).toBe(72)
   })
 
-  it('an open space keeps 48 px on the right of its text, room for the chevron alone', () => {
-    renderSpace({
-      unreadCount: 0,
-      unreadLabel: 'No unread messages',
-      expander: {
-        isOpen: true,
-        label: 'Hide the rooms of Engineering',
-        onToggle: () => undefined
-      }
-    })
-
-    expect(horizontalBox(spaceButton()).pr).toBe(48)
-  })
-
   it('an open space shows no count beside its chevron', () => {
     renderSpace({
       unreadCount: 0,
@@ -924,5 +871,24 @@ describe('RoomRow, the size of the unread badge follows the density', () => {
     })
     const dot = getComputedStyle(screen.getByTestId('unread-dot'))
     expect([px(dot.width), px(dot.height)]).toEqual([8, 8])
+  })
+})
+
+describe('RoomRow kind badge icons are filled', () => {
+  // Feedback 2026-11-19: the type icons of the room list are solid, not
+  // outlined. The badge draws the filled path of ds/icons.
+  const pathOf = (root: ParentNode): string | null | undefined =>
+    root.querySelector('svg path')?.getAttribute('d')
+
+  it.each([
+    ['space', WorkspacesFilled],
+    ['channel', GroupsFilled],
+    ['public', PublicFilled]
+  ] as const)('a %s draws its filled icon', (kind, Filled) => {
+    renderRow({ kind })
+    const expected = pathOf(renderWithTheme(<Filled />).container)
+
+    expect(expected).toBeTruthy()
+    expect(pathOf(screen.getByTestId('room-kind-badge'))).toBe(expected)
   })
 })

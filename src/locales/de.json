@@ -167,7 +167,7 @@
     "moreReactions": "Weitere Reaktionen",
     "quickReactions": "Schnelle Reaktionen",
     "reaction": "%{emoji}: %{smart_count} Reaktion |||| %{emoji}: %{smart_count} Reaktionen",
-    "whoReacted": "Wer hat reagiert",
+    "reactions": "Reaktionen",
     "replyingTo": "Antwort an %{name}",
     "editing": "Nachricht bearbeiten",
     "edited": "(bearbeitet)",
@@ -177,6 +177,7 @@
     "deleteText": "Sie wird für alle in der Unterhaltung entfernt.",
     "actionFailed": "Die Aktion ist fehlgeschlagen. %{reason}",
     "typingOne": "%{name} schreibt…",
+    "typingDirect": "schreibt…",
     "typingTwo": "%{first} und %{second} schreiben…",
     "typingMany": "Mehrere Personen schreiben…",
     "mentionSuggestions": "Personen zum Erwähnen",
@@ -206,6 +207,7 @@
     "notSent": "Nicht gesendet.",
     "discard": "Verwerfen",
     "unavailable": "Diese Unterhaltung existiert nicht, oder Sie sind nicht Teil davon.",
+    "privateOrMissing": "Diese Unterhaltung ist privat oder existiert nicht. Bitte ein Mitglied, dich einzuladen.",
     "tryJoin": "Beitreten versuchen",
     "joinFailed": "Beitritt nicht möglich: Bitten Sie ein Mitglied um eine Einladung.",
     "loadingTooLong": "Die Unterhaltung lädt zu lange. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
@@ -237,6 +239,7 @@
     "assistantMeeting": "Besprechung erstellen",
     "forwardTitle": "Weiterleiten an…",
     "forwarded": "An %{name} weitergeleitet",
+    "forwardedMessage": "Weitergeleitete Nachricht",
     "pin": "Anheften",
     "unpin": "Loslösen",
     "save": "Speichern",
@@ -325,10 +328,17 @@
       "space": "Space-Info"
     },
     "members": "%{smart_count} Mitglied |||| %{smart_count} Mitglieder",
+    "accessLine": {
+      "invite": "Privat · Nur mit Einladung",
+      "knock": "Privat · Auf Anfrage",
+      "public": "Öffentlich",
+      "other": "Mitglieder eines Space"
+    },
     "search": "Suchen",
     "publicLink": "Öffentlicher Link",
     "description": "Beschreibung",
     "shareLink": "Link teilen",
+    "shareLinkInviteOnly": "Nur eingeladene Personen können ihn öffnen.",
     "linkCopied": "Link kopiert",
     "linkRefused": "Der Browser hat das Kopieren des Links abgelehnt",
     "copy": "Kopieren",
@@ -559,6 +569,9 @@
     "add": "Mitglieder hinzufügen",
     "searchContacts": "Kontakte suchen",
     "addSubmit": "Hinzufügen",
+    "inviteReaders": "Leser einladen",
+    "inviteReadersSubmit": "Einladen",
+    "roleOf": "Rolle von %{name}",
     "moreFor": "Aktionen für %{name}",
     "readOnly": "Nur lesen",
     "makeReadOnly": "Auf Nur-Lesen setzen",
@@ -898,13 +911,14 @@
   "analytics": {
     "title": "Twake Chat verbessern helfen?",
     "text": "Die Nutzung der App messen, ohne den Inhalt Ihrer Nachrichten und ohne Ihren Namen. Sie können Ihre Wahl in den Einstellungen ändern.",
-    "textErrors": "Einen anonymen Bericht senden, wenn die App einen Fehler hat, ohne den Inhalt Ihrer Nachrichten. Sie können Ihre Meinung in den Einstellungen ändern.",
-    "textBoth": "Die Nutzung der App messen und Fehlerberichte senden, ohne den Inhalt Ihrer Nachrichten und Ihren Namen. Sie können Ihre Meinung in den Einstellungen ändern.",
     "accept": "Annehmen",
     "refuse": "Ablehnen",
-    "setting": "Nutzungsmessung",
-    "settingErrors": "Fehlerberichte",
-    "settingBoth": "Nutzungsmessung und Fehlerberichte"
+    "setting": "Nutzungsmessung"
+  },
+  "crash": {
+    "title": "Es ist ein Fehler aufgetreten",
+    "text": "Die App hat ein Problem festgestellt. Laden Sie die Seite neu, um fortzufahren.",
+    "reload": "Neu laden"
   },
   "call": {
     "title": "Anruf",
@@ -1181,6 +1195,10 @@
       "translate-english": "Ins Englische",
       "translate-russian": "Ins Russische",
       "translate-vietnamese": "Ins Vietnamesische",
+      "translate-german": "Ins Deutsche",
+      "translate-spanish": "Ins Spanische",
+      "translate-italian": "Ins Italienische",
+      "translate-mongolian": "Ins Mongolische",
       "summarize": "Zusammenfassen"
     }
   },
@@ -1349,7 +1367,6 @@
     "block": "Blockieren",
     "deleteTitle": "Diesen Chat löschen?",
     "deleteText": "Er verschwindet aus Ihrer Liste und sein Verlauf wird für Sie ausgeblendet; die anderen Mitglieder behalten ihn. Sie bleiben Mitglied, der Chat kommt mit der nächsten Nachricht zurück. Um ihn nicht mehr zu erhalten, verlassen Sie den Chat.",
-    "addToContacts": "%{name} zu Kontakten hinzufügen",
     "unavailable": "Dieser Nutzer ist nicht mehr verfügbar.",
     "disabled": "Nachrichten und Interaktionen sind deaktiviert.",
     "congrats": "Glückwunsch zu Ihrem neuen Chat!",

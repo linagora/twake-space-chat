@@ -167,7 +167,7 @@
     "moreReactions": "Plus de réactions",
     "quickReactions": "Réactions rapides",
     "reaction": "%{emoji} : %{smart_count} réaction |||| %{emoji} : %{smart_count} réactions",
-    "whoReacted": "Qui a réagi",
+    "reactions": "Réactions",
     "replyingTo": "Réponse à %{name}",
     "editing": "Modification de votre message",
     "edited": "(modifié)",
@@ -177,6 +177,7 @@
     "deleteText": "Il sera supprimé pour tous les membres de la conversation.",
     "actionFailed": "L'action a échoué. %{reason}",
     "typingOne": "%{name} écrit…",
+    "typingDirect": "écrit…",
     "typingTwo": "%{first} et %{second} écrivent…",
     "typingMany": "Plusieurs personnes écrivent…",
     "mentionSuggestions": "Personnes à mentionner",
@@ -206,6 +207,7 @@
     "notSent": "Non envoyé.",
     "discard": "Abandonner",
     "unavailable": "Cette conversation n’existe pas, ou vous n’en faites pas partie.",
+    "privateOrMissing": "Cette conversation est privée ou n’existe pas. Demandez à un membre de vous inviter.",
     "tryJoin": "Essayer de la rejoindre",
     "joinFailed": "Impossible de la rejoindre : demandez à un membre de vous inviter.",
     "loadingTooLong": "La conversation met trop de temps à charger. Vérifiez votre connexion, puis réessayez.",
@@ -237,6 +239,7 @@
     "assistantMeeting": "Créer une réunion",
     "forwardTitle": "Transférer à…",
     "forwarded": "Transféré à %{name}",
+    "forwardedMessage": "Message transféré",
     "pin": "Épingler",
     "unpin": "Désépingler",
     "save": "Enregistrer",
@@ -325,10 +328,17 @@
       "space": "Infos de l'espace"
     },
     "members": "%{smart_count} membre |||| %{smart_count} membres",
+    "accessLine": {
+      "invite": "Privé · Sur invitation",
+      "knock": "Privé · Sur demande",
+      "public": "Public",
+      "other": "Membres d'un Space"
+    },
     "search": "Rechercher",
     "publicLink": "Lien public",
     "description": "Description",
     "shareLink": "Lien de partage",
+    "shareLinkInviteOnly": "Seules les personnes invitées peuvent l’ouvrir.",
     "linkCopied": "Lien copié",
     "linkRefused": "Le navigateur a refusé de copier le lien",
     "copy": "Copier",
@@ -559,6 +569,9 @@
     "add": "Ajouter des membres",
     "searchContacts": "Rechercher des contacts",
     "addSubmit": "Ajouter",
+    "inviteReaders": "Inviter des lecteurs",
+    "inviteReadersSubmit": "Inviter",
+    "roleOf": "Rôle de %{name}",
     "moreFor": "Actions pour %{name}",
     "readOnly": "Lecture seule",
     "makeReadOnly": "Passer en lecture seule",
@@ -898,13 +911,14 @@
   "analytics": {
     "title": "Aider à améliorer Twake Chat ?",
     "text": "Mesurer l’usage de l’application, sans le contenu de vos messages ni votre nom. Vous pouvez changer d’avis dans les paramètres.",
-    "textErrors": "Envoyer un rapport anonyme quand l’application rencontre une erreur, sans le contenu de vos messages. Vous pouvez changer d’avis dans les paramètres.",
-    "textBoth": "Mesurer l’usage de l’application et envoyer des rapports d’erreur, sans le contenu de vos messages ni votre nom. Vous pouvez changer d’avis dans les paramètres.",
     "accept": "Accepter",
     "refuse": "Refuser",
-    "setting": "Mesure d’audience",
-    "settingErrors": "Rapports d’erreur",
-    "settingBoth": "Mesure d’audience et rapports d’erreur"
+    "setting": "Mesure d’audience"
+  },
+  "crash": {
+    "title": "Une erreur est survenue",
+    "text": "L'application a rencontré un problème. Rechargez la page pour continuer.",
+    "reload": "Recharger"
   },
   "call": {
     "title": "Appel",
@@ -1181,6 +1195,10 @@
       "translate-english": "En anglais",
       "translate-russian": "En russe",
       "translate-vietnamese": "En vietnamien",
+      "translate-german": "En allemand",
+      "translate-spanish": "En espagnol",
+      "translate-italian": "En italien",
+      "translate-mongolian": "En mongol",
       "summarize": "Résumer"
     }
   },
@@ -1349,7 +1367,6 @@
     "block": "Bloquer",
     "deleteTitle": "Supprimer cette conversation ?",
     "deleteText": "Elle disparaît de votre liste et son historique est masqué pour vous ; les autres membres la gardent. Vous en restez membre : elle revient au prochain message. Pour ne plus la recevoir, quittez la discussion.",
-    "addToContacts": "Ajouter %{name} aux contacts",
     "unavailable": "Cet utilisateur n'est plus disponible.",
     "disabled": "Les messages et les interactions sont désactivés.",
     "congrats": "Félicitations pour votre nouvelle conversation !",

@@ -16,9 +16,45 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
+// The scroll bar of the conversation shows while it scrolls and 1.5 s after
+// (Clément, 2026-11-19; reverses the timeline part of D255, updates D244):
+// opening a room scrolls it to its end, so a test waits for the bar to go
+const isScrolling = (): boolean =>
+  document
+    .querySelector('[aria-keyshortcuts="ArrowUp ArrowDown Home End"]')
+    ?.hasAttribute('data-scrolling') ?? false
+
+// The scroll bar and what it could push: its style (the runner draws the bar
+// over the content, a desktop with a mouse gives it room: the style says
+// what that desktop gets), the width it takes, the width left to the
+// messages, and the left edge and width of each message
+const bar = (): {
+  isScrolling: boolean
+  color: string
+  kept: string
+  columns: string
+} => {
+  const timeline = document.querySelector(
+    '[aria-keyshortcuts="ArrowUp ArrowDown Home End"]'
+  ) as HTMLElement
+  const style = getComputedStyle(timeline)
+  const columns = [
+    ...document.querySelectorAll('[data-testid="message-hover"]')
+  ].map(message => {
+    const box = message.getBoundingClientRect()
+    return `${String(Math.round(box.left))}+${String(Math.round(box.width))}`
+  })
+  return {
+    isScrolling: timeline.hasAttribute('data-scrolling'),
+    color: style.scrollbarColor,
+    kept: `${style.scrollbarWidth} ${style.scrollbarGutter} ${String(timeline.offsetWidth - timeline.clientWidth)} ${String(timeline.clientWidth)}`,
+    columns: [...new Set(columns)].sort().join(' ')
+  }
+}
+
 // The place of every message of the screen, rounded to the pixel, and the
-// width the scroll bar takes (the runner draws it over the content: its
-// style is read too, as a desktop with a mouse gives it room)
+// scroll bar: its style (the runner draws it over the content: its style is
+// read too, as a desktop with a mouse gives it room) and the width it takes
 const places = (): string[] => [
   ...[
     ...document.querySelectorAll(
@@ -26,8 +62,8 @@ const places = (): string[] => [
     )
   ].map(timeline => {
     const style = getComputedStyle(timeline)
-    // The bar is hidden and takes no width: what scrolls is as wide inside
-    return `${style.scrollbarWidth} ${String(timeline.offsetWidth - timeline.clientWidth)}`
+    // The bar keeps its place, its width and, with no scroll, its colour
+    return `${style.scrollbarWidth} ${style.scrollbarGutter} ${style.scrollbarColor} ${String(timeline.offsetWidth - timeline.clientWidth)}`
   }),
   ...[...document.querySelectorAll('[data-testid="message-hover"]')].map(
     message => {
@@ -52,14 +88,20 @@ test('a message never moves (the scroll bar keeps its place) when hovered or rig
     .filter({ hasText: 'Hello' })
   await expect(message).toBeVisible({ timeout: 30_000 })
   await browser.mouse.move(0, 0)
+  // The scroll to the end of the opening is over: the bar is at rest
+  await expect
+    .poll(() => browser.evaluate(isScrolling), { timeout: 10_000 })
+    .toBe(false)
+  // The bar is there, thin, its place reserved, and the list does scroll
   expect(
     await browser.evaluate(() => {
       const timeline = document.querySelector(
         '[aria-keyshortcuts="ArrowUp ArrowDown Home End"]'
       ) as HTMLElement
-      return `${getComputedStyle(timeline).scrollbarWidth} ${String(timeline.offsetWidth - timeline.clientWidth)} ${String(timeline.scrollHeight > timeline.clientHeight)}`
+      const style = getComputedStyle(timeline)
+      return `${style.scrollbarWidth} ${style.scrollbarGutter} ${String(timeline.scrollHeight > timeline.clientHeight)}`
     })
-  ).toBe('none 0 true')
+  ).toBe('thin stable true')
   const before = await browser.evaluate(places)
 
   await message.hover()
@@ -88,6 +130,74 @@ test('a message never moves (the scroll bar keeps its place) when hovered or rig
   ).toBe(true)
   expect(await browser.evaluate(places)).toEqual(before)
   await browser.keyboard.press('Escape')
+})
+
+test('the scroll bar of the conversation shows while it scrolls and goes after, in the same place: no message moves sideways', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Scroll bar ${String(Date.now())}`
+  const roomId = await createRoom(name, 'First')
+  // Enough messages to scroll
+  for (let index = 0; index < 25; index++)
+    await bobSays(roomId, `Line ${String(index)}`)
+  await bobSays(roomId, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen
+    .getByTestId('message-hover')
+    .filter({ hasText: 'Hello' })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+  await browser.mouse.move(0, 0)
+  // The scroll to the end of the opening is over
+  await expect
+    .poll(() => browser.evaluate(isScrolling), { timeout: 10_000 })
+    .toBe(false)
+
+  // At rest: not painted, its place kept
+  const atRest = await browser.evaluate(bar)
+  expect(atRest.kept).toMatch(/^thin stable /)
+  expect(atRest.color).not.toContain('128, 128, 128')
+
+  // The pointer alone shows nothing
+  await message.hover()
+  expect(await browser.evaluate(bar)).toEqual(atRest)
+
+  // The wheel, the pointer over the conversation: painted in the grey of the
+  // theme, as wide as at rest, the messages where they were
+  await browser.mouse.wheel(0, -300)
+  // Read in one go with the mark: 1.5 s later the bar is gone again
+  let whileScrolling = atRest
+  await expect
+    .poll(
+      async () => {
+        whileScrolling = await browser.evaluate(bar)
+        return whileScrolling.isScrolling
+      },
+      { timeout: 5000 }
+    )
+    .toBe(true)
+  expect(whileScrolling.color).toContain('128, 128, 128')
+  expect(whileScrolling.kept).toBe(atRest.kept)
+  expect(whileScrolling.columns).toBe(atRest.columns)
+
+  // 1.5 s after the last scroll it is gone, and all is as before
+  await expect
+    .poll(() => browser.evaluate(isScrolling), { timeout: 10_000 })
+    .toBe(false)
+  expect(await browser.evaluate(bar)).toEqual(atRest)
+
+  // A scroll made by the app shows it as well
+  await browser.evaluate(() => {
+    const timeline = document.querySelector(
+      '[aria-keyshortcuts="ArrowUp ArrowDown Home End"]'
+    )
+    if (timeline) timeline.scrollTop = 0
+  })
+  await expect
+    .poll(() => browser.evaluate(isScrolling), { timeout: 5000 })
+    .toBe(true)
+  await expect
+    .poll(() => browser.evaluate(isScrolling), { timeout: 10_000 })
+    .toBe(false)
 })
 
 test('a bubble keeps its box when hovered, with many reactions and a short text', async fixtures => {
@@ -277,7 +387,7 @@ test('an undecryptable message gives a help line that fits the device', async fi
   )
 })
 
-test('a bubble keeps its size when a reaction comes', async fixtures => {
+test('a bubble keeps its width and grows 12 px at its foot when a reaction comes, the pill clear of its time', async fixtures => {
   const { screen } = fixtures
   const name = `React size ${String(Date.now())}`
   const roomId = await createRoom(name, 'First')
@@ -294,8 +404,12 @@ test('a bubble keeps its size when a reaction comes', async fixtures => {
   await expect(message.getByTestId('reactions')).toBeVisible({
     timeout: 30_000
   })
-  // The reactions stand under the bubble: neither its width nor its height moves
+  // The pill stands 12 px up over the foot of the bubble: the bubble keeps
+  // its width and gets those 12 px under its time and ticks (updates D738)
   const after = await bubble.boundingBox()
   expect(after?.width).toBe(before?.width)
-  expect(after?.height).toBe(before?.height)
+  expect(after?.height).toBe((before?.height ?? 0) + 12)
+  const pill = await message.getByTestId('reactions').boundingBox()
+  const time = await bubble.getByText(/^\d{1,2}:\d{2}/).boundingBox()
+  expect((time?.y ?? 0) + (time?.height ?? 0)).toBeLessThanOrEqual(pill?.y ?? 0)
 })

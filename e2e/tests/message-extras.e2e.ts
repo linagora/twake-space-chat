@@ -277,6 +277,34 @@ test('a user forwards a message to another conversation', async fixtures => {
     .poll(() => bobReads(toRoomId))
     .toContain(`worth sharing ${stamp}`)
   await expect(notice).toHaveCount(0, { timeout: 10_000 })
+
+  // The original stays a message somebody wrote
+  await expect(message.getByTestId('message-forwarded-mark')).toHaveCount(0)
+  // Every reader is told: the mark goes with the message, and says nothing
+  // of where it comes from (MSC2723 names the room and the sender)
+  await expect
+    .poll(() => bobReadsLastContent(toRoomId))
+    .toMatchObject({ 'app.twake.chat.forwarded': {} })
+  await expect
+    .poll(async () => {
+      const sent = await bobReadsLastContent(toRoomId)
+      return 'm.forwarded' in sent || 'com.famedly.app.forwarded' in sent
+    })
+    .toBe(false)
+  // Where it arrives, the copy says it is forwarded
+  await openRoom(fixtures, to)
+  const copy = screen.getByTestId('message').filter({
+    hasText: `worth sharing ${stamp}`
+  })
+  await expect(copy.getByTestId('message-forwarded-mark')).toContainText(
+    'Forwarded message'
+  )
+  await expect(
+    screen
+      .getByTestId('message')
+      .filter({ hasText: 'waiting for news' })
+      .getByTestId('message-forwarded-mark')
+  ).toHaveCount(0)
 })
 
 test('a user forwards a message to several conversations at once (D234)', async fixtures => {
@@ -799,46 +827,76 @@ test('the avatar and the « … » stand at the foot of the bubble, the menu abo
   })
 })
 
-test('reactions are the chips of the Feed: a face for one person, a count beyond, « … » says who', async fixtures => {
+test('reactions are one Messenger pill: emojis side by side, one total, names on hover, who gave what in the « … » menu', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Chips ${String(Date.now())}`
   const roomId = await createRoom(name, 'hello')
   const eventId = await aliceSays(roomId, 'react to me')
-  await bobReacts(roomId, eventId, '🎉')
+  await bobReacts(roomId, eventId, '😲')
   await signIn(fixtures)
   await openRoom(fixtures, name)
   const message = screen.getByTestId('message').filter({
     hasText: 'react to me'
   })
-  const party = message.getByTestId('reaction').filter({ hasText: '🎉' })
-  // One person: their face, no count; one emoji: no « … »
-  await expect(party.getByTestId('reaction-avatars')).toBeVisible({
+  // One pill, no face, no « … »; one person: the emoji alone, no « 1 »
+  await expect(message.getByTestId('reactions')).toHaveText(/^\s*😲\s*$/, {
     timeout: 30_000
   })
+  await expect(message.getByTestId('reaction-avatars')).toHaveCount(0)
   await expect(message.getByTestId('reactions-more')).toHaveCount(0)
-  expect(
-    await browser.evaluate(() => {
-      const chip = document.querySelector('[data-testid="reaction"]')
-      if (!chip) throw new Error('no chip')
-      const style = getComputedStyle(chip)
-      return [style.height, style.borderTopLeftRadius]
-    })
-  ).toEqual(['28px', '16px'])
+  // Nothing of her own yet: the pill is on the paper of the bubbles
+  const pillPaint = (): string[] => {
+    // The one pill of the room: [its colour, its background image, the
+    // colour of the user's own emoji, the colour of its border]
+    const pill = document.querySelector<HTMLElement>(
+      '[data-testid="reactions"]'
+    )
+    const own = pill?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    return [
+      pill ? getComputedStyle(pill).backgroundColor : '',
+      pill ? getComputedStyle(pill).backgroundImage : '',
+      own ? getComputedStyle(own).backgroundColor : '',
+      pill ? getComputedStyle(pill).borderTopColor : ''
+    ]
+  }
+  const paper = await browser.evaluate(pillPaint)
 
-  // Two people on the same emoji: the count
-  await party.click()
-  await expect(party).toHaveText('🎉 2', { timeout: 30_000 })
-  await expect(party.getByTestId('reaction-avatars')).toHaveCount(0)
-
-  // A second emoji: « … » opens who gave what
-  await bobReacts(roomId, eventId, '👍')
-  await message.getByRole('button', { name: 'Who reacted' }).click({
+  // One emoji: the whole pill is the target, its edge beside the emoji too
+  const pillBox = (await message.getByTestId('reactions').boundingBox())!
+  await browser.mouse.click(pillBox.x + 2, pillBox.y + pillBox.height / 2)
+  await bobReacts(roomId, eventId, '❤️')
+  // Two people: the count shows
+  await expect(message.getByTestId('reactions')).toHaveText(/😲\s*❤️\s*2/, {
     timeout: 30_000
   })
-  const who = screen.getByTestId('reactions-who')
-  await expect(who).toContainText('🎉')
-  await expect(who).toContainText('Bob')
-  await expect(who).toContainText('👍')
+  expect(await message.getByTestId('reactions').count()).toBe(1)
+  // Her own 😲: the whole pill turns light blue, opaque over the bubble, and
+  // the emoji has no tint of its own
+  await expect(
+    message.getByTestId('reaction').filter({ hasText: '😲' })
+  ).toHaveAttribute('aria-pressed', 'true')
+  await browser.mouse.move(0, 0)
+  const [colour, image, ownEmoji, edge] = await browser.evaluate(pillPaint)
+  expect([colour, image]).not.toEqual(paper.slice(0, 2))
+  // Its border turns blue too: the tint alone barely shows on an own bubble
+  expect(edge).not.toBe(paper[3])
+  expect(colour).toMatch(/^(rgb|color)\(/)
+  expect(colour).not.toMatch(/rgba|\/\s*0?\.\d/)
+  expect(ownEmoji).toBe('rgba(0, 0, 0, 0)')
+
+  // Hover: the names
+  await message.getByTestId('reactions').hover()
+  await expect(screen.getByRole('tooltip')).toContainText('Bob')
+
+  // The « … » menu: « Reactions » opens a row per person with their emojis
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-reactions').hover()
+  const bob = screen
+    .getByTestId('message-reaction-row')
+    .filter({ hasText: 'Bob' })
+  await expect(bob).toContainText('😲')
+  await expect(bob).toContainText('❤️')
   await expectNoAxeViolations(browser)
 })
 
@@ -910,6 +968,65 @@ test('a right click on a message opens its menu: a pill of quick actions, the me
   await expectNoAxeViolations(browser)
   await browser.keyboard.press('Escape')
 
+  await expect(screen.getByTestId('message-copy-link')).toHaveCount(0)
+})
+
+test('a right click away from a selected text opens the menu of the message, one on the selected text keeps the menu of the browser', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Right click selection ${String(Date.now())}`
+  await createRoom(name, 'right click me')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({
+    hasText: 'right click me'
+  })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+  // The runner has no right click: « right » is selected as a reader does,
+  // then the press and the contextmenu a mouse would send at the middle of
+  // `word`. True when the page took the menu from the browser.
+  const rightClickOn = (word: string): Promise<boolean> =>
+    browser.evaluate(clicked => {
+      const bubble = [
+        ...document.querySelectorAll('[data-testid="message-bubble"]')
+      ].at(-1)
+      if (!bubble) throw new Error('no bubble')
+      const rangeOf = (text: string): Range => {
+        const walker = document.createTreeWalker(bubble, NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const start = node.textContent?.indexOf(text) ?? -1
+          if (start < 0) continue
+          const range = document.createRange()
+          range.setStart(node, start)
+          range.setEnd(node, start + text.length)
+          return range
+        }
+        throw new Error(`no ${text}`)
+      }
+      const selection = getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(rangeOf('right'))
+      if (selection?.toString() !== 'right') throw new Error('not selected')
+      const box = rangeOf(clicked).getBoundingClientRect()
+      const point = {
+        clientX: box.left + box.width / 2,
+        clientY: box.top + box.height / 2
+      }
+      const target = document.elementFromPoint(point.clientX, point.clientY)
+      if (!target || !bubble.contains(target)) throw new Error('off the bubble')
+      const init = { bubbles: true, cancelable: true, button: 2, ...point }
+      target.dispatchEvent(new MouseEvent('mousedown', { ...init, buttons: 2 }))
+      return !target.dispatchEvent(new MouseEvent('contextmenu', init))
+    }, word)
+
+  // On « me », two words away from the selected « right »
+  expect(await rightClickOn('me')).toBe(true)
+  await expect(screen.getByTestId('message-copy-link')).toBeVisible()
+  await expectNoAxeViolations(browser)
+  await browser.keyboard.press('Escape')
+  await expect(screen.getByTestId('message-copy-link')).toHaveCount(0)
+
+  // On the selected « right »: Copy of the browser
+  expect(await rightClickOn('right')).toBe(false)
   await expect(screen.getByTestId('message-copy-link')).toHaveCount(0)
 })
 

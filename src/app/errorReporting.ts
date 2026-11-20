@@ -5,6 +5,7 @@ import type {
   StartedSentry
 } from '@/adapters/sentry/SentryReporting'
 import { scrubUrl } from '@/adapters/sentry/scrub'
+import type { DiagnosticContext } from '@/application/ports/Diagnostics'
 
 import { APP_VERSION, BUILD_ID, type SentryConfig } from './config'
 
@@ -12,16 +13,6 @@ export type { FeedbackLabels }
 
 /** What the UI needs of the feedback form: the button plugs it, the theme styles it. */
 export type FeedbackService = Pick<StartedSentry, 'attach' | 'setColorScheme'>
-
-/**
- * Passive error reporting follows the analytics consent (D40): the ui says
- * what the user chose once the account settings are known, the events wait.
- */
-let isConsented = false
-
-export function setErrorReportingConsent(isGranted: boolean): void {
-  isConsented = isGranted
-}
 
 type SentryModule = typeof SentryReporting
 
@@ -47,8 +38,7 @@ export async function startErrorReporting(
       // The version alone names every build of main alike: the build tells
       // whether a tab ran an older one (D594)
       release: `${APP_VERSION}+${BUILD_ID}`,
-      isFeedbackEnabled: config.isFeedbackEnabled,
-      isConsented: () => isConsented
+      isFeedbackEnabled: config.isFeedbackEnabled
     })
     feedback = config.isFeedbackEnabled ? sentry : null
     started = sentry
@@ -72,22 +62,21 @@ export function getFeedbackService(): FeedbackService | null {
 }
 
 /**
- * An error the shared worker met: Sentry applies the consent. The message
+ * An error the shared worker met: Sentry scrubs it (D40). The message
  * is scrubbed of ids and cut; nothing else of the error leaves.
  */
 export function reportDiagnostic(
   error: unknown,
-  context: { area: string; operation: string }
+  context: DiagnosticContext
 ): void {
   if (!started || !(error instanceof Error)) return
   const plain = new Error(scrubUrl(error.message).slice(0, 200))
   plain.name = error.name
-  started.report(plain, context.area, context.operation)
+  started.report(plain, context.area, context.operation, context.cause)
 }
 
 /** For tests: the state of a run of the app. */
 export function resetErrorReporting(): void {
-  isConsented = false
   feedback = null
   started = null
 }

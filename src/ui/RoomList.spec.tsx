@@ -7,6 +7,7 @@ import { createElement } from 'react'
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import type * as RoomRowModule from '@/ds/RoomRow/RoomRow'
 import { type RoomRowProps } from '@/ds/RoomRow/RoomRow'
+import { itShowsItsBarWhileScrolling } from '@/test/barShownOnScroll'
 import { aRoom } from '@/test/builders'
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { withToasts } from '@/test/withToasts'
@@ -174,6 +175,46 @@ describe('RoomList', () => {
     mockFolders.folders.length = 0
   })
 
+  // Clément, 2026-11-19: the selected row is as far from the left edge as from
+  // the right one, where the scrollbar sits: the gutter is kept on both sides
+  it('keeps the scrollbar gutter on both edges of the list', async () => {
+    await renderList()
+    const list = screen.getByTestId('room-list')
+    const classes = [...list.classList]
+    const gutters = [...document.styleSheets]
+      .flatMap(sheet => [...sheet.cssRules])
+      .filter(
+        (rule): rule is CSSStyleRule =>
+          rule instanceof CSSStyleRule &&
+          classes.some(c => rule.selectorText === `.${c}`)
+      )
+      .map(rule => rule.cssText)
+    expect(gutters.join(' ')).toMatch(/scrollbar-gutter:\s*stable both-edges/)
+  })
+
+  // Clément, 2026-11-19: the list no longer shows its bar all the time, it
+  // shows it while it scrolls, as the conversation does
+  itShowsItsBarWhileScrolling(async () => {
+    await renderList()
+    return screen.getByTestId('room-list')
+  })
+
+  it('draws no row again when it scrolls, nor when its bar goes', async () => {
+    await renderList()
+    const list = screen.getByTestId('room-list')
+    jest.useFakeTimers()
+    try {
+      fireEvent.scroll(list)
+      act(() => {
+        jest.advanceTimersByTime(2000)
+      })
+    } finally {
+      jest.useRealTimers()
+    }
+
+    expect(mockDrawn).toEqual([])
+  })
+
   it('shows a skeleton, no row, until the first sync is read (D518)', async () => {
     const client = new QueryClient({
       defaultOptions: { queries: { staleTime: Infinity } }
@@ -290,6 +331,33 @@ describe('RoomList', () => {
     expect(
       screen.getByTestId('room-view-all').getAttribute('aria-pressed')
     ).toBe('true')
+  })
+
+  it('a pinned channel of a space shows no space name under its name', async () => {
+    const space = entry(1, 900)
+    space.room = aRoom({ id: '!space', name: 'Projet Alpha', isSpace: true })
+    const channel = entry(2, 1000)
+    channel.room = aRoom({
+      id: '!general',
+      name: 'Annonces',
+      parentSpaceIds: ['!space']
+    })
+    channel.tag = 'favourite'
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } }
+    })
+    client.setQueryData(chatKeys.rooms('account'), copied([space, channel]))
+    client.setQueryData(chatKeys.sync('account'), 'ready')
+    renderWithTheme(
+      <QueryClientProvider client={client}>
+        <RoomList />
+      </QueryClientProvider>
+    )
+
+    expect((await screen.findAllByText('Annonces')).length).toBeGreaterThan(0)
+    // The space row says its name once; a label under a channel would be a second
+    expect(screen.getAllByText('Projet Alpha')).toHaveLength(1)
+    expect(screen.queryByTestId('room-row-detail')).toBeNull()
   })
 
   it('draws again only the two rows a room switch changes', async () => {

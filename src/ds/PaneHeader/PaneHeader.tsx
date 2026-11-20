@@ -57,7 +57,18 @@ export interface PaneHeaderProps {
    * (the info of a room); `titleActionLabel` says what a press does.
    */
   onTitleClick?: () => void
+  /**
+   * A press on the empty part of the bar calls `onTitleClick` too (a folded
+   * thread window). Off by default: the header of a room has an
+   * `onTitleClick` that must not fire beside its title.
+   */
+  isBarClickable?: boolean
   titleActionLabel?: string
+  /**
+   * Drawn in place of the title while it is not known; the title stays the
+   * accessible name of the heading, read by screen readers only.
+   */
+  titlePlaceholder?: ReactNode
 }
 
 export function PaneHeader({
@@ -73,7 +84,9 @@ export function PaneHeader({
   isTitleHidden = false,
   isFloating = false,
   onTitleClick,
-  titleActionLabel
+  isBarClickable = false,
+  titleActionLabel,
+  titlePlaceholder
 }: PaneHeaderProps): ReactElement {
   const heading = useRef<HTMLHeadingElement>(null)
   const actionId = useId()
@@ -83,10 +96,29 @@ export function PaneHeader({
     if (focusKey !== undefined) heading.current?.focus({ preventScroll: true })
   }, [focusKey])
 
+  const isBarPress = isBarClickable && onTitleClick !== undefined
   const header = (
     <Box
       data-testid="pane-header"
+      // The empty part of the bar acts as the title does (a mouse shortcut:
+      // the keyboard has the title button). A press on any button, link or
+      // menu inside keeps its own action, so nothing toggles twice. A target
+      // outside the header (a MUI menu backdrop in a portal bubbles through
+      // the React tree) is ignored.
+      onClick={
+        isBarPress
+          ? event => {
+              const target = event.target as Element
+              if (
+                event.currentTarget.contains(target) &&
+                !target.closest('button, a, [role=menu]')
+              )
+                onTitleClick()
+            }
+          : undefined
+      }
       sx={{
+        ...(isBarPress ? { cursor: 'pointer' } : {}),
         display: 'flex',
         alignItems: 'center',
         gap: 1,
@@ -147,7 +179,14 @@ export function PaneHeader({
                 tabIndex={focusKey === undefined ? undefined : -1}
                 sx={{ '&:focus': { outline: 'none' }, minWidth: 0 }}
               >
-                {onTitleClick ? (
+                {titlePlaceholder ? (
+                  <>
+                    <Box component="span" sx={visuallyHidden}>
+                      {title}
+                    </Box>
+                    {titlePlaceholder}
+                  </>
+                ) : onTitleClick ? (
                   // A button in the heading, not around it: a heading may not
                   // sit in a button; its area stretches over the whole block
                   <Box

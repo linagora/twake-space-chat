@@ -1,0 +1,55 @@
+# Loaded on the first start of OpenLDAP (dc=twake,dc=test): the users of e2e/docker/ldap/users.ldif, with a password
+# ("secret") for the SSO. LemonLDAP checks it, ToM reads the address book from here.
+dn: ou=users,dc=twake,dc=test
+objectClass: organizationalUnit
+ou: users
+
+dn: uid=alice,ou=users,dc=twake,dc=test
+objectClass: inetOrgPerson
+uid: alice
+cn: Alice Martin
+sn: Martin
+givenName: Alice
+mail: alice@twake.test
+mobile: +33600000001
+userPassword: secret
+
+dn: uid=bob,ou=users,dc=twake,dc=test
+objectClass: inetOrgPerson
+uid: bob
+cn: Bob Durand
+sn: Durand
+givenName: Bob
+mail: bob@twake.test
+mobile: +33600000002
+userPassword: secret
+
+dn: uid=dana,ou=users,dc=twake,dc=test
+objectClass: inetOrgPerson
+uid: dana
+cn: Dana Petit
+sn: Petit
+givenName: Dana
+mail: dana@twake.test
+mobile: +33600000005
+userPassword: secret
+
+dn: uid=perf,ou=users,dc=twake,dc=test
+objectClass: inetOrgPerson
+uid: perf
+cn: Perf Account
+sn: Account
+givenName: Perf
+mail: perf@twake.test
+mobile: +33600000003
+userPassword: secret
+
+dn: uid=erin,ou=users,dc=twake,dc=test
+objectClass: inetOrgPerson
+uid: erin
+cn: Erin Moreau
+sn: Moreau
+givenName: Erin
+mail: erin@twake.test
+mobile: +33600000006
+userPassword: secret

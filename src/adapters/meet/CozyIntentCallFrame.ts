@@ -29,7 +29,7 @@ interface Live {
  * intent (OPEN io.cozy.visio.rooms) as the composer of Twake Mail: the stack
  * creates the intent, the LiveKit token goes in its data, never in a URL.
  * Data: `{ room, token, audio, video, displayName? }`, `room` being the Meet
- * room of the token (`meetRoomOf`, as the iframe of `MeetCallFrame`), which
+ * room of the token (`meetRoomOf`), which
  * the service page needs; `displayName` is left out when unknown.
  * Closing asks the service to leave (`{ leave: true }`), then removes the
  * frame at once; the page also leaves on pagehide.

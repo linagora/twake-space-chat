@@ -59,11 +59,11 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
 
 - Asked once, by a bar at the bottom of the screen, after the first sync
   (when the account settings are known). Refusing is one click, as accepting.
-- Also shown when only Sentry is configured (`SENTRY_DSN`, no analytics
-  endpoint): the same choice then covers the error reports, and the text says
-  so. With both, one choice covers both (D40).
-- Changed at any time in the settings (« Usage measurement », « Error
-  reports », or both, as configured).
+- Only with an analytics endpoint. It covers the usage measurement alone: the
+  error reports of Sentry (`SENTRY_DSN`) ask no consent and leave before and
+  after sign-in, scrubbed of ids and tokens, with no user and no screenshot
+  (D40).
+- Changed at any time in the settings (« Usage measurement »).
 - Stored in the account data `app.twake.chat.analytics_consent`: it follows
   the user from device to device, and ToM reads it.
 - Before a yes, nothing is sent nor kept: a later yes sends nothing older.
@@ -122,9 +122,9 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (Do not disturb of the account, the push rule `.m.rule.master`: no notification, no ring; D652), `wallpaper` (`default`, `none`), `seen_style` (who has read, under the messages: `avatars`, `names`, `ticks`), `grayscale` (the app in shades of grey), `high_contrast` (the high-contrast palette), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
 | `drive_files_picked` | Files picked in Twake Drive, sent as attachments or as public links (D200) | `roomId`, `count`: number, `as`: `attachment` or `link`, `input` |
-| `scribe_used` | An option of the Scribe of the composer: the AI of Twake Assistant rewrites the text in place (the first time in a page, it goes through the Twake SSO) | `roomId`, `prompt`: the prompt of the catalogue (`correct-grammar`, `make-shorter`, `expand-context`, `emojify`, `transform-to-bullets`, `change-tone-professional`, `change-tone-casual`, `change-tone-polite`, `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `summarize`), `input` |
-| `message_auto_translated` | The Scribe translated a message of someone else by itself, the automatic translation on: once per message, on screen, in a room in the clear, at most 20 a minute per tab | `roomId`, `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese` |
-| `message_translated` | A language of « Translate » in the menu of a message of someone else: the Scribe shows it translated in its bubble, for the reader alone, nothing sent to the room (the first time in a page, it goes through the Twake SSO) | `roomId`, `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `input` |
+| `scribe_used` | An option of the Scribe of the composer: the AI of Twake Assistant rewrites the text in place (the first time in a page, it goes through the Twake SSO) | `roomId`, `prompt`: the prompt of the catalogue (`correct-grammar`, `make-shorter`, `expand-context`, `emojify`, `transform-to-bullets`, `change-tone-professional`, `change-tone-casual`, `change-tone-polite`, `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `translate-german`, `translate-spanish`, `translate-italian`, `translate-mongolian`, `summarize`), `input` |
+| `message_auto_translated` | The Scribe translated a message of someone else by itself, the automatic translation on: once per message, on screen, in a room in the clear, at most 20 a minute per tab | `roomId`, `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `translate-german`, `translate-spanish`, `translate-italian`, `translate-mongolian` |
+| `message_translated` | A language of « Translate » in the menu of a message of someone else: the Scribe shows it translated in its bubble, for the reader alone, nothing sent to the room (the first time in a page, it goes through the Twake SSO) | `roomId`, `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `translate-german`, `translate-spanish`, `translate-italian`, `translate-mongolian`, `input` |
 | `search_result_opened` | A message found by the search of a room, opened from the list of results | `roomId`, `input` |
 | `search_match_moved` | ↑ or ↓ of the bar of a search, to an older or newer message found | `roomId`, `direction`: `older`, `newer`, `input` |
 | `text_formatted` | A format of the composer (the tools « Aa » unfolds, no lists, or a shortcut) | `roomId`, `format`: `bold`, `italic`, `underline`, `strike`, `link`, `ordered_list`, `bullet_list`, `quote`, `code`, `code_block`, `input` |
@@ -283,7 +283,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `private_receipts_failed` | | `errorCode` |
 | `autoplay_changed` | The switch of animated images playing by themselves in the display settings | `isAutoplay`, `input` |
 | `autoplay_failed` | | `errorCode` |
-| `auto_translate_changed` | The switch, or the language, of the automatic translation of received messages by the Scribe in the display settings (off by default) | `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, or null when turned off, `input` |
+| `auto_translate_changed` | The switch, or the language, of the automatic translation of received messages by the Scribe in the display settings (off by default) | `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `translate-german`, `translate-spanish`, `translate-italian`, `translate-mongolian`, or null when turned off, `input` |
 | `auto_translate_failed` | | `errorCode` |
 | `composer_style_changed` | The message field chosen in the display settings: the new composer (a row of small tools under the text, the default) or the classic one (D681) | `style`: `new`, `classic`, `input` |
 | `composer_style_failed` | | `errorCode` |

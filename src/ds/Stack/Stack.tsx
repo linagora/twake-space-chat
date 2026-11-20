@@ -10,6 +10,8 @@ import {
 
 import { Box } from '@linagora/twake-mui'
 
+import { barShownOnScroll, showBarOnScroll } from '../scrollbarOnScroll'
+
 export interface StackProps {
   direction?: 'row' | 'column'
   /** Theme spacing units. */
@@ -27,6 +29,13 @@ export interface StackProps {
   grow?: boolean
   /** Scrolls when its content is taller. */
   scroll?: boolean
+  /** With `scroll`: CSS `scrollbar-gutter`, to keep the gutter on the page. */
+  scrollbarGutter?: string
+  /**
+   * With `scroll`: the scroll bar keeps its place, hidden at rest and shown
+   * while it scrolls (the panes of the chat screen; a dialog keeps its bar).
+   */
+  barOnScroll?: boolean
   wrap?: boolean
   /** Stays at the top of its scrolling parent, on the paper. */
   sticky?: boolean
@@ -67,6 +76,8 @@ export function Stack({
   justify,
   grow = false,
   scroll = false,
+  scrollbarGutter,
+  barOnScroll = false,
   wrap = false,
   sticky = false,
   textAlign,
@@ -82,6 +93,9 @@ export function Stack({
     <Box
       component={component}
       data-testid={testId}
+      // A ref that returns its cleanup (React 19): the same function at each
+      // render, so the mark of a scroll outlives a render
+      ref={scroll && barOnScroll ? showBarOnScroll : undefined}
       onSubmit={onSubmit}
       noValidate={noValidate}
       onScroll={
@@ -120,7 +134,12 @@ export function Stack({
         flexWrap: wrap ? 'wrap' : undefined,
         textAlign,
         ...(grow && { flex: 1, minWidth: 0, minHeight: 0 }),
-        ...(scroll && { overflowY: 'auto' }),
+        ...(scroll && barOnScroll && barShownOnScroll),
+        // After it: a gutter asked by the caller wins over the one of the bar
+        ...(scroll && {
+          overflowY: 'auto',
+          ...(scrollbarGutter && { scrollbarGutter })
+        }),
         ...(sticky && {
           position: 'sticky',
           top: 0,

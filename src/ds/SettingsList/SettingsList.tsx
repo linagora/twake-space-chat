@@ -36,6 +36,8 @@ export interface SettingsListProps {
   /** The section on screen: on light blue, `aria-current="page"`. */
   selectedId: string | null
   onSelect: (id: string) => void
+  /** The block of the user is a button that opens their Profile. */
+  onOpenProfile: () => void
   signOutLabel: string
   signOutIcon: ReactNode
   onSignOut: () => void
@@ -47,6 +49,7 @@ export function SettingsList({
   sections,
   selectedId,
   onSelect,
+  onOpenProfile,
   signOutLabel,
   signOutIcon,
   onSignOut
@@ -66,18 +69,13 @@ export function SettingsList({
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <SidebarHeader title={title} level={2} />
-      <Box
+      <ListItemButton
         data-testid="settings-profile"
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 2,
-          px: 2,
-          py: isDense ? 1 : 2
-        }}
+        onClick={onOpenProfile}
+        sx={{ gap: 2, px: 2, py: isDense ? 1 : 2 }}
       >
         {profile.avatar}
-        <Box sx={{ minWidth: 0 }}>
+        <Box sx={{ minWidth: 0, flexGrow: 1 }}>
           <Typography variant="subtitle1" component="p" noWrap>
             {profile.name}
           </Typography>
@@ -90,7 +88,14 @@ export function SettingsList({
             {profile.id}
           </Typography>
         </Box>
-      </Box>
+        <Box
+          component="span"
+          aria-hidden
+          sx={{ display: 'inline-flex', color: palette.action.active }}
+        >
+          <Icon icon={Right} />
+        </Box>
+      </ListItemButton>
       <List disablePadding>
         {sections.map(section => {
           const isSelected = section.id === selectedId

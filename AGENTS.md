@@ -11,14 +11,14 @@ and the skills it lists. This file only adds what is specific to this app.
 
 Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
-messages on the right) (hover, with a mouse only: the quick reactions over its top right, Reply and « … »; the menu of the « … », also opened by a right click at the pointer or a long press at the finger (D634), holds the same reactions, the row of the hover hidden while it is open (D489), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), Delete last (D201, D234, D274); a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (the text on top, the reply and the files above it, and under it one row of small tools (D675): « + », Scribe, « Aa », the smiley, then the microphone while there is nothing to send, the blue Send once there is; « Aa » unfolds the formats, no lists, and the Scribe its options, to their right in the same row, one at a time, the row scrolling sideways when narrow, `ds/Composer/ComposerBar`; Settings › Appearance lets each user choose the classic composer instead, the formats bar over the text and the round Send button outside the field, `app.twake.chat.composer_style`, `Composer`'s `layout`, `ds/Composer/ClassicBar`, D681) and the
+messages on the right) (hover, with a mouse only: the quick reactions over its top right, Reply and « … »; the menu of the « … », also opened by a right click at the pointer or a long press at the finger (D634), holds the same reactions, the row of the hover hidden while it is open (D489), « Seen » and « Reactions » (who gave what, also in a direct room, D738), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), Delete last (D201, D234, D274); a pinned message shows a pin; a forwarded one says « Forwarded message » at the top of its bubble (D745); ticked messages show a dark bar at the top, D183), the composer (the text on top, the reply and the files above it, and under it one row of small tools (D675): « + », Scribe, « Aa », the smiley, then the microphone while there is nothing to send, the blue Send once there is; « Aa » unfolds the formats, no lists, and the Scribe its options, to their right in the same row, one at a time, the row scrolling sideways when narrow, `ds/Composer/ComposerBar`; Settings › Appearance lets each user choose the classic composer instead, the formats bar over the text and the round Send button outside the field, `app.twake.chat.composer_style`, `Composer`'s `layout`, `ds/Composer/ClassicBar`, D681) and the
 info of the room, opened by its header beside the conversation (D192)
 (the header has a « … » menu of the room or of the person (Report, Room info, Delete chat, Leave room; for a direct message Contact info, Report, Block user, Delete chat), with Delete chat, which
 hides the history for the user alone in the account data
 `app.twake.chat.deleted_chats`, and Block user, D186; DECISION.md D75, on the « Contact info » template, D188: header with back arrow, title and
 « Edit »; avatar, name, member count (for a direct message, the person card of the author profile: status and presence on two lines, bot and « verified by Twake » badges, `ui/PersonHero`, `ui/PersonCard`, D639), tiles Message (a generic bubble) / Video / Search (turns the panel into the search, advanced search hidden) /
 More (notification levels, date, links, e-mail, report; reverses D121; D162),
-description, « Edit », a view of the panel closed by « Done » (D236), to change picture, name and description, to turn encryption on for good, the per-room switches of the owner and the roles (« Assign roles » › « Permissions »: roles change nowhere else) (D104, D203; a direct message, in the clear by default, edits the name of the person when in the address book and gets the encryption switch), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Share contact » and « Block user », which does not leave the room (reverses D109 on leaving; no « Leave chat » there, D225)). Light and dark
+description, « Edit », a view of the panel closed by « Done » (D236), to change picture, name and description, to turn encryption on for good, the per-room switches of the owner and the roles (« Assign roles » › « Permissions », and the « Role » row of a profile where one may change it, D727) (D104, D203; a direct message, in the clear by default, edits the name of the person when in the address book and gets the encryption switch), share link with copy in every room but a direct one (its address, never the alias of the bridge of Space, D162, else its id with `?via=`, D749), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Share contact » and « Block user », which does not leave the room (reverses D109 on leaving; no « Leave chat » there, D225)). Light and dark
 themes. The info pane is a 360 px column beside the
 conversation from 769 px up, as wide as the list (`ds/ChatShell/layout.ts`); where
 the conversation would keep less than 360 px it floats over it (D220). Around them, Chat always draws its own frame, whatever
@@ -39,7 +39,7 @@ the side pane, beside the conversation (D103). Its call asks for the
 page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47), which draws
 it in a call window on its other tabs, while on the Chat tab the frame
 stays in place (D594); below 769 px the call shows alone, and `?call=start`
-opens the screen before the call (D91, D718: room name, camera preview, microphone and camera switches, device pickers; its choice is what `join` gets, a refused input never fails the join). While a call lasts, the frame
+opens the screen before the call (D91, D751: room name, camera preview, microphone and camera switches, device pickers; its choice is what `join` gets, a refused input never fails the join). While a call lasts, the frame
 shows the room of the call, under its name, its conversation beside it,
 whichever room it is (D195). It is a route,
 never a condition on `TWAKE_SPACE_URL`; a page loaded under `/embed/` keeps
@@ -90,7 +90,7 @@ settled in silence (D620).
   DECISION.md D215).
 - **Sync**: Simplified Sliding Sync (MSC4186). Homeserver target: Synapse.
 - **Channels**: a room inside a space, or outside any. A space is no
-  conversation in Chat alone: its row opens a card with its channels (`ui/SpaceLanding`, D170, D542), and one created in Chat comes with « General ». `Room.isSpace` says it contains
+  conversation in Chat alone: its row opens a card with its channels (`ui/SpaceLanding`, D170, D542), and one created in Chat comes with a first channel named like the space (D729). `Room.isSpace` says it contains
   rooms, `Room.kind` (`discussion`, `broadcast`, `direct`) says who can post. A
   broadcast room is one where posting needs more than the default power level.
   An existing room moves to another space (or out of any) from its « Edit »
@@ -105,8 +105,12 @@ settled in silence (D620).
   fully on screen, to its latest event at its end, a thread only from its window,
   while the page is visible, used in the last 30 s and focused (in the frame of
   Twake Space, used alone). An unread reply in a thread the user takes part in
-  folds its window at the bottom right, with the count, on every screen (D690,
-  `app.threads.fetchUnreadThreads`).
+  folds its window at the bottom right, with the count, on every screen (D692,
+  `app.threads.fetchUnreadThreads`). The client knows a thread only by the
+  events it holds, and sliding sync brings 20 per room: after a gap on a room
+  with unread messages, `adapters/matrix/participatedThreads.ts` asks the
+  server for the threads the user takes part in, and loads again the held
+  ones the gap emptied (D750); never in a read.
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
   the Create page `/new` (`/rooms/:id/new` from a room, which stays open in the centre while Create replaces the list) (`ui/CreatePage`: group chat, feed, space, broadcast,
   then the contacts A to Z, each opening its direct room); the folder opens
@@ -133,7 +137,9 @@ settled in silence (D620).
   its homeserver is refused (`servesUser`).
 - **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
   delegates to the Twake identity provider): `buildSsoLoginUrl`, then
-  `loginWithToken` on the `loginToken` of the callback. The session is
+  `loginWithToken` on the `loginToken` of the callback. A visit with no
+  session goes straight to that SSO; the welcome page shows only after a
+  deliberate sign-out, the end of a session or a failed sign-in. The session is
   kept in IndexedDB under a key the browser cannot export, which stops a copy
   of the files, not of the whole profile, and outlives the tabs (DECISION.md D72); the device id is kept so
   that the next sign-in reuses the device and its end-to-end keys. `adapters/oidc/` (the Twake SSO
@@ -308,7 +314,9 @@ control and every `<Dialog>` carries its own static `data-testid` (the shared
 dialogs by a required prop), built from enums only, never a name or an id.
 No `identify()`: the server knows the user by the token. The consent lives in
 the account data (`app.twake.chat.analytics_consent`) and is checked by the
-app: nothing is kept before it. Every event is documented in
+app: nothing is kept before it. It covers the analytics alone: the error
+reports of Sentry ask none, are scrubbed (`adapters/sentry/scrub.ts`), carry
+no user, and leave before sign-in too (D40). Every event is documented in
 `docs/analytics.md` (a test fails when one is missing).
 No file may import `posthog-js` (ESLint).
 
@@ -448,18 +456,23 @@ read it before designing a feature it covers.
 ## Release
 
 A `vX.Y.Z` tag publishes the manifest to the registry, with the version of the
-tag, and the publication fails when `package.json` says another one. Release
-from an up to date `main` with a clean tree:
+tag, and the publication fails when `package.json` says another one. Nothing
+is pushed to `main` directly, so a release is a version PR, then the tag on
+its merge commit (`tag-chat-deploy.sh` of the `harbor-publish` skill does both):
 
 ```bash
-npm run release -- patch   # or minor, or 0.6.0
-git push --follow-tags
+npm version X.Y.Z --no-git-tag-version   # package.json and package-lock.json
+# commit "chore: bump version to X.Y.Z", PR, merge, then tag vX.Y.Z on the merge commit
+git push origin vX.Y.Z
 ```
 
-`npm run release` sets the version in `package.json` and `package-lock.json`,
-commits `chore: bump version to X.Y.Z` and tags `vX.Y.Z`. Never create the tag
-by hand nor from the GitHub interface.
+X.Y.Z comes from the commits since the last tag: a breaking change bumps the
+major, a `feat` the minor, anything else the patch. Never create the tag from
+the GitHub interface.
 
 Each build has its own id (`BUILD_ID`, the commit in CI) in the bundle and in
 `/version.json`: a tab that reads another id there offers a reload
 (`@linagora/twake-react-new-version`, D594, D684; its panda banner, D698).
+The dialog shows the release notes of `release-notes.json` (one text per
+language, copied into `/version.json` by the build, D744): update that file by
+a pull request before the image is built.

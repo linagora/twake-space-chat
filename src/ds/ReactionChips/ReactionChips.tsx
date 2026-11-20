@@ -1,22 +1,17 @@
-// Local design system: the reactions under a message, as the chips of the
-// Feed of Twake Space: one chip per emoji, with the face of who gave it when
-// they are alone, the count beyond; the user's own are highlighted and a
-// click toggles them. Hovering a chip shows, right above it, its emoji and
-// up to three names (« +N » beyond); its label for the screen readers keeps
-// every name. With several emojis, a « … » opens who gave what; past 12
-// chips, « +N » takes its place.
+// Local design system: the reactions of a message, as Messenger draws them:
+// one pill, the emojis side by side, then the number of people who reacted
+// (« 😲 ❤️ 2 »; no number for one person: « 💜 »). Each emoji is a button
+// that toggles the user's own; a pill of one emoji toggles it from anywhere
+// on it, its count and padding too. The whole pill is light blue (the primary
+// tint) with a blue border when one of its emojis is the user's own, a folded
+// one too. Hovering
+// the pill names who reacted, each person once (all up to 6, else the first 5
+// and « +N »); who gave which emoji is in the « Reactions » row of the menu of
+// the message. Past 12 emojis, « +N » takes the place of the others (D632).
 // Candidate for twake-ui.
-import { Fragment, useState, type ReactElement, type ReactNode } from 'react'
+import { Fragment, type ReactElement } from 'react'
 
-import {
-  Box,
-  Chip,
-  List,
-  ListItem,
-  ListItemText,
-  Popover,
-  Tooltip
-} from '@linagora/twake-mui'
+import { Box, Tooltip, type Theme } from '@linagora/twake-mui'
 
 import { capitalisedName } from '@/ds/capitalisedName'
 import { rem } from '@/ds/rem'
@@ -28,227 +23,93 @@ export interface ReactionChip {
   isOwn: boolean
   /** « React with 👍 (2) », « Remove your 👍 ». */
   label: string
-  /** Who gave it (« Pierre », « Marie »): shown on hover and read after the label. */
-  names?: readonly string[]
-  /** The faces of who gave it, in order: shown in place of the count up to three. */
-  avatars?: readonly ReactNode[]
+  /** Who gave it, by id: counted once in the total, named on hover over the pill. */
+  reactors?: readonly Reactor[]
 }
 
-/** One person: their face. Several: the count (Feed of Twake Space). */
-const MAX_AVATARS = 1
+export interface Reactor {
+  id: string
+  name: string
+}
 
-/** The chips under a message; the others are counted in « +N » (D632). */
+/** The emojis of the pill; the others are counted in « +N » (D632). */
 const MAX_CHIPS = 12
 
-/** The names a chip's tooltip shows; the others are counted, and listed in « … ». */
-const MAX_TOOLTIP_NAMES = 3
+/** Up to this many people are all named; beyond, the first ones and « +N ». */
+const MAX_NAMES = 6
+const NAMES_WHEN_MORE = 5
 
-/**
- * The tooltip of one chip: « 🎉 Alice, Bob, Carol +2 ». The emoji first, so
- * that it reads as the people of that chip only, not of the whole message.
- */
-function tooltipTitle(emoji: string, names: readonly string[]): string {
-  const others = names.length - MAX_TOOLTIP_NAMES
-  const shown = names.slice(0, MAX_TOOLTIP_NAMES).join(', ')
-  return others > 0
-    ? `${emoji} ${shown} +${String(others)}`
-    : `${emoji} ${shown}`
-}
-
-/** The chip of the Feed: 28 px high, round ends, the count in 14 px medium. */
-const CHIP = {
-  height: 28,
-  // Over the corners the theme gives every chip
-  '&&': { borderRadius: '16px' },
-  fontSize: rem(14),
+/** The pill: 24 px high, round ends, on the paper of the bubbles. */
+const PILL = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  height: 24,
+  px: 0.5,
+  gap: 0.25,
+  borderRadius: '12px',
+  border: 1,
+  borderColor: 'divider',
+  backgroundColor: 'background.paper',
+  fontSize: rem(13),
   fontWeight: 500,
-  // 1 → 2: the chip keeps its width, its neighbours stay where they are
-  ...tabularNums,
-  '& .MuiChip-label': { pl: '6px', pr: '8px' },
-  // Under the bubble, on the wallpaper: a paper as the bubbles
-  '&.MuiChip-outlined': { backgroundColor: 'background.paper' }
-}
-
-/** What a chip shows: the emoji and the face of who gave it alone, else the count. */
-function chipLabel(reaction: ReactionChip): ReactNode {
-  if (
-    !reaction.avatars ||
-    reaction.avatars.length === 0 ||
-    reaction.count > MAX_AVATARS
-  )
-    return `${reaction.key} ${formatCount(reaction.count)}`
-  return (
-    <Box
-      component="span"
-      sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
-    >
-      {reaction.key}
-      <Box
-        component="span"
-        data-testid="reaction-avatars"
-        sx={{
-          display: 'inline-flex',
-          '& > *:not(:first-of-type)': { ml: -0.5 }
-        }}
-      >
-        {reaction.avatars}
-      </Box>
-    </Box>
-  )
+  lineHeight: 1,
+  // 2 → 3: the pill keeps its width
+  ...tabularNums
 }
 
 /**
- * The reactions under a message: one chip per emoji (12 at most, « +N »
- * beyond), a click toggles the user's own; « … » or « +N » opens who gave
- * what, every reaction listed.
- *
- * Used by: MessageItem, ImageAlbum.
+ * The pill holding an emoji of the user: light blue, as an own bubble, with a
+ * border of the primary colour in place of the divider. Opaque (mixed with the
+ * paper, not a see-through colour): it sits over the bubble.
  */
-export function ReactionChips({
-  reactions,
-  onToggle,
-  moreLabel
-}: {
-  reactions: readonly ReactionChip[]
-  onToggle: (key: string) => void
-  /** « Who reacted »: names the « … » shown once there are several emojis. */
-  moreLabel?: string
-}): ReactElement | null {
-  if (reactions.length === 0) return null
-  // 500 different emojis never make a wall of chips: about two lines (D632)
-  const shown = reactions.slice(0, MAX_CHIPS)
-  const hidden = reactions.length - shown.length
-  return (
-    <Box
-      data-testid="reactions"
-      sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}
-    >
-      {shown.map(reaction => (
-        <OneReaction
-          key={reaction.key}
-          reaction={reaction}
-          onToggle={onToggle}
-        />
-      ))}
-      {hidden > 0 || (moreLabel !== undefined && reactions.length > 1) ? (
-        <WhoReacted
-          reactions={reactions}
-          label={hidden > 0 ? `+${formatCount(hidden)}` : '…'}
-          moreLabel={moreLabel}
-        />
-      ) : null}
-    </Box>
-  )
+const OWN_PILL = {
+  borderColor: 'primary.main',
+  backgroundColor: (theme: Theme): string =>
+    `color-mix(in srgb, ${theme.vars.palette.primary.main} 16%, ${theme.vars.palette.background.paper})`
 }
 
-/** The chip of one emoji, its names in its tooltip and its label. */
-function OneReaction({
-  reaction,
-  onToggle
-}: {
-  reaction: ReactionChip
-  onToggle: (key: string) => void
-}): ReactElement {
-  return (
-    <Tooltip
-      // Text, as MUI gives a text title to its child for the screen readers
-      title={reaction.names ? tooltipTitle(reaction.key, reaction.names) : ''}
-      placement="top"
-      describeChild
-    >
-      <Chip
-        size="small"
-        data-testid="reaction"
-        sx={CHIP}
-        label={chipLabel(reaction)}
-        aria-label={
-          reaction.names
-            ? `${reaction.label}: ${reaction.names.join(', ')}`
-            : reaction.label
-        }
-        aria-pressed={reaction.isOwn}
-        color={reaction.isOwn ? 'primary' : 'default'}
-        variant={reaction.isOwn ? 'filled' : 'outlined'}
-        onClick={() => {
-          onToggle(reaction.key)
-        }}
-      />
-    </Tooltip>
-  )
+const POINTER = { cursor: 'pointer' }
+
+/** One emoji: a 24 px target. */
+const EMOJI = {
+  all: 'unset',
+  boxSizing: 'border-box',
+  cursor: 'pointer',
+  minWidth: 24,
+  height: 24,
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  borderRadius: '12px',
+  fontSize: rem(14),
+  '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' }
 }
 
-/**
- * The « … » chip (« +N » when chips are left out) and the popover it opens:
- * every reaction of the message with who gave it.
- */
-function WhoReacted({
-  reactions,
-  label,
-  moreLabel
-}: {
-  reactions: readonly ReactionChip[]
-  label: string
-  moreLabel: string | undefined
-}): ReactElement {
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  return (
-    <>
-      <Chip
-        size="small"
-        variant="outlined"
-        data-testid="reactions-more"
-        label={label}
-        aria-label={moreLabel}
-        aria-haspopup="dialog"
-        aria-expanded={anchor !== null}
-        sx={CHIP}
-        onClick={event => {
-          setAnchor(event.currentTarget)
-        }}
-      />
-      <Popover
-        anchorEl={anchor}
-        open={anchor !== null}
-        onClose={() => {
-          setAnchor(null)
-        }}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-        slotProps={{ paper: { 'aria-label': moreLabel, role: 'dialog' } }}
-      >
-        <List
-          dense
-          data-testid="reactions-who"
-          // A long Matrix id among the names wraps, never scrolls sideways
-          sx={{ maxWidth: 320, overflowWrap: 'anywhere' }}
-        >
-          {reactions.map(reaction => (
-            <ListItem key={reaction.key} sx={{ gap: 1.5 }}>
-              <Box component="span" aria-hidden sx={{ fontSize: 20 }}>
-                {reaction.key}
-              </Box>
-              <ListItemText
-                primary={
-                  reaction.names ? (
-                    <Names names={reaction.names} />
-                  ) : (
-                    formatCount(reaction.count)
-                  )
-                }
-                slotProps={{ primary: { variant: 'body2' } }}
-              />
-            </ListItem>
-          ))}
-        </List>
-      </Popover>
-    </>
-  )
+/** Each person once, by id: two emojis from one person count them once. */
+function uniqueReactors(reactions: readonly ReactionChip[]): Reactor[] {
+  const byId = new Map<string, Reactor>()
+  for (const reaction of reactions)
+    for (const reactor of reaction.reactors ?? [])
+      if (!byId.has(reactor.id)) byId.set(reactor.id, reactor)
+  return [...byId.values()]
+}
+
+/** How many people reacted; without the people (not known), the counts add up. */
+function totalPeople(reactions: readonly ReactionChip[]): number {
+  const people = uniqueReactors(reactions).length
+  return people > 0
+    ? people
+    : reactions.reduce((sum, reaction) => sum + reaction.count, 0)
 }
 
 /** The names, each with its capital (D209): `::first-letter` needs a box. */
 function Names({ names }: { names: readonly string[] }): ReactElement {
+  const shown =
+    names.length > MAX_NAMES ? names.slice(0, NAMES_WHEN_MORE) : names
+  const others = names.length - shown.length
   return (
     <>
-      {names.map((name, index) => (
+      {shown.map((name, index) => (
         <Fragment key={index}>
           {index > 0 && ', '}
           <Box
@@ -260,6 +121,100 @@ function Names({ names }: { names: readonly string[] }): ReactElement {
           </Box>
         </Fragment>
       ))}
+      {others > 0 ? ` +${String(others)}` : null}
     </>
+  )
+}
+
+/** The click of the pill: toggles its only emoji; none when it holds several. */
+function pillClick(
+  only: ReactionChip | undefined,
+  onToggle: (key: string) => void
+): (() => void) | undefined {
+  if (!only) return undefined
+  return () => {
+    onToggle(only.key)
+  }
+}
+
+/**
+ * The reactions of a message, as one pill.
+ *
+ * How it works: plain render from the props, no state. With one emoji the
+ * click handler is on the pill, and the click of the emoji button bubbles up
+ * to it (one toggle per click, keyboard included: Enter and Space on a button
+ * send a click); with several, each button has its own handler and the pill
+ * none, since a click on the count would not say which emoji.
+ *
+ * Used by: MessageItem, ImageAlbum (in the `reactions` of MessageBubble).
+ *
+ * @param reactions - one entry per emoji, in the order drawn
+ * @param onToggle - adds or removes the user's own reaction with that emoji
+ */
+export function ReactionChips({
+  reactions,
+  onToggle
+}: {
+  reactions: readonly ReactionChip[]
+  onToggle: (key: string) => void
+}): ReactElement | null {
+  if (reactions.length === 0) return null
+  const names = uniqueReactors(reactions).map(reactor => reactor.name)
+  const total = totalPeople(reactions)
+  // One emoji: the whole pill is its target
+  const only = reactions.length === 1 ? reactions[0] : undefined
+  // Every emoji counts, those folded behind « +N » too
+  const hasOwn = reactions.some(reaction => reaction.isOwn)
+  const shown = reactions.slice(0, MAX_CHIPS)
+  const hidden = reactions.length - shown.length
+  return (
+    <Tooltip
+      title={names.length > 0 ? <Names names={names} /> : ''}
+      placement="top"
+      // The names are the point of the pill, not a hint: sooner than the
+      // second the theme gives a tooltip
+      enterDelay={500}
+      enterNextDelay={500}
+      describeChild
+    >
+      <Box
+        data-testid="reactions"
+        sx={[PILL, hasOwn && OWN_PILL, only !== undefined && POINTER]}
+        onClick={pillClick(only, onToggle)}
+      >
+        {shown.map(reaction => (
+          <Box
+            key={reaction.key}
+            component="button"
+            type="button"
+            data-testid="reaction"
+            aria-label={reaction.label}
+            aria-pressed={reaction.isOwn}
+            sx={EMOJI}
+            // Alone, its click goes up to the pill: one toggle, not two
+            onClick={
+              only
+                ? undefined
+                : () => {
+                    onToggle(reaction.key)
+                  }
+            }
+          >
+            {reaction.key}
+          </Box>
+        ))}
+        {hidden > 0 ? (
+          <Box component="span" sx={{ pl: 0.25 }}>
+            {`+${formatCount(hidden)}`}
+          </Box>
+        ) : null}
+        {/* One person: the emoji says it all, no « 1 » */}
+        {total > 1 ? (
+          <Box component="span" sx={{ pl: 0.25, pr: 0.5 }}>
+            {formatCount(total)}
+          </Box>
+        ) : null}
+      </Box>
+    </Tooltip>
   )
 }

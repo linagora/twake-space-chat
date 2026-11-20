@@ -1,0 +1,134 @@
+# Synapse of the chaos stack: e2e/docker/synapse/homeserver.yaml, with the services of this stack. Rendered by start.sh
+# (@CHAOS_*@ replaced) into $CHAOS_RUN/conf/synapse/, mounted on /conf.
+#
+# - PostgreSQL: pg1, the primary. psycopg2 takes the args of libpq: one host (see claims.yaml, postgresql).
+# - Redis: redis1, the master: Synapse's redis config is one host and port (no Sentinel, no Cluster).
+# - Media: stored in S3 (MinIO) before an upload answers, a copy on Synapse's disk (see media_storage_providers).
+# - Sign-in: the OIDC provider is LemonLDAP (sso.example.com, an alias of `sso` on the network).
+server_name: localhost
+public_baseurl: http://127.0.0.1:@CHAOS_SYNAPSE_PORT@/
+pid_file: /data/homeserver.pid
+report_stats: false
+suppress_key_server_warning: true
+
+listeners:
+  - port: 8008
+    tls: false
+    type: http
+    x_forwarded: false
+    bind_addresses: ['0.0.0.0']
+    resources:
+      - names: [client, federation]
+        compress: false
+  # ToM calls Synapse over TLS only (OpenID tokens through the federation API, whoami through the client API), as
+  # https://localhost:8448: ToM shares the network namespace of Synapse (compose.yaml)
+  - port: 8448
+    tls: true
+    type: http
+    bind_addresses: ['0.0.0.0']
+    resources:
+      - names: [client, federation]
+
+tls_certificate_path: /conf/tls.crt
+tls_private_key_path: /conf/tls.key
+signing_key_path: /conf/signing.key
+
+database:
+  name: psycopg2
+  args:
+    user: @CHAOS_PG_USER@
+    password: @CHAOS_PG_PASSWORD@
+    database: synapse
+    # the load balancer (conf/haproxy/haproxy.cfg): always the current primary of the Patroni cluster; it cuts the
+    # sessions of a former primary, the pool reconnects to the new one
+    host: postgres
+    port: 5432
+    cp_min: 2
+    cp_max: 20
+    # a paused primary must not hang a request forever: the connection gives up, the pool reconnects
+    connect_timeout: 10
+    keepalives_idle: 10
+    keepalives_interval: 5
+    keepalives_count: 3
+
+# one host and port (synapse/config/redis.py: no Sentinel, no Cluster): the load balancer, always on the master the
+# sentinels elected; it cuts the connections to a former master, txredisapi reconnects to the new one
+redis:
+  enabled: true
+  host: redis
+  port: 6379
+
+log_config: /conf/log.config
+
+# Every media is stored in S3 before the upload answers (store_synchronous), and kept on Synapse's disk too: the S3
+# provider (1.7.0) uploads the file from media_store_path, so `enable_local_media_storage: false` (media in S3 only, a
+# temporary file on disk) fails every upload (FileNotFoundError in s3_storage_provider.store_file). Reads are served from
+# the disk first, S3 when it is not there (the s3_media_upload script of the provider prunes the disk in production).
+media_store_path: /data/media_store
+media_storage_providers:
+  - module: s3_storage_provider.S3StorageProviderBackend
+    store_local: true
+    store_remote: true
+    store_synchronous: true
+    config:
+      bucket: synapse-media
+      endpoint_url: http://s3:9000
+      region_name: us-east-1
+      access_key_id: chaos
+      secret_access_key: chaos-s3-secret
+
+registration_shared_secret: chaos-registration-secret
+enable_registration: false
+macaroon_secret_key: chaos-macaroon-secret
+form_secret: chaos-form-secret
+
+room_list_publication_rules:
+  - action: allow
+
+# No rate limit: the control scripts sign in and send often
+rc_login:
+  address: { per_second: 1000, burst_count: 1000 }
+  account: { per_second: 1000, burst_count: 1000 }
+  failed_attempts: { per_second: 1000, burst_count: 1000 }
+rc_message: { per_second: 1000, burst_count: 1000 }
+rc_joins:
+  local: { per_second: 1000, burst_count: 1000 }
+  remote: { per_second: 1000, burst_count: 1000 }
+rc_room_creation: { per_second: 1000, burst_count: 1000 }
+rc_media_create: { per_second: 1000, burst_count: 1000 }
+
+# The identity provider and MinIO are containers of this stack
+ip_range_whitelist: ['0.0.0.0/0']
+
+sso:
+  client_whitelist:
+    - http://127.0.0.1:@CHAOS_APP_PORT@/
+
+oidc_providers:
+  - idp_id: twake
+    idp_name: Twake
+    issuer: http://sso.example.com
+    client_id: synapse
+    client_secret: chaos-synapse-secret
+    scopes: [openid, profile, email]
+    # the test issuer is plain http
+    skip_verification: true
+    allow_existing_users: true
+    user_profile_method: userinfo_endpoint
+    user_mapping_provider:
+      config:
+        localpart_template: '{{ user.preferred_username }}'
+        display_name_template: '{{ user.name }}'
+        email_template: '{{ user.email }}'
+
+# What Twake adds to the well-known of the homeserver: ToM (t.server) and the identity server
+default_identity_server: http://127.0.0.1:@CHAOS_TOM_PORT@
+extra_well_known_client_content:
+  t.server:
+    base_url: http://127.0.0.1:@CHAOS_TOM_PORT@/
+    server_name: localhost
+  app.twake.chat:
+    enable_invitations: true
+    matrix_profile_updates_allowed: false
+
+max_event_delay_duration: 24h

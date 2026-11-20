@@ -3,7 +3,7 @@
 // failure reaches error reporting with its cause, so that a Drive that did not
 // load can be told from a download that failed (#1073). A cancel is no error.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
 import { I18n } from 'twake-i18n'
@@ -131,4 +131,57 @@ test('closing the picker without a file reports nothing', async () => {
   })
   expect(screen.queryByText(FAILED)).toBeNull()
   expect(reported).not.toHaveBeenCalled()
+})
+
+/*
+ * Production Sentry: « Maximum update depth exceeded » from a `ref` callback
+ * under IntentDialog, whose box hands the owner its node through `setContainer`.
+ * Whatever the picker says while it is open (ready, close button, a failure),
+ * the owner re-renders and the picker is shown once, in one box.
+ */
+describe('the box of the picker while the owner re-renders', () => {
+  it('shows the picker once in one box, whatever it says while open', async () => {
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {
+      return undefined
+    })
+    let options: Parameters<DrivePicker['pick']>[1] | undefined
+    const containers: HTMLElement[] = []
+    const picker = aPicker(() => new Promise<DrivePick | null>(() => undefined))
+    picker.pick = jest.fn((container, given) => {
+      containers.push(container)
+      options = given
+      return new Promise<DrivePick | null>(() => undefined)
+    })
+    renderComposer(picker)
+
+    openDrive()
+    await waitFor(() => {
+      expect(picker.pick).toHaveBeenCalledTimes(1)
+    })
+    for (let i = 0; i < 5; i++) {
+      act(() => {
+        options?.onCloseButton(i % 2 === 0)
+        options?.onReady()
+      })
+    }
+
+    expect(errors.mock.calls.map(String).join()).not.toContain(
+      'Maximum update depth'
+    )
+    expect(picker.pick).toHaveBeenCalledTimes(1)
+    expect(picker.stop).not.toHaveBeenCalled()
+    expect(containers).toEqual([screen.getByTestId('drive-picker')])
+    errors.mockRestore()
+  })
+
+  it('does not ask the picker again when it fails after being shown', async () => {
+    const picker = aPicker(() => Promise.reject(new Error('download_500')))
+
+    renderComposer(picker)
+    openDrive()
+
+    await screen.findByText(FAILED)
+    expect(picker.pick).toHaveBeenCalledTimes(1)
+    expect(picker.stop).not.toHaveBeenCalled()
+  })
 })

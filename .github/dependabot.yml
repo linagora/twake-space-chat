@@ -10,6 +10,9 @@ updates:
       # patched with patch-package (DECISION.md D87)
       - dependency-name: matrix-js-sdk
         update-types: [version-update:semver-major, version-update:semver-minor]
+      # must follow the version matrix-js-sdk uses: two copies leave the app's
+      # one uninitialised (encrypted attachments fail); bump both by hand
+      - dependency-name: '@matrix-org/matrix-sdk-crypto-wasm'
   - package-ecosystem: npm
     directory: /e2e
     schedule: { interval: weekly }

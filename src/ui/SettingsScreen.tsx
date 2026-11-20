@@ -36,7 +36,7 @@ import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { AccountsSettings } from './AccountsSettings'
-import { consentTexts, useAnalyticsConsent } from './AnalyticsConsentBar'
+import { useAnalyticsConsent } from './AnalyticsConsentBar'
 import { FramedShell, useOwnProfile } from './AppFrame'
 import { AppearanceSettings } from './AppearanceSettings'
 import { ArchiveSettings } from './ArchiveSettings'
@@ -168,12 +168,12 @@ export function SettingsScreen(): ReactElement {
             )
           }
         ]),
-    // Without an analytics endpoint nor Sentry, nothing to consent to
+    // Without an analytics endpoint, nothing to consent to
     ...(analyticsConsent
       ? [
           {
             id: 'analytics' as const,
-            label: t(consentTexts(analyticsConsent.scope).setting),
+            label: t('analytics.setting'),
             icon: <Icon icon={Stats} />,
             content: (
               <Stack gap={1}>
@@ -190,11 +190,11 @@ export function SettingsScreen(): ReactElement {
                       }}
                     />
                   }
-                  label={t(consentTexts(analyticsConsent.scope).setting)}
+                  label={t('analytics.setting')}
                 />
                 {/* What is sent, the words of the consent bar */}
                 <SettingHelper data-testid="analytics-help">
-                  {t(consentTexts(analyticsConsent.scope).text)}
+                  {t('analytics.text')}
                 </SettingHelper>
               </Stack>
             )
@@ -318,6 +318,9 @@ export function SettingsScreen(): ReactElement {
               input: 'pointer'
             })
             void navigate(`/settings/${id}`)
+          }}
+          onOpenProfile={() => {
+            void navigate('/settings/account')
           }}
           signOutLabel={t('rooms.signOut')}
           signOutIcon={<Icon icon={Logout} />}

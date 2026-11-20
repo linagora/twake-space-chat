@@ -167,7 +167,7 @@
     "moreReactions": "More reactions",
     "quickReactions": "Quick reactions",
     "reaction": "%{emoji}: %{smart_count} reaction |||| %{emoji}: %{smart_count} reactions",
-    "whoReacted": "Who reacted",
+    "reactions": "Reactions",
     "replyingTo": "Replying to %{name}",
     "editing": "Editing your message",
     "edited": "(edited)",
@@ -177,6 +177,7 @@
     "deleteText": "It will be removed for everyone in the conversation.",
     "actionFailed": "The action failed. %{reason}",
     "typingOne": "%{name} is typing…",
+    "typingDirect": "is typing…",
     "typingTwo": "%{first} and %{second} are typing…",
     "typingMany": "Several people are typing…",
     "mentionSuggestions": "People to mention",
@@ -206,6 +207,7 @@
     "notSent": "Not sent.",
     "discard": "Discard",
     "unavailable": "This conversation does not exist, or you are not in it.",
+    "privateOrMissing": "This conversation is private or does not exist. Ask a member to invite you.",
     "tryJoin": "Try to join",
     "joinFailed": "You cannot join it: ask someone in it to invite you.",
     "loadingTooLong": "The conversation takes too long to load. Check your connection, then try again.",
@@ -237,6 +239,7 @@
     "assistantMeeting": "Create a meeting",
     "forwardTitle": "Forward to…",
     "forwarded": "Forwarded to %{name}",
+    "forwardedMessage": "Forwarded message",
     "pin": "Pin",
     "unpin": "Unpin",
     "save": "Save",
@@ -325,10 +328,17 @@
       "space": "Space info"
     },
     "members": "%{smart_count} member |||| %{smart_count} members",
+    "accessLine": {
+      "invite": "Private · Invite only",
+      "knock": "Private · On request",
+      "public": "Public",
+      "other": "Space members"
+    },
     "search": "Search",
     "publicLink": "Public link",
     "description": "Description",
     "shareLink": "Share link",
+    "shareLinkInviteOnly": "Only people invited can open it.",
     "linkCopied": "Link copied",
     "linkRefused": "The browser refused to copy the link",
     "copy": "Copy",
@@ -559,6 +569,9 @@
     "add": "Add members",
     "searchContacts": "Search contacts",
     "addSubmit": "Add",
+    "inviteReaders": "Invite readers",
+    "inviteReadersSubmit": "Invite",
+    "roleOf": "Role of %{name}",
     "moreFor": "Actions for %{name}",
     "readOnly": "Read-only",
     "makeReadOnly": "Make read-only",
@@ -898,13 +911,14 @@
   "analytics": {
     "title": "Help improve Twake Chat?",
     "text": "Measure how the app is used, without the content of your messages nor your name. You can change your mind in the settings.",
-    "textErrors": "Send an anonymous report when the app has an error, without the content of your messages. You can change your mind in the settings.",
-    "textBoth": "Measure how the app is used and send error reports, without the content of your messages nor your name. You can change your mind in the settings.",
     "accept": "Accept",
     "refuse": "Refuse",
-    "setting": "Usage measurement",
-    "settingErrors": "Error reports",
-    "settingBoth": "Usage measurement and error reports"
+    "setting": "Usage measurement"
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "text": "The app ran into a problem. Reload the page to continue.",
+    "reload": "Reload"
   },
   "call": {
     "title": "Call",
@@ -1181,6 +1195,10 @@
       "translate-english": "Into English",
       "translate-russian": "Into Russian",
       "translate-vietnamese": "Into Vietnamese",
+      "translate-german": "Into German",
+      "translate-spanish": "Into Spanish",
+      "translate-italian": "Into Italian",
+      "translate-mongolian": "Into Mongolian",
       "summarize": "Summarize"
     }
   },
@@ -1349,7 +1367,6 @@
     "block": "Block",
     "deleteTitle": "Delete this chat?",
     "deleteText": "It disappears from your list and its history is hidden for you; the other members keep it. You stay a member, so it comes back at the next message. To stop receiving it, leave the chat instead.",
-    "addToContacts": "Add %{name} to contacts",
     "unavailable": "This user is no longer available.",
     "disabled": "Messaging and interactions are disabled.",
     "congrats": "Congratulations on your new chat!",

@@ -32,9 +32,15 @@ import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { ConfirmDialog } from './ConfirmDialog'
 import { DeviceRow } from './DeviceRow'
 import { NotificationServices } from './NotificationServices'
+import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
-import { chatKeys, ignoredUsersQuery, refreshAccount } from './queries'
+import {
+  chatKeys,
+  ignoredUsersQuery,
+  personQuery,
+  refreshAccount
+} from './queries'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 
@@ -366,7 +372,10 @@ function RecoveryKeyRow({
     <SettingsSection title={t('recoveryKey.title')} data-testid="recovery-key">
       <SettingHelper>{t('recoveryKey.explain')}</SettingHelper>
       <Stack direction="row" gap={2} align="center">
-        <Typography aria-hidden="true">{'\u2022'.repeat(32)}</Typography>
+        {/* Groups of four bullets, so that the row wraps and Copy stays on screen at 360 px */}
+        <Typography aria-hidden="true">
+          {Array.from({ length: 8 }, () => '\u2022'.repeat(4)).join(' ')}
+        </Typography>
         <Button
           size="small"
           data-testid="recovery-key-copy"
@@ -456,6 +465,28 @@ function RenameDialog({
   )
 }
 
+/** A blocked person as a row of the contact list: avatar, name, Matrix id. */
+function IgnoredPerson({ userId }: { userId: string }): ReactElement {
+  const { app, accountKey } = useChatApp()
+  const { data: person } = useQuery(personQuery(app, accountKey, userId))
+  // The directory may not know them: the Matrix id stands for the name
+  const name = person?.displayName ?? userId
+  return (
+    <Stack direction="row" align="center" grow gap={2}>
+      <PersonAvatar name={name} mxcUrl={person?.avatarUrl ?? null} size={40} />
+      <ListItemText
+        primary={name}
+        secondary={name === userId ? undefined : userId}
+        // A long id wraps instead of being cut
+        slotProps={{
+          primary: { sx: { overflowWrap: 'anywhere' } },
+          secondary: { sx: { overflowWrap: 'anywhere' } }
+        }}
+      />
+    </Stack>
+  )
+}
+
 /** The people whose messages the user hides, as Flutter lists them. */
 function IgnoredPeople({
   onProblem
@@ -492,12 +523,7 @@ function IgnoredPeople({
               data-testid="ignored-person"
               gutters="disabled"
             >
-              <Stack grow>
-                <ListItemText
-                  primary={userId}
-                  slotProps={{ primary: { noWrap: true, title: userId } }}
-                />
-              </Stack>
+              <IgnoredPerson userId={userId} />
               <Button
                 size="small"
                 disabled={unignore.isPending}

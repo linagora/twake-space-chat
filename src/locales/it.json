@@ -167,7 +167,7 @@
     "moreReactions": "Altre reazioni",
     "quickReactions": "Reazioni rapide",
     "reaction": "%{emoji}: %{smart_count} reazione |||| %{emoji}: %{smart_count} reazioni",
-    "whoReacted": "Chi ha reagito",
+    "reactions": "Reazioni",
     "replyingTo": "Risposta a %{name}",
     "editing": "Modifica del messaggio",
     "edited": "(modificato)",
@@ -177,6 +177,7 @@
     "deleteText": "Verrà rimosso per tutti nella conversazione.",
     "actionFailed": "L'azione non è riuscita. %{reason}",
     "typingOne": "%{name} sta scrivendo…",
+    "typingDirect": "sta scrivendo…",
     "typingTwo": "%{first} e %{second} stanno scrivendo…",
     "typingMany": "Più persone stanno scrivendo…",
     "mentionSuggestions": "Persone da menzionare",
@@ -206,6 +207,7 @@
     "notSent": "Non inviato.",
     "discard": "Scarta",
     "unavailable": "Questa conversazione non esiste o non ne fai parte.",
+    "privateOrMissing": "Questa conversazione è privata o non esiste. Chiedi a un membro di invitarti.",
     "tryJoin": "Prova a entrare",
     "joinFailed": "Non puoi entrare: chiedi a un membro di invitarti.",
     "loadingTooLong": "La conversazione impiega troppo a caricarsi. Controlla la connessione e riprova.",
@@ -237,6 +239,7 @@
     "assistantMeeting": "Creare una riunione",
     "forwardTitle": "Inoltra a…",
     "forwarded": "Inoltrato a %{name}",
+    "forwardedMessage": "Messaggio inoltrato",
     "pin": "Fissa",
     "unpin": "Sblocca",
     "save": "Salva",
@@ -325,10 +328,17 @@
       "space": "Info spazio"
     },
     "members": "%{smart_count} membro |||| %{smart_count} membri",
+    "accessLine": {
+      "invite": "Privato · Solo su invito",
+      "knock": "Privato · Su richiesta",
+      "public": "Pubblico",
+      "other": "Membri di uno Space"
+    },
     "search": "Cerca",
     "publicLink": "Link pubblico",
     "description": "Descrizione",
     "shareLink": "Condividi link",
+    "shareLinkInviteOnly": "Solo le persone invitate possono aprirlo.",
     "linkCopied": "Link copiato",
     "linkRefused": "Il browser ha rifiutato di copiare il link",
     "copy": "Copia",
@@ -559,6 +569,9 @@
     "add": "Aggiungi membri",
     "searchContacts": "Cerca contatti",
     "addSubmit": "Aggiungi",
+    "inviteReaders": "Invita lettori",
+    "inviteReadersSubmit": "Invita",
+    "roleOf": "Ruolo di %{name}",
     "moreFor": "Azioni per %{name}",
     "readOnly": "Sola lettura",
     "makeReadOnly": "Imposta come sola lettura",
@@ -898,13 +911,14 @@
   "analytics": {
     "title": "Aiutare a migliorare Twake Chat?",
     "text": "Misurare l’uso dell’app, senza il contenuto dei messaggi né il tuo nome. Puoi cambiare idea nelle impostazioni.",
-    "textErrors": "Inviare un rapporto anonimo quando l’app ha un errore, senza il contenuto dei tuoi messaggi. Puoi cambiare idea nelle impostazioni.",
-    "textBoth": "Misurare l’uso dell’app e inviare rapporti sugli errori, senza il contenuto dei tuoi messaggi né il tuo nome. Puoi cambiare idea nelle impostazioni.",
     "accept": "Accetta",
     "refuse": "Rifiuta",
-    "setting": "Misurazione dell’uso",
-    "settingErrors": "Rapporti sugli errori",
-    "settingBoth": "Misurazione dell’uso e rapporti sugli errori"
+    "setting": "Misurazione dell’uso"
+  },
+  "crash": {
+    "title": "Si è verificato un errore",
+    "text": "L'app ha riscontrato un problema. Ricarica la pagina per continuare.",
+    "reload": "Ricarica"
   },
   "call": {
     "title": "Chiamata",
@@ -1181,6 +1195,10 @@
       "translate-english": "In inglese",
       "translate-russian": "In russo",
       "translate-vietnamese": "In vietnamita",
+      "translate-german": "In tedesco",
+      "translate-spanish": "In spagnolo",
+      "translate-italian": "In italiano",
+      "translate-mongolian": "In mongolo",
       "summarize": "Riassumi"
     }
   },
@@ -1349,7 +1367,6 @@
     "block": "Blocca",
     "deleteTitle": "Eliminare questa chat?",
     "deleteText": "Scompare dal tuo elenco e la sua cronologia viene nascosta per te; gli altri membri la conservano. Resti un membro, quindi torna al prossimo messaggio. Per non riceverla più, esci dalla chat.",
-    "addToContacts": "Aggiungi %{name} ai contatti",
     "unavailable": "Questo utente non è più disponibile.",
     "disabled": "Messaggi e interazioni sono disattivati.",
     "congrats": "Congratulazioni per la tua nuova chat!",

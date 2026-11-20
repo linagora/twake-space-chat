@@ -2,13 +2,15 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type ReactElement } from 'react'
 
 import { Icon, Moveto } from '@linagora/twake-icons'
-import { Dialog, DialogContent } from '@linagora/twake-mui'
+import { DialogContent } from '@linagora/twake-mui'
 
 import { buildSpaceChoices, canMoveToSpace } from '@/domain/spaceChoices'
+import { ListDialog } from '@/ds/ListDialog/ListDialog'
 import { PanelAction, PanelSurface } from '@/ds/PanelCard/PanelCard'
 import { SpaceTree, type SpaceTreeItem } from '@/ds/SpaceTree/SpaceTree'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
+import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { permissionsQuery, refreshAccount, roomListQuery } from './queries'
@@ -69,7 +71,13 @@ function useMoveChoices(roomId: string): MoveChoices | null {
         name: choice.room.name,
         depth: choice.depth,
         isCurrent: choice.isCurrent,
-        avatarUrl: choice.room.avatarUrl
+        avatar: (
+          <PersonAvatar
+            name={choice.room.name}
+            mxcUrl={choice.room.avatarUrl ?? null}
+            size={28}
+          />
+        )
       })),
       {
         id: NO_SPACE,
@@ -135,7 +143,7 @@ function MoveToSpaceDialog({
   const titleId = useId()
   const { isMoving, move } = useMoveRoom(roomId, onClose)
   return (
-    <Dialog
+    <ListDialog
       open
       fullWidth
       size="small"
@@ -156,7 +164,7 @@ function MoveToSpaceDialog({
           }}
         />
       </DialogContent>
-    </Dialog>
+    </ListDialog>
   )
 }
 

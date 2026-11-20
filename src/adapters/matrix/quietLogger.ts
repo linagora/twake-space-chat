@@ -1,14 +1,39 @@
+import { ConnectionError, HTTPError, MatrixError } from 'matrix-js-sdk'
 import { type Logger } from 'matrix-js-sdk/lib/logger'
 
-let onError: (message: string) => void = () => undefined
+import { type DiagnosticCause } from '@/application/ports/Diagnostics'
+
+let onError: (message: string, cause?: DiagnosticCause) => void = () =>
+  undefined
 
 /**
  * Where the errors of the SDK go besides the console (the shared worker sets
- * it to its diagnostics). Only the first argument, when it is a text: the
+ * it to its diagnostics). Only the first argument, when it is a text, and the
+ * errcode, status and class of a MatrixError / HTTPError, or the class alone
+ * of a ConnectionError, among the rest: the
  * rest carries ids and data.
  */
-export function setSdkErrorSink(sink: (message: string) => void): void {
+export function setSdkErrorSink(
+  sink: (message: string, cause?: DiagnosticCause) => void
+): void {
   onError = sink
+}
+
+// instanceof, never a name: the build minifies class names. The errcode is
+// written by the server, so only its shape is kept.
+function findCause(args: unknown[]): DiagnosticCause | undefined {
+  const error = args.find(a => a instanceof HTTPError)
+  if (!(error instanceof HTTPError)) {
+    return args.some(a => a instanceof ConnectionError)
+      ? { errorClass: 'ConnectionError' }
+      : undefined
+  }
+  const errcode = error instanceof MatrixError ? error.errcode : undefined
+  return {
+    ...(errcode && /^[A-Z][A-Z0-9_.]{0,63}$/.test(errcode) && { errcode }),
+    ...(error.httpStatus !== undefined && { httpStatus: error.httpStatus }),
+    errorClass: error instanceof MatrixError ? 'MatrixError' : 'HTTPError'
+  }
 }
 
 /**
@@ -29,8 +54,11 @@ export const quietLogger: Logger = {
     if (
       typeof msg[0] === 'string' &&
       !msg[0].startsWith('Got room state event for unknown room')
-    )
-      onError(msg[0].slice(0, 200))
+    ) {
+      const cause = findCause(msg.slice(1))
+      if (cause) onError(msg[0].slice(0, 200), cause)
+      else onError(msg[0].slice(0, 200))
+    }
   },
   getChild: () => quietLogger
 }

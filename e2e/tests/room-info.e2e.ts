@@ -245,7 +245,7 @@ test('the contact info lists the chats in common and shares the contact (worksho
   )
 })
 
-test('a name of a thousand characters from another client is cut, and the profile has no role select (D353)', async fixtures => {
+test('a name of a thousand characters from another client is cut, and the profile gives the owner a role select (D727)', async fixtures => {
   const { screen, app } = fixtures
   const stamp = String(Date.now())
   // Longer than the 100 characters the app takes (D351): an older room
@@ -257,8 +257,10 @@ test('a name of a thousand characters from another client is cut, and the profil
   await app.open(`/rooms/${encodeURIComponent(roomId)}?user=%40bob%3Alocalhost`)
   const profile = screen.getByTestId('profile-panel')
   await expect(profile).toBeVisible({ timeout: 30_000 })
-  // Roles change in « Assign roles » only
-  await expect(screen.getByTestId('profile-role')).toHaveCount(0)
+  // Alice owns the group: Bob's role is a menu in his profile (D727)
+  await expect(profile.getByTestId('role-select')).toBeVisible({
+    timeout: 30_000
+  })
 
   // One line, cut by an ellipsis, the whole name on hover
   const row = profile
@@ -414,6 +416,25 @@ test('a user copies the link of a room from the menu of its info', async fixture
   )
 })
 
+// Every group shares a link, an alias or not: by its id, through the own
+// server (a room version 12 id names no server); invite only, it says so
+test('the info of a group without an alias shares a link to it by its id', async fixtures => {
+  const { screen } = fixtures
+  const name = `No alias ${String(Date.now())}`
+  // No alias, invite only
+  await createRoom(name, 'link me')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  const info = screen.getByTestId('info-panel')
+  await expect(info.getByTestId('share-link')).toHaveText(
+    /^https?:\/\/[^/]+\/rooms\/[^?]+\?via=localhost$/,
+    { timeout: 30_000 }
+  )
+  await expect(info.getByText('Only people invited can open it.')).toBeVisible()
+})
+
 // Clément, 2026-11-09 (D646): the hover and the press of the title of a room
 // cover its avatar, its name and its subtitle, not the whole row up to the
 // buttons, and stay clear of the bottom border of the header
@@ -491,4 +512,82 @@ test('the title of a room opens its info from the name alone, not from the blank
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('density-comfortable').click()
+})
+
+test('a member who cannot change who may join still reads it under the member count', async fixtures => {
+  const { screen } = fixtures
+  const name = `Access line ${String(Date.now())}`
+  // Alice owns it, bob joined at level 0: he may not set the join rule
+  await createRoom(name, 'Who may join?')
+  await signIn(fixtures, 'bob')
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  const hero = screen.getByTestId('info-panel').getByTestId('detail-hero')
+  await expect(hero).toContainText('2 members', { timeout: 30_000 })
+  await expect(hero).toContainText('Private · Invite only')
+})
+
+test('the info of a direct message shows no access line', async fixtures => {
+  const { screen, app } = fixtures
+  const roomId = await createDirectRoom('hi')
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await showRoomInfo(fixtures)
+
+  const panel = screen.getByTestId('info-panel')
+  await expect(panel.getByTestId('info-tab-media')).toHaveAttribute(
+    'aria-selected',
+    'true',
+    { timeout: 30_000 }
+  )
+  await expect(panel).not.toContainText('Private ·')
+})
+
+test('a click on the blank of the header of a room does not open its info (D741)', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Blank ${String(Date.now())}`
+  await createRoom(name, 'A short name, a wide header')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(
+    screen.getByRole('main').getByTestId('pane-title-button')
+  ).toBeVisible({ timeout: 30_000 })
+
+  // The blank between the name (or its subtitle) and the first action
+  const blank = await browser.evaluate(() => {
+    const header = document.querySelector<HTMLElement>(
+      'main [data-testid="pane-header"]'
+    )
+    const title = header?.querySelector<HTMLElement>(
+      '[data-testid="pane-title-button"]'
+    )
+    if (!header || !title) throw new Error('no header with a title')
+    const subtitle = header.querySelector('[data-testid="pane-subtitle"]')
+    const textEnd = Math.max(
+      title.getBoundingClientRect().right,
+      subtitle?.getBoundingClientRect().right ?? 0
+    )
+    const actionsStart = Math.min(
+      ...[...header.querySelectorAll('button')]
+        .filter(button => button !== title)
+        .map(button => button.getBoundingClientRect().left)
+        .filter(left => left > textEnd)
+    )
+    if (!Number.isFinite(actionsStart))
+      throw new Error('no button right of the title')
+    const box = header.getBoundingClientRect()
+    return { x: (textEnd + actionsStart) / 2, y: box.top + box.height / 2 }
+  })
+  await browser.mouse.click(blank.x, blank.y)
+  // The click is handled and nothing opened: wait on the page, not the clock
+  await expect(screen.getByTestId('composer-input')).toBeVisible()
+  await expect(screen.getByTestId('info-panel')).toHaveCount(0)
+
+  // The name alone still opens it
+  await screen.getByRole('main').getByTestId('pane-title-button').click()
+  await expect(screen.getByTestId('info-panel')).toBeVisible({
+    timeout: 30_000
+  })
 })

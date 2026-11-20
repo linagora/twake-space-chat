@@ -1,0 +1,134 @@
+# The main features of Twake Chat, each checked by one script of this folder (exit 0 works, 1 does not, 2 the probe
+# is broken). They call Synapse and ToM as the web app does (src/adapters/matrix, src/adapters/tom): the sliding sync
+# of MSC4186, the authenticated media, the endpoints of ToM of TomDirectory / TomRecoveryVault. lib.sh holds what they
+# share; their state between runs (sessions, the room and the media they keep) is in $CHAOS_RUN/control.
+#
+# Not checked, absent from this stack (compose.yaml: no LiveKit, Meet, side service, assistants, push gateway): calls,
+# the assistant and suggestions, public web pages, analytics, web push. No downImpact of claims.yaml names them.
+timeout_seconds: 60
+features:
+  web_app:
+    script: web_app.sh
+    description: The web app loads (its page, /.env.js naming the homeserver, the script of the page).
+  sso_sign_in:
+    script: sso_sign_in.sh
+    description: Sign in through the SSO as the app does (Synapse -> LemonLDAP, password checked in LDAP -> Synapse -> m.login.token), whoami answers the user.
+  password_sign_in:
+    script: password_sign_in.sh
+    description: Sign in with a password (m.login.password, checked by Synapse), whoami answers the user.
+  signed_in_session:
+    script: signed_in_session.sh
+    description: A signed-in user comes back - the well-known names ToM, the kept session answers whoami, versions, capabilities, profile.
+  room_list:
+    script: room_list.sh
+    description: The first sliding sync of the app (MSC4186) lists the rooms of the user, with their name.
+  create_room:
+    script: create_room.sh
+    description: Alice creates a named group and a direct chat with bob; bob joins both and reads the name of the group.
+  send_message:
+    script: send_message.sh
+    description: Alice sends a message and a reply to it; bob reads both in the history (/messages) and opens the message (/event).
+  realtime_messages:
+    script: realtime_messages.sh
+    description: Bob's sliding sync waits (long poll); alice sends a message; the waiting request returns with it.
+    timeout_seconds: 45
+    async: true
+  read_receipts:
+    script: read_receipts.sh
+    description: Bob marks alice's message read (m.read receipt, fully-read marker); alice's sliding sync shows bob's receipt on it.
+  message_actions:
+    script: message_actions.sh
+    description: Bob reacts to a message, alice edits it and deletes another; bob reads the reaction and the edit among its relations and the deleted message emptied.
+  threads:
+    script: threads.sh
+    description: Bob replies in a thread on alice's message; the thread list of the room holds it and alice reads the reply in the thread.
+  media_upload:
+    script: media_upload.sh
+    description: Alice uploads a new image (stored in S3) and posts it as m.image; bob downloads the same bytes and its thumbnail.
+  media_download:
+    script: media_download.sh
+    description: Bob downloads an image uploaded earlier (the same bytes) and its thumbnail.
+  room_search:
+    script: room_search.sh
+    description: Alice sends a message with a unique word; bob's server search of the room (POST /search) finds it.
+  public_rooms:
+    script: public_rooms.sh
+    description: Alice creates a public group with an address; bob finds it in the directory (publicRooms), resolves its address and joins it.
+  account_settings:
+    script: account_settings.sh
+    description: Alice writes settings of her account and of a room (account data, app.twake.chat.*) and reads them back.
+  presence_status:
+    script: presence_status.sh
+    description: Alice sets her status message and presence; bob reads them.
+  notification_settings:
+    script: notification_settings.sh
+    description: Alice mutes a room (room push rule), reads it among her push rules (with the master rule of « Do not disturb »), then resets it.
+  encryption_keys:
+    script: encryption_keys.sh
+    description: A new device of alice publishes its keys and a one-time key; bob queries and claims them and sends it an encrypted to-device message, which its sliding sync receives.
+  recovery_key:
+    script: recovery_key.sh
+    description: The recovery key kept by ToM (/_twake/recoveryWords) is read back (kept first when the account has none).
+  contact_search:
+    script: contact_search.sh
+    description: Alice searches « bob » in ToM's contact search (/_twake/identity/v1/lookup/match) and finds his Matrix id.
+  contact_profile:
+    script: contact_profile.sh
+    description: ToM's card of bob (/_twake/v1/user_info) carries his first and last name from the directory.
+  address_book:
+    script: address_book.sh
+    description: Alice saves a contact in her ToM address book, reads it back and deletes it.
+  invite_by_email:
+    script: invite_by_email.sh
+    description: Alice invites an e-mail address through ToM (/_twake/v1/invite); the invitation mail arrives (Mailpit) and is in her list of invitations.
+    timeout_seconds: 45
+    async: true
+impacts:
+  # "No Service; only the static web app still loads": PostgreSQL holds everything of Synapse and ToM
+  postgresql:
+    [
+      sso_sign_in,
+      password_sign_in,
+      signed_in_session,
+      room_list,
+      create_room,
+      send_message,
+      realtime_messages,
+      read_receipts,
+      message_actions,
+      threads,
+      media_upload,
+      media_download,
+      room_search,
+      public_rooms,
+      account_settings,
+      presence_status,
+      notification_settings,
+      encryption_keys,
+      recovery_key,
+      contact_search,
+      contact_profile,
+      address_book,
+      invite_by_email
+    ]
+  # "No new message, reply, thread reply, reaction, edit, deletion, image post or room (nor what needs one first: a read
+  # receipt on a new message, the search of a new message, a new public room)": every control that creates an event;
+  # reading, sign-in, settings, presence, keys, media downloads and ToM keep working
+  redis:
+    [
+      create_room,
+      send_message,
+      realtime_messages,
+      read_receipts,
+      message_actions,
+      threads,
+      media_upload,
+      room_search,
+      public_rooms
+    ]
+  # "Cannot upload media (files, images, voice messages, avatars); media already uploaded still download; messages and
+  # rooms keep working": media_upload is every upload (a file, a voice message or an avatar is the same upload of
+  # Synapse); media_download stays up.
+  s3: [media_upload]
+  # "No new sign-in through the SSO; no contact search (ToM); signed-in sessions and invitations by e-mail keep working"
+  ldap: [sso_sign_in, contact_search]

@@ -47,6 +47,8 @@ export interface Message {
   mentionsRoom?: true
   /** Opens the thread of a call in a channel (D105). Absent for any other message. */
   isCallThreadRoot?: true
+  /** The message is a forward of another one. Absent for any other message. */
+  isForwarded?: true
   /** A call drawn as one line (D577, D682): `text` is empty. Absent for any other message. */
   call?: CallLine
   /** Epoch milliseconds. */
@@ -188,6 +190,13 @@ export interface RoomInfo {
   description: string | null
   /** What the share link shows, e.g. `#stayinparis:matrix.org`. */
   shareAlias: string | null
+  /**
+   * The servers a link by the room id joins through (`?via=`): a room id
+   * names no server since room version 12. Used when there is no alias.
+   */
+  shareVia?: readonly string[]
+  /** Only people invited may join it (join rule `invite`). */
+  isInviteOnly?: true
   /** Notifications of the room are off for the user. */
   notificationLevel: NotificationLevel
   /** The room was upgraded (`m.room.tombstone`): the id of the room that replaces it. */
@@ -277,6 +286,8 @@ export function groupAlbums(
       isAlbumImage(message, hidesGifs) &&
       message.replyTo === null &&
       previous.attachment?.batch === message.attachment?.batch &&
+      // An album says it is forwarded as a whole (D745)
+      previous.isForwarded === message.isForwarded &&
       previous.senderId === message.senderId &&
       message.sentAt - previous.sentAt <= ALBUM_GAP_MS &&
       !startsDay(messages, index)

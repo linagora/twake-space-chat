@@ -141,13 +141,18 @@ export function formatAge(
   return formatter.format(seconds, 'second')
 }
 
-/** « Pierre is typing… », two names, then « Several people… ». */
+/**
+ * « is typing… » alone in a direct chat (the name is in the header), else
+ * « Pierre Martin is typing… », two names, then « Several people… ».
+ */
 export function describeTyping(
   names: readonly string[],
-  t: Translate
+  t: Translate,
+  isDirect = false
 ): string | null {
   const [first, second] = names
   if (first === undefined) return null
+  if (isDirect) return t('chat.typingDirect')
   if (second === undefined) return t('chat.typingOne', { name: first })
   if (names.length === 2) return t('chat.typingTwo', { first, second })
   return t('chat.typingMany')
