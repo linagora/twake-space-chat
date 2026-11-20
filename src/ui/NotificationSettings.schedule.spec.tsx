@@ -377,6 +377,7 @@ describe('the notification schedule in Settings › Notifications', () => {
     await waitFor(() => {
       expect(repository.notificationSchedule).toEqual({
         ...OFFICE,
+        timezone: BROWSER_ZONE,
         start: '08:30'
       })
     })
@@ -401,6 +402,7 @@ describe('the notification schedule in Settings › Notifications', () => {
     await waitFor(() => {
       expect(repository.notificationSchedule).toEqual({
         ...OFFICE,
+        timezone: BROWSER_ZONE,
         start: '22:00',
         end: '06:00'
       })
@@ -417,6 +419,7 @@ describe('the notification schedule in Settings › Notifications', () => {
     await waitFor(() => {
       expect(repository.notificationSchedule).toEqual({
         ...OFFICE,
+        timezone: BROWSER_ZONE,
         enabled: false
       })
     })

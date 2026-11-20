@@ -67,6 +67,40 @@ describe('a schedule of office hours, Monday to Friday 09:00–18:00 in Paris', 
   })
 })
 
+describe('hours with minutes: 08:45–17:15 on Monday in Paris', () => {
+  const quarters = { ...OFFICE, days: [1], start: '08:45', end: '17:15' }
+
+  it('is out at 08:44 and in at 08:45', () => {
+    // Mon 16/11 08:44 and 08:45 Paris
+    expect(isWithinSchedule(quarters, at('2026-11-16T07:44:00Z'))).toBe(false)
+    expect(isWithinSchedule(quarters, at('2026-11-16T07:45:00Z'))).toBe(true)
+  })
+
+  it('is in at 17:14 and out at 17:15', () => {
+    // Mon 16/11 17:14 and 17:15 Paris
+    expect(isWithinSchedule(quarters, at('2026-11-16T16:14:00Z'))).toBe(true)
+    expect(isWithinSchedule(quarters, at('2026-11-16T16:15:00Z'))).toBe(false)
+  })
+})
+
+describe('a single day: Wednesday 09:00–18:00 in Paris', () => {
+  const wednesday = { ...OFFICE, days: [3] }
+
+  it('is in on Wednesday, out on Tuesday and Thursday at the same hour', () => {
+    // Wed 18/11, Tue 17/11, Thu 19/11, 10:00 Paris
+    expect(isWithinSchedule(wednesday, at('2026-11-18T09:00:00Z'))).toBe(true)
+    expect(isWithinSchedule(wednesday, at('2026-11-17T09:00:00Z'))).toBe(false)
+    expect(isWithinSchedule(wednesday, at('2026-11-19T09:00:00Z'))).toBe(false)
+  })
+
+  it('a Sunday-only schedule is in on Sunday', () => {
+    // Sun 22/11 10:00 Paris
+    expect(
+      isWithinSchedule({ ...OFFICE, days: [7] }, at('2026-11-22T09:00:00Z'))
+    ).toBe(true)
+  })
+})
+
 describe('the time zone of the schedule, not the one of the machine', () => {
   it('reads the hour in the zone of the schedule: 08:00 UTC is 09:00 in Paris', () => {
     // 08:30 UTC, out of 09:00–18:00 if read in UTC; Mon 09:30 Paris
@@ -301,6 +335,27 @@ describe('the schedule read from the account data', () => {
     expect(
       readNotificationSchedule({ ...CONTENT, holidays: ['2026-12-25'] })
     ).toMatchObject(CONTENT)
+  })
+
+  it('reads Sunday, day 7', () => {
+    expect(readNotificationSchedule({ ...CONTENT, days: [7] })).toEqual({
+      ...CONTENT,
+      days: [7]
+    })
+  })
+
+  it('reads a single day', () => {
+    expect(readNotificationSchedule({ ...CONTENT, days: [3] })?.days).toEqual([
+      3
+    ])
+  })
+
+  it('is no schedule without a day: an empty list would silence everything', () => {
+    expect(readNotificationSchedule({ ...CONTENT, days: [] })).toBeNull()
+  })
+
+  it('is no schedule when no listed day is a day of the week', () => {
+    expect(readNotificationSchedule({ ...CONTENT, days: [0, 8] })).toBeNull()
   })
 
   it.each<[string, unknown]>([
