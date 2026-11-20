@@ -222,6 +222,8 @@
     "linkCopied": "Enlace copiado",
     "expandCode": "Ampliar el bloque de código",
     "codeBlock": "Bloque de código",
+    "copyCode": "Copiar el código",
+    "codeCopied": "Código copiado",
     "sessionDiscarded": "Tu próximo mensaje en esta conversación usará claves nuevas.",
     "linkToCopy": "Copia este enlace: %{link}",
     "sending": "Enviando…",
@@ -476,10 +478,10 @@
     }
   },
   "security": {
-    "banner": "Este dispositivo no está verificado: algunos mensajes no se pueden leer.",
+    "banner": "Has iniciado sesión, pero este dispositivo aún no puede leer tus mensajes cifrados. Verifícalo para leerlos.",
     "verify": "Verificar este dispositivo",
     "title": "Verificar este dispositivo",
-    "explain": "Introduce la clave de recuperación de tu cuenta. Nunca se guarda.",
+    "explain": "La verificación demuestra que este dispositivo es tuyo, para que pueda leer tus mensajes cifrados. Introduce la clave de recuperación de tu cuenta. Nunca se guarda.",
     "key": "Clave de recuperación",
     "submit": "Verificar",
     "invalid": "No es la clave de recuperación de tu cuenta.",

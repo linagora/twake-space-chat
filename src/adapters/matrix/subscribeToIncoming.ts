@@ -1,6 +1,10 @@
 import {
   MatrixEventEvent,
   RoomEvent,
+  FeatureSupport,
+  Thread,
+  THREAD_RELATION_TYPE,
+  ThreadEvent,
   type MatrixClient,
   type MatrixEvent,
   type Room as ClientRoom
@@ -10,19 +14,89 @@ import { SILENT_KEY } from '@/domain/extensions'
 import { describeEmote } from '@/domain/message'
 import { type IncomingNotice } from '@/domain/notifications'
 import { stripBidi } from '@/domain/text'
+import {
+  resolveThreadFollow,
+  type ThreadFollow,
+  type ThreadPref
+} from '@/domain/threadFollow'
 
 import { ASSISTANT_REQUEST_TYPE } from './assistantConsent'
 import { isMention, isShownMessage } from './isShownMessage'
 import { readBody } from './readBody'
+import { isTakingPart } from './readThreadStates'
 
 /** How old a live message may be and still be news (clock skew). */
 const INCOMING_GRACE_MS = 10_000
+
+/** How long a new thread may take to read its root. */
+const THREAD_ROOT_WAIT_MS = 5_000
+
+/**
+ * Runs `then` once the follow of the thread of a reply can be read. The SDK
+ * tells the first reply of a thread it does not hold before it fetches the
+ * root, which says whether the user took part (`current_user_participated`):
+ * until then a thread the user replied in before a reload reads as
+ * unfollowed. Past the cap, what is known decides.
+ */
+function whenThreadKnown(
+  room: ClientRoom,
+  event: MatrixEvent,
+  userId: string,
+  then: () => void
+): void {
+  const thread = event.isRelation(THREAD_RELATION_TYPE.name)
+    ? room.getThread(event.getRelation()?.event_id ?? '')
+    : null
+  if (
+    !thread ||
+    thread.rootEvent ||
+    Thread.hasServerSideSupport === FeatureSupport.None ||
+    isTakingPart(thread, userId)
+  ) {
+    then()
+    return
+  }
+  // ponytail: a wait still running when the subscription stops still tells
+  // its notice, 5 s at most
+  const done = (): void => {
+    clearTimeout(timer)
+    thread.off(ThreadEvent.Update, onUpdate)
+    then()
+  }
+  const onUpdate = (): void => {
+    if (thread.rootEvent) done()
+  }
+  const timer = setTimeout(done, THREAD_ROOT_WAIT_MS)
+  thread.on(ThreadEvent.Update, onUpdate)
+}
+
+/** A reply in a thread: whether the user follows it, as its unread count. */
+function threadOf(
+  room: ClientRoom,
+  event: MatrixEvent,
+  userId: string,
+  prefs: ReadonlyMap<string, ThreadPref>
+): { thread?: ThreadFollow } {
+  if (!event.isRelation(THREAD_RELATION_TYPE.name)) return {}
+  const rootId = event.getRelation()?.event_id ?? ''
+  const thread = room.getThread(rootId)
+  // The first reply may come before the SDK knows the root of its thread
+  const isOwnRoot = room.findEventById(rootId)?.getSender() === userId
+  return {
+    thread: resolveThreadFollow(
+      isOwnRoot || (thread !== null && isTakingPart(thread, userId)),
+      prefs.get(rootId)
+    )
+  }
+}
 
 /** Calls the listener for each new message of the other people. */
 export function subscribeToIncoming(
   client: MatrixClient,
   directRoomIds: () => Set<string>,
-  listener: (notice: IncomingNotice) => void
+  listener: (notice: IncomingNotice) => void,
+  /** By thread id: what the user chose for the threads of a room (D60). */
+  threadPrefs: (roomId: string) => ReadonlyMap<string, ThreadPref>
 ): () => void {
   const userId = client.getUserId() ?? ''
   // The first sync brings history as live events: older than the start
@@ -73,13 +147,17 @@ export function subscribeToIncoming(
         isOwn: senderId === userId,
         isDirect: directRoomIds().has(room.roomId),
         isMention: isMention(room, event, userId),
+        ...threadOf(room, event, userId, threadPrefs(room.roomId)),
         ...(event.getContent()[SILENT_KEY] === true ? { isSilent: true } : {})
       })
     }
+    const deliverKnown = (): void => {
+      whenThreadKnown(room, event, userId, deliver)
+    }
     if (event.isBeingDecrypted() || event.shouldAttemptDecryption()) {
-      event.once(MatrixEventEvent.Decrypted, deliver)
+      event.once(MatrixEventEvent.Decrypted, deliverKnown)
     } else {
-      deliver()
+      deliverKnown()
     }
   }
   client.on(RoomEvent.Timeline, onTimeline)

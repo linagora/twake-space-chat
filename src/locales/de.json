@@ -222,6 +222,8 @@
     "linkCopied": "Link kopiert",
     "expandCode": "Codeblock vergrößern",
     "codeBlock": "Codeblock",
+    "copyCode": "Code kopieren",
+    "codeCopied": "Code kopiert",
     "sessionDiscarded": "Ihre nächste Nachricht in dieser Unterhaltung verwendet neue Schlüssel.",
     "linkToCopy": "Diesen Link kopieren: %{link}",
     "sending": "Wird gesendet…",
@@ -476,10 +478,10 @@
     }
   },
   "security": {
-    "banner": "Dieses Gerät ist nicht verifiziert: Einige Nachrichten sind nicht lesbar.",
+    "banner": "Sie sind angemeldet, aber dieses Gerät kann Ihre verschlüsselten Nachrichten noch nicht lesen. Verifizieren Sie es, um sie zu lesen.",
     "verify": "Dieses Gerät verifizieren",
     "title": "Dieses Gerät verifizieren",
-    "explain": "Geben Sie den Wiederherstellungsschlüssel Ihres Kontos ein. Er wird nie gespeichert.",
+    "explain": "Die Verifizierung beweist, dass dieses Gerät Ihnen gehört, damit es Ihre verschlüsselten Nachrichten lesen kann. Geben Sie den Wiederherstellungsschlüssel Ihres Kontos ein. Er wird nie gespeichert.",
     "key": "Wiederherstellungsschlüssel",
     "submit": "Verifizieren",
     "invalid": "Das ist nicht der Wiederherstellungsschlüssel Ihres Kontos.",
