@@ -199,8 +199,6 @@ export const SILENT_KEY = 'app.twake.chat.silent'
  * Read by: Hermes, which writes it.
  */
 export const QUESTION_KEY = 'app.twake.assistant.question'
-/** Key of a call membership: the call is encrypted. Read only (D30 D-c). */
-export const ENCRYPTED_KEY = 'app.twake.encrypted'
 /** The prefix of every key of a content written by the app. */
 export const TWAKE_KEY_PREFIX = 'app.twake.'
 

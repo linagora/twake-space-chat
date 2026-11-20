@@ -7567,7 +7567,7 @@ now the room's.
   the clear: never. The two buttons before the call are one, « Start a call »
   or « Join the call ». The app no longer writes `app.twake.encrypted` in the
   membership; it still reads it, so that a call already going on under the
-  old rule is joined with its own encryption. In an encrypted room, what Meet
+  old rule is joined with its own encryption (no longer, D765). In an encrypted room, what Meet
   does beyond the media (recording, captions, transcription) is therefore not
   available: an encrypted call keeps only the raised hand.
 - **Legacy `m.call.invite`.** The old one-to-one call of Element Web is
@@ -10772,3 +10772,11 @@ Clément: « une plage horaire de notifications », on every device, « si on pe
 - **Risks**: the admin token can act as any user: it lives where the other secrets of Synapse live. The admin API is disabled under the Matrix Authentication Service (not used by Twake). During quiet time the moon of Do not disturb shows on, as it is the same rule. The edge comes up to `interval_seconds` late. **Stuck on**: if the admin token stops working or the module is removed during quiet time, the users it silenced stay in Do not disturb until they turn the moon off. **Ceiling**: the edges of everyone run in one tick on the main process, a few requests per user, one after the other: fine for a few hundred users at the same hour, to measure before a large public instance. **Concurrency**: the index is guarded inside one process; with the account_data stream writer on another worker, a schedule saved at the very moment of a tick may be lost (the user then saves it again).
 - **Not in this change**: the settings of the schedule in the app (another change) and the Flutter client, which only sees the master rule.
 - `synapse-module/twake_quiet_hours.py`, `synapse-module/test_twake_quiet_hours.py` (`python3 -m unittest discover synapse-module`), `synapse-module/check.sh` (a real Synapse, schedule in Europe/Paris).
+
+## D765. A call member cannot turn the call of an encrypted room to clear (issue #1374, 2026-11-20; updates D430, D216)
+
+- **No flag read**: the app no longer reads `app.twake.encrypted` of a membership. No client writes it since D430, and a forged one made every later call of an encrypted room clear. The room alone decides (`MatrixCalls.fetchCallEncryption`).
+- **Membership lifetime**: a membership without `expires` lasts 4 h after its start, as in matrix-js-sdk (MSC4143, `DEFAULT_EXPIRE_DURATION`); before, it was in the call for ever. `expires: 0` now ends it at once, as the SDK does (`??`); before, 0 meant no end. The service worker that watches a ring (`public/call-watch.js`) follows the same rule.
+- **Risk**: a call started before D430 in a clear room with the flag true is now joined in the clear. No such call can still be going on.
+- **Not covered**: a huge `expires` or a `created_ts` in the future still keeps a phantom member in the call (its row, the ring), as in matrix-js-sdk; the encryption no longer depends on it. Not capped: the SDK renews `expires` from `created_ts` in a long call.
+- `src/adapters/matrix/MatrixCalls.ts`, `src/adapters/matrix/callRing.ts`, `src/adapters/matrix/callEncryption.ts`, `public/call-watch.js`.
