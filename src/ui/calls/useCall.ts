@@ -16,13 +16,14 @@ import { callQuery } from '../queries'
 import { type Translate } from '../useI18n'
 
 /**
- * How a call is joined: without microphone nor camera, asked for once the
- * call shows (CallView). The room decides the encryption (D430).
+ * How a call is joined by default (a ring, a voice room): microphone on,
+ * camera off. The screen before a call sends its own switches. The room
+ * decides the encryption (D430).
  */
 export function joinChoice(): CallChoice {
   return {
     ...DEFAULT_CALL_CHOICE,
-    withMicrophone: false,
+    withMicrophone: true,
     withCamera: false
   }
 }

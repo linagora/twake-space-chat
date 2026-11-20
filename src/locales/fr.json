@@ -924,7 +924,13 @@
     "title": "Appel",
     "start": "Démarrer un appel",
     "join": "Rejoindre l’appel (%{smart_count} personne) |||| Rejoindre l’appel (%{smart_count} personnes)",
-    "prepare": "Avant l’appel",
+    "preCall": {
+      "encrypted": "Cet appel est chiffré de bout en bout",
+      "cameraRefused": "L’accès à la caméra a été refusé"
+    },
+    "microphoneDevice": "Micro utilisé",
+    "cameraDevice": "Caméra utilisée",
+    "speakerDevice": "Haut-parleur utilisé",
     "microphone": "Micro",
     "camera": "Caméra",
     "speaker": "Haut-parleur",
