@@ -7,7 +7,7 @@ import { InMemoryCallMedia, InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { chatPorts } from '@/test/fakes/chatPorts'
 
-import { useCallMediaUpdates, useCallUpdates } from './useCall'
+import { joinChoice, useCallMediaUpdates, useCallUpdates } from './useCall'
 
 jest.mock('../chatAppContext', () => ({ useChatApp: () => ({}) }))
 jest.mock('@/app/twakeSpace', () => ({ claimPage: () => undefined }))
@@ -63,5 +63,14 @@ describe('who draws again while a call goes on', () => {
     })
 
     expect(render).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('how a call is joined when the user chose nothing', () => {
+  test('the microphone on, the camera off (decision of 2026-11-16)', () => {
+    // Every way in (button, ring) carries it: CallView no longer asks later
+    expect(joinChoice()).toEqual(
+      expect.objectContaining({ withMicrophone: true, withCamera: false })
+    )
   })
 })

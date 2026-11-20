@@ -924,7 +924,13 @@
     "title": "Llamada",
     "start": "Iniciar una llamada",
     "join": "Unirse a la llamada (%{smart_count} persona) |||| Unirse a la llamada (%{smart_count} personas)",
-    "prepare": "Antes de la llamada",
+    "preCall": {
+      "encrypted": "Esta llamada está cifrada de extremo a extremo",
+      "cameraRefused": "Se denegó el acceso a la cámara"
+    },
+    "microphoneDevice": "Dispositivo de micrófono",
+    "cameraDevice": "Dispositivo de cámara",
+    "speakerDevice": "Dispositivo de altavoz",
     "microphone": "Micrófono",
     "camera": "Cámara",
     "speaker": "Altavoz",

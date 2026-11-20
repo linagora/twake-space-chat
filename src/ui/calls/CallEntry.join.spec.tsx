@@ -25,7 +25,20 @@ jest.mock('./useCall', () => ({
 }))
 jest.mock('../chatAppContext', () => ({
   useChatApp: () => ({
-    app: { calls: { callControls: { join: mockJoin } } }
+    accountKey: 'a',
+    app: {
+      rooms: { fetchRoomList: () => Promise.resolve([]) },
+      calls: {
+        callControls: {
+          join: mockJoin,
+          media: {
+            fetchDevices: () =>
+              Promise.resolve({ devices: [], activeId: null }),
+            supportsBackgroundEffect: () => Promise.resolve(false)
+          }
+        }
+      }
+    }
   })
 }))
 jest.mock('../useI18n', () => ({
@@ -63,9 +76,10 @@ describe('the call button of a room', () => {
   it('switch off: joins as today, not in the frame', async () => {
     const args = await startTheCall()
 
+    // The switches of the screen are the choice (2026-11-16): microphone on, camera off by default
     expect(args.slice(0, 4)).toEqual([
       '!team:localhost',
-      { withMicrophone: true, withCamera: false },
+      expect.objectContaining({ withMicrophone: true, withCamera: false }),
       false,
       'pointer'
     ])

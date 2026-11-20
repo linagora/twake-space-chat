@@ -924,7 +924,13 @@
     "title": "Chiamata",
     "start": "Avvia una chiamata",
     "join": "Partecipa alla chiamata (%{smart_count} persona) |||| Partecipa alla chiamata (%{smart_count} persone)",
-    "prepare": "Prima della chiamata",
+    "preCall": {
+      "encrypted": "Questa chiamata è cifrata end-to-end",
+      "cameraRefused": "L’accesso alla fotocamera è stato negato"
+    },
+    "microphoneDevice": "Dispositivo microfono",
+    "cameraDevice": "Dispositivo fotocamera",
+    "speakerDevice": "Dispositivo altoparlante",
     "microphone": "Microfono",
     "camera": "Fotocamera",
     "speaker": "Altoparlante",
