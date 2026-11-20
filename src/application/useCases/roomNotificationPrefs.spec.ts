@@ -52,7 +52,9 @@ describe('the advanced settings of a room', () => {
 
     expect(await app.rooms.fetchRoomNotificationPrefs(ROOM)).toEqual({
       followAllThreads: false,
-      badgeEveryMessage: false
+      badgeEveryMessage: false,
+      desktop: true,
+      mobile: true
     })
   })
 
@@ -61,14 +63,21 @@ describe('the advanced settings of a room', () => {
 
     const result = await app.rooms.setRoomNotificationPrefs(
       ROOM,
-      { followAllThreads: true, badgeEveryMessage: false },
+      {
+        followAllThreads: true,
+        badgeEveryMessage: false,
+        desktop: true,
+        mobile: true
+      },
       'pointer'
     )
 
     expect(result).toEqual({ ok: true })
     expect(await app.rooms.fetchRoomNotificationPrefs(ROOM)).toEqual({
       followAllThreads: true,
-      badgeEveryMessage: false
+      badgeEveryMessage: false,
+      desktop: true,
+      mobile: true
     })
   })
 
@@ -77,7 +86,12 @@ describe('the advanced settings of a room', () => {
 
     await app.rooms.setRoomNotificationPrefs(
       ROOM,
-      { followAllThreads: false, badgeEveryMessage: true },
+      {
+        followAllThreads: false,
+        badgeEveryMessage: true,
+        desktop: true,
+        mobile: true
+      },
       'pointer'
     )
 
@@ -97,7 +111,12 @@ describe('the advanced settings of a room', () => {
 
     const result = await app.rooms.setRoomNotificationPrefs(
       ROOM,
-      { followAllThreads: true, badgeEveryMessage: true },
+      {
+        followAllThreads: true,
+        badgeEveryMessage: true,
+        desktop: true,
+        mobile: true
+      },
       'pointer'
     )
 
@@ -110,7 +129,9 @@ describe('the advanced settings of a room', () => {
     )
     expect(await app.rooms.fetchRoomNotificationPrefs(ROOM)).toEqual({
       followAllThreads: false,
-      badgeEveryMessage: false
+      badgeEveryMessage: false,
+      desktop: true,
+      mobile: true
     })
   })
 
@@ -120,7 +141,12 @@ describe('the advanced settings of a room', () => {
 
     await app.rooms.setRoomNotificationPrefs(
       ROOM,
-      { followAllThreads: true, badgeEveryMessage: true },
+      {
+        followAllThreads: true,
+        badgeEveryMessage: true,
+        desktop: true,
+        mobile: true
+      },
       'pointer'
     )
 
@@ -137,7 +163,12 @@ describe('a « mentions only » room that badges every new message, in the room 
 
     await app.rooms.setRoomNotificationPrefs(
       ROOM,
-      { followAllThreads: false, badgeEveryMessage: true },
+      {
+        followAllThreads: false,
+        badgeEveryMessage: true,
+        desktop: true,
+        mobile: true
+      },
       'pointer'
     )
     const [entry] = await app.rooms.fetchRoomList()
@@ -151,13 +182,23 @@ describe('a « mentions only » room that badges every new message, in the room 
     repository.flags.set(ROOM, { ...NO_FLAGS, notificationLevel: 'mentions' })
     await app.rooms.setRoomNotificationPrefs(
       ROOM,
-      { followAllThreads: false, badgeEveryMessage: true },
+      {
+        followAllThreads: false,
+        badgeEveryMessage: true,
+        desktop: true,
+        mobile: true
+      },
       'pointer'
     )
 
     await app.rooms.setRoomNotificationPrefs(
       ROOM,
-      { followAllThreads: false, badgeEveryMessage: false },
+      {
+        followAllThreads: false,
+        badgeEveryMessage: false,
+        desktop: true,
+        mobile: true
+      },
       'pointer'
     )
     const [entry] = await app.rooms.fetchRoomList()
@@ -196,7 +237,12 @@ describe('the notifications of a room that badges every new message', () => {
     repository.flags.set(ROOM, { ...NO_FLAGS, notificationLevel: 'mentions' })
     await app.rooms.setRoomNotificationPrefs(
       ROOM,
-      { followAllThreads: false, badgeEveryMessage: true },
+      {
+        followAllThreads: false,
+        badgeEveryMessage: true,
+        desktop: true,
+        mobile: true
+      },
       'pointer'
     )
     const { notifier } = watch(repository)
@@ -213,7 +259,12 @@ describe('the notifications of a room that badges every new message', () => {
     repository.flags.set(ROOM, { ...NO_FLAGS, notificationLevel: 'none' })
     await app.rooms.setRoomNotificationPrefs(
       ROOM,
-      { followAllThreads: false, badgeEveryMessage: true },
+      {
+        followAllThreads: false,
+        badgeEveryMessage: true,
+        desktop: true,
+        mobile: true
+      },
       'pointer'
     )
     const { notifier } = watch(repository)
@@ -234,7 +285,12 @@ describe('opening a « nothing » room', () => {
     repository.flags.set(ROOM, { ...NO_FLAGS, notificationLevel: 'none' })
     await app.rooms.setRoomNotificationPrefs(
       ROOM,
-      { followAllThreads: false, badgeEveryMessage: true },
+      {
+        followAllThreads: false,
+        badgeEveryMessage: true,
+        desktop: true,
+        mobile: true
+      },
       'pointer'
     )
 

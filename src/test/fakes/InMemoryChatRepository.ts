@@ -1132,21 +1132,55 @@ export class InMemoryChatRepository
   /** The next saves of the advanced settings of a room fail (tests). */
   failsRoomNotificationPrefs = false
 
-  /** « Follow every thread » and « Badge every new message » of a room. */
+  /**
+   * The next saves that turn « Mobile notifications » on or off fail, as the
+   * push rule of the room would be refused (tests).
+   */
+  failsMobilePush = false
+
+  /**
+   * The advanced settings of a room: « Desktop notifications » (the tabs),
+   * « Mobile notifications » (the push rule of the room on the server),
+   * « Follow every thread » and « Badge every new message ».
+   */
   saveRoomNotificationPrefs(
     roomId: string,
-    prefs: { followAllThreads: boolean; badgeEveryMessage: boolean }
+    prefs: {
+      followAllThreads: boolean
+      badgeEveryMessage: boolean
+      desktop: boolean
+      mobile: boolean
+    }
   ): Promise<Result<RoomRequestError>> {
-    if (this.failsRoomNotificationPrefs) {
+    const before = this.flags.get(roomId) ?? NO_FLAGS
+    const changesMobile = prefs.mobile !== (before.mobile ?? true)
+    if (
+      this.failsRoomNotificationPrefs ||
+      (this.failsMobilePush && changesMobile)
+    ) {
       return Promise.resolve({ ok: false, error: 'request_failed' })
     }
     this.flags.set(roomId, {
-      ...(this.flags.get(roomId) ?? NO_FLAGS),
+      ...before,
       followAllThreads: prefs.followAllThreads,
-      badgeEveryMessage: prefs.badgeEveryMessage
+      badgeEveryMessage: prefs.badgeEveryMessage,
+      desktop: prefs.desktop,
+      mobile: prefs.mobile
     })
     this.notifyChange()
     return Promise.resolve({ ok: true })
+  }
+
+  /**
+   * Another device adds or deletes the push rule that keeps the phone
+   * silent for the room (tests).
+   */
+  changeMobilePushElsewhere(roomId: string, isOn: boolean): void {
+    this.flags.set(roomId, {
+      ...(this.flags.get(roomId) ?? NO_FLAGS),
+      mobile: isOn
+    })
+    this.notifyChange()
   }
 
   saveRoomTag(
