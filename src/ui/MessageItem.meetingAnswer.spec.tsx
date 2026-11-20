@@ -1,28 +1,31 @@
 /** @jest-environment jsdom */
 // Meeting card v2 (Clément, 2026-11-20, after the preview of Calendar): the
-// people a meeting invites answer it from the card. A reader whose address
-// is among its attendees, and who did not send it, gets « Yes » / « No »;
-// a click opens the event in Twake Calendar, a cozy-stack intent (`OPEN
+// people a meeting invites answer it from the card. A reader whose own
+// Matrix id is among its attendees, and who did not send it, gets « Yes » /
+// « No » (orchestrator, 2026-11-20: the key names people by their Matrix id,
+// never their address; no lookup of the reader in ToM). A click opens the
+// event in Twake Calendar, a cozy-stack intent (`OPEN
 // io.cozy.calendar.events`, data `{ uid, partstat }`) shown in the intent
 // dialog of Chat as « Schedule a meeting » shows its form, which sends that
-// answer and shows every reply. The addresses of the reader are those ToM
-// knows for them (here the fake address book, which serves `/user_info`
-// and the book alike). Without the stack of the workplace, no answer: the
-// link to Calendar stays, as today.
+// answer and shows every reply. When Calendar cannot show it (no OPEN
+// intent, a failure, a refused sign-in), the event page of Calendar opens
+// in a tab, where the reader answers, as « Schedule a meeting » falls back
+// to `/newEvent`. The answer is not marked on the card: it would live in
+// this page only, gone at the next load. Without the stack of the
+// workplace, no answer: the link to Calendar stays, as today.
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { I18nProvider } from '@/app/i18n'
 import { type SupportedLanguage } from '@/app/languages'
 import { type MeetingPartstat } from '@/application/ports/MeetingScheduler'
-import { type Contact } from '@/domain/contact'
-import { type CreatedMeeting } from '@/domain/meeting'
 import { type Message } from '@/domain/message'
 import { aMessage, aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
-import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryMeetingScheduler } from '@/test/fakes/InMemoryMeetingScheduler'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { renderInChatApp } from '@/test/renderInChatApp'
+import { linkTo, stubTabs } from '@/test/stubTabs'
 import { withToasts } from '@/test/withToasts'
 
 import { MessageItem } from './MessageItem'
@@ -35,6 +38,7 @@ jest.mock('react-router', () => ({
 const ROOM = '!r'
 /** The reader: the user of `renderInChatApp`. */
 const READER = '@a:localhost'
+const BOB = '@bob:twake.test'
 const CALENDAR = 'https://twake.test/calendar'
 const EVENT = 'https://twake.test/calendar/events/uid-1'
 
@@ -43,19 +47,11 @@ const NO = 'No'
 const SEE = 'See in your Calendar'
 const UNAVAILABLE = 'Twake Calendar could not open here.'
 
-/** What ToM knows of the reader: two addresses. */
-const reader: Contact = {
-  userId: READER,
-  displayName: 'Alice Martin',
-  firstName: null,
-  lastName: null,
-  emails: ['alice@twake.test', 'a.martin@twake.test'],
-  phones: [],
-  avatarUrl: null
-}
+/** The meeting a message carries: its attendees by their Matrix id. */
+type AnnouncedMeeting = NonNullable<Message['calendarEvent']>
 
 /** Bob's meeting: Bob, the organizer, and the reader. */
-const MEETING: CreatedMeeting = {
+const MEETING: AnnouncedMeeting = {
   uid: 'uid-1',
   title: 'Sprint review',
   start: '2026-11-12T09:00:00Z',
@@ -65,49 +61,38 @@ const MEETING: CreatedMeeting = {
   videoConferenceUrl: null,
   url: EVENT,
   attendees: [
-    { email: 'bob@twake.test', name: 'Bob Martin' },
-    { email: 'alice@twake.test', name: 'Alice Martin' }
+    { userId: BOB, name: 'Bob Martin' },
+    { userId: READER, name: 'Alice Martin' }
   ]
 }
 
 interface Seed {
-  meeting?: Partial<CreatedMeeting>
+  meeting?: Partial<AnnouncedMeeting>
   /** The reader sent it: the organizer. */
   isOwn?: boolean
   lang?: SupportedLanguage
   /** The stack of the workplace; null: none (no Calendar intent). */
   scheduler?: InMemoryMeetingScheduler | null
-  /**
-   * What ToM says of the reader: the reader's entry; `none`, no ToM;
-   * `pending`, it has not answered; `fails`, it cannot answer.
-   */
-  tom?: 'known' | 'none' | 'pending' | 'fails'
 }
 
-/** A directory whose every read waits forever, or fails. */
-function silentDirectory(outcome: 'pending' | 'fails'): InMemoryDirectory {
-  const directory = new InMemoryDirectory({ contacts: [reader] })
-  const read = (): Promise<never> =>
-    outcome === 'pending'
-      ? new Promise<never>(() => undefined)
-      : Promise.reject(new Error('ToM down'))
-  directory.fetchContact = read
-  directory.fetchAddressBook = read
-  directory.fetchContacts = read
-  return directory
+interface Answer {
+  scheduler: InMemoryMeetingScheduler
+  analytics: InMemoryAnalytics
 }
 
-/** Bob's meeting in the conversation of the reader. */
+/**
+ * Bob's meeting in the conversation of the reader. No ToM: who is invited
+ * is read from the message alone.
+ */
 function renderAnswer({
   meeting = {},
   isOwn = false,
   lang = 'en',
-  scheduler = new InMemoryMeetingScheduler(),
-  tom = 'known'
-}: Seed = {}): { scheduler: InMemoryMeetingScheduler } {
+  scheduler = new InMemoryMeetingScheduler()
+}: Seed = {}): Answer {
   const message: Message = aMessage({
     id: '$m',
-    senderId: isOwn ? READER : '@bob:twake.test',
+    senderId: isOwn ? READER : BOB,
     senderName: isOwn ? 'Alice Martin' : 'Bob',
     isOwn,
     text: '📅 Sprint review',
@@ -117,12 +102,7 @@ function renderAnswer({
     rooms: [aRoom({ id: ROOM })],
     messages: { [ROOM]: [message] }
   })
-  const directory =
-    tom === 'known'
-      ? new InMemoryDirectory({ contacts: [reader] })
-      : tom === 'none'
-        ? undefined
-        : silentDirectory(tom)
+  const analytics = new InMemoryAnalytics()
   renderInChatApp(
     <I18nProvider lang={lang}>
       {withToasts(
@@ -137,13 +117,13 @@ function renderAnswer({
     repository,
     new InMemoryRoomManagement(),
     { twakeCalendarUrl: CALENDAR },
-    {
-      ...(directory ? { directory } : {}),
-      ...(scheduler ? { meetingScheduler: scheduler } : {})
-    }
+    { analytics, ...(scheduler ? { meetingScheduler: scheduler } : {}) }
   )
   // The tests that give none never read it
-  return { scheduler: scheduler ?? new InMemoryMeetingScheduler() }
+  return {
+    scheduler: scheduler ?? new InMemoryMeetingScheduler(),
+    analytics
+  }
 }
 
 /** The message, once its card shows. */
@@ -152,7 +132,7 @@ async function shownMessage(): Promise<HTMLElement> {
   return screen.getByTestId('message')
 }
 
-/** Lets ToM answer, if it does. */
+/** Lets a late answer, tab or button, if any, come. */
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 50))
@@ -165,275 +145,379 @@ async function answer(label: string): Promise<HTMLElement> {
   return screen.findByRole('dialog')
 }
 
-/** Calendar closes the event, the reader's answer then this one. */
-async function calendarCloses(
+/** The reader answers, and Calendar is asked for the event. */
+async function answered(
   scheduler: InMemoryMeetingScheduler,
-  partstat: MeetingPartstat | null
+  label = YES
 ): Promise<void> {
-  await act(async () => {
-    scheduler.answer(partstat)
+  await answer(label)
+  await waitFor(() => {
+    expect(scheduler.opened).toHaveLength(1)
+  })
+}
+
+/** What Calendar does, and what Chat does of it. */
+const fromCalendar = (step: () => void): Promise<void> =>
+  act(async () => {
+    step()
     await Promise.resolve()
   })
+
+const isClosed = async (): Promise<void> => {
   await waitFor(() => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 }
 
+/** The answers of the reader tracked, in order. */
+const answersTracked = (analytics: InMemoryAnalytics): unknown[] =>
+  analytics.events.filter(event => event.name === 'meeting_answer_opened')
+
 describe('answering a meeting of Twake Calendar from its card', () => {
-  it('offers Yes and No to a reader the meeting invites', async () => {
-    renderAnswer()
-
-    const message = await shownMessage()
-    expect(
-      await within(message).findByRole('button', { name: YES })
-    ).toBeTruthy()
-    expect(within(message).getByRole('button', { name: NO })).toBeTruthy()
-    // The event in Calendar stays
-    expect(within(message).getByRole('link', { name: SEE })).toBeTruthy()
+  afterEach(() => {
+    jest.restoreAllMocks()
   })
 
-  it('offers them in the language of the reader', async () => {
-    renderAnswer({ lang: 'fr' })
+  describe('who is offered Yes and No', () => {
+    // No ToM in these tests: the Matrix id in the message is enough
+    it('offers Yes and No to a reader the meeting invites by their Matrix id', async () => {
+      renderAnswer()
 
-    const message = await shownMessage()
-    expect(
-      await within(message).findByRole('button', { name: 'Oui' })
-    ).toBeTruthy()
-    expect(within(message).getByRole('button', { name: 'Non' })).toBeTruthy()
-  })
-
-  it('knows the reader by any of their addresses, whatever its case', async () => {
-    renderAnswer({
-      meeting: {
-        attendees: [
-          { email: 'bob@twake.test', name: 'Bob Martin' },
-          { email: 'A.Martin@Twake.test', name: null }
-        ]
-      }
+      const message = await shownMessage()
+      expect(
+        await within(message).findByRole('button', { name: YES })
+      ).toBeTruthy()
+      expect(within(message).getByRole('button', { name: NO })).toBeTruthy()
+      // The event in Calendar stays
+      expect(within(message).getByRole('link', { name: SEE })).toBeTruthy()
     })
 
-    const message = await shownMessage()
-    expect(
-      await within(message).findByRole('button', { name: YES })
-    ).toBeTruthy()
-  })
+    it('offers them in the language of the reader', async () => {
+      renderAnswer({ lang: 'fr' })
 
-  it('offers no answer to the organizer, who sent it', async () => {
-    renderAnswer({ isOwn: true })
-
-    const message = await shownMessage()
-    await settle()
-    expect(within(message).queryByRole('button', { name: YES })).toBeNull()
-    expect(within(message).queryByRole('button', { name: NO })).toBeNull()
-  })
-
-  it('offers no answer to a reader the meeting does not invite', async () => {
-    renderAnswer({
-      meeting: {
-        attendees: [
-          { email: 'bob@twake.test', name: 'Bob Martin' },
-          { email: 'carol@twake.test', name: null }
-        ]
-      }
+      const message = await shownMessage()
+      expect(
+        await within(message).findByRole('button', { name: 'Oui' })
+      ).toBeTruthy()
+      expect(within(message).getByRole('button', { name: 'Non' })).toBeTruthy()
     })
 
-    const message = await shownMessage()
-    await settle()
-    expect(within(message).queryByRole('button', { name: YES })).toBeNull()
-    expect(within(message).queryByRole('button', { name: NO })).toBeNull()
-  })
+    it('offers no answer to the organizer, who sent it', async () => {
+      renderAnswer({ isOwn: true })
 
-  it('offers no answer for a meeting sent before its attendees were carried', async () => {
-    renderAnswer({ meeting: { attendees: [] } })
-
-    const message = await shownMessage()
-    await settle()
-    expect(within(message).queryByRole('button', { name: YES })).toBeNull()
-  })
-
-  // Calendar opens an event by its uid: a key without one reads as ''
-  it('offers no answer for a meeting without its uid', async () => {
-    renderAnswer({ meeting: { uid: '' } })
-
-    const message = await shownMessage()
-    await settle()
-    expect(within(message).queryByRole('button', { name: YES })).toBeNull()
-  })
-
-  it('offers no answer without the stack of the workplace, only the link to Calendar', async () => {
-    renderAnswer({ scheduler: null })
-
-    const message = await shownMessage()
-    await settle()
-    expect(within(message).queryByRole('button', { name: YES })).toBeNull()
-    expect(within(message).queryByRole('button', { name: NO })).toBeNull()
-    expect(within(message).getByRole('link', { name: SEE })).toBeTruthy()
-  })
-
-  it.each([
-    ['without ToM', 'none'],
-    ['while ToM has not said who the reader is', 'pending'],
-    ['when ToM cannot say who the reader is', 'fails']
-  ] as const)('offers no answer %s', async (_case, tom) => {
-    renderAnswer({ tom })
-
-    const message = await shownMessage()
-    await settle()
-    expect(within(message).queryByRole('button', { name: YES })).toBeNull()
-    expect(within(message).getByRole('link', { name: SEE })).toBeTruthy()
-  })
-
-  it('opens the event in Calendar, in a dialog of Chat, with the answer Yes', async () => {
-    const { scheduler } = renderAnswer()
-
-    const dialog = await answer(YES)
-
-    await waitFor(() => {
-      expect(scheduler.opened).toHaveLength(1)
+      const message = await shownMessage()
+      await settle()
+      expect(within(message).queryByRole('button', { name: YES })).toBeNull()
+      expect(within(message).queryByRole('button', { name: NO })).toBeNull()
     })
-    expect(scheduler.opened[0]).toMatchObject({
-      uid: 'uid-1',
-      partstat: 'ACCEPTED'
-    })
-    // The frame of Calendar goes inside the dialog
-    expect(dialog.contains(scheduler.opened[0]?.container ?? null)).toBe(true)
-  })
 
-  it('opens it with the answer No', async () => {
-    const { scheduler } = renderAnswer()
-
-    await answer(NO)
-
-    await waitFor(() => {
-      expect(scheduler.opened[0]).toMatchObject({
-        uid: 'uid-1',
-        partstat: 'DECLINED'
+    it('offers no answer to a reader the meeting does not invite', async () => {
+      renderAnswer({
+        meeting: {
+          attendees: [
+            { userId: BOB, name: 'Bob Martin' },
+            { userId: '@carol:twake.test', name: 'Carol' }
+          ]
+        }
       })
+
+      const message = await shownMessage()
+      await settle()
+      expect(within(message).queryByRole('button', { name: YES })).toBeNull()
+      expect(within(message).queryByRole('button', { name: NO })).toBeNull()
+    })
+
+    // Any member writes the key: a name proves nobody
+    it('offers no answer to a reader named among the attendees without their Matrix id', async () => {
+      renderAnswer({
+        meeting: {
+          attendees: [
+            { userId: BOB, name: 'Bob Martin' },
+            { userId: null, name: 'Alice Martin' }
+          ]
+        }
+      })
+
+      const message = await shownMessage()
+      await settle()
+      expect(within(message).queryByRole('button', { name: YES })).toBeNull()
+    })
+
+    it('offers no answer for a meeting sent before its attendees were carried', async () => {
+      renderAnswer({ meeting: { attendees: [] } })
+
+      const message = await shownMessage()
+      await settle()
+      expect(within(message).queryByRole('button', { name: YES })).toBeNull()
+    })
+
+    // Calendar opens an event by its uid: a key without one reads as ''
+    it('offers no answer for a meeting without its uid', async () => {
+      renderAnswer({ meeting: { uid: '' } })
+
+      const message = await shownMessage()
+      await settle()
+      expect(within(message).queryByRole('button', { name: YES })).toBeNull()
+    })
+
+    it('offers no answer without the stack of the workplace, only the link to Calendar', async () => {
+      renderAnswer({ scheduler: null })
+
+      const message = await shownMessage()
+      await settle()
+      expect(within(message).queryByRole('button', { name: YES })).toBeNull()
+      expect(within(message).queryByRole('button', { name: NO })).toBeNull()
+      expect(within(message).getByRole('link', { name: SEE })).toBeTruthy()
     })
   })
 
-  // The answer Calendar gives back when it closes, as given in this page
-  it('marks the answer Calendar confirmed once it closes', async () => {
-    const { scheduler } = renderAnswer()
-    await answer(YES)
-    await waitFor(() => {
-      expect(scheduler.opened).toHaveLength(1)
-    })
-
-    await calendarCloses(scheduler, 'ACCEPTED')
-
-    const message = screen.getByTestId('message')
-    expect(
-      within(message).getByRole('button', { name: YES, pressed: true })
-    ).toBeTruthy()
-    expect(
-      within(message).queryByRole('button', { name: NO, pressed: true })
-    ).toBeNull()
-  })
-
-  it('marks the answer changed in Calendar, not the one clicked', async () => {
-    const { scheduler } = renderAnswer()
-    await answer(YES)
-    await waitFor(() => {
-      expect(scheduler.opened).toHaveLength(1)
-    })
-
-    await calendarCloses(scheduler, 'DECLINED')
-
-    const message = screen.getByTestId('message')
-    expect(
-      within(message).getByRole('button', { name: NO, pressed: true })
-    ).toBeTruthy()
-    expect(
-      within(message).queryByRole('button', { name: YES, pressed: true })
-    ).toBeNull()
-  })
-
-  it.each([
-    ['closed without an answer', null],
-    ['answered maybe', 'TENTATIVE']
-  ] as const)(
-    'marks neither when Calendar closes %s',
-    async (_case, partstat) => {
+  describe('in Calendar, in a dialog of Chat', () => {
+    it('opens the event with the answer Yes', async () => {
       const { scheduler } = renderAnswer()
-      await answer(NO)
+
+      const dialog = await answer(YES)
+
       await waitFor(() => {
         expect(scheduler.opened).toHaveLength(1)
       })
-
-      await calendarCloses(scheduler, partstat)
-
-      const message = screen.getByTestId('message')
-      expect(
-        within(message).queryByRole('button', { name: YES, pressed: true })
-      ).toBeNull()
-      expect(
-        within(message).queryByRole('button', { name: NO, pressed: true })
-      ).toBeNull()
-      // Still there, to answer again
-      expect(within(message).getByRole('button', { name: YES })).toBeTruthy()
-    }
-  )
-
-  it('closes the dialog by its close button while Calendar loads', async () => {
-    const { scheduler } = renderAnswer()
-    const dialog = await answer(YES)
-
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
-
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull()
-    })
-    expect(scheduler.stopCount).toBeGreaterThan(0)
-  })
-
-  it('says so when Calendar cannot show the event, the link to it kept', async () => {
-    const { scheduler } = renderAnswer()
-    await answer(YES)
-    await waitFor(() => {
-      expect(scheduler.opened).toHaveLength(1)
+      expect(scheduler.opened[0]).toMatchObject({
+        uid: 'uid-1',
+        partstat: 'ACCEPTED'
+      })
+      // The frame of Calendar goes inside the dialog
+      expect(dialog.contains(scheduler.opened[0]?.container ?? null)).toBe(true)
     })
 
-    await act(async () => {
-      scheduler.fail('no service for OPEN')
-      await Promise.resolve()
+    it('opens it with the answer No', async () => {
+      const { scheduler } = renderAnswer()
+
+      await answer(NO)
+
+      await waitFor(() => {
+        expect(scheduler.opened[0]).toMatchObject({
+          uid: 'uid-1',
+          partstat: 'DECLINED'
+        })
+      })
     })
 
-    expect(await screen.findByText(UNAVAILABLE)).toBeTruthy()
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull()
+    it.each([
+      [YES, 'accepted'],
+      [NO, 'declined']
+    ])('tracks the answer %s, in its room', async (label, tracked) => {
+      const { analytics } = renderAnswer()
+
+      await answer(label)
+
+      expect(answersTracked(analytics)).toEqual([
+        expect.objectContaining({
+          name: 'meeting_answer_opened',
+          roomId: ROOM,
+          answer: tracked
+        })
+      ])
     })
-    expect(
-      within(screen.getByTestId('message')).getByRole('link', { name: SEE })
-    ).toBeTruthy()
+
+    // Nothing kept on the card: the reply lives in Calendar
+    it.each([
+      ['with the answer', 'ACCEPTED'],
+      ['with another answer', 'DECLINED'],
+      ['without an answer', null]
+    ] as const)(
+      'closes when Calendar closes %s, Yes and No still offered',
+      async (_case, partstat: MeetingPartstat | null) => {
+        const { scheduler } = renderAnswer()
+        await answered(scheduler)
+
+        await fromCalendar(() => {
+          scheduler.answer(partstat)
+        })
+
+        await isClosed()
+        const message = screen.getByTestId('message')
+        expect(within(message).getByRole('button', { name: YES })).toBeTruthy()
+        expect(within(message).getByRole('button', { name: NO })).toBeTruthy()
+      }
+    )
+
+    it('closes the dialog by its close button while Calendar loads', async () => {
+      const { scheduler } = renderAnswer()
+      const dialog = await answer(YES)
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+
+      await isClosed()
+      expect(scheduler.stopCount).toBeGreaterThan(0)
+    })
+
+    it('opens no tab when Calendar fails after the reader closed it', async () => {
+      const tabs = stubTabs()
+      const { scheduler } = renderAnswer()
+      const dialog = await answer(YES)
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+      await isClosed()
+
+      await fromCalendar(() => {
+        scheduler.fail('no service for OPEN')
+      })
+      await settle()
+
+      expect(tabs.opened()).toEqual([])
+    })
   })
 
   // As « Schedule a meeting » (Clément, 2026-11-11, « Se connecter comme
   // Drive »): the click signs in to the Twake SSO, then opens
-  it('signs in to the Twake SSO first when the page is not signed in', async () => {
-    const scheduler = new InMemoryMeetingScheduler({ isSignedIn: false })
-    renderAnswer({ scheduler })
+  describe('not signed in to the Twake SSO', () => {
+    it('signs in first, then opens the event in the dialog', async () => {
+      const scheduler = new InMemoryMeetingScheduler({ isSignedIn: false })
+      renderAnswer({ scheduler })
 
-    await answer(YES)
+      await answer(YES)
 
-    expect(scheduler.signInCount).toBe(1)
-    await waitFor(() => {
-      expect(scheduler.opened[0]).toMatchObject({ partstat: 'ACCEPTED' })
+      expect(scheduler.signInCount).toBe(1)
+      await waitFor(() => {
+        expect(scheduler.opened[0]).toMatchObject({ partstat: 'ACCEPTED' })
+      })
+    })
+
+    it('tracks the answer even when the sign-in fails', async () => {
+      stubTabs()
+      const scheduler = new InMemoryMeetingScheduler({
+        isSignedIn: false,
+        signIn: 'fails'
+      })
+      const { analytics } = renderAnswer({ scheduler })
+      const message = await shownMessage()
+
+      fireEvent.click(await within(message).findByRole('button', { name: NO }))
+
+      expect(answersTracked(analytics)).toEqual([
+        expect.objectContaining({ roomId: ROOM, answer: 'declined' })
+      ])
     })
   })
 
-  it('says so when the sign-in is refused, and opens nothing', async () => {
-    const scheduler = new InMemoryMeetingScheduler({
-      isSignedIn: false,
-      signIn: 'fails'
+  /*
+   * Calendar without the OPEN intent (an old stack or Calendar), a failure,
+   * or a sign-in refused (orchestrator, 2026-11-20): the event page of
+   * Calendar, in a tab, where the reader answers; refused, a link to it in
+   * a notice, as « Schedule a meeting » does with `/newEvent`.
+   */
+  describe('when Calendar cannot show the event in Chat', () => {
+    it('closes the dialog and opens the event of Calendar in a tab', async () => {
+      const tabs = stubTabs()
+      const { scheduler } = renderAnswer()
+      await answered(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.fail('no service for OPEN')
+      })
+
+      await isClosed()
+      await waitFor(() => {
+        expect(tabs.opened()).toEqual([EVENT])
+      })
     })
-    renderAnswer({ scheduler })
-    const message = await shownMessage()
 
-    fireEvent.click(await within(message).findByRole('button', { name: YES }))
+    it('gives a link to the event when the browser refuses the tab', async () => {
+      stubTabs(true)
+      const { scheduler } = renderAnswer()
+      await answered(scheduler)
 
-    expect(await screen.findByText(UNAVAILABLE)).toBeTruthy()
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(scheduler.opened).toHaveLength(0)
+      await fromCalendar(() => {
+        scheduler.fail('no service for OPEN')
+      })
+
+      await isClosed()
+      // A tab opened without a click of the user is blocked: one click away
+      await waitFor(() => {
+        expect(
+          screen.getByRole('link', { name: 'Open Twake Calendar' })
+        ).toHaveProperty('href', EVENT)
+      })
+      expect(screen.getByText(UNAVAILABLE)).toBeTruthy()
+    })
+
+    it.each([
+      ['fails', 'fails'],
+      ['leaves the page signed out', 'staysSignedOut']
+    ] as const)(
+      'opens the event of Calendar in a tab when the sign-in %s',
+      async (_case, signIn) => {
+        const tabs = stubTabs()
+        const scheduler = new InMemoryMeetingScheduler({
+          isSignedIn: false,
+          signIn
+        })
+        renderAnswer({ scheduler })
+        const message = await shownMessage()
+
+        fireEvent.click(
+          await within(message).findByRole('button', { name: YES })
+        )
+
+        await waitFor(() => {
+          expect(tabs.opened()).toEqual([EVENT])
+        })
+        expect(scheduler.signInCount).toBe(1)
+        expect(scheduler.opened).toHaveLength(0)
+        expect(screen.queryByRole('dialog')).toBeNull()
+      }
+    )
+
+    it('gives a link to the event when the sign-in fails and the browser refuses the tab', async () => {
+      stubTabs(true)
+      const scheduler = new InMemoryMeetingScheduler({
+        isSignedIn: false,
+        signIn: 'fails'
+      })
+      renderAnswer({ scheduler })
+      const message = await shownMessage()
+
+      fireEvent.click(await within(message).findByRole('button', { name: YES }))
+
+      await waitFor(() => {
+        expect(linkTo(EVENT)).toBe(true)
+      })
+      expect(screen.getByText(UNAVAILABLE)).toBeTruthy()
+    })
+
+    it.each([
+      ['has no page of the event', null],
+      // Any member writes the key: a tab is opened only to Calendar
+      ['names a page of another site', 'https://evil.test/events/uid-1']
+    ])('says so, and opens no tab, when the meeting %s', async (_case, url) => {
+      const tabs = stubTabs()
+      const { scheduler } = renderAnswer({ meeting: { url } })
+      await answered(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.fail('no service for OPEN')
+      })
+
+      await isClosed()
+      expect(await screen.findByText(UNAVAILABLE)).toBeTruthy()
+      await settle()
+      expect(tabs.opened()).toEqual([])
+      if (url) expect(linkTo(url)).toBe(false)
+    })
+
+    it('says so, and opens no tab, when the sign-in fails for a meeting without a page', async () => {
+      const tabs = stubTabs()
+      const scheduler = new InMemoryMeetingScheduler({
+        isSignedIn: false,
+        signIn: 'fails'
+      })
+      renderAnswer({ scheduler, meeting: { url: null } })
+      const message = await shownMessage()
+
+      fireEvent.click(await within(message).findByRole('button', { name: YES }))
+
+      expect(await screen.findByText(UNAVAILABLE)).toBeTruthy()
+      await settle()
+      expect(tabs.opened()).toEqual([])
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
   })
 })

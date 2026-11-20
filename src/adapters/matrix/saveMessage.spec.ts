@@ -130,9 +130,11 @@ const MEETING = {
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
   url: 'https://twake.test/calendar/events/uid-1',
+  // By their Matrix id, never their address (meeting card v2)
   attendees: [
-    { email: 'alice@twake.test', name: 'Alice Martin' },
-    { email: 'carol@twake.test', name: null }
+    { userId: '@alice:twake.test', name: 'Alice Martin' },
+    { userId: null, name: 'Carol' },
+    { userId: null, name: null }
   ]
 }
 const MEETING_TEXT = '📅 Sprint review\nThursday, November 12, 2026'
@@ -273,13 +275,18 @@ describe('MatrixChatRepository.saveMessage', () => {
         video_conference_url: 'https://meet.twake.test/abc-defg-hij',
         url: 'https://twake.test/calendar/events/uid-1',
         attendees: [
-          { email: 'alice@twake.test', name: 'Alice Martin' },
-          { email: 'carol@twake.test', name: null }
+          { user_id: '@alice:twake.test', name: 'Alice Martin' },
+          { user_id: null, name: 'Carol' },
+          { user_id: null, name: null }
         ]
       }
     })
     // The text of the other clients names nobody
     expect(homeserver.sent[0]?.body).toHaveProperty('body', MEETING_TEXT)
+    // Every member reads the key: no address in it
+    expect(JSON.stringify(homeserver.sent[0]?.body)).not.toMatch(
+      /[^"@\s]+@[^"@\s]+/
+    )
   })
 
   it('sends no meeting with a normal message', async () => {

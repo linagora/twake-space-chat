@@ -31,9 +31,10 @@ const KEY = {
   time_zone: 'Europe/Paris',
   video_conference_url: 'https://meet.twake.test/abc-defg-hij',
   url: 'https://twake.test/calendar/events/uid-1',
+  // By their Matrix id, never their address (meeting card v2)
   attendees: [
-    { email: 'pierre@twake.app', name: 'Pierre Dupont' },
-    { email: 'carol@twake.app', name: null }
+    { user_id: '@pierre:twake.app', name: 'Pierre Dupont' },
+    { user_id: null, name: 'Carol' }
   ]
 }
 
@@ -47,8 +48,8 @@ const MEETING = {
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
   url: 'https://twake.test/calendar/events/uid-1',
   attendees: [
-    { email: 'pierre@twake.app', name: 'Pierre Dupont' },
-    { email: 'carol@twake.app', name: null }
+    { userId: '@pierre:twake.app', name: 'Pierre Dupont' },
+    { userId: null, name: 'Carol' }
   ]
 }
 

@@ -7,12 +7,13 @@
 // well-known, `http://127.0.0.1:8071`) and on the Calendar of the app
 // (`TWAKE_CALENDAR_URL` of e2e.config.ts).
 // Meeting card v2 (Clément, 2026-11-20): the card shows who is invited, as
-// avatars and « N participants ». Its « Yes » / « No », for an invited
-// reader, open the event in Twake Calendar (cozy-stack intent `OPEN
-// io.cozy.calendar.events`): the stack has neither a cozy-stack nor a
-// Calendar, so they are not tested here, and not faked (a stand-in for
-// OPEN, as schedule-meeting.e2e routes one for CREATE, would only test the
-// stand-in); the unit specs cover them
+// avatars and « N participants ». The key names them by their Matrix id and
+// their name, never their address (orchestrator, 2026-11-20). Its « Yes » /
+// « No », for a reader whose Matrix id is among them, open the event in
+// Twake Calendar (cozy-stack intent `OPEN io.cozy.calendar.events`): the
+// stack has neither a cozy-stack nor a Calendar, so they are not testable
+// here, and not faked (a stand-in for OPEN, as schedule-meeting.e2e routes
+// one for CREATE, would only test the stand-in); the unit specs cover them
 // (src/ui/MessageItem.meetingAnswer.spec.tsx).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
@@ -56,10 +57,11 @@ test('a meeting announced in a room shows as its card, without its raw links', a
       time_zone: 'Europe/Paris',
       video_conference_url: VIDEO,
       url: EVENT,
-      // Nobody of the stack: the reader is not invited
+      // Bob, the organizer, by his Matrix id; Carol, whom the address book
+      // of the sender did not know, by her name: the reader is not invited
       attendees: [
-        { email: 'bob.martin@twake.test', name: 'Bob Martin' },
-        { email: 'carol@twake.test', name: null }
+        { user_id: '@bob:localhost', name: 'Bob Martin' },
+        { user_id: null, name: 'Carol Dupont' }
       ]
     }
   )
@@ -123,11 +125,14 @@ test('a meeting announced in a room shows as its card, without its raw links', a
   await expect(
     card.getByRole('link', { name: 'See in your Calendar' })
   ).toHaveAttribute('href', EVENT)
-  // Who is invited: their count and an avatar each, the initials of the
-  // name, or of the address of one without a name
+  // Who is invited: their count and an avatar each; Carol, without a
+  // Matrix id, by the initials of her name (Bob is drawn as the app knows
+  // him, which the stack decides: not asserted here)
   await expect(card.getByText('2 participants', { exact: true })).toBeVisible()
-  await expect(card.getByText('BM', { exact: true })).toBeVisible()
-  await expect(card.getByText('CA', { exact: true })).toBeVisible()
+  await expect(card.getByText('CD', { exact: true })).toBeVisible()
+  // The reader is not invited: no answer offered
+  await expect(card.getByRole('button', { name: 'Yes' })).toHaveCount(0)
+  await expect(card.getByRole('button', { name: 'No' })).toHaveCount(0)
 
   // Neither the text of the other clients nor a preview of its links
   await expect(message).not.toContainText('📅')

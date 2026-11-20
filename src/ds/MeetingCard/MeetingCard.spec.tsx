@@ -4,7 +4,7 @@
 // when it is, and its links. What it says comes in its props; which label a
 // link gets is decided by the screen (MessageItem.meeting.spec.tsx).
 import { fireEvent, screen, within } from '@testing-library/react'
-import { type ComponentProps } from 'react'
+import { type ComponentProps, type ReactNode } from 'react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -169,29 +169,32 @@ describe('MeetingCard', () => {
    * Meeting card v2 (Clément, 2026-11-20, after the preview of Calendar):
    * the card shows who is invited, as avatars and « N participants ». Never
    * their replies: the card is the meeting as created, a reply given later
-   * would not reach it.
+   * would not reach it. Each avatar is drawn by the screen, as the app draws
+   * that person (MessageItem.meeting.spec.tsx); the card lays them out.
    */
+  /** The avatar the screen draws for a person: here their initials. */
+  const avatar = (initials: string): ReactNode => (
+    <span key={initials}>{initials}</span>
+  )
+
   it('shows the attendees as avatars and their count', () => {
     renderCard({
       attendees: {
-        // A name, or the address of an attendee without one
-        names: ['Alice Martin', 'carol@twake.test'],
+        avatars: [avatar('AM'), avatar('CD')],
         label: '2 participants'
       }
     })
 
     const card = screen.getByTestId('meeting-card')
     expect(within(card).getByText('2 participants')).toBeTruthy()
-    // The initials of each, the name or else the address
     expect(within(card).getByText('AM')).toBeTruthy()
-    expect(within(card).getByText('CA')).toBeTruthy()
+    expect(within(card).getByText('CD')).toBeTruthy()
   })
 
   it('shows no attendee when the meeting lists nobody', () => {
-    renderCard({ attendees: { names: [], label: '0 participants' } })
+    renderCard({ attendees: { avatars: [], label: '0 participants' } })
 
     const card = screen.getByTestId('meeting-card')
-    expect(within(card).queryByText(/participants/)).toBeNull()
     expect(card.textContent).not.toMatch(/participant/)
   })
 
@@ -199,7 +202,7 @@ describe('MeetingCard', () => {
     const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
     renderCard({
       attendees: {
-        names: letters.map(letter => `${letter} Person`),
+        avatars: letters.map(letter => avatar(`${letter}P`)),
         label: '26 participants'
       }
     })

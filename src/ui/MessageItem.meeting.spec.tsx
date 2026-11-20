@@ -6,17 +6,19 @@
 // « Join », its copy, and « See in your Calendar ». Its
 // links come from any member, with any client: a label that vouches for a
 // link is given only to a link of the services of the deployment.
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { I18nProvider } from '@/app/i18n'
 import { type SupportedLanguage } from '@/app/languages'
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
-import { type CreatedMeeting } from '@/domain/meeting'
+import { type Contact } from '@/domain/contact'
 import { type Message } from '@/domain/message'
+import { type RoomMemberDetail } from '@/domain/roomManagement'
 import { aMessage, aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
-import { renderInChatApp } from '@/test/renderInChatApp'
+import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 import { withToasts } from '@/test/withToasts'
 
 import { MessageItem } from './MessageItem'
@@ -50,7 +52,12 @@ const BODY = [
   EVENT
 ].join('\n')
 
-const MEETING: CreatedMeeting = {
+/** The meeting a message carries: its attendees by their Matrix id. */
+type AnnouncedMeeting = NonNullable<Message['calendarEvent']>
+
+const BOB = '@bob:twake.test'
+
+const MEETING: AnnouncedMeeting = {
   uid: 'uid-1',
   title: 'Sprint review',
   start: '2026-11-12T09:00:00Z',
@@ -59,15 +66,49 @@ const MEETING: CreatedMeeting = {
   timeZone: 'Europe/Paris',
   videoConferenceUrl: VIDEO,
   url: EVENT,
-  // Every attendee, the organizer too (meeting card v2, 2026-11-20)
+  // Every attendee, the organizer too (meeting card v2, 2026-11-20): Bob by
+  // his Matrix id, Carol, whom the address book did not know, by her name
   attendees: [
-    { email: 'bob@twake.test', name: 'Bob Martin' },
-    { email: 'carol@twake.test', name: null }
+    { userId: BOB, name: 'Bob Martin' },
+    { userId: null, name: 'Carol Dupont' }
   ]
 }
 
+/** Bob as the app knows him: in the room and in ToM, the same. */
+const BOB_PICTURE = 'mxc://twake.test/bob'
+const bobAs = (
+  avatarUrl: string | null
+): { member: RoomMemberDetail; contact: Contact } => ({
+  member: {
+    userId: BOB,
+    name: 'Robert Martin',
+    avatarUrl,
+    powerLevel: 0,
+    role: 'member',
+    isInvited: false,
+    isBot: false,
+    isReadOnly: false,
+    isCreator: false,
+    isOwner: false
+  },
+  contact: {
+    userId: BOB,
+    displayName: 'Robert Martin',
+    firstName: null,
+    lastName: null,
+    emails: [],
+    phones: [],
+    avatarUrl
+  }
+})
+
 interface Seed {
-  meeting?: Partial<CreatedMeeting> | null
+  meeting?: Partial<AnnouncedMeeting> | null
+  /**
+   * Bob as the app knows him, his picture or none (room and ToM alike);
+   * absent: nobody knows him, no ToM.
+   */
+  bob?: { avatarUrl: string | null }
   lang?: SupportedLanguage
   meetUrl?: string | null
   calendarUrl?: string | null
@@ -78,8 +119,9 @@ function renderMeeting({
   meeting = {},
   lang = 'en',
   meetUrl = MEET,
-  calendarUrl = CALENDAR
-}: Seed = {}): void {
+  calendarUrl = CALENDAR,
+  bob
+}: Seed = {}): InMemoryChatRepository {
   const message: Message = aMessage({
     id: '$m',
     senderName: 'Bob',
@@ -100,6 +142,14 @@ function renderMeeting({
       imageWidth: null,
       imageHeight: null
     })
+  const roomManagement = new InMemoryRoomManagement()
+  const known = bob ? bobAs(bob.avatarUrl) : null
+  if (known) roomManagement.members.set(ROOM, [known.member])
+  if (bob?.avatarUrl)
+    repository.media.set(bob.avatarUrl, {
+      data: new Uint8Array([137, 80, 78, 71]),
+      mimeType: 'image/png'
+    })
   renderInChatApp(
     <I18nProvider lang={lang}>
       {withToasts(
@@ -112,9 +162,13 @@ function renderMeeting({
       )}
     </I18nProvider>,
     repository,
-    new InMemoryRoomManagement(),
-    { meetUrl, twakeCalendarUrl: calendarUrl }
+    roomManagement,
+    { meetUrl, twakeCalendarUrl: calendarUrl },
+    known
+      ? { directory: new InMemoryDirectory({ contacts: [known.contact] }) }
+      : {}
   )
+  return repository
 }
 
 const card = (): Promise<HTMLElement> => screen.findByTestId('meeting-card')
@@ -287,14 +341,52 @@ describe('a meeting of Twake Calendar in the conversation', () => {
 
     const shown = await card()
     expect(within(shown).getByText('2 participants')).toBeTruthy()
-    // The initials of the name, or of the address of one without a name
+    // Nobody knows Bob here: the initials of the name of the meeting
     expect(within(shown).getByText('BM')).toBeTruthy()
-    expect(within(shown).getByText('CA')).toBeTruthy()
+    expect(within(shown).getByText('CD')).toBeTruthy()
+  })
+
+  // Orchestrator, 2026-11-20: a person with a Matrix id is drawn as the app
+  // draws people, not by the name any member wrote in the key
+  it('draws an attendee with a Matrix id as the app knows that person', async () => {
+    renderMeeting({ bob: { avatarUrl: null } })
+
+    const shown = await card()
+    expect(await within(shown).findByText('RM')).toBeTruthy()
+    expect(within(shown).queryByText('BM')).toBeNull()
+    // Carol, without an id, keeps the name of the meeting
+    expect(within(shown).getByText('CD')).toBeTruthy()
+  })
+
+  it('draws the picture of an attendee the app knows', async () => {
+    stubMediaBrowser()
+    renderMeeting({ bob: { avatarUrl: BOB_PICTURE } })
+
+    const shown = await card()
+    await waitFor(() => {
+      expect(shown.querySelector('img[src="blob:image/png"]')).not.toBeNull()
+    })
+  })
+
+  it('counts an attendee with neither an id nor a name, drawn without a name', async () => {
+    renderMeeting({
+      meeting: {
+        attendees: [
+          { userId: BOB, name: 'Bob Martin' },
+          { userId: null, name: 'Carol Dupont' },
+          { userId: null, name: null }
+        ]
+      }
+    })
+
+    const shown = await card()
+    expect(within(shown).getByText('3 participants')).toBeTruthy()
+    expect(shown.textContent).not.toMatch(/null|undefined/)
   })
 
   it('counts one attendee in the singular', async () => {
     renderMeeting({
-      meeting: { attendees: [{ email: 'bob@twake.test', name: 'Bob Martin' }] }
+      meeting: { attendees: [{ userId: BOB, name: 'Bob Martin' }] }
     })
 
     expect(within(await card()).getByText('1 participant')).toBeTruthy()

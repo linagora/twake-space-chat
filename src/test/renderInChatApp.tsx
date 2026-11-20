@@ -3,6 +3,7 @@ import { type ReactElement } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
+import { type Analytics } from '@/application/ports/Analytics'
 import { type Directory } from '@/application/ports/Directory'
 import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
 import { ChatAppProvider } from '@/ui/chatAppContext'
@@ -22,8 +23,15 @@ export function renderInChatApp(
   roomManagement = new InMemoryRoomManagement(),
   /** The services of the deployment the screen links to; absent: none. */
   services: { meetUrl?: string | null; twakeCalendarUrl?: string | null } = {},
-  /** ToM and the stack of the workplace (Calendar's intents); absent: none. */
-  ports: { directory?: Directory; meetingScheduler?: MeetingScheduler } = {}
+  /**
+   * ToM and the stack of the workplace (Calendar's intents), absent: none;
+   * the analytics, absent: one nobody reads.
+   */
+  ports: {
+    directory?: Directory
+    meetingScheduler?: MeetingScheduler
+    analytics?: Analytics
+  } = {}
 ): ChatApp {
   const app = createChatApp({
     ...chatPorts(repository),

@@ -12,6 +12,7 @@ import {
   type CreatedMeeting,
   type MeetingAttendees
 } from './meeting'
+import { type Message } from './message'
 
 const OWN = '@alice:twake.test'
 
@@ -130,6 +131,22 @@ const CREATED: CreatedMeeting = {
   ]
 }
 
+/**
+ * The meeting as a message carries it (meeting card v2, orchestrator,
+ * 2026-11-20): its attendees by their Matrix id and their name, never their
+ * address, which every member of the room would read.
+ */
+type AnnouncedMeeting = NonNullable<Message['calendarEvent']>
+
+const ANNOUNCED: AnnouncedMeeting = {
+  ...CREATED,
+  attendees: [
+    { userId: '@alice:twake.test', name: 'Alice Martin' },
+    { userId: null, name: 'Carol' },
+    { userId: null, name: null }
+  ]
+}
+
 /** The key as a message carries it, for a meeting of Calendar. */
 const CONTENT: MeetingContent = {
   uid: 'uid-1',
@@ -141,23 +158,30 @@ const CONTENT: MeetingContent = {
   video_conference_url: 'https://meet.twake.test/abc-defg-hij',
   url: 'https://twake.test/calendar/events/uid-1',
   attendees: [
-    { email: 'alice@twake.test', name: 'Alice Martin' },
-    { email: 'carol@twake.test', name: null }
+    { user_id: '@alice:twake.test', name: 'Alice Martin' },
+    { user_id: null, name: 'Carol' },
+    { user_id: null, name: null }
   ]
 }
 
+/** The key with these attendees, read back. */
+const attendeesRead = (
+  attendees: unknown
+): AnnouncedMeeting['attendees'] | undefined =>
+  readMeetingContent({ ...CONTENT, attendees })?.attendees
+
 describe('the meeting a message carries', () => {
   it('is written with the names of the key of the message', () => {
-    expect(toMeetingContent(CREATED)).toEqual(CONTENT)
+    expect(toMeetingContent(ANNOUNCED)).toEqual(CONTENT)
   })
 
   it('is read back as the meeting that was sent', () => {
-    expect(readMeetingContent(toMeetingContent(CREATED))).toEqual(CREATED)
+    expect(readMeetingContent(toMeetingContent(ANNOUNCED))).toEqual(ANNOUNCED)
   })
 
   it('is read back for an all-day meeting without links', () => {
-    const allDay: CreatedMeeting = {
-      ...CREATED,
+    const allDay: AnnouncedMeeting = {
+      ...ANNOUNCED,
       start: '2026-11-09T00:00:00.000Z',
       end: '2026-11-10T00:00:00.000Z',
       allDay: true,
@@ -208,7 +232,7 @@ describe('the meeting a message carries', () => {
   ])('keeps the meeting but none of its links that is %s', (_case, link) => {
     expect(
       readMeetingContent({ ...CONTENT, video_conference_url: link, url: link })
-    ).toEqual({ ...CREATED, videoConferenceUrl: null, url: null })
+    ).toEqual({ ...ANNOUNCED, videoConferenceUrl: null, url: null })
   })
 
   it('reads a link as the browser writes it, one line', () => {
@@ -260,48 +284,93 @@ describe('the meeting a message carries', () => {
   it('reads a key without attendees as a meeting nobody is listed in', () => {
     const { attendees: _attendees, ...v1 } = CONTENT
 
-    expect(readMeetingContent(v1)).toEqual({ ...CREATED, attendees: [] })
+    expect(readMeetingContent(v1)).toEqual({ ...ANNOUNCED, attendees: [] })
   })
 
-  it('reads attendees of another shape in the key as nobody', () => {
-    expect(
-      readMeetingContent({ ...CONTENT, attendees: 'alice@twake.test' })
-    ).toEqual({ ...CREATED, attendees: [] })
+  it.each([
+    ['a text', '@alice:twake.test'],
+    ['a record', { user_id: '@alice:twake.test', name: 'Alice' }],
+    ['nothing', null]
+  ])('reads attendees given as %s as nobody', (_case, attendees) => {
+    expect(attendeesRead(attendees)).toEqual([])
   })
 
   // Any member can send the key: a list is no wall of avatars in the room
   it('keeps at most 100 attendees of the key, the first ones', () => {
     const many = Array.from({ length: 150 }, (_, i) => ({
-      email: `u${String(i)}@twake.test`,
+      user_id: `@u${String(i)}:twake.test`,
       name: null
     }))
 
-    const attendees = readMeetingContent({
-      ...CONTENT,
-      attendees: many
-    })?.attendees
+    const attendees = attendeesRead(many)
 
     expect(attendees).toHaveLength(100)
-    expect(attendees?.[0]).toEqual({ email: 'u0@twake.test', name: null })
+    expect(attendees?.[0]).toEqual({ userId: '@u0:twake.test', name: null })
   })
 
-  it('keeps only the attendees of the key that have an address', () => {
+  it.each([
+    ['an address', 'alice@twake.test'],
+    ['an id without its server', '@alice'],
+    ['an id without its @', 'alice:twake.test'],
+    ['an empty id', ''],
+    ['a number', 42]
+  ])('keeps an attendee whose id is %s, without that id', (_case, userId) => {
     expect(
-      readMeetingContent({
-        ...CONTENT,
-        attendees: [
-          { email: 'alice@twake.test', name: 'Alice Martin' },
-          { name: 'No address' },
-          { email: 42, name: 'Not an address' },
-          'dan@twake.test',
-          null,
-          { email: 'carol@twake.test', name: 7 }
-        ]
-      })?.attendees
+      attendeesRead([
+        { user_id: userId, name: 'Alice Martin' },
+        { user_id: '@bob:twake.test', name: null }
+      ])
     ).toEqual([
-      { email: 'alice@twake.test', name: 'Alice Martin' },
-      { email: 'carol@twake.test', name: null }
+      { userId: null, name: 'Alice Martin' },
+      { userId: '@bob:twake.test', name: null }
     ])
+  })
+
+  it('keeps the id of a server with its port', () => {
+    expect(
+      attendeesRead([{ user_id: '@bob:twake.test:8448', name: null }])
+    ).toEqual([{ userId: '@bob:twake.test:8448', name: null }])
+  })
+
+  // Counted, drawn as a generic avatar: the count stays Calendar's
+  it('keeps an attendee with neither id nor name, and reads a name that is no text as none', () => {
+    expect(attendeesRead([{}, { user_id: null, name: 7 }])).toEqual([
+      { userId: null, name: null },
+      { userId: null, name: null }
+    ])
+  })
+
+  it('drops an attendee that is no record', () => {
+    expect(
+      attendeesRead([
+        '@dan:twake.test',
+        null,
+        3,
+        { user_id: null, name: 'Carol' }
+      ])
+    ).toEqual([{ userId: null, name: 'Carol' }])
+  })
+
+  // A key written by another client, or by a draft of v2, with addresses
+  it('reads no address from the key, whatever it holds', () => {
+    const attendees = attendeesRead([
+      { email: 'alice@twake.test', name: 'Alice Martin' },
+      { user_id: '@bob:twake.test', email: 'bob@twake.test', name: null },
+      { user_id: null, name: 'carol@twake.test' }
+    ])
+
+    expect(attendees).toEqual([
+      { userId: null, name: 'Alice Martin' },
+      { userId: '@bob:twake.test', name: null },
+      { userId: null, name: null }
+    ])
+  })
+
+  it('writes no address in the key', () => {
+    const content = toMeetingContent(ANNOUNCED)
+
+    expect(content.attendees).toEqual(CONTENT.attendees)
+    expect(JSON.stringify(content)).not.toMatch(/[^"@\s]+@[^"@\s]+/)
   })
 })
 

@@ -1,5 +1,5 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { type CreatedMeeting } from '@/domain/meeting'
+import { type Message } from '@/domain/message'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { chatPorts } from '@/test/fakes/chatPorts'
 
@@ -23,7 +23,8 @@ const setup = (): {
   }
 }
 
-const MEETING: CreatedMeeting = {
+/** The meeting as the room is told of it: its attendees by their Matrix id. */
+const MEETING: NonNullable<Message['calendarEvent']> = {
   uid: 'uid-1',
   title: 'Sprint review',
   start: '2026-11-12T09:00:00Z',
@@ -33,8 +34,8 @@ const MEETING: CreatedMeeting = {
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
   url: 'https://twake.test/calendar/events/uid-1',
   attendees: [
-    { email: 'alice@twake.test', name: 'Alice Martin' },
-    { email: 'bob@twake.test', name: null }
+    { userId: '@alice:twake.test', name: 'Alice Martin' },
+    { userId: null, name: 'Bob' }
   ]
 }
 
