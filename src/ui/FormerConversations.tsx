@@ -10,12 +10,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { inputOf } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
-import {
-  conversationOfQuery,
-  membersQuery,
-  roomListProgressQuery,
-  roomListQuery
-} from './queries'
+import { conversationOfQuery, membersQuery, roomListQuery } from './queries'
 import { roomLabel } from './rankRooms'
 import { useI18n } from './useI18n'
 
@@ -24,41 +19,20 @@ const roomPath = (roomId: string): string =>
   `/rooms/${encodeURIComponent(roomId)}`
 
 /**
- * Whether the client holds what the choice of the conversation reads: the
- * room, and the rooms of two of the list, once it stopped widening (up to
- * 500 rooms). Before, a newer conversation not loaded yet would leave this
- * room alone as the candidate, and be taken for it.
- *
- * How it works: two reads of the cache shared with the room list. No
- * `select` on the list: its `keepUnchangedRooms` sharing expects entries,
- * and the pane already renders again with the list (useConversationRoom).
- */
-function useIsListSettled(roomId: string): boolean {
-  const { app, accountKey } = useChatApp()
-  const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
-  const isListed = entries.some(entry => entry.room.id === roomId)
-  const { data: isFilled = false } = useQuery({
-    ...roomListProgressQuery(app, accountKey),
-    select: progress => progress.total > 0 && !progress.isLoadingMore
-  })
-  return isListed && isFilled
-}
-
-/**
  * What the screen knows of the room as a room of two (PR #1379): the link
  * to the conversation with its person, and the person's name. Null until
  * both are there, or when the room leads to no person.
  *
- * How it works: TanStack Query reads; the conversation is read once the list
- * is settled (`useIsListSettled`), the members are the pane's own read.
+ * How it works: TanStack Query reads; the members are the pane's own read.
+ * The conversation is read when the room opens: the use case itself waits
+ * for the room list to be settled (`isRoomListSettled`), as before it the
+ * client misses rooms of two.
  */
 function useConversationOf(
   roomId: string
 ): { link: ConversationLink; peerName: string } | null {
   const { app, accountKey } = useChatApp()
-  const { data: link } = useQuery(
-    conversationOfQuery(app, accountKey, roomId, useIsListSettled(roomId))
-  )
+  const { data: link } = useQuery(conversationOfQuery(app, accountKey, roomId))
   // The same read as the pane's own (useConversationRoom): no request more
   const { data: members } = useQuery(membersQuery(app, accountKey, roomId))
   const peerName = members?.find(person => person.userId === link?.peerId)
@@ -71,18 +45,17 @@ function useConversationOf(
  * person, when it is one (PR #1379); never waited for, never shown.
  *
  * How it works: an Effect, as the room shown is the outside world to keep in
- * step with the server; it runs again only for another room, or once the
- * list is settled (`useIsListSettled`: before, the choice would miss rooms).
+ * step with the server; it runs again only for another room. The use case
+ * itself waits for the room list to be settled (`isRoomListSettled`).
  *
  * Used by: ChatPane.
  */
 export function useAdoptOnOpen(roomId: string): void {
   const { app } = useChatApp()
-  const isSettled = useIsListSettled(roomId)
   useEffect(() => {
     // The use case never fails; nothing to tell the user if it did
-    if (isSettled) void app.rooms.adoptConversation(roomId).catch(() => null)
-  }, [app, roomId, isSettled])
+    void app.rooms.adoptConversation(roomId).catch(() => null)
+  }, [app, roomId])
 }
 
 /**

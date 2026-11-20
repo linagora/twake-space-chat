@@ -676,20 +676,18 @@ export const roomAccessQuery = (
   })
 
 /**
- * The person of a room of two and the conversation with them, read once the
- * room list is settled (before, the client misses rooms of two and answers
- * from those it holds).
+ * The person of a room of two and the conversation with them. The use case
+ * answers once the room list is settled (`isRoomListSettled`): before, the
+ * client misses rooms of two and would answer from those it holds.
  */
 export const conversationOfQuery = (
   app: ChatApp,
   accountKey: string,
-  roomId: string,
-  isSettled: boolean
+  roomId: string
 ) =>
   queryOptions({
     queryKey: chatKeys.conversationOf(accountKey, roomId),
-    queryFn: () => app.rooms.fetchConversationOf(roomId),
-    enabled: isSettled
+    queryFn: () => app.rooms.fetchConversationOf(roomId)
   })
 
 export const actionLevelsQuery = (
