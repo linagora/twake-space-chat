@@ -205,6 +205,20 @@ describe.each(['sdk', 'token', 'intent-create', 'intent-timeout'])(
   }
 )
 
+// The frame of Drive itself gives up, or a picked file does not download:
+// no stage of the list names it (which one does is left open)
+test.each([
+  ['the picker of Drive says it broke', new Error('The picker broke')],
+  ['a picked file does not download', new Error('download_403')]
+])('%s: a toast, no dialog left, the draft kept', async (_, cause) => {
+  renderConversation(aPicker(() => Promise.reject(cause)))
+
+  openDrive()
+
+  await expectToastAndNoDialog()
+  expect(draft()).toBe(DRAFT)
+})
+
 test('a failed picker can be asked again', async () => {
   const picker = aPicker(() => Promise.reject(failureAt('token')))
   renderConversation(picker)
