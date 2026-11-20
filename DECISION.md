@@ -10649,7 +10649,29 @@ On ng, threads with new replies did not open their window (D692). Two causes, bo
 - **Meet in a frame later**: `PreCallDialog({ roomId, isDirect, isOngoing, onClose })` is the one entry of `usePreCall`; replacing the whole screen by a frame of Meet touches that file only. The pieces are `ui/calls/PreCall*.tsx`, `usePreCall{Preview,Devices,Join}.ts` and `ds/CameraPreview`.
 - e2e `precall-dialog` written, not run (D616).
 
-## Dxxx. The verification banner says why: signed in is not enough to read encrypted messages (reported through Sentry by a user, 2026-11-18, issue #1324)
+## D752. A thread reply rings only as its unread counts (bug reported by Clément, 2026-11-20; completes D60)
+
+Report: « threads that I don't follow: I don't have any unread badges for them, but I still get the browser notification sound when a reply to them arrives ». The tab told every live message of the room (`subscribeToIncoming`), thread replies included, by the level of the room alone: the follow of a thread (D60) counted for the badge, not for the notification.
+
+- **Behaviour**: a reply in a thread notifies (notification of the tab and its sound) only when its thread counts in the unread: a followed thread by the level of the room, as before; an unfollowed one only its mentions of the user; a muted one nothing, mention included (D60). A message of the main timeline is unchanged.
+- **Followed**, one decision for the badge and the notification (`isTakingPart` of `readThreadStates.ts`, then `resolveThreadFollow`): the user started the thread or replied in it, unless they chose otherwise in `app.twake.chat.thread_prefs`. The first reply of a thread is read against its root in the room, before the SDK holds the thread.
+- **A thread the client does not hold yet** (after a reload, the root and the user's reply out of the 20 events of the room, D750): matrix-js-sdk tells its first reply before it fetches the root, whose `current_user_participated` says whether the user took part. The notice waits for the root (`ThreadEvent.Update`), 5 s at most (`whenThreadKnown`); past that, or when `/event` fails, what is known decides: unfollowed, so only a mention notifies. The notification of a new thread may come up to that late.
+- **Not covered**: with no visible tab, the push worker (`public/push-sw.js`) still shows the notification of an unfollowed thread: Synapse pushes every message of the room (`.m.rule.message`), and the worker knows neither the threads the user takes part in nor their prefs. Only a muted thread has a push rule (D60). The standard way is the thread subscriptions of MSC4306 (a push rule condition on the subscription, experimental in Synapse): to decide. Also not covered, as for the badge which reads the same rule: a thread whose live timeline is reset after the user replied, while its root, fetched again, still says `current_user_participated: false`, reads as unfollowed (reproduced with the SDK only; sliding sync does not reset the threads on a gap, the reset of `sliding-sync-sdk.js` being commented out).
+- `src/domain/notifications.ts` (`IncomingMessage.thread`, `shouldNotify`), `src/adapters/matrix/subscribeToIncoming.ts`, `src/adapters/matrix/readThreadStates.ts`; specs `notifications.spec.ts` (domain and use case), `subscribeToIncoming.thread.spec.ts`.
+
+## D753. The window of a code block wraps its lines, selects its code on Cmd+A and copies it (asked by Clément, 2026-11-20; updates D656)
+
+Clément: in the full screen of a code block, force the line breaks instead of a sideways scroll; Cmd+A should select the code only, not the whole page, or a button should copy it, to read it in an IDE.
+
+- **Wrap**: the code of the window wraps its long lines, even a line with no space (`white-space: pre-wrap`, `overflow-wrap: anywhere`): no horizontal scroll. The code in the message itself is unchanged.
+- **Cmd+A / Ctrl+A**: anywhere in the window, the shortcut selects the code alone (the handler is on the dialog, so it works wherever the focus is; Caps Lock too); the other keys, Cmd+C included, are the browser's.
+- **Copy**: a « Copy the code » button beside Close puts the exact text on the clipboard, then reads « Code copied » for 2 s, also to a screen reader (`LiveStatus`). When the browser refuses, the button keeps its name and the toast « The browser refused to copy. » shows (`onCopyRefused`, as the copy of a message).
+- **Twake Space**: there the dialog is drawn on the overlay page (D111), another document: the selection and the clipboard are those of the document of the dialog (`ownerDocument`), never those of the frame of Chat.
+- **Keyboard**: the scroll area of the code is focusable (tabIndex 0), so the keyboard scrolls it.
+- **Risk**: a keyboard layout whose key is not a Latin « a » (Russian) keeps the browser's select all. Inside Twake Space the refusal toast is drawn in the frame of Chat, under the dialog of the overlay; and the clipboard of the overlay may need Twake Space to grant `clipboard-write` to its frame (not checked).
+- `src/ds/RichText/CodeExpand.tsx`, `e2e/tests/formatting.e2e.ts`.
+
+## D754. The verification banner says why: signed in is not enough to read encrypted messages (reported through Sentry by a user, 2026-11-18, issue #1324)
 
 - **Why**: a user already signed in saw « This device is not verified » and did not see why it concerned them. Signing in gives a Matrix session; reading encrypted messages needs the device signed by the identity of the account (`crossSigningVerified`).
 - **What**: the banner (`security.banner`) says it in user words: signed in, but this device cannot read the encrypted messages yet, verify it. The dialog (`security.explain`) says that verifying proves the device is the user's, then asks for the recovery key. Same meaning in the seven languages. `security.noBackup` is unchanged: it already says what is missing and what to do.

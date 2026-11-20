@@ -201,6 +201,8 @@
     "linkCopied": "Lien copié",
     "expandCode": "Agrandir le bloc de code",
     "codeBlock": "Bloc de code",
+    "copyCode": "Copier le code",
+    "codeCopied": "Code copié",
     "sessionDiscarded": "Votre prochain message dans cette conversation utilisera de nouvelles clés.",
     "linkToCopy": "Copiez ce lien : %{link}",
     "sending": "Envoi…",
