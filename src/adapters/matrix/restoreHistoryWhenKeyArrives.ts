@@ -4,7 +4,7 @@ import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 import { type Diagnostics } from '@/application/ports/Diagnostics'
 
 // A device that sends the backup key does so a little after the verification
-// is done; one that never does is not waited for longer than this (Dxxx).
+// is done; one that never does is not waited for longer than this (D756).
 const KEY_WAIT_MS = 10 * 60 * 1000
 
 /**

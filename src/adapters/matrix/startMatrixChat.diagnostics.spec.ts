@@ -290,7 +290,7 @@ describe('startMatrixChat failures that must leave a trace', () => {
       })
 
       // The other device sends no secret, or the account has no key backup.
-      // Dxxx, to confirm: the wait ends between 30 s and 10 min
+      // D756, to confirm: the wait ends between 30 s and 10 min
       it('reports nothing and waits no longer when the key has not arrived after 10 min', async () => {
         const device = await verifiedDevice()
         await device.onVerified()

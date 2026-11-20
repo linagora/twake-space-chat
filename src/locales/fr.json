@@ -201,6 +201,8 @@
     "linkCopied": "Lien copié",
     "expandCode": "Agrandir le bloc de code",
     "codeBlock": "Bloc de code",
+    "copyCode": "Copier le code",
+    "codeCopied": "Code copié",
     "sessionDiscarded": "Votre prochain message dans cette conversation utilisera de nouvelles clés.",
     "linkToCopy": "Copiez ce lien : %{link}",
     "sending": "Envoi…",
@@ -455,10 +457,10 @@
     }
   },
   "security": {
-    "banner": "Cet appareil n'est pas vérifié : certains messages sont illisibles.",
+    "banner": "Vous êtes connecté, mais cet appareil ne peut pas encore lire vos messages chiffrés. Vérifiez-le pour les lire.",
     "verify": "Vérifier cet appareil",
     "title": "Vérifier cet appareil",
-    "explain": "Saisissez la clé de récupération de votre compte. Elle n'est jamais conservée.",
+    "explain": "La vérification prouve que cet appareil est le vôtre : il peut alors lire vos messages chiffrés. Saisissez la clé de récupération de votre compte. Elle n'est jamais conservée.",
     "key": "Clé de récupération",
     "submit": "Vérifier",
     "invalid": "Ce n'est pas la clé de récupération de votre compte.",
