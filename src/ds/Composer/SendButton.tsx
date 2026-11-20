@@ -1,4 +1,5 @@
-// The round Send of the composer and its menu (« Send without sound », D714).
+// The round Send of the composer and its menu: « Send without sound » (D714)
+// and « Schedule message » (#1185).
 import {
   useRef,
   useState,
@@ -10,8 +11,12 @@ import {
 
 import { Icon, Send } from '@linagora/twake-icons'
 
-import { MessageToolbarMenu } from '@/ds/MessageToolbar/MessageToolbar'
+import {
+  MessageToolbarMenu,
+  type MessageToolbarMenuItem
+} from '@/ds/MessageToolbar/MessageToolbar'
 
+import { Schedule } from '../icons'
 import { RoundButton } from './RoundButton'
 
 /** How long a press must last to count as a long press of Send. */
@@ -71,10 +76,20 @@ function useSendMenuTriggers(open: (button: HTMLElement) => void): {
   }
 }
 
+/** « Schedule message », the second entry of the menu of Send (#1185). */
+export interface ScheduleEntry {
+  label: string
+  /** Shown disabled with this reason (an encrypted room). */
+  disabledReason?: string
+  /** Chosen: nothing is sent, the screen asks for the moment. */
+  onSelect: () => void
+}
+
 /**
- * The round Send, with a menu of one entry, « Send without sound » (#1185),
- * opened as `useSendMenuTriggers` says; only while there is something to
- * send. Without `onSendSilently` it is Send alone.
+ * The round Send, with its menu: « Send without sound » (D714) then
+ * « Schedule message » (#1185), each only when the screen offers it. The menu
+ * opens as `useSendMenuTriggers` says, only while there is something to
+ * send; with neither entry it is Send alone.
  *
  * Used by: Trailing.
  */
@@ -82,6 +97,7 @@ export function SendButton({
   diameter,
   label,
   silentLabel,
+  schedule,
   canSend,
   onSend,
   onSendSilently,
@@ -90,21 +106,43 @@ export function SendButton({
   diameter?: number
   label: string
   silentLabel?: string
+  schedule?: ScheduleEntry
   canSend: boolean
   onSend: () => void
   onSendSilently?: () => void
   children: ReactElement
 }): ReactElement {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const isOffered = Boolean(silentLabel && onSendSilently)
+  const items: MessageToolbarMenuItem[] = [
+    ...(silentLabel && onSendSilently
+      ? [
+          {
+            label: silentLabel,
+            icon: <Icon icon={Send} size={16} />,
+            'data-testid': 'composer-send-silently',
+            onClick: onSendSilently
+          }
+        ]
+      : []),
+    ...(schedule
+      ? [
+          {
+            label: schedule.label,
+            icon: <Schedule width={16} height={16} fill="currentColor" />,
+            disabledReason: schedule.disabledReason,
+            'aria-haspopup': 'dialog' as const,
+            'data-testid': 'composer-schedule',
+            onClick: schedule.onSelect
+          }
+        ]
+      : [])
+  ]
+  const isOffered = items.length > 0
   // The text wiped while the menu was open: it goes, and stays closed
   if (!canSend && anchor) setAnchor(null)
   const triggers = useSendMenuTriggers(button => {
     if (isOffered && canSend) setAnchor(button)
   })
-  const close = (): void => {
-    setAnchor(null)
-  }
   return (
     <>
       <RoundButton
@@ -123,18 +161,11 @@ export function SendButton({
         <MessageToolbarMenu
           anchor={anchor}
           placement="above"
-          onClose={close}
-          items={[
-            {
-              label: silentLabel ?? '',
-              icon: <Icon icon={Send} size={16} />,
-              'data-testid': 'composer-send-silently',
-              onClick: () => {
-                close()
-                onSendSilently?.()
-              }
-            }
-          ]}
+          // The menu closes itself before it runs the entry picked
+          onClose={() => {
+            setAnchor(null)
+          }}
+          items={items}
         />
       ) : null}
     </>

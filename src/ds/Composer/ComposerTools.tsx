@@ -9,10 +9,10 @@ import { Popover } from '@linagora/twake-mui'
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { Arriving } from '../Arriving/Arriving'
-import { Mic, Smiley } from '../icons'
+import { Mic, Schedule, Smiley } from '../icons'
 import { EASE_OUT, MENU_TIMEOUT, useHasChanged } from '../motion'
 import { RoundButton } from './RoundButton'
-import { SendButton } from './SendButton'
+import { SendButton, type ScheduleEntry } from './SendButton'
 import { ROW_BUTTON, ROW_ICON, rowButtonSx } from './rowButton'
 import { type ComposerLayout } from './types'
 
@@ -88,6 +88,36 @@ export function EmojiButton({
   )
 }
 
+/**
+ * The clock that opens the scheduled messages of the room (#1185), shown
+ * while the sender has some.
+ *
+ * Used by: ComposerBar, Composer (classic).
+ */
+export function ScheduledButton({
+  label,
+  onClick,
+  layout = 'new'
+}: {
+  label: string
+  onClick: () => void
+  layout?: ComposerLayout
+}): ReactElement {
+  const isClassic = layout === 'classic'
+  const size = isClassic ? 24 : ROW_ICON
+  return (
+    <IconAction
+      size="small"
+      label={label}
+      data-testid="composer-scheduled"
+      sx={isClassic ? undefined : { ...rowButtonSx, color: 'text.secondary' }}
+      onClick={onClick}
+    >
+      <Schedule width={size} height={size} fill="currentColor" />
+    </IconAction>
+  )
+}
+
 type Voice = NonNullable<Parameters<typeof Trailing>[0]['voice']>
 
 /**
@@ -160,6 +190,7 @@ export function Trailing({
   voice,
   sendLabel,
   sendSilentLabel,
+  schedule,
   disabled,
   hasContent,
   canSend,
@@ -175,6 +206,8 @@ export function Trailing({
   sendLabel: string
   /** The entry of the menu of Send: « Send without sound ». None: no menu. */
   sendSilentLabel?: string
+  /** « Schedule message », under it (#1185). */
+  schedule?: ScheduleEntry
   disabled: boolean
   hasContent: boolean
   canSend: boolean
@@ -198,6 +231,7 @@ export function Trailing({
       diameter={isClassic ? undefined : ROW_BUTTON}
       label={sendLabel}
       silentLabel={sendSilentLabel}
+      schedule={schedule}
       canSend={canSend}
       onSend={onSend}
       onSendSilently={onSendSilently}
