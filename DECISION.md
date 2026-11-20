@@ -10789,3 +10789,14 @@ Feedback: « I replied to the message, but having a thread there would have been
 - **Touch**: hidden under a finger, as Reply and « … » (the long press opens the menu, which keeps the item).
 - **Not covered**: a reply already sent stays where it is; moving it to a thread is a later step.
 - `src/ui/MessageItem.tsx` (`MessageToolbarFor`), specs `MessageItem.hoverStartThread.spec.tsx`, `ImageAlbum.hoverActions.spec.tsx`, `e2e/tests/hover-start-thread.e2e.ts` (nightly).
+
+## D768. Notification schedule in the settings (asked by Clément, 2026-11-20; completes D764)
+
+Clément: « une plage horaire de notifications », on every device. D764 made the server stop pushes outside the window; this is where the user sets it.
+
+- **Where**: Settings › Notifications, section « Notification schedule »: a switch, the days (Monday to Sunday), a start and an end (native time inputs), and « Save ». Turning it on for the first time proposes Monday to Friday, 09:00–18:00; nothing is written before « Save ». « Save » is off while nothing changed, and while no day is ticked (its help says to pick one): a schedule without a day is no schedule (D764).
+- **Storage**: global account data `app.twake.chat.notification_schedule` (format of D764). Each « Save » writes the browser's current time zone, so a user who moved saves again; when the saved zone is not the browser's, the help says so. Turned off, the days and hours are kept for next time. A change from another device shows live, unless the form holds unsaved edits.
+- **Status line**: under the switch, in the schedule's zone, « Notifications on until 18:00 » inside the window, « Notifications paused until 09:00 » outside, with the day when it is not today (« until Monday 09:00 »). Computed when the page opens.
+- **What the app does not do**: it never silences anything by the schedule and never writes `.m.rule.master`. Silence comes from the server module (D764), which turns Do not disturb on (D652): a user who turns the moon off during quiet time is told again, everywhere. Without the module on the homeserver, the schedule is saved but changes nothing.
+- Analytics: `notification_schedule_changed` (`enabled`, number of days, `start`, `end`; no time zone), `notification_schedule_failed`.
+- `src/domain/notificationSchedule.ts` (`readNotificationSchedule`, `isWithinSchedule`), `src/ui/NotificationScheduleSection.tsx`, `src/adapters/matrix/MatrixAccountPrefs.ts`; e2e in `do-not-disturb` written, not run (D616).
