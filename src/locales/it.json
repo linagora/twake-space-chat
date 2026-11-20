@@ -1168,7 +1168,10 @@
     "schedule": "Pianifica una riunione",
     "unavailable": "Impossibile aprire Twake Calendar qui.",
     "openCalendar": "Apri Twake Calendar",
-    "attendeesUnavailable": "Non è stato possibile aggiungere i partecipanti"
+    "attendeesUnavailable": "Non è stato possibile aggiungere i partecipanti",
+    "when": "Quando",
+    "join": "Partecipa alla videoconferenza",
+    "seeInCalendar": "Vedi nel tuo calendario"
   },
   "status": {
     "set": "Imposta il mio stato",

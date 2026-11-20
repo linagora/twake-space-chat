@@ -1,0 +1,197 @@
+// Local design system: a meeting of Twake Calendar inside a message (Dxxx),
+// after « Calendar / Event Invitation Card », variant Created, of Library
+// Twake: a date tile, the title, when it is, the join of its video
+// conference with a copy of its link, and the event in Calendar. The
+// location, the attendees and the answers of the mockup are left out: the
+// message carries none. Candidate for twake-ui.
+import { type ReactElement } from 'react'
+
+import { CalendarToday, Copy, Icon } from '@linagora/twake-icons'
+import { Box, Button, Typography } from '@linagora/twake-mui'
+
+import { IconAction } from '../IconAction/IconAction'
+import { modifiedClick } from '../RichText/RichText'
+import { Videocam } from '../icons'
+
+export interface MeetingCardProps {
+  title: string
+  /** The tile: « Nov » and « 12 », in the language of the reader. */
+  month: string
+  day: string
+  /** « When », and the date and hours of the meeting, one line. */
+  whenLabel: string
+  when: string
+  /** The video conference, its label and its copy; null: none. */
+  video: {
+    href: string
+    label: string
+    copyLabel: string
+    onCopy: () => void
+  } | null
+  /** The event in Calendar; null: none. */
+  calendar: { href: string; label: string } | null
+  /**
+   * The screen may take the join (a call of Twake Space): true when it did,
+   * the link is then not followed. As `onWebLinkClick` of RichText.
+   */
+  onJoinClick?: (href: string) => boolean
+}
+
+/** As wide as a poll: the bubble narrows it in a thread or on a phone. */
+const WIDTH = 400
+/** The tile of the mockup: a small calendar page. */
+const TILE = 50
+
+/**
+ * A meeting announced in a message: what the screen gives, drawn as the
+ * Figma card, the mobile variant, which fits a bubble at any width.
+ *
+ * How it works: pure props. The join is a link opened in a new tab, styled
+ * as a button; a plain click first goes to `onJoinClick`, which may keep it
+ * in the page (a call window of Twake Space). The copy is a `ds/IconAction`.
+ *
+ * Used by: ui/MeetingMessage.
+ */
+export function MeetingCard({
+  title,
+  month,
+  day,
+  whenLabel,
+  when,
+  video,
+  calendar,
+  onJoinClick
+}: MeetingCardProps): ReactElement {
+  return (
+    <Box
+      data-testid="meeting-card"
+      sx={theme => ({
+        mt: 0.5,
+        width: WIDTH,
+        maxWidth: '100%',
+        p: 2,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'flex-start',
+        gap: 2,
+        borderRadius: '16px',
+        backgroundColor: theme.vars.palette.background.default
+      })}
+    >
+      <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', minWidth: 0 }}>
+        <DateTile month={month} day={day} />
+        <Typography
+          variant="h4"
+          component="p"
+          sx={{ fontWeight: 400, overflowWrap: 'anywhere', minWidth: 0 }}
+        >
+          {title}
+        </Typography>
+      </Box>
+      {video ? (
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 1,
+            maxWidth: '100%'
+          }}
+        >
+          <Button
+            variant="contained"
+            component="a"
+            href={video.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="meeting-join"
+            startIcon={<Icon icon={Videocam} />}
+            // A long host, when the link is not of Meet, wraps
+            sx={{ maxWidth: '100%', overflowWrap: 'anywhere' }}
+            onClick={event => {
+              if (!modifiedClick(event) && onJoinClick?.(video.href))
+                event.preventDefault()
+            }}
+          >
+            {video.label}
+          </Button>
+          <IconAction
+            label={video.copyLabel}
+            data-testid="meeting-copy"
+            onClick={video.onCopy}
+          >
+            <Icon icon={Copy} />
+          </IconAction>
+        </Box>
+      ) : null}
+      <Box sx={{ display: 'grid', gap: 0.5 }}>
+        <Typography variant="caption" color="text.secondary">
+          {whenLabel}
+        </Typography>
+        {/* One element: the hours and the zone read as one line */}
+        <Typography variant="body3" component="p">
+          {when}
+        </Typography>
+      </Box>
+      {calendar ? (
+        <Button
+          component="a"
+          href={calendar.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="meeting-calendar"
+          startIcon={<Icon icon={CalendarToday} />}
+          sx={{ maxWidth: '100%', overflowWrap: 'anywhere' }}
+        >
+          {calendar.label}
+        </Button>
+      ) : null}
+    </Box>
+  )
+}
+
+/** The small calendar page of the mockup: the month on a band, the day. */
+function DateTile({
+  month,
+  day
+}: {
+  month: string
+  day: string
+}): ReactElement {
+  return (
+    <Box
+      sx={theme => ({
+        flexShrink: 0,
+        width: TILE,
+        height: TILE,
+        display: 'grid',
+        gridTemplateRows: '16px 1fr',
+        overflow: 'hidden',
+        borderRadius: '12px',
+        backgroundColor: theme.vars.palette.background.paper,
+        boxShadow: 1,
+        textAlign: 'center'
+      })}
+    >
+      <Box
+        component="span"
+        sx={theme => ({
+          backgroundColor: theme.vars.palette.primary.main,
+          color: theme.vars.palette.primary.contrastText,
+          fontSize: 9,
+          fontWeight: 600,
+          lineHeight: '16px',
+          textTransform: 'uppercase'
+        })}
+      >
+        {month}
+      </Box>
+      <Box
+        component="span"
+        sx={{ fontSize: 26, fontWeight: 300, lineHeight: '32px' }}
+      >
+        {day}
+      </Box>
+    </Box>
+  )
+}

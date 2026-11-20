@@ -217,7 +217,7 @@ function pillEveryone(html: string): string {
 }
 
 /** A click that asks for a new tab or window: always left to the browser. */
-const modifiedClick = (event: MouseEvent): boolean =>
+export const modifiedClick = (event: MouseEvent): boolean =>
   event.button !== 0 ||
   event.metaKey ||
   event.ctrlKey ||

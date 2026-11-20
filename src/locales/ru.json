@@ -1168,7 +1168,10 @@
     "schedule": "Запланировать встречу",
     "unavailable": "Не удалось открыть Twake Calendar здесь.",
     "openCalendar": "Открыть Twake Calendar",
-    "attendeesUnavailable": "Не удалось добавить участников"
+    "attendeesUnavailable": "Не удалось добавить участников",
+    "when": "Когда",
+    "join": "Войти в видеовстречу",
+    "seeInCalendar": "Открыть в календаре"
   },
   "status": {
     "set": "Задать мой статус",

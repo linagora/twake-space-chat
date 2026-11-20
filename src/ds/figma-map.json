@@ -356,6 +356,15 @@
     },
     "note": "Page ❖ Chat / File type list, Style=Photovideo (tiles three a row)"
   },
+  "MeetingCard": {
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "d1e06407961a10a621adaed5da45f803890eaa45",
+      "name": "Eventcardinvitation"
+    },
+    "note": "« Calendar / Event Invitation Card », Property 1=Created (16123:31422; mobile 16123:31544, the layout kept for a bubble); no location, attendees nor answers: the message carries none"
+  },
   "MenuAction": {
     "status": "mapped",
     "figma": {

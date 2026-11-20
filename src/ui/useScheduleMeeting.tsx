@@ -5,6 +5,7 @@ import { Button, Snackbar } from '@linagora/twake-mui'
 
 import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
 import {
+  type CreatedMeeting,
   meetingMessageText,
   newEventUrl,
   type MeetingAttendees
@@ -29,8 +30,10 @@ export interface ScheduleMeeting {
  * « Schedule a meeting » of a room (D672), only with TWAKE_CALENDAR_URL: the
  * form of Twake Calendar in a dialog (`MeetingDialog`), a cozy-stack intent,
  * then, the event created, a message to the room through `send`, the
- * composer's. Not signed in to the Twake SSO in this page, the click signs
- * in first, as the Drive picker does (hidden frame, then popup); without the
+ * composer's: the text every client reads, and the meeting itself, which
+ * Twake Chat draws as a card (Dxxx). Not signed in to the Twake SSO in this
+ * page, the click signs in first, as the Drive picker does (hidden frame,
+ * then popup); without the
  * stack of the workplace, or when that sign-in fails, `/newEvent` of
  * Calendar opens in a tab instead.
  *
@@ -44,7 +47,7 @@ export interface ScheduleMeeting {
  */
 export function useScheduleMeeting(
   roomId: string,
-  send: (text: string) => void
+  send: (text: string, meeting: CreatedMeeting) => void
 ): ScheduleMeeting {
   const { t, lang } = useI18n()
   const { app, accountKey, userId, twakeCalendarUrl } = useChatApp()
@@ -69,7 +72,7 @@ export function useScheduleMeeting(
     if (ending.outcome === 'created') {
       // The zone of the sender, when Calendar names none it knows
       const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
-      send(meetingMessageText(ending.meeting, lang, timeZone))
+      send(meetingMessageText(ending.meeting, lang, timeZone), ending.meeting)
     } else if (ending.outcome === 'unavailable') {
       openTab(Promise.resolve(formUrl(attendees.emails)), setRefusedTab)
     }

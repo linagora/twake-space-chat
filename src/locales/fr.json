@@ -1168,7 +1168,10 @@
     "schedule": "Planifier une réunion",
     "unavailable": "Twake Calendar n'a pas pu s'ouvrir ici.",
     "openCalendar": "Ouvrir Twake Calendar",
-    "attendeesUnavailable": "Les participants n'ont pas pu être ajoutés"
+    "attendeesUnavailable": "Les participants n'ont pas pu être ajoutés",
+    "when": "Quand",
+    "join": "Rejoindre la visio",
+    "seeInCalendar": "Voir dans votre agenda"
   },
   "status": {
     "set": "Définir mon statut",

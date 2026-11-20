@@ -132,10 +132,10 @@ export function useRoomComposer({
   const voice = useVoiceMessage(roomId, report)
   const poll = usePoll(roomId, report)
   // Never a command of a bot: the text starts with its 📅, not the title
-  const meeting = useScheduleMeeting(roomId, text => {
+  const meeting = useScheduleMeeting(roomId, (text, created) => {
     report(null)
     stickToBottom()
-    void send(text, { input: 'pointer' })
+    void send(text, { input: 'pointer', meeting: created })
   })
   return {
     botCommands,

@@ -1168,7 +1168,10 @@
     "schedule": "Lên lịch họp",
     "unavailable": "Không thể mở Twake Calendar tại đây.",
     "openCalendar": "Mở Twake Calendar",
-    "attendeesUnavailable": "Không thể thêm người tham dự"
+    "attendeesUnavailable": "Không thể thêm người tham dự",
+    "when": "Thời gian",
+    "join": "Tham gia họp video",
+    "seeInCalendar": "Xem trong lịch"
   },
   "status": {
     "set": "Đặt trạng thái của tôi",
