@@ -4,7 +4,7 @@ import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 import { type Diagnostics } from '@/application/ports/Diagnostics'
 
 // A device that sends the backup key does so a little after the verification
-// is done; one that never does is not waited for longer than this (D751).
+// is done; one that never does is not waited for longer than this (Dxxx).
 const KEY_WAIT_MS = 10 * 60 * 1000
 
 /**
@@ -52,7 +52,11 @@ export function historyRestorer(
     cancel = stop
     // Listening first: a key cached while we ask is not missed
     client.on(CryptoEvent.KeyBackupDecryptionKeyCached, onKey)
-    const key = await client.getCrypto()?.getSessionBackupPrivateKey()
+    // A store that cannot be read is no key yet: the wait goes on
+    const key = await client
+      .getCrypto()
+      ?.getSessionBackupPrivateKey()
+      .catch(() => null)
     if (key && isWaiting()) onKey()
   }
 
