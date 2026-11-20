@@ -117,6 +117,47 @@ const memberRow = async (name: string): Promise<HTMLElement> => {
   return row
 }
 
+/** The innermost element of `row` that holds the whole `id`. */
+function idLine(row: HTMLElement, id: string): HTMLElement {
+  const holders = Array.from(row.querySelectorAll<HTMLElement>('*')).filter(
+    element => element.textContent === id
+  )
+  const line = holders.at(-1)
+  if (!line) throw new Error(`no element holds ${id} alone`)
+  return line
+}
+
+/** The elements the id is made of, when it is drawn in several pieces. */
+const idPieces = (row: HTMLElement, id: string): HTMLElement[] =>
+  Array.from(idLine(row, id).querySelectorAll<HTMLElement>('*'))
+
+/**
+ * jsdom draws nothing, so the cut is read from the styles: one box holds the
+ * whole id on one line and ends it with an ellipsis; nothing inside it cuts
+ * a second time, nor lays the id out as flex items, which that ellipsis
+ * would not reach.
+ */
+function expectOneCutAtTheEnd(row: HTMLElement, id: string): void {
+  const boxes = Array.from(row.querySelectorAll<HTMLElement>('*')).filter(
+    element => id.includes(element.textContent) && element.textContent !== ''
+  )
+  const cuts = boxes.filter(
+    box => getComputedStyle(box).textOverflow === 'ellipsis'
+  )
+  expect(cuts.map(box => box.textContent)).toEqual([id])
+  const [line] = cuts
+  if (!line) throw new Error('no ellipsis')
+  const cut = getComputedStyle(line)
+  expect(cut.whiteSpace).toBe('nowrap')
+  expect(cut.overflow).toBe('hidden')
+  expect(
+    boxes
+      .filter(box => line.contains(box))
+      .map(box => getComputedStyle(box).display)
+      .filter(display => display.includes('flex'))
+  ).toEqual([])
+}
+
 describe('RoomMembers', () => {
   beforeEach(() => {
     mockSetSearchParams.mockClear()
@@ -200,20 +241,68 @@ describe('RoomMembers', () => {
     expect(name.textOverflow).toBe('ellipsis')
   })
 
-  it('cuts a long id in its middle, its server always in view', async () => {
-    setup({ members: [aMember('@bob:localhost', { name: 'Bob' })] })
+  // Issue #1205: in a narrow row the local part of the id vanished to a stump
+  // of « @ » while the server stayed whole. The id is cut at its end, in one
+  // place, as any one-line text (reverses the member id of D632).
+  describe.each([
+    // The id of the report: hyphens in its server name
+    '@tprudentova:space.twake-dev.lin-saas.com',
+    // No hyphen anywhere: no place where a browser may break it
+    '@tprudentova:space.twakedev.linsaas.example.com'
+  ])('the id %s, too long for its row', id => {
+    it('never gives up its start while its server stays whole', async () => {
+      setup({ members: [aMember(id, { name: 'Taisiya' })] })
 
-    const row = await memberRow('@bob:localhost')
-    // The whole id is still read and found whole
-    expect(row.textContent).toContain('@bob:localhost')
-    const start = getComputedStyle(within(row).getByText('@bob'))
-    expect(start.minWidth).toBe('0')
-    expect(start.overflow).toBe('hidden')
-    expect(start.textOverflow).toBe('ellipsis')
-    expect(start.whiteSpace).toBe('nowrap')
-    expect(
-      getComputedStyle(within(row).getByText(':localhost')).flexShrink
-    ).toBe('0')
+      expect(
+        idPieces(await memberRow('Taisiya'), id).filter(
+          piece => getComputedStyle(piece).flexShrink === '0'
+        )
+      ).toEqual([])
+    })
+
+    it('is cut in one place, by one ellipsis at its end', async () => {
+      setup({ members: [aMember(id, { name: 'Taisiya' })] })
+
+      expectOneCutAtTheEnd(await memberRow('Taisiya'), id)
+    })
+
+    it('stays whole in the row, for a reader and a search of the page', async () => {
+      setup({ members: [aMember(id, { name: 'Taisiya' })] })
+
+      expect((await memberRow('Taisiya')).textContent).toContain(id)
+    })
+
+    it.each([
+      ['an owner', { role: 'admin', powerLevel: 100, isOwner: true }],
+      ['someone invited', { isInvited: true }],
+      ['a reader', { isReadOnly: true }]
+    ] as const)('is cut the same beside the label of %s', async (_, what) => {
+      setup({ members: [aMember(id, { name: 'Taisiya', ...what })] })
+
+      const row = await memberRow('Taisiya')
+      expect(row.textContent).not.toBe(`Taisiya${id}`)
+      expect(
+        idPieces(row, id).filter(
+          piece => getComputedStyle(piece).flexShrink === '0'
+        )
+      ).toEqual([])
+      expectOneCutAtTheEnd(row, id)
+    })
+
+    it('is cut the same for a banned person', async () => {
+      setup({
+        banned: [aMember(id, { name: 'Taisiya' })],
+        bansEnabled: true
+      })
+
+      const row = await screen.findByTestId('banned-member')
+      expect(
+        idPieces(row, id).filter(
+          piece => getComputedStyle(piece).flexShrink === '0'
+        )
+      ).toEqual([])
+      expectOneCutAtTheEnd(row, id)
+    })
   })
 
   it('shows no banned section while nobody is banned', async () => {

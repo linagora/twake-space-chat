@@ -4,14 +4,14 @@
 // capitalised (D383); a 200-character author stays in the bubble, its Bot
 // badge in view; Arabic reads right to left; a long author leaves the reply
 // of a thread in view; a long id stays in its quote, its reply bar, its call
-// window; a file keeps its extension and size; a long id in the members
-// keeps its server; a long space name and a poll with a long link stay on
+// window; a file keeps its extension and size (a long id in the members:
+// `member-id-truncation.e2e.ts`); a long space name and a poll with a long link stay on
 // their card.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { type Fixtures, openRoom, showRoomInfo, signIn } from './flows'
+import { type Fixtures, openRoom, signIn } from './flows'
 import { overflowsWidth } from './layout'
 import {
   bobSays,
@@ -321,35 +321,6 @@ test('a space with a 120-letter name stays on its card', async fixtures => {
   expect(
     await overflowingAcross(browser, '[data-testid="space-landing"]')
   ).toEqual([])
-  expect(await overflowsWidth(browser)).toBe(false)
-})
-
-// Report E #26: two ids that differ by their server alone
-// (`@alice:linagora.com`, `@alice:linagora.com.evil.example`) never read the
-// same in the members: a long id is cut in its middle, its server in view
-test('a long Matrix id in the members keeps its server in view', async fixtures => {
-  const { browser, screen } = fixtures
-  const stamp = String(Date.now())
-  const name = `Long member ${stamp}`
-  const member = await registerPerson(LONG_LOCALPART, `Member ${stamp}`)
-  await aliceRoomWith(name, [member])
-  await onPhone(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-
-  const row = screen
-    .getByTestId('member')
-    .filter({ hasText: `Member ${stamp}` })
-  await expect(row).toBeVisible({ timeout: 30_000 })
-  const server = member.userId.slice(member.userId.indexOf(':'))
-  const start = LONG_LOCALPART.slice(0, 12)
-  // The server and the start of the id, in that row among the others
-  expect(
-    await isTextInView(browser, '[data-testid="member"]', server, start)
-  ).toBe(true)
-  expect(
-    await isTextInView(browser, '[data-testid="member"]', `@${start}`, server)
-  ).toBe(true)
   expect(await overflowsWidth(browser)).toBe(false)
 })
 
