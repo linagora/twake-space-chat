@@ -27,6 +27,7 @@ import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type Notifier } from '@/application/ports/Notifier'
 import { type OwnProfile } from '@/application/ports/OwnProfile'
 import { type Polls } from '@/application/ports/Polls'
+import { type ScheduledMessages } from '@/application/ports/ScheduledMessages'
 import {
   type Presence,
   type StatusListener
@@ -197,6 +198,7 @@ import {
   makeEndPoll,
   makeVotePoll
 } from '@/application/useCases/polls'
+import { makeScheduledMessages } from '@/application/useCases/scheduledMessages'
 import {
   makeApproveIdentity,
   makeFetchIdentityWarnings,
@@ -362,6 +364,8 @@ export function createChatApp(deps: {
   /** Absent in tests: no status, no polls (D54). */
   presence?: Presence
   polls?: Polls
+  /** Absent in tests: no scheduled messages (#1185). */
+  scheduledMessages?: ScheduledMessages
   /** Absent in tests: no edit of the user's own profile (D239). */
   ownProfile?: OwnProfile
   /** Absent without a ToM server (D63). */
@@ -404,6 +408,7 @@ export function createChatApp(deps: {
     callFrame,
     presence,
     polls,
+    scheduledMessages,
     ownProfile,
     gifs,
     notifier = new InMemoryNotifier()
@@ -683,6 +688,10 @@ export function createChatApp(deps: {
       editPoll: polls ? makeEditPoll({ polls, analytics }) : null,
       sendGif: gifs ? makeSendGif({ gifs, sendAttachment, analytics }) : null
     },
+    /** « Schedule message » (#1185); null without the port (tests). */
+    scheduled: scheduledMessages
+      ? makeScheduledMessages({ scheduledMessages, analytics })
+      : null,
     attachments: {
       fetchMedia: makeFetchMedia({ chatRepository }),
       fetchLinkPreview: makeFetchLinkPreview({ chatRepository }),
