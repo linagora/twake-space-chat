@@ -9,6 +9,7 @@ import { type Message } from './message'
  * - `token_failed`: the token service refused or did not answer.
  * - `token_refused`: the token service answered with an HTTP error.
  * - `token_bad_response`: its answer was no call server.
+ * - `token_timeout`: it did not answer in time.
  * - `media_failed`: no microphone or camera could be opened.
  * - `connection_failed`: the call server could not be reached.
  */
@@ -19,12 +20,17 @@ export type CallError =
   | 'token_failed'
   | 'token_refused'
   | 'token_bad_response'
+  | 'token_timeout'
   | 'media_failed'
   | 'connection_failed'
   /** This device is in the call from another tab or frame. */
   | 'joined_elsewhere'
   /** The call drawn in a frame could not open, or failed before the user was in. */
   | 'frame_failed'
+
+/** A join that failed: the HTTP status of a `token_refused` comes with it. */
+export type CallJoinResult =
+  { ok: true } | { ok: false; error: CallError; status?: number }
 
 export type CallMediaKind = 'microphone' | 'camera' | 'screen'
 

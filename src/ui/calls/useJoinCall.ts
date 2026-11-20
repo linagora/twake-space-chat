@@ -1,6 +1,9 @@
 import { type InputMethod } from '@/application/analytics/events'
-import { type CallChoice, type CallError, type CallTile } from '@/domain/call'
-import { type Result } from '@/domain/result'
+import {
+  type CallChoice,
+  type CallJoinResult,
+  type CallTile
+} from '@/domain/call'
 
 import { useChatApp } from '../chatAppContext'
 import { useDevFlag } from '../devFlags'
@@ -17,7 +20,8 @@ import { useI18n } from '../useI18n'
  * the choice with the self tile (a join whose inputs the browser refused is
  * ok, listen-only) and toasts `call.error.media_failed` when the microphone
  * or camera asked is not live. A frame join has no tiles: no toast. Without controls it does
- * nothing and answers `undefined`.
+ * nothing and answers `undefined`. A failed join answers its code and, for a
+ * refusal of the call server, the HTTP status (`CallJoinResult`).
  *
  * Used by: CallEntry (PreCallDialog), VoiceRooms (useToggleVoiceRoom),
  * IncomingCallBanner (answerRing).
@@ -28,7 +32,7 @@ export function useJoinCall(): (
   isDirect: boolean,
   input: InputMethod,
   threadRoot?: string
-) => Promise<Result<CallError>> | undefined {
+) => Promise<CallJoinResult> | undefined {
   const { app } = useChatApp()
   const { t } = useI18n()
   const [isMeetIframe] = useDevFlag('meetIframe')
