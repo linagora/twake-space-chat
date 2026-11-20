@@ -74,6 +74,11 @@ export interface RichTextProps {
     /** The title of the window it opens. */
     title: string
     closeLabel: string
+    /** The name of the Copy button of the window, then once it copied. */
+    copyLabel: string
+    copiedLabel: string
+    /** The browser refused the copy: the caller says it (a toast). */
+    onCopyRefused?: () => void
   }
 }
 
@@ -420,6 +425,9 @@ export function RichText({
           code={expandedCode}
           title={expandCode.title}
           closeLabel={expandCode.closeLabel}
+          copyLabel={expandCode.copyLabel}
+          copiedLabel={expandCode.copiedLabel}
+          onCopyRefused={expandCode.onCopyRefused}
           onClose={() => {
             setExpandedCode(null)
           }}

@@ -1,3 +1,5 @@
+import { type ThreadFollow } from './threadFollow'
+
 /**
  * What a room tells the user about: every message, only mentions of them
  * (« muted »), or nothing at all.
@@ -35,6 +37,17 @@ export interface IncomingMessage {
   isDirect: boolean
   /** The message names the user, or the whole room. */
   isMention: boolean
+  /** A reply in a thread: whether the user follows it (D60). */
+  thread?: ThreadFollow
+}
+
+/**
+ * As the unread count (D60): a muted thread says nothing, an unfollowed one
+ * only its mentions.
+ */
+function isSilentThread({ thread, isMention }: IncomingMessage): boolean {
+  if (!thread) return false
+  return thread.isMuted || (!thread.isFollowing && !isMention)
 }
 
 /**
@@ -47,7 +60,9 @@ export function shouldNotify(
   level: NotificationLevel,
   settings: NotificationSettings
 ): boolean {
-  if (message.isOwn || level === 'none') return false
+  if (message.isOwn || level === 'none' || isSilentThread(message)) {
+    return false
+  }
   if (message.isMention) return true
   if (level === 'mentions') return false
   return (
