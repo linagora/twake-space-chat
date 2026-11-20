@@ -3,7 +3,9 @@ import {
   type WorkplaceStack
 } from '@/adapters/drive/WorkplaceStack'
 import {
+  type MeetingAnswer,
   type MeetingDraft,
+  type MeetingPartstat,
   type MeetingScheduleEvents,
   type MeetingScheduler
 } from '@/application/ports/MeetingScheduler'
@@ -22,19 +24,20 @@ export const READY_TIMEOUT_MS = 30_000
  * workplace sends to Calendar, as the composer of Twake Mail (D65).
  * Calendar gives back the event created, or null when the form was closed
  * without saving, and throws when it cannot serve it (README of
- * twake-calendar-frontend, « Cozy-stack intents »).
+ * twake-calendar-frontend, « Cozy-stack intents »). The answer of an
+ * invited reader opens the event, a second intent (OPEN, data `{ uid,
+ * partstat }`), which gives back `{ partstat }` or null; a stack or a
+ * Calendar without it refuses it.
  */
 export class TwakeCalendarScheduler implements MeetingScheduler {
   readonly #stack: WorkplaceStack
   readonly #intent: ShownIntent
+  readonly #event: ShownIntent
 
   constructor(stack: WorkplaceStack) {
     this.#stack = stack
-    this.#intent = new ShownIntent(
-      stack,
-      'io.cozy.calendar.events',
-      READY_TIMEOUT_MS
-    )
+    this.#intent = new ShownIntent(stack, DOCTYPE, READY_TIMEOUT_MS)
+    this.#event = new ShownIntent(stack, DOCTYPE, READY_TIMEOUT_MS, 'OPEN')
   }
 
   isSignedIn(): boolean {
@@ -58,7 +61,35 @@ export class TwakeCalendarScheduler implements MeetingScheduler {
     return readCreatedMeeting(result)
   }
 
+  async openEvent(
+    container: HTMLElement,
+    request: { uid: string; partstat: MeetingAnswer },
+    events: MeetingScheduleEvents
+  ): Promise<MeetingPartstat | null> {
+    const result = await this.#event.start(container, request, events)
+    return readPartstat(result)
+  }
+
+  /** One dialog at a time: whichever of the two is shown goes. */
   stop(): void {
     this.#intent.stop()
+    this.#event.stop()
   }
+}
+
+const DOCTYPE = 'io.cozy.calendar.events'
+
+const PARTSTATS: readonly MeetingPartstat[] = [
+  'ACCEPTED',
+  'DECLINED',
+  'TENTATIVE'
+]
+
+/** The answer of `{ partstat }`, read as untrusted; null for anything else. */
+function readPartstat(result: unknown): MeetingPartstat | null {
+  const partstat: unknown =
+    typeof result === 'object' && result !== null
+      ? (result as { partstat?: unknown }).partstat
+      : null
+  return PARTSTATS.find(known => known === partstat) ?? null
 }

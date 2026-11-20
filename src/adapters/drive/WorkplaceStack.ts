@@ -193,7 +193,7 @@ export class ShownIntent {
   readonly #stack: WorkplaceStack
   readonly #doctype: string
   readonly #readyTimeoutMs: number
-  readonly #verb: 'CREATE' | 'PICK'
+  readonly #verb: 'CREATE' | 'PICK' | 'OPEN'
   #started: StartedIntent | null = null
   #run = 0
   /** Settles the intent shown with null */
@@ -203,7 +203,7 @@ export class ShownIntent {
     stack: WorkplaceStack,
     doctype: string,
     readyTimeoutMs: number,
-    verb: 'CREATE' | 'PICK' = 'CREATE'
+    verb: 'CREATE' | 'PICK' | 'OPEN' = 'CREATE'
   ) {
     this.#stack = stack
     this.#doctype = doctype
