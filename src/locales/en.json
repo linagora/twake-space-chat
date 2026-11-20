@@ -457,10 +457,10 @@
     }
   },
   "security": {
-    "banner": "This device is not verified: some messages cannot be read.",
+    "banner": "You are signed in, but this device can't read your encrypted messages yet. Verify it to read them.",
     "verify": "Verify this device",
     "title": "Verify this device",
-    "explain": "Enter the recovery key of your account. It is never stored.",
+    "explain": "Verifying proves this device is yours, so it can read your encrypted messages. Enter the recovery key of your account. It is never stored.",
     "key": "Recovery key",
     "submit": "Verify",
     "invalid": "This is not the recovery key of your account.",
