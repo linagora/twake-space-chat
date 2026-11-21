@@ -1,6 +1,5 @@
 import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
-import { type RoomList } from '@/application/ports/RoomList'
 import {
   type RoomManagement,
   type RoomManagementError
@@ -8,7 +7,6 @@ import {
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
 import { type ArchivedRoom } from '@/domain/roomArchive'
-import { isRoomListSettled } from '@/domain/roomListProgress'
 import {
   isValidSlug,
   levelOfRole,
@@ -34,25 +32,6 @@ import { tracked } from './tracked'
 interface Deps {
   roomManagement: RoomManagement
   analytics: Analytics
-}
-
-interface ListDeps {
-  roomList: Pick<RoomList, 'fetchRoomListProgress'>
-}
-
-const SETTLE_POLL_MS = 500
-const SETTLE_LIMIT_MS = 10_000
-
-/**
- * The conversation with a person is chosen among the rooms the client holds
- * (PR #1379): wait for the list to be settled, 10 s at most; false on timeout.
- */
-async function waitForRoomList({ roomList }: ListDeps): Promise<boolean> {
-  for (let waited = 0; waited < SETTLE_LIMIT_MS; waited += SETTLE_POLL_MS) {
-    if (isRoomListSettled(await roomList.fetchRoomListProgress())) return true
-    await new Promise(resolve => setTimeout(resolve, SETTLE_POLL_MS))
-  }
-  return false
 }
 
 export type CreateRoomError =
@@ -142,9 +121,8 @@ export type StartDirectChat = (
 
 export function makeStartDirectChat({
   roomManagement,
-  analytics,
-  roomList
-}: Deps & ListDeps): StartDirectChat {
+  analytics
+}: Deps): StartDirectChat {
   return (text, input) =>
     tracked(
       analytics,
@@ -152,7 +130,6 @@ export function makeStartDirectChat({
       async (): Promise<CreateRoomResult<StartDirectChatError>> => {
         const userId = parseMatrixUserId(text)
         if (userId === null) return { ok: false, error: 'invalid_user' }
-        await waitForRoomList({ roomList })
         return roomManagement.saveDirectRoom(userId)
       },
       errorCode => ({ name: 'direct_room_create_failed', errorCode })
@@ -165,27 +142,20 @@ export type FetchConversationOf = (
 ) => Promise<ConversationLink | null>
 
 export function makeFetchConversationOf({
-  roomManagement,
-  roomList
-}: Pick<Deps, 'roomManagement'> & ListDeps): FetchConversationOf {
-  // A list that never settled shows no link: this read is not refreshed at
-  // each sync, so a choice made on part of the rooms would stay on screen
-  return async roomId =>
-    (await waitForRoomList({ roomList }))
-      ? roomManagement.fetchConversationOf(roomId)
-      : null
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): FetchConversationOf {
+  // A failure rejects: the screen asks again, no link is never cached
+  return roomId => roomManagement.fetchConversationOf(roomId)
 }
 
 /** A room of two opened from the list becomes the conversation; never fails. */
 export type AdoptConversation = (roomId: string) => Promise<void>
 
 export function makeAdoptConversation({
-  roomManagement,
-  roomList
-}: Pick<Deps, 'roomManagement'> & ListDeps): AdoptConversation {
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): AdoptConversation {
   return async roomId => {
     try {
-      if (!(await waitForRoomList({ roomList }))) return
       await roomManagement.saveConversationAdoption(roomId)
     } catch {
       // The open of the room never depends on it

@@ -71,7 +71,7 @@ import {
 /** The list of `startSlidingSync`, widened by this many rooms at a time. */
 export const ROOM_LIST = 'all'
 export const ROOM_LIST_STEP = 100
-// The automatic maximum of the list lives in the domain, with `isRoomListSettled`
+// The automatic maximum of the list lives in the domain
 export { ROOM_LIST_AUTO_MAX }
 /** The pause before an automatic step: the open room and the typing go first. */
 const ROOM_LIST_STEP_DELAY_MS = 250
