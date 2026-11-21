@@ -4,7 +4,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Avatar } from '@linagora/twake-mui'
 
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
-import { type AnnouncedMeeting, meetingWhen } from '@/domain/meeting'
+import { type AnnouncedMeeting, meetingCardWhen } from '@/domain/meeting'
 import { type RoomMemberDetail } from '@/domain/roomManagement'
 import { MeetingCard } from '@/ds/MeetingCard/MeetingCard'
 
@@ -20,8 +20,8 @@ import { useMeetingAnswer } from './useMeetingAnswer'
  * place of its text and of the preview of its links.
  *
  * How it works: reads the language of the reader and the zone of the
- * browser (`Intl`) at render, so the tile and « When » are the reader's; an
- * all-day meeting is read in UTC, as `meetingWhen` does. A link gets the
+ * browser (`Intl`) at render, so the tile, the day line and the zone are the
+ * reader's (`meetingCardWhen`); an all-day meeting is read in UTC. A link gets the
  * label that vouches for it (« Join », « See in your
  * Calendar ») only on the origin of Meet or of Calendar of the deployment:
  * any member can send the meeting, any other link shows its host, and a
@@ -55,6 +55,7 @@ export function MeetingMessage({
     new Intl.DateTimeFormat(lang, { ...options, timeZone: tileZone }).format(
       start
     )
+  const { when, zone } = meetingCardWhen(meeting, lang, readerZone)
   const video = labelled(
     meeting.videoConferenceUrl,
     app.meetUrl,
@@ -85,7 +86,8 @@ export function MeetingMessage({
         month={part({ month: 'short' })}
         day={part({ day: 'numeric' })}
         whenLabel={t('meeting.when')}
-        when={meetingWhen(meeting, lang, readerZone)}
+        when={when}
+        zone={zone}
         video={
           video && {
             ...video,

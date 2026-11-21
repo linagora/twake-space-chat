@@ -21,9 +21,11 @@ export interface MeetingCardProps {
   /** The tile: « Nov » and « 12 », in the language of the reader. */
   month: string
   day: string
-  /** « When », for screen readers, and the date and hours, one line. */
+  /** « When », for screen readers, and the day and hours, one short line. */
   whenLabel: string
   when: string
+  /** The zone of those hours, on its own line; null or absent: none. */
+  zone?: string | null
   /**
    * The video conference, its label and its copy; null: none. `isService`:
    * the screen vouches for the link (the origin of Meet), which then gets
@@ -82,6 +84,7 @@ export function MeetingCard({
   day,
   whenLabel,
   when,
+  zone,
   video,
   calendar,
   onJoinClick,
@@ -125,10 +128,15 @@ export function MeetingCard({
           <Box component="span" sx={visuallyHidden}>
             {whenLabel}
           </Box>
-          {/* One element: the hours and the zone read as one line */}
+          {/* The day and the hours; the zone has its line below */}
           <Typography variant="body3" component="p">
             {when}
           </Typography>
+          {zone ? (
+            <Typography variant="caption" component="p" color="text.secondary">
+              {zone}
+            </Typography>
+          ) : null}
         </Box>
       </Box>
       <Box
@@ -142,7 +150,9 @@ export function MeetingCard({
       >
         {attendees && attendees.avatars.length > 0 ? (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <AvatarStack>{attendees.avatars.slice(0, MAX_FACES)}</AvatarStack>
+            <AvatarStack isFlush>
+              {attendees.avatars.slice(0, MAX_FACES)}
+            </AvatarStack>
             <Typography variant="body3" color="text.secondary">
               {attendees.label}
             </Typography>
@@ -221,7 +231,10 @@ function VideoRow({
   )
 }
 
-/** « Yes | No », two halves of the width, named as a group. */
+/**
+ * « Yes | No »: one control of two halves, one border and a divider between,
+ * named as a group; each half a text button of the theme.
+ */
 function Answers({
   answers
 }: {
@@ -232,16 +245,27 @@ function Answers({
       role="group"
       aria-label={answers.label}
       data-testid="meeting-answers"
-      sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}
+      sx={theme => ({
+        display: 'grid',
+        gridTemplateColumns: '1fr 1fr',
+        overflow: 'hidden',
+        borderRadius: 1.25,
+        border: `1px solid ${theme.vars.palette.divider}`
+      })}
     >
       {(['yes', 'no'] as const).map(answer => (
         <Button
           key={answer}
-          // The outlined of the theme, as the answers of the assistant
-          // (QuestionButtons): its `inherit` stays dark grey on the dark scheme
-          variant="outlined"
+          variant="text"
+          color="inherit"
           data-testid={`meeting-${answer}`}
           startIcon={<Icon icon={answer === 'yes' ? Check : Cross} />}
+          sx={theme => ({
+            borderRadius: 0,
+            ...(answer === 'yes' && {
+              borderRight: `1px solid ${theme.vars.palette.divider}`
+            })
+          })}
           onClick={() => {
             answers.onAnswer(answer)
           }}
