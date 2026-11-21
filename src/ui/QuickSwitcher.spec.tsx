@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type Contact } from '@/domain/contact'
@@ -28,8 +28,10 @@ const mockApp = {
   rooms: {
     fetchRoomList: () => Promise.resolve([]),
     fetchPublicRooms: jest.fn((): Promise<unknown[]> => Promise.resolve([])),
-    startDirectChat: jest.fn(() =>
-      Promise.resolve({ ok: true as const, roomId: '!new' })
+    startDirectChat: jest.fn(
+      (): Promise<
+        { ok: true; roomId: string } | { ok: false; error: string }
+      > => Promise.resolve({ ok: true as const, roomId: '!new' })
     )
   },
   contacts: {
@@ -414,6 +416,280 @@ describe('QuickSwitcher', () => {
     ])('offers no Join for %s', async (_name, text) => {
       await typeInSwitcher(text)
       expect(screen.queryByText(/switcher\.joinAddress/)).toBeNull()
+    })
+  })
+
+  // Writing to a person may take a few seconds right after the app loads
+  // (the room index and the candidate rooms load first): the person chosen
+  // shows it, and a second press starts no second conversation
+  describe('a person whose conversation is being opened', () => {
+    const quentin: Contact = {
+      userId: '@qbis:x',
+      displayName: 'Quentin Bis',
+      firstName: null,
+      lastName: null,
+      emails: [],
+      phones: [],
+      avatarUrl: null
+    }
+    type Opened = { ok: true; roomId: string } | { ok: false; error: string }
+    let finish: (result: Opened) => void = () => undefined
+    // In progress: busy, or disabled, as a screen reader reads it
+    const isInProgress = (element: HTMLElement): boolean =>
+      element.getAttribute('aria-busy') === 'true' ||
+      element.getAttribute('aria-disabled') === 'true'
+    const findQuentin = (): Promise<HTMLElement> =>
+      screen.findByRole('option', { name: /Quentin Bis/ }, { timeout: 2000 })
+
+    beforeEach(() => {
+      mockNavigate.mockClear()
+      mockApp.rooms.startDirectChat.mockReset()
+      mockApp.rooms.startDirectChat.mockImplementation(
+        () =>
+          new Promise<Opened>(resolve => {
+            finish = resolve
+          })
+      )
+      mockApp.contacts.searchContacts.mockResolvedValue([quentin])
+      const client = new QueryClient({
+        defaultOptions: { queries: { staleTime: Infinity } }
+      })
+      client.setQueryData(chatKeys.rooms('account'), [entry])
+      renderWithTheme(
+        <QueryClientProvider client={client}>
+          <QuickSwitcher />
+        </QueryClientProvider>
+      )
+      act(() => {
+        fireEvent.keyDown(document, { key: 'k', code: 'KeyK', ctrlKey: true })
+      })
+      fireEvent.change(screen.getByRole('combobox'), {
+        target: { value: 'quentin' }
+      })
+    })
+    afterEach(async () => {
+      // Nothing left waiting for the next test
+      await act(async () => {
+        finish({ ok: true, roomId: '!new' })
+        await Promise.resolve()
+      })
+      mockApp.contacts.searchContacts.mockResolvedValue([])
+      mockApp.rooms.startDirectChat.mockImplementation(() =>
+        Promise.resolve({ ok: true as const, roomId: '!new' })
+      )
+    })
+
+    it('the chosen person shows it is in progress, still named', async () => {
+      fireEvent.click(await findQuentin())
+
+      await waitFor(() => {
+        expect(
+          isInProgress(screen.getByRole('option', { name: /Quentin Bis/ }))
+        ).toBe(true)
+      })
+      // The same row, in place: no spinner instead of the name
+      const option = screen.getByRole('option', { name: /Quentin Bis/ })
+      expect(option.textContent).toContain('@qbis:x')
+    })
+
+    it('a second press while in progress starts no second conversation', async () => {
+      fireEvent.click(await findQuentin())
+      await waitFor(() => {
+        expect(
+          isInProgress(screen.getByRole('option', { name: /Quentin Bis/ }))
+        ).toBe(true)
+      })
+      fireEvent.click(screen.getByRole('option', { name: /Quentin Bis/ }))
+      await act(() => Promise.resolve())
+      expect(mockApp.rooms.startDirectChat).toHaveBeenCalledTimes(1)
+
+      await act(async () => {
+        finish({ ok: true, roomId: '!new' })
+        await Promise.resolve()
+      })
+      await waitFor(() => {
+        expect(mockNavigate).toHaveBeenCalledWith('/rooms/!new', {
+          state: { compose: true }
+        })
+      })
+      expect(mockNavigate).toHaveBeenCalledTimes(1)
+    })
+
+    it('keyboard only: a second Enter while in progress starts no second conversation', async () => {
+      await findQuentin()
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
+      await waitFor(() => {
+        expect(
+          isInProgress(screen.getByRole('option', { name: /Quentin Bis/ }))
+        ).toBe(true)
+      })
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
+      await act(() => Promise.resolve())
+
+      expect(mockApp.rooms.startDirectChat).toHaveBeenCalledTimes(1)
+      expect(mockApp.rooms.startDirectChat).toHaveBeenCalledWith(
+        '@qbis:x',
+        'keyboard'
+      )
+    })
+
+    it('the switcher closes once the conversation with the person opens', async () => {
+      fireEvent.click(await findQuentin())
+      await waitFor(() => {
+        expect(
+          isInProgress(screen.getByRole('option', { name: /Quentin Bis/ }))
+        ).toBe(true)
+      })
+      // Still there while the conversation is being made
+      expect(screen.getByRole('combobox')).toBeTruthy()
+
+      await act(async () => {
+        finish({ ok: true, roomId: '!new' })
+        await Promise.resolve()
+      })
+
+      await waitFor(() => {
+        expect(mockNavigate).toHaveBeenCalledWith('/rooms/!new', {
+          state: { compose: true }
+        })
+      })
+      expect(screen.queryByRole('combobox')).toBeNull()
+    })
+
+    it('a failure gives the person back, with the error in place', async () => {
+      fireEvent.click(await findQuentin())
+      await waitFor(() => {
+        expect(
+          isInProgress(screen.getByRole('option', { name: /Quentin Bis/ }))
+        ).toBe(true)
+      })
+
+      await act(async () => {
+        finish({ ok: false, error: 'request_failed' })
+        await Promise.resolve()
+      })
+
+      expect(await screen.findByTestId('switcher-error')).toBeTruthy()
+      await waitFor(() => {
+        expect(
+          isInProgress(screen.getByRole('option', { name: /Quentin Bis/ }))
+        ).toBe(false)
+      })
+      expect(mockNavigate).not.toHaveBeenCalled()
+    })
+  })
+
+  // Never a second conversation for one press: a person pressed again while
+  // their conversation is still being made starts nothing, even when someone
+  // else was chosen in between; that other person gets their own
+  describe('a person chosen again after another one, both still being opened', () => {
+    const person = (userId: string, displayName: string): Contact => ({
+      userId,
+      displayName,
+      firstName: null,
+      lastName: null,
+      emails: [],
+      phones: [],
+      avatarUrl: null
+    })
+    type Opened = { ok: true; roomId: string } | { ok: false; error: string }
+    let pending: ((result: Opened) => void)[] = []
+    const quentin = (): HTMLElement =>
+      screen.getByRole('option', { name: /@qbis:x/ })
+    const quinn = (): HTMLElement =>
+      screen.getByRole('option', { name: /@qter:x/ })
+    // In progress: busy, or disabled, as a screen reader reads it
+    const isInProgress = (element: HTMLElement): boolean =>
+      element.getAttribute('aria-busy') === 'true' ||
+      element.getAttribute('aria-disabled') === 'true'
+    // As the user sees it: B waits too, then A is pressed again
+    const bWaits = (): Promise<void> =>
+      waitFor(() => {
+        expect(isInProgress(quinn())).toBe(true)
+      })
+    // Moves the active option with the arrows until it is `option`
+    const moveTo = (option: HTMLElement): void => {
+      const field = screen.getByRole('combobox')
+      for (let step = 0; step < 10; step++) {
+        if (field.getAttribute('aria-activedescendant') === option.id) return
+        fireEvent.keyDown(field, { key: 'ArrowDown' })
+      }
+      throw new Error('option never active')
+    }
+
+    beforeEach(async () => {
+      pending = []
+      mockNavigate.mockClear()
+      mockApp.rooms.startDirectChat.mockReset()
+      mockApp.rooms.startDirectChat.mockImplementation(
+        () =>
+          new Promise<Opened>(resolve => {
+            pending.push(resolve)
+          })
+      )
+      mockApp.contacts.searchContacts.mockResolvedValue([
+        person('@qbis:x', 'Quentin Bis'),
+        person('@qter:x', 'Quinn Ter')
+      ])
+      const client = new QueryClient({
+        defaultOptions: { queries: { staleTime: Infinity } }
+      })
+      client.setQueryData(chatKeys.rooms('account'), [entry])
+      renderWithTheme(
+        <QueryClientProvider client={client}>
+          <QuickSwitcher />
+        </QueryClientProvider>
+      )
+      act(() => {
+        fireEvent.keyDown(document, { key: 'k', code: 'KeyK', ctrlKey: true })
+      })
+      fireEvent.change(screen.getByRole('combobox'), {
+        target: { value: 'qu' }
+      })
+      // The names are highlighted where they match: found by their Matrix id
+      await screen.findByRole('option', { name: /@qter:x/ }, { timeout: 2000 })
+    })
+    afterEach(async () => {
+      // Nothing left waiting for the next test
+      await act(async () => {
+        for (const finish of pending) finish({ ok: true, roomId: '!new' })
+        await Promise.resolve()
+      })
+      mockApp.contacts.searchContacts.mockResolvedValue([])
+      mockApp.rooms.startDirectChat.mockImplementation(() =>
+        Promise.resolve({ ok: true as const, roomId: '!new' })
+      )
+    })
+
+    it('pressing A, then B, then A again starts one conversation for each', async () => {
+      fireEvent.click(quentin())
+      await act(() => Promise.resolve())
+      fireEvent.click(quinn())
+      await bWaits()
+      fireEvent.click(quentin())
+      await act(() => Promise.resolve())
+
+      expect(mockApp.rooms.startDirectChat.mock.calls).toEqual([
+        ['@qbis:x', 'pointer'],
+        ['@qter:x', 'pointer']
+      ])
+    })
+
+    it('keyboard only: Enter on A, then B, then A again starts one conversation for each', async () => {
+      moveTo(quentin())
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
+      await act(() => Promise.resolve())
+      moveTo(quinn())
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
+      await bWaits()
+      moveTo(quentin())
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
+      await act(() => Promise.resolve())
+
+      expect(mockApp.rooms.startDirectChat.mock.calls).toEqual([
+        ['@qbis:x', 'keyboard'],
+        ['@qter:x', 'keyboard']
+      ])
     })
   })
 })

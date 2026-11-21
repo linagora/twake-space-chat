@@ -59,6 +59,11 @@ export interface RoomListItem {
   lastReaction?: RoomReaction | null
   /** The others typing in the room now. */
   typing?: readonly TypingPerson[]
+  /**
+   * The loaded timeline reaches the creation of the room and holds nothing
+   * that lists it: no message beyond the sync. Absent: not known.
+   */
+  isKnownEmpty?: boolean
 }
 
 /** Someone typing, under their Matrix name. */

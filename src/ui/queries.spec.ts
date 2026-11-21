@@ -113,6 +113,9 @@ describe('the registry of keys and the sync', () => {
     // Read once per opening of « Schedule a meeting »: a refresh would reload
     // the form of Calendar and count it opened twice
     'meeting-attendees',
+    // Its read may send one uncached `/messages` per room of two with the
+    // person: read when a room opens, never at each sync (D774)
+    'conversation-of',
     // The server's list of delayed events (#1185): a refresh at each sync
     // would cost a GET each time. The list of a room is read again when a
     // message reaches it (the specs of ScheduledMessagesView and of the
@@ -144,6 +147,22 @@ describe('the registry of keys and the sync', () => {
     expect(refreshed.sort()).toEqual(
       heads.filter(head => !NOT_FROM_SYNC.includes(head)).sort()
     )
+  })
+})
+
+describe('the conversation links of a room (D774)', () => {
+  it('are not read again at each sync, at a message of another room or at a key change', async () => {
+    const queryClient = new QueryClient()
+    const key = chatKeys.conversationOf('a', '!r:x')
+    queryClient.setQueryData(key, null)
+
+    await refreshChanges(queryClient, 'a', [
+      { kind: 'sync' },
+      { kind: 'timeline', roomId: '!other:x' },
+      { kind: 'crypto' }
+    ])
+
+    expect(queryClient.getQueryState(key)?.isInvalidated).toBe(false)
   })
 })
 

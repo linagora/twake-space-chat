@@ -106,6 +106,17 @@ export interface ArchiveContent {
   rooms: ArchivedRoom[]
 }
 
+/**
+ * Account data. What the app changed in `m.direct` for a person, to undo it
+ * (PR #1379): the rooms it added, each under the person (`left`:
+ * only where an earlier version left one, never written now). Read by: no screen, the record is for a way back.
+ */
+export const DIRECT_MIGRATED_TYPE = 'app.twake.chat.direct_migrated'
+export interface DirectMigratedContent {
+  added: Record<string, string>
+  left?: Record<string, string>
+}
+
 /** Account data. The analytics choice (D26). Read by: the analytics server. */
 export const ANALYTICS_CONSENT_TYPE = 'app.twake.chat.analytics_consent'
 export interface AnalyticsConsentContent {
@@ -182,6 +193,9 @@ export const VOICE_ROOM_TYPE = 'app.twake.chat.voice_room'
 export const PAGE_ROOM_TYPE = 'app.twake.chat.page'
 
 /* ------------------- event types and keys of a content -------------------- */
+
+/** The ring of a call under its unstable name (MSC4075), beside `m.rtc.notification`. */
+export const RTC_NOTIFICATION_UNSTABLE = 'org.matrix.msc4075.rtc.notification'
 
 export const POLL_START = 'org.matrix.msc3381.poll.start'
 export const POLL_RESPONSE = 'org.matrix.msc3381.poll.response'

@@ -261,7 +261,9 @@ import {
   makeSaveRoomAccess,
   makeSaveRoomSettings,
   makeFetchRoomAccess,
-  makeStartDirectChat
+  makeStartDirectChat,
+  makeFetchConversationOf,
+  makeAdoptConversation
 } from '@/application/useCases/roomManagement'
 import {
   makeFetchRoomNotificationPrefs,
@@ -431,7 +433,7 @@ export function createChatApp(deps: {
     roomList,
     analytics
   })
-  const manage = { roomManagement, analytics }
+  const manage = { roomManagement, analytics, roomList }
   const contactNames = makeContactNames({
     directory: directory ?? null,
     cache: contactNamesCache
@@ -527,6 +529,8 @@ export function createChatApp(deps: {
       encryptRoom: makeEncryptRoom({ ...manage, suggestionsUserId }),
       setChannelPublicPage: makeSetChannelPublicPage(manage),
       startDirectChat: makeStartDirectChat(manage),
+      fetchConversationOf: makeFetchConversationOf(manage),
+      adoptConversation: makeAdoptConversation(manage),
       fetchInvites: makeFetchInvites(manage),
       acceptInvites: makeAcceptInvites(manage),
       answerInvite: makeAnswerInvite(manage),

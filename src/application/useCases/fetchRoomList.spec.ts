@@ -1,3 +1,5 @@
+import { type RoomListItem } from '@/application/ports/ChatRepository'
+import { type RoomList } from '@/application/ports/RoomList'
 import { type Message } from '@/domain/message'
 import { type Room } from '@/domain/room'
 import { aMessage, aRoom } from '@/test/builders'
@@ -123,5 +125,269 @@ describe('fetchRoomList', () => {
     const list = await makeFetchRoomList({ ...chatPorts(chatRepository) })()
 
     expect(list.map(entry => entry.room.id).sort()).toEqual(['!back', '!kept'])
+  })
+})
+
+// Clément, 2026-11-20 (evening): an empty duplicate DM is hidden while it is
+// empty, never left: the other person, on a client that has not moved to the
+// conversation, may still write there, and that message must be seen
+describe('fetchRoomList, the empty duplicates of a direct message', () => {
+  const BOB = '@bob:t'
+  const CAROL = '@carol:t'
+
+  const direct = (id: string, directUserId: string): Room =>
+    aRoom({ id, name: 'Bob', kind: 'direct', directUserId })
+
+  /** The real shape: the empty DM an old client made, and the adopted one. */
+  const EMPTY_DM = direct('!SDsqempty:t', BOB)
+  const ADOPTED = direct('!adopted:t', BOB)
+  const talk = { '!adopted:t': [makeMessage(10), makeMessage(20)] }
+
+  const listed = async (
+    chatRepository: InMemoryChatRepository
+  ): Promise<string[]> =>
+    (await makeFetchRoomList({ ...chatPorts(chatRepository) })())
+      .map(entry => entry.room.id)
+      .sort()
+
+  it('leaves out an empty direct room of a person whose other direct room holds messages', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [EMPTY_DM, ADOPTED],
+      messages: talk
+    })
+
+    await expect(listed(chatRepository)).resolves.toEqual(['!adopted:t'])
+  })
+
+  // The adapter dates a room with no message by its creation: the empty DM,
+  // made after the last message of the old one, is the newest row
+  it('leaves out the empty direct room even when it was made after the last message of the other', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [EMPTY_DM, ADOPTED],
+      messages: talk
+    })
+    const items = await chatRepository.fetchRoomList()
+    const roomList = {
+      fetchRoomList: () =>
+        Promise.resolve(
+          items.map(item =>
+            item.room.id === EMPTY_DM.id
+              ? { ...item, lastActivityAt: 1_000 }
+              : item
+          )
+        ),
+      fetchRoomReadState:
+        chatRepository.fetchRoomReadState.bind(chatRepository),
+      fetchRoomFlags: chatRepository.fetchRoomFlags.bind(chatRepository)
+    }
+
+    const list = await makeFetchRoomList({
+      ...chatPorts(chatRepository),
+      roomList
+    })()
+
+    expect(list.map(entry => entry.room.id)).toEqual(['!adopted:t'])
+  })
+
+  it.each([
+    ['they write', false],
+    ['the user writes', true]
+  ])(
+    'lists the empty direct room again, beside the other, as soon as %s in it',
+    async (_, isOwn) => {
+      const chatRepository = new InMemoryChatRepository({
+        rooms: [EMPTY_DM, ADOPTED],
+        messages: {
+          ...talk,
+          '!SDsqempty:t': [aMessage({ id: '$late', sentAt: 30, isOwn })]
+        }
+      })
+
+      await expect(listed(chatRepository)).resolves.toEqual([
+        '!SDsqempty:t',
+        '!adopted:t'
+      ])
+    }
+  )
+
+  it('counts the message the person writes in the empty direct room as unread, as in any room', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [EMPTY_DM, ADOPTED],
+      messages: {
+        ...talk,
+        '!SDsqempty:t': [aMessage({ id: '$late', sentAt: 30 })]
+      },
+      readStates: [
+        {
+          roomId: '!SDsqempty:t',
+          main: { unreadCount: 1, mentionCount: 0, latestEventId: '$late' },
+          threads: []
+        }
+      ]
+    })
+
+    const list = await makeFetchRoomList({ ...chatPorts(chatRepository) })()
+
+    expect(list[0]?.room.id).toBe('!SDsqempty:t')
+    expect(list[0]?.unread).toEqual({ unreadCount: 1, mentionCount: 0 })
+  })
+
+  it('lists an empty direct room that is the only one with the person (a new DM)', async () => {
+    const chatRepository = new InMemoryChatRepository({ rooms: [EMPTY_DM] })
+
+    await expect(listed(chatRepository)).resolves.toEqual(['!SDsqempty:t'])
+  })
+
+  // Neither holds a message: hiding one would follow no rule of the need,
+  // both stay until one of them is written in
+  it('lists both empty direct rooms of a person when no room with them holds a message', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [EMPTY_DM, direct('!emptytoo:t', BOB)]
+    })
+
+    await expect(listed(chatRepository)).resolves.toEqual([
+      '!SDsqempty:t',
+      '!emptytoo:t'
+    ])
+  })
+
+  it('lists the empty direct room of a person when only someone else has a direct room with messages', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [EMPTY_DM, direct('!carol:t', CAROL)],
+      messages: { '!carol:t': [makeMessage(10)] }
+    })
+
+    await expect(listed(chatRepository)).resolves.toEqual([
+      '!SDsqempty:t',
+      '!carol:t'
+    ])
+  })
+
+  it('lists the empty direct room of a person whose room with messages is a group, not a direct room', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [EMPTY_DM, aRoom({ id: '!grp:t', name: 'Bob' })],
+      messages: { '!grp:t': [makeMessage(10)] }
+    })
+
+    await expect(listed(chatRepository)).resolves.toEqual([
+      '!SDsqempty:t',
+      '!grp:t'
+    ])
+  })
+
+  it.each<[string, Room]>([
+    ['a group', aRoom({ id: '!empty:t', name: 'Team' })],
+    [
+      'a channel of a space',
+      aRoom({ id: '!empty:t', parentSpaceIds: ['!s:t'] })
+    ],
+    ['a broadcast', aRoom({ id: '!empty:t', kind: 'broadcast' })],
+    ['a space', aRoom({ id: '!empty:t', isSpace: true, parentSpaceIds: [] })]
+  ])(
+    'never leaves out %s with no message, beside the direct room with messages',
+    async (_, empty) => {
+      const chatRepository = new InMemoryChatRepository({
+        rooms: [empty, ADOPTED],
+        messages: talk
+      })
+
+      await expect(listed(chatRepository)).resolves.toEqual([
+        '!adopted:t',
+        '!empty:t'
+      ])
+    }
+  )
+
+  // Lead, 2026-11-21: `lastMessage: null` also means « no message in the
+  // window loaded », its last message read later (beyond the sync). Only a
+  // room known empty is left out. Assumed seam: the reader tells it with
+  // `isKnownEmpty: true` on the item (its loaded timeline starts at
+  // m.room.create and holds nothing that lists a room); absent is unknown.
+  const withItems = (
+    chatRepository: InMemoryChatRepository,
+    change: (item: RoomListItem) => object
+  ): Pick<
+    RoomList,
+    'fetchRoomList' | 'fetchRoomReadState' | 'fetchRoomFlags'
+  > => ({
+    fetchRoomList: async () =>
+      (await chatRepository.fetchRoomList()).map(item => ({
+        ...item,
+        ...change(item)
+      })),
+    fetchRoomReadState: chatRepository.fetchRoomReadState.bind(chatRepository),
+    fetchRoomFlags: chatRepository.fetchRoomFlags.bind(chatRepository)
+  })
+
+  it('lists a direct room with no message loaded yet, not known to be empty, beside the other with messages', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [EMPTY_DM, ADOPTED],
+      messages: talk
+    })
+    // Its loaded timeline does not reach its creation: a message may be older
+    const roomList = withItems(chatRepository, item =>
+      item.room.id === EMPTY_DM.id ? { isKnownEmpty: false } : {}
+    )
+
+    const list = await makeFetchRoomList({
+      ...chatPorts(chatRepository),
+      roomList
+    })()
+
+    expect(list.map(entry => entry.room.id).sort()).toEqual([
+      '!SDsqempty:t',
+      '!adopted:t'
+    ])
+  })
+
+  it.each([
+    ['an unread count', { unreadCount: 2, mentionCount: 0 }],
+    // A missed call counts as a mention until read (D577)
+    ['a mention', { unreadCount: 1, mentionCount: 1 }]
+  ])('never leaves out an empty direct room that has %s', async (_, count) => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [EMPTY_DM, ADOPTED],
+      messages: talk,
+      readStates: [
+        {
+          roomId: EMPTY_DM.id,
+          main: { ...count, latestEventId: '$ring' },
+          threads: []
+        }
+      ]
+    })
+
+    const list = await makeFetchRoomList({ ...chatPorts(chatRepository) })()
+
+    expect(list.find(entry => entry.room.id === EMPTY_DM.id)?.unread).toEqual(
+      count
+    )
+  })
+
+  // Assumed: a room the user marked unread has something to read too
+  it('never leaves out an empty direct room the user marked unread', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [EMPTY_DM, ADOPTED],
+      messages: talk
+    })
+    await chatRepository.saveMarkedUnread(EMPTY_DM.id, true)
+
+    await expect(listed(chatRepository)).resolves.toEqual([
+      '!SDsqempty:t',
+      '!adopted:t'
+    ])
+  })
+
+  it('never leaves out a direct room with a message, even beside another with messages for the same person', async () => {
+    const older = direct('!older:t', BOB)
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [older, ADOPTED],
+      messages: { ...talk, '!older:t': [makeMessage(5)] }
+    })
+
+    await expect(listed(chatRepository)).resolves.toEqual([
+      '!adopted:t',
+      '!older:t'
+    ])
   })
 })

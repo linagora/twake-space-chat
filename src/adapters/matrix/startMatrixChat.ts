@@ -25,19 +25,19 @@ import { type MatrixAccountPrefs } from './MatrixAccountPrefs'
 import { MatrixChatRepository } from './MatrixChatRepository'
 import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
 import { type MatrixMessageSender } from './MatrixMessageSender'
-import { type MatrixScheduledMessages } from './MatrixScheduledMessages'
 import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { type MatrixRoomListReader } from './MatrixRoomListReader'
 import { ROOM_LIST } from './MatrixRoomListReader'
 import { MatrixRoomManagement } from './MatrixRoomManagement'
+import { type MatrixScheduledMessages } from './MatrixScheduledMessages'
 import { MatrixServerSearch } from './MatrixServerSearch'
 import { type MatrixTimelines } from './MatrixTimelines'
 import { MatrixVerification } from './MatrixVerification'
 import { nameRoomsAfterPeople } from './botCommands'
-import { catchUpRemoteJoin } from './remoteJoin'
-import { historyRestorer } from './restoreHistoryWhenKeyArrives'
 import { type MatrixCredentials } from './matrixLogin'
 import { quietLogger } from './quietLogger'
+import { catchUpRemoteJoin } from './remoteJoin'
+import { historyRestorer } from './restoreHistoryWhenKeyArrives'
 import { DEVICE_KEYS_DIVERGED } from './storeKey'
 
 /**
@@ -175,6 +175,8 @@ export async function startMatrixChat(
     searchIndex?: SearchIndex
     /** The room on screen: in the first request of the sync (D559). */
     openRoomId?: string
+    /** `suggestions_user_id` of the well-known: no person of a direct room. */
+    suggestionsUserId?: string | null
     /** Where an unexpected failure of the key backup is reported. */
     diagnostics?: Diagnostics
   } = {}
@@ -219,7 +221,10 @@ export async function startMatrixChat(
   )
   // Before the first request: the first message does not wait for a second
   if (options.openRoomId) void repository.saveOpenRoom(options.openRoomId)
-  const roomManagement = new MatrixRoomManagement(client)
+  const roomManagement = new MatrixRoomManagement(client, {
+    suggestionsUserId: options.suggestionsUserId ?? null,
+    repository
+  })
   const useIndexedDB = options.useIndexedDB ?? true
   try {
     await client.initRustCrypto({

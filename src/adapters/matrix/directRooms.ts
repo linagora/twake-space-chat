@@ -1,5 +1,4 @@
 import {
-  EventTimeline,
   EventType,
   KnownMembership,
   Preset,
@@ -9,115 +8,34 @@ import {
 
 import { type RoomManagementError } from '@/application/ports/RoomManagement'
 import { CALL_MEMBER_TYPE } from '@/domain/extensions'
-import { type CreateRoomResult } from '@/domain/roomManagement'
+import {
+  type ConversationLink,
+  type CreateRoomResult
+} from '@/domain/roomManagement'
 
+import { isUnnamedPairWith, spaceChildren } from './directPairs'
+import { adoptConversationRoom } from './directRoomCleanup'
+import { existingDirectRoom, type ExistingRoom } from './directSelection'
+import {
+  bringRooms,
+  CLICK_DEADLINE_MS,
+  indexedCandidates,
+  indexedPeer,
+  readWorld,
+  type DirectWorld,
+  type RoomDiscovery
+} from './directWorld'
 import { findLastMessage } from './readMessages'
 import { ENCRYPTION_STATE } from './roomCreation'
 import {
   addDirectRoom,
   directPeerGuess,
+  directUserByRoom,
   readDirectFromInvites,
   readDirectRooms
 } from './roomFlags'
 import { findUnknownUser } from './roomInvites'
 import { attempt, toError } from './roomManagementSupport'
-
-/** The other joined, is invited, or is not loaded yet in a room of two. */
-function isPeerPresent(room: Room | null, userId: string): boolean {
-  const other = room?.getMember(userId)?.membership
-  return (
-    other === KnownMembership.Join ||
-    other === KnownMembership.Invite ||
-    (other === undefined && (room?.getInvitedAndJoinedMemberCount() ?? 0) >= 2)
-  )
-}
-
-/** A room of the two of us, class B of D679: a conversation, not a group. */
-function isUnnamedPairWith(room: Room, userId: string): boolean {
-  return (
-    isPlainRoom(room) &&
-    room.getInvitedAndJoinedMemberCount() === 2 &&
-    directPeerGuess(room, room.myUserId) === userId
-  )
-}
-
-/**
- * No name, topic, avatar, space link nor type (space, voice room,
- * broadcast), and invite only: no join rule event is `invite` by the spec.
- */
-function isPlainRoom(room: Room): boolean {
-  const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
-  const read = (type: string, key: string): unknown =>
-    state?.getStateEvents(type, '')?.getContent()[key]
-  return (
-    PAIR_MARKS.every(([type, key]) => !read(type, key)) &&
-    // A removed link is an event with an empty content
-    !state
-      ?.getStateEvents(EventType.SpaceParent)
-      .some(link => Object.keys(link.getContent()).length > 0) &&
-    (read(EventType.RoomJoinRules, 'join_rule') ?? 'invite') === 'invite'
-  )
-}
-
-/** What makes a room of two a group: its type, name, topic or avatar. */
-const PAIR_MARKS = [
-  [EventType.RoomCreate, 'type'],
-  [EventType.RoomName, 'name'],
-  [EventType.RoomTopic, 'topic'],
-  [EventType.RoomAvatar, 'url']
-] as const
-
-/** The room with the latest message; one without any comes last. */
-function latestRoom(rooms: Room[]): Room | undefined {
-  const sent = (room: Room): number => findLastMessage(room)?.getTs() ?? -1
-  return rooms.reduce<Room | undefined>(
-    (best, room) => (best && sent(best) >= sent(room) ? best : room),
-    undefined
-  )
-}
-
-/**
- * A room of m.direct or of an is_direct invitation that holds a message
- * comes first: once D679 migrated a pair, m.direct names its room and an
- * archived room of two with a later message must not take over.
- */
-function chooseRoom(rooms: Room[], flagged: Set<string>): Room | undefined {
-  const spoken = rooms.filter(
-    room => flagged.has(room.roomId) && findLastMessage(room)
-  )
-  return latestRoom(spoken.length > 0 ? spoken : rooms)
-}
-
-/**
- * The direct room with this user the user is in: those of m.direct, of an
- * is_direct invitation (m.direct may lack them) and the unnamed rooms of
- * two (a client that never wrote m.direct). The one where the other is
- * `present` first, then `chooseRoom`: `present` when the other
- * joined it, is invited, or is not loaded yet ($LAZY: a person who sent
- * nothing lately) while the room counts two people; else gone (they left,
- * or their leave is out of the sync). Null when the user is in none.
- */
-function existingDirectRoom(
-  client: MatrixClient,
-  userId: string
-): { roomId: string; isPeerGone: boolean } | null {
-  const direct: Record<string, string[] | undefined> = readDirectRooms(client)
-  const invited = [...readDirectFromInvites(client)]
-    .filter(([, peer]) => peer === userId)
-    .map(([roomId]) => roomId)
-  const ids = new Set([...(direct[userId] ?? []), ...invited])
-  const pairs = client
-    .getRooms()
-    .filter(room => isUnnamedPairWith(room, userId))
-  const mine = [
-    ...new Set([...[...ids].map(id => client.getRoom(id)), ...pairs])
-  ].filter(
-    (room): room is Room => room?.getMyMembership() === KnownMembership.Join
-  )
-  const present = mine.filter(room => isPeerPresent(room, userId))
-  const room = chooseRoom(present.length > 0 ? present : mine, ids)
-  return room ? { roomId: room.roomId, isPeerGone: present.length === 0 } : null
-}
 
 /**
  * Before a new room: the server copy of m.direct and the joined rooms, as
@@ -191,24 +109,201 @@ async function reuseOrAsk(
   return asked.roomId ? { ok: true, roomId: asked.roomId } : null
 }
 
-export function readDirectRoomId(
+export async function readDirectRoomId(
   client: MatrixClient,
-  userId: string
-): string | null {
-  const existing = existingDirectRoom(client, userId)
+  userId: string,
+  listenerId: string | null
+): Promise<string | null> {
+  const existing = await existingDirectRoom(client, userId, listenerId)
   return existing && !existing.isPeerGone ? existing.roomId : null
+}
+
+/**
+ * The person a room of the user is the conversation candidate of: the one
+ * m.direct or an is_direct invitation names, else the other of an unnamed
+ * room of two that no space lists as a channel. A room the client does not
+ * hold has the person the index tells.
+ */
+function peerOf(
+  client: MatrixClient,
+  roomId: string,
+  listenerId: string | null,
+  world?: DirectWorld
+): string | undefined {
+  const room = client.getRoom(roomId)
+  if (!room) return world && indexedPeer(world, roomId)
+  if (room.getMyMembership() !== (KnownMembership.Join as string))
+    return undefined
+  const named =
+    directUserByRoom(world?.direct ?? readDirectRooms(client)).get(roomId) ??
+    readDirectFromInvites(client).get(roomId)
+  return named ?? pairPeer(client, room, listenerId, world)
+}
+
+/** The other of an unnamed room of two no space lists as a channel. */
+function pairPeer(
+  client: MatrixClient,
+  room: Room,
+  listenerId: string | null,
+  world?: DirectWorld
+): string | undefined {
+  const guess = directPeerGuess(room, client.getSafeUserId())
+  const isChannel =
+    spaceChildren(client).has(room.roomId) || !!world?.channels.has(room.roomId)
+  return guess && !isChannel && isUnnamedPairWith(room, guess, listenerId)
+    ? guess
+    : undefined
+}
+
+/** Who is no person, and the index and subscriptions of the account. */
+export interface DirectScope {
+  listenerId: string | null
+  /** Without it, the client is taken to hold every room. */
+  discovery?: RoomDiscovery
+}
+
+/** Throws nothing: a failure to read the index or the sync is the error. */
+async function prepareWorld(
+  client: MatrixClient,
+  userId: string,
+  discovery?: RoomDiscovery
+): Promise<
+  | { ok: true; world: DirectWorld | undefined }
+  | { ok: false; error: RoomManagementError }
+> {
+  if (!discovery) return { ok: true, world: undefined }
+  const until = Date.now() + CLICK_DEADLINE_MS
+  try {
+    const world = await readWorld(client, discovery, until)
+    await bringRooms(client, discovery, indexedCandidates(world, userId), until)
+    return { ok: true, world }
+  } catch (error) {
+    return { ok: false, error: toError(error) }
+  }
+}
+
+/** A room the client holds that leads to no person: nothing to wait for. */
+function isNoPair(
+  client: MatrixClient,
+  roomId: string,
+  listenerId: string | null
+): boolean {
+  return !!client.getRoom(roomId) && !peerOf(client, roomId, listenerId)
+}
+
+/**
+ * The index the list asks, waited for, never forced, with no deadline of
+ * its own: it answers or fails with that index (D774).
+ */
+function readBackgroundWorld(
+  client: MatrixClient,
+  discovery: RoomDiscovery | undefined
+): Promise<DirectWorld | undefined> {
+  return discovery
+    ? readWorld(client, discovery, Date.now() + CLICK_DEADLINE_MS, false)
+    : Promise.resolve(undefined)
+}
+
+/**
+ * The person of a room of two and the room that is the conversation with
+ * them, chosen once the client holds every candidate (PR #1379). Throws when
+ * the index or the sync fails: nothing is chosen on part of the rooms.
+ */
+async function conversationOf(
+  client: MatrixClient,
+  roomId: string,
+  { listenerId, discovery }: DirectScope
+): Promise<{ peerId: string; found: ExistingRoom } | null> {
+  // What is no room of two waits for nothing; the others, for the index the
+  // list asks (not forced: a click and a search alone do)
+  if (isNoPair(client, roomId, listenerId)) return null
+  const world = await readBackgroundWorld(client, discovery)
+  const guess = peerOf(client, roomId, listenerId, world)
+  if (!guess) return null
+  if (world && discovery) {
+    // The rooms are waited for from the answer of the index, not the open
+    await bringRooms(
+      client,
+      discovery,
+      [roomId, ...indexedCandidates(world, guess)],
+      Date.now() + CLICK_DEADLINE_MS
+    )
+  }
+  const peerId = peerOf(client, roomId, listenerId, world)
+  const found = peerId
+    ? await existingDirectRoom(client, peerId, listenerId, world)
+    : null
+  return peerId && found && !found.isPeerGone ? { peerId, found } : null
+}
+
+/**
+ * Read only: the person of a room of two, the room that is the conversation
+ * with them, and their other rooms of two that hold messages (the former
+ * ones). Null for what leads to no person.
+ */
+export async function readConversationOf(
+  client: MatrixClient,
+  roomId: string,
+  scope: DirectScope
+): Promise<ConversationLink | null> {
+  const link = await conversationOf(client, roomId, scope)
+  if (!link) return null
+  const { peerId, found } = link
+  return {
+    peerId,
+    conversationRoomId: found.roomId,
+    formerRoomIds: found.candidates
+      .filter(
+        room =>
+          room.roomId !== found.roomId &&
+          room.getInvitedAndJoinedMemberCount() === 2 &&
+          findLastMessage(room)
+      )
+      .map(room => room.roomId)
+  }
+}
+
+/**
+ * A room of two opened from the list that the rule picks as the conversation
+ * with its person is adopted as `createDirectRoom` does once it picked it,
+ * with no room made and nobody asked back. Never throws.
+ */
+export async function adoptConversation(
+  client: MatrixClient,
+  roomId: string,
+  scope: DirectScope
+): Promise<void> {
+  try {
+    const link = await conversationOf(client, roomId, scope)
+    if (link?.found.roomId === roomId) {
+      await adoptConversationRoom(client, link.peerId, roomId)
+    }
+    // eslint-disable-next-line no-restricted-syntax -- expected: the open of the room never depends on its adoption
+  } catch {
+    // Nothing to report
+  }
 }
 
 export async function createDirectRoom(
   client: MatrixClient,
   userId: string,
-  options: { isEncrypted?: boolean } = {}
+  options: { isEncrypted?: boolean },
+  { listenerId, discovery }: DirectScope
 ): Promise<CreateRoomResult<RoomManagementError>> {
-  const existing = existingDirectRoom(client, userId)
-  // Not written to m.direct: a room of two found by its members is a guess,
-  // and m.direct is read by every client (an is_direct one is repaired by
-  // the room list)
+  // Chosen on every candidate the client holds: a failure is an error, never
+  // a reason to open a room on part of them or to make a second one
+  const prepared = await prepareWorld(client, userId, discovery)
+  if (!prepared.ok) return prepared
+  const existing = await existingDirectRoom(
+    client,
+    userId,
+    listenerId,
+    prepared.world
+  )
+  // Listed in m.direct: little by little, the old groups of two become the
+  // direct messages every client reads (D773)
   if (existing && !existing.isPeerGone) {
+    await adoptConversationRoom(client, userId, existing.roomId)
     return { ok: true, roomId: existing.roomId }
   }
   const found = await reuseOrAsk(client, userId, existing?.roomId)
@@ -223,6 +318,14 @@ export async function createDirectRoom(
       ? { ok: true, roomId: existing.roomId }
       : { ok: false, error: unknown }
   }
+  return makeDirectRoom(client, userId, options)
+}
+
+async function makeDirectRoom(
+  client: MatrixClient,
+  userId: string,
+  options: { isEncrypted?: boolean }
+): Promise<CreateRoomResult<RoomManagementError>> {
   try {
     const { room_id: roomId } = await client.createRoom({
       is_direct: true,

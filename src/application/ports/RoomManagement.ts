@@ -3,6 +3,7 @@ import { type Result } from '@/domain/result'
 import { type ArchivedRoom } from '@/domain/roomArchive'
 import {
   type ActionLevels,
+  type ConversationLink,
   type CreateRoomResult,
   type FollowRequest,
   type JoinRuleChoice,
@@ -53,6 +54,17 @@ export interface RoomManagement {
   ): Promise<CreateRoomResult<RoomManagementError>>
   /** The direct conversation with this user if there is one, never a new one. */
   fetchDirectRoomId(userId: string): Promise<string | null>
+  /**
+   * The person of a room of two and the conversation with them, null for a
+   * room that leads to no person. Read only.
+   */
+  fetchConversationOf(roomId: string): Promise<ConversationLink | null>
+  /**
+   * A room of two opened from the list that is the conversation with its
+   * person is listed as theirs, and its empty duplicates left. Makes no
+   * room, invites nobody, never fails.
+   */
+  saveConversationAdoption(roomId: string): Promise<void>
   fetchInvites(): Promise<readonly RoomInvite[]>
   saveInviteAnswer(
     roomId: string,
