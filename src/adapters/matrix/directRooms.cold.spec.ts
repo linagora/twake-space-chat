@@ -64,6 +64,10 @@ interface Shape {
   type?: string
   /** A space: the rooms its `m.space.child` links list. */
   children?: string[]
+  /** A space: the rooms whose link it removed (an empty content). */
+  removedChildren?: string[]
+  /** The membership of the user. Default: joined. */
+  me?: Membership
   createdAt?: number
   /** Times of its messages, sent by Bob. */
   messages?: number[]
@@ -95,7 +99,7 @@ function stateOf(shape: Shape): MSC3575RoomData['required_state'] {
       room_version: '10',
       ...(shape.type && { type: shape.type })
     }),
-    state(EventType.RoomMember, ME, { membership: 'join' }),
+    state(EventType.RoomMember, ME, { membership: shape.me ?? 'join' }),
     ...Object.entries(membersOf(shape)).map(([userId, membership]) =>
       state(EventType.RoomMember, userId, { membership }, userId)
     ),
@@ -105,6 +109,9 @@ function stateOf(shape: Shape): MSC3575RoomData['required_state'] {
       : [state(EventType.RoomName, '', { name: shape.name })]),
     ...(shape.children ?? []).map(child =>
       state(EventType.SpaceChild, child, { via: ['t'] })
+    ),
+    ...(shape.removedChildren ?? []).map(child =>
+      state(EventType.SpaceChild, child, {})
     )
   ]
 }
@@ -187,14 +194,19 @@ function roomData(
     user_id: userId,
     displayname: userId.slice(1, -2)
   }))
+  const mine = (membership: Membership): number =>
+    (shape.me ?? 'join') === membership ? 1 : 0
+  const isInvite = shape.me === 'invite'
   return {
     ...(shape.name === undefined ? { heroes } : { name: shape.name }),
-    joined_count: 1 + count('join'),
-    invited_count: count('invite'),
+    joined_count: mine('join') + count('join'),
+    invited_count: mine('invite') + count('invite'),
     ...(isDm && { is_dm: true }),
     bump_stamp: lastActivity(shape),
     initial: true,
-    required_state: requiredState(shape, wanted.required_state),
+    // An invitation comes with its stripped state alone
+    required_state: isInvite ? [] : requiredState(shape, wanted.required_state),
+    ...(isInvite && { invite_state: requiredState(shape, [['*', '*']]) }),
     timeline: []
   } as MSC3575RoomData
 }
@@ -524,6 +536,25 @@ const SPACE: Shape = {
   children: [CHANNEL.id]
 }
 
+/** Bob invited Alice to an unnamed room of two; she has not joined it. */
+const INVITATION: Shape = {
+  id: '!invitation:t',
+  me: 'invite',
+  messages: [NOW - 60_000]
+}
+/** An unnamed room of two Alice made; Bob is invited, not joined yet. */
+const PENDING: Shape = {
+  id: '!pending:t',
+  members: { [BOB]: 'invite' },
+  messages: [NOW - 60_000]
+}
+/** An unnamed group with Bob where Carol is invited: three people. */
+const INVITED_THIRD: Shape = {
+  id: '!invitedthird:t',
+  members: { [BOB]: 'join', [CAROL]: 'invite' },
+  messages: [NOW - 60_000]
+}
+
 describe('« Message » chooses among every candidate, whatever the list loaded (PR #1379)', () => {
   it('opens the group of two with messages the list has not loaded, not the empty DM m.direct lists (case 5)', async () => {
     const { rooms, index, create, stored } = await account({
@@ -566,7 +597,7 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
   it('subscribes to the candidates it lacks beside the open room, never to a room that cannot be the conversation', async () => {
     const account_ = await account({
       loaded: [EMPTY_DM, NAMED],
-      unloaded: [GROUP, THREE, WITH_CAROL],
+      unloaded: [GROUP, THREE, WITH_CAROL, INVITED_THIRD],
       direct: { [BOB]: [EMPTY_DM.id] },
       // An old room of m.direct the user left: not in the index
       serverDirect: { [BOB]: [EMPTY_DM.id, '!gone:t'] }
@@ -579,7 +610,12 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
     expect(sets.some(set => set.has(GROUP.id))).toBe(true)
     // The open room is never dropped by the candidates
     expect(sets.every(set => set.has(NAMED.id))).toBe(true)
-    for (const roomId of [THREE.id, WITH_CAROL.id, '!gone:t']) {
+    for (const roomId of [
+      THREE.id,
+      WITH_CAROL.id,
+      INVITED_THIRD.id,
+      '!gone:t'
+    ]) {
       expect(account_.subscribed()).not.toContain(roomId)
     }
   })
@@ -596,6 +632,43 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
     })
     expect(create).toHaveBeenCalledTimes(1)
     expect(JSON.stringify(directWrites(save))).not.toContain(CHANNEL.id)
+  })
+
+  it('never takes an invitation as a candidate, though m.direct lists it: an invitation is no room', async () => {
+    const { rooms, subscribed } = await account({
+      loaded: [EMPTY_DM],
+      unloaded: [INVITATION],
+      direct: { [BOB]: [EMPTY_DM.id, INVITATION.id] }
+    })
+
+    await rooms.saveDirectRoom(BOB)
+
+    expect(subscribed()).not.toContain(INVITATION.id)
+  })
+
+  it('takes as a candidate a room of two where Bob is only invited yet', async () => {
+    const { rooms, subscribed } = await account({
+      loaded: [EMPTY_DM],
+      unloaded: [PENDING],
+      direct: { [BOB]: [EMPTY_DM.id] }
+    })
+
+    await rooms.saveDirectRoom(BOB)
+
+    expect(subscribed()).toContain(PENDING.id)
+  })
+
+  it('takes a room of two again once the space removed its link (an empty m.space.child), the client not holding the space', async () => {
+    const { rooms, create } = await account({
+      loaded: [CHANNEL],
+      unloaded: [{ ...SPACE, children: [], removedChildren: [CHANNEL.id] }]
+    })
+
+    expect(await rooms.saveDirectRoom(BOB)).toEqual({
+      ok: true,
+      roomId: CHANNEL.id
+    })
+    expect(create).not.toHaveBeenCalled()
   })
 
   it('chooses only once the response that brings the rooms has completed, not when they show in the client', async () => {
@@ -905,6 +978,26 @@ describe('the links of a room of two, the list not loaded (fetchConversationOf, 
       conversationRoomId: OLD_DM.id,
       formerRoomIds: [NEWER_GROUP.id]
     })
+  })
+
+  it.each([
+    ['a named room', [NAMED], NAMED.id],
+    ['a room of three', [THREE], THREE.id],
+    ['a channel of two a space lists', [CHANNEL, SPACE], CHANNEL.id]
+  ])(
+    'answers no link for %s the list has not loaded, and brings no room for it',
+    async (_, unloaded, roomId) => {
+      const { rooms, subscribed } = await account({ loaded: [], unloaded })
+
+      expect(await rooms.fetchConversationOf(roomId)).toBeNull()
+      expect(subscribed()).not.toContain(roomId)
+    }
+  )
+
+  it('answers no link for a room the index does not list (left, or joined after it was read)', async () => {
+    const { rooms } = await account({ loaded: [NEWER_GROUP] })
+
+    expect(await rooms.fetchConversationOf('!elsewhere:t')).toBeNull()
   })
 
   it('fails, rather than answering no link, when the room index cannot be read: the screen asks again', async () => {

@@ -2,12 +2,13 @@ import { createClient, SlidingSyncEvent } from 'matrix-js-sdk'
 import {
   SlidingSync,
   SlidingSyncState,
+  type MSC3575SlidingSyncRequest,
   type MSC3575SlidingSyncResponse
 } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { MatrixChatRepository } from './MatrixChatRepository'
 import { ROOM_LIST } from './MatrixRoomListReader'
-import { findIndexedRooms, pickCatchUpRooms } from './roomIndex'
+import { fetchRoomIndex, findIndexedRooms, pickCatchUpRooms } from './roomIndex'
 
 const index = new Map([
   ['!old', { bumpStamp: 1, names: ['Old'] }],
@@ -39,6 +40,46 @@ describe('findIndexedRooms', () => {
 
   it('finds nothing for an empty search', () => {
     expect(findIndexedRooms(index, '  ', () => false)).toEqual([])
+  })
+})
+
+describe('fetchRoomIndex', () => {
+  type Ask = jest.Mock<
+    Promise<MSC3575SlidingSyncResponse>,
+    [MSC3575SlidingSyncRequest]
+  >
+
+  const ask = (
+    rooms: MSC3575SlidingSyncResponse['rooms'],
+    count = 3
+  ): { slidingSync: Ask; index: ReturnType<typeof fetchRoomIndex> } => {
+    const slidingSync: Ask = jest
+      .fn()
+      .mockResolvedValue({ pos: '1', lists: {}, rooms, extensions: {} })
+    return { slidingSync, index: fetchRoomIndex({ slidingSync }, count) }
+  }
+
+  it('asks every room the list counts, and no message of any (D503)', async () => {
+    const { slidingSync, index } = ask({}, 151)
+    await index
+    const request = slidingSync.mock.lastCall?.[0]
+    for (const list of Object.values(request?.lists ?? {})) {
+      expect(list.ranges).toEqual([[0, 150]])
+      expect(list.timeline_limit).toBe(0)
+    }
+    expect(Object.keys(request?.lists ?? {})).toHaveLength(2)
+  })
+
+  // MSC4186 makes both counts optional
+  it('counts a room of two when the server leaves out a count of zero', async () => {
+    const { index } = ask({
+      '!dm:t': {
+        bump_stamp: 9,
+        heroes: [{ user_id: '@bob:t' }],
+        joined_count: 2
+      } as MSC3575SlidingSyncResponse['rooms'][string]
+    })
+    expect((await index).get('!dm:t')?.people).toBe(2)
   })
 })
 
