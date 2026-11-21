@@ -281,6 +281,8 @@ interface Account {
   fail: () => void
   /** The room index request fails while true. */
   index: { isDown: boolean; asked: number }
+  /** The user leaves the room on the server: no response brings it again. */
+  leave: (roomId: string) => void
   create: jest.SpyInstance
   save: jest.SpyInstance
   stored: (type: string) => unknown
@@ -455,6 +457,9 @@ async function account({
       )
     },
     index,
+    leave: roomId => {
+      server.rooms = server.rooms.filter(shape => shape.id !== roomId)
+    },
     create,
     save,
     stored: type => onServer.get(type)
@@ -683,7 +688,18 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
   })
 })
 
-describe('no timer chooses the conversation (PR #1379)', () => {
+// The wait ends (lead, 2026-11-21, point 1): « a candidate the index lists
+// that never arrives (left meanwhile, or the server never sends it) must not
+// hang the click: after a bounded time (say 20 s) saveDirectRoom /
+// fetchConversationOf answer an ERROR (request_failed), never a room chosen
+// without it, nothing created, nothing written to m.direct or
+// app.twake.chat.direct_migrated; adoption does nothing ». It reverses the
+// former « nothing for a minute, then opens ». Range pinned here: still
+// waiting at 10 s, the error given by 30 s.
+const STILL_WAITING_MS = 10_000
+const ENDED_BY_MS = 30_000
+
+describe('the wait for a candidate ends in an error, never in a choice (PR #1379)', () => {
   beforeEach(() => {
     jest.useFakeTimers({
       doNotFake: ['queueMicrotask', 'nextTick', 'setImmediate']
@@ -694,28 +710,152 @@ describe('no timer chooses the conversation (PR #1379)', () => {
     jest.useRealTimers()
   })
 
-  it('opens, makes and writes nothing for a minute while the rooms are not brought, then opens the conversation', async () => {
-    const setup = account({
+  /** The account, built under fake timers. */
+  async function coldAccount(
+    options: Parameters<typeof account>[0]
+  ): Promise<Account> {
+    const setup = account(options)
+    await jest.advanceTimersByTimeAsync(100)
+    return setup
+  }
+
+  /** Alice clicks « Message » on Bob; the group of two is not brought. */
+  async function clickOnBob(options: { auto?: boolean } = {}): Promise<{
+    account_: Account
+    started: Promise<unknown>
+    state: { isDone: () => boolean }
+  }> {
+    const account_ = await coldAccount({
       loaded: [EMPTY_DM],
       unloaded: [GROUP],
       direct: { [BOB]: [EMPTY_DM.id] },
-      auto: false
+      auto: options.auto ?? false
     })
-    await jest.advanceTimersByTimeAsync(100)
-    const { rooms, deliver, complete, create, save } = await setup
+    const started = account_.rooms.saveDirectRoom(BOB)
+    return { account_, started, state: watch(started) }
+  }
 
-    const started = rooms.saveDirectRoom(BOB)
-    const state = watch(started)
-    await jest.advanceTimersByTimeAsync(60_000)
+  it('still waits at the lower bound, and opens the room brought then', async () => {
+    const { account_, started, state } = await clickOnBob()
+    await jest.advanceTimersByTimeAsync(STILL_WAITING_MS)
 
     expect(state.isDone()).toBe(false)
-    expect(create).not.toHaveBeenCalled()
-    expect(directWrites(save)).toEqual([])
+    expect(account_.create).not.toHaveBeenCalled()
+    expect(directWrites(account_.save)).toEqual([])
 
-    await deliver([GROUP.id])
-    await complete()
+    await account_.deliver([GROUP.id])
+    await account_.complete()
     await jest.advanceTimersByTimeAsync(100)
+    expect(state.isDone()).toBe(true)
     expect(await started).toEqual({ ok: true, roomId: GROUP.id })
+  })
+
+  it('answers request_failed when the server never sends the room, and makes and writes nothing', async () => {
+    const { account_, started, state } = await clickOnBob()
+    await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
+
+    expect(state.isDone()).toBe(true)
+    expect(await started).toEqual({ ok: false, error: 'request_failed' })
+    expect(account_.create).not.toHaveBeenCalled()
+    expect(account_.save).not.toHaveBeenCalled()
+    expect(account_.stored(EventType.Direct)).toEqual({
+      [BOB]: [EMPTY_DM.id]
+    })
+    expect(account_.stored(RECORD)).toBeNull()
+  })
+
+  it('answers request_failed when the room was left after the index listed it, though responses keep coming', async () => {
+    const account_ = await coldAccount({
+      loaded: [EMPTY_DM],
+      unloaded: [GROUP],
+      direct: { [BOB]: [EMPTY_DM.id] }
+    })
+    // Left meanwhile: the index read at start still lists it
+    account_.leave(GROUP.id)
+
+    const started = account_.rooms.saveDirectRoom(BOB)
+    const state = watch(started)
+    // The sync lives on: a response every 5 s, read whole, without the room
+    for (let at = 0; at < ENDED_BY_MS; at += 5_000) {
+      await account_.deliver([])
+      await account_.complete()
+      await jest.advanceTimersByTimeAsync(5_000)
+    }
+
+    expect(state.isDone()).toBe(true)
+    expect(await started).toEqual({ ok: false, error: 'request_failed' })
+    expect(account_.create).not.toHaveBeenCalled()
+    expect(account_.save).not.toHaveBeenCalled()
+  })
+
+  it('makes and writes nothing when the room comes after the error', async () => {
+    const { account_, started, state } = await clickOnBob()
+    await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
+    expect(state.isDone()).toBe(true)
+    expect(await started).toEqual({ ok: false, error: 'request_failed' })
+
+    await account_.deliver([GROUP.id])
+    await account_.complete()
+    await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
+
+    expect(account_.create).not.toHaveBeenCalled()
+    expect(account_.save).not.toHaveBeenCalled()
+  })
+
+  it('opens the room on the next click once it is brought', async () => {
+    const { account_, started, state } = await clickOnBob()
+    await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
+    expect(state.isDone()).toBe(true)
+    expect(await started).toEqual({ ok: false, error: 'request_failed' })
+
+    await account_.deliver([GROUP.id])
+    await account_.complete()
+    const again = account_.rooms.saveDirectRoom(BOB)
+    const answered = watch(again)
+    await jest.advanceTimersByTimeAsync(100)
+
+    expect(answered.isDone()).toBe(true)
+    expect(await again).toEqual({ ok: true, roomId: GROUP.id })
+    expect(account_.create).not.toHaveBeenCalled()
+  })
+
+  it('fails the links of a room of two, rather than answering without the room', async () => {
+    const account_ = await coldAccount({
+      loaded: [NEWER_GROUP],
+      unloaded: [OLD_DM],
+      direct: { [BOB]: [OLD_DM.id] },
+      auto: false
+    })
+
+    const asked = account_.rooms.fetchConversationOf(NEWER_GROUP.id)
+    const state = watch(asked)
+    await jest.advanceTimersByTimeAsync(STILL_WAITING_MS)
+    expect(state.isDone()).toBe(false)
+    await jest.advanceTimersByTimeAsync(ENDED_BY_MS - STILL_WAITING_MS)
+
+    expect(state.isDone()).toBe(true)
+    await expect(asked).rejects.toThrow()
+  })
+
+  it('adopts nothing, and never fails, when a candidate never comes, nor when it comes late', async () => {
+    const account_ = await coldAccount({
+      loaded: [GROUP],
+      unloaded: [EMPTY_DM],
+      direct: undefined,
+      serverDirect: { [BOB]: [EMPTY_DM.id] },
+      auto: false
+    })
+
+    const adoption = account_.rooms.saveConversationAdoption(GROUP.id)
+    const state = watch(adoption)
+    await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
+
+    expect(state.isDone()).toBe(true)
+    await expect(adoption).resolves.toBeUndefined()
+    await account_.deliver([EMPTY_DM.id])
+    await account_.complete()
+    await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
+    expect(account_.save).not.toHaveBeenCalled()
   })
 })
 

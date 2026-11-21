@@ -582,27 +582,8 @@ describe('RoomList, messages that keep the header', () => {
       row: 'directory-row',
       typed: 'public'
     },
-    {
-      name: 'a contact whose chat cannot be opened',
-      testId: 'contact-open-error',
-      prepare: () => {
-        mockApp.contacts.searchContacts = () =>
-          Promise.resolve([
-            {
-              userId: '@zed:twake.app',
-              displayName: 'Zed',
-              firstName: null,
-              lastName: null,
-              emails: [],
-              phones: [],
-              avatarUrl: null
-            }
-          ])
-        mockApp.rooms.startDirectChat = failed
-      },
-      row: 'contact-row',
-      typed: 'zed'
-    },
+    // A contact whose chat cannot be opened says so in a toast, no longer
+    // in the header (lead, 2026-11-21): RoomList.contactOpen.spec.tsx
     {
       name: 'a sub-space that cannot be joined',
       testId: 'subspace-join-error',

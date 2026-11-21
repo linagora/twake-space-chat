@@ -172,6 +172,8 @@ interface Seed {
   isConversationPending?: boolean
   /** The read fails. */
   isConversationFailing?: boolean
+  /** The read fails that many times, then answers. */
+  conversationFailures?: number
   /** How the adoption ends. */
   adoption?: 'done' | 'failed' | 'pending'
   lang?: SupportedLanguage
@@ -234,10 +236,15 @@ function renderPane(roomId: string, seed: Seed = {}): Pane {
     if (seed.adoption === 'pending') return never()
     return Promise.resolve(undefined)
   })
+  let failuresLeft = seed.conversationFailures ?? 0
   const useCases: ConversationUseCases = {
     fetchConversationOf: id => {
       if (seed.isConversationPending) return never()
       if (seed.isConversationFailing) return Promise.reject(new Error('503'))
+      if (failuresLeft > 0) {
+        failuresLeft -= 1
+        return Promise.reject(new Error('request_failed'))
+      }
       return Promise.resolve(seed.conversations?.[id] ?? null)
     },
     adoptConversation: adoptions
@@ -543,6 +550,44 @@ describe('where nothing shows', () => {
 
     expectNothing('Old words')
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+// The read fails rather than answering null when the room list is not
+// brought in time (PR #1379); the lead, 2026-11-21, point 2b: nothing shown,
+// and it is tried again, so that the banner and the line appear once it
+// answers
+describe('a read of the conversation that failed', () => {
+  it('is tried again: the banner shows once it answers, at the latest on the next open', async () => {
+    const pane = renderPane(OLD_GROUP, {
+      conversations: ANSWERS,
+      conversationFailures: 1
+    })
+    await screen.findByText('Old words')
+    await pane.settled()
+    expect(screen.queryByText(BANNER_EN)).toBeNull()
+
+    pane.open(CHANNEL)
+    await screen.findByText('Hello all')
+    pane.open(OLD_GROUP)
+
+    expect(await screen.findByText(BANNER_EN)).toBeTruthy()
+  })
+
+  it('is tried again in the direct message too: the line of earlier conversations shows', async () => {
+    const pane = renderPane(CONVERSATION, {
+      conversations: ANSWERS,
+      conversationFailures: 1
+    })
+    await screen.findByText('Fresh words')
+    await pane.settled()
+    expect(screen.queryByText(LINE_EN)).toBeNull()
+
+    pane.open(CHANNEL)
+    await screen.findByText('Hello all')
+    pane.open(CONVERSATION)
+
+    expect(await screen.findByText(LINE_EN)).toBeTruthy()
   })
 })
 
