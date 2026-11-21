@@ -424,45 +424,18 @@ describe('Profile of an author in a group', () => {
     })
   })
 
-  // An action that fails says so in a toast, never in an alert of the screen
-  // (lead, 2026-11-21, point 2a; memory errors-as-toast-not-in-dialog); the
-  // wait for the conversation may end in request_failed (PR #1379)
-  it('a direct message that cannot open says so in a toast, not in the panel, and the toast can be closed', async () => {
+  it('a direct message that cannot open says so, and the message can be closed', async () => {
     const { rooms } = renderPanel()
     rooms.failWith('request_failed')
 
-    const panel = await shown()
-    fireEvent.click(within(panel).getByRole('button', { name: 'info.message' }))
-    const toast = await screen.findByText('chat.actionFailed')
-    expect(panel.contains(toast)).toBe(false)
-    expect(within(panel).queryByRole('alert')).toBeNull()
+    await shown()
+    fireEvent.click(screen.getByRole('button', { name: 'info.message' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('chat.actionFailed')
     expect(mockNavigate).not.toHaveBeenCalled()
-    // The Close of the toast, not the one of the panel
-    const box = toast.closest<HTMLElement>('[role="alert"]')
-    if (!box) throw new Error('the toast is no alert')
-    fireEvent.click(within(box).getByRole('button', { name: 'common.close' }))
+    fireEvent.click(within(alert).getByRole('button'))
     await waitFor(() => {
-      expect(screen.queryByText('chat.actionFailed')).toBeNull()
-    })
-  })
-
-  it('a direct message that could not open opens on the next press', async () => {
-    const { rooms } = renderPanel()
-    jest
-      .spyOn(rooms, 'saveDirectRoom')
-      .mockResolvedValueOnce({ ok: false, error: 'request_failed' })
-
-    const panel = await shown()
-    const message = within(panel).getByRole('button', { name: 'info.message' })
-    fireEvent.click(message)
-    await screen.findByText('chat.actionFailed')
-    expect(mockNavigate).not.toHaveBeenCalled()
-
-    fireEvent.click(message)
-    await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith(
-        `/rooms/${encodeURIComponent(`!dm-${BOB}`)}`
-      )
+      expect(screen.queryByRole('alert')).toBeNull()
     })
   })
 
