@@ -22,6 +22,7 @@ import {
   mentionRepliedAuthor,
   mentionsOfContent
 } from './mentionContent'
+import { quietLogger } from './quietLogger'
 import { readBody } from './readBody'
 
 const ATTACHMENT_TYPES = ['m.image', 'm.video', 'm.audio', 'm.file']
@@ -324,7 +325,11 @@ export async function sendAttachment(
   ])
   // Stopped: never send, even when the file landed before the stop
   abortController?.signal.throwIfAborted()
-  if (fileResult.status === 'rejected') throw fileResult.reason
+  if (fileResult.status === 'rejected') {
+    // Only the upload is reported here: the SDK reports the event itself
+    quietLogger.error('Error sending attachment', fileResult.reason)
+    throw fileResult.reason
+  }
   const thumbnail =
     thumbnailResult.status === 'fulfilled' ? thumbnailResult.value : null
   const uploaded = fileResult.value

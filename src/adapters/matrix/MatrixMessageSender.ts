@@ -35,7 +35,6 @@ import {
   newlyMentioned
 } from './mentionContent'
 import { buildOutgoingContent } from './outgoingContent'
-import { quietLogger } from './quietLogger'
 import { toCopiedContent, toForwardedContent } from './readMessages'
 import { sendFailureReason } from './sendFailureReason'
 import { threadRootFor } from './threadRoot'
@@ -110,9 +109,6 @@ export class MatrixMessageSender implements MessageSender {
         abortController
       )
     } catch (error) {
-      if (!abortController.signal.aborted) {
-        quietLogger.error('Error sending attachment', error)
-      }
       return {
         ok: false,
         error: abortController.signal.aborted
