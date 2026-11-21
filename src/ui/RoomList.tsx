@@ -740,6 +740,10 @@ export function RoomList(): ReactElement {
           hasMention={false}
           unreadLabel=""
           isSelected={false}
+          // Only the contact being opened waits, the others stay usable (D365)
+          isBusy={
+            openContact.isPending && openContact.variables === contact.userId
+          }
           onOpen={() => {
             openContact.mutate(contact.userId)
           }}
