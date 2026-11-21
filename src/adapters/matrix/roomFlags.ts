@@ -56,7 +56,11 @@ export function readRoomFolders(content: unknown): string[] {
 export function readDirectRooms(
   client: MatrixClient
 ): Record<string, string[]> {
-  const content: unknown = client.getAccountData(EventType.Direct)?.getContent()
+  return directFrom(client.getAccountData(EventType.Direct)?.getContent())
+}
+
+/** `m.direct` as the server copy gives it: same rule. */
+export function directFrom(content: unknown): Record<string, string[]> {
   if (!isRecord(content)) return {}
   return Object.fromEntries(
     Object.keys(content).map(userId => [userId, readTexts(content, userId)])

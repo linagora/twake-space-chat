@@ -1,5 +1,8 @@
-import { type MatrixClient } from 'matrix-js-sdk'
-import { type MSC3575SlidingSyncRequest } from 'matrix-js-sdk/lib/sliding-sync'
+import { EventType, RoomType, type MatrixClient } from 'matrix-js-sdk'
+import {
+  type MSC3575RoomData,
+  type MSC3575SlidingSyncRequest
+} from 'matrix-js-sdk/lib/sliding-sync'
 
 import { holdsWord, normalizeForSearch } from '@/domain/search'
 
@@ -23,34 +26,79 @@ export interface IndexedRoom {
   names: readonly string[]
 }
 
+const SPACE_CHILD: string = EventType.SpaceChild
+
+/** What the index tells of the people of a room (PR #1379). */
+export interface IndexedRoomPeople extends IndexedRoom {
+  /** The user ids of its heroes: the people of a room with no name. */
+  heroes: readonly string[]
+  /** Joined and invited: a room of two counts 2. */
+  people: number
+  /** The room has a name of its own. */
+  isNamed: boolean
+  /** The rooms its `m.space.child` links list (a space; else none). */
+  children: readonly string[]
+}
+
 /**
  * Every room of the account with its `bump_stamp`: the last message, which
- * the server does not sort by (MSC4186 « Activity ordering »). No timeline,
- * no state: none of these rooms is shown from here.
+ * the server does not sort by (MSC4186 « Activity ordering »), its people and
+ * the children of every space, held by the client or not (PR #1379). No
+ * timeline: none of these rooms is shown from here. An invitation is no room.
  */
 export async function fetchRoomIndex(
   client: Pick<MatrixClient, 'slidingSync'>,
   count: number
-): Promise<ReadonlyMap<string, IndexedRoom>> {
+): Promise<ReadonlyMap<string, IndexedRoomPeople>> {
+  const range: [number, number][] = [[0, count - 1]]
   const request: MSC3575SlidingSyncRequest & { conn_id: string } = {
     conn_id: ROOM_INDEX_CONNECTION,
     lists: {
-      index: { ranges: [[0, count - 1]], timeline_limit: 0, required_state: [] }
+      index: { ranges: range, timeline_limit: 0, required_state: [] },
+      // A space has at most as many rooms as the account
+      spaces: {
+        ranges: range,
+        timeline_limit: 0,
+        filters: { room_types: [RoomType.Space] },
+        required_state: [[EventType.SpaceChild, '*']]
+      }
     }
   }
   const response = await client.slidingSync(request)
-  const index = new Map<string, IndexedRoom>()
+  const index = new Map<string, IndexedRoomPeople>()
   for (const [roomId, room] of Object.entries(response.rooms)) {
-    if (room.bump_stamp === undefined) continue
-    const people = (room.heroes ?? []).flatMap(hero =>
-      hero.displayname ? [hero.displayname] : []
-    )
-    index.set(roomId, {
-      bumpStamp: room.bump_stamp,
-      names: room.name ? [room.name] : people
-    })
+    const indexed = readIndexedRoom(room)
+    if (indexed) index.set(roomId, indexed)
   }
   return index
+}
+
+function readIndexedRoom(room: MSC3575RoomData): IndexedRoomPeople | null {
+  if (room.bump_stamp === undefined || room.invite_state) return null
+  // The server leaves the state out of a room it has none to send
+  const state: typeof room.required_state | undefined = room.required_state
+  const heroes = room.heroes ?? []
+  const names = heroes.flatMap(hero =>
+    hero.displayname ? [hero.displayname] : []
+  )
+  return {
+    bumpStamp: room.bump_stamp,
+    names: room.name ? [room.name] : names,
+    heroes: heroes.map(hero => hero.user_id),
+    people: (room.joined_count ?? 0) + (room.invited_count ?? 0),
+    isNamed: !!room.name,
+    children: childrenOf(state ?? [])
+  }
+}
+
+/** A removed link has an empty content. */
+function childrenOf(state: MSC3575RoomData['required_state']): string[] {
+  return state
+    .filter(
+      event =>
+        event.type === SPACE_CHILD && Object.keys(event.content).length > 0
+    )
+    .map(event => event.state_key)
 }
 
 /** Most recent message first. */

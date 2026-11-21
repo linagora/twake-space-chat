@@ -2,6 +2,7 @@ import { KnownMembership, type MatrixClient, type Room } from 'matrix-js-sdk'
 
 import { isPeerPresent, isUnnamedPairWith, spaceChildren } from './directPairs'
 import { hasDirectInvitation } from './directRoomHistory'
+import { type DirectWorld } from './directWorld'
 import { findLastMessage } from './readMessages'
 import { readDirectFromInvites, readDirectRooms } from './roomFlags'
 
@@ -42,14 +43,19 @@ export interface ExistingRoom {
 function candidatesWith(
   client: MatrixClient,
   userId: string,
-  listenerId: string | null
+  listenerId: string | null,
+  world?: Pick<DirectWorld, 'direct' | 'channels'>
 ): { flagged: Set<string>; candidates: Room[] } {
-  const direct: Record<string, string[] | undefined> = readDirectRooms(client)
+  const direct: Record<string, string[] | undefined> =
+    world?.direct ?? readDirectRooms(client)
   const invited = [...readDirectFromInvites(client)]
     .filter(([, peer]) => peer === userId)
     .map(([roomId]) => roomId)
   const flagged = new Set([...(direct[userId] ?? []), ...invited])
-  const channels = spaceChildren(client)
+  const channels = new Set([
+    ...spaceChildren(client),
+    ...(world?.channels ?? [])
+  ])
   const pairs = client
     .getRooms()
     .filter(
@@ -104,9 +110,15 @@ async function flaggedByHistory(
 export async function existingDirectRoom(
   client: MatrixClient,
   userId: string,
-  listenerId: string | null
+  listenerId: string | null,
+  world?: Pick<DirectWorld, 'direct' | 'channels'>
 ): Promise<ExistingRoom | null> {
-  const { flagged, candidates } = candidatesWith(client, userId, listenerId)
+  const { flagged, candidates } = candidatesWith(
+    client,
+    userId,
+    listenerId,
+    world
+  )
   const present = candidates.filter(room => isPeerPresent(room, userId))
   const pool = present.length > 0 ? present : candidates
   const room = chooseRoom(
