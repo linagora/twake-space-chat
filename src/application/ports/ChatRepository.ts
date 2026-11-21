@@ -26,6 +26,8 @@ export type SendAttachmentError =
   | 'room_not_found'
   | 'room_not_ready'
   | 'request_failed'
+  /** The server could not be reached. */
+  | 'connection_failed'
   | 'cancelled'
   | 'too_large'
 
@@ -39,6 +41,8 @@ export type SendMessageError =
   | 'room_not_found'
   | 'room_not_ready'
   | 'request_failed'
+  /** The server could not be reached. */
+  | 'connection_failed'
   /** Over the size of an event the server takes (65 KB in Synapse). */
   | 'too_large'
 
