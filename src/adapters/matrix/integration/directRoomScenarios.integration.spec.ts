@@ -14,10 +14,13 @@
 // the whole room list and a 10 s timer decided): every scenario runs a second
 // time on its own pair, seeded alike, each side behind 40 rooms touched after
 // the seed. The first « Message » of A, then B's open, are fired as their
-// client starts, its first response held 12 s and its list kept to the first
-// window: the candidates can only come by the room index and the
-// subscriptions. Each opens the same room and writes the same m.direct as the
-// warm run; DM_SCENARIOS_OUT records the time from click to open (`ms`).
+// client starts, its first response held 12 s. A's list is kept to the first
+// window: the candidates of the click can only come by the room index and the
+// subscriptions. B's open forces no index (D774): its list widens as a page's
+// does, and the open waits for the index asked once the list settled (with
+// ~45 rooms the widened list holds them all). Each opens the same room and
+// writes the same m.direct as the warm run; DM_SCENARIOS_OUT records the time
+// from click to open (`ms`).
 import { spawnSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -743,7 +746,14 @@ async function run(
   const startB = (): Promise<ChatUser> =>
     startUser(pair.names.b, { isNewDevice: true })
   const b0 = isCold ? await startB() : null
-  if (b0) await settleJoined(b0, 'b')
+  if (b0) {
+    // Its first response in, case 18 too (no room to settle on): the gate
+    // armed next holds A's first request, never B's
+    await waitFor(
+      async () => (await b0.chat.repository.fetchSyncState()) === 'ready'
+    )
+    await settleJoined(b0, 'b')
+  }
   if (isCold) coldStart.arm()
   const a = await startUser(pair.names.a, { isNewDevice: true })
   const users = { a, b: b0 ?? (await startB()) }
@@ -815,7 +825,8 @@ async function run(
       const clicked = Date.now()
       let result: { ok: true; roomId: string } | { ok: false; error: string }
       if (how === 'open') {
-        await users[actor].app.rooms.adoptConversation(conversation)
+        const opening = users[actor].app.rooms.adoptConversation(conversation)
+        await (isColdStep ? openCold(opening) : opening)
         result = { ok: true, roomId: conversation }
       } else {
         result = await users[actor].app.rooms.startDirectChat(
@@ -1009,6 +1020,11 @@ async function run(
         `${step.actor} held ${String(step.atClick.rooms)} rooms at the click: not a cold start`
       )
     }
+    if (step.atClick && step.ms < HOLD_MS) {
+      broken.push(
+        `${step.actor} opened in ${String(step.ms)} ms, before its first response: not held`
+      )
+    }
     if (step.error) broken.push(`${step.actor} failed: ${step.error}`)
     if (scenario.hasConversation === true && step.created) {
       broken.push(
@@ -1120,6 +1136,9 @@ class ColdStart {
   readonly #seen = new Set<string>()
   readonly #clamped = new Set<string>()
   #isArmed = false
+  #onHeld: () => void = () => undefined
+  /** Resolves once the armed client sent the first request of its list. */
+  held: Promise<void> = Promise.resolve()
   #realFetch: typeof fetch | null = null
 
   install(): void {
@@ -1142,6 +1161,7 @@ class ColdStart {
       if (isHeld) {
         this.#isArmed = false
         this.#clamped.add(token)
+        this.#onHeld()
       }
       const sent = this.#clamped.has(token)
         ? {
@@ -1167,6 +1187,9 @@ class ColdStart {
 
   arm(): void {
     this.#isArmed = true
+    this.held = new Promise(resolve => {
+      this.#onHeld = resolve
+    })
   }
 
   lift(): void {
@@ -1176,6 +1199,18 @@ class ColdStart {
 }
 
 const coldStart = new ColdStart()
+
+/**
+ * An open as the page loads (D774) forces no index: it waits for the one the
+ * list asks once settled. The list widens as a page's does, its first response
+ * still held: a clamped widening would be held by the server as unchanged for
+ * the whole long poll (30 s), past the deadline of the open.
+ */
+async function openCold(opening: Promise<unknown>): Promise<void> {
+  await coldStart.held
+  coldStart.lift()
+  await opening
+}
 
 const FILLER_COUNT = 40
 
@@ -1504,8 +1539,9 @@ describe('the review of PR #1379 on a real Synapse', () => {
     try {
       user = await startedCold(alice)
       const clicked = Date.now()
-      await user.app.rooms.adoptConversation(roomId)
+      await openCold(user.app.rooms.adoptConversation(roomId))
       const ms = Date.now() - clicked
+      expect(ms).toBeGreaterThanOrEqual(HOLD_MS)
       coldStart.lift()
       if (process.env.DM_SCENARIOS_OUT) {
         appendFileSync(
@@ -1538,11 +1574,14 @@ describe('the review of PR #1379 on a real Synapse', () => {
     try {
       user = await startedCold(alice)
       const clicked = Date.now()
-      await Promise.all([
-        user.app.rooms.adoptConversation(withBob),
-        user.app.rooms.adoptConversation(withCarol)
-      ])
+      await openCold(
+        Promise.all([
+          user.app.rooms.adoptConversation(withBob),
+          user.app.rooms.adoptConversation(withCarol)
+        ])
+      )
       const ms = Date.now() - clicked
+      expect(ms).toBeGreaterThanOrEqual(HOLD_MS)
       coldStart.lift()
       if (process.env.DM_SCENARIOS_OUT) {
         appendFileSync(
