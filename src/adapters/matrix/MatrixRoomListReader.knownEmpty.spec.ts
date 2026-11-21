@@ -139,6 +139,56 @@ async function listWith(
 
 const BOTH = [ADOPTED, EMPTY].sort()
 
+/** What lists an empty direct room again, beside messages (D577, D54). */
+const LISTING: [string, Raw][] = [
+  [
+    'a call ring (m.call.invite)',
+    {
+      type: 'm.call.invite',
+      content: { call_id: 'c1', version: '1', lifetime: 60_000, offer: {} }
+    }
+  ],
+  [
+    'a call ring (org.matrix.msc4075.rtc.notification)',
+    {
+      type: 'org.matrix.msc4075.rtc.notification',
+      content: { notification_type: 'ring', 'm.mentions': {} }
+    }
+  ],
+  [
+    'a call ring (m.rtc.notification)',
+    {
+      type: 'm.rtc.notification',
+      content: { notification_type: 'ring', 'm.mentions': {} }
+    }
+  ],
+  [
+    'a sticker',
+    {
+      type: EventType.Sticker,
+      content: { body: 'cat', url: 'mxc://twake.app/cat', info: {} }
+    }
+  ],
+  [
+    'a poll',
+    {
+      type: 'org.matrix.msc3381.poll.start',
+      content: {
+        'org.matrix.msc3381.poll.start': {
+          question: { 'org.matrix.msc1767.text': 'Lunch?' },
+          kind: 'org.matrix.msc3381.poll.disclosed',
+          max_selections: 1,
+          answers: [
+            { id: 'a', 'org.matrix.msc1767.text': 'Yes' },
+            { id: 'b', 'org.matrix.msc1767.text': 'No' }
+          ]
+        },
+        'org.matrix.msc1767.text': 'Lunch?'
+      }
+    }
+  ]
+]
+
 describe('the list leaves out only a direct room known to be empty (D774)', () => {
   // Guard: the cases below differ from it by one event, or by the start of
   // the timeline, so that none passes for another reason
@@ -150,54 +200,23 @@ describe('the list leaves out only a direct room known to be empty (D774)', () =
     await expect(listWith([], { isFromCreation: false })).resolves.toEqual(BOTH)
   })
 
-  it.each<[string, Raw]>([
-    [
-      'a call ring (m.call.invite)',
-      {
-        type: 'm.call.invite',
-        content: { call_id: 'c1', version: '1', lifetime: 60_000, offer: {} }
-      }
-    ],
-    [
-      'a call ring (org.matrix.msc4075.rtc.notification)',
-      {
-        type: 'org.matrix.msc4075.rtc.notification',
-        content: { notification_type: 'ring', 'm.mentions': {} }
-      }
-    ],
-    [
-      'a call ring (m.rtc.notification)',
-      {
-        type: 'm.rtc.notification',
-        content: { notification_type: 'ring', 'm.mentions': {} }
-      }
-    ],
-    [
-      'a sticker',
-      {
-        type: EventType.Sticker,
-        content: { body: 'cat', url: 'mxc://twake.app/cat', info: {} }
-      }
-    ],
-    [
-      'a poll',
-      {
-        type: 'org.matrix.msc3381.poll.start',
-        content: {
-          'org.matrix.msc3381.poll.start': {
-            question: { 'org.matrix.msc1767.text': 'Lunch?' },
-            kind: 'org.matrix.msc3381.poll.disclosed',
-            max_selections: 1,
-            answers: [
-              { id: 'a', 'org.matrix.msc1767.text': 'Yes' },
-              { id: 'b', 'org.matrix.msc1767.text': 'No' }
-            ]
-          },
-          'org.matrix.msc1767.text': 'Lunch?'
-        }
-      }
-    ]
-  ])('lists the empty direct room again once it holds %s', async (_, raw) => {
-    await expect(listWith([raw])).resolves.toEqual(BOTH)
-  })
+  // From the person: it may count unread too. From the user: nothing to
+  // read, the room is listed because it is no longer empty alone
+  it.each(
+    [BOB, ME].flatMap(sender =>
+      LISTING.map(
+        ([what, raw]) =>
+          [
+            what,
+            sender === ME ? 'the user' : 'the person',
+            { ...raw, sender }
+          ] as const
+      )
+    )
+  )(
+    'lists the empty direct room again once it holds %s sent by %s',
+    async (_, _sender, raw) => {
+      await expect(listWith([raw])).resolves.toEqual(BOTH)
+    }
+  )
 })

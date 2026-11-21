@@ -1916,9 +1916,12 @@ describe('the room index waits for the list to stop widening, and comes at once 
 // the links (the index read again when needed): « Message » never makes a
 // second room beside it.
 //
-// Assumed: the sync tells the room by its count (`lists.all.count`); a room
-// joined whose last message is older than the window of the list is not
-// brought by it (the window holds the rooms of the last messages, D503).
+// The ordinary join is the first case below, green before the change: the
+// join is an event, the window brings the room, the client holds it. The
+// other two pin a narrower state: on an account over the automatic maximum,
+// the room joined is counted by a response (`lists.all.count`) but not
+// brought by it (pushed back out of the window by newer events before this
+// client's next response). Assumed: the count is what tells the index stale.
 describe('the room index sees the rooms joined after it was read', () => {
   useFakeTimers()
 
