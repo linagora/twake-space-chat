@@ -10,8 +10,31 @@ import { type IndexedRoomPeople } from './roomIndex'
  * the rooms the client lacks and answers once a response brought them.
  */
 export interface RoomDiscovery {
-  fetchIndex(): Promise<ReadonlyMap<string, IndexedRoomPeople>>
-  saveCandidateRooms(roomIds: readonly string[]): Promise<void>
+  /** `until`: the time, in ms, past which the wait fails. */
+  fetchIndex(until?: number): Promise<ReadonlyMap<string, IndexedRoomPeople>>
+  saveCandidateRooms(roomIds: readonly string[], until?: number): Promise<void>
+}
+
+/** One deadline per click: first response, index and candidates in all. */
+export const CLICK_DEADLINE_MS = 20_000
+
+/** Fails once `until` has passed; the promise itself is left to end alone. */
+export function withinDeadline<T>(
+  promise: Promise<T>,
+  until: number
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(
+      () => {
+        reject(new Error('The wait for the rooms went past its deadline'))
+      },
+      Math.max(until - Date.now(), 0)
+    )
+  })
+  return Promise.race([promise, late]).finally(() => {
+    clearTimeout(timer)
+  })
 }
 
 export interface DirectWorld {
@@ -25,10 +48,11 @@ export interface DirectWorld {
 /** Throws when the index or the server copy of m.direct cannot be read. */
 export async function readWorld(
   client: MatrixClient,
-  discovery: RoomDiscovery
+  discovery: RoomDiscovery,
+  until: number
 ): Promise<DirectWorld> {
   const [index, direct] = await Promise.all([
-    discovery.fetchIndex(),
+    discovery.fetchIndex(until),
     client.getAccountData(EventType.Direct)
       ? readDirectRooms(client)
       : client.getAccountDataFromServer(EventType.Direct).then(directFrom)
@@ -78,8 +102,9 @@ export function indexedPeer(
 export async function bringRooms(
   client: MatrixClient,
   discovery: RoomDiscovery,
-  roomIds: readonly string[]
+  roomIds: readonly string[],
+  until: number
 ): Promise<void> {
   const missing = [...new Set(roomIds)].filter(id => !client.getRoom(id))
-  if (missing.length > 0) await discovery.saveCandidateRooms(missing)
+  if (missing.length > 0) await discovery.saveCandidateRooms(missing, until)
 }

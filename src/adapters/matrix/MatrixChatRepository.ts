@@ -46,6 +46,7 @@ import {
 import { MatrixScheduledMessages } from './MatrixScheduledMessages'
 import { MatrixTimelines } from './MatrixTimelines'
 import { readRing } from './callRing'
+import { CLICK_DEADLINE_MS, withinDeadline } from './directWorld'
 import { feedSearchIndex } from './feedSearchIndex'
 import { readLinkPreview } from './linkPreview'
 import {
@@ -70,6 +71,8 @@ import { subscribeToIncoming } from './subscribeToIncoming'
 
 /** Rooms a caller waits for: `pending` until the sync has brought them. */
 interface RoomWait {
+  /** Every room of the wait: subscribed to until the wait ends. */
+  rooms: readonly string[]
   pending: Set<string>
   resolve: () => void
   reject: (error: Error) => void
@@ -83,9 +86,6 @@ const RING_END_MARGIN_MS = 1000
  * It only listens: starting the client and the sync belongs to the
  * composition root.
  */
-/** The longest the choice of a conversation waits for its candidate rooms. */
-const CANDIDATE_WAIT_MS = 20_000
-
 export class MatrixChatRepository implements ChatRepository {
   readonly #client: MatrixClient
   readonly #snapshots = new Map<string, SlidingSyncRoomSnapshot>()
@@ -128,8 +128,8 @@ export class MatrixChatRepository implements ChatRepository {
   #indexWaiters: (() => void)[] = []
   /** How many rooms the account has, past the window; 0 while all fit. */
   #countPastWindow = 0
-  /** The rooms a choice of the conversation needs: kept subscribed. */
-  readonly #candidates = new Set<string>()
+  /** Rooms forgotten here: no choice waits for them. */
+  readonly #forgotten = new Set<string>()
   /** Who waits for rooms to come in a response read whole (D518). */
   readonly #waits = new Set<RoomWait>()
 
@@ -242,6 +242,9 @@ export class MatrixChatRepository implements ChatRepository {
     client.on(ClientEvent.AccountData, () => {
       note('account')
     })
+    client.on(ClientEvent.DeleteRoom, roomId => {
+      this.#forgotten.add(roomId)
+    })
     client.on(RoomEvent.AccountData, (_event, room) => {
       note('account', room.roomId)
     })
@@ -283,6 +286,7 @@ export class MatrixChatRepository implements ChatRepository {
     )
     this.#flushParticipated = participated.flush
     slidingSync.on(SlidingSyncEvent.RoomData, (roomId, roomData) => {
+      this.#forgotten.delete(roomId)
       for (const wait of this.#waits) wait.pending.delete(roomId)
       participated.noteRoomData(roomId, roomData)
       this.#snapshots.set(
@@ -496,16 +500,30 @@ export class MatrixChatRepository implements ChatRepository {
     })
   }
 
-  /** The index of the rooms: waits for the first response, asks again after a failure. */
-  async fetchIndex(): Promise<ReadonlyMap<string, IndexedRoomPeople>> {
+  /**
+   * The index of the rooms: waits for the first response, then for the
+   * request, `until` at the latest; asks again after a failure or a delay.
+   */
+  async fetchIndex(
+    until = Date.now() + CLICK_DEADLINE_MS
+  ): Promise<ReadonlyMap<string, IndexedRoomPeople>> {
     if (this.#index === null) {
       if (this.#count === null) {
-        await new Promise<void>(resolve => this.#indexWaiters.push(resolve))
+        await withinDeadline(
+          new Promise<void>(resolve => this.#indexWaiters.push(resolve)),
+          until
+        )
       } else {
         this.#askIndex(this.#count)
       }
     }
-    return this.#index ?? this.fetchIndex()
+    const request = this.#index ?? this.fetchIndex(until)
+    try {
+      return await withinDeadline(request, until)
+    } catch (error) {
+      if (this.#index === request) this.#index = null
+      throw error
+    }
   }
 
   /**
@@ -543,25 +561,43 @@ export class MatrixChatRepository implements ChatRepository {
   /**
    * Subscribes to the rooms and answers once a response that brings them has
    * been read whole (D518): the choice of the conversation is made on them.
-   * Rejects when the sync fails meanwhile, or when they have not all come
-   * after CANDIDATE_WAIT_MS (left meanwhile, never sent): the timer only ends
-   * the wait in an error, it never decides a room. They stay subscribed, so
-   * the next click finds them.
+   * Rejects when the sync fails meanwhile, or when they have not all come by
+   * `until` (left meanwhile, never sent): the deadline only ends the wait in
+   * an error, it never decides a room, and the index is read again, so the
+   * next click no longer waits for a room it no longer lists. The rooms are
+   * subscribed to for the wait alone.
    */
-  saveCandidateRooms(roomIds: readonly string[]): Promise<void> {
-    for (const roomId of roomIds) this.#candidates.add(roomId)
+  saveCandidateRooms(
+    roomIds: readonly string[],
+    until = Date.now() + CLICK_DEADLINE_MS
+  ): Promise<void> {
+    const rooms = roomIds.filter(roomId => !this.#forgotten.has(roomId))
+    if (rooms.length === 0) return Promise.resolve()
+    const wait: RoomWait = {
+      rooms,
+      pending: new Set(rooms),
+      resolve: () => undefined,
+      reject: () => undefined
+    }
     let timer: ReturnType<typeof setTimeout> | undefined
     const done = new Promise<void>((resolve, reject) => {
-      const wait: RoomWait = { pending: new Set(roomIds), resolve, reject }
+      wait.resolve = resolve
+      wait.reject = reject
       this.#waits.add(wait)
-      timer = setTimeout(() => {
-        this.#waits.delete(wait)
-        reject(new Error('Candidate rooms did not arrive in time'))
-      }, CANDIDATE_WAIT_MS)
+      timer = setTimeout(
+        () => {
+          this.#waits.delete(wait)
+          if (this.#count !== null) this.#askIndex(this.#count)
+          reject(new Error('Candidate rooms did not arrive in time'))
+        },
+        Math.max(until - Date.now(), 0)
+      )
     })
     this.#saveSubscriptions()
     return done.finally(() => {
       clearTimeout(timer)
+      this.#waits.delete(wait)
+      this.#saveSubscriptions()
     })
   }
 
@@ -604,7 +640,7 @@ export class MatrixChatRepository implements ChatRepository {
       new Set([
         ...this.#caughtUp,
         ...this.#searched,
-        ...this.#candidates,
+        ...[...this.#waits].flatMap(wait => wait.rooms),
         ...(this.#openRoomId ? [this.#openRoomId] : [])
       ])
     )
