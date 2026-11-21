@@ -1487,7 +1487,7 @@ describe('the rooms subscribed for a choice are let go once it is done (PR #1379
 
     it('keeps the rooms of the search and those caught up past the window', async () => {
       // 100 recent rooms are caught up past a window of 100; the search finds
-      // an old one
+      // an old one. The list never holds the whole account: rooms stay past it
       const recent: Shape[] = Array.from({ length: 100 }, (_, i) => ({
         id: `!recent${String(i)}:t`,
         name: `Recent ${String(i)}`,
@@ -1500,7 +1500,7 @@ describe('the rooms subscribed for a choice are let go once it is done (PR #1379
       }
       const account_ = await coldAccount({
         loaded: [NAMED],
-        unloaded: [...recent, far, GROUP, EMPTY_DM],
+        unloaded: [...recent, far, GROUP, EMPTY_DM, ...crowd(500)],
         direct: { [BOB]: [EMPTY_DM.id] },
         windowEnd: 99
       })
