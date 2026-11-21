@@ -241,6 +241,64 @@ export function meetingWhen(
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /**
+ * What the card of a meeting says of when it is (design « B modified »): a
+ * short line « Samedi 21 nov. · 10:00 – 11:00 » (weekday, day, short month,
+ * no year, the hours in `timeZone`, that of the reader), and that zone on a
+ * line of its own, « Heure de Paris (UTC+1) » (its name if `Intl` has one,
+ * then its offset on the day of the meeting; the offset alone for UTC).
+ * An all-day meeting gives its days and no zone. The text of the message
+ * stays `meetingWhen`.
+ */
+export function meetingCardWhen(
+  meeting: Pick<MeetingEvent, 'start' | 'end' | 'allDay'>,
+  lang: string,
+  timeZone: string
+): { when: string; zone: string | null } {
+  const start = new Date(meeting.start)
+  const end = new Date(meeting.end)
+  const dayOptions: Intl.DateTimeFormatOptions = {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short'
+  }
+  if (meeting.allDay) {
+    const lastDay = new Date(Math.max(start.getTime(), end.getTime() - DAY_MS))
+    const days = new Intl.DateTimeFormat(lang, {
+      ...dayOptions,
+      timeZone: 'UTC'
+    }).formatRange(start, lastDay)
+    return { when: capitalized(days), zone: null }
+  }
+  const day = new Intl.DateTimeFormat(lang, { ...dayOptions, timeZone }).format(
+    start
+  )
+  const hours = new Intl.DateTimeFormat(lang, {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone
+  }).formatRange(start, end)
+  return {
+    when: `${capitalized(day)} · ${hours}`,
+    zone: zoneName(lang, timeZone, start)
+  }
+}
+
+function capitalized(text: string): string {
+  return text.charAt(0).toLocaleUpperCase() + text.slice(1)
+}
+
+/** « Name (UTC+1) » at `at`; the offset alone at zero (UTC). */
+function zoneName(lang: string, timeZone: string, at: Date): string {
+  const nameOf = (timeZoneName: 'long' | 'shortOffset'): string =>
+    new Intl.DateTimeFormat(lang, { hour: 'numeric', timeZone, timeZoneName })
+      .formatToParts(at)
+      .find(part => part.type === 'timeZoneName')?.value ?? ''
+  const offset = nameOf('shortOffset')
+  return /[1-9]/.test(offset) ? `${nameOf('long')} (${offset})` : offset
+}
+
+
+/**
  * The days of an all-day event, the same everywhere: read in UTC, where
  * Calendar puts them at midnight, its end excluded (RFC 5545): one day reads
  * as a single date.
