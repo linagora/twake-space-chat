@@ -909,21 +909,6 @@ async function addAccount(
   return started
 }
 
-/**
- * Asks the browser to keep the storage of the app (session, encryption keys,
- * search index) when the disk runs short: without it a browser may wipe
- * every IndexedDB of the origin under a running session, and every send then
- * fails (chat-ng, 2026-11-21). The answer is not read: the app works the
- * same either way. Firefox asks the user; Chromium decides alone.
- *
- * Used by: SessionProvider, once an account is signed in.
- */
-function keepStorage(): void {
-  // No storage API outside a secure context, no `persist` in old browsers
-  const storage = navigator.storage as Partial<StorageManager> | undefined
-  void storage?.persist?.().catch(() => undefined)
-}
-
 export function SessionProvider({
   config,
   children
@@ -954,13 +939,6 @@ export function SessionProvider({
       isCurrent = false
     }
   }, [config])
-
-  // An Effect, since it talks to the browser, keyed on a boolean so that it
-  // runs when the page becomes signed in and not again per account
-  const isSignedIn = state.status === 'ready'
-  useEffect(() => {
-    if (isSignedIn) keepStorage()
-  }, [isSignedIn])
 
   const api = useMemo((): SessionApi => {
     const ready = readyState(state)
