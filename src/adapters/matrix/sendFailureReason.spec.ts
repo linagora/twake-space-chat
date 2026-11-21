@@ -6,6 +6,7 @@ import {
   createClient,
   EventTimeline,
   EventType,
+  HTTPError,
   MatrixError,
   MatrixEvent,
   Room
@@ -300,6 +301,19 @@ describe('a message the server refuses', () => {
     jest
       .spyOn(client, 'uploadContent')
       .mockRejectedValue(new MatrixError({ errcode: 'M_UNKNOWN' }, 500))
+
+    expect(await sender.saveAttachment(ROOM_ID, FILE, null, null)).toEqual({
+      ok: false,
+      error: 'request_failed'
+    })
+  })
+
+  it('stays request_failed for a file a proxy refuses with a bare 502, no Matrix code', async () => {
+    homeserver = await startRefusingHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    jest
+      .spyOn(client, 'uploadContent')
+      .mockRejectedValue(new HTTPError('502 Bad Gateway', 502))
 
     expect(await sender.saveAttachment(ROOM_ID, FILE, null, null)).toEqual({
       ok: false,

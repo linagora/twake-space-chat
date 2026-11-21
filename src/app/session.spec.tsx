@@ -820,9 +820,9 @@ describe('asking the browser to keep the storage of the app', () => {
 
     const refused = (await boot())()
 
-    expect(persist).toHaveBeenCalledTimes(1)
     expect(refused.status).toBe('ready')
     expect(JSON.stringify(refused)).toBe(JSON.stringify(kept))
+    expect(persist).toHaveBeenCalledTimes(1)
   })
 
   it('opens the app when the browser fails to answer, leaving no error behind', async () => {
