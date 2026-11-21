@@ -31,12 +31,15 @@ export function MeetingEventDialog({
   uid,
   partstat,
   title,
+  start,
   onClose
 }: {
   uid: string
   partstat: MeetingAnswer
-  /** The title of the meeting: names the dialog for screen readers. */
+  /** The title of the meeting: names the dialog, and Calendar checks it. */
   title: string
+  /** Its start, ISO 8601: Calendar checks it before it answers. */
+  start: string
   /** Without an end (the panel failed to load): closed. */
   onClose: (end?: MeetingEventEnd) => void
 }): ReactElement {
@@ -52,7 +55,7 @@ export function MeetingEventDialog({
     return openEvent(
       scheduler,
       container,
-      { uid, partstat },
+      { uid, partstat, title, start },
       {
         onReady: () => {
           setIsReady(true)
@@ -65,7 +68,7 @@ export function MeetingEventDialog({
         }
       }
     )
-  }, [app.meetingScheduler, container, uid, partstat])
+  }, [app.meetingScheduler, container, uid, partstat, title, start])
   return (
     <IntentDialog
       open
@@ -91,7 +94,12 @@ export function MeetingEventDialog({
 function openEvent(
   scheduler: MeetingScheduler,
   container: HTMLElement,
-  request: { uid: string; partstat: MeetingAnswer },
+  request: {
+    uid: string
+    partstat: MeetingAnswer
+    title: string
+    start: string
+  },
   on: {
     onReady: () => void
     onHideCross: () => void

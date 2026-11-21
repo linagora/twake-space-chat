@@ -40,7 +40,7 @@ export interface MeetingAnswerFlow {
  */
 export function useMeetingAnswer(
   roomId: string,
-  meeting: { uid: string; title: string },
+  meeting: { uid: string; title: string; start: string },
   calendarUrl: string | null
 ): MeetingAnswerFlow {
   const { t } = useI18n()
@@ -78,6 +78,7 @@ export function useMeetingAnswer(
         uid={meeting.uid}
         partstat={partstat}
         title={meeting.title}
+        start={meeting.start}
         onClose={end}
       />
     ) : null

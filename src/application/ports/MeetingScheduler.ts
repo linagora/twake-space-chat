@@ -44,13 +44,21 @@ export interface MeetingScheduler {
   ) => Promise<CreatedMeeting | null>
   /**
    * Shows the event `uid` in `container` (OPEN io.cozy.calendar.events),
-   * which sends `partstat` first and shows every reply. The answer of the
+   * which sends `partstat` first and shows every reply. `title` and `start`
+   * are what the card shows: Calendar sends the answer at once only when the
+   * event it finds is that one, else shows it to confirm (the uid comes from
+   * a message any member writes). The answer of the
    * user when it closes, or null (none, or stopped); rejects when Calendar
    * cannot show it (no OPEN intent), or has not in 30 s.
    */
   openEvent: (
     container: HTMLElement,
-    request: { uid: string; partstat: MeetingAnswer },
+    request: {
+      uid: string
+      partstat: MeetingAnswer
+      title: string
+      start: string
+    },
     events: MeetingScheduleEvents
   ) => Promise<MeetingPartstat | null>
   /** Removes the form or the event shown, if any; its promise gives null. */

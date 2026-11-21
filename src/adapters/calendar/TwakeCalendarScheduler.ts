@@ -26,7 +26,8 @@ export const READY_TIMEOUT_MS = 30_000
  * without saving, and throws when it cannot serve it (README of
  * twake-calendar-frontend, « Cozy-stack intents »). The answer of an
  * invited reader opens the event, a second intent (OPEN, data `{ uid,
- * partstat }`), which gives back `{ partstat }` or null; a stack or a
+ * partstat, expected: { title, start } }`, the event the card shows: Calendar
+ * answers at once only when the one it finds is that), which gives back `{ partstat }` or null; a stack or a
  * Calendar without it refuses it.
  */
 export class TwakeCalendarScheduler implements MeetingScheduler {
@@ -63,10 +64,20 @@ export class TwakeCalendarScheduler implements MeetingScheduler {
 
   async openEvent(
     container: HTMLElement,
-    request: { uid: string; partstat: MeetingAnswer },
+    request: {
+      uid: string
+      partstat: MeetingAnswer
+      title: string
+      start: string
+    },
     events: MeetingScheduleEvents
   ): Promise<MeetingPartstat | null> {
-    const result = await this.#event.start(container, request, events)
+    const { uid, partstat, title, start } = request
+    const result = await this.#event.start(
+      container,
+      { uid, partstat, expected: { title, start } },
+      events
+    )
     return readPartstat(result)
   }
 
