@@ -686,7 +686,7 @@ interface StepRecord {
   /** From the click (or the open) to its answer. */
   ms: number
   /** Cold: what the client held when the click was fired. */
-  atClick?: { rooms: number; hasDirect: boolean }
+  atClick?: { rooms: number; hasDirect: boolean; isOwnHold?: boolean }
   directAfterOpen: { a: Json; b: Json }
   /** Rooms this step added to m.direct for the other, not made by it. */
   addedByStep: string[]
@@ -816,7 +816,7 @@ async function run(
       const before = await readJoined(pair.tokens[actor] ?? '')
       const directBefore = await readDirect(pair, actor)
       const client = users[actor].chat.client
-      const atClick = isColdStep
+      const atClick: StepRecord['atClick'] = isColdStep
         ? {
             rooms: client.getRooms().length,
             hasDirect: client.getAccountData(EventType.Direct) !== undefined
@@ -835,6 +835,10 @@ async function run(
         )
       }
       const ms = Date.now() - clicked
+      if (atClick) {
+        const token = client.getAccessToken() ?? ''
+        atClick.isOwnHold = (await coldStart.held) === `Bearer ${token}`
+      }
       if (isColdStep) coldStart.lift()
       const opened = result.ok ? result.roomId : ''
       if (!conversation) conversation = opened
@@ -1020,9 +1024,9 @@ async function run(
         `${step.actor} held ${String(step.atClick.rooms)} rooms at the click: not a cold start`
       )
     }
-    if (step.atClick && step.ms < HOLD_MS) {
+    if (step.atClick && !step.atClick.isOwnHold) {
       broken.push(
-        `${step.actor} opened in ${String(step.ms)} ms, before its first response: not held`
+        `the first response held was not the one of ${step.actor}: not a cold start`
       )
     }
     if (step.error) broken.push(`${step.actor} failed: ${step.error}`)
@@ -1136,9 +1140,9 @@ class ColdStart {
   readonly #seen = new Set<string>()
   readonly #clamped = new Set<string>()
   #isArmed = false
-  #onHeld: () => void = () => undefined
-  /** Resolves once the armed client sent the first request of its list. */
-  held: Promise<void> = Promise.resolve()
+  #onHeld: (token: string) => void = () => undefined
+  /** Resolves, with its authorization, once the armed client sent the first request of its list. */
+  held: Promise<string> = Promise.resolve('')
   #realFetch: typeof fetch | null = null
 
   install(): void {
@@ -1161,7 +1165,7 @@ class ColdStart {
       if (isHeld) {
         this.#isArmed = false
         this.#clamped.add(token)
-        this.#onHeld()
+        this.#onHeld(token)
       }
       const sent = this.#clamped.has(token)
         ? {
@@ -1187,7 +1191,7 @@ class ColdStart {
 
   arm(): void {
     this.#isArmed = true
-    this.held = new Promise(resolve => {
+    this.held = new Promise<string>(resolve => {
       this.#onHeld = resolve
     })
   }
