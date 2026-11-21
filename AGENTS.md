@@ -124,6 +124,7 @@ settled in silence (D620).
   what it offers ticked, encryption only where the room has it. « Browse
   public groups », under the search of the room list, lists the public
   directory not joined yet (`PublicRoomsDialog`, D202).
+- **Conversation with a person** (D772, D773): every « write to X » ends in `createDirectRoom` (`adapters/matrix/directRooms.ts`), which picks among `m.direct`, `is_direct` invitations and the unnamed rooms of two found by the room index (fetched at start), loads the missing ones, then decides; the room opened is written to `m.direct` and recorded in `app.twake.chat.direct_migrated` (`added`), an empty duplicate DM is hidden from the list while empty, never left.
 - **Invitations** (D248, D556): every invitation of the own server, direct, group or space, is joined at once (`acceptInvites`, run by `LiveUpdates`), never from an ignored person; one from another server waits in `ui/InvitesSection` above the room list, with Join / Decline and the Matrix id of the inviter. A room joined from an invitation starts with its history unread (`ownReadEventIds`). Banning a member asks for no reason.
 - **Accounts** (DECISION.md D373): up to 5 Matrix accounts at once, on
   any homeserver, keyed by their user id (`ReadyAccount` of
