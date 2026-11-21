@@ -6,8 +6,8 @@
 //
 // The need: the conversation with a person is chosen on complete candidates.
 // The room index (every joined room with its counts, its people and whether
-// it is named, asked for every account shortly after the first response of
-// the sync, at once by a click made before that) and the server copy
+// it is named, asked for every account once the room list stopped widening,
+// at once by a click made before that) and the server copy
 // of m.direct find them, whatever the list loaded; a room a space lists by
 // `m.space.child` is never one, even when the client does not hold the space.
 // The candidates the client does not hold are subscribed beside the other
@@ -19,8 +19,9 @@
 // client (`{ repository }`). Here it is the real MatrixChatRepository on a
 // real SlidingSync; only the network is faked: the room index
 // (`client.slidingSync`) answers as Synapse does (MSC4186: lists with their
-// ranges, filters and required_state, room subscriptions), and each new set
-// of room subscriptions gets a sync response that brings its rooms.
+// ranges, filters and required_state, room subscriptions), each new set of
+// room subscriptions gets a sync response that brings its rooms, and each
+// widening of the list gets a response that counts the rooms of the account.
 import {
   ClientEvent,
   createClient,
@@ -44,7 +45,7 @@ import {
 } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { MatrixChatRepository } from './MatrixChatRepository'
-import { ROOM_LIST } from './MatrixRoomListReader'
+import { ROOM_LIST, ROOM_LIST_AUTO_MAX } from './MatrixRoomListReader'
 import { MatrixRoomManagement } from './MatrixRoomManagement'
 
 const HOMESERVER = 'https://matrix.twake.app'
@@ -297,9 +298,18 @@ interface Account {
   fail: () => void
   /**
    * The room index request fails while `isDown`; else it answers after
-   * `delayMs` (Infinity: never, the request hangs).
+   * `delayMs` (Infinity: never, the request hangs). `when`: for each request,
+   * whether a widening of the list was in flight and the last room of its
+   * window then.
    */
-  index: { isDown: boolean; asked: number; delayMs: number }
+  index: {
+    isDown: boolean
+    asked: number
+    delayMs: number
+    when: { isStepInFlight: boolean; windowEnd: number }[]
+  }
+  /** A widening of the list was sent and no response has come since. */
+  isStepInFlight: () => boolean
   /** The user leaves the room on the server: no response brings it again. */
   leave: (roomId: string) => void
   /**
@@ -322,7 +332,9 @@ interface Account {
  * `isIndexDown`, the room index fails whenever it is asked; with
  * `indexDelayMs`, it answers that late (Infinity: never). With `isStalled`,
  * the server sends no first response. `windowEnd`: the last room of the
- * window of the list.
+ * window of the list. Each widening of the list is answered `stepDelayMs`
+ * later (Infinity: only by the next response the spec sends); its response
+ * counts the rooms and brings none, the spec says which rooms are held.
  */
 async function account({
   loaded,
@@ -333,7 +345,8 @@ async function account({
   isIndexDown = false,
   indexDelayMs = 0,
   isStalled = false,
-  windowEnd = 29
+  windowEnd = 29,
+  stepDelayMs = 0
 }: {
   loaded: Shape[]
   unloaded?: Shape[]
@@ -344,6 +357,7 @@ async function account({
   indexDelayMs?: number
   isStalled?: boolean
   windowEnd?: number
+  stepDelayMs?: number
 }): Promise<Account> {
   const client = createClient({
     baseUrl: HOMESERVER,
@@ -388,9 +402,18 @@ async function account({
     .mockImplementation(() =>
       Promise.resolve({ joined_rooms: server.rooms.map(shape => shape.id) })
     )
-  const index = { isDown: isIndexDown, asked: 0, delayMs: indexDelayMs }
+  const index: Account['index'] = {
+    isDown: isIndexDown,
+    asked: 0,
+    delayMs: indexDelayMs,
+    when: []
+  }
+  let isStepInFlight = false
+  const windowOf = (): number =>
+    slidingSync.getListParams(ROOM_LIST)?.ranges[0]?.[1] ?? 0
   jest.spyOn(client, 'slidingSync').mockImplementation(request => {
     index.asked += 1
+    index.when.push({ isStepInFlight, windowEnd: windowOf() })
     if (index.isDown) {
       return Promise.reject(new MatrixError({ errcode: 'M_UNKNOWN' }, 502))
     }
@@ -421,6 +444,15 @@ async function account({
     client,
     30_000
   )
+  // The SDK counts the rooms of the list from its responses
+  let isSynced = false
+  jest
+    .spyOn(slidingSync, 'getListData')
+    .mockImplementation(() =>
+      isSynced
+        ? { joinedCount: server.rooms.length, roomIndexToRoomId: {} }
+        : null
+    )
   const extensions: Extension<object, object>[] = []
   jest.spyOn(slidingSync, 'registerExtension').mockImplementation(extension => {
     extensions.push(extension as Extension<object, object>)
@@ -459,6 +491,9 @@ async function account({
   const complete = async (): Promise<void> => {
     const read = open()
     response = null
+    // Any response answers the widening: the request held the new range
+    isSynced = true
+    isStepInFlight = false
     slidingSync.emit(
       SlidingSyncEvent.Lifecycle,
       SlidingSyncState.Complete,
@@ -478,6 +513,16 @@ async function account({
         }, 0)
       }
     })
+  const setRanges = slidingSync.setListRanges.bind(slidingSync)
+  jest.spyOn(slidingSync, 'setListRanges').mockImplementation((key, ranges) => {
+    isStepInFlight = true
+    setRanges(key, ranges)
+    if (stepDelayMs !== Infinity) {
+      setTimeout(() => {
+        void deliver([]).then(complete)
+      }, stepDelayMs)
+    }
+  })
   const repository = new MatrixChatRepository(client, slidingSync)
   repository.watchResponses()
   // The first response of the sync: the rooms the list loaded
@@ -503,6 +548,7 @@ async function account({
       )
     },
     index,
+    isStepInFlight: () => isStepInFlight,
     leave: roomId => {
       server.rooms = server.rooms.filter(shape => shape.id !== roomId)
     },
@@ -630,7 +676,7 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
       ok: true,
       roomId: GROUP.id
     })
-    // One request, whether the click or the delay after the start asked it
+    // One request, whether the click or the start of a small account asked it
     expect(index.asked).toBe(1)
     expect(create).not.toHaveBeenCalled()
     expect(stored(EventType.Direct)).toEqual({
@@ -832,19 +878,8 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
 const STILL_WAITING_MS = 10_000
 const ENDED_BY_MS = 30_000
 
-// Performance, lead, 2026-11-21 (perf e2e, 3 alternated pairs): the room
-// index asked with the first response of the sync showed the list of an
-// account of 486 rooms 140 ms later (median 845 vs 705 ms). The index must
-// not compete with the first render: it is not asked with the first response
-// (nothing before the floor), it is asked by the ceiling without any click,
-// and a click, the links of a room or an adoption ask it at once. The floor
-// and the ceiling are the range pinned around « 2–3 s after ».
-const INDEX_NOT_BEFORE_MS = 1_000
-const INDEX_BY_MS = 5_000
-
 /** Lets the index be read with no click, as on a page left open. */
-const letIndexBeRead = (): Promise<void> =>
-  jest.advanceTimersByTimeAsync(INDEX_BY_MS)
+const letIndexBeRead = (): Promise<void> => jest.advanceTimersByTimeAsync(5_000)
 
 /** The account, built under fake timers. */
 async function coldAccount(
@@ -1446,7 +1481,7 @@ describe('the rooms subscribed for a choice are let go once it is done (PR #1379
     expect(account_.subscriptions.at(-1)).toEqual(new Set([carol.group.id]))
   })
 
-  // The catch-up waits for the delay of the index: the time is faked
+  // The catch-up waits for the index, and the list widens: the time is faked
   describe('past the window', () => {
     useFakeTimers()
 
@@ -1494,37 +1529,120 @@ describe('the rooms subscribed for a choice are let go once it is done (PR #1379
   })
 })
 
-// Performance, lead, 2026-11-21: the room index waits for the first render,
-// and a click never waits for that delay.
-describe('the room index waits for the first render, and comes at once for a click', () => {
+// Performance, lead, 2026-11-21 (perf e2e, 3 alternated pairs vs main): the
+// room index asked 2 s after the first response landed while the list of a
+// 300-room account was still widening step by step; the list showed 186 ms
+// later (median 940 vs 754 ms) and held every room 1.1 s later. The need: the
+// background index never competes with the widening of the list. It is asked
+// once the list stopped widening (it holds min(total, ROOM_LIST_AUTO_MAX)
+// rooms and no step is in flight), or with the first response when every room
+// fits in the first window; never while a step is in flight. On demand (a
+// click on « Message », the links of a room, an adoption) it is asked at once.
+
+/** How soon after the response that ended the widening the index is asked. */
+const INDEX_AFTER_STOP_MS = 100
+/** Past the short pause the list takes before each of its steps. */
+const PAST_THE_PAUSE_MS = 1_000
+/** A server slow to answer a step, well past any delay after the start. */
+const SLOW_STEP_MS = 10_000
+
+/** Rooms of a large account, named: none is a conversation with Bob. */
+const crowd = (count: number): Shape[] =>
+  Array.from({ length: count }, (_, i) => ({
+    id: `!crowd${String(i)}:t`,
+    name: `Room ${String(i)}`,
+    members: { [CAROL]: 'join', [DAVE]: 'join' },
+    createdAt: NOW - 400 * DAY
+  }))
+
+/**
+ * Answers each step of the list as the server does, until the list stopped
+ * widening; returns with the response that stopped it.
+ */
+async function answerSteps(account_: Account): Promise<void> {
+  for (let i = 0; i < 20; i += 1) {
+    const progress = await account_.repository.roomList.fetchRoomListProgress()
+    if (!progress.isLoadingMore) return
+    await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
+    await account_.deliver([])
+    await account_.complete()
+  }
+  throw new Error('The list never stopped widening')
+}
+
+describe('the room index waits for the list to stop widening, and comes at once on demand', () => {
   useFakeTimers()
 
-  /** Bob: the empty direct room loaded, the group of two not. */
-  const bobCold = (options: { auto?: boolean } = {}): Promise<Account> =>
+  /**
+   * Bob: the empty direct room loaded, the group of two not, among `total`
+   * rooms; each step of the list waits for a response the spec sends.
+   */
+  const large = (
+    total: number,
+    options: Partial<Parameters<typeof account>[0]> = {}
+  ): Promise<Account> =>
     coldAccount({
       loaded: [EMPTY_DM],
-      unloaded: [GROUP],
+      unloaded: [GROUP, ...crowd(total - 2)],
       direct: { [BOB]: [EMPTY_DM.id] },
+      stepDelayMs: Infinity,
       ...options
     })
 
-  it('is not asked with the first response, and is asked once by the ceiling without any click', async () => {
-    const account_ = await bobCold()
-    expect(account_.index.asked).toBe(0)
-
-    await jest.advanceTimersByTimeAsync(INDEX_NOT_BEFORE_MS - 200)
-    expect(account_.index.asked).toBe(0)
-
-    await jest.advanceTimersByTimeAsync(INDEX_BY_MS - INDEX_NOT_BEFORE_MS)
+  it('is asked with the first response when every room fits in the first window, and never again by itself', async () => {
+    const account_ = await coldAccount({
+      loaded: [EMPTY_DM],
+      unloaded: [GROUP],
+      direct: { [BOB]: [EMPTY_DM.id] }
+    })
     expect(account_.index.asked).toBe(1)
 
+    await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
+    expect(account_.index.asked).toBe(1)
+  })
+
+  it('is not asked while a step of the list is in flight, however late the server answers it', async () => {
+    const account_ = await large(300)
+    await jest.advanceTimersByTimeAsync(SLOW_STEP_MS)
+
+    expect(account_.isStepInFlight()).toBe(true)
+    expect(account_.index.asked).toBe(0)
+  })
+
+  it('is asked once the list of 300 rooms stopped widening, never during one of its steps', async () => {
+    const account_ = await large(300)
+    await answerSteps(account_)
+    await jest.advanceTimersByTimeAsync(INDEX_AFTER_STOP_MS)
+
+    // One request, no step of the list in flight then
+    expect(account_.index.when.map(ask => ask.isStepInFlight)).toEqual([false])
+    expect((account_.index.when[0]?.windowEnd ?? 0) + 1).toBeGreaterThanOrEqual(
+      300
+    )
     // Then never again by itself
     await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
     expect(account_.index.asked).toBe(1)
   })
 
-  it('is asked at once by « Message » clicked before the delay, and the click opens the conversation without waiting for it', async () => {
-    const account_ = await bobCold()
+  it('is asked once the list stopped at its automatic maximum, the account holding more rooms', async () => {
+    const account_ = await large(700)
+    await answerSteps(account_)
+    await jest.advanceTimersByTimeAsync(INDEX_AFTER_STOP_MS)
+
+    // One request, no step of the list in flight then
+    expect(account_.index.when.map(ask => ask.isStepInFlight)).toEqual([false])
+    expect((account_.index.when[0]?.windowEnd ?? 0) + 1).toBeGreaterThanOrEqual(
+      ROOM_LIST_AUTO_MAX
+    )
+    expect(
+      await account_.repository.roomList.fetchRoomListProgress()
+    ).toMatchObject({ total: 700, isLoadingMore: false })
+  })
+
+  it('is asked at once by « Message » clicked while the list widens, and the click opens the conversation without waiting for the list', async () => {
+    const account_ = await large(300)
+    await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
+    expect(account_.isStepInFlight()).toBe(true)
     expect(account_.index.asked).toBe(0)
 
     const click = await clickAfter(account_, BOB, 100)
@@ -1533,14 +1651,16 @@ describe('the room index waits for the first render, and comes at once for a cli
     expect(await click.result).toEqual({ ok: true, roomId: GROUP.id })
     expect(account_.create).not.toHaveBeenCalled()
 
-    // The delay asks nothing more once the click asked
-    await letIndexBeRead()
+    // The end of the widening asks nothing more once the click asked
+    await answerSteps(account_)
+    await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
     expect(account_.index.asked).toBe(1)
   })
 
-  it('is not asked again by a click once the delay asked it', async () => {
-    const account_ = await bobCold()
-    await letIndexBeRead()
+  it('is not asked again by a click once the end of the widening asked it', async () => {
+    const account_ = await large(300)
+    await answerSteps(account_)
+    await jest.advanceTimersByTimeAsync(INDEX_AFTER_STOP_MS)
     expect(account_.index.asked).toBe(1)
 
     const click = await clickAfter(account_, BOB, 100)
@@ -1550,12 +1670,14 @@ describe('the room index waits for the first render, and comes at once for a cli
     expect(account_.index.asked).toBe(1)
   })
 
-  it('is asked at once by the links of a room of two read before the delay', async () => {
+  it('is asked at once by the links of a room of two read while the list widens', async () => {
     const account_ = await coldAccount({
       loaded: [NEWER_GROUP],
-      unloaded: [OLD_DM],
-      direct: { [BOB]: [OLD_DM.id] }
+      unloaded: [OLD_DM, ...crowd(298)],
+      direct: { [BOB]: [OLD_DM.id] },
+      stepDelayMs: Infinity
     })
+    await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
     expect(account_.index.asked).toBe(0)
 
     const links = account_.rooms.fetchConversationOf(NEWER_GROUP.id)
@@ -1569,17 +1691,20 @@ describe('the room index waits for the first render, and comes at once for a cli
       conversationRoomId: OLD_DM.id,
       formerRoomIds: [NEWER_GROUP.id]
     })
-    await letIndexBeRead()
+    await answerSteps(account_)
+    await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
     expect(account_.index.asked).toBe(1)
   })
 
-  it('is asked at once by the adoption of a room of two opened before the delay', async () => {
+  it('is asked at once by the adoption of a room of two opened while the list widens', async () => {
     const account_ = await coldAccount({
       loaded: [],
-      unloaded: [GROUP, EMPTY_DM],
+      unloaded: [GROUP, EMPTY_DM, ...crowd(298)],
       direct: undefined,
-      serverDirect: { [BOB]: [EMPTY_DM.id] }
+      serverDirect: { [BOB]: [EMPTY_DM.id] },
+      stepDelayMs: Infinity
     })
+    await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
     expect(account_.index.asked).toBe(0)
 
     const adoption = account_.rooms.saveConversationAdoption(GROUP.id)
@@ -1591,7 +1716,8 @@ describe('the room index waits for the first render, and comes at once for a cli
     expect(account_.stored(EventType.Direct)).toEqual({
       [BOB]: [EMPTY_DM.id, GROUP.id]
     })
-    await letIndexBeRead()
+    await answerSteps(account_)
+    await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
     expect(account_.index.asked).toBe(1)
   })
 
