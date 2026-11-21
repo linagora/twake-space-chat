@@ -1384,6 +1384,7 @@
     "invalid_contact": "Địa chỉ hoặc số này không hợp lệ.",
     "invitations_disabled": "Lời mời đã bị tắt trên máy chủ này.",
     "connection_failed": "Không thể kết nối máy chủ, hãy kiểm tra kết nối.",
+    "local_failure": "Trình duyệt này không gửi được tin nhắn. Hãy tải lại trang.",
     "not_an_image": "Tệp này không phải là hình ảnh.",
     "not_encrypted": "Cuộc trò chuyện này không được mã hóa.",
     "unknown_command": "Lệnh này không tồn tại. Bắt đầu bằng “//” để gửi văn bản bắt đầu bằng “/”.",
