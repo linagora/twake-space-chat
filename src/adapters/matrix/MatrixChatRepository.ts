@@ -6,7 +6,8 @@ import {
   RoomEvent,
   RoomMemberEvent,
   RoomStateEvent,
-  SlidingSyncEvent
+  SlidingSyncEvent,
+  SyncState as SdkSyncState
 } from 'matrix-js-sdk'
 import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 import {
@@ -82,6 +83,13 @@ interface RoomWait {
 const RING_END_MARGIN_MS = 1000
 
 /**
+ * The room index is asked this long after the first response, so that it does
+ * not compete with the first render of the list (perf e2e, 486 rooms: +140 ms
+ * when asked with the response); a click or a search asks it at once.
+ */
+const INDEX_DELAY_MS = 2000
+
+/**
  * Chat data read from a Simplified Sliding Sync connection of matrix-js-sdk.
  * It only listens: starting the client and the sync belongs to the
  * composition root.
@@ -120,10 +128,15 @@ export class MatrixChatRepository implements ChatRepository {
   #isIndexStale = true
   /** The recent rooms are caught up once per index, the window widened. */
   #isCaughtUp = false
-  /** Every room of the account, asked from the first response (PR #1379). */
+  /**
+   * Every room of the account, asked a short delay after the first response,
+   * at once for whoever needs it (PR #1379).
+   */
   #index: Promise<ReadonlyMap<string, IndexedRoomPeople>> | null = null
   /** How many rooms the account has; null before the first response. */
   #count: number | null = null
+  /** The delay before the index is asked by itself. */
+  #indexTimer: ReturnType<typeof setTimeout> | undefined
   /** Those asking for the index before the first response. */
   #indexWaiters: (() => void)[] = []
   /** How many rooms the account has, past the window; 0 while all fit. */
@@ -190,6 +203,7 @@ export class MatrixChatRepository implements ChatRepository {
       // An error may have lost updates, or the server dropped the connection
       if (error) {
         this.#isIndexStale = true
+        clearTimeout(this.#indexTimer)
         this.#failWaits(error)
       }
       if (state !== SlidingSyncState.Complete) return
@@ -197,7 +211,9 @@ export class MatrixChatRepository implements ChatRepository {
       if (this.#isIndexStale) {
         this.#isIndexStale = false
         this.#isCaughtUp = false
-        this.#askIndex(this.#count)
+        // Whoever waited for this response is not held a delay more
+        if (this.#indexWaiters.length > 0) this.#askIndex(this.#count)
+        else this.#askIndexLater()
       }
       this.#catchUpOnceWidened(this.#count)
     })
@@ -241,6 +257,10 @@ export class MatrixChatRepository implements ChatRepository {
     // Push rules (mute) and room account data (marked unread)
     client.on(ClientEvent.AccountData, () => {
       note('account')
+    })
+    // The delay of the room index ends with the client
+    client.on(ClientEvent.Sync, state => {
+      if (state === SdkSyncState.Stopped) clearTimeout(this.#indexTimer)
     })
     client.on(ClientEvent.DeleteRoom, roomId => {
       this.#forgotten.add(roomId)
@@ -480,18 +500,28 @@ export class MatrixChatRepository implements ChatRepository {
     return Promise.resolve()
   }
 
+  #askIndexLater(): void {
+    clearTimeout(this.#indexTimer)
+    this.#indexTimer = setTimeout(() => {
+      if (this.#count !== null) this.#askIndex(this.#count)
+    }, INDEX_DELAY_MS)
+  }
+
   /**
-   * The index is asked at the first response, for every account: the
-   * conversation with a person is found there, whatever the list loaded
-   * (PR #1379). A failure is told to those who ask, and asked again.
+   * The index is asked for every account, INDEX_DELAY_MS after the first
+   * response, or at once by a click, a read of the links, an adoption or a
+   * search: the conversation with a person is found there, whatever the list
+   * loaded (PR #1379). A failure is told to those who ask, and asked again.
    */
   #askIndex(count: number): void {
+    clearTimeout(this.#indexTimer)
     const request: Promise<ReadonlyMap<string, IndexedRoomPeople>> =
       count > 0
         ? fetchRoomIndex(this.#client, count)
         : Promise.resolve(new Map())
     this.#index = request
     for (const wake of this.#indexWaiters.splice(0)) wake()
+    if (this.#countPastWindow > 0) void this.#catchUpRooms()
     // eslint-disable-next-line no-restricted-syntax -- expected: the callers of the index get the failure, this only asks again
     request.catch(() => {
       // ponytail: asked again at the next response of the sync, about every 30 s
@@ -539,7 +569,9 @@ export class MatrixChatRepository implements ChatRepository {
     this.#isCaughtUp = true
     // Every room is in the window already: nothing to catch up
     this.#countPastWindow = count > end + 1 ? count : 0
-    if (this.#countPastWindow > 0) void this.#catchUpRooms()
+    // Once the index is asked: the catch-up waits for its delay
+    if (this.#countPastWindow > 0 && this.#index !== null)
+      void this.#catchUpRooms()
   }
 
   async #catchUpRooms(): Promise<void> {
