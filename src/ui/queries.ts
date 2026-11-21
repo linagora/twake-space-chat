@@ -676,9 +676,11 @@ export const roomAccessQuery = (
   })
 
 /**
- * The person of a room of two and the conversation with them. The use case
- * answers once the room list is settled (`isRoomListSettled`): before, the
- * client misses rooms of two and would answer from those it holds.
+ * The person of a room of two and the conversation with them. The adapter
+ * finds the candidate rooms with the room index fetched at start, loads the
+ * missing ones, then decides, with no wait for the whole room list (D773).
+ * A failed read rejects: TanStack Query reads it again when the pane mounts
+ * again.
  */
 export const conversationOfQuery = (
   app: ChatApp,
