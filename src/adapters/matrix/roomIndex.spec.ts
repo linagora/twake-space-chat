@@ -201,6 +201,56 @@ describe('catching up the rooms of the last messages (D503)', () => {
     expect(subscribe.mock.lastCall?.[0]).not.toContain('!far')
   })
 
+  // Lead, 2026-11-21 (PR #1379): fetchIndex waits for the first response of
+  // the sync, then for the index request; neither wait lasts past 30 s
+  describe('fetchIndex is bounded', () => {
+    beforeEach(() => {
+      jest.useFakeTimers({
+        doNotFake: ['queueMicrotask', 'nextTick', 'setImmediate']
+      })
+    })
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    const BOUND_MS = 30_000
+
+    const settles = <T>(promise: Promise<T>): (() => boolean) => {
+      let isDone = false
+      const settled = (): void => {
+        isDone = true
+      }
+      promise.then(settled, settled).catch(settled)
+      return () => isDone
+    }
+
+    it('fails within the bound while the sync sends no first response, and answers once it came', async () => {
+      const { repository, complete } = setup({ '!dm': 9 })
+      const waiting = repository.fetchIndex()
+      const isDone = settles(waiting)
+      await jest.advanceTimersByTimeAsync(BOUND_MS)
+      expect(isDone()).toBe(true)
+      await expect(waiting).rejects.toThrow()
+
+      complete(151)
+      await expect(repository.fetchIndex()).resolves.toHaveProperty('size', 1)
+    })
+
+    it('fails within the bound when the index request hangs, and asks again', async () => {
+      const { askIndex, repository, complete } = setup({ '!dm': 9 })
+      askIndex.mockReturnValueOnce(new Promise(() => undefined))
+      complete(151)
+      const waiting = repository.fetchIndex()
+      const isDone = settles(waiting)
+      await jest.advanceTimersByTimeAsync(BOUND_MS)
+      expect(isDone()).toBe(true)
+      await expect(waiting).rejects.toThrow()
+
+      await expect(repository.fetchIndex()).resolves.toHaveProperty('size', 1)
+      expect(askIndex.mock.calls.length).toBeGreaterThan(1)
+    })
+  })
+
   it('keeps the rooms caught up when a room opens', async () => {
     const { subscribe, repository, complete } = setup({ '!dm': 9 })
     complete(151)

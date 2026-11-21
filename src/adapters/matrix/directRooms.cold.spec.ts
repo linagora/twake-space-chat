@@ -21,12 +21,14 @@
 // ranges, filters and required_state, room subscriptions), and each new set
 // of room subscriptions gets a sync response that brings its rooms.
 import {
+  ClientEvent,
   createClient,
   EventType,
   type MatrixClient,
   MatrixError,
   MatrixEvent,
   Room,
+  RoomMemberEvent,
   SlidingSyncEvent
 } from 'matrix-js-sdk'
 import {
@@ -48,6 +50,7 @@ const HOMESERVER = 'https://matrix.twake.app'
 const ME = '@alice:t'
 const BOB = '@bob:t'
 const CAROL = '@carol:t'
+const DAVE = '@dave:t'
 const DAY = 86_400_000
 const NOW = Date.UTC(2026, 10, 21, 12)
 const RECORD = 'app.twake.chat.direct_migrated'
@@ -291,10 +294,20 @@ interface Account {
   complete: () => Promise<void>
   /** The sync fails before its response is read. */
   fail: () => void
-  /** The room index request fails while true. */
-  index: { isDown: boolean; asked: number }
+  /**
+   * The room index request fails while `isDown`; else it answers after
+   * `delayMs` (Infinity: never, the request hangs).
+   */
+  index: { isDown: boolean; asked: number; delayMs: number }
   /** The user leaves the room on the server: no response brings it again. */
   leave: (roomId: string) => void
+  /**
+   * The user leaves the room and a response tells it, as the sliding sync of
+   * the SDK does: the room held, its state saying the user left.
+   */
+  seeLeave: (roomId: string) => Promise<void>
+  /** The user forgets a room: the client no longer holds it (SDK forget). */
+  forget: (roomId: string) => void
   create: jest.SpyInstance
   save: jest.SpyInstance
   stored: (type: string) => unknown
@@ -305,7 +318,10 @@ interface Account {
  * those it has not; `direct` her m.direct as the sync gave it (undefined:
  * not arrived yet), `serverDirect` the copy of the server. With `auto`, every
  * new subscription gets a response that brings its rooms at once. With
- * `isIndexDown`, the room index fails from the start of the app.
+ * `isIndexDown`, the room index fails from the start of the app; with
+ * `indexDelayMs`, it answers that late (Infinity: never). With `isStalled`,
+ * the server sends no first response. `windowEnd`: the last room of the
+ * window of the list.
  */
 async function account({
   loaded,
@@ -313,7 +329,10 @@ async function account({
   direct,
   serverDirect = direct,
   auto = true,
-  isIndexDown = false
+  isIndexDown = false,
+  indexDelayMs = 0,
+  isStalled = false,
+  windowEnd = 29
 }: {
   loaded: Shape[]
   unloaded?: Shape[]
@@ -321,6 +340,9 @@ async function account({
   serverDirect?: Record<string, string[]>
   auto?: boolean
   isIndexDown?: boolean
+  indexDelayMs?: number
+  isStalled?: boolean
+  windowEnd?: number
 }): Promise<Account> {
   const client = createClient({
     baseUrl: HOMESERVER,
@@ -365,12 +387,21 @@ async function account({
     .mockImplementation(() =>
       Promise.resolve({ joined_rooms: server.rooms.map(shape => shape.id) })
     )
-  const index = { isDown: isIndexDown, asked: 0 }
+  const index = { isDown: isIndexDown, asked: 0, delayMs: indexDelayMs }
   jest.spyOn(client, 'slidingSync').mockImplementation(request => {
     index.asked += 1
-    return index.isDown
-      ? Promise.reject(new MatrixError({ errcode: 'M_UNKNOWN' }, 502))
-      : Promise.resolve(answerIndex(server, request))
+    if (index.isDown) {
+      return Promise.reject(new MatrixError({ errcode: 'M_UNKNOWN' }, 502))
+    }
+    const answer = answerIndex(server, request)
+    if (index.delayMs === 0) return Promise.resolve(answer)
+    // Offline, or a server that never answers: the request hangs
+    if (index.delayMs === Infinity) return new Promise(() => undefined)
+    return new Promise(resolve =>
+      setTimeout(() => {
+        resolve(answer)
+      }, index.delayMs)
+    )
   })
   // The original invitation is not readable: rule 1 finds nothing there
   jest
@@ -384,7 +415,7 @@ async function account({
 
   const slidingSync = new SlidingSync(
     HOMESERVER,
-    new Map([[ROOM_LIST, { ranges: [[0, 29]] }]]),
+    new Map([[ROOM_LIST, { ranges: [[0, windowEnd]] }]]),
     {},
     client,
     30_000
@@ -449,8 +480,10 @@ async function account({
   const repository = new MatrixChatRepository(client, slidingSync)
   repository.watchResponses()
   // The first response of the sync: the rooms the list loaded
-  await deliver(loaded.map(shape => shape.id))
-  await complete()
+  if (!isStalled) {
+    await deliver(loaded.map(shape => shape.id))
+    await complete()
+  }
   await flush()
   return {
     rooms: new RoomManagement(client, { suggestionsUserId: null, repository }),
@@ -471,6 +504,35 @@ async function account({
     index,
     leave: roomId => {
       server.rooms = server.rooms.filter(shape => shape.id !== roomId)
+    },
+    seeLeave: async roomId => {
+      const shape = server.rooms.find(entry => entry.id === roomId)
+      if (!shape) throw new Error(`No room ${roomId} on the server`)
+      server.rooms = server.rooms.filter(entry => entry !== shape)
+      const left: Shape = { ...shape, me: 'leave' }
+      open()
+      // sliding-sync-sdk keeps the membership `join` of any room it is sent:
+      // the state of the room says the user left
+      const room = await makeRoom(client, left)
+      byId.set(roomId, room)
+      const data = roomData(left, false, {
+        required_state: [[EventType.RoomMember, '$ME']]
+      })
+      slidingSync.emit(SlidingSyncEvent.RoomData, roomId, {
+        ...data,
+        timeline: data.required_state
+      })
+      const member = room.getMember(ME)
+      const event = member?.events.member
+      if (member && event) {
+        client.emit(ClientEvent.Event, event)
+        client.emit(RoomMemberEvent.Membership, event, member, 'join')
+      }
+      await complete()
+    },
+    forget: roomId => {
+      byId.delete(roomId)
+      client.emit(ClientEvent.DeleteRoom, roomId)
     },
     create,
     save,
@@ -772,6 +834,15 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
 const STILL_WAITING_MS = 10_000
 const ENDED_BY_MS = 30_000
 
+/** The account, built under fake timers. */
+async function coldAccount(
+  options: Parameters<typeof account>[0]
+): Promise<Account> {
+  const setup = account(options)
+  await jest.advanceTimersByTimeAsync(100)
+  return setup
+}
+
 describe('the wait for a candidate ends in an error, never in a choice (PR #1379)', () => {
   beforeEach(() => {
     jest.useFakeTimers({
@@ -782,15 +853,6 @@ describe('the wait for a candidate ends in an error, never in a choice (PR #1379
   afterEach(() => {
     jest.useRealTimers()
   })
-
-  /** The account, built under fake timers. */
-  async function coldAccount(
-    options: Parameters<typeof account>[0]
-  ): Promise<Account> {
-    const setup = account(options)
-    await jest.advanceTimersByTimeAsync(100)
-    return setup
-  }
 
   /** Alice clicks « Message » on Bob; the group of two is not brought. */
   async function clickOnBob(options: { auto?: boolean } = {}): Promise<{
@@ -1009,5 +1071,399 @@ describe('the links of a room of two, the list not loaded (fetchConversationOf, 
     })
 
     await expect(rooms.fetchConversationOf(NEWER_GROUP.id)).rejects.toThrow()
+  })
+})
+
+// Lead, 2026-11-21, follow-ups of PR #1379. A click must answer far under the
+// bound of the wait once nothing is left to wait for.
+const AT_ONCE_MS = 1_000
+
+const useFakeTimers = (): void => {
+  beforeEach(() => {
+    jest.useFakeTimers({
+      doNotFake: ['queueMicrotask', 'nextTick', 'setImmediate']
+    })
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+}
+
+/** Starts the click and lets the fake time run. */
+async function clickAfter(
+  account_: Account,
+  userId: string,
+  ms: number
+): Promise<{ result: Promise<unknown>; isDone: () => boolean }> {
+  const result = account_.rooms.saveDirectRoom(userId)
+  const state = watch(result)
+  await jest.advanceTimersByTimeAsync(ms)
+  return { result, isDone: state.isDone }
+}
+
+// Need 1: the index is read at start; a room of two the user left after it,
+// here or on another device, is never sent again. The click that waited for
+// it fails, the index is read again, and the next click does not wait for it.
+describe('a stale room index never blocks the next click (PR #1379)', () => {
+  useFakeTimers()
+
+  it('fails the click on a room left elsewhere, reads the index again, and the next click opens the other conversation at once', async () => {
+    const account_ = await coldAccount({
+      loaded: [EMPTY_DM],
+      unloaded: [GROUP],
+      direct: { [BOB]: [EMPTY_DM.id] }
+    })
+    account_.leave(GROUP.id)
+    const askedBefore = account_.index.asked
+
+    const first = await clickAfter(account_, BOB, ENDED_BY_MS)
+    expect(first.isDone()).toBe(true)
+    expect(await first.result).toEqual({ ok: false, error: 'request_failed' })
+    expect(account_.index.asked).toBeGreaterThan(askedBefore)
+
+    const again = await clickAfter(account_, BOB, AT_ONCE_MS)
+    expect(again.isDone()).toBe(true)
+    expect(await again.result).toEqual({ ok: true, roomId: EMPTY_DM.id })
+    expect(account_.create).not.toHaveBeenCalled()
+    expect(account_.subscriptions.at(-1)).not.toContain(GROUP.id)
+  })
+
+  it('makes the direct room at once on the next click when the room left was the only conversation', async () => {
+    const account_ = await coldAccount({
+      loaded: [],
+      unloaded: [GROUP],
+      direct: {}
+    })
+    account_.leave(GROUP.id)
+
+    const first = await clickAfter(account_, BOB, ENDED_BY_MS)
+    expect(await first.result).toEqual({ ok: false, error: 'request_failed' })
+    expect(account_.create).not.toHaveBeenCalled()
+
+    const again = await clickAfter(account_, BOB, AT_ONCE_MS)
+    expect(again.isDone()).toBe(true)
+    expect(await again.result).toEqual({ ok: true, roomId: '!new:t' })
+    expect(account_.create).toHaveBeenCalledTimes(1)
+  })
+
+  // Guard: a room still on the server that was only slow stays a candidate
+  it('still waits for a room the fresh index lists, never answering the empty DM nor making a room instead', async () => {
+    const account_ = await coldAccount({
+      loaded: [EMPTY_DM],
+      unloaded: [GROUP],
+      direct: { [BOB]: [EMPTY_DM.id] },
+      auto: false
+    })
+
+    const first = await clickAfter(account_, BOB, ENDED_BY_MS)
+    expect(await first.result).toEqual({ ok: false, error: 'request_failed' })
+
+    const again = await clickAfter(account_, BOB, AT_ONCE_MS)
+    await account_.deliver([GROUP.id])
+    await account_.complete()
+    await jest.advanceTimersByTimeAsync(AT_ONCE_MS)
+    expect(again.isDone()).toBe(true)
+    expect(await again.result).toEqual({ ok: true, roomId: GROUP.id })
+    expect(account_.create).not.toHaveBeenCalled()
+  })
+
+  it('no longer takes a room as a candidate once a sync told the user left it, without any wait', async () => {
+    const account_ = await coldAccount({
+      loaded: [EMPTY_DM],
+      unloaded: [GROUP],
+      direct: { [BOB]: [EMPTY_DM.id] },
+      auto: false
+    })
+    await account_.seeLeave(GROUP.id)
+
+    const click = await clickAfter(account_, BOB, AT_ONCE_MS)
+    expect(click.isDone()).toBe(true)
+    expect(await click.result).toEqual({ ok: true, roomId: EMPTY_DM.id })
+    expect(account_.create).not.toHaveBeenCalled()
+    expect(JSON.stringify(directWrites(account_.save))).not.toContain(GROUP.id)
+  })
+
+  it('ends the wait for a room as soon as a sync tells the user left it, and opens the other conversation', async () => {
+    const account_ = await coldAccount({
+      loaded: [EMPTY_DM],
+      unloaded: [GROUP],
+      direct: { [BOB]: [EMPTY_DM.id] },
+      auto: false
+    })
+    const click = await clickAfter(account_, BOB, 100)
+    expect(account_.subscribed()).toContain(GROUP.id)
+
+    await account_.seeLeave(GROUP.id)
+    await jest.advanceTimersByTimeAsync(AT_ONCE_MS)
+
+    expect(click.isDone()).toBe(true)
+    expect(await click.result).toEqual({ ok: true, roomId: EMPTY_DM.id })
+    expect(account_.create).not.toHaveBeenCalled()
+    expect(JSON.stringify(directWrites(account_.save))).not.toContain(GROUP.id)
+  })
+
+  it('never opens the direct room with messages m.direct lists once a sync told the user left it', async () => {
+    const account_ = await coldAccount({
+      loaded: [EMPTY_DM],
+      unloaded: [OLD_DM],
+      direct: { [BOB]: [EMPTY_DM.id, OLD_DM.id] },
+      auto: false
+    })
+    await account_.seeLeave(OLD_DM.id)
+
+    const click = await clickAfter(account_, BOB, AT_ONCE_MS)
+    expect(click.isDone()).toBe(true)
+    expect(await click.result).toEqual({ ok: true, roomId: EMPTY_DM.id })
+    expect(account_.create).not.toHaveBeenCalled()
+  })
+
+  it('ends the wait for the direct room m.direct lists as soon as a sync tells the user left it, and opens the other one', async () => {
+    const account_ = await coldAccount({
+      loaded: [EMPTY_DM],
+      unloaded: [OLD_DM],
+      direct: { [BOB]: [EMPTY_DM.id, OLD_DM.id] },
+      auto: false
+    })
+    const click = await clickAfter(account_, BOB, 100)
+    expect(account_.subscribed()).toContain(OLD_DM.id)
+
+    await account_.seeLeave(OLD_DM.id)
+    await jest.advanceTimersByTimeAsync(AT_ONCE_MS)
+
+    expect(click.isDone()).toBe(true)
+    expect(await click.result).toEqual({ ok: true, roomId: EMPTY_DM.id })
+    expect(account_.create).not.toHaveBeenCalled()
+  })
+
+  it('does not wait for a room left and then forgotten here, which the client no longer holds', async () => {
+    const account_ = await coldAccount({
+      loaded: [EMPTY_DM, GROUP],
+      direct: { [BOB]: [EMPTY_DM.id] },
+      auto: false
+    })
+    await account_.seeLeave(GROUP.id)
+    account_.forget(GROUP.id)
+    const before = account_.subscriptions.length
+
+    const click = await clickAfter(account_, BOB, AT_ONCE_MS)
+    expect(click.isDone()).toBe(true)
+    expect(await click.result).toEqual({ ok: true, roomId: EMPTY_DM.id })
+    expect(
+      account_.subscriptions.slice(before).some(set => set.has(GROUP.id))
+    ).toBe(false)
+    expect(account_.create).not.toHaveBeenCalled()
+  })
+})
+
+// Need 2: the choice waits for the first response of the sync, then for the
+// index request; neither wait may last past the bound of the click.
+describe('every wait of the choice is bounded (PR #1379)', () => {
+  useFakeTimers()
+
+  it('answers request_failed, and makes and writes nothing, while the server sends no first response; the next click works once it answers', async () => {
+    const account_ = await coldAccount({
+      loaded: [],
+      unloaded: [EMPTY_DM, GROUP],
+      direct: undefined,
+      serverDirect: { [BOB]: [EMPTY_DM.id] },
+      auto: false,
+      isStalled: true
+    })
+
+    const first = await clickAfter(account_, BOB, ENDED_BY_MS)
+    expect(first.isDone()).toBe(true)
+    expect(await first.result).toEqual({ ok: false, error: 'request_failed' })
+    expect(account_.create).not.toHaveBeenCalled()
+    expect(account_.save).not.toHaveBeenCalled()
+
+    // The server answers again: its first response brings the list
+    await account_.deliver([EMPTY_DM.id])
+    await account_.complete()
+    const again = await clickAfter(account_, BOB, 100)
+    await account_.deliver([GROUP.id])
+    await account_.complete()
+    await jest.advanceTimersByTimeAsync(AT_ONCE_MS)
+    expect(again.isDone()).toBe(true)
+    expect(await again.result).toEqual({ ok: true, roomId: GROUP.id })
+  })
+
+  it('answers request_failed, and makes and writes nothing, when the index request hangs from the start; the next click works once it answers', async () => {
+    const account_ = await coldAccount({
+      loaded: [EMPTY_DM],
+      unloaded: [GROUP],
+      direct: { [BOB]: [EMPTY_DM.id] },
+      indexDelayMs: Infinity
+    })
+
+    const first = await clickAfter(account_, BOB, ENDED_BY_MS)
+    expect(first.isDone()).toBe(true)
+    expect(await first.result).toEqual({ ok: false, error: 'request_failed' })
+    expect(account_.create).not.toHaveBeenCalled()
+    expect(account_.save).not.toHaveBeenCalled()
+
+    account_.index.delayMs = 0
+    const again = await clickAfter(account_, BOB, AT_ONCE_MS)
+    expect(again.isDone()).toBe(true)
+    expect(await again.result).toEqual({ ok: true, roomId: GROUP.id })
+  })
+
+  // Guard: the bound ends a wait that never ends, not a slow index
+  it('opens the conversation when the index answers late, 5 s after the start', async () => {
+    const account_ = await coldAccount({
+      loaded: [EMPTY_DM],
+      unloaded: [GROUP],
+      direct: { [BOB]: [EMPTY_DM.id] },
+      indexDelayMs: 5_000
+    })
+
+    const click = await clickAfter(account_, BOB, 5_000 + AT_ONCE_MS)
+    expect(click.isDone()).toBe(true)
+    expect(await click.result).toEqual({ ok: true, roomId: GROUP.id })
+  })
+
+  it('fails the links and adopts nothing within the bound while the server sends no first response', async () => {
+    const account_ = await coldAccount({
+      loaded: [],
+      unloaded: [NEWER_GROUP, OLD_DM],
+      direct: undefined,
+      serverDirect: { [BOB]: [OLD_DM.id] },
+      auto: false,
+      isStalled: true
+    })
+
+    const links = account_.rooms.fetchConversationOf(NEWER_GROUP.id)
+    const adoption = account_.rooms.saveConversationAdoption(NEWER_GROUP.id)
+    const linksState = watch(links)
+    const adoptionState = watch(adoption)
+    await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
+
+    expect(linksState.isDone()).toBe(true)
+    await expect(links).rejects.toThrow()
+    expect(adoptionState.isDone()).toBe(true)
+    await expect(adoption).resolves.toBeUndefined()
+    expect(account_.save).not.toHaveBeenCalled()
+  })
+})
+
+/** A person with an empty direct room and an old group of two with messages. */
+function rooms2(userId: string, name: string): { group: Shape; empty: Shape } {
+  return {
+    group: {
+      id: `!group${name}:t`,
+      members: { [userId]: 'join' },
+      createdAt: NOW - 200 * DAY,
+      messages: [NOW - 2 * DAY]
+    },
+    empty: {
+      id: `!empty${name}:t`,
+      members: { [userId]: 'join' },
+      createdAt: NOW - 30 * DAY
+    }
+  }
+}
+
+// Need 3: the rooms subscribed for a choice are let go once it is done; the
+// open room, the rooms of the search and those caught up stay.
+describe('the rooms subscribed for a choice are let go once it is done (PR #1379)', () => {
+  const PEOPLE = [
+    { userId: BOB, ...rooms2(BOB, 'bob') },
+    { userId: CAROL, ...rooms2(CAROL, 'carol') },
+    { userId: DAVE, ...rooms2(DAVE, 'dave') }
+  ]
+
+  it('holds only the open room after clicks to three people', async () => {
+    const account_ = await account({
+      loaded: [NAMED],
+      unloaded: PEOPLE.flatMap(person => [person.group, person.empty]),
+      direct: Object.fromEntries(
+        PEOPLE.map(person => [person.userId, [person.empty.id]])
+      )
+    })
+    await account_.repository.saveOpenRoom(NAMED.id)
+
+    let opened = NAMED.id
+    for (const person of PEOPLE) {
+      expect(await account_.rooms.saveDirectRoom(person.userId)).toEqual({
+        ok: true,
+        roomId: person.group.id
+      })
+      // Both were candidates: the empty direct room was not chosen
+      expect(account_.subscribed()).toContain(person.empty.id)
+      opened = person.group.id
+      await account_.repository.saveOpenRoom(opened)
+    }
+    await flush()
+
+    expect(account_.subscriptions.at(-1)).toEqual(new Set([opened]))
+  })
+
+  it('keeps the rooms a click still waits for when another click ends first', async () => {
+    const bob = rooms2(BOB, 'bob')
+    const carol = rooms2(CAROL, 'carol')
+    const account_ = await account({
+      loaded: [NAMED],
+      unloaded: [bob.group, carol.group],
+      direct: {},
+      auto: false
+    })
+    await account_.repository.saveOpenRoom(NAMED.id)
+
+    const toBob = account_.rooms.saveDirectRoom(BOB)
+    const toCarol = account_.rooms.saveDirectRoom(CAROL)
+    await flush()
+    expect(account_.subscriptions.at(-1)).toContain(carol.group.id)
+
+    await account_.deliver([bob.group.id])
+    await account_.complete()
+    expect(await toBob).toEqual({ ok: true, roomId: bob.group.id })
+    await account_.repository.saveOpenRoom(bob.group.id)
+    await flush()
+    expect(account_.subscriptions.at(-1)).toContain(carol.group.id)
+
+    await account_.deliver([carol.group.id])
+    await account_.complete()
+    expect(await toCarol).toEqual({ ok: true, roomId: carol.group.id })
+    await account_.repository.saveOpenRoom(carol.group.id)
+    await flush()
+    expect(account_.subscriptions.at(-1)).toEqual(new Set([carol.group.id]))
+  })
+
+  it('keeps the rooms of the search and those caught up past the window', async () => {
+    // 100 recent rooms are caught up past a window of 100; the search finds
+    // an old one
+    const recent: Shape[] = Array.from({ length: 100 }, (_, i) => ({
+      id: `!recent${String(i)}:t`,
+      name: `Recent ${String(i)}`,
+      messages: [NOW - 1_000 - i]
+    }))
+    const far: Shape = {
+      id: '!far:t',
+      name: 'Far away',
+      createdAt: NOW - 400 * DAY
+    }
+    const account_ = await account({
+      loaded: [NAMED],
+      unloaded: [...recent, far, GROUP, EMPTY_DM],
+      direct: { [BOB]: [EMPTY_DM.id] },
+      windowEnd: 99
+    })
+    await account_.repository.saveRoomSearch('far')
+    await account_.repository.saveOpenRoom(NAMED.id)
+    await flush()
+    const before = new Set(account_.subscriptions.at(-1))
+    expect(before).toContain(far.id)
+    expect(before).toContain('!recent0:t')
+
+    expect(await account_.rooms.saveDirectRoom(BOB)).toEqual({
+      ok: true,
+      roomId: GROUP.id
+    })
+    expect(account_.subscribed()).toContain(EMPTY_DM.id)
+    await account_.repository.saveOpenRoom(GROUP.id)
+    await flush()
+
+    expect(account_.subscriptions.at(-1)).toEqual(
+      new Set([...before].filter(id => id !== NAMED.id).concat(GROUP.id))
+    )
   })
 })
