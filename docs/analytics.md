@@ -117,7 +117,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `shared_tab_opened` | A tab of the info panel is chosen | `roomId`, `tab`: `members`, `media`, `links`, `files`, `input` |
 | `phone_number_used` | A phone number of a received message is called (tel: link) or copied from its menu | `roomId`, `action`: `call`, `copy`, `input` |
 | `shared_media_opened` | A picture or a video of the Media tab of the info is opened in the viewer | `roomId`, `input` |
-| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `accounts`, `notifications`, `appearance`, `archive`, `folders`, `assistant`, `analytics`, `security`, `about`, `development` (hidden section, shown after 10 clicks on About), `input` |
+| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `accounts`, `notifications`, `appearance`, `shortcuts`, `archive`, `folders`, `assistant`, `analytics`, `security`, `about`, `development` (hidden section, shown after 10 clicks on About), `input` |
 | `dev_flag_changed` | A switch of the hidden Development section, kept on this device | `flag`: `meet_iframe` (Meet call in a frame, trial), `value` (`true` / `false`), `input` |
 | `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (Do not disturb of the account, the push rule `.m.rule.master`: no notification, no ring; D652), `wallpaper` (`default`, `none`), `seen_style` (who has read, under the messages: `avatars`, `names`, `ticks`), `grayscale` (the app in shades of grey), `high_contrast` (the high-contrast palette), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
@@ -138,6 +138,9 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `help_opened` | The help page of the deployment (`support_url`), from About | `input` |
 | `help_menu_opened` | The Help button of the app bar is opened (D379) | `input` |
 | `shortcuts_opened` | The list of keyboard shortcuts is opened (D379) | `source`: `help_menu`, `quick_search`; `input` |
+| `shortcut_used` | A key of Settings › Shortcuts pressed, and it did something: the previous or next channel of the room list, the newest thread of the room opened, the thread window opened last closed. Spotchat opened by its key sends `quick_switcher_opened` instead | `action`: `previousRoom`, `nextRoom`, `openThread`, `closeThread`; `input` (`keyboard`) |
+| `shortcut_changed` | A new key saved for an action in Settings › Shortcuts | `action`: `openSpotchat`, `previousRoom`, `nextRoom`, `openThread`, `closeThread`; `input` (`keyboard`) |
+| `shortcut_reset` | « Reset » gives an action of Settings › Shortcuts its default key back | `action`, as for `shortcut_changed`; `input` |
 | `account_added` | Another Matrix account joins the browser, from the account menu or the Accounts settings (D373); sent by the account on screen when it was added | `method`: `sso`, `password`; `input` |
 | `account_switched` | Another account of the browser is put on screen (D373) | `input` |
 | `account_signed_out` | The account on screen is signed out (`this`), or every account (`all`), from the account menu or the settings (D373) | `scope`, `input` |

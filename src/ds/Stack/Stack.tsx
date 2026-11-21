@@ -27,6 +27,17 @@ export interface StackProps {
   justify?: 'start' | 'center' | 'end' | 'space-between'
   /** Takes the free space of its parent. */
   grow?: boolean
+  /**
+   * Takes the free space of its parent from this width (CSS `flex-basis`,
+   * e.g. `12rem`) and never shrinks under its content: in a row that wraps,
+   * what follows goes to the next line instead of overlapping it.
+   */
+  basis?: string
+  /**
+   * A fixed width (CSS length, e.g. `14rem`) that neither grows nor shrinks
+   * in a row: what follows it stays in the same column whatever it holds.
+   */
+  width?: string
   /** Scrolls when its content is taller. */
   scroll?: boolean
   /** With `scroll`: CSS `scrollbar-gutter`, to keep the gutter on the page. */
@@ -75,6 +86,8 @@ export function Stack({
   align,
   justify,
   grow = false,
+  basis,
+  width,
   scroll = false,
   scrollbarGutter,
   barOnScroll = false,
@@ -134,6 +147,8 @@ export function Stack({
         flexWrap: wrap ? 'wrap' : undefined,
         textAlign,
         ...(grow && { flex: 1, minWidth: 0, minHeight: 0 }),
+        ...(basis && { flex: `1 1 ${basis}` }),
+        ...(width && { flex: `0 0 ${width}`, width }),
         ...(scroll && barOnScroll && barShownOnScroll),
         // After it: a gutter asked by the caller wins over the one of the bar
         ...(scroll && {

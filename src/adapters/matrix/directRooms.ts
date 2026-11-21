@@ -270,7 +270,7 @@ export async function createDirectRoom(
     prepared.world
   )
   // Listed in m.direct: little by little, the old groups of two become the
-  // direct messages every client reads (D772)
+  // direct messages every client reads (D773)
   if (existing && !existing.isPeerGone) {
     await adoptConversationRoom(client, userId, existing.roomId)
     return { ok: true, roomId: existing.roomId }

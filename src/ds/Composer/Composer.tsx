@@ -18,6 +18,7 @@ import { Box, InputBase, useTheme } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { hasCommandModifier } from '@/ds/commandModifier'
 import { typedTextSize } from '@/ds/rem'
 import { oneLine } from '@/ds/text'
 
@@ -493,8 +494,10 @@ export function Composer({
     if (suggestions.handleKey(event)) return
     // A Backspace: none of the keys below
     eraseMentionBefore(event)
+    // Alt+↑ is the previous room (Settings › Shortcuts), not an edit
     if (
       event.key === 'ArrowUp' &&
+      !hasCommandModifier(event) &&
       message === '' &&
       !context &&
       onEditLast?.() === true
@@ -965,6 +968,8 @@ function CodeCard({
           } else if (isSubmitEnter(event) && (event.metaKey || event.ctrlKey)) {
             event.preventDefault()
             onSend()
+          } else if (hasCommandModifier(event)) {
+            // Alt+↑/↓: a shortcut of the page, the caret leaves nothing
           } else if (event.key === 'ArrowUp' && start === 0 && end === 0) {
             event.preventDefault()
             onLeave('up')

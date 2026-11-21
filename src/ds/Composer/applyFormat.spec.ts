@@ -75,7 +75,6 @@ describe('formatOfKey', () => {
   it('reads the shortcuts of Slack with ⌘ on a Mac, Ctrl elsewhere', () => {
     expect(formatOfKey(press('KeyB', { metaKey: true }), true)).toBe('bold')
     expect(formatOfKey(press('KeyB', { ctrlKey: true }), false)).toBe('bold')
-    expect(formatOfKey(press('KeyB', { ctrlKey: true }), true)).toBeNull()
     expect(
       formatOfKey(press('KeyC', { metaKey: true, shiftKey: true }), true)
     ).toBe('code')
@@ -85,6 +84,31 @@ describe('formatOfKey', () => {
         true
       )
     ).toBe('code_block')
+  })
+
+  // On a Mac, Ctrl works for the formats as ⌘ does, like the keys of
+  // Settings › Shortcuts (Clément, 2026-11-20)
+  it.each<[string, Partial<Press>]>([
+    ['⌘B', { metaKey: true }],
+    ['Ctrl+B', { ctrlKey: true }],
+    ['Ctrl+⌘+B', { ctrlKey: true, metaKey: true }]
+  ])('reads %s on a Mac as bold', (_name, keys) => {
+    expect(formatOfKey(press('KeyB', keys), true)).toBe('bold')
+  })
+
+  it('reads Ctrl+Shift+C on a Mac as code, as ⌘⇧C', () => {
+    expect(
+      formatOfKey(press('KeyC', { ctrlKey: true, shiftKey: true }), true)
+    ).toBe('code')
+  })
+
+  it('never reads Alt+B as bold, on a Mac or elsewhere', () => {
+    expect(formatOfKey(press('KeyB', { altKey: true }), true)).toBeNull()
+    expect(formatOfKey(press('KeyB', { altKey: true }), false)).toBeNull()
+  })
+
+  it('never takes ⊞ (Meta) for Ctrl off a Mac', () => {
+    expect(formatOfKey(press('KeyB', { metaKey: true }), false)).toBeNull()
   })
 
   it('leaves other keys alone', () => {

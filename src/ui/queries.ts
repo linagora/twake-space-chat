@@ -678,7 +678,7 @@ export const roomAccessQuery = (
 /**
  * The person of a room of two and the conversation with them. The adapter
  * finds the candidate rooms with the room index fetched at start, loads the
- * missing ones, then decides, with no wait for the whole room list (D773).
+ * missing ones, then decides, with no wait for the whole room list (D774).
  * A failed read rejects: TanStack Query reads it again when the pane mounts
  * again.
  */

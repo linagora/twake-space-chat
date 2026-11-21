@@ -1587,14 +1587,12 @@
   },
   "help": {
     "shortcuts": "Keyboard shortcuts",
-    "search": "Search conversations and messages",
     "regionNext": "Move to the next area of the screen",
     "regionPrevious": "Move to the previous area",
     "send": "Send the message",
     "newline": "New line in the message",
     "editLast": "Edit your last message (empty message box)",
-    "escape": "Close a window or leave the selection",
-    "modKey": "Ctrl or ⌘"
+    "escape": "Close a window or leave the selection"
   },
   "roomLine": {
     "created": "%{actor} created the conversation",
@@ -1607,5 +1605,20 @@
     "changes": "%{count} changes",
     "showMore": "Show more",
     "showLess": "Show less"
+  },
+  "shortcuts": {
+    "title": "Shortcuts",
+    "openSpotchat": "Open Spotchat",
+    "previousRoom": "Previous channel",
+    "nextRoom": "Next channel",
+    "openThread": "Open thread",
+    "closeThread": "Close thread",
+    "change": "Change",
+    "reset": "Reset",
+    "press": "Press the new keys",
+    "noModifier": "Add Ctrl or Alt (⌘ or ⌥ on a Mac)",
+    "reserved": "This key belongs to the browser or the app",
+    "taken": "Already used by %{action}",
+    "help": "These keys work on this device only."
   }
 }

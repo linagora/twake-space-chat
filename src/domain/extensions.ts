@@ -300,6 +300,8 @@ export const STORAGE_KEYS = {
   /** The names the user gave their contacts, per account (D302) */
   contactNames: 'twake-chat.contact-names:',
   display: 'twake-chat.display',
+  /** The keys of Settings › Shortcuts chosen on this device. */
+  shortcuts: 'twake-chat.shortcuts',
   foldedSpaces: 'twake-chat.folded-spaces',
   foldedSections: 'twake-chat.folded-sections',
   driveReopen: 'twake-chat.drive-reopen',

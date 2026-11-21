@@ -103,6 +103,7 @@ const SECTIONS = [
   'accounts',
   'notifications',
   'appearance',
+  'shortcuts',
   'folders',
   'archive',
   'security',

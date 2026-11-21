@@ -26,7 +26,7 @@ const roomPath = (roomId: string): string =>
  * How it works: TanStack Query reads; the members are the pane's own read.
  * The conversation is read when the room opens: the adapter finds the
  * candidate rooms with the room index fetched at start, loads the missing
- * ones, then decides, with no wait for the whole room list (D773). A failed
+ * ones, then decides, with no wait for the whole room list (D774). A failed
  * read rejects, and TanStack Query reads it again when the pane mounts again.
  */
 function useConversationOf(
@@ -47,7 +47,7 @@ function useConversationOf(
  *
  * How it works: an Effect, as the room shown is the outside world to keep in
  * step with the server; it runs again only for another room. The adapter
- * finds the candidate rooms with the room index fetched at start (D773).
+ * finds the candidate rooms with the room index fetched at start (D774).
  *
  * Used by: ChatPane.
  */

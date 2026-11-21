@@ -6,6 +6,8 @@ import {
   type RefObject
 } from 'react'
 
+import { hasCommandModifier } from '@/ds/commandModifier'
+
 /** The rows (`treeitem` role) of a tree element, in DOM order */
 function rowsOf(tree: HTMLElement | null): HTMLElement[] {
   return Array.from(
@@ -48,6 +50,8 @@ export function useRovingFocus(initialIndex: number): {
     rowsOf(treeRef.current)[first.current]?.focus()
   }, [])
   const onKeyDown = (event: KeyboardEvent): void => {
+    // Alt+↓ and the like are shortcuts of the page, not steps of the tree
+    if (hasCommandModifier(event)) return
     const all = rowsOf(treeRef.current)
     const next = targetRow(
       event.key,

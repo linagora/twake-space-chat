@@ -187,6 +187,8 @@ jest.mock('@tanstack/react-query', () => ({
     return { data }
   },
   useQueryClient: () => ({
+    // The key of « Open thread » reads the cache at the press
+    getQueryData: () => undefined,
     setQueryData: () => undefined,
     invalidateQueries: () => Promise.resolve()
   }),

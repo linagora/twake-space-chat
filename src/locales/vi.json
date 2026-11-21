@@ -1587,14 +1587,12 @@
   },
   "help": {
     "shortcuts": "Phím tắt",
-    "search": "Tìm cuộc trò chuyện và tin nhắn",
     "regionNext": "Chuyển đến vùng tiếp theo của màn hình",
     "regionPrevious": "Quay lại vùng trước",
     "send": "Gửi tin nhắn",
     "newline": "Xuống dòng trong tin nhắn",
     "editLast": "Sửa tin nhắn cuối của bạn (ô tin nhắn trống)",
-    "escape": "Đóng cửa sổ hoặc thoát chế độ chọn",
-    "modKey": "Ctrl hoặc ⌘"
+    "escape": "Đóng cửa sổ hoặc thoát chế độ chọn"
   },
   "roomLine": {
     "created": "%{actor} đã tạo cuộc trò chuyện",
@@ -1607,5 +1605,20 @@
     "changes": "%{count} thay đổi",
     "showMore": "Xem thêm",
     "showLess": "Thu gọn"
+  },
+  "shortcuts": {
+    "title": "Phím tắt",
+    "openSpotchat": "Mở Spotchat",
+    "previousRoom": "Kênh trước",
+    "nextRoom": "Kênh sau",
+    "openThread": "Mở chuỗi",
+    "closeThread": "Đóng chuỗi",
+    "change": "Đổi",
+    "reset": "Đặt lại",
+    "press": "Nhấn tổ hợp phím mới",
+    "noModifier": "Thêm Ctrl hoặc Alt (⌘ hoặc ⌥ trên Mac)",
+    "reserved": "Phím này thuộc về trình duyệt hoặc ứng dụng",
+    "taken": "Đã dùng cho “%{action}”",
+    "help": "Các phím này chỉ áp dụng trên thiết bị này."
   }
 }
