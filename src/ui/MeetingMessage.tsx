@@ -4,7 +4,11 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Avatar } from '@linagora/twake-mui'
 
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
-import { type AnnouncedMeeting, meetingCardWhen } from '@/domain/meeting'
+import {
+  type AnnouncedMeeting,
+  meetingCardWhen,
+  zoneCity
+} from '@/domain/meeting'
 import { type RoomMemberDetail } from '@/domain/roomManagement'
 import { MeetingCard } from '@/ds/MeetingCard/MeetingCard'
 
@@ -55,7 +59,8 @@ export function MeetingMessage({
     new Intl.DateTimeFormat(lang, { ...options, timeZone: tileZone }).format(
       start
     )
-  const { when, zone } = meetingCardWhen(meeting, lang, readerZone)
+  const { when, zone: offset } = meetingCardWhen(meeting, lang, readerZone)
+  const zone = zoneLine(offset, zoneCity(readerZone), t)
   const video = labelled(
     meeting.videoConferenceUrl,
     app.meetUrl,
@@ -202,4 +207,13 @@ async function copyLink(
   } catch {
     notifyMessageFailed(notices.refused)
   }
+}
+
+/** « Heure de Paris (UTC+1) »; the offset alone without a city or a zone. */
+function zoneLine(
+  offset: string | null,
+  city: string | null,
+  t: ReturnType<typeof useI18n>['t']
+): string | null {
+  return offset && city ? t('meeting.zone', { city, offset }) : offset
 }

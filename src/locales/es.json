@@ -1196,6 +1196,7 @@
     "attendeesUnavailable": "No se pudieron añadir los participantes",
     "when": "Cuándo",
     "join": "Unirse",
+    "zone": "Hora de %{city} (%{offset})",
     "seeInCalendar": "Ver en tu calendario",
     "participants": "%{smart_count} participante |||| %{smart_count} participantes",
     "answerLabel": "¿Asistirás?",

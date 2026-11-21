@@ -244,8 +244,8 @@ const DAY_MS = 24 * 60 * 60 * 1000
  * What the card of a meeting says of when it is (design « B modified »): a
  * short line « Samedi 21 nov. · 10:00 – 11:00 » (weekday, day, short month,
  * no year, the hours in `timeZone`, that of the reader), and that zone on a
- * line of its own, « Heure de Paris (UTC+1) » (its name if `Intl` has one,
- * then its offset on the day of the meeting; the offset alone for UTC).
+ * line of its own: `zone` is its offset on the day of the meeting
+ * (« UTC+1 »); the screen adds the city (`zoneCity`) in its own words.
  * An all-day meeting gives its days and no zone. The text of the message
  * stays `meetingWhen`.
  */
@@ -279,7 +279,7 @@ export function meetingCardWhen(
   }).formatRange(start, end)
   return {
     when: `${capitalized(day)} · ${hours}`,
-    zone: zoneName(lang, timeZone, start)
+    zone: zoneOffset(lang, timeZone, start)
   }
 }
 
@@ -287,14 +287,29 @@ function capitalized(text: string): string {
   return text.charAt(0).toLocaleUpperCase() + text.slice(1)
 }
 
-/** « Name (UTC+1) » at `at`; the offset alone at zero (UTC). */
-function zoneName(lang: string, timeZone: string, at: Date): string {
-  const nameOf = (timeZoneName: 'long' | 'shortOffset'): string =>
-    new Intl.DateTimeFormat(lang, { hour: 'numeric', timeZone, timeZoneName })
+/** « UTC+1 » (« GMT » at zero) of the zone at `at`. */
+function zoneOffset(lang: string, timeZone: string, at: Date): string {
+  return (
+    new Intl.DateTimeFormat(lang, {
+      hour: 'numeric',
+      timeZone,
+      timeZoneName: 'shortOffset'
+    })
       .formatToParts(at)
       .find(part => part.type === 'timeZoneName')?.value ?? ''
-  const offset = nameOf('shortOffset')
-  return /[1-9]/.test(offset) ? `${nameOf('long')} (${offset})` : offset
+  )
+}
+
+/**
+ * The city of an IANA zone: its last segment, `_` as a space
+ * (`America/New_York`: « New York »); null for a zone with none (`UTC`,
+ * `Etc/GMT+2`).
+ */
+export function zoneCity(timeZone: string): string | null {
+  const [area, ...rest] = timeZone.split('/')
+  return rest.length === 0 || area === 'Etc'
+    ? null
+    : (rest.at(-1) ?? '').replaceAll('_', ' ')
 }
 
 /**

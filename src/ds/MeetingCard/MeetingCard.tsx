@@ -119,9 +119,14 @@ export function MeetingCard({
         <DateTile month={month} day={day} />
         <Box sx={{ display: 'grid', gap: 0.5, minWidth: 0 }}>
           <Typography
-            variant="h4"
             component="p"
-            sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}
+            // 16 px semibold, as the mockup: not a heading of the theme
+            sx={{
+              fontSize: 16,
+              fontWeight: 600,
+              lineHeight: 1.3,
+              overflowWrap: 'anywhere'
+            }}
           >
             {title}
           </Typography>
@@ -133,7 +138,18 @@ export function MeetingCard({
             {when}
           </Typography>
           {zone ? (
-            <Typography variant="caption" component="p" color="text.secondary">
+            <Typography
+              variant="caption"
+              component="p"
+              sx={theme => ({
+                // The band's secondary colour: the deep orange, its light
+                // on the dark scheme (the mockup tints it)
+                color: theme.vars.palette.warning.dark,
+                ...theme.applyStyles('dark', {
+                  color: theme.vars.palette.warning.light
+                })
+              })}
+            >
               {zone}
             </Typography>
           ) : null}
