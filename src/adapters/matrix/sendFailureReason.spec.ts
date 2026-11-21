@@ -22,6 +22,13 @@ import { quietLogger, setSdkErrorSink } from './quietLogger'
 // (`errors.connection_failed`: « The server cannot be reached, check your
 // connection. »); a refusal of the server stays `request_failed`. Each
 // failure reaches the error reporting once, by its codes alone (D40, D723).
+//
+// Root cause, same day: the browser had wiped every IndexedDB of the app under
+// the running shared worker, so the crypto threw on each call and the SDK,
+// which asks it `isEncryptionEnabledInRoom` before a send in a room without
+// encryption, never reached the server. That is no refusal: the send says
+// `local_failure` (« This browser could not send the message. Reload the
+// page. ») and its report names the class of the error, never its message.
 
 const ROOM_ID = '!secretroom:twake.app'
 const TEXT = 'see https://example.org/private'
@@ -98,6 +105,22 @@ function makeSender(homeserver: Homeserver): {
   return { sender: new MatrixMessageSender(client, () => undefined), client }
 }
 
+/** The crypto store is gone under the client: every call of the crypto throws. */
+function breakCrypto(
+  client: ReturnType<typeof createClient>,
+  error: Error = new Error(`the store of ${ROOM_ID} is closed`)
+): void {
+  Object.assign(client, {
+    cryptoBackend: {
+      isEncryptionEnabledInRoom: () => Promise.reject(error)
+    }
+  })
+}
+
+/** The local timeout of the SDK: it aborts a request the server left unanswered. */
+const timedOut = (): Error =>
+  new DOMException('The operation was aborted', 'AbortError')
+
 let homeserver: Homeserver
 let reports: jest.Mock<undefined, [string, DiagnosticCause?]>
 
@@ -160,6 +183,86 @@ describe('a message the server could not be reached for', () => {
     jest
       .spyOn(client, 'uploadContent')
       .mockRejectedValue(new ConnectionError('fetch failed', new Error('down')))
+
+    expect(await sender.saveAttachment(ROOM_ID, FILE, null, null)).toEqual({
+      ok: false,
+      error: 'connection_failed'
+    })
+  })
+})
+
+describe('a message this browser could not send', () => {
+  it('says the browser failed, not the server, and keeps the message to send again', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    breakCrypto(client)
+
+    const result = await sender.saveMessage(ROOM_ID, TEXT)
+
+    expect(result).toEqual({
+      ok: false,
+      error: 'local_failure',
+      unsentId: expect.any(String) as string
+    })
+  })
+
+  it('says so again when the retry fails in the browser too', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    breakCrypto(client)
+    const sent = await sender.saveMessage(ROOM_ID, TEXT)
+    const unsentId = (sent as { unsentId?: string }).unsentId ?? ''
+
+    expect(await sender.saveResend(ROOM_ID, unsentId)).toEqual({
+      ok: false,
+      error: 'local_failure'
+    })
+  })
+
+  it('says so for a file uploaded whose message the browser could not send', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    breakCrypto(client)
+    jest
+      .spyOn(client, 'uploadContent')
+      .mockResolvedValue({ content_uri: 'mxc://twake.app/uploaded' })
+
+    expect(await sender.saveAttachment(ROOM_ID, FILE, null, null)).toEqual({
+      ok: false,
+      error: 'local_failure'
+    })
+  })
+
+  it('says so for a file whose upload failed in the browser', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    jest
+      .spyOn(client, 'uploadContent')
+      .mockRejectedValue(new TypeError('not a blob'))
+
+    expect(await sender.saveAttachment(ROOM_ID, FILE, null, null)).toEqual({
+      ok: false,
+      error: 'local_failure'
+    })
+  })
+})
+
+describe('a message the server left unanswered until the timeout', () => {
+  it('says the server cannot be reached', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender } = makeSender(homeserver)
+    jest.spyOn(globalThis, 'fetch').mockRejectedValue(timedOut())
+
+    expect(await sender.saveMessage(ROOM_ID, TEXT)).toMatchObject({
+      ok: false,
+      error: 'connection_failed'
+    })
+  })
+
+  it('says so for a file whose upload timed out, which nobody cancelled', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    jest.spyOn(client, 'uploadContent').mockRejectedValue(timedOut())
 
     expect(await sender.saveAttachment(ROOM_ID, FILE, null, null)).toEqual({
       ok: false,
@@ -326,6 +429,111 @@ describe('a send that fails reaches the error reporting once, by its codes alone
     expect(reports.mock.calls[0]?.[1]).toEqual({
       errorClass: 'ConnectionError'
     })
+    expect(leaked()).not.toContain(ROOM_ID)
+    expect(leaked()).not.toContain(FILE.name)
+  })
+
+  it('reports a message this browser could not send by the class of its error', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    breakCrypto(client)
+
+    await sender.saveMessage(ROOM_ID, TEXT)
+
+    expect(reports.mock.calls).toEqual([
+      ['Error sending event', { errorClass: 'Error' }]
+    ])
+    expect(leaked()).not.toContain(ROOM_ID)
+    expect(leaked()).not.toContain('example.org')
+  })
+
+  // The name the error carries, never the one of its class: the build
+  // minifies class names
+  class StoreClosed extends Error {}
+
+  it.each([
+    ['TypeError', new TypeError(`no store for ${ROOM_ID}`)],
+    [
+      'InvalidStateError',
+      new DOMException(`closed under ${ROOM_ID}`, 'InvalidStateError')
+    ],
+    ['Error', new StoreClosed(`closed under ${ROOM_ID}`)]
+  ])(
+    'reports it as %s when that is the name of the error',
+    async (name, error) => {
+      homeserver = await startUnreachableHomeserver()
+      const { sender, client } = makeSender(homeserver)
+      breakCrypto(client, error)
+
+      await sender.saveMessage(ROOM_ID, TEXT)
+
+      expect(reports.mock.calls).toEqual([
+        ['Error sending event', { errorClass: name }]
+      ])
+      expect(leaked()).not.toContain(ROOM_ID)
+    }
+  )
+
+  it('never reports a name that is no identifier: it could hold a room id', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    const error = new Error('closed')
+    error.name = `closed under ${ROOM_ID}`
+    breakCrypto(client, error)
+
+    await sender.saveMessage(ROOM_ID, TEXT)
+
+    expect(reports).toHaveBeenCalledTimes(1)
+    expect(reports.mock.calls[0]?.[0]).toBe('Error sending event')
+    expect(leaked()).not.toContain(ROOM_ID)
+    expect(leaked()).not.toContain('closed under')
+  })
+
+  it('reports a retry that fails in the browser, once more', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    breakCrypto(client)
+    const sent = await sender.saveMessage(ROOM_ID, TEXT)
+    reports.mockClear()
+
+    await sender.saveResend(
+      ROOM_ID,
+      (sent as { unsentId?: string }).unsentId ?? ''
+    )
+
+    expect(reports.mock.calls).toEqual([
+      ['Error sending event', { errorClass: 'Error' }]
+    ])
+  })
+
+  it('reports once a file uploaded whose message the browser could not send', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    breakCrypto(client)
+    jest
+      .spyOn(client, 'uploadContent')
+      .mockResolvedValue({ content_uri: 'mxc://twake.app/uploaded' })
+
+    await sender.saveAttachment(ROOM_ID, FILE, null, null)
+
+    expect(reports.mock.calls).toEqual([
+      ['Error sending event', { errorClass: 'Error' }]
+    ])
+    expect(leaked()).not.toContain(ROOM_ID)
+    expect(leaked()).not.toContain(FILE.name)
+  })
+
+  it('reports a file whose upload failed in the browser by the class of its error', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    jest
+      .spyOn(client, 'uploadContent')
+      .mockRejectedValue(new TypeError(`no blob for ${FILE.name}`))
+
+    await sender.saveAttachment(ROOM_ID, FILE, null, null)
+
+    expect(reports).toHaveBeenCalledTimes(1)
+    expect(reports.mock.calls[0]?.[1]).toEqual({ errorClass: 'TypeError' })
     expect(leaked()).not.toContain(ROOM_ID)
     expect(leaked()).not.toContain(FILE.name)
   })
