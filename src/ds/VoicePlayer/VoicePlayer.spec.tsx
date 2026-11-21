@@ -281,6 +281,22 @@ describe('VoicePlayer', () => {
       expect(slider().getAttribute('aria-valuenow')).toBe('0')
     })
 
+    // Alt+↑/↓ move between rooms (Settings › Shortcuts), not in the message
+    it.each([
+      ['Alt+↓', { key: 'ArrowDown', altKey: true }],
+      ['Alt+↑', { key: 'ArrowUp', altKey: true }],
+      ['Ctrl+→', { key: 'ArrowRight', ctrlKey: true }],
+      ['⌘+Home', { key: 'Home', metaKey: true }]
+    ])('leaves %s to the page: the position stays', (_name, init) => {
+      renderPlayer()
+      fireEvent.keyDown(slider(), { key: 'ArrowRight' })
+
+      const allowed = fireEvent.keyDown(slider(), init)
+
+      expect(allowed).toBe(true)
+      expect(slider().getAttribute('aria-valuenow')).toBe('5')
+    })
+
     it('a click on the waveform seeks to that place', () => {
       renderPlayer()
       jest.spyOn(slider(), 'getBoundingClientRect').mockReturnValue({

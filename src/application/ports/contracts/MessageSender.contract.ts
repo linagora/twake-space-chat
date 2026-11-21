@@ -15,7 +15,7 @@ import { type Message } from '@/domain/message'
 
 export interface MessageSenderSubject {
   messageSender: MessageSender
-  timelines: Pick<Timelines, 'fetchRoomMessages'>
+  timelines: Pick<Timelines, 'fetchRoomMessages' | 'fetchThreadMessages'>
   chatRepository: Pick<ChatRepository, 'subscribe'>
   /** A room the user is in, without any message yet. */
   roomId: string
@@ -193,6 +193,83 @@ export function describeMessageSenderContract(
       (await messages()).find(message => message.id === original.id)
         ?.isForwarded
     ).toBeUndefined()
+  })
+
+  /** The messages of a thread, its root first, once it is known. */
+  const threadOf = async (threadId: string): Promise<readonly Message[]> =>
+    (await subject.timelines.fetchThreadMessages(subject.roomId, threadId)) ??
+    []
+
+  // Clément, 2026-11-20: a reply in the main timeline that should have been
+  // in a thread. Matrix cannot change the relation of a sent event: the
+  // message is copied into the thread of the message it quotes (then the
+  // use case deletes the original)
+  it('copies a reply into the thread of the message it quotes, with its text, neither forwarded nor quoting', async () => {
+    const quoted = await sendText('where do we eat?')
+    expect(
+      await sender.saveMessage(subject.roomId, 'at noon, downstairs', {
+        replyToId: quoted.id
+      })
+    ).toEqual({ ok: true })
+    const reply = await shown(
+      message =>
+        message.text === 'at noon, downstairs' && message.replyTo !== null
+    )
+
+    expect(await sender.saveCopyToThread(subject.roomId, reply.id)).toEqual({
+      ok: true,
+      threadId: quoted.id
+    })
+    const copy = await subject.settle(async () =>
+      (await threadOf(quoted.id)).find(
+        message =>
+          message.text === 'at noon, downstairs' && message.id !== reply.id
+      )
+    )
+
+    expect(copy.isOwn).toBe(true)
+    expect(copy.isForwarded).toBeUndefined()
+    expect(copy.replyTo).toBeNull()
+    // The quoted message now carries the card of its thread
+    const root = await shown(
+      message => message.id === quoted.id && message.thread !== null
+    )
+    expect(root.thread?.threadId).toBe(quoted.id)
+  })
+
+  it('copies a reply to a message of a thread into that thread, under its root', async () => {
+    const root = await sendText('trip plan')
+    expect(
+      await sender.saveThreadReply(subject.roomId, root.id, 'train at nine')
+    ).toEqual({ ok: true })
+    const inThread = await subject.settle(async () =>
+      (await threadOf(root.id)).find(
+        message => message.text === 'train at nine'
+      )
+    )
+    expect(
+      await sender.saveMessage(subject.roomId, 'I book the seats', {
+        replyToId: inThread.id
+      })
+    ).toEqual({ ok: true })
+    // Wherever the client draws a reply to a message of a thread
+    const reply = await subject.settle(async () =>
+      [...(await messages()), ...(await threadOf(root.id))].find(
+        message => message.text === 'I book the seats'
+      )
+    )
+
+    expect(await sender.saveCopyToThread(subject.roomId, reply.id)).toEqual({
+      ok: true,
+      threadId: root.id
+    })
+    const copy = await subject.settle(async () =>
+      (await threadOf(root.id)).find(
+        message =>
+          message.text === 'I book the seats' && message.id !== reply.id
+      )
+    )
+    expect(copy.isForwarded).toBeUndefined()
   })
 
   // D769 (updates D672): the text for every client, the meeting for the card

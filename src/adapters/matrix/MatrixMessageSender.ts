@@ -37,7 +37,8 @@ import {
   newlyMentioned
 } from './mentionContent'
 import { buildOutgoingContent } from './outgoingContent'
-import { toForwardedContent } from './readMessages'
+import { toCopiedContent, toForwardedContent } from './readMessages'
+import { threadRootFor } from './threadRoot'
 
 // How long a message sent just after a reload waits for its room to sync
 const ROOM_SYNC_WAIT_MS = 10_000
@@ -382,25 +383,76 @@ export class MatrixMessageSender implements MessageSender {
       isEmote = false
     }: Omit<OutgoingMessageOptions, 'replyToId'> = {}
   ): Promise<Result<SendMessageError>> {
-    // The SDK adds the m.thread relation (with its reply fallback)
-    const txnId = this.#client.makeTxnId()
-    return this.#send(roomId, () => {
-      const sent = this.#client.sendMessage(
+    return this.#send(roomId, () =>
+      this.#sendInThread(
         roomId,
         threadId,
         {
           ...buildTextContent(text, mentions, isEmote),
           ...(command ? buildCommandContent(text, command) : {})
-        } as never,
+        },
+        this.#client.makeTxnId()
+      )
+    )
+  }
+
+  /** The SDK adds the m.thread relation (with its reply fallback). */
+  #sendInThread(
+    roomId: string,
+    threadId: string,
+    content: Record<string, unknown>,
+    txnId: string
+  ): Promise<unknown> {
+    const sent = this.#client.sendMessage(
+      roomId,
+      threadId,
+      content as never,
+      txnId
+    )
+    // The SDK puts the echo of a reply in no timeline (only the room's
+    // pending list, which it keeps empty here): the thread shows it from
+    // now on, not once the server answered
+    const room = this.#client.getRoom(roomId)
+    const echo = room?.getEventForTxnId(txnId)
+    if (echo) room?.getThread(threadId)?.addEvent(echo, false)
+    return sent
+  }
+
+  /** Takes the echo of a refused copy out of the room and of its thread. */
+  #discardCopy(room: ClientRoom, threadId: string, txnId: string): void {
+    const unsent = room.getEventForTxnId(txnId)
+    if (unsent?.status !== EventStatus.NOT_SENT) return
+    this.#client.cancelPendingEvent(unsent)
+    // cancelPendingEvent cleans the room's timelines, not the thread's
+    room.getThread(threadId)?.timelineSet.removeEvent(unsent.getId() ?? '')
+  }
+
+  async saveCopyToThread(
+    roomId: string,
+    messageId: string
+  ): Promise<
+    | { ok: true; threadId: string }
+    | { ok: false; error: SendMessageError | 'cannot_thread' }
+  > {
+    const room = this.#client.getRoom(roomId)
+    const event = room?.findEventById(messageId)
+    if (!room || !event) return { ok: false, error: 'room_not_found' }
+    const quotedId = event.replyEventId
+    const threadId =
+      quotedId && (await threadRootFor(this.#client, room, quotedId))
+    if (!threadId) return { ok: false, error: 'cannot_thread' }
+    const txnId = this.#client.makeTxnId()
+    const result = await this.#send(roomId, () =>
+      this.#sendInThread(
+        roomId,
+        threadId,
+        toCopiedContent(event.getContent(), event.replyEventId !== undefined),
         txnId
       )
-      // The SDK puts the echo of a reply in no timeline (only the room's
-      // pending list, which it keeps empty here): the thread shows it from
-      // now on, not once the server answered
-      const room = this.#client.getRoom(roomId)
-      const echo = room?.getEventForTxnId(txnId)
-      if (echo) room?.getThread(threadId)?.addEvent(echo, false)
-      return sent
-    })
+    )
+    if (result.ok) return { ok: true, threadId }
+    // Nothing is left to retry: the user acts again from the message
+    this.#discardCopy(room, threadId, txnId)
+    return result
   }
 }

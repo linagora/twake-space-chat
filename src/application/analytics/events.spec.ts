@@ -20,6 +20,18 @@ describe('the analytics catalogue', () => {
     expect(missing).toEqual([])
   })
 
+  // Clément, 2026-11-20: « Move to thread » of the menu of a message
+  it.each([
+    ['message_moved_to_thread', ['roomId', 'input']],
+    ['message_move_to_thread_failed', ['roomId', 'errorCode']]
+  ])('names %s in the catalogue and documents its fields', (name, fields) => {
+    const row = docs.split('\n').find(line => line.includes(`\`${name}\``))
+
+    expect(names).toContain(name)
+    expect(row).toBeDefined()
+    expect(fields.filter(field => !row?.includes(`\`${field}\``))).toEqual([])
+  })
+
   it('documents every change of the call window, the pop out of the tab too', () => {
     // The union may wrap on several lines: up to the next property
     const changes =

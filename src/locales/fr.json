@@ -293,6 +293,9 @@
     "cannotPost": "Seuls les modérateurs peuvent écrire dans ce salon.",
     "cannotPostAlone": "Vous pouvez lire cette conversation mais pas y écrire.",
     "startThread": "Créer un thread",
+    "moveToThread": "Déplacer dans un fil",
+    "moveToThreadFailed": "Le message n'a pas pu être déplacé.",
+    "moveToThreadOriginalKept": "Déplacé dans le fil, mais l'original n'a pas pu être supprimé.",
     "noMessagesHint": "Envoyez un message ou appuyez sur la salutation",
     "pinned": "Message épinglé",
     "pinnedAll": "Tous les messages épinglés",
@@ -1586,14 +1589,12 @@
   },
   "help": {
     "shortcuts": "Raccourcis clavier",
-    "search": "Rechercher des conversations et des messages",
     "regionNext": "Aller à la zone suivante de l'écran",
     "regionPrevious": "Aller à la zone précédente",
     "send": "Envoyer le message",
     "newline": "Nouvelle ligne dans le message",
     "editLast": "Modifier votre dernier message (zone de message vide)",
-    "escape": "Fermer une fenêtre ou quitter la sélection",
-    "modKey": "Ctrl ou ⌘"
+    "escape": "Fermer une fenêtre ou quitter la sélection"
   },
   "roomLine": {
     "created": "%{actor} a créé la conversation",
@@ -1606,5 +1607,20 @@
     "changes": "%{count} changements",
     "showMore": "Afficher plus",
     "showLess": "Afficher moins"
+  },
+  "shortcuts": {
+    "title": "Raccourcis",
+    "openSpotchat": "Ouvrir Spotchat",
+    "previousRoom": "Canal précédent",
+    "nextRoom": "Canal suivant",
+    "openThread": "Ouvrir le fil",
+    "closeThread": "Fermer le fil",
+    "change": "Modifier",
+    "reset": "Rétablir",
+    "press": "Appuyez sur les nouvelles touches",
+    "noModifier": "Ajoutez Ctrl ou Alt (⌘ ou ⌥ sur un Mac)",
+    "reserved": "Cette touche appartient au navigateur ou à l’application",
+    "taken": "Déjà prise par « %{action} »",
+    "help": "Ces touches valent pour cet appareil seulement."
   }
 }

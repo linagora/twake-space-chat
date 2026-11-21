@@ -221,6 +221,63 @@ describe('Timeline', () => {
     expect(onRender).not.toHaveBeenCalled()
   })
 
+  describe('the arrows between messages', () => {
+    // Visual audit (2026-11-20): Alt+↓ from a message must reach the key of
+    // the next channel (useShortcutKeys), which leaves a key already taken
+    const renderMessages = (): { first: HTMLElement; second: HTMLElement } => {
+      renderWithTheme(
+        <Timeline
+          label="Messages"
+          scroller={createRef()}
+          atBottom={{ current: true }}
+        >
+          {['first', 'second', 'third'].map(text => (
+            <div key={text} data-message tabIndex={-1}>
+              {text}
+            </div>
+          ))}
+        </Timeline>
+      )
+      const first = screen.getByText('first')
+      act(() => {
+        first.focus()
+      })
+      expect(document.activeElement).toBe(first)
+      return { first, second: screen.getByText('second') }
+    }
+    beforeAll(() => {
+      Element.prototype.scrollIntoView = () => undefined
+    })
+
+    it('↓ moves the keyboard to the next message', () => {
+      const { first, second } = renderMessages()
+
+      const isLeft = fireEvent.keyDown(first, {
+        key: 'ArrowDown',
+        code: 'ArrowDown'
+      })
+
+      expect(isLeft).toBe(false)
+      expect(document.activeElement).toBe(second)
+    })
+
+    it.each([['altKey'], ['ctrlKey'], ['metaKey']])(
+      'leaves an arrow pressed with %s to the keys of the page',
+      modifier => {
+        const { first } = renderMessages()
+
+        const isLeft = fireEvent.keyDown(first, {
+          key: 'ArrowDown',
+          code: 'ArrowDown',
+          [modifier]: true
+        })
+
+        expect(isLeft).toBe(true)
+        expect(document.activeElement).toBe(first)
+      }
+    )
+  })
+
   it('counts the messages that came below', () => {
     renderTimeline(3)
 

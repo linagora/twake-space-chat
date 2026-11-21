@@ -121,10 +121,11 @@ function stripHtmlReplyFallback(html: string): string {
  * marks (`app.twake.*`: a call thread, a question, a batch) that would give
  * the copy a role it never had, but the meeting of Calendar, re-written as read
  * (no address another client put in it). An incoming forward mark of MSC2723 is
- * dropped (it holds the origin room and sender); the copy gets our own mark.
+ * dropped (it holds the origin room and sender).
  */
-export function toForwardedContent(
-  content: Record<string, unknown>
+export function toCopiedContent(
+  content: Record<string, unknown>,
+  isReply: boolean = content['m.relates_to'] !== undefined
 ): Record<string, unknown> {
   const {
     'm.relates_to': _relation,
@@ -140,22 +141,25 @@ export function toForwardedContent(
         !(MSC2723_FORWARDED_KEYS as readonly string[]).includes(key)
     )
   )
-  const forwarded: Record<string, unknown> = {
-    ...rest,
-    'm.mentions': {},
-    [FORWARDED_KEY]: {}
-  }
+  const copied: Record<string, unknown> = { ...rest, 'm.mentions': {} }
   // Any member writes the key: the copy carries the meeting as read, never
   // what another client put in it (an address); nothing if it is no meeting
   const meeting = readMeetingContent(kept[MEETING_KEY])
-  if (meeting) forwarded[MEETING_KEY] = toMeetingContent(meeting)
-  if (typeof rest.body === 'string' && _relation !== undefined) {
-    forwarded.body = stripReplyFallback(rest.body)
+  if (meeting) copied[MEETING_KEY] = toMeetingContent(meeting)
+  if (typeof rest.body === 'string' && isReply) {
+    copied.body = stripReplyFallback(rest.body)
   }
   if (typeof rest.formatted_body === 'string') {
-    forwarded.formatted_body = stripHtmlReplyFallback(rest.formatted_body)
+    copied.formatted_body = stripHtmlReplyFallback(rest.formatted_body)
   }
-  return forwarded
+  return copied
+}
+
+/** A copy that says it is a forward: it gets our own mark. */
+export function toForwardedContent(
+  content: Record<string, unknown>
+): Record<string, unknown> {
+  return { ...toCopiedContent(content), [FORWARDED_KEY]: {} }
 }
 
 /** The ids of `m.room.pinned_events`, in the order of the list. */

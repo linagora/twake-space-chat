@@ -113,7 +113,8 @@ export function FloatingWindow({
   isMinimized,
   children,
   onKeyDown,
-  'data-testid': testId
+  'data-testid': testId,
+  'data-thread-id': threadId
 }: {
   /** Names the window: « Thread ». */
   label: string
@@ -125,6 +126,9 @@ export function FloatingWindow({
   /** A key pressed anywhere in the window, the menus it opened included. */
   onKeyDown?: KeyboardEventHandler<HTMLElement>
   'data-testid'?: string
+  /** The thread it shows: the key that closes a thread finds the window
+   *  holding the keyboard by it (useRoomsScreenKeys). */
+  'data-thread-id'?: string
 }): ReactElement {
   const theme = useTheme()
   const narrow = theme.breakpoints.down('md')
@@ -134,6 +138,7 @@ export function FloatingWindow({
       aria-modal={false}
       aria-label={label}
       data-testid={testId}
+      data-thread-id={threadId}
       data-minimized={isMinimized}
       onKeyDown={onKeyDown}
       sx={{
