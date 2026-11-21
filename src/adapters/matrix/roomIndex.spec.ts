@@ -90,7 +90,9 @@ describe('fetchRoomIndex', () => {
 // never competes with the widening: it is asked once the list stopped
 // widening (min(total, ROOM_LIST_AUTO_MAX) rooms held, no step in flight), or
 // with the first response when every room fits in the first window, never
-// while a step is in flight; a search, a click or a read asks it at once.
+// while a step is in flight; a search or a click on « Message » asks it at
+// once. The links and the adoption of a room wait for it
+// (directRooms.cold.spec.ts).
 
 /** How soon after the response that ended the widening the index is asked. */
 const INDEX_AFTER_STOP_MS = 100
@@ -331,19 +333,6 @@ describe('catching up the rooms of the last messages (D503)', () => {
     await answerSteps(LARGE)
     await jest.advanceTimersByTimeAsync(SLOW_STEP_MS)
     expect(askIndex).toHaveBeenCalledTimes(1)
-  })
-
-  // Guard: who waited for the first response is not held a delay more
-  it('asks the index as soon as the first response comes for a read made before it', async () => {
-    const { askIndex, repository, complete } = setup({ '!dm': 9 })
-    const waiting = repository.fetchIndex()
-    await jest.advanceTimersByTimeAsync(2_000)
-    expect(askIndex).not.toHaveBeenCalled()
-
-    await complete(LARGE)
-    await jest.advanceTimersByTimeAsync(100)
-    expect(askIndex).toHaveBeenCalledTimes(1)
-    await expect(waiting).resolves.toHaveProperty('size', 1)
   })
 
   it('subscribes to the rooms a search finds past the first 100, and lets them go', async () => {

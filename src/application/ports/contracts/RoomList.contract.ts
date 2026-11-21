@@ -24,12 +24,6 @@ export function describeRoomListContract(
     port = subject.port
   })
 
-  // PR #1379: the choice of a conversation waits for a synced list; a list
-  // that never says so makes a brand-new account wait 10 s for its first DM.
-  it('says the list is synced once the sync has brought the rooms', async () => {
-    expect((await port.fetchRoomListProgress()).isSynced).toBe(true)
-  })
-
   it('reads the state and the flags of every room of the list in one call', async () => {
     const listed = (await port.fetchRoomList()).map(({ room }) => room.id)
     const states = await port.fetchRoomReadStates()

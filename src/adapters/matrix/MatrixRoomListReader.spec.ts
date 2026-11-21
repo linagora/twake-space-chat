@@ -56,8 +56,7 @@ describe('MatrixRoomListReader progress and background completion', () => {
     expect(await reader.fetchRoomListProgress()).toEqual({
       shown: 100,
       total: 250,
-      isLoadingMore: true,
-      isSynced: true
+      isLoadingMore: true
     })
     // The step waits for its pause, and nothing doubles it
     await jest.advanceTimersByTimeAsync(1000)
@@ -71,30 +70,10 @@ describe('MatrixRoomListReader progress and background completion', () => {
     expect(await reader.fetchRoomListProgress()).toEqual({
       shown: 250,
       total: 250,
-      isLoadingMore: false,
-      isSynced: true
+      isLoadingMore: false
     })
     await jest.advanceTimersByTimeAsync(1000)
     expect(widened).toEqual([199, 299])
-  })
-
-  it('says the list is not synced before the first response, and synced after it', async () => {
-    // An empty account: total 0 is unknown before the sync, empty after it
-    const { reader, answer } = setUp(0)
-    expect(await reader.fetchRoomListProgress()).toEqual({
-      shown: 0,
-      total: 0,
-      isLoadingMore: false,
-      isSynced: false
-    })
-
-    answer()
-    expect(await reader.fetchRoomListProgress()).toEqual({
-      shown: 0,
-      total: 0,
-      isLoadingMore: false,
-      isSynced: true
-    })
   })
 
   it('stops at the automatic cap, and scrolling goes on from there', async () => {

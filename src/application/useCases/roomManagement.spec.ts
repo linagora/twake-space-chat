@@ -1,5 +1,4 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { type RoomListProgress } from '@/application/ports/RoomList'
 import { NO_PERMISSIONS, type RoomMemberDetail } from '@/domain/roomManagement'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
@@ -28,31 +27,12 @@ import {
   makeStartDirectChat
 } from './roomManagement'
 
-/**
- * The room list before the first response of the sliding sync: the use cases
- * never wait for it (PR #1379).
- */
-class LoadingRoomList {
-  readonly progress: RoomListProgress = {
-    shown: 0,
-    total: 0,
-    isLoadingMore: false,
-    isSynced: false
-  }
-
-  fetchRoomListProgress(): Promise<RoomListProgress> {
-    return Promise.resolve(this.progress)
-  }
-}
-
 const setup = (): {
   roomManagement: InMemoryRoomManagement
   analytics: InMemoryAnalytics
-  roomList: LoadingRoomList
 } => ({
   roomManagement: new InMemoryRoomManagement(),
-  analytics: new InMemoryAnalytics(),
-  roomList: new LoadingRoomList()
+  analytics: new InMemoryAnalytics()
 })
 
 describe('createRoom', () => {

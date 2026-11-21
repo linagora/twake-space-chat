@@ -7,7 +7,7 @@
 // The need: the conversation with a person is chosen on complete candidates.
 // The room index (every joined room with its counts, its people and whether
 // it is named, asked for every account once the room list stopped widening,
-// at once by a click made before that) and the server copy
+// at once by a click on « Message » made before that) and the server copy
 // of m.direct find them, whatever the list loaded; a room a space lists by
 // `m.space.child` is never one, even when the client does not hold the space.
 // The candidates the client does not hold are subscribed beside the other
@@ -313,6 +313,12 @@ interface Account {
   /** The user leaves the room on the server: no response brings it again. */
   leave: (roomId: string) => void
   /**
+   * The user joins the room on the server (another device, an invitation
+   * answered elsewhere): the next responses count it; none brings it until
+   * the spec delivers it or it is subscribed to.
+   */
+  join: (shape: Shape) => void
+  /**
    * The user leaves the room and a response tells it, as the sliding sync of
    * the SDK does: the room held, its state saying the user left.
    */
@@ -551,6 +557,9 @@ async function account({
     isStepInFlight: () => isStepInFlight,
     leave: roomId => {
       server.rooms = server.rooms.filter(shape => shape.id !== roomId)
+    },
+    join: shape => {
+      server.rooms = [...server.rooms, shape]
     },
     seeLeave: async roomId => {
       const shape = server.rooms.find(entry => entry.id === roomId)
@@ -1059,19 +1068,35 @@ describe('a room of two opened from the list, the list not loaded (saveConversat
     expect(stored(RECORD)).toEqual({ added: { [GROUP.id]: BOB } })
   })
 
-  it('adopts nothing, and never fails, when the room index cannot be read', async () => {
-    const { rooms, save } = await account({
-      loaded: [GROUP],
-      unloaded: [OLD_DM],
-      direct: undefined,
-      serverDirect: {},
-      isIndexDown: true
+  // Read in the background, the adoption may wait for the index the list
+  // asks: it ends within the bound of a wait
+  describe('the index down', () => {
+    beforeEach(() => {
+      jest.useFakeTimers({
+        doNotFake: ['queueMicrotask', 'nextTick', 'setImmediate']
+      })
+    })
+    afterEach(() => {
+      jest.useRealTimers()
     })
 
-    await expect(
-      rooms.saveConversationAdoption(GROUP.id)
-    ).resolves.toBeUndefined()
-    expect(save).not.toHaveBeenCalled()
+    it('adopts nothing, and never fails, when the room index cannot be read', async () => {
+      const { rooms, save } = await coldAccount({
+        loaded: [GROUP],
+        unloaded: [OLD_DM],
+        direct: undefined,
+        serverDirect: {},
+        isIndexDown: true
+      })
+
+      const adoption = rooms.saveConversationAdoption(GROUP.id)
+      const state = watch(adoption)
+      await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
+
+      expect(state.isDone()).toBe(true)
+      await expect(adoption).resolves.toBeUndefined()
+      expect(save).not.toHaveBeenCalled()
+    })
   })
 })
 
@@ -1104,21 +1129,39 @@ describe('the links of a room of two, the list not loaded (fetchConversationOf, 
     }
   )
 
-  it('answers no link for a room the index does not list (left, or joined after it was read)', async () => {
+  it('answers no link for a room the user is not in (left, or never joined)', async () => {
     const { rooms } = await account({ loaded: [NEWER_GROUP] })
 
     expect(await rooms.fetchConversationOf('!elsewhere:t')).toBeNull()
   })
 
-  it('fails, rather than answering no link, when the room index cannot be read: the screen asks again', async () => {
-    const { rooms } = await account({
-      loaded: [NEWER_GROUP],
-      unloaded: [OLD_DM],
-      direct: { [BOB]: [OLD_DM.id] },
-      isIndexDown: true
+  // Read in the background, the links may wait for the index the list asks:
+  // the failure comes within the bound of a wait
+  describe('the index down', () => {
+    beforeEach(() => {
+      jest.useFakeTimers({
+        doNotFake: ['queueMicrotask', 'nextTick', 'setImmediate']
+      })
+    })
+    afterEach(() => {
+      jest.useRealTimers()
     })
 
-    await expect(rooms.fetchConversationOf(NEWER_GROUP.id)).rejects.toThrow()
+    it('fails, rather than answering no link, when the room index cannot be read: the screen asks again', async () => {
+      const { rooms } = await coldAccount({
+        loaded: [NEWER_GROUP],
+        unloaded: [OLD_DM],
+        direct: { [BOB]: [OLD_DM.id] },
+        isIndexDown: true
+      })
+
+      const links = rooms.fetchConversationOf(NEWER_GROUP.id)
+      const state = watch(links)
+      await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
+
+      expect(state.isDone()).toBe(true)
+      await expect(links).rejects.toThrow()
+    })
   })
 })
 
@@ -1536,8 +1579,15 @@ describe('the rooms subscribed for a choice are let go once it is done (PR #1379
 // background index never competes with the widening of the list. It is asked
 // once the list stopped widening (it holds min(total, ROOM_LIST_AUTO_MAX)
 // rooms and no step is in flight), or with the first response when every room
-// fits in the first window; never while a step is in flight. On demand (a
-// click on « Message », the links of a room, an adoption) it is asked at once.
+// fits in the first window; never while a step is in flight. A click on
+// « Message » and a search of the list ask it at once.
+//
+// Lead, 2026-11-21 (follow-up): only the click forces it. The links of a room
+// and its adoption, read in the background when a room opens (ChatPane),
+// wait for the index the list asks: a page loaded on /rooms/:id or in
+// /embed/ sends no index during its first sync. A room that is not a room of
+// two (a named group, a room of three, a channel whose space the client
+// holds) waits for nothing: no link, no adoption, at once.
 
 /** How soon after the response that ended the widening the index is asked. */
 const INDEX_AFTER_STOP_MS = 100
@@ -1670,7 +1720,7 @@ describe('the room index waits for the list to stop widening, and comes at once 
     expect(account_.index.asked).toBe(1)
   })
 
-  it('is asked at once by the links of a room of two read while the list widens', async () => {
+  it('lets the links of a room of two read while the list widens wait for the index the end of the widening asks, and answers then', async () => {
     const account_ = await coldAccount({
       loaded: [NEWER_GROUP],
       unloaded: [OLD_DM, ...crowd(298)],
@@ -1678,14 +1728,117 @@ describe('the room index waits for the list to stop widening, and comes at once 
       stepDelayMs: Infinity
     })
     await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
-    expect(account_.index.asked).toBe(0)
 
     const links = account_.rooms.fetchConversationOf(NEWER_GROUP.id)
     const state = watch(links)
-    await jest.advanceTimersByTimeAsync(100)
+    await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
+    // Not asked by the read: it would compete with the widening
+    expect(account_.index.asked).toBe(0)
+    expect(state.isDone()).toBe(false)
 
-    expect(account_.index.asked).toBe(1)
+    await answerSteps(account_)
+    await jest.advanceTimersByTimeAsync(INDEX_AFTER_STOP_MS)
+    expect(account_.index.when.map(ask => ask.isStepInFlight)).toEqual([false])
     expect(state.isDone()).toBe(true)
+    // The banner shows then
+    expect(await links).toEqual({
+      peerId: BOB,
+      conversationRoomId: OLD_DM.id,
+      formerRoomIds: [NEWER_GROUP.id]
+    })
+    await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
+    expect(account_.index.asked).toBe(1)
+  })
+
+  it('lets the adoption of a room of two opened while the list widens wait for the index the end of the widening asks, and adopts then', async () => {
+    const account_ = await coldAccount({
+      loaded: [],
+      unloaded: [GROUP, EMPTY_DM, ...crowd(298)],
+      direct: undefined,
+      serverDirect: { [BOB]: [EMPTY_DM.id] },
+      stepDelayMs: Infinity
+    })
+    await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
+
+    const adoption = account_.rooms.saveConversationAdoption(GROUP.id)
+    const state = watch(adoption)
+    await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
+    expect(account_.index.asked).toBe(0)
+    expect(state.isDone()).toBe(false)
+    expect(account_.save).not.toHaveBeenCalled()
+
+    await answerSteps(account_)
+    await jest.advanceTimersByTimeAsync(INDEX_AFTER_STOP_MS)
+    expect(account_.index.when.map(ask => ask.isStepInFlight)).toEqual([false])
+    expect(state.isDone()).toBe(true)
+    expect(account_.stored(EventType.Direct)).toEqual({
+      [BOB]: [EMPTY_DM.id, GROUP.id]
+    })
+    await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
+    expect(account_.index.asked).toBe(1)
+  })
+
+  // A page loaded on /rooms/:id or in /embed/: ChatPane reads the links and
+  // the adoption of its room before the first response of the sync
+  it('sends no index during the first sync for the links and the adoption of a room opened as the page loads, and answers both once the list stopped widening', async () => {
+    const account_ = await coldAccount({
+      loaded: [GROUP],
+      unloaded: [EMPTY_DM, ...crowd(298)],
+      direct: undefined,
+      serverDirect: { [BOB]: [EMPTY_DM.id] },
+      stepDelayMs: Infinity,
+      isStalled: true
+    })
+    const links = account_.rooms.fetchConversationOf(GROUP.id)
+    const adoption = account_.rooms.saveConversationAdoption(GROUP.id)
+    const linksState = watch(links)
+    const adoptionState = watch(adoption)
+    await jest.advanceTimersByTimeAsync(2_000)
+
+    // The first response: the first window of the list, the open room in it
+    await account_.deliver([GROUP.id])
+    await account_.complete()
+    await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
+    expect(account_.isStepInFlight()).toBe(true)
+    expect(account_.index.asked).toBe(0)
+    expect(linksState.isDone()).toBe(false)
+    expect(adoptionState.isDone()).toBe(false)
+
+    await answerSteps(account_)
+    await jest.advanceTimersByTimeAsync(INDEX_AFTER_STOP_MS)
+    expect(account_.index.when.map(ask => ask.isStepInFlight)).toEqual([false])
+    expect(linksState.isDone()).toBe(true)
+    expect(adoptionState.isDone()).toBe(true)
+    expect(await links).toEqual({
+      peerId: BOB,
+      conversationRoomId: GROUP.id,
+      formerRoomIds: []
+    })
+    expect(account_.stored(EventType.Direct)).toEqual({
+      [BOB]: [EMPTY_DM.id, GROUP.id]
+    })
+  })
+
+  // Assumed: one index for everyone; the links waiting take the one the
+  // click asked rather than a second request
+  it('answers the links waiting for the index with the one a click on « Message » asks', async () => {
+    const account_ = await coldAccount({
+      loaded: [NEWER_GROUP],
+      unloaded: [OLD_DM, ...crowd(298)],
+      direct: { [BOB]: [OLD_DM.id] },
+      stepDelayMs: Infinity
+    })
+    await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
+    const links = account_.rooms.fetchConversationOf(NEWER_GROUP.id)
+    const linksState = watch(links)
+    await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
+    expect(account_.index.asked).toBe(0)
+
+    const click = await clickAfter(account_, BOB, 100)
+    expect(account_.index.asked).toBe(1)
+    expect(click.isDone()).toBe(true)
+    expect(await click.result).toEqual({ ok: true, roomId: OLD_DM.id })
+    expect(linksState.isDone()).toBe(true)
     expect(await links).toEqual({
       peerId: BOB,
       conversationRoomId: OLD_DM.id,
@@ -1696,30 +1849,38 @@ describe('the room index waits for the list to stop widening, and comes at once 
     expect(account_.index.asked).toBe(1)
   })
 
-  it('is asked at once by the adoption of a room of two opened while the list widens', async () => {
-    const account_ = await coldAccount({
-      loaded: [],
-      unloaded: [GROUP, EMPTY_DM, ...crowd(298)],
-      direct: undefined,
-      serverDirect: { [BOB]: [EMPTY_DM.id] },
-      stepDelayMs: Infinity
-    })
-    await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
-    expect(account_.index.asked).toBe(0)
+  it.each<[string, Shape[], string]>([
+    ['a named group', [NAMED], NAMED.id],
+    ['a room of three', [THREE], THREE.id],
+    [
+      'a channel of two whose space the client holds',
+      [CHANNEL, SPACE],
+      CHANNEL.id
+    ]
+  ])(
+    'answers no link and adopts nothing at once for %s, without the index',
+    async (_, loaded, roomId) => {
+      const account_ = await coldAccount({
+        loaded,
+        unloaded: crowd(300),
+        direct: {},
+        stepDelayMs: Infinity
+      })
+      await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
 
-    const adoption = account_.rooms.saveConversationAdoption(GROUP.id)
-    const state = watch(adoption)
-    await jest.advanceTimersByTimeAsync(100)
+      const links = account_.rooms.fetchConversationOf(roomId)
+      const adoption = account_.rooms.saveConversationAdoption(roomId)
+      const linksState = watch(links)
+      const adoptionState = watch(adoption)
+      await jest.advanceTimersByTimeAsync(100)
 
-    expect(account_.index.asked).toBe(1)
-    expect(state.isDone()).toBe(true)
-    expect(account_.stored(EventType.Direct)).toEqual({
-      [BOB]: [EMPTY_DM.id, GROUP.id]
-    })
-    await answerSteps(account_)
-    await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
-    expect(account_.index.asked).toBe(1)
-  })
+      expect(linksState.isDone()).toBe(true)
+      expect(await links).toBeNull()
+      expect(adoptionState.isDone()).toBe(true)
+      expect(account_.index.asked).toBe(0)
+      expect(account_.save).not.toHaveBeenCalled()
+    }
+  )
 
   // Guard: a click that waited for the first response is not held a delay more
   it('is asked as soon as the first response comes for a click made before it', async () => {
@@ -1745,5 +1906,103 @@ describe('the room index waits for the list to stop widening, and comes at once 
     await jest.advanceTimersByTimeAsync(100)
     expect(click.isDone()).toBe(true)
     expect(await click.result).toEqual({ ok: true, roomId: GROUP.id })
+  })
+})
+
+// Lead, 2026-11-21 (follow-up): the index is read once, but rooms keep being
+// joined: from another device, an invitation answered elsewhere, a room
+// another client of the user made. A room of two with a person joined after
+// the index was read is a candidate at the next click and at the next read of
+// the links (the index read again when needed): « Message » never makes a
+// second room beside it.
+//
+// Assumed: the sync tells the room by its count (`lists.all.count`); a room
+// joined whose last message is older than the window of the list is not
+// brought by it (the window holds the rooms of the last messages, D503).
+describe('the room index sees the rooms joined after it was read', () => {
+  useFakeTimers()
+
+  const ERIN = '@erin:t'
+  /** A room of two with Erin, its last message a year ago. */
+  const OLD_PAIR: Shape = {
+    id: '!oldpair:t',
+    members: { [ERIN]: 'join' },
+    createdAt: NOW - 500 * DAY,
+    messages: [NOW - 450 * DAY]
+  }
+  /** A room of two with Erin another client of the user just made. */
+  const NEW_PAIR: Shape = {
+    id: '!newpair:t',
+    members: { [ERIN]: 'join' },
+    createdAt: NOW - 60_000,
+    messages: [NOW - 30_000]
+  }
+
+  // Faithful case: the sync brings the new room, the client holds it
+  it('opens the room of two another client made after the index was read, brought by the sync', async () => {
+    const account_ = await coldAccount({
+      loaded: [EMPTY_DM],
+      unloaded: [GROUP],
+      direct: { [BOB]: [EMPTY_DM.id] }
+    })
+    expect(account_.index.asked).toBe(1)
+
+    account_.join(NEW_PAIR)
+    await account_.deliver([NEW_PAIR.id])
+    await account_.complete()
+
+    const click = await clickAfter(account_, ERIN, AT_ONCE_MS)
+    expect(click.isDone()).toBe(true)
+    expect(await click.result).toEqual({ ok: true, roomId: NEW_PAIR.id })
+    expect(account_.create).not.toHaveBeenCalled()
+  })
+
+  /** An account over the automatic maximum, its list stopped widening. */
+  const settled = async (): Promise<Account> => {
+    const account_ = await coldAccount({
+      loaded: [EMPTY_DM],
+      unloaded: [GROUP, ...crowd(698)],
+      direct: { [BOB]: [EMPTY_DM.id] },
+      stepDelayMs: Infinity
+    })
+    await answerSteps(account_)
+    await jest.advanceTimersByTimeAsync(INDEX_AFTER_STOP_MS)
+    expect(account_.index.asked).toBe(1)
+    return account_
+  }
+
+  it('opens the old room of two joined after the index was read, the sync counting it without bringing it, and makes no room', async () => {
+    const account_ = await settled()
+    account_.join(OLD_PAIR)
+    // A response of the sync: the list counts one room more
+    await account_.deliver([])
+    await account_.complete()
+
+    const click = await clickAfter(account_, ERIN, AT_ONCE_MS)
+    expect(click.isDone()).toBe(true)
+    expect(await click.result).toEqual({ ok: true, roomId: OLD_PAIR.id })
+    expect(account_.create).not.toHaveBeenCalled()
+  })
+
+  it('reads the links of the old room of two joined after the index was read', async () => {
+    const account_ = await settled()
+    account_.join(OLD_PAIR)
+    await account_.deliver([])
+    await account_.complete()
+
+    const links = account_.rooms.fetchConversationOf(OLD_PAIR.id)
+    const state = watch(links)
+    await jest.advanceTimersByTimeAsync(PAST_THE_PAUSE_MS)
+    // The next response of the sync, as a long poll brings within 30 s
+    await account_.deliver([])
+    await account_.complete()
+    await jest.advanceTimersByTimeAsync(STILL_WAITING_MS - PAST_THE_PAUSE_MS)
+
+    expect(state.isDone()).toBe(true)
+    expect(await links).toEqual({
+      peerId: ERIN,
+      conversationRoomId: OLD_PAIR.id,
+      formerRoomIds: []
+    })
   })
 })
