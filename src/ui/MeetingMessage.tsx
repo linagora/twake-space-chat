@@ -31,7 +31,7 @@ import { useMeetingAnswer } from './useMeetingAnswer'
  * any member can send the meeting, any other link shows its host, and a
  * video link not of Meet is a plain link, never the orange join. The join
  * goes through `openCallInTwakeSpace`, as a link to Meet in a text does.
- * Who is invited shows as avatars and a count (Dxxx): one with a Matrix id
+ * Who is invited shows as avatars and a count (D775): one with a Matrix id
  * as the room knows that member (TanStack Query, the members of the room),
  * else by the name of the key. A reader whose own Matrix id is among them,
  * who did not send it, gets « Yes » / « No » with the stack of the

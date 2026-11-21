@@ -1,6 +1,6 @@
 // Local design system: a meeting of Twake Calendar inside a message (D769),
 // redrawn after design « B modified » chosen by Clément (meeting card v2,
-// Dxxx): a band tinted with the yellow-orange of Calendar holding the date
+// D775): a band tinted with the yellow-orange of Calendar holding the date
 // tile, the title and when it is; under it who is invited, the join of its
 // video conference with a copy of its link, « Yes | No » for an invited
 // reader, and the event in Calendar. Candidate for twake-ui.

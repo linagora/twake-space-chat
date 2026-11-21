@@ -13,7 +13,7 @@ import { useI18n } from './useI18n'
 export type MeetingEventEnd = 'closed' | 'unavailable'
 
 /**
- * The answer of an invited reader to a meeting (Dxxx): the event in Twake
+ * The answer of an invited reader to a meeting (D775): the event in Twake
  * Calendar, the cozy-stack intent `OPEN io.cozy.calendar.events`, in a
  * dialog of Chat, which sends `partstat` first and shows every reply.
  *

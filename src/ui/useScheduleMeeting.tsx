@@ -33,7 +33,7 @@ export interface ScheduleMeeting {
  * then, the event created, a message to the room through `send`, the
  * composer's: the text every client reads, and the meeting itself, which
  * Twake Chat draws as a card (D769), its attendees by their Matrix id, found
- * by address in the address book of ToM, never their address (Dxxx). Not signed in to the Twake SSO in this
+ * by address in the address book of ToM, never their address (D775). Not signed in to the Twake SSO in this
  * page, the click signs in first, as the Drive picker does (hidden frame,
  * then popup); without the
  * stack of the workplace, or when that sign-in fails, `/newEvent` of

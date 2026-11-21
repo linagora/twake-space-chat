@@ -19,7 +19,7 @@ export interface MeetingAnswerFlow {
 }
 
 /**
- * The answer of an invited reader to a meeting (Dxxx): the event in Twake
+ * The answer of an invited reader to a meeting (D775): the event in Twake
  * Calendar in a dialog of Chat (`MeetingEventDialog`), with that answer.
  * Not signed in to the Twake SSO in this page, the click signs in first,
  * as « Schedule a meeting » does (hidden frame, then popup).

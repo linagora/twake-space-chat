@@ -10895,7 +10895,7 @@ Clément: « dans les settings une option shortcut, qui permet à l'utilisateur 
 - **Measured on Clément's account** (43 people with rooms of two): 25 already had their direct message, 13 had a real direct room lost from `m.direct` (found again by its invitation), 4 had only an old group (it becomes the direct message), 1 gets a new one; 18 older rooms get the banner.
 - **Not done**: the server script `migrate-direct.mjs` (D679) is not run; it keeps the room with the most messages and would remove what the client adopted. Risk: a group of two left unnamed on purpose becomes a direct message at its first opening; the other side adopts it only when they open it.
 
-## Dxxx. Meeting card v2: attendees and answers (asked by Clément, 2026-11-20; updates D769)
+## D775. Meeting card v2: attendees and answers (asked by Clément, 2026-11-20; updates D769)
 
 Clément, after the preview of an event in Twake Calendar (« 3 participants », avatars, « Participer ? Oui / Non / Peut-être »): the card of D769 names nobody and offers no answer. He chose design « B modified » among three (artboard VariantB): no calendar icon, the date tile on the left of a band tinted with the yellow-orange of Calendar.
 

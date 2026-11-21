@@ -212,7 +212,7 @@ describe('toForwardedContent, a meeting of Twake Calendar', () => {
    * Any member, with any client, writes the key: a key holding addresses
    * (attendees by e-mail, a field of its own) is forwarded as the meeting
    * Twake Chat reads, never as written: no address goes to the other room
-   * (meeting card v2, Dxxx: the key carries no address).
+   * (meeting card v2, D775: the key carries no address).
    */
   const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/
 

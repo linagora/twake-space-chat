@@ -347,7 +347,7 @@ export type UiActionEvent =
   | {
       /**
        * « Yes » or « No » on the card of a meeting, by a reader it invites
-       * (Dxxx): the event in Twake Calendar, in a dialog of Chat or, when
+       * (D775): the event in Twake Calendar, in a dialog of Chat or, when
        * it cannot show there, in a tab; tracked at the click.
        */
       name: 'meeting_answer_opened'
