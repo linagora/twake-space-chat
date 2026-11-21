@@ -136,7 +136,7 @@ export function toForwardedContent(
   const rest = Object.fromEntries(
     Object.entries(kept).filter(
       ([key]) =>
-        (key === MEETING_KEY || !key.startsWith(TWAKE_KEY_PREFIX)) &&
+        !key.startsWith(TWAKE_KEY_PREFIX) &&
         !(MSC2723_FORWARDED_KEYS as readonly string[]).includes(key)
     )
   )
@@ -147,9 +147,8 @@ export function toForwardedContent(
   }
   // Any member writes the key: the copy carries the meeting as read, never
   // what another client put in it (an address); nothing if it is no meeting
-  const meeting = readMeetingContent(rest[MEETING_KEY])
+  const meeting = readMeetingContent(kept[MEETING_KEY])
   if (meeting) forwarded[MEETING_KEY] = toMeetingContent(meeting)
-  else delete forwarded[MEETING_KEY]
   if (typeof rest.body === 'string' && _relation !== undefined) {
     forwarded.body = stripReplyFallback(rest.body)
   }
