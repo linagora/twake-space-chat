@@ -214,6 +214,38 @@ describe('RoomList, a contact whose conversation is being opened', () => {
     expect(mockNavigate).toHaveBeenCalledTimes(1)
   })
 
+  // Never a second conversation for one press, even when another contact
+  // was pressed in between; that other contact gets their own
+  it('pressing A, then B, then A again while A is being opened starts one conversation for each', async () => {
+    const pending: ((result: Opened) => void)[] = []
+    mockApp.rooms.startDirectChat.mockImplementation(
+      () =>
+        new Promise<Opened>(resolve => {
+          pending.push(resolve)
+          finish = result => {
+            for (const settle of pending) settle(result)
+          }
+        })
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: /Zoe Martin/ }))
+    await waitFor(() => {
+      expect(isInProgress(zoe())).toBe(true)
+    })
+    fireEvent.click(zack())
+    // As the user sees it: B waits too, then A is pressed again
+    await waitFor(() => {
+      expect(isInProgress(zack())).toBe(true)
+    })
+    fireEvent.click(zoe())
+    await act(() => Promise.resolve())
+
+    expect(mockApp.rooms.startDirectChat.mock.calls).toEqual([
+      [ZOE, 'pointer'],
+      ['@zack:other.example.org', 'pointer']
+    ])
+  })
+
   it('a failure gives the contact back, with the error in place', async () => {
     fireEvent.click(await screen.findByRole('button', { name: /Zoe Martin/ }))
     await waitFor(() => {
