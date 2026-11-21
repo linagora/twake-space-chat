@@ -6,7 +6,8 @@
 //
 // The need: the conversation with a person is chosen on complete candidates.
 // The room index (every joined room with its counts, its people and whether
-// it is named, asked from the start for every account) and the server copy
+// it is named, asked for every account shortly after the first response of
+// the sync, at once by a click made before that) and the server copy
 // of m.direct find them, whatever the list loaded; a room a space lists by
 // `m.space.child` is never one, even when the client does not hold the space.
 // The candidates the client does not hold are subscribed beside the other
@@ -624,16 +625,13 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
       unloaded: [GROUP, THREE, WITH_CAROL],
       direct: { [BOB]: [EMPTY_DM.id] }
     })
-    // Asked from the start of the app, for every account
-    const askedAtStart = index.asked
-    expect(askedAtStart).toBeGreaterThan(0)
 
     expect(await rooms.saveDirectRoom(BOB)).toEqual({
       ok: true,
       roomId: GROUP.id
     })
-    // Not at the click: 2.3 s for 115 rooms on linagora.com
-    expect(index.asked).toBe(askedAtStart)
+    // One request, whether the click or the delay after the start asked it
+    expect(index.asked).toBe(1)
     expect(create).not.toHaveBeenCalled()
     expect(stored(EventType.Direct)).toEqual({
       [BOB]: [EMPTY_DM.id, GROUP.id]
@@ -834,6 +832,20 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
 const STILL_WAITING_MS = 10_000
 const ENDED_BY_MS = 30_000
 
+// Performance, lead, 2026-11-21 (perf e2e, 3 alternated pairs): the room
+// index asked with the first response of the sync showed the list of an
+// account of 486 rooms 140 ms later (median 845 vs 705 ms). The index must
+// not compete with the first render: it is not asked with the first response
+// (nothing before the floor), it is asked by the ceiling without any click,
+// and a click, the links of a room or an adoption ask it at once. The floor
+// and the ceiling are the range pinned around « 2–3 s after ».
+const INDEX_NOT_BEFORE_MS = 1_000
+const INDEX_BY_MS = 5_000
+
+/** Lets the index be read with no click, as on a page left open. */
+const letIndexBeRead = (): Promise<void> =>
+  jest.advanceTimersByTimeAsync(INDEX_BY_MS)
+
 /** The account, built under fake timers. */
 async function coldAccount(
   options: Parameters<typeof account>[0]
@@ -905,7 +917,8 @@ describe('the wait for a candidate ends in an error, never in a choice (PR #1379
       unloaded: [GROUP],
       direct: { [BOB]: [EMPTY_DM.id] }
     })
-    // Left meanwhile: the index read at start still lists it
+    // Left meanwhile: the index read before still lists it
+    await letIndexBeRead()
     account_.leave(GROUP.id)
 
     const started = account_.rooms.saveDirectRoom(BOB)
@@ -1101,7 +1114,7 @@ async function clickAfter(
   return { result, isDone: state.isDone }
 }
 
-// Need 1: the index is read at start; a room of two the user left after it,
+// Need 1: the index is read once; a room of two the user left after it,
 // here or on another device, is never sent again. The click that waited for
 // it fails, the index is read again, and the next click does not wait for it.
 describe('a stale room index never blocks the next click (PR #1379)', () => {
@@ -1113,6 +1126,7 @@ describe('a stale room index never blocks the next click (PR #1379)', () => {
       unloaded: [GROUP],
       direct: { [BOB]: [EMPTY_DM.id] }
     })
+    await letIndexBeRead()
     account_.leave(GROUP.id)
     const askedBefore = account_.index.asked
 
@@ -1134,6 +1148,7 @@ describe('a stale room index never blocks the next click (PR #1379)', () => {
       unloaded: [GROUP],
       direct: {}
     })
+    await letIndexBeRead()
     account_.leave(GROUP.id)
 
     const first = await clickAfter(account_, BOB, ENDED_BY_MS)
@@ -1174,6 +1189,7 @@ describe('a stale room index never blocks the next click (PR #1379)', () => {
       direct: { [BOB]: [EMPTY_DM.id] },
       auto: false
     })
+    await letIndexBeRead()
     await account_.seeLeave(GROUP.id)
 
     const click = await clickAfter(account_, BOB, AT_ONCE_MS)
@@ -1209,6 +1225,7 @@ describe('a stale room index never blocks the next click (PR #1379)', () => {
       direct: { [BOB]: [EMPTY_DM.id, OLD_DM.id] },
       auto: false
     })
+    await letIndexBeRead()
     await account_.seeLeave(OLD_DM.id)
 
     const click = await clickAfter(account_, BOB, AT_ONCE_MS)
@@ -1241,6 +1258,7 @@ describe('a stale room index never blocks the next click (PR #1379)', () => {
       direct: { [BOB]: [EMPTY_DM.id] },
       auto: false
     })
+    await letIndexBeRead()
     await account_.seeLeave(GROUP.id)
     account_.forget(GROUP.id)
     const before = account_.subscriptions.length
@@ -1465,5 +1483,133 @@ describe('the rooms subscribed for a choice are let go once it is done (PR #1379
     expect(account_.subscriptions.at(-1)).toEqual(
       new Set([...before].filter(id => id !== NAMED.id).concat(GROUP.id))
     )
+  })
+})
+
+// Performance, lead, 2026-11-21: the room index waits for the first render,
+// and a click never waits for that delay.
+describe('the room index waits for the first render, and comes at once for a click', () => {
+  useFakeTimers()
+
+  /** Bob: the empty direct room loaded, the group of two not. */
+  const bobCold = (options: { auto?: boolean } = {}): Promise<Account> =>
+    coldAccount({
+      loaded: [EMPTY_DM],
+      unloaded: [GROUP],
+      direct: { [BOB]: [EMPTY_DM.id] },
+      ...options
+    })
+
+  it('is not asked with the first response, and is asked once by the ceiling without any click', async () => {
+    const account_ = await bobCold()
+    expect(account_.index.asked).toBe(0)
+
+    await jest.advanceTimersByTimeAsync(INDEX_NOT_BEFORE_MS - 200)
+    expect(account_.index.asked).toBe(0)
+
+    await jest.advanceTimersByTimeAsync(INDEX_BY_MS - INDEX_NOT_BEFORE_MS)
+    expect(account_.index.asked).toBe(1)
+
+    // Then never again by itself
+    await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
+    expect(account_.index.asked).toBe(1)
+  })
+
+  it('is asked at once by « Message » clicked before the delay, and the click opens the conversation without waiting for it', async () => {
+    const account_ = await bobCold()
+    expect(account_.index.asked).toBe(0)
+
+    const click = await clickAfter(account_, BOB, 100)
+    expect(account_.index.asked).toBe(1)
+    expect(click.isDone()).toBe(true)
+    expect(await click.result).toEqual({ ok: true, roomId: GROUP.id })
+    expect(account_.create).not.toHaveBeenCalled()
+
+    // The delay asks nothing more once the click asked
+    await letIndexBeRead()
+    expect(account_.index.asked).toBe(1)
+  })
+
+  it('is not asked again by a click once the delay asked it', async () => {
+    const account_ = await bobCold()
+    await letIndexBeRead()
+    expect(account_.index.asked).toBe(1)
+
+    const click = await clickAfter(account_, BOB, 100)
+    expect(click.isDone()).toBe(true)
+    expect(await click.result).toEqual({ ok: true, roomId: GROUP.id })
+    // Not at the click: 2.3 s for 115 rooms on linagora.com
+    expect(account_.index.asked).toBe(1)
+  })
+
+  it('is asked at once by the links of a room of two read before the delay', async () => {
+    const account_ = await coldAccount({
+      loaded: [NEWER_GROUP],
+      unloaded: [OLD_DM],
+      direct: { [BOB]: [OLD_DM.id] }
+    })
+    expect(account_.index.asked).toBe(0)
+
+    const links = account_.rooms.fetchConversationOf(NEWER_GROUP.id)
+    const state = watch(links)
+    await jest.advanceTimersByTimeAsync(100)
+
+    expect(account_.index.asked).toBe(1)
+    expect(state.isDone()).toBe(true)
+    expect(await links).toEqual({
+      peerId: BOB,
+      conversationRoomId: OLD_DM.id,
+      formerRoomIds: [NEWER_GROUP.id]
+    })
+    await letIndexBeRead()
+    expect(account_.index.asked).toBe(1)
+  })
+
+  it('is asked at once by the adoption of a room of two opened before the delay', async () => {
+    const account_ = await coldAccount({
+      loaded: [],
+      unloaded: [GROUP, EMPTY_DM],
+      direct: undefined,
+      serverDirect: { [BOB]: [EMPTY_DM.id] }
+    })
+    expect(account_.index.asked).toBe(0)
+
+    const adoption = account_.rooms.saveConversationAdoption(GROUP.id)
+    const state = watch(adoption)
+    await jest.advanceTimersByTimeAsync(100)
+
+    expect(account_.index.asked).toBe(1)
+    expect(state.isDone()).toBe(true)
+    expect(account_.stored(EventType.Direct)).toEqual({
+      [BOB]: [EMPTY_DM.id, GROUP.id]
+    })
+    await letIndexBeRead()
+    expect(account_.index.asked).toBe(1)
+  })
+
+  // Guard: a click that waited for the first response is not held a delay more
+  it('is asked as soon as the first response comes for a click made before it', async () => {
+    const account_ = await coldAccount({
+      loaded: [],
+      unloaded: [EMPTY_DM, GROUP],
+      direct: undefined,
+      serverDirect: { [BOB]: [EMPTY_DM.id] },
+      auto: false,
+      isStalled: true
+    })
+    const click = await clickAfter(account_, BOB, 2_000)
+    expect(account_.index.asked).toBe(0)
+
+    // The first response brings the list
+    await account_.deliver([EMPTY_DM.id])
+    await account_.complete()
+    await jest.advanceTimersByTimeAsync(100)
+    expect(account_.index.asked).toBe(1)
+
+    await account_.deliver([GROUP.id])
+    await account_.complete()
+    await jest.advanceTimersByTimeAsync(100)
+    expect(click.isDone()).toBe(true)
+    expect(await click.result).toEqual({ ok: true, roomId: GROUP.id })
   })
 })
