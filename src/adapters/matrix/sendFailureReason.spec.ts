@@ -292,6 +292,44 @@ describe('a send that fails reaches the error reporting once, by its codes alone
     })
   })
 
+  it('reports once a file uploaded then refused by the server as an event', async () => {
+    homeserver = await startRefusingHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    jest
+      .spyOn(client, 'uploadContent')
+      .mockResolvedValue({ content_uri: 'mxc://twake.app/uploaded' })
+
+    const result = await sender.saveAttachment(ROOM_ID, FILE, null, null)
+
+    expect(result).toMatchObject({ ok: false, error: 'request_failed' })
+    expect(reports).toHaveBeenCalledTimes(1)
+    expect(reports.mock.calls[0]?.[1]).toEqual({
+      errcode: 'M_FORBIDDEN',
+      httpStatus: 403,
+      errorClass: 'MatrixError'
+    })
+    expect(leaked()).not.toContain(ROOM_ID)
+    expect(leaked()).not.toContain(FILE.name)
+  })
+
+  it('reports once a file uploaded whose event never reached the server', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    jest
+      .spyOn(client, 'uploadContent')
+      .mockResolvedValue({ content_uri: 'mxc://twake.app/uploaded' })
+
+    const result = await sender.saveAttachment(ROOM_ID, FILE, null, null)
+
+    expect(result).toMatchObject({ ok: false, error: 'connection_failed' })
+    expect(reports).toHaveBeenCalledTimes(1)
+    expect(reports.mock.calls[0]?.[1]).toEqual({
+      errorClass: 'ConnectionError'
+    })
+    expect(leaked()).not.toContain(ROOM_ID)
+    expect(leaked()).not.toContain(FILE.name)
+  })
+
   it('reports nothing for an upload the user cancelled', async () => {
     homeserver = await startUnreachableHomeserver()
     const { sender, client } = makeSender(homeserver)
