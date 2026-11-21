@@ -28,6 +28,8 @@ export type SendAttachmentError =
   | 'request_failed'
   /** The server could not be reached. */
   | 'connection_failed'
+  /** The browser failed before any request (storage wiped, crypto down). */
+  | 'local_failure'
   | 'cancelled'
   | 'too_large'
 
@@ -43,6 +45,8 @@ export type SendMessageError =
   | 'request_failed'
   /** The server could not be reached. */
   | 'connection_failed'
+  /** The browser failed before any request (storage wiped, crypto down). */
+  | 'local_failure'
   /** Over the size of an event the server takes (65 KB in Synapse). */
   | 'too_large'
 

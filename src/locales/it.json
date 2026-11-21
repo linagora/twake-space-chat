@@ -1384,6 +1384,7 @@
     "invalid_contact": "Questo indirizzo o numero non è valido.",
     "invitations_disabled": "Gli inviti sono disattivati su questo server.",
     "connection_failed": "Il server non è raggiungibile, controlla la connessione.",
+    "local_failure": "Questo browser non è riuscito a inviare il messaggio. Ricarica la pagina.",
     "not_an_image": "Questo file non è un’immagine.",
     "not_encrypted": "Questa conversazione non è cifrata.",
     "unknown_command": "Questo comando non esiste. Inizia con « // » per inviare un testo che inizia con « / ».",

@@ -1,5 +1,7 @@
 import { ConnectionError, HTTPError, MatrixError } from 'matrix-js-sdk'
 
+import { errorName } from './quietLogger'
+
 /** M_TOO_LARGE of Synapse, or a bare 413 from a proxy before it (no errcode). */
 function isTooLarge(error: unknown): boolean {
   return (
@@ -9,15 +11,18 @@ function isTooLarge(error: unknown): boolean {
 }
 
 /**
- * Why a send threw. Only a `ConnectionError` says the server was not
- * reached (instanceof, never a class name: the build minifies them); any
- * other error, a refusal included, stays `request_failed`.
+ * Why a send threw (instanceof, never a class name: the build minifies them).
+ * A `ConnectionError`, or the SDK's own `AbortError` timeout, says the server
+ * was not reached; an `HTTPError` is an answer of the server, `request_failed`
+ * unless too large; any other error never left the browser: `local_failure`.
  */
 export function sendFailureReason(
   error: unknown
-): 'too_large' | 'connection_failed' | 'request_failed' {
+): 'too_large' | 'connection_failed' | 'local_failure' | 'request_failed' {
   if (isTooLarge(error)) return 'too_large'
-  return error instanceof ConnectionError
+  if (error instanceof HTTPError) return 'request_failed'
+  // ponytail: AbortError is matched by name, it is a platform name the build keeps
+  return error instanceof ConnectionError || errorName(error) === 'AbortError'
     ? 'connection_failed'
-    : 'request_failed'
+    : 'local_failure'
 }
