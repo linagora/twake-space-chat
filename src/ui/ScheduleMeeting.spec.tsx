@@ -25,6 +25,7 @@ import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryMeetingScheduler } from '@/test/fakes/InMemoryMeetingScheduler'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
+import { linkTo, stubTabs } from '@/test/stubTabs'
 
 import { ChatPane } from './ChatPane'
 import { ChatAppProvider } from './chatAppContext'
@@ -103,7 +104,12 @@ const MEETING = {
   allDay: false,
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
-  url: 'https://twake.test/calendar/events/uid-1'
+  url: 'https://twake.test/calendar/events/uid-1',
+  // Every attendee, the organizer too (contract of 2026-11-20)
+  attendees: [
+    { email: 'me@twake.test', name: 'Me' },
+    { email: 'bob@twake.test', name: 'Bob' }
+  ]
 }
 
 interface Seed {
@@ -199,31 +205,6 @@ function renderPane(seed: Seed = {}): Pane {
   }
 }
 
-/** The tabs the page opens: where each one went. */
-function stubTabs(isRefused = false): { opened: () => string[] } {
-  const tabs: { location: { href: string } }[] = []
-  const open = jest.spyOn(window, 'open').mockImplementation(() => {
-    if (isRefused) return null
-    const location = { href: '' }
-    const tab = Object.create(window) as Window
-    Object.defineProperties(tab, {
-      opener: { value: window, writable: true },
-      location: { value: location }
-    })
-    tabs.push({ location })
-    return tab
-  })
-  return {
-    // Opened at its address, or blank and then sent there
-    opened: () => [
-      ...open.mock.calls.flatMap(([url]) =>
-        url === undefined || String(url) === '' ? [] : [String(url)]
-      ),
-      ...tabs.flatMap(tab => (tab.location.href ? [tab.location.href] : []))
-    ]
-  }
-}
-
 const meetingItem = (): HTMLElement | null =>
   screen.queryByRole('menuitem', { name: SCHEDULE })
 
@@ -315,10 +296,6 @@ const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 50))
   })
-
-/** A link one click away, to `href`. */
-const linkTo = (href: string): boolean =>
-  screen.queryAllByRole('link').some(link => link.getAttribute('href') === href)
 
 describe('Schedule a meeting from the composer', () => {
   // jsdom lays nothing out
@@ -757,7 +734,15 @@ describe('Schedule a meeting from the composer', () => {
       expect(told?.text).toBe(repository.sentMessages[0]?.text)
       expect(told?.text).toContain('Sprint review')
       expect(told?.text).toContain('https://meet.twake.test/abc-defg-hij')
-      expect(told?.calendarEvent).toEqual(MEETING)
+      // Its attendees by their Matrix id (meeting card v2), never an address
+      const { attendees: _addresses, ...event } = MEETING
+      expect(told?.calendarEvent).toEqual({
+        ...event,
+        attendees: [
+          { userId: null, name: 'Me' },
+          { userId: BOB, name: 'Bob' }
+        ]
+      })
     })
 
     it('tells the room once, and opens no tab', async () => {
@@ -819,6 +804,135 @@ describe('Schedule a meeting from the composer', () => {
 
       await isClosed()
       expect(await screen.findByTestId('composer-problem')).toBeTruthy()
+    })
+  })
+
+  /*
+   * No address in the message (orchestrator, 2026-11-20, privacy): every
+   * member reads the key of the message, so Calendar's attendees go out by
+   * their Matrix id, found in the address book of ToM that « Schedule a
+   * meeting » already reads, and their name; one the book does not know
+   * goes out with a name alone, one with neither still counts.
+   */
+  describe('the people the room is told the meeting invites', () => {
+    /** The meeting the room was told of, once sent. */
+    const told = async (
+      repository: InMemoryChatRepository
+    ): Promise<unknown> => {
+      await waitFor(() => {
+        expect(repository.sentMessages).toHaveLength(1)
+      })
+      return (await repository.fetchRoomMessages(ROOM)).at(-1)?.calendarEvent
+    }
+
+    /** An address, written anywhere: a text with something before its @. */
+    const ADDRESS = /[^"@\s]+@[^"@\s]+/
+
+    it('names a person of the address book by any of their addresses, whatever its case', async () => {
+      const { repository, directory, scheduler } = renderPane()
+      jest.spyOn(directory, 'fetchAddressBook').mockResolvedValue([
+        { ...bob, emails: ['bob.martin@twake.test', 'bob@twake.test'] },
+        {
+          ...bob,
+          userId: '@carol:twake.test',
+          displayName: 'Carol',
+          emails: ['carol@twake.test']
+        }
+      ])
+      await openMeetingForm(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.create({
+          ...MEETING,
+          attendees: [
+            { email: 'Bob@Twake.test', name: 'Bob' },
+            { email: 'carol@twake.test', name: null }
+          ]
+        })
+      })
+
+      expect(await told(repository)).toHaveProperty('attendees', [
+        { userId: BOB, name: 'Bob' },
+        { userId: '@carol:twake.test', name: null }
+      ])
+    })
+
+    it('names one the address book does not know by their name alone, and keeps one with neither', async () => {
+      const { repository, scheduler } = renderPane()
+      await openMeetingForm(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.create({
+          ...MEETING,
+          attendees: [
+            { email: 'dan@elsewhere.test', name: 'Dan' },
+            { email: 'eve@elsewhere.test', name: null }
+          ]
+        })
+      })
+
+      const meeting = await told(repository)
+      expect(meeting).toHaveProperty('attendees', [
+        { userId: null, name: 'Dan' },
+        { userId: null, name: null }
+      ])
+      expect(JSON.stringify(meeting)).not.toMatch(ADDRESS)
+    })
+
+    // Calendar may give the address as the name of one without a name
+    it('never sends an address given as a name', async () => {
+      const { repository, scheduler } = renderPane()
+      await openMeetingForm(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.create({
+          ...MEETING,
+          attendees: [
+            { email: 'bob@twake.test', name: 'bob@twake.test' },
+            { email: 'dan@elsewhere.test', name: 'dan@elsewhere.test' }
+          ]
+        })
+      })
+
+      const meeting = await told(repository)
+      expect(meeting).toHaveProperty('attendees', [
+        { userId: BOB, name: null },
+        { userId: null, name: null }
+      ])
+      expect(JSON.stringify(meeting)).not.toMatch(ADDRESS)
+    })
+
+    it('tells the room all the same when the address book cannot be read, nobody named by an id', async () => {
+      const { repository, directory, scheduler } = renderPane()
+      jest
+        .spyOn(directory, 'fetchAddressBook')
+        .mockRejectedValue(new Error('ToM answered 500'))
+      await openMeetingForm(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.create(MEETING)
+      })
+
+      const meeting = await told(repository)
+      expect(meeting).toHaveProperty('attendees', [
+        { userId: null, name: 'Me' },
+        { userId: null, name: 'Bob' }
+      ])
+      expect(JSON.stringify(meeting)).not.toMatch(ADDRESS)
+    })
+
+    it('tells the room all the same without ToM, nobody named by an id', async () => {
+      const { repository, scheduler } = renderPane({ hasNoDirectory: true })
+      await openMeetingForm(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.create(MEETING)
+      })
+
+      expect(await told(repository)).toHaveProperty('attendees', [
+        { userId: null, name: 'Me' },
+        { userId: null, name: 'Bob' }
+      ])
     })
   })
 

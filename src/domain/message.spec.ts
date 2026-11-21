@@ -1,6 +1,5 @@
 import { aMessage } from '@/test/builders'
 
-import { type CreatedMeeting } from './meeting'
 import {
   countsAsUnread,
   findFirstUnreadId,
@@ -141,7 +140,7 @@ describe('isEditable', () => {
 })
 
 /** A meeting of Twake Calendar, drawn as a card (D769). */
-const calendarEvent: CreatedMeeting = {
+const calendarEvent: NonNullable<Message['calendarEvent']> = {
   uid: 'uid-1',
   title: 'Sprint review',
   start: '2026-11-12T09:00:00Z',
@@ -149,7 +148,8 @@ const calendarEvent: CreatedMeeting = {
   allDay: false,
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
-  url: 'https://twake.test/calendar/events/uid-1'
+  url: 'https://twake.test/calendar/events/uid-1',
+  attendees: []
 }
 
 describe('a meeting of Twake Calendar in a message', () => {

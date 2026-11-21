@@ -282,7 +282,13 @@ export function describeMessageSenderContract(
       allDay: false,
       timeZone: 'Europe/Paris',
       videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
-      url: 'https://twake.test/calendar/events/uid-contract'
+      url: 'https://twake.test/calendar/events/uid-contract',
+      // Every attendee, the organizer too, by their Matrix id (v2)
+      attendees: [
+        { userId: '@alice:twake.test', name: 'Alice Martin' },
+        { userId: null, name: 'Carol' },
+        { userId: null, name: null }
+      ]
     }
     const text = '📅 Contract review'
 
@@ -306,7 +312,8 @@ export function describeMessageSenderContract(
       allDay: false,
       timeZone: 'Europe/Paris',
       videoConferenceUrl: null,
-      url: 'https://twake.test/calendar/events/uid-forward'
+      url: 'https://twake.test/calendar/events/uid-forward',
+      attendees: [{ userId: '@carol:twake.test', name: null }]
     }
     const text = '📅 Forwarded review'
     await sender.saveMessage(subject.roomId, text, { meeting })

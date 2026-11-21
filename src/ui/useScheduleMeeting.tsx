@@ -3,9 +3,9 @@ import { useState, type ReactElement } from 'react'
 
 import { Button, Snackbar } from '@linagora/twake-mui'
 
-import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
 import {
-  type CreatedMeeting,
+  type AnnouncedMeeting,
+  announceMeeting,
   meetingMessageText,
   newEventUrl,
   type MeetingAttendees
@@ -13,9 +13,10 @@ import {
 
 import { type MeetingEnd } from './MeetingDialog'
 import { inputOf } from './analyticsCapture'
+import { openTab, signInThenOpen } from './calendarTab'
 import { useChatApp } from './chatAppContext'
 import { MeetingDialog } from './lazyPanels'
-import { meetingAttendeesQuery } from './queries'
+import { meetingAttendeesQuery, readAddressBookOnce } from './queries'
 import { type Translate, useI18n } from './useI18n'
 
 /** « Schedule a meeting » in the « + » of the composer, and what it opens. */
@@ -31,7 +32,8 @@ export interface ScheduleMeeting {
  * form of Twake Calendar in a dialog (`MeetingDialog`), a cozy-stack intent,
  * then, the event created, a message to the room through `send`, the
  * composer's: the text every client reads, and the meeting itself, which
- * Twake Chat draws as a card (D769). Not signed in to the Twake SSO in this
+ * Twake Chat draws as a card (D769), its attendees by their Matrix id, found
+ * by address in the address book of ToM, never their address (D775). Not signed in to the Twake SSO in this
  * page, the click signs in first, as the Drive picker does (hidden frame,
  * then popup); without the
  * stack of the workplace, or when that sign-in fails, `/newEvent` of
@@ -47,7 +49,7 @@ export interface ScheduleMeeting {
  */
 export function useScheduleMeeting(
   roomId: string,
-  send: (text: string, meeting: CreatedMeeting) => void
+  send: (text: string, meeting: AnnouncedMeeting) => void
 ): ScheduleMeeting {
   const { t, lang } = useI18n()
   const { app, accountKey, userId, twakeCalendarUrl } = useChatApp()
@@ -72,7 +74,17 @@ export function useScheduleMeeting(
     if (ending.outcome === 'created') {
       // The zone of the sender, when Calendar names none it knows
       const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
-      send(meetingMessageText(ending.meeting, lang, timeZone), ending.meeting)
+      const text = meetingMessageText(ending.meeting, lang, timeZone)
+      const created = ending.meeting
+      // Every member reads the key: the attendees go out by their Matrix id
+      // (the book the dialog already read), never by address; no book (no
+      // ToM, ToM down) names nobody by an id, and the room is told all the same
+      void readAddressBookOnce(app, queryClient, accountKey)
+        .catch(() => [])
+        .then(book => {
+          send(text, announceMeeting(created, book))
+          return book
+        })
     } else if (ending.outcome === 'unavailable') {
       openTab(Promise.resolve(formUrl(attendees.emails)), setRefusedTab)
     }
@@ -128,45 +140,6 @@ export function useScheduleMeeting(
       </>
     )
   }
-}
-
-/**
- * Signs in to the Twake SSO as the Drive picker does (hidden frame, then
- * popup), then `onSignedIn`; a refused sign-in (popup blocked or closed), or
- * a page still signed out after it, goes to `onFailed`. The sign-in is asked
- * synchronously, so call it within the click: a popup opened after an await
- * is blocked by the browser.
- */
-function signInThenOpen(
-  scheduler: MeetingScheduler,
-  onSignedIn: () => void,
-  onFailed: () => void
-): void {
-  void scheduler
-    .signIn()
-    .then(() => scheduler.isSignedIn())
-    .catch(() => false)
-    .then(isSignedIn => {
-      if (isSignedIn) onSignedIn()
-      else onFailed()
-      return isSignedIn
-    })
-}
-
-/**
- * A tab of Calendar, opened now and sent to `url` once known: a tab opened
- * after a request, or without a click of the user, is blocked. A refused
- * one goes to `onRefused` with its address.
- */
-function openTab(url: Promise<string>, onRefused: (url: string) => void): void {
-  // Not `noopener`: the browser would then answer null, refused or not
-  const tab = window.open('', '_blank')
-  if (tab) tab.opener = null
-  void url.then(address => {
-    if (tab) tab.location.href = address
-    else onRefused(address)
-    return address
-  })
 }
 
 /** The form of Calendar one click away, when the browser refused its tab. */

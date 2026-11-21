@@ -23,7 +23,11 @@ import {
 } from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 import { parseGeoUri, type Location } from '@/domain/location'
-import { readMeetingContent, type CreatedMeeting } from '@/domain/meeting'
+import {
+  readMeetingContent,
+  toMeetingContent,
+  type AnnouncedMeeting
+} from '@/domain/meeting'
 import { type Message, type Reaction, type RoomInfo } from '@/domain/message'
 import { type NotificationLevel } from '@/domain/notifications'
 import {
@@ -115,7 +119,8 @@ function stripHtmlReplyFallback(html: string): string {
  * encrypted file keeps its key), without what ties it to its room: no reply,
  * no edit, nobody mentioned again, no command for a bot, and none of our own
  * marks (`app.twake.*`: a call thread, a question, a batch) that would give
- * the copy a role it never had. An incoming forward mark of MSC2723 is
+ * the copy a role it never had, but the meeting of Calendar, re-written as read
+ * (no address another client put in it). An incoming forward mark of MSC2723 is
  * dropped (it holds the origin room and sender).
  */
 export function toCopiedContent(
@@ -132,11 +137,15 @@ export function toCopiedContent(
   const rest = Object.fromEntries(
     Object.entries(kept).filter(
       ([key]) =>
-        (key === MEETING_KEY || !key.startsWith(TWAKE_KEY_PREFIX)) &&
+        !key.startsWith(TWAKE_KEY_PREFIX) &&
         !(MSC2723_FORWARDED_KEYS as readonly string[]).includes(key)
     )
   )
   const copied: Record<string, unknown> = { ...rest, 'm.mentions': {} }
+  // Any member writes the key: the copy carries the meeting as read, never
+  // what another client put in it (an address); nothing if it is no meeting
+  const meeting = readMeetingContent(kept[MEETING_KEY])
+  if (meeting) copied[MEETING_KEY] = toMeetingContent(meeting)
   if (typeof rest.body === 'string' && isReply) {
     copied.body = stripReplyFallback(rest.body)
   }
@@ -343,7 +352,7 @@ function readLocation(event: MatrixEvent): Location | null {
 }
 
 /** The meeting of Twake Calendar a text announces, read as untrusted. */
-function readMeeting(event: MatrixEvent): CreatedMeeting | null {
+function readMeeting(event: MatrixEvent): AnnouncedMeeting | null {
   const content = event.getContent()
   return content.msgtype === 'm.text'
     ? readMeetingContent(content[MEETING_KEY])

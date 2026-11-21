@@ -243,6 +243,12 @@ export interface MeetingContent {
   time_zone: string
   video_conference_url: string | null
   url: string | null
+  /**
+   * Every attendee, the organizer too: a Matrix id (null when the address
+   * book of the sender did not know them) and a name; never an address,
+   * which every member reads. A key of v1 has none: read as nobody.
+   */
+  attendees: { user_id: string | null; name: string | null }[]
 }
 /** Key of a message content: sent without a notification (silent message). */
 export const SILENT_KEY = 'app.twake.chat.silent'

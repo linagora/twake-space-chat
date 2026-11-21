@@ -345,6 +345,16 @@ export type UiActionEvent =
       missingCount: number
     }
   | {
+      /**
+       * « Yes » or « No » on the card of a meeting, by a reader it invites
+       * (D775): the event in Twake Calendar, in a dialog of Chat or, when
+       * it cannot show there, in a tab; tracked at the click.
+       */
+      name: 'meeting_answer_opened'
+      roomId: string
+      answer: 'accepted' | 'declined'
+    }
+  | {
       name: 'profile_email_opened'
       /** In Twake Mail; otherwise the mail app of the device (`mailto:`). */
       hasTwakeMail: boolean

@@ -9,6 +9,7 @@ import { type Change } from '@/application/ports/ChatRepository'
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type CallView } from '@/application/useCases/calls'
 import { type ChatView } from '@/application/useCases/fetchChatView'
+import { type Contact } from '@/domain/contact'
 import { computeSpaceBadges } from '@/domain/spaceBadges'
 
 // Keys start with the feature, then the account (twake-react-app section 4)
@@ -453,13 +454,8 @@ export const meetingAttendeesQuery = (
   roomId: string,
   userId: string
 ) => {
-  // The cached book if any, never stale here: fetched the first time only.
-  // Of the account, which the key holds
   const readAddressBook = () =>
-    queryClient.query({
-      ...addressBookQuery(app, accountKey),
-      staleTime: 'static'
-    })
+    readAddressBookOnce(app, queryClient, accountKey)
   return queryOptions({
     queryKey: chatKeys.meetingAttendees(accountKey, roomId, userId),
     queryFn: async () => {
@@ -742,6 +738,22 @@ export const bannedQuery = (app: ChatApp, accountKey: string, roomId: string) =>
   queryOptions({
     queryKey: chatKeys.banned(accountKey, roomId),
     queryFn: () => app.members.fetchBannedMembers(roomId)
+  })
+
+/**
+ * The address book the app already holds, never stale here: read from ToM
+ * the first time only, again after a failed read (left out of the cache).
+ * Of the account, which the key holds. Used by: meetingAttendeesQuery,
+ * useScheduleMeeting (the Matrix ids of the attendees of a new meeting).
+ */
+export const readAddressBookOnce = (
+  app: ChatApp,
+  queryClient: QueryClient,
+  accountKey: string
+): Promise<readonly Contact[]> =>
+  queryClient.query({
+    ...addressBookQuery(app, accountKey),
+    staleTime: 'static'
   })
 
 /** The address book at ToM; empty without ToM, an error while ToM is down. */

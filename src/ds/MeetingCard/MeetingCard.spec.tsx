@@ -3,8 +3,8 @@
 // « Calendar / Event Invitation Card », Created): a date tile, the title,
 // when it is, and its links. What it says comes in its props; which label a
 // link gets is decided by the screen (MessageItem.meeting.spec.tsx).
-import { fireEvent, screen } from '@testing-library/react'
-import { type ComponentProps } from 'react'
+import { fireEvent, screen, within } from '@testing-library/react'
+import { type ComponentProps, type ReactNode } from 'react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -25,7 +25,7 @@ function renderCard(overrides: Partial<Props> = {}): {
       month="Nov"
       day="12"
       whenLabel="When"
-      when="Thursday, November 12, 2026, 9:00 – 10:00 AM UTC"
+      when="Thursday, Nov 12 · 9:00 – 10:00 AM"
       video={{
         href: VIDEO,
         label: 'Join',
@@ -48,12 +48,8 @@ describe('MeetingCard', () => {
     expect(screen.getByText('Nov')).toBeTruthy()
     expect(screen.getByText('12')).toBeTruthy()
     expect(screen.getByText('Sprint review')).toBeTruthy()
-    expect(screen.getByText(/^When/)).toBeTruthy()
-    expect(
-      screen.getByText('Thursday, November 12, 2026, 9:00 – 10:00 AM UTC', {
-        exact: false
-      })
-    ).toBeTruthy()
+    // Design « B modified »: the short line « day · hours », no visible « When »
+    expect(screen.getByText('Thursday, Nov 12 · 9:00 – 10:00 AM')).toBeTruthy()
   })
 
   it('joins the video conference in another tab', () => {
@@ -163,5 +159,97 @@ describe('MeetingCard', () => {
     expect(screen.getByTestId('meeting-card').textContent).toContain(
       title.trim()
     )
+  })
+
+  /*
+   * Meeting card v2 (Clément, 2026-11-20, after the preview of Calendar):
+   * the card shows who is invited, as avatars and « N participants ». Never
+   * their replies: the card is the meeting as created, a reply given later
+   * would not reach it. Each avatar is drawn by the screen, as the app draws
+   * that person (MessageItem.meeting.spec.tsx); the card lays them out.
+   */
+  /** The avatar the screen draws for a person: here their initials. */
+  const avatar = (initials: string): ReactNode => (
+    <span key={initials}>{initials}</span>
+  )
+
+  it('shows the attendees as avatars and their count', () => {
+    renderCard({
+      attendees: {
+        avatars: [avatar('AM'), avatar('CD')],
+        label: '2 participants'
+      }
+    })
+
+    const card = screen.getByTestId('meeting-card')
+    expect(within(card).getByText('2 participants')).toBeTruthy()
+    expect(within(card).getByText('AM')).toBeTruthy()
+    expect(within(card).getByText('CD')).toBeTruthy()
+  })
+
+  it('shows no attendee when the meeting lists nobody', () => {
+    renderCard({ attendees: { avatars: [], label: '0 participants' } })
+
+    const card = screen.getByTestId('meeting-card')
+    expect(card.textContent).not.toMatch(/participant/)
+  })
+
+  it('shows the count of a long list, with a few avatars only', () => {
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+    renderCard({
+      attendees: {
+        avatars: letters.map(letter => avatar(`${letter}P`)),
+        label: '26 participants'
+      }
+    })
+
+    const card = screen.getByTestId('meeting-card')
+    expect(within(card).getByText('26 participants')).toBeTruthy()
+    const avatars = within(card).queryAllByText(/^[A-Z]P$/)
+    expect(avatars.length).toBeGreaterThan(0)
+    expect(avatars.length).toBeLessThan(letters.length)
+  })
+
+  /*
+   * « Yes | No » of design « B modified »: one group of two halves, named
+   * for screen readers, each half a real button. Colours are not pinned.
+   */
+  const answers = (onAnswer: jest.Mock): Partial<Props> => ({
+    answers: {
+      label: 'Will you attend?',
+      yesLabel: 'Yes',
+      noLabel: 'No',
+      onAnswer
+    }
+  })
+
+  it('offers Yes | No as one group named for screen readers, its two halves buttons', () => {
+    renderCard(answers(jest.fn()))
+
+    const group = screen.getByRole('group', { name: 'Will you attend?' })
+    expect(
+      within(group)
+        .getAllByRole('button')
+        .map(button => button.textContent)
+    ).toEqual(['Yes', 'No'])
+  })
+
+  it.each([
+    ['Yes', 'yes'],
+    ['No', 'no']
+  ])('tells the screen the answer %s', (label, answer) => {
+    const onAnswer = jest.fn()
+    renderCard(answers(onAnswer))
+
+    fireEvent.click(screen.getByRole('button', { name: label }))
+
+    expect(onAnswer).toHaveBeenCalledWith(answer)
+  })
+
+  it('offers no answer when the screen gives none', () => {
+    renderCard()
+
+    expect(screen.queryByRole('group')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Yes' })).toBeNull()
   })
 })
