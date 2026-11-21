@@ -71,8 +71,10 @@ export function QuickSwitcher(): ReactElement | null {
   const [active, setActive] = useState(0)
   const [hasJoinFailed, setHasJoinFailed] = useState(false)
   const [hasAsked, setHasAsked] = useState(false)
-  // The person whose direct room is being made: their row waits (D365)
-  const [openingUserId, setOpeningUserId] = useState<string | null>(null)
+  // The people whose direct room is being made: each of their rows waits (D365)
+  const [openingUserIds, setOpeningUserIds] = useState<ReadonlySet<string>>(
+    () => new Set()
+  )
   const [hasShortcuts, setHasShortcuts] = useState(false)
   const { openSpotchat } = useShortcuts()
   const listId = useId()
@@ -229,17 +231,22 @@ export function QuickSwitcher(): ReactElement | null {
     else void openRoom(option, input)
   }
 
-  // Making the room can take seconds: a second press or Enter on the same
-  // person, the row's guard bypassed by the field's Enter, starts nothing
+  // Making the room can take seconds: a second press or Enter on a person
+  // still being opened, the row's guard bypassed by the field's Enter, starts
+  // nothing, even with another person chosen in between
   const openPerson = async (
     userId: string,
     input: 'keyboard' | 'pointer'
   ): Promise<void> => {
-    if (userId === openingUserId) return
-    setOpeningUserId(userId)
+    if (openingUserIds.has(userId)) return
+    setOpeningUserIds(current => new Set(current).add(userId))
     const result = await app.rooms.startDirectChat(userId, input)
-    // Another person chosen meanwhile keeps their own mark
-    setOpeningUserId(current => (current === userId ? null : current))
+    // The others chosen meanwhile keep their own mark
+    setOpeningUserIds(current => {
+      const next = new Set(current)
+      next.delete(userId)
+      return next
+    })
     setHasJoinFailed(!result.ok)
     if (!result.ok) return
     setIsOpen(false)
@@ -345,7 +352,7 @@ export function QuickSwitcher(): ReactElement | null {
           unreadCount={0}
           hasMention={false}
           unreadLabel=""
-          isBusy={contact.userId === openingUserId}
+          isBusy={openingUserIds.has(contact.userId)}
         />
       )
     }

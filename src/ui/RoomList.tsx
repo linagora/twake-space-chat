@@ -299,12 +299,30 @@ export function RoomList(): ReactElement {
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     }
   })
-  // A contact opens the direct conversation with them, made if need be
+  // The contacts whose conversation is being made. Not `openContact.variables`:
+  // it forgets a contact once another is pressed, and a second press on the
+  // first would start a second conversation (D365)
+  const [openingUserIds, setOpeningUserIds] = useState<ReadonlySet<string>>(
+    () => new Set()
+  )
+  // A contact opens the direct conversation with them, made if need be.
+  // Callbacks of useMutation, unlike those of `mutate`, run for every call,
+  // so each contact is released when their own call ends
   const openContact = useMutation({
     mutationFn: async (userId: string) => {
       const result = await app.rooms.startDirectChat(userId, 'pointer')
       if (!result.ok) throw new Error(result.error)
       return result.roomId
+    },
+    onMutate: userId => {
+      setOpeningUserIds(current => new Set(current).add(userId))
+    },
+    onSettled: (_roomId, _error, userId) => {
+      setOpeningUserIds(current => {
+        const next = new Set(current)
+        next.delete(userId)
+        return next
+      })
     },
     onSuccess: roomId => {
       setFilter('')
@@ -741,9 +759,7 @@ export function RoomList(): ReactElement {
           unreadLabel=""
           isSelected={false}
           // Only the contact being opened waits, the others stay usable (D365)
-          isBusy={
-            openContact.isPending && openContact.variables === contact.userId
-          }
+          isBusy={openingUserIds.has(contact.userId)}
           onOpen={() => {
             openContact.mutate(contact.userId)
           }}
