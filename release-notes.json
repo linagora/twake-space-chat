@@ -1,4 +1,4 @@
 {
-  "en": "- A meeting created with « Schedule a meeting » has a new card: its day and time in your time zone in a coloured band, « Join » across the card with a button to copy the link, and « See in your Calendar ».",
-  "fr": "- Une réunion créée avec « Planifier une réunion » a une nouvelle carte : son jour et son heure dans votre fuseau, dans un bandeau coloré, « Rejoindre » sur toute la largeur avec un bouton pour copier le lien, et « Voir dans votre agenda »."
+  "en": "- A message that could not leave this browser now says so: « This browser could not send the message. Reload the page. », instead of blaming the server.",
+  "fr": "- Un message qui n’a pas pu quitter ce navigateur le dit : « Ce navigateur n’a pas pu envoyer le message. Rechargez la page. », au lieu d’accuser le serveur."
 }
