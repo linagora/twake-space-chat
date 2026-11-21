@@ -4,8 +4,9 @@
 // there to be pressed again. The failure itself shows under the filters of
 // the header (D707, RoomList.collapsingHeader.spec.tsx).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
+import { type Contact } from '@/domain/contact'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { RoomList } from './RoomList'
@@ -28,7 +29,9 @@ const mockApp = {
     subscribeDoNotDisturb: () => () => undefined
   },
   // The directory of ToM knows nobody
-  contacts: { searchContacts: () => Promise.resolve([]) },
+  contacts: {
+    searchContacts: jest.fn((): Promise<Contact[]> => Promise.resolve([]))
+  },
   messages: { searchAllMessages: () => Promise.resolve([]) },
   rooms: {
     fetchRoomList: () => Promise.resolve([]),
@@ -91,7 +94,7 @@ jest.mock('@/ds/SidebarHeader/SidebarHeader', () => ({
 const ZOE = '@zoe.martin:other.example.org'
 const FAILED = { ok: false, error: 'request_failed' }
 
-function searchZoe(): void {
+function searchZoe(typed = ZOE): void {
   performance.getEntriesByName = () => []
   performance.mark = () => ({}) as PerformanceMark
   const client = new QueryClient({
@@ -105,7 +108,7 @@ function searchZoe(): void {
     </QueryClientProvider>
   )
   fireEvent.change(screen.getByTestId('room-list-search'), {
-    target: { value: ZOE }
+    target: { value: typed }
   })
 }
 
@@ -127,5 +130,105 @@ describe('RoomList, a contact whose conversation cannot open (PR #1379)', () => 
         `/rooms/${encodeURIComponent('!dm')}`
       )
     })
+  })
+})
+
+// Writing to a person may take a few seconds right after the app loads (the
+// room index and the candidate rooms load first): the contact pressed shows
+// it, and a second press starts no second conversation
+describe('RoomList, a contact whose conversation is being opened', () => {
+  const person = (userId: string, displayName: string): Contact => ({
+    userId,
+    displayName,
+    firstName: null,
+    lastName: null,
+    emails: [],
+    phones: [],
+    avatarUrl: null
+  })
+  type Opened = { ok: true; roomId: string } | { ok: false; error: string }
+  let finish: (result: Opened) => void = () => undefined
+  // In progress: busy, or disabled, as a screen reader reads it
+  const isInProgress = (element: HTMLElement): boolean =>
+    element.getAttribute('aria-busy') === 'true' ||
+    element.getAttribute('aria-disabled') === 'true'
+  const zoe = (): HTMLElement =>
+    screen.getByRole('button', { name: /Zoe Martin/ })
+  const zack = (): HTMLElement =>
+    screen.getByRole('button', { name: /Zack Other/ })
+
+  beforeEach(() => {
+    mockNavigate.mockClear()
+    mockApp.rooms.startDirectChat.mockReset()
+    mockApp.rooms.startDirectChat.mockImplementation(
+      () =>
+        new Promise<Opened>(resolve => {
+          finish = resolve
+        })
+    )
+    mockApp.contacts.searchContacts.mockResolvedValue([
+      person(ZOE, 'Zoe Martin'),
+      person('@zack:other.example.org', 'Zack Other')
+    ])
+    searchZoe('zoe')
+  })
+  afterEach(async () => {
+    // Nothing left waiting for the next test
+    await act(async () => {
+      finish({ ok: true, roomId: '!dm' })
+      await Promise.resolve()
+    })
+    mockApp.contacts.searchContacts.mockResolvedValue([])
+  })
+
+  it('the contact pressed shows it is in progress, still named, the others not', async () => {
+    fireEvent.click(await screen.findByRole('button', { name: /Zoe Martin/ }))
+
+    await waitFor(() => {
+      expect(isInProgress(zoe())).toBe(true)
+    })
+    // The same row, in place: no spinner instead of the name
+    expect(zoe().textContent).toContain(ZOE)
+    // Only the row being opened waits (D365)
+    expect(isInProgress(zack())).toBe(false)
+  })
+
+  it('a second press while in progress starts no second conversation', async () => {
+    fireEvent.click(await screen.findByRole('button', { name: /Zoe Martin/ }))
+    await waitFor(() => {
+      expect(isInProgress(zoe())).toBe(true)
+    })
+    fireEvent.click(zoe())
+    await act(() => Promise.resolve())
+    expect(mockApp.rooms.startDirectChat).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      finish({ ok: true, roomId: '!dm' })
+      await Promise.resolve()
+    })
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith(
+        `/rooms/${encodeURIComponent('!dm')}`
+      )
+    })
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
+  })
+
+  it('a failure gives the contact back, with the error in place', async () => {
+    fireEvent.click(await screen.findByRole('button', { name: /Zoe Martin/ }))
+    await waitFor(() => {
+      expect(isInProgress(zoe())).toBe(true)
+    })
+
+    await act(async () => {
+      finish({ ok: false, error: 'request_failed' })
+      await Promise.resolve()
+    })
+
+    expect(await screen.findByTestId('contact-open-error')).toBeTruthy()
+    await waitFor(() => {
+      expect(isInProgress(zoe())).toBe(false)
+    })
+    expect(mockNavigate).not.toHaveBeenCalled()
   })
 })
