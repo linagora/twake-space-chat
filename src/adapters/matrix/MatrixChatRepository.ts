@@ -6,8 +6,7 @@ import {
   RoomEvent,
   RoomMemberEvent,
   RoomStateEvent,
-  SlidingSyncEvent,
-  SyncState as SdkSyncState
+  SlidingSyncEvent
 } from 'matrix-js-sdk'
 import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 import {
@@ -83,13 +82,6 @@ interface RoomWait {
 const RING_END_MARGIN_MS = 1000
 
 /**
- * The room index is asked this long after the first response, so that it does
- * not compete with the first render of the list (perf e2e, 486 rooms: +140 ms
- * when asked with the response); a click or a search asks it at once.
- */
-const INDEX_DELAY_MS = 2000
-
-/**
  * Chat data read from a Simplified Sliding Sync connection of matrix-js-sdk.
  * It only listens: starting the client and the sync belongs to the
  * composition root.
@@ -129,14 +121,12 @@ export class MatrixChatRepository implements ChatRepository {
   /** The recent rooms are caught up once per index, the window widened. */
   #isCaughtUp = false
   /**
-   * Every room of the account, asked a short delay after the first response,
-   * at once for whoever needs it (PR #1379).
+   * Every room of the account, asked once the list stopped widening, at once
+   * for whoever needs it (PR #1379).
    */
   #index: Promise<ReadonlyMap<string, IndexedRoomPeople>> | null = null
   /** How many rooms the account has; null before the first response. */
   #count: number | null = null
-  /** The delay before the index is asked by itself. */
-  #indexTimer: ReturnType<typeof setTimeout> | undefined
   /** Those asking for the index before the first response. */
   #indexWaiters: (() => void)[] = []
   /** How many rooms the account has, past the window; 0 while all fit. */
@@ -203,7 +193,6 @@ export class MatrixChatRepository implements ChatRepository {
       // An error may have lost updates, or the server dropped the connection
       if (error) {
         this.#isIndexStale = true
-        clearTimeout(this.#indexTimer)
         this.#failWaits(error)
       }
       if (state !== SlidingSyncState.Complete) return
@@ -211,9 +200,8 @@ export class MatrixChatRepository implements ChatRepository {
       if (this.#isIndexStale) {
         this.#isIndexStale = false
         this.#isCaughtUp = false
-        // Whoever waited for this response is not held a delay more
+        // Whoever waited for this response is not held until the list settled
         if (this.#indexWaiters.length > 0) this.#askIndex(this.#count)
-        else this.#askIndexLater()
       }
       this.#catchUpOnceWidened(this.#count)
     })
@@ -257,10 +245,6 @@ export class MatrixChatRepository implements ChatRepository {
     // Push rules (mute) and room account data (marked unread)
     client.on(ClientEvent.AccountData, () => {
       note('account')
-    })
-    // The delay of the room index ends with the client
-    client.on(ClientEvent.Sync, state => {
-      if (state === SdkSyncState.Stopped) clearTimeout(this.#indexTimer)
     })
     client.on(ClientEvent.DeleteRoom, roomId => {
       this.#forgotten.add(roomId)
@@ -481,6 +465,7 @@ export class MatrixChatRepository implements ChatRepository {
         this.#isOpening = false
         this.#syncState = 'ready'
         this.roomList.continueFilling()
+        this.#askIndexOnceSettled()
         this.#scheduleNotify({ kind: 'sync' })
         this.#flushParticipated()
         this.#releaseWaits()
@@ -500,21 +485,13 @@ export class MatrixChatRepository implements ChatRepository {
     return Promise.resolve()
   }
 
-  #askIndexLater(): void {
-    clearTimeout(this.#indexTimer)
-    this.#indexTimer = setTimeout(() => {
-      if (this.#count !== null) this.#askIndex(this.#count)
-    }, INDEX_DELAY_MS)
-  }
-
   /**
-   * The index is asked for every account, INDEX_DELAY_MS after the first
-   * response, or at once by a click, a read of the links, an adoption or a
-   * search: the conversation with a person is found there, whatever the list
+   * The index is asked for every account once the list stopped widening (see
+   * `#askIndexOnceSettled`), or at once by a click, a read of the links, an
+   * adoption or a search: the conversation with a person is found there, whatever the list
    * loaded (PR #1379). A failure is told to those who ask, and asked again.
    */
   #askIndex(count: number): void {
-    clearTimeout(this.#indexTimer)
     const request: Promise<ReadonlyMap<string, IndexedRoomPeople>> =
       count > 0
         ? fetchRoomIndex(this.#client, count)
@@ -528,6 +505,20 @@ export class MatrixChatRepository implements ChatRepository {
       if (this.#index === request) this.#index = null
       this.#isIndexStale = true
     })
+  }
+
+  /**
+   * Perf: never while a step of the list is in flight, it would slow it. No
+   * catch-up below the automatic maximum: the list holds every room.
+   */
+  #askIndexOnceSettled(): void {
+    if (
+      this.#index === null &&
+      this.#count !== null &&
+      !this.#isIndexStale &&
+      !this.roomList.isWidening()
+    )
+      this.#askIndex(this.#count)
   }
 
   /**

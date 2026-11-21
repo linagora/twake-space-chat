@@ -154,6 +154,11 @@ export class MatrixRoomListReader implements RoomList {
     })
   }
 
+  /** A step of the list is waiting or in flight. */
+  isWidening(): boolean {
+    return this.#step !== 'idle'
+  }
+
   /**
    * Called when a response of the sync is processed: the step it answered is
    * over, and the list widens again up to `ROOM_LIST_AUTO_MAX` rooms.

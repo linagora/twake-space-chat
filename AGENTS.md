@@ -124,7 +124,7 @@ settled in silence (D620).
   what it offers ticked, encryption only where the room has it. « Browse
   public groups », under the search of the room list, lists the public
   directory not joined yet (`PublicRoomsDialog`, D202).
-- **Conversation with a person** (D773, D774): every « write to X » ends in `createDirectRoom` (`adapters/matrix/directRooms.ts`), which picks among `m.direct`, `is_direct` invitations and the unnamed rooms of two found by the room index (fetched shortly after the first response, at once on a click), loads the missing ones, then decides; the room opened is written to `m.direct` and recorded in `app.twake.chat.direct_migrated` (`added`), an empty duplicate DM is hidden from the list while empty, never left.
+- **Conversation with a person** (D773, D774): every « write to X » ends in `createDirectRoom` (`adapters/matrix/directRooms.ts`), which picks among `m.direct`, `is_direct` invitations and the unnamed rooms of two found by the room index (fetched once the room list has stopped widening, at once on a click), loads the missing ones, then decides; the room opened is written to `m.direct` and recorded in `app.twake.chat.direct_migrated` (`added`), an empty duplicate DM is hidden from the list while empty, never left.
 - **Invitations** (D248, D556): every invitation of the own server, direct, group or space, is joined at once (`acceptInvites`, run by `LiveUpdates`), never from an ignored person; one from another server waits in `ui/InvitesSection` above the room list, with Join / Decline and the Matrix id of the inviter. A room joined from an invitation starts with its history unread (`ownReadEventIds`). Banning a member asks for no reason.
 - **Accounts** (DECISION.md D373): up to 5 Matrix accounts at once, on
   any homeserver, keyed by their user id (`ReadyAccount` of
@@ -391,7 +391,7 @@ is abandoned at start, as one whose key is lost: a new device signs in. The reco
 the time of one verification (`RecoveryKeyHolder`), never stored. Never ask
 sliding sync for less state than `REQUIRED_STATE` of `startMatrixChat.ts`,
 except the room index (`roomIndex.ts`, D503, D774): a connection of its own,
-without extensions, fetched for every account 2 s after the first response, at once on demand (a click, a search), that
+without extensions, fetched for every account once the room list has stopped widening, at once on demand (a click, a search), that
 reads of every room its `bump_stamp`, name, member counts and heroes, and the
 `m.space.child` of the spaces (the search of the list, D504, and the rooms of
 two of a person, D774); the rooms it finds come through a subscription with
