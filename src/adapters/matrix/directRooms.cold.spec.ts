@@ -319,7 +319,7 @@ interface Account {
  * those it has not; `direct` her m.direct as the sync gave it (undefined:
  * not arrived yet), `serverDirect` the copy of the server. With `auto`, every
  * new subscription gets a response that brings its rooms at once. With
- * `isIndexDown`, the room index fails from the start of the app; with
+ * `isIndexDown`, the room index fails whenever it is asked; with
  * `indexDelayMs`, it answers that late (Infinity: never). With `isStalled`,
  * the server sends no first response. `windowEnd`: the last room of the
  * window of the list.
@@ -1305,7 +1305,7 @@ describe('every wait of the choice is bounded (PR #1379)', () => {
     expect(await again.result).toEqual({ ok: true, roomId: GROUP.id })
   })
 
-  it('answers request_failed, and makes and writes nothing, when the index request hangs from the start; the next click works once it answers', async () => {
+  it('answers request_failed, and makes and writes nothing, when the index request hangs; the next click works once it answers', async () => {
     const account_ = await coldAccount({
       loaded: [EMPTY_DM],
       unloaded: [GROUP],
@@ -1326,7 +1326,7 @@ describe('every wait of the choice is bounded (PR #1379)', () => {
   })
 
   // Guard: the bound ends a wait that never ends, not a slow index
-  it('opens the conversation when the index answers late, 5 s after the start', async () => {
+  it('opens the conversation when the index answers late, 5 s after it is asked', async () => {
     const account_ = await coldAccount({
       loaded: [EMPTY_DM],
       unloaded: [GROUP],
@@ -1446,43 +1446,51 @@ describe('the rooms subscribed for a choice are let go once it is done (PR #1379
     expect(account_.subscriptions.at(-1)).toEqual(new Set([carol.group.id]))
   })
 
-  it('keeps the rooms of the search and those caught up past the window', async () => {
-    // 100 recent rooms are caught up past a window of 100; the search finds
-    // an old one
-    const recent: Shape[] = Array.from({ length: 100 }, (_, i) => ({
-      id: `!recent${String(i)}:t`,
-      name: `Recent ${String(i)}`,
-      messages: [NOW - 1_000 - i]
-    }))
-    const far: Shape = {
-      id: '!far:t',
-      name: 'Far away',
-      createdAt: NOW - 400 * DAY
-    }
-    const account_ = await account({
-      loaded: [NAMED],
-      unloaded: [...recent, far, GROUP, EMPTY_DM],
-      direct: { [BOB]: [EMPTY_DM.id] },
-      windowEnd: 99
-    })
-    await account_.repository.saveRoomSearch('far')
-    await account_.repository.saveOpenRoom(NAMED.id)
-    await flush()
-    const before = new Set(account_.subscriptions.at(-1))
-    expect(before).toContain(far.id)
-    expect(before).toContain('!recent0:t')
+  // The catch-up waits for the delay of the index: the time is faked
+  describe('past the window', () => {
+    useFakeTimers()
 
-    expect(await account_.rooms.saveDirectRoom(BOB)).toEqual({
-      ok: true,
-      roomId: GROUP.id
-    })
-    expect(account_.subscribed()).toContain(EMPTY_DM.id)
-    await account_.repository.saveOpenRoom(GROUP.id)
-    await flush()
+    it('keeps the rooms of the search and those caught up past the window', async () => {
+      // 100 recent rooms are caught up past a window of 100; the search finds
+      // an old one
+      const recent: Shape[] = Array.from({ length: 100 }, (_, i) => ({
+        id: `!recent${String(i)}:t`,
+        name: `Recent ${String(i)}`,
+        messages: [NOW - 1_000 - i]
+      }))
+      const far: Shape = {
+        id: '!far:t',
+        name: 'Far away',
+        createdAt: NOW - 400 * DAY
+      }
+      const account_ = await coldAccount({
+        loaded: [NAMED],
+        unloaded: [...recent, far, GROUP, EMPTY_DM],
+        direct: { [BOB]: [EMPTY_DM.id] },
+        windowEnd: 99
+      })
+      // The recent rooms are caught up by themselves
+      await letIndexBeRead()
+      const search = account_.repository.saveRoomSearch('far')
+      await jest.advanceTimersByTimeAsync(100)
+      await search
+      await account_.repository.saveOpenRoom(NAMED.id)
+      await jest.advanceTimersByTimeAsync(100)
+      const before = new Set(account_.subscriptions.at(-1))
+      expect(before).toContain(far.id)
+      expect(before).toContain('!recent0:t')
 
-    expect(account_.subscriptions.at(-1)).toEqual(
-      new Set([...before].filter(id => id !== NAMED.id).concat(GROUP.id))
-    )
+      const click = await clickAfter(account_, BOB, 100)
+      expect(click.isDone()).toBe(true)
+      expect(await click.result).toEqual({ ok: true, roomId: GROUP.id })
+      expect(account_.subscribed()).toContain(EMPTY_DM.id)
+      await account_.repository.saveOpenRoom(GROUP.id)
+      await jest.advanceTimersByTimeAsync(100)
+
+      expect(account_.subscriptions.at(-1)).toEqual(
+        new Set([...before].filter(id => id !== NAMED.id).concat(GROUP.id))
+      )
+    })
   })
 })
 
