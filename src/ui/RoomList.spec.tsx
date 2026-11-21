@@ -658,7 +658,7 @@ describe('a space in the room list, by its most recent room', () => {
       expect(timeOf('Projet')).toBe(timeOf('Dev'))
     })
 
-    it('counts the channels of its sub-spaces, on its row and on the row of the sub-space', async () => {
+    it('counts the channels of its sub-spaces', async () => {
       await renderRooms([
         aSpace('Projet', now - 4 * DAY),
         aChannel('Annonces', now - 3 * DAY, 'Projet'),
@@ -668,6 +668,16 @@ describe('a space in the room list, by its most recent room', () => {
 
       expect(timeOf('Dev')).not.toBeNull()
       expect(timeOf('Projet')).toBe(timeOf('Dev'))
+    })
+
+    it('is, on the row of a sub-space, the time of the most recent of its own channels', async () => {
+      await renderRooms([
+        aSpace('Projet', now - 4 * DAY),
+        aSpace('Equipe', now - 5 * DAY, ['!Projet']),
+        aChannel('Dev', now - 2 * MINUTE, 'Equipe')
+      ])
+
+      expect(timeOf('Dev')).not.toBeNull()
       expect(timeOf('Equipe')).toBe(timeOf('Dev'))
     })
 
@@ -712,7 +722,7 @@ describe('a space in the room list, by its most recent room', () => {
       for (const time of shown) expect(time).toBe(newest)
     })
 
-    it('moves to the time of a message that arrives in a channel, open or folded', async () => {
+    it('moves to the time of a message that arrives in a channel', async () => {
       const space = aSpace('Projet', now - 6 * DAY)
       const channel = aChannel('Dev', now - 3 * DAY, 'Projet')
       // A room that moves at the time of the message to come: what it reads
@@ -737,7 +747,34 @@ describe('a space in the room list, by its most recent room', () => {
         expect(timeOf('Dev')).toBe(arrived)
       })
       expect(timeOf('Projet')).toBe(arrived)
+    })
+
+    it('moves to the time of a message that arrives in a channel while it is folded', async () => {
+      const space = aSpace('Projet', now - 6 * DAY)
+      const channel = aChannel('Dev', now - 3 * DAY, 'Projet')
+      const alice = listed('Alice', now)
+      const client = await renderRooms([space, channel, alice])
+      const arrived = timeOf('Alice')
+      expect(arrived).not.toBeNull()
       await fold('Dev')
+      const before = timeOf('Projet')
+
+      act(() => {
+        client.setQueryData(
+          chatKeys.rooms('account'),
+          fetched([
+            space,
+            { ...aChannel('Dev', now, 'Projet'), room: channel.room },
+            alice
+          ])
+        )
+      })
+
+      // The block rose over Alice: the list took the message
+      await waitFor(() => {
+        expect(namesShown()).toEqual(['Projet', 'Alice'])
+      })
+      expect(before).not.toBe(arrived)
       expect(timeOf('Projet')).toBe(arrived)
     })
   })
