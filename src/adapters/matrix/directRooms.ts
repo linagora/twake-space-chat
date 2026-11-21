@@ -191,14 +191,16 @@ function isNoPair(
   return !!client.getRoom(roomId) && !peerOf(client, roomId, listenerId)
 }
 
-/** The index the list asks, waited for, never forced. */
+/**
+ * The index the list asks, waited for, never forced, with no deadline of
+ * its own: it answers or fails with that index (D774).
+ */
 function readBackgroundWorld(
   client: MatrixClient,
-  discovery: RoomDiscovery | undefined,
-  until: number
+  discovery: RoomDiscovery | undefined
 ): Promise<DirectWorld | undefined> {
   return discovery
-    ? readWorld(client, discovery, until, false)
+    ? readWorld(client, discovery, Date.now() + CLICK_DEADLINE_MS, false)
     : Promise.resolve(undefined)
 }
 
@@ -215,16 +217,16 @@ async function conversationOf(
   // What is no room of two waits for nothing; the others, for the index the
   // list asks (not forced: a click and a search alone do)
   if (isNoPair(client, roomId, listenerId)) return null
-  const until = Date.now() + CLICK_DEADLINE_MS
-  const world = await readBackgroundWorld(client, discovery, until)
+  const world = await readBackgroundWorld(client, discovery)
   const guess = peerOf(client, roomId, listenerId, world)
   if (!guess) return null
   if (world && discovery) {
+    // The rooms are waited for from the answer of the index, not the open
     await bringRooms(
       client,
       discovery,
       [roomId, ...indexedCandidates(world, guess)],
-      until
+      Date.now() + CLICK_DEADLINE_MS
     )
   }
   const peerId = peerOf(client, roomId, listenerId, world)

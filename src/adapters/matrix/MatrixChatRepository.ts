@@ -520,6 +520,17 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   /**
+   * The last index failed and the list no longer widens: a background reader
+   * asks again at once rather than wait for the next response of the sync
+   * (up to its long poll), as nothing competes with it any more.
+   */
+  #isRetryDue(): boolean {
+    return (
+      this.#isIndexStale && this.#count !== null && !this.roomList.isWidening()
+    )
+  }
+
+  /**
    * Perf: never while a step of the list is in flight, it would slow it. No
    * catch-up below the automatic maximum: the list holds every room.
    */
@@ -534,32 +545,37 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   /**
+   * No index yet: a background reader waits for the one the list asks (or
+   * asks again after a failure, `#isRetryDue`); a forced one waits for the
+   * first response, `until` at the latest, or asks it at once.
+   */
+  async #startIndex(until: number, isForced: boolean): Promise<void> {
+    if (!isForced && !this.#isRetryDue()) {
+      await new Promise<void>(resolve => this.#backgroundWaiters.push(resolve))
+    } else if (this.#count === null) {
+      await withinDeadline(
+        new Promise<void>(resolve => this.#indexWaiters.push(resolve)),
+        until
+      )
+    } else {
+      this.#askIndex(this.#count)
+    }
+  }
+
+  /**
    * The index of the rooms: waits for the first response, then for the
    * request, `until` at the latest; asks again after a failure or a delay.
-   * Not forced, it asks none: it waits for the one the list asks.
+   * Not forced, it asks none and has no deadline of its own: it follows the
+   * one the list asks, answering or failing with it (D774).
    */
   async fetchIndex(
     until = Date.now() + CLICK_DEADLINE_MS,
     isForced = true
   ): Promise<ReadonlyMap<string, IndexedRoomPeople>> {
-    if (this.#index === null) {
-      if (!isForced) {
-        await withinDeadline(
-          new Promise<void>(resolve => this.#backgroundWaiters.push(resolve)),
-          until
-        )
-      } else if (this.#count === null) {
-        await withinDeadline(
-          new Promise<void>(resolve => this.#indexWaiters.push(resolve)),
-          until
-        )
-      } else {
-        this.#askIndex(this.#count)
-      }
-    }
+    if (this.#index === null) await this.#startIndex(until, isForced)
     const request = this.#index ?? this.fetchIndex(until, isForced)
     try {
-      return await withinDeadline(request, until)
+      return await (isForced ? withinDeadline(request, until) : request)
     } catch (error) {
       if (this.#index === request) this.#index = null
       throw error
