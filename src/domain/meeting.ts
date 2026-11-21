@@ -297,7 +297,6 @@ function zoneName(lang: string, timeZone: string, at: Date): string {
   return /[1-9]/.test(offset) ? `${nameOf('long')} (${offset})` : offset
 }
 
-
 /**
  * The days of an all-day event, the same everywhere: read in UTC, where
  * Calendar puts them at midnight, its end excluded (RFC 5545): one day reads
