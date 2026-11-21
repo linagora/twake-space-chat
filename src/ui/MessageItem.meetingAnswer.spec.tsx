@@ -322,6 +322,26 @@ describe('answering a meeting of Twake Calendar from its card', () => {
       expect(dialog.contains(scheduler.opened[0]?.container ?? null)).toBe(true)
     })
 
+    // « Vérifier puis envoyer » (Clément, 2026-11-21): the uid comes from a
+    // message any member writes, so Calendar checks the event it finds against
+    // what the card shows before one click answers.
+    it.each([YES, NO])(
+      'passes the title and the start of the card, answer %s',
+      async label => {
+        const { scheduler } = renderAnswer()
+
+        await answer(label)
+
+        await waitFor(() => {
+          expect(scheduler.opened).toHaveLength(1)
+        })
+        expect(scheduler.opened[0]).toMatchObject({
+          title: 'Sprint review',
+          start: '2026-11-12T09:00:00Z'
+        })
+      }
+    )
+
     it('opens it with the answer No', async () => {
       const { scheduler } = renderAnswer()
 

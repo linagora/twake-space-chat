@@ -41,6 +41,12 @@ const INTENT: IntentDocument = {
   attributes: { action: 'CREATE', type: 'io.cozy.calendar.events' }
 }
 
+/**
+ * What the card of the meeting shows, as Chat gives it to the port; Calendar
+ * gets it as `expected` and checks it before it answers
+ */
+const CARD = { title: EVENT.title, start: EVENT.start }
+
 const DRAFT = { attendees: ['bob@twake.app', 'eve@twake.app'] }
 const quiet = { onReady: () => undefined, onHideCross: () => undefined }
 
@@ -571,14 +577,17 @@ describe('TwakeCalendarScheduler', () => {
     await expect(
       signedIn().openEvent(
         document.createElement('div'),
-        { uid: 'uid-1', partstat: 'ACCEPTED' },
+        { uid: 'uid-1', partstat: 'ACCEPTED', ...CARD },
         quiet
       )
     ).resolves.toBe('ACCEPTED')
 
+    // What the card shows goes along: Calendar sends the answer at once only
+    // when the event it finds is that one (« Vérifier puis envoyer », 2026-11-21)
     expect(create).toHaveBeenCalledWith('OPEN', 'io.cozy.calendar.events', {
       uid: 'uid-1',
-      partstat: 'ACCEPTED'
+      partstat: 'ACCEPTED',
+      expected: { title: 'Sprint review', start: '2026-11-12T09:00:00Z' }
     })
   })
 
@@ -588,7 +597,7 @@ describe('TwakeCalendarScheduler', () => {
     await expect(
       signedIn().openEvent(
         document.createElement('div'),
-        { uid: 'uid-1', partstat: 'DECLINED' },
+        { uid: 'uid-1', partstat: 'DECLINED', ...CARD },
         quiet
       )
     ).resolves.toBe('TENTATIVE')
@@ -605,7 +614,7 @@ describe('TwakeCalendarScheduler', () => {
     await expect(
       signedIn().openEvent(
         document.createElement('div'),
-        { uid: 'uid-1', partstat: 'ACCEPTED' },
+        { uid: 'uid-1', partstat: 'ACCEPTED', ...CARD },
         quiet
       )
     ).resolves.toBeNull()
@@ -620,7 +629,7 @@ describe('TwakeCalendarScheduler', () => {
 
     await signedIn().openEvent(
       document.createElement('div'),
-      { uid: 'uid-1', partstat: 'ACCEPTED' },
+      { uid: 'uid-1', partstat: 'ACCEPTED', ...CARD },
       { onReady, onHideCross: () => undefined }
     )
 
@@ -639,7 +648,7 @@ describe('TwakeCalendarScheduler', () => {
     await expect(
       scheduler.openEvent(
         document.createElement('div'),
-        { uid: 'uid-1', partstat: 'ACCEPTED' },
+        { uid: 'uid-1', partstat: 'ACCEPTED', ...CARD },
         quiet
       )
     ).rejects.toThrow('not_signed_in')
@@ -654,7 +663,7 @@ describe('TwakeCalendarScheduler', () => {
     await expect(
       signedIn().openEvent(
         document.createElement('div'),
-        { uid: 'uid-1', partstat: 'DECLINED' },
+        { uid: 'uid-1', partstat: 'DECLINED', ...CARD },
         quiet
       )
     ).rejects.toThrow()
@@ -667,7 +676,7 @@ describe('TwakeCalendarScheduler', () => {
 
     const opening = scheduler.openEvent(
       document.createElement('div'),
-      { uid: 'uid-1', partstat: 'ACCEPTED' },
+      { uid: 'uid-1', partstat: 'ACCEPTED', ...CARD },
       quiet
     )
     await settle()

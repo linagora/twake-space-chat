@@ -22,11 +22,17 @@ export type SignInOutcome = 'signsIn' | 'fails' | 'staysSignedOut'
 export class InMemoryMeetingScheduler implements MeetingScheduler {
   /** Every form asked for: where it was shown and with whom. */
   readonly scheduled: { container: HTMLElement; draft: MeetingDraft }[] = []
-  /** Every event opened for an answer: where, which event, which answer. */
+  /**
+   * Every event opened for an answer: where, which event, which answer, and
+   * the title and start the card showed (which Calendar checks before it
+   * sends).
+   */
   readonly opened: {
     container: HTMLElement
     uid: string
     partstat: MeetingAnswer
+    title: string
+    start: string
   }[] = []
   /** How many times Chat removed the form or the event. */
   stopCount = 0
@@ -76,7 +82,12 @@ export class InMemoryMeetingScheduler implements MeetingScheduler {
 
   openEvent(
     container: HTMLElement,
-    request: { uid: string; partstat: MeetingAnswer },
+    request: {
+      uid: string
+      partstat: MeetingAnswer
+      title: string
+      start: string
+    },
     events: MeetingScheduleEvents
   ): Promise<MeetingPartstat | null> {
     this.opened.push({ container, ...request })
