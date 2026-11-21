@@ -75,8 +75,6 @@ export async function fetchRoomIndex(
 
 function readIndexedRoom(room: MSC3575RoomData): IndexedRoomPeople | null {
   if (room.bump_stamp === undefined || room.invite_state) return null
-  // The server leaves the state out of a room it has none to send
-  const state: typeof room.required_state | undefined = room.required_state
   const heroes = room.heroes ?? []
   const names = heroes.flatMap(hero =>
     hero.displayname ? [hero.displayname] : []
@@ -87,13 +85,15 @@ function readIndexedRoom(room: MSC3575RoomData): IndexedRoomPeople | null {
     heroes: heroes.map(hero => hero.user_id),
     people: (room.joined_count ?? 0) + (room.invited_count ?? 0),
     isNamed: !!room.name,
-    children: childrenOf(state ?? [])
+    children: childrenOf(room.required_state)
   }
 }
 
-/** A removed link has an empty content. */
-function childrenOf(state: MSC3575RoomData['required_state']): string[] {
-  return state
+/** A removed link has an empty content; the server leaves the state out of a room it has none to send. */
+function childrenOf(
+  state: MSC3575RoomData['required_state'] | undefined
+): string[] {
+  return (state ?? [])
     .filter(
       event =>
         event.type === SPACE_CHILD && Object.keys(event.content).length > 0

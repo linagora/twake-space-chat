@@ -18,6 +18,7 @@ import { adoptConversationRoom } from './directRoomCleanup'
 import { existingDirectRoom, type ExistingRoom } from './directSelection'
 import {
   bringRooms,
+  CLICK_DEADLINE_MS,
   indexedCandidates,
   indexedPeer,
   readWorld,
@@ -131,7 +132,8 @@ function peerOf(
 ): string | undefined {
   const room = client.getRoom(roomId)
   if (!room) return world && indexedPeer(world, roomId)
-  if (room.getMyMembership() !== KnownMembership.Join) return undefined
+  if (room.getMyMembership() !== (KnownMembership.Join as string))
+    return undefined
   const named =
     directUserByRoom(world?.direct ?? readDirectRooms(client)).get(roomId) ??
     readDirectFromInvites(client).get(roomId)
@@ -170,9 +172,10 @@ async function prepareWorld(
   | { ok: false; error: RoomManagementError }
 > {
   if (!discovery) return { ok: true, world: undefined }
+  const until = Date.now() + CLICK_DEADLINE_MS
   try {
-    const world = await readWorld(client, discovery)
-    await bringRooms(client, discovery, indexedCandidates(world, userId))
+    const world = await readWorld(client, discovery, until)
+    await bringRooms(client, discovery, indexedCandidates(world, userId), until)
     return { ok: true, world }
   } catch (error) {
     return { ok: false, error: toError(error) }
@@ -189,14 +192,19 @@ async function conversationOf(
   roomId: string,
   { listenerId, discovery }: DirectScope
 ): Promise<{ peerId: string; found: ExistingRoom } | null> {
-  const world = discovery ? await readWorld(client, discovery) : undefined
+  const until = Date.now() + CLICK_DEADLINE_MS
+  const world = discovery
+    ? await readWorld(client, discovery, until)
+    : undefined
   const guess = peerOf(client, roomId, listenerId, world)
   if (!guess) return null
   if (world && discovery) {
-    await bringRooms(client, discovery, [
-      roomId,
-      ...indexedCandidates(world, guess)
-    ])
+    await bringRooms(
+      client,
+      discovery,
+      [roomId, ...indexedCandidates(world, guess)],
+      until
+    )
   }
   const peerId = peerOf(client, roomId, listenerId, world)
   const found = peerId
