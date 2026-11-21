@@ -83,6 +83,9 @@ const RING_END_MARGIN_MS = 1000
  * It only listens: starting the client and the sync belongs to the
  * composition root.
  */
+/** The longest the choice of a conversation waits for its candidate rooms. */
+const CANDIDATE_WAIT_MS = 20_000
+
 export class MatrixChatRepository implements ChatRepository {
   readonly #client: MatrixClient
   readonly #snapshots = new Map<string, SlidingSyncRoomSnapshot>()
@@ -539,16 +542,27 @@ export class MatrixChatRepository implements ChatRepository {
 
   /**
    * Subscribes to the rooms and answers once a response that brings them has
-   * been read whole (D518), never on a timer: the choice of the conversation
-   * is made on them. Rejects when the sync fails meanwhile.
+   * been read whole (D518): the choice of the conversation is made on them.
+   * Rejects when the sync fails meanwhile, or when they have not all come
+   * after CANDIDATE_WAIT_MS (left meanwhile, never sent): the timer only ends
+   * the wait in an error, it never decides a room. They stay subscribed, so
+   * the next click finds them.
    */
   saveCandidateRooms(roomIds: readonly string[]): Promise<void> {
     for (const roomId of roomIds) this.#candidates.add(roomId)
+    let timer: ReturnType<typeof setTimeout> | undefined
     const done = new Promise<void>((resolve, reject) => {
-      this.#waits.add({ pending: new Set(roomIds), resolve, reject })
+      const wait: RoomWait = { pending: new Set(roomIds), resolve, reject }
+      this.#waits.add(wait)
+      timer = setTimeout(() => {
+        this.#waits.delete(wait)
+        reject(new Error('Candidate rooms did not arrive in time'))
+      }, CANDIDATE_WAIT_MS)
     })
     this.#saveSubscriptions()
-    return done
+    return done.finally(() => {
+      clearTimeout(timer)
+    })
   }
 
   #releaseWaits(): void {
