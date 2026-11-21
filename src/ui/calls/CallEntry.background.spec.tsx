@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { withToasts } from '@/test/withToasts'
@@ -26,6 +26,8 @@ const mockJoin = jest.fn(() => Promise.resolve({ ok: true }))
 const mockSetBackgroundEffect = jest.fn(() => Promise.resolve(true))
 let mockSupported = true
 let mockCurrent = 'none'
+// Holds the answer of the browser on whether it can process the camera
+let mockSupportGate: Promise<void> | null = null
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), jest.fn()]
 }))
@@ -55,7 +57,10 @@ jest.mock('../chatAppContext', () => {
               }),
             fetchDevices: () =>
               Promise.resolve({ devices: [], activeId: null }),
-            supportsBackgroundEffect: () => Promise.resolve(mockSupported),
+            supportsBackgroundEffect: async () => {
+              if (mockSupportGate) await mockSupportGate
+              return mockSupported
+            },
             backgroundEffect: () => mockCurrent
           }
         }
@@ -104,6 +109,7 @@ beforeEach(() => {
   mockSetBackgroundEffect.mockReset().mockResolvedValue(true)
   mockSupported = true
   mockCurrent = 'none'
+  mockSupportGate = null
 })
 
 describe('the screen before a call: the background of the camera', () => {
@@ -116,6 +122,42 @@ describe('the screen before a call: the background of the camera', () => {
     expect(button).toBe(screen.getByTestId('precall-background'))
     expect(screen.queryByRole('radio')).toBeNull()
     expect(screen.queryByRole('menuitemradio')).toBeNull()
+  })
+
+  it('while the browser has not said whether it can process the camera: no button; it comes once it says yes', async () => {
+    let answer: () => void = () => undefined
+    mockSupportGate = new Promise<void>(resolve => {
+      answer = resolve
+    })
+    await openThePreCall()
+    await screen.findByTestId('join-call')
+    await act(() => Promise.resolve())
+
+    expect(screen.queryByTestId('precall-background')).toBeNull()
+
+    await act(async () => {
+      answer()
+      await Promise.resolve()
+    })
+    expect(
+      await within(tile()).findByRole('button', { name: 'call.background' })
+    ).toBeTruthy()
+  })
+
+  it('the button says its menu is open only while it is', async () => {
+    await openThePreCall()
+    const button = await screen.findByTestId('precall-background')
+    expect(button.getAttribute('aria-haspopup')).toBe('menu')
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+
+    await openTheBackgroundMenu()
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+
+    fireEvent.click(item('call.backgroundBlurLight'))
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).toBeNull()
+    })
+    expect(button.getAttribute('aria-expanded')).toBe('false')
   })
 
   it('its menu offers none, light blur and strong blur, the one kept checked', async () => {
@@ -202,6 +244,16 @@ describe('the screen before a call: the background of the camera', () => {
     const dialog = screen.getByTestId('pre-call-dialog')
     expect(dialog.contains(toast)).toBe(false)
     expect(mockJoin).not.toHaveBeenCalled()
+  })
+
+  it('the toast of a refused blur is an error toast: it stays until closed', async () => {
+    await pickARefusedStrongBlur()
+
+    await screen.findByText('call.error.media_failed')
+    expect(screen.getByTestId('toast-close')).toBeTruthy()
+    fireEvent.click(document.body)
+    await act(() => Promise.resolve())
+    expect(screen.queryByText('call.error.media_failed')).not.toBeNull()
   })
 
   it('after a refused blur, the menu still checks the effect kept', async () => {

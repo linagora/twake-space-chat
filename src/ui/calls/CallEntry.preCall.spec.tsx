@@ -186,8 +186,9 @@ beforeEach(() => {
 })
 
 async function openDialog({
-  isDirect = false
-}: { isDirect?: boolean } = {}): Promise<HTMLElement> {
+  isDirect = false,
+  title = 'Team room'
+}: { isDirect?: boolean; title?: string } = {}): Promise<HTMLElement> {
   renderWithTheme(
     withToasts(
       <QueryClientProvider client={new QueryClient()}>
@@ -198,7 +199,7 @@ async function openDialog({
   fireEvent.click(screen.getByTestId('start-call'))
   const dialog = await screen.findByTestId('pre-call-dialog')
   // The room name and the pickers: wait for what the screen shows once loaded
-  await screen.findByRole('dialog', { name: 'Team room' })
+  await screen.findByRole('dialog', { name: title })
   const loaded = mockFetchDevicesFails
     ? []
     : (
@@ -282,6 +283,17 @@ describe('the screen before a call: what it says', () => {
       await screen.findByRole('dialog', { name: 'Team room' })
     ).toBeTruthy()
     expect(dialog.textContent).not.toContain('call.prepare')
+  })
+
+  it('a room that is not in the list of the user: titled « Call », the call can still be joined', async () => {
+    mockRoom = { ...mockRoom, id: '!elsewhere:localhost' }
+    const dialog = await openDialog({ title: 'call.title' })
+    await act(() => Promise.resolve())
+
+    expect(screen.getByRole('dialog', { name: 'call.title' })).toBeTruthy()
+    expect(dialog.textContent).not.toContain('Team room')
+    expect(dialog.textContent).not.toContain('call.preCall.encrypted')
+    expect(isDisabled(screen.getByTestId('join-call'))).toBe(false)
   })
 
   it('nobody in the call: « Start a call », and no line about people', async () => {
@@ -624,6 +636,37 @@ describe('the screen before a call: the camera preview', () => {
     })
   })
 
+  it('closing before the browser refused the camera breaks nothing', async () => {
+    const failures: unknown[] = []
+    const onFailure = (reason: unknown): void => {
+      failures.push(reason)
+    }
+    process.on('unhandledRejection', onFailure)
+    try {
+      const answer = holdTheCamera()
+      cameraRefused = true
+      const dialog = await openDialog()
+      await cameraIsOpening()
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'common.cancel' })
+      )
+      await waitFor(() => {
+        expect(screen.queryByTestId('pre-call-dialog')).toBeNull()
+      })
+
+      await act(async () => {
+        answer()
+        await new Promise(resolve => setTimeout(resolve, 20))
+      })
+    } finally {
+      process.off('unhandledRejection', onFailure)
+    }
+
+    expect(failures).toEqual([])
+    expect(liveTracks()).toBe(0)
+    expect(screen.queryByText('call.preCall.cameraRefused')).toBeNull()
+  })
+
   it('a camera the browser refuses: its switch is disabled and says why, the tile stays, and the call can still be joined', async () => {
     cameraRefused = true
     const dialog = await openDialog()
@@ -654,6 +697,9 @@ describe('the screen before a call: the camera preview', () => {
     expect(isPressed(toggle(dialog, 'call.camera'))).toBe(false)
     expect(tile(dialog).textContent).toContain('call.preCall.cameraOff')
     expect(mockGetUserMedia).not.toHaveBeenCalled()
+    // Nor a background to pick: nothing would keep it
+    await act(() => Promise.resolve())
+    expect(screen.queryByTestId('precall-background')).toBeNull()
   })
 })
 
@@ -693,6 +739,30 @@ describe('the screen before a call: a failure to join', () => {
     await previewPlaysInTheTile(dialog)
     expect(previews.length).toBeGreaterThan(1)
     expect(isPressed(toggle(dialog, 'call.camera'))).toBe(true)
+  })
+
+  it('while the call is being joined, the tile no longer plays the camera it gave up', async () => {
+    let finish: (value: { ok: true }) => void = () => undefined
+    mockJoin.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve
+        })
+    )
+    const dialog = await openDialog()
+    await previewPlaysInTheTile(dialog)
+
+    fireEvent.click(screen.getByTestId('join-call'))
+
+    await waitFor(() => {
+      expect(mockJoin).toHaveBeenCalledTimes(1)
+    })
+    expect(liveTracks()).toBe(0)
+    expect(video(dialog)).toBeNull()
+    await act(async () => {
+      finish({ ok: true })
+      await Promise.resolve()
+    })
   })
 
   it('a failed join does not apply the devices picked', async () => {

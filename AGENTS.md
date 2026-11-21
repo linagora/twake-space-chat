@@ -39,7 +39,7 @@ the side pane, beside the conversation (D103). Its call asks for the
 page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47), which draws
 it in a call window on its other tabs, while on the Chat tab the frame
 stays in place (D594); below 769 px the call shows alone, and `?call=start`
-opens the screen before the call (D91, D751, D777: room name, the camera on in a 16:9 tile with the blur of D715, the microphone and camera switches and the background menu over it, device pickers in a row under it; the camera comes from `CallMedia.openCameraPreview`, never `getUserMedia`; its choice is what `join` gets, a refused input never fails the join). While a call lasts, the frame
+opens the screen before the call (D91, D751, D778: room name, the camera on in a 16:9 tile with the blur of D715, the microphone and camera switches and the background menu over it, device pickers in a row under it; the camera comes from `CallMedia.openCameraPreview`, never `getUserMedia`; its choice is what `join` gets, a refused input never fails the join). While a call lasts, the frame
 shows the room of the call, under its name, its conversation beside it,
 whichever room it is (D195). It is a route,
 never a condition on `TWAKE_SPACE_URL`; a page loaded under `/embed/` keeps
