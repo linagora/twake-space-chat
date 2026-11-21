@@ -77,6 +77,17 @@ export { ROOM_LIST_AUTO_MAX }
 /** The pause before an automatic step: the open room and the typing go first. */
 const ROOM_LIST_STEP_DELAY_MS = 250
 
+/** A direct room with no message whose timeline reaches its creation. */
+function knownEmptyFlag(
+  room: ClientRoom | null,
+  isDirectRoom: boolean,
+  lastEvent: MatrixEvent | undefined
+): { isKnownEmpty: true } | undefined {
+  return room && isDirectRoom && !lastEvent && isKnownEmpty(room)
+    ? { isKnownEmpty: true }
+    : undefined
+}
+
 /** The rooms the sync brought: list, spaces, flags and read state. */
 export class MatrixRoomListReader implements RoomList {
   readonly #client: MatrixClient
@@ -267,9 +278,7 @@ export class MatrixRoomListReader implements RoomList {
             lastReaction: room
               ? findLastReactionToMe(room, userId, lastEvent, this.#isIgnored)
               : null,
-            ...(room && isDirectRoom && !lastEvent && isKnownEmpty(room)
-              ? { isKnownEmpty: true }
-              : {}),
+            ...knownEmptyFlag(room, isDirectRoom, lastEvent),
             // ponytail: every member of every room on each refresh; read the
             // typing event itself if large rooms show up in the profiles
             typing: room

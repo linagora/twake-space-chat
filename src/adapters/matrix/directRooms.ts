@@ -182,6 +182,15 @@ async function prepareWorld(
   }
 }
 
+/** A room the client holds that leads to no person: nothing to wait for. */
+function isNoPair(
+  client: MatrixClient,
+  roomId: string,
+  listenerId: string | null
+): boolean {
+  return !!client.getRoom(roomId) && !peerOf(client, roomId, listenerId)
+}
+
 /** The index the list asks, waited for, never forced. */
 function readBackgroundWorld(
   client: MatrixClient,
@@ -205,7 +214,7 @@ async function conversationOf(
 ): Promise<{ peerId: string; found: ExistingRoom } | null> {
   // What is no room of two waits for nothing; the others, for the index the
   // list asks (not forced: a click and a search alone do)
-  if (client.getRoom(roomId) && !peerOf(client, roomId, listenerId)) return null
+  if (isNoPair(client, roomId, listenerId)) return null
   const until = Date.now() + CLICK_DEADLINE_MS
   const world = await readBackgroundWorld(client, discovery, until)
   const guess = peerOf(client, roomId, listenerId, world)
