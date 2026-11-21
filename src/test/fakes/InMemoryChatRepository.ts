@@ -1244,14 +1244,26 @@ export class InMemoryChatRepository
 
   fetchRoomListProgress(): Promise<RoomListProgress> {
     const total = this.#rooms.length
-    return Promise.resolve({ shown: total, total, isLoadingMore: false })
+    // ponytail: `isSynced` read by nothing; kept apart so the fake types
+    // before and after RoomListProgress drops it, then removed
+    const legacy = { isSynced: true }
+    return Promise.resolve({
+      ...legacy,
+      shown: total,
+      total,
+      isLoadingMore: false
+    })
   }
 
   fetchRoomList(): Promise<readonly RoomListItem[]> {
     return Promise.resolve(
       this.#rooms.map((room): RoomListItem => {
         const last = this.#messages[room.id]?.at(-1)
+        // The fake holds the whole history: a room with no message is known
+        // empty (D774). Built apart so it types before and after the field.
+        const known = last ? {} : { isKnownEmpty: true }
         return {
+          ...known,
           room,
           lastActivityAt: last?.sentAt ?? 0,
           lastMessage: last

@@ -6,6 +6,7 @@ import { offersAddContact } from '@/domain/conversationView'
 import { type BannerItem, BannerStack } from '@/ds/BannerStack/BannerStack'
 
 import { useAddContactBanner } from './DirectBanners'
+import { useConversationBanner } from './FormerConversations'
 import { PinnedBar } from './PinnedBar'
 import { RoomSearchBand } from './RoomSearchBand'
 import { OngoingCallBanner } from './calls/CallEntry'
@@ -17,7 +18,8 @@ import { useI18n } from './useI18n'
 /**
  * Above the conversation, under its header: the bar of notices (D356), the
  * pinned messages, the ongoing call, an unread thread, a problem, the search
- * of the room. Inside Twake Space the header goes under them all: no band
+ * of the room. In an old group of two, the notice that the conversation goes
+ * on in the direct message (PR #1379). Inside Twake Space the header goes under them all: no band
  * above the conversation, its side pane button floats over it (D135).
  *
  * Used by: ChatPane (`above` of its CallLayout).
@@ -55,13 +57,18 @@ export function ChatPaneTop({
   onShowPins?: (() => void) | undefined
 }): ReactElement {
   const { t } = useI18n()
+  const elsewhere = useConversationBanner(roomId)
   return (
     <>
       {isFramed ? null : paneHeader}
       {privacyDialog}
       <BannerStack
         key={roomId}
-        items={[...banners, ...(addContact.item ? [addContact.item] : [])]}
+        items={[
+          ...banners,
+          ...(addContact.item ? [addContact.item] : []),
+          ...(elsewhere ? [elsewhere] : [])
+        ]}
         previousLabel={t('chat.noticePrevious')}
         nextLabel={t('chat.noticeNext')}
         closeLabel={t('common.close')}

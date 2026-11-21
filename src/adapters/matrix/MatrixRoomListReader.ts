@@ -23,6 +23,7 @@ import {
 } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
+import { ROOM_LIST_AUTO_MAX } from '@/domain/roomListProgress'
 import {
   readRoomNotificationPrefs,
   withRoomNotificationPrefs,
@@ -33,6 +34,7 @@ import { type ThreadPref } from '@/domain/threadFollow'
 
 import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { decryptShown } from './decryptShown'
+import { isKnownEmpty } from './knownEmpty'
 import { localEcho, sameJson } from './localEcho'
 import {
   getParentSpaceIds,
@@ -70,15 +72,21 @@ import {
 /** The list of `startSlidingSync`, widened by this many rooms at a time. */
 export const ROOM_LIST = 'all'
 export const ROOM_LIST_STEP = 100
-/**
- * The list widens by itself, a step after the other, up to this many rooms;
- * past it, only scrolling (or « Load more ») widens it. A step is a
- * response of about 800 KB for 100 rooms: an account of thousands of rooms
- * does not download them all unasked.
- */
-export const ROOM_LIST_AUTO_MAX = 500
+// The automatic maximum of the list lives in the domain
+export { ROOM_LIST_AUTO_MAX }
 /** The pause before an automatic step: the open room and the typing go first. */
 const ROOM_LIST_STEP_DELAY_MS = 250
+
+/** A direct room with no message whose timeline reaches its creation. */
+function knownEmptyFlag(
+  room: ClientRoom | null,
+  isDirectRoom: boolean,
+  lastEvent: MatrixEvent | undefined
+): { isKnownEmpty: true } | undefined {
+  return room && isDirectRoom && !lastEvent && isKnownEmpty(room)
+    ? { isKnownEmpty: true }
+    : undefined
+}
 
 /** The rooms the sync brought: list, spaces, flags and read state. */
 export class MatrixRoomListReader implements RoomList {
@@ -153,6 +161,11 @@ export class MatrixRoomListReader implements RoomList {
       total,
       isLoadingMore: this.#step !== 'idle'
     })
+  }
+
+  /** A step of the list is waiting or in flight. */
+  isWidening(): boolean {
+    return this.#step !== 'idle'
   }
 
   /**
@@ -265,6 +278,7 @@ export class MatrixRoomListReader implements RoomList {
             lastReaction: room
               ? findLastReactionToMe(room, userId, lastEvent, this.#isIgnored)
               : null,
+            ...knownEmptyFlag(room, isDirectRoom, lastEvent),
             // ponytail: every member of every room on each refresh; read the
             // typing event itself if large rooms show up in the profiles
             typing: room

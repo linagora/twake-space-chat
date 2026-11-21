@@ -56,7 +56,11 @@ export function readRoomFolders(content: unknown): string[] {
 export function readDirectRooms(
   client: MatrixClient
 ): Record<string, string[]> {
-  const content: unknown = client.getAccountData(EventType.Direct)?.getContent()
+  return directFrom(client.getAccountData(EventType.Direct)?.getContent())
+}
+
+/** `m.direct` as the server copy gives it: same rule. */
+export function directFrom(content: unknown): Record<string, string[]> {
   if (!isRecord(content)) return {}
   return Object.fromEntries(
     Object.keys(content).map(userId => [userId, readTexts(content, userId)])
@@ -88,12 +92,39 @@ export function directPeerGuess(
  * map: it is written from the server copy, not only the local one, which is
  * empty until the sync brings it, and would wipe every other conversation
  * (they would then read as groups, and a second room be made with the person).
+ * True when the room was added, false when the map already listed it.
  */
-export async function addDirectRoom(
+export function putDirectRoom(
   client: MatrixClient,
   userId: string,
   roomId: string
-): Promise<void> {
+): Promise<boolean> {
+  return serialized(client, () => writeDirectRoom(client, userId, roomId))
+}
+
+const queues = new WeakMap<MatrixClient, Promise<unknown>>()
+
+/**
+ * One read-merge-write of an account data map at a time per client: two
+ * started together both read before either writes, and the second erases the
+ * first.
+ */
+export function serialized<T>(
+  client: MatrixClient,
+  task: () => Promise<T>
+): Promise<T> {
+  const run = (queues.get(client) ?? Promise.resolve()).then(task)
+  // The next one waits for this one, whether it failed or not; its caller sees the error
+  const settled = (): void => undefined
+  queues.set(client, run.then(settled, settled))
+  return run
+}
+
+async function writeDirectRoom(
+  client: MatrixClient,
+  userId: string,
+  roomId: string
+): Promise<boolean> {
   const local = readDirectRooms(client)
   const fromServer: unknown = await client
     .getAccountDataFromServer(EventType.Direct)
@@ -106,11 +137,20 @@ export async function addDirectRoom(
       ]
     }
   }
-  if (direct[userId]?.includes(roomId)) return
+  if (direct[userId]?.includes(roomId)) return false
   await client.setAccountData(EventType.Direct, {
     ...direct,
     [userId]: [...(direct[userId] ?? []), roomId]
   })
+  return true
+}
+
+export async function addDirectRoom(
+  client: MatrixClient,
+  userId: string,
+  roomId: string
+): Promise<void> {
+  await putDirectRoom(client, userId, roomId)
 }
 
 /** A rule that notifies nothing: no action, or the old `dont_notify`. */

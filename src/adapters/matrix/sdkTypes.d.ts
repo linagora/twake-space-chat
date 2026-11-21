@@ -7,6 +7,7 @@ import {
   type AssistantRequestContent,
   type AutoTranslateContent,
   type ComposerStyleContent,
+  type DirectMigratedContent,
   type EnabledContent,
   type FoldersContent,
   type PersonalizedContent,
@@ -39,6 +40,7 @@ declare module 'matrix-js-sdk/lib/@types/event' {
     'app.twake.chat.room_notification_prefs': RoomNotificationPrefsContent
     'app.twake.chat.archived_rooms': ArchiveContent
     'app.twake.chat.analytics_consent': AnalyticsConsentContent
+    'app.twake.chat.direct_migrated': DirectMigratedContent
   }
 
   interface StateEvents {

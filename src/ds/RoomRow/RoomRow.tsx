@@ -98,6 +98,12 @@ export interface RoomRowProps {
   isSelected: boolean
   onOpen: () => void
   /**
+   * The row is being opened (a direct conversation still being made): it
+   * says so (`aria-busy`), stays in place with its name, and a press does
+   * nothing until it ends. Only this row waits; the others stay usable (D365).
+   */
+  isBusy?: boolean
+  /**
    * Accessible label of the badge (« 3 unread messages »), or of the dot
    * (« Marked as unread »).
    */
@@ -377,6 +383,7 @@ export function RoomRow({
   isMarkedUnread = false,
   isSelected,
   onOpen,
+  isBusy,
   unreadLabel,
   menu,
   action,
@@ -422,6 +429,8 @@ export function RoomRow({
     <ListItemButton
       selected={isSelected}
       onClick={event => {
+        // Not `disabled`: the row keeps its focus and its name read out
+        if (isBusy) return
         if (onSelect && (selection || event.metaKey || event.ctrlKey)) {
           onSelect(event.shiftKey)
         } else onOpen()
@@ -439,6 +448,7 @@ export function RoomRow({
           ? { role: 'checkbox', 'aria-checked': selection.isChecked }
           : { 'aria-current': isSelected ? 'page' : undefined })}
       aria-pressed={selection ? undefined : isPressed}
+      aria-busy={isBusy}
       sx={{
         gap: 1,
         // As the Figma list (56 px high), its 8 px around now inside the row
@@ -468,6 +478,11 @@ export function RoomRow({
         // The colours of NavItem of twake-mui: a grey pill, the name in
         // blue (D230)
         '&.Mui-selected': { backgroundColor: palette.action.selected },
+        // Being opened: dimmed in place, nothing moves (no spinner for text)
+        '&[aria-busy="true"]': {
+          cursor: 'progress',
+          opacity: theme.palette.action.disabledOpacity
+        },
         [CAN_HOVER]: {
           '&.Mui-selected:hover': { backgroundColor: palette.action.focus }
         }

@@ -1922,6 +1922,63 @@ export async function hasDoNotDisturb(user: string): Promise<boolean> {
   return json.enabled === true
 }
 
+/**
+ * A new user and alice as another client leaves them (Clément, 2026-11-20,
+ * D758, D760): two unnamed rooms of two made without `is_direct`, each with
+ * its history (the older one written first, so that the newer one holds
+ * the latest message), then an empty direct room in the `m.direct` of
+ * alice, and a named room of the two from which alice opens the profile
+ * (a named room is a group, never the conversation). A new user each run:
+ * an unnamed room with bob would change whom « Message » opens for the
+ * other tests.
+ */
+export async function oldGroupsOfTwoWithStranger(stamp: string): Promise<{
+  strangerId: string
+  strangerName: string
+  teamId: string
+  olderGroupId: string
+  newerGroupId: string
+  emptyDirectId: string
+}> {
+  // No hyphen in the id: Chromium breaks a long name there
+  const { strangerId, stranger } = await registerStranger('oldpair')
+  const alice = await login('alice')
+  const roomWithStranger = async (
+    content: Record<string, unknown>
+  ): Promise<string> => {
+    const roomId = (
+      await call('POST', '/_matrix/client/v3/createRoom', alice, {
+        invite: [strangerId],
+        ...content
+      })
+    ).room_id as string
+    await joinAs(stranger, roomId)
+    return roomId
+  }
+  const teamId = await roomWithStranger({ name: `Team ${stamp}` })
+  const olderGroupId = await roomWithStranger({})
+  await send(stranger, olderGroupId, `Older words ${stamp}`)
+  await send(alice, olderGroupId, `Older answer ${stamp}`)
+  const newerGroupId = await roomWithStranger({})
+  await send(stranger, newerGroupId, `Newer words ${stamp}`)
+  await send(alice, newerGroupId, `Newer answer ${stamp}`)
+  const emptyDirectId = await roomWithStranger({
+    is_direct: true,
+    preset: 'trusted_private_chat'
+  })
+  await changeDirect('@alice:localhost', alice, direct => {
+    direct[strangerId] = [emptyDirectId]
+  })
+  return {
+    strangerId,
+    strangerName: strangerId.slice(1).split(':')[0] ?? '',
+    teamId,
+    olderGroupId,
+    newerGroupId,
+    emptyDirectId
+  }
+}
+
 const SCHEDULE_TYPE = 'app.twake.chat.notification_schedule'
 const scheduleOf = (user: string): string =>
   `/_matrix/client/v3/user/${encodeURIComponent(`@${user}:localhost`)}/account_data/${SCHEDULE_TYPE}`

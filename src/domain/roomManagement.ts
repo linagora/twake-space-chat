@@ -54,6 +54,14 @@ export const HANDED_OVER_OWNER_LEVEL = 80
 export type CreateRoomResult<E extends string> =
   { ok: true; roomId: string } | { ok: false; error: E }
 
+/** A room of two and the conversation with its person (PR #1379). */
+export interface ConversationLink {
+  peerId: string
+  conversationRoomId: string
+  /** Their rooms of two that hold messages, the conversation apart. */
+  formerRoomIds: readonly string[]
+}
+
 /** Whether a Matrix id is of another server; an unknown one counts as such. */
 export function isOnOtherServer(
   userId: string | null,

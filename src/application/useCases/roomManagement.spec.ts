@@ -4,6 +4,8 @@ import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import {
   makeAcceptInvites,
+  makeAdoptConversation,
+  makeFetchConversationOf,
   makeAnswerInvite,
   makeFetchInvites,
   makeBanMember,
@@ -130,6 +132,133 @@ describe('startDirectChat', () => {
       error: 'invalid_user'
     })
     expect(JSON.stringify(deps.analytics.events)).not.toContain('bob')
+  })
+})
+
+// PR #1379, rules 4 and 5: a room of two opened from the list becomes the
+// conversation, and every room of two leads to the conversation
+describe('fetchConversationOf', () => {
+  it('gives the person of a direct room and the conversation with them, null for a group', async () => {
+    const deps = setup()
+    await deps.roomManagement.saveDirectRoom('@bob:test')
+    const group = await deps.roomManagement.saveRoom({
+      name: 'Project X',
+      topic: '',
+      kind: 'discussion',
+      parentSpaceId: null
+    })
+    if (!group.ok) throw new Error(group.error)
+    const fetchConversationOf = makeFetchConversationOf(deps)
+
+    expect(await fetchConversationOf('!dm-@bob:test')).toEqual({
+      peerId: '@bob:test',
+      conversationRoomId: '!dm-@bob:test',
+      formerRoomIds: []
+    })
+    expect(await fetchConversationOf(group.roomId)).toBeNull()
+  })
+})
+
+describe('adoptConversation', () => {
+  it('asks the port to make the room opened the conversation', async () => {
+    const deps = setup()
+
+    await makeAdoptConversation(deps)('!grp')
+
+    expect(deps.roomManagement.adopted).toEqual(['!grp'])
+  })
+
+  it('never fails the open of the room when the adoption fails', async () => {
+    const deps = setup()
+    jest
+      .spyOn(deps.roomManagement, 'saveConversationAdoption')
+      .mockRejectedValue(new Error('server down'))
+
+    await expect(makeAdoptConversation(deps)('!grp')).resolves.toBeUndefined()
+  })
+})
+
+// PR #1379, measured on 2026-11-21: waiting for the whole room list (10 s at
+// most) let a timer decide on a big account. The adapter chooses on the room
+// index and the rooms it subscribes to: the use cases call the port at once,
+// whatever the list has loaded, and a failure reaches the screen
+describe('the use cases ask the port at once, the room list still loading', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('starts the conversation at once', async () => {
+    const deps = setup()
+    const save = jest.spyOn(deps.roomManagement, 'saveDirectRoom')
+
+    const started = makeStartDirectChat(deps)('@bob:t', 'pointer')
+    await jest.advanceTimersByTimeAsync(0)
+
+    expect(save).toHaveBeenCalledWith('@bob:t')
+    await expect(started).resolves.toEqual({ ok: true, roomId: '!dm-@bob:t' })
+  })
+
+  it('answers the error of the port, so that the screen says it and the person can try again', async () => {
+    const deps = setup()
+    const save = jest
+      .spyOn(deps.roomManagement, 'saveDirectRoom')
+      .mockResolvedValue({ ok: false, error: 'request_failed' })
+
+    const started = makeStartDirectChat(deps)('@bob:t', 'pointer')
+    await jest.advanceTimersByTimeAsync(0)
+
+    expect(save).toHaveBeenCalled()
+    await expect(started).resolves.toEqual({
+      ok: false,
+      error: 'request_failed'
+    })
+    expect(deps.analytics.events.at(-1)).toEqual({
+      name: 'direct_room_create_failed',
+      errorCode: 'request_failed'
+    })
+  })
+
+  it('asks for the adoption of the room opened at once', async () => {
+    const deps = setup()
+
+    void makeAdoptConversation(deps)('!grp')
+    await jest.advanceTimersByTimeAsync(0)
+
+    expect(deps.roomManagement.adopted).toEqual(['!grp'])
+  })
+
+  it('reads the conversation of a room at once', async () => {
+    const deps = setup()
+    await deps.roomManagement.saveDirectRoom('@bob:test')
+    const read = jest.spyOn(deps.roomManagement, 'fetchConversationOf')
+
+    const link = makeFetchConversationOf(deps)('!dm-@bob:test')
+    await jest.advanceTimersByTimeAsync(0)
+
+    expect(read).toHaveBeenCalledWith('!dm-@bob:test')
+    await expect(link).resolves.toEqual({
+      peerId: '@bob:test',
+      conversationRoomId: '!dm-@bob:test',
+      formerRoomIds: []
+    })
+  })
+
+  it('fails the read of the conversation when the port fails, never answering no link: the screen asks again', async () => {
+    const deps = setup()
+    const read = jest
+      .spyOn(deps.roomManagement, 'fetchConversationOf')
+      .mockRejectedValue(new Error('room index unreadable'))
+
+    const link = makeFetchConversationOf(deps)('!dm-@bob:test')
+    const outcome = link.catch((error: unknown) => error)
+    await jest.advanceTimersByTimeAsync(0)
+
+    expect(read).toHaveBeenCalled()
+    expect(await outcome).toEqual(new Error('room index unreadable'))
   })
 })
 
