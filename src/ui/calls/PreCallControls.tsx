@@ -1,22 +1,25 @@
 import { useId, type ReactElement } from 'react'
 
 import { Icon } from '@linagora/twake-icons'
-import { TextField, Typography } from '@linagora/twake-mui'
+import { Button, TextField, Typography } from '@linagora/twake-mui'
 
 import {
   type CallDeviceKind,
   type CallDevices,
   type MediaDevice
 } from '@/domain/call'
-import { IconAction } from '@/ds/IconAction/IconAction'
-import { Stack } from '@/ds/Stack/Stack'
+import { CameraPreviewButton } from '@/ds/CameraPreview/CameraPreview'
+import { EqualColumns } from '@/ds/EqualColumns/EqualColumns'
 import { Mic, MicOff, Videocam, VideocamOff } from '@/ds/icons'
 
 import { useI18n } from '../useI18n'
 
 /**
- * The two switches of the screen before a call, as toggle buttons: their name
- * stays, `aria-pressed` says the state. A refused camera is disabled.
+ * The two switches of the screen before a call, as round toggle buttons drawn
+ * over the camera tile (the children of CameraPreview, which lays them at its
+ * bottom centre): their name stays, `aria-pressed` says the state, red when
+ * off. A refused camera is disabled.
+ * Used by: PreCallDialog.
  */
 export function PreCallToggles({
   microphoneLabel,
@@ -36,27 +39,27 @@ export function PreCallToggles({
   onCamera: () => void
 }): ReactElement {
   return (
-    <Stack direction="row" gap={1} justify="center">
-      <IconAction
+    <>
+      <CameraPreviewButton
         label={microphoneLabel}
         aria-pressed={isMicrophoneOn}
-        color={isMicrophoneOn ? 'default' : 'error'}
+        isDanger={!isMicrophoneOn}
         data-testid="precall-microphone"
         onClick={onMicrophone}
       >
         <Icon icon={isMicrophoneOn ? Mic : MicOff} />
-      </IconAction>
-      <IconAction
+      </CameraPreviewButton>
+      <CameraPreviewButton
         label={cameraLabel}
         aria-pressed={isCameraOn}
-        color={isCameraOn ? 'default' : 'error'}
+        isDanger={!isCameraOn}
         disabled={isCameraDisabled}
         data-testid="precall-camera"
         onClick={onCamera}
       >
         <Icon icon={isCameraOn ? Videocam : VideocamOff} />
-      </IconAction>
-    </Stack>
+      </CameraPreviewButton>
+    </>
   )
 }
 
@@ -110,9 +113,12 @@ const PICKER_TEST_IDS = {
 } as const satisfies Record<CallDeviceKind, string>
 
 /**
- * The three pickers of the screen before a call, fed by the lists of
+ * The three pickers of the screen before a call (microphone, speaker, camera,
+ * as the pre-join of Meet), in one row of equal widths under the camera tile,
+ * stacked where the dialog is narrow (EqualColumns). Fed by the lists of
  * usePreCallDevices. A kind without a device (a browser that cannot choose
  * its speaker) has no picker.
+ * Used by: PreCallDialog.
  */
 export function PreCallPickers({
   labels,
@@ -126,8 +132,8 @@ export function PreCallPickers({
   onChoose: (kind: CallDeviceKind, id: string) => void
 }): ReactElement {
   return (
-    <>
-      {(['audioinput', 'videoinput', 'audiooutput'] as const).map(kind => (
+    <EqualColumns>
+      {(['audioinput', 'audiooutput', 'videoinput'] as const).map(kind => (
         <PreCallPicker
           key={kind}
           label={labels[kind]}
@@ -139,7 +145,7 @@ export function PreCallPickers({
           }}
         />
       ))}
-    </>
+    </EqualColumns>
   )
 }
 
@@ -180,4 +186,42 @@ export function PreCallRefused({
       {t('call.preCall.cameraRefused')}
     </Typography>
   ) : null
+}
+
+/**
+ * « Cancel » and « Start a call » / « Join the call (N) » at the foot of the
+ * screen before a call; the join cannot be pressed twice while it is pending.
+ * Used by: PreCallDialog (in its DialogActions).
+ */
+export function PreCallActions({
+  isOngoing,
+  peopleCount,
+  isPending,
+  onCancel,
+  onJoin
+}: {
+  isOngoing: boolean
+  peopleCount: number
+  isPending: boolean
+  onCancel: () => void
+  onJoin: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  return (
+    <>
+      <Button data-testid="pre-call-cancel" onClick={onCancel}>
+        {t('common.cancel')}
+      </Button>
+      <Button
+        variant="contained"
+        disabled={isPending}
+        data-testid="join-call"
+        onClick={onJoin}
+      >
+        {isOngoing
+          ? t('call.join', { smart_count: peopleCount })
+          : t('call.start')}
+      </Button>
+    </>
+  )
 }

@@ -32,7 +32,7 @@ jest.mock('./useCall', () => ({
   describeCallError: () => ''
 }))
 jest.mock('../chatAppContext', () => ({
-  useChatApp: () => ({ app: { callControls: null } })
+  useChatApp: () => ({ app: { calls: { callControls: undefined } } })
 }))
 jest.mock('../useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key })

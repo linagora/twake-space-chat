@@ -31,14 +31,21 @@ jest.mock('./useCall', () => ({
   joinChoice: () => null,
   describeCallError: () => ''
 }))
-jest.mock('../chatAppContext', () => ({
-  useChatApp: () => ({
+jest.mock('../chatAppContext', () => {
+  // One app for the whole file, as the real one is stable: a new object at
+  // each render would look like another app to the screen
+  const make = (): unknown => ({
     accountKey: 'a',
     app: {
       rooms: { fetchRoomList: () => Promise.resolve([]) },
       calls: {
         callControls: {
           media: {
+            openCameraPreview: () =>
+              Promise.resolve({
+                attach: () => () => undefined,
+                close: () => undefined
+              }),
             fetchDevices: () =>
               Promise.resolve({ devices: [], activeId: null }),
             supportsBackgroundEffect: () => Promise.resolve(false)
@@ -47,7 +54,9 @@ jest.mock('../chatAppContext', () => ({
       }
     }
   })
-}))
+  let chat: unknown
+  return { useChatApp: () => (chat ??= make()) }
+})
 jest.mock('../useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))

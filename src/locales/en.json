@@ -980,7 +980,8 @@
     "join": "Join the call (%{smart_count} person) |||| Join the call (%{smart_count} people)",
     "preCall": {
       "encrypted": "This call is end-to-end encrypted",
-      "cameraRefused": "Camera access was refused"
+      "cameraRefused": "Camera access was refused",
+      "cameraOff": "Camera off"
     },
     "microphoneDevice": "Microphone device",
     "cameraDevice": "Camera device",

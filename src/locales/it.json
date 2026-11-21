@@ -980,7 +980,8 @@
     "join": "Partecipa alla chiamata (%{smart_count} persona) |||| Partecipa alla chiamata (%{smart_count} persone)",
     "preCall": {
       "encrypted": "Questa chiamata è cifrata end-to-end",
-      "cameraRefused": "L’accesso alla fotocamera è stato negato"
+      "cameraRefused": "L’accesso alla fotocamera è stato negato",
+      "cameraOff": "Fotocamera spenta"
     },
     "microphoneDevice": "Dispositivo microfono",
     "cameraDevice": "Dispositivo fotocamera",

@@ -11,6 +11,17 @@ import {
 } from '@/domain/call'
 import { type Result } from '@/domain/result'
 
+/** The camera of the screen before a call, opened outside any call. */
+export interface CameraPreviewHandle {
+  /**
+   * Plays the camera in a video element, with the background effect kept by
+   * this browser; a later setBackgroundEffect shows in it. Returns the detach.
+   */
+  attach(element: HTMLMediaElement): () => void
+  /** Puts the camera out, and its processing. Calling it twice is harmless. */
+  close(): void
+}
+
 /** The media of the call the user is in (LiveKit): one call at a time. */
 export interface CallMedia {
   connect(
@@ -45,11 +56,17 @@ export interface CallMedia {
   /** The effect this browser keeps for the camera; `none` when never chosen. */
   backgroundEffect(): CallBackgroundEffect
   /**
-   * Chooses the effect, in a call or before it, and keeps it for the next
+   * Chooses the effect, in a call or before it (it shows in the open preview), and keeps it for the next
    * calls of this browser; false when the browser cannot process the camera or
    * the effect could not start (nothing is kept then).
    */
   setBackgroundEffect(effect: CallBackgroundEffect): Promise<boolean>
+  /**
+   * Opens the camera for the preview before a call, with the effect kept;
+   * null when the browser refused the camera. One preview at a time: opening
+   * another closes the former. A blur that cannot start leaves it clear.
+   */
+  openCameraPreview(deviceId?: string): Promise<CameraPreviewHandle | null>
   /** The people and shared screens of the call, the user first. */
   tiles(): readonly CallTile[]
   /** What records the call, as the call server says: never assumed. */
