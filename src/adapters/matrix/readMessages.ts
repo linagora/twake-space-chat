@@ -489,7 +489,8 @@ export function hasHistoryBeyond(timeline: EventTimeline): boolean {
   return (timeline.getPaginationToken(Direction.Backward) ?? null) !== null
 }
 
-const MESSAGE_TYPES = [
+/** What a message of the list is made of, asked to the server beyond the sync. */
+export const MESSAGE_TYPES = [
   EventType.RoomMessage,
   EventType.RoomMessageEncrypted,
   ...START_TYPES

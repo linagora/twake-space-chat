@@ -182,6 +182,17 @@ async function prepareWorld(
   }
 }
 
+/** The index the list asks, waited for, never forced. */
+function readBackgroundWorld(
+  client: MatrixClient,
+  discovery: RoomDiscovery | undefined,
+  until: number
+): Promise<DirectWorld | undefined> {
+  return discovery
+    ? readWorld(client, discovery, until, false)
+    : Promise.resolve(undefined)
+}
+
 /**
  * The person of a room of two and the room that is the conversation with
  * them, chosen once the client holds every candidate (PR #1379). Throws when
@@ -192,10 +203,11 @@ async function conversationOf(
   roomId: string,
   { listenerId, discovery }: DirectScope
 ): Promise<{ peerId: string; found: ExistingRoom } | null> {
+  // What is no room of two waits for nothing; the others, for the index the
+  // list asks (not forced: a click and a search alone do)
+  if (client.getRoom(roomId) && !peerOf(client, roomId, listenerId)) return null
   const until = Date.now() + CLICK_DEADLINE_MS
-  const world = discovery
-    ? await readWorld(client, discovery, until)
-    : undefined
+  const world = await readBackgroundWorld(client, discovery, until)
   const guess = peerOf(client, roomId, listenerId, world)
   if (!guess) return null
   if (world && discovery) {

@@ -34,6 +34,7 @@ import { type ThreadPref } from '@/domain/threadFollow'
 
 import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { decryptShown } from './decryptShown'
+import { isKnownEmpty } from './knownEmpty'
 import { localEcho, sameJson } from './localEcho'
 import {
   getParentSpaceIds,
@@ -94,8 +95,6 @@ export class MatrixRoomListReader implements RoomList {
    * opens), sent and not answered yet, or none. Never two at a time.
    */
   #step: 'idle' | 'waiting' | 'sent' = 'idle'
-  /** The first response of the sync is in: before it, `joinedCount` is 0. */
-  #isSynced = false
   /** The tag chosen here, shown before the sync confirms it. */
   readonly #tags = new Map<string, RoomTag | null>()
   /** The folders chosen here, shown before the sync confirms them. */
@@ -147,7 +146,6 @@ export class MatrixRoomListReader implements RoomList {
   fetchRoomListProgress(): Promise<RoomListProgress> {
     const { total } = this.#window()
     return Promise.resolve({
-      isSynced: this.#isSynced,
       shown: Math.min(this.#snapshots.size, total),
       total,
       isLoadingMore: this.#step !== 'idle'
@@ -164,7 +162,6 @@ export class MatrixRoomListReader implements RoomList {
    * over, and the list widens again up to `ROOM_LIST_AUTO_MAX` rooms.
    */
   continueFilling(): void {
-    this.#isSynced = true
     if (this.#step === 'sent') this.#step = 'idle'
     const { end, total } = this.#window()
     if (
@@ -270,6 +267,9 @@ export class MatrixRoomListReader implements RoomList {
             lastReaction: room
               ? findLastReactionToMe(room, userId, lastEvent, this.#isIgnored)
               : null,
+            ...(room && isDirectRoom && !lastEvent && isKnownEmpty(room)
+              ? { isKnownEmpty: true }
+              : {}),
             // ponytail: every member of every room on each refresh; read the
             // typing event itself if large rooms show up in the profiles
             typing: room

@@ -10,8 +10,14 @@ import { type IndexedRoomPeople } from './roomIndex'
  * the rooms the client lacks and answers once a response brought them.
  */
 export interface RoomDiscovery {
-  /** `until`: the time, in ms, past which the wait fails. */
-  fetchIndex(until?: number): Promise<ReadonlyMap<string, IndexedRoomPeople>>
+  /**
+   * `until`: the time, in ms, past which the wait fails. `isForced` false: it
+   * waits for the index the list asks once settled, and asks none.
+   */
+  fetchIndex(
+    until?: number,
+    isForced?: boolean
+  ): Promise<ReadonlyMap<string, IndexedRoomPeople>>
   saveCandidateRooms(roomIds: readonly string[], until?: number): Promise<void>
 }
 
@@ -49,10 +55,11 @@ export interface DirectWorld {
 export async function readWorld(
   client: MatrixClient,
   discovery: RoomDiscovery,
-  until: number
+  until: number,
+  isForced = true
 ): Promise<DirectWorld> {
   const [index, direct] = await Promise.all([
-    discovery.fetchIndex(until),
+    discovery.fetchIndex(until, isForced),
     client.getAccountData(EventType.Direct)
       ? readDirectRooms(client)
       : client.getAccountDataFromServer(EventType.Direct).then(directFrom)

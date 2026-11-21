@@ -129,6 +129,8 @@ export class MatrixChatRepository implements ChatRepository {
   #count: number | null = null
   /** Those asking for the index before the first response. */
   #indexWaiters: (() => void)[] = []
+  /** Those waiting for the index to be asked, who ask none (links, adoption). */
+  #backgroundWaiters: (() => void)[] = []
   /** How many rooms the account has, past the window; 0 while all fit. */
   #countPastWindow = 0
   /** Rooms forgotten here: no choice waits for them. */
@@ -196,14 +198,14 @@ export class MatrixChatRepository implements ChatRepository {
         this.#failWaits(error)
       }
       if (state !== SlidingSyncState.Complete) return
-      this.#count = response?.lists[ROOM_LIST]?.count ?? 0
+      const count = this.#countRooms(response?.lists[ROOM_LIST]?.count)
       if (this.#isIndexStale) {
         this.#isIndexStale = false
         this.#isCaughtUp = false
         // Whoever waited for this response is not held until the list settled
-        if (this.#indexWaiters.length > 0) this.#askIndex(this.#count)
+        if (this.#indexWaiters.length > 0) this.#askIndex(count)
       }
-      this.#catchUpOnceWidened(this.#count)
+      this.#catchUpOnceWidened(count)
     })
     // What the client holds changes outside the sliding sync room data too:
     // timelines (thread replies too), receipts, redactions, and a message
@@ -498,6 +500,7 @@ export class MatrixChatRepository implements ChatRepository {
         : Promise.resolve(new Map())
     this.#index = request
     for (const wake of this.#indexWaiters.splice(0)) wake()
+    for (const wake of this.#backgroundWaiters.splice(0)) wake()
     if (this.#countPastWindow > 0) void this.#catchUpRooms()
     // eslint-disable-next-line no-restricted-syntax -- expected: the callers of the index get the failure, this only asks again
     request.catch(() => {
@@ -505,6 +508,14 @@ export class MatrixChatRepository implements ChatRepository {
       if (this.#index === request) this.#index = null
       this.#isIndexStale = true
     })
+  }
+
+  /** A room joined or left elsewhere: the index read lacks it, read again. */
+  #countRooms(count: number | undefined): number {
+    if (count !== undefined && this.#count !== null && count !== this.#count)
+      this.#index = null
+    this.#count = count ?? 0
+    return this.#count
   }
 
   /**
@@ -524,12 +535,19 @@ export class MatrixChatRepository implements ChatRepository {
   /**
    * The index of the rooms: waits for the first response, then for the
    * request, `until` at the latest; asks again after a failure or a delay.
+   * Not forced, it asks none: it waits for the one the list asks.
    */
   async fetchIndex(
-    until = Date.now() + CLICK_DEADLINE_MS
+    until = Date.now() + CLICK_DEADLINE_MS,
+    isForced = true
   ): Promise<ReadonlyMap<string, IndexedRoomPeople>> {
     if (this.#index === null) {
-      if (this.#count === null) {
+      if (!isForced) {
+        await withinDeadline(
+          new Promise<void>(resolve => this.#backgroundWaiters.push(resolve)),
+          until
+        )
+      } else if (this.#count === null) {
         await withinDeadline(
           new Promise<void>(resolve => this.#indexWaiters.push(resolve)),
           until
@@ -538,7 +556,7 @@ export class MatrixChatRepository implements ChatRepository {
         this.#askIndex(this.#count)
       }
     }
-    const request = this.#index ?? this.fetchIndex(until)
+    const request = this.#index ?? this.fetchIndex(until, isForced)
     try {
       return await withinDeadline(request, until)
     } catch (error) {

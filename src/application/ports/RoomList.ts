@@ -17,8 +17,6 @@ export interface RoomListProgress {
   total: number
   /** The list is widening: a step was asked and its response is not in. */
   isLoadingMore: boolean
-  /** The sliding sync answered for the list: before, `total` 0 means unknown. */
-  isSynced: boolean
 }
 
 /** The rooms the user is in, how they are filed and read. */
