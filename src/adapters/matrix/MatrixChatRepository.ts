@@ -489,9 +489,10 @@ export class MatrixChatRepository implements ChatRepository {
 
   /**
    * The index is asked for every account once the list stopped widening (see
-   * `#askIndexOnceSettled`), or at once by a click, a read of the links, an
-   * adoption or a search: the conversation with a person is found there, whatever the list
-   * loaded (PR #1379). A failure is told to those who ask, and asked again.
+   * `#askIndexOnceSettled`), or at once by a click on « Message » or a search;
+   * the links and the adoption of an opened room wait for the background one
+   * (D774). The conversation with a person is found there, whatever the list
+   * loaded. A failure is told to those who ask, and asked again.
    */
   #askIndex(count: number): void {
     const request: Promise<ReadonlyMap<string, IndexedRoomPeople>> =
