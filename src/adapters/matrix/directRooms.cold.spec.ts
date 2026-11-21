@@ -883,7 +883,10 @@ describe('« Message » chooses among every candidate, whatever the list loaded 
 // without it, nothing created, nothing written to m.direct or
 // app.twake.chat.direct_migrated; adoption does nothing ». It reverses the
 // former « nothing for a minute, then opens ». Range pinned here: still
-// waiting at 10 s, the error given by 30 s.
+// waiting at 10 s, the error given by 30 s. For the links and the adoption,
+// the index answered here at once: the bound is the one of the wait for the
+// candidates; the wait for the background index itself has none (below,
+// « the background reads follow the background index »).
 const STILL_WAITING_MS = 10_000
 const ENDED_BY_MS = 30_000
 
@@ -1068,8 +1071,8 @@ describe('a room of two opened from the list, the list not loaded (saveConversat
     expect(stored(RECORD)).toEqual({ added: { [GROUP.id]: BOB } })
   })
 
-  // Read in the background, the adoption may wait for the index the list
-  // asks: it ends within the bound of a wait
+  // Read in the background, the adoption waits for the index the list asks:
+  // it ends when that index fails
   describe('the index down', () => {
     beforeEach(() => {
       jest.useFakeTimers({
@@ -1135,8 +1138,8 @@ describe('the links of a room of two, the list not loaded (fetchConversationOf, 
     expect(await rooms.fetchConversationOf('!elsewhere:t')).toBeNull()
   })
 
-  // Read in the background, the links may wait for the index the list asks:
-  // the failure comes within the bound of a wait
+  // Read in the background, the links wait for the index the list asks:
+  // they fail when that index fails
   describe('the index down', () => {
     beforeEach(() => {
       jest.useFakeTimers({
@@ -1415,29 +1418,6 @@ describe('every wait of the choice is bounded (PR #1379)', () => {
     const click = await clickAfter(account_, BOB, 5_000 + AT_ONCE_MS)
     expect(click.isDone()).toBe(true)
     expect(await click.result).toEqual({ ok: true, roomId: GROUP.id })
-  })
-
-  it('fails the links and adopts nothing within the bound while the server sends no first response', async () => {
-    const account_ = await coldAccount({
-      loaded: [],
-      unloaded: [NEWER_GROUP, OLD_DM],
-      direct: undefined,
-      serverDirect: { [BOB]: [OLD_DM.id] },
-      auto: false,
-      isStalled: true
-    })
-
-    const links = account_.rooms.fetchConversationOf(NEWER_GROUP.id)
-    const adoption = account_.rooms.saveConversationAdoption(NEWER_GROUP.id)
-    const linksState = watch(links)
-    const adoptionState = watch(adoption)
-    await jest.advanceTimersByTimeAsync(ENDED_BY_MS)
-
-    expect(linksState.isDone()).toBe(true)
-    await expect(links).rejects.toThrow()
-    expect(adoptionState.isDone()).toBe(true)
-    await expect(adoption).resolves.toBeUndefined()
-    expect(account_.save).not.toHaveBeenCalled()
   })
 })
 
@@ -2007,5 +1987,170 @@ describe('the room index sees the rooms joined after it was read', () => {
       conversationRoomId: OLD_PAIR.id,
       formerRoomIds: []
     })
+  })
+})
+
+// Lead, 2026-11-21 (follow-up of D774): the links of a room and its adoption,
+// read in the background when a room opens, wait for the background index,
+// asked only once the room list stopped widening: on a big or slow account
+// later than 20 s after the open (local e2e: banner at 7.2 s on 486 rooms;
+// linagora.com: the index alone 2.3 s). They carry no deadline of their own:
+// they settle when that index answers (the link, the adoption, as usual) or
+// fails (the links reject, the adoption does nothing). The click on
+// « Message » keeps its bound (pinned above).
+describe('the background reads follow the background index, with no deadline of their own', () => {
+  useFakeTimers()
+
+  /** Past the bound of a click (20 s), counted from the open. */
+  const LATE = [25_000, 40_000]
+
+  it.each(LATE)(
+    'shows the link of an old group of two once the index answers, %i ms after the room opened',
+    async lateMs => {
+      const account_ = await coldAccount({
+        loaded: [NEWER_GROUP],
+        unloaded: [OLD_DM],
+        direct: { [BOB]: [OLD_DM.id] },
+        indexDelayMs: lateMs
+      })
+
+      const links = account_.rooms.fetchConversationOf(NEWER_GROUP.id)
+      const state = watch(links)
+      await jest.advanceTimersByTimeAsync(lateMs - AT_ONCE_MS)
+      expect(state.isDone()).toBe(false)
+
+      await jest.advanceTimersByTimeAsync(2 * AT_ONCE_MS)
+      expect(state.isDone()).toBe(true)
+      expect(await links).toEqual({
+        peerId: BOB,
+        conversationRoomId: OLD_DM.id,
+        formerRoomIds: [NEWER_GROUP.id]
+      })
+    }
+  )
+
+  it.each(LATE)(
+    'adopts the group of two opened once the index answers, %i ms after the room opened',
+    async lateMs => {
+      const account_ = await coldAccount({
+        loaded: [GROUP],
+        unloaded: [EMPTY_DM],
+        direct: undefined,
+        serverDirect: { [BOB]: [EMPTY_DM.id] },
+        indexDelayMs: lateMs
+      })
+
+      const adoption = account_.rooms.saveConversationAdoption(GROUP.id)
+      const state = watch(adoption)
+      await jest.advanceTimersByTimeAsync(lateMs - AT_ONCE_MS)
+      expect(state.isDone()).toBe(false)
+      expect(account_.save).not.toHaveBeenCalled()
+
+      await jest.advanceTimersByTimeAsync(2 * AT_ONCE_MS)
+      expect(state.isDone()).toBe(true)
+      expect(account_.stored(EventType.Direct)).toEqual({
+        [BOB]: [EMPTY_DM.id, GROUP.id]
+      })
+      expect(account_.stored(RECORD)).toEqual({ added: { [GROUP.id]: BOB } })
+    }
+  )
+
+  // A server silent for 40 s asks no index: they wait, then follow it
+  it('lets the links and the adoption wait while the server sends no first response, and answers both once it does, 40 s later', async () => {
+    const account_ = await coldAccount({
+      loaded: [],
+      unloaded: [GROUP, EMPTY_DM],
+      direct: undefined,
+      serverDirect: { [BOB]: [EMPTY_DM.id] },
+      auto: false,
+      isStalled: true
+    })
+
+    const links = account_.rooms.fetchConversationOf(GROUP.id)
+    const adoption = account_.rooms.saveConversationAdoption(GROUP.id)
+    const linksState = watch(links)
+    const adoptionState = watch(adoption)
+    await jest.advanceTimersByTimeAsync(40_000)
+    expect(linksState.isDone()).toBe(false)
+    expect(adoptionState.isDone()).toBe(false)
+    expect(account_.save).not.toHaveBeenCalled()
+
+    // The first response brings the open room; the index is asked with it
+    await account_.deliver([GROUP.id])
+    await account_.complete()
+    await jest.advanceTimersByTimeAsync(100)
+    await account_.deliver([EMPTY_DM.id])
+    await account_.complete()
+    await jest.advanceTimersByTimeAsync(AT_ONCE_MS)
+
+    expect(linksState.isDone()).toBe(true)
+    expect(await links).toEqual({
+      peerId: BOB,
+      conversationRoomId: GROUP.id,
+      formerRoomIds: []
+    })
+    expect(adoptionState.isDone()).toBe(true)
+    expect(account_.stored(EventType.Direct)).toEqual({
+      [BOB]: [EMPTY_DM.id, GROUP.id]
+    })
+  })
+
+  /** 300 rooms; the group of two open, the empty DM of Bob not loaded. */
+  const slowList = (): Promise<Account> =>
+    coldAccount({
+      loaded: [GROUP],
+      unloaded: [EMPTY_DM, ...crowd(298)],
+      direct: undefined,
+      serverDirect: { [BOB]: [EMPTY_DM.id] },
+      stepDelayMs: Infinity
+    })
+
+  it('shows the link and adopts the room once the list stops widening 30 s after the open, and the index it asks answers', async () => {
+    const account_ = await slowList()
+    const links = account_.rooms.fetchConversationOf(GROUP.id)
+    const adoption = account_.rooms.saveConversationAdoption(GROUP.id)
+    const linksState = watch(links)
+    const adoptionState = watch(adoption)
+    await jest.advanceTimersByTimeAsync(30_000)
+    expect(account_.index.asked).toBe(0)
+    expect(linksState.isDone()).toBe(false)
+    expect(adoptionState.isDone()).toBe(false)
+
+    await answerSteps(account_)
+    await jest.advanceTimersByTimeAsync(INDEX_AFTER_STOP_MS + AT_ONCE_MS)
+
+    expect(account_.index.asked).toBe(1)
+    expect(linksState.isDone()).toBe(true)
+    expect(await links).toEqual({
+      peerId: BOB,
+      conversationRoomId: GROUP.id,
+      formerRoomIds: []
+    })
+    expect(adoptionState.isDone()).toBe(true)
+    expect(account_.stored(EventType.Direct)).toEqual({
+      [BOB]: [EMPTY_DM.id, GROUP.id]
+    })
+  })
+
+  it('fails the links and adopts nothing when the index the end of the widening asks fails, 30 s after the open, not before', async () => {
+    const account_ = await slowList()
+    account_.index.isDown = true
+    const links = account_.rooms.fetchConversationOf(GROUP.id)
+    const adoption = account_.rooms.saveConversationAdoption(GROUP.id)
+    const linksState = watch(links)
+    const adoptionState = watch(adoption)
+    await jest.advanceTimersByTimeAsync(30_000)
+    expect(linksState.isDone()).toBe(false)
+    expect(adoptionState.isDone()).toBe(false)
+
+    await answerSteps(account_)
+    await jest.advanceTimersByTimeAsync(INDEX_AFTER_STOP_MS + AT_ONCE_MS)
+
+    expect(account_.index.asked).toBeGreaterThanOrEqual(1)
+    expect(linksState.isDone()).toBe(true)
+    await expect(links).rejects.toThrow()
+    expect(adoptionState.isDone()).toBe(true)
+    await expect(adoption).resolves.toBeUndefined()
+    expect(account_.save).not.toHaveBeenCalled()
   })
 })
