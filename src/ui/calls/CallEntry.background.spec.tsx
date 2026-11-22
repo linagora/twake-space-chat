@@ -103,6 +103,8 @@ const isChecked = (name: string): boolean =>
   item(name).getAttribute('aria-checked') === 'true'
 
 beforeEach(() => {
+  // The camera choice a test keeps at Join (2026-11-22) stays in that test
+  localStorage.clear()
   mockJoin.mockClear()
   // The config of jest resets the mocks: the media keeps a pick unless a
   // test says it refuses

@@ -93,6 +93,8 @@ async function pressStart(): Promise<void> {
 }
 
 beforeEach(() => {
+  // The camera choice a test keeps at Join (2026-11-22) stays in that test
+  localStorage.clear()
   mockFrame.state = 'none'
   mockFrame.listeners.clear()
   mockJoin.mockReset()

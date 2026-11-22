@@ -12,6 +12,11 @@ import { type Fixtures, openRoom, signIn, startCall } from './flows'
 import { createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
+  // A test that joined with the camera off kept that choice (need of
+  // 2026-11-22): the other tests open on the camera, leave nothing kept
+  await browser.evaluate(() => {
+    localStorage.removeItem('twake-chat:pre-call-camera')
+  })
   await expectNoAxeViolations(browser)
 })
 
@@ -193,6 +198,47 @@ test('the camera switched off in the screen before the call stays off in the cal
     'aria-pressed',
     'false'
   )
+})
+
+// Need of 2026-11-22: the camera switch opens as the previous meeting left
+// it, kept by the browser (`twake-chat:pre-call-camera`).
+test('the camera switched off for a call is off on the screen before the next one', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Precall kept ${String(Date.now())}`
+  await createRoom(name, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await startCall(fixtures)
+  await screen.getByTestId('precall-camera').click()
+  await expect(screen.getByTestId('precall-camera')).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  )
+  await screen.getByTestId('join-call').click()
+  await expect(screen.getByTestId('call-tile')).toHaveCount(1, {
+    timeout: 30_000
+  })
+
+  await screen.getByTestId('leave-call').click()
+  await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+
+  // The next meeting: off as it was left, the tile says so, nothing refused
+  await startCall(fixtures)
+  const dialog = screen.getByTestId('pre-call-dialog')
+  const tile = screen.getByTestId('precall-preview')
+  await expect(dialog).toBeVisible()
+  await expect(screen.getByTestId('precall-camera')).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  )
+  await expect(screen.getByTestId('precall-camera')).toBeEnabled()
+  await expect(tile.getByText('Camera off')).toBeVisible()
+  await expect(dialog.getByText('Camera access was refused')).toHaveCount(0)
+  expect(await previewPlays(fixtures)).toBe(false)
+  await expectNoAxeViolations(browser)
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toHaveCount(0)
 })
 
 test('a camera the browser refuses: the tile stays, the switch is disabled and says why', async fixtures => {
