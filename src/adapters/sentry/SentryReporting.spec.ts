@@ -183,8 +183,7 @@ describe('report of an error met out of the page', () => {
       new Error('Error sending event'),
       'sdk',
       'error',
-      // The storage class is not in the type of a cause yet
-      cause as never
+      cause
     )
     return jest.mocked(captureException).mock.calls[0]?.[1] as never
   }
