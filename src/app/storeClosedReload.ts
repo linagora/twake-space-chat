@@ -3,6 +3,8 @@
 // by itself (D779), after the call of the tab, and never in a loop.
 import { type CallControls } from '@/application/useCases/calls'
 
+import { withTimeout } from './deadWorker'
+import { flushErrorReporting } from './errorReporting'
 import { reloadPage } from './reloadPage'
 import { type SessionState, transition } from './sessionMachine'
 
@@ -57,6 +59,34 @@ function afterCallChange(calls: readonly TabCall[], then: () => void): void {
 }
 
 /**
+ * The report of the closure reaches the page just before the reload, and
+ * Sentry sends on its own time: the reload waits for it this long at most.
+ */
+const REPORT_FLUSH_MS = 2000
+
+// One reload at a time, however many accounts tell the closure meanwhile
+let isReloading = false
+
+/**
+ * Reloads once the error reporting has sent what it holds, and after
+ * `REPORT_FLUSH_MS` whatever it does (no answer, a failure). The mark is
+ * written at the reload itself.
+ */
+function reloadOnceReported(): void {
+  if (isReloading) return
+  isReloading = true
+  const reload = (): void => {
+    isReloading = false
+    if (markReloaded()) reloadPage()
+  }
+  void withTimeout(
+    flushErrorReporting(REPORT_FLUSH_MS),
+    REPORT_FLUSH_MS,
+    'report_timeout'
+  ).then(reload, reload)
+}
+
+/**
  * The keys store of the page closed: reloads it, at the end of the call of
  * the tab when one goes on, and at most once per tab session in 10 minutes
  * (a second closure inside it changes nothing: the failed sends say what
@@ -66,7 +96,9 @@ function afterCallChange(calls: readonly TabCall[], then: () => void): void {
  * reason `store-closed`); this runs its two effects. The mark is written in
  * `sessionStorage` at the reload, not at the closure, and a tab that cannot
  * write it does not reload. During a call it waits for the next change of
- * the call and decides again, until the call is over.
+ * the call and decides again, until the call is over. The reload itself
+ * waits for the error reporting (`reloadOnceReported`), so from the end of
+ * the call when it was put off.
  *
  * Used by: session.tsx (the event of the shared worker, and the watch of the
  * page where it runs the client).
@@ -88,7 +120,7 @@ export function reloadForClosedStore(
     hasReloaded: hasReloadedLately()
   })
   for (const effect of effects) {
-    if (effect.kind === 'reload' && markReloaded()) reloadPage()
+    if (effect.kind === 'reload') reloadOnceReported()
     if (effect.kind === 'reload-after-call') {
       afterCallChange(calls, () => {
         reloadForClosedStore(getState, getCalls)
