@@ -553,8 +553,10 @@ export const scenarios = [
       await field(page).fill('')
       await field(page).focus()
       await page.keyboard.press('@')
-      await list.waitFor({ timeout: 3_000 }).catch(() => {})
+      // No list shown then closed by Escape, no proof: the run fails
+      await list.waitFor({ timeout: 10_000 })
       await page.keyboard.press('Escape')
+      await list.waitFor({ state: 'hidden', timeout: 3_000 })
       await clearField(page)
       await field(page).focus()
       return measureWhen(page, () => page.keyboard.press('@'), {

@@ -22,7 +22,8 @@ const MAX_LOAD = Number(process.env.BENCH_MAX_LOAD ?? 12)
 /** Reads a result folder: { levels, rows, loads }. */
 function read(dir) {
   const levels = readdirSync(dir)
-    .filter(name => name.endsWith('.jsonl'))
+    // reference-suite.jsonl is the output of the perf e2e suite, not a level
+    .filter(name => name.endsWith('.jsonl') && name !== 'reference-suite.jsonl')
     .map(name => name.replace('.jsonl', ''))
     .sort((a, b) =>
       a === 'idle'
