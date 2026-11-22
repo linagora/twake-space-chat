@@ -387,9 +387,12 @@ function isAffectedBy(queryKey: readonly unknown[], change: Change): boolean {
  * everything `refreshAccount` does.
  *
  * `invalidateQueries` reuses a read in flight of a query that has no data
- * yet: after the first sync (`isFirstSync`) that read began before the sync
- * and would answer the list of before it, so it is cancelled first and a
- * new one starts. Later reads in flight have data, which TanStack Query
+ * yet: after the first sync (`isFirstSync`) the read of the room list began
+ * before the sync and would answer the list of before it, so it is cancelled
+ * first and a new one starts. The room list alone: a cancelled read still
+ * runs in the worker (`rpc.ts` carries no abort), and the other reads may ask
+ * the server (the pins out of the timeline, the own profile), which would
+ * then be asked twice. Later reads in flight have data, which TanStack Query
  * cancels by itself.
  * Used by: LiveUpdates.
  */
@@ -405,9 +408,13 @@ export function refreshChanges(
       String(query.queryKey[0])
     ] === true &&
     changes.some(change => isAffectedBy(query.queryKey, change))
-  // Synchronous: the cancelled queries are idle again before the refetch
+  // Synchronous: the cancelled query is idle again before the refetch
   if (isFirstSync)
-    void queryClient.cancelQueries({ predicate, fetchStatus: 'fetching' })
+    void queryClient.cancelQueries({
+      queryKey: chatKeys.rooms(accountKey),
+      exact: true,
+      fetchStatus: 'fetching'
+    })
   return queryClient.invalidateQueries({ predicate })
 }
 
