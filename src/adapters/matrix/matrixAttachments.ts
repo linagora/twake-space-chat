@@ -53,6 +53,27 @@ function readThumbnail(
   return typeof url === 'string' ? { url, file: null } : null
 }
 
+/** Least long edge of a thumbnail that stays sharp in the 320 px box. */
+const MIN_IMAGE_THUMBNAIL_EDGE = 600
+
+/** Whether the message has a still worth showing in place of its file. */
+function hasUsableThumbnail(
+  msgtype: unknown,
+  info: Record<string, unknown>
+): boolean {
+  if (readThumbnail(info) === null) return false
+  if (msgtype === 'm.video') return true
+  if (msgtype !== 'm.image') return false
+  // A tiny thumbnail of another client would show blurred in the 320 px box.
+  const size = info.thumbnail_info
+  return (
+    isRecord(size) &&
+    typeof size.w === 'number' &&
+    typeof size.h === 'number' &&
+    Math.max(size.w, size.h) >= MIN_IMAGE_THUMBNAIL_EDGE
+  )
+}
+
 /** Whether the message points at its file: `url`, or `file` when encrypted. */
 export function hasMediaFile(content: Record<string, unknown>): boolean {
   return typeof content.url === 'string' || readEncryptedFile(content) !== null
@@ -95,9 +116,7 @@ export function readAttachment(event: MatrixEvent): Attachment | null {
       isRecord(info) && typeof info.duration === 'number'
         ? info.duration
         : null,
-    ...((msgtype === 'm.video' || msgtype === 'm.image') &&
-    isRecord(info) &&
-    readThumbnail(info) !== null
+    ...(isRecord(info) && hasUsableThumbnail(msgtype, info)
       ? { hasThumbnail: true }
       : {}),
     ...(msgtype === 'm.audio' && isRecord(content[VOICE_KEY])
@@ -399,7 +418,7 @@ async function uploadBytes(
 
 /**
  * The bytes of the file of a message, decrypted when it is encrypted; with
- * `thumbnail`, those of the still of a video.
+ * `thumbnail`, those of the still of a video or an image.
  */
 export async function downloadAttachment(
   client: MatrixClient,
