@@ -1,4 +1,4 @@
-import { captureException, init, reactErrorHandler } from '@sentry/react'
+import { captureException, flush, init, reactErrorHandler } from '@sentry/react'
 
 import {
   attachFeedback,
@@ -34,6 +34,11 @@ export interface StartedSentry {
     operation: string,
     cause?: DiagnosticCause
   ) => void
+  /**
+   * Sends what Sentry still holds, `timeoutMs` at most: false when it could
+   * not send everything in time. Asked before the page reloads by itself.
+   */
+  flush: (timeoutMs: number) => Promise<boolean>
 }
 
 export interface ReactErrorHandlers {
@@ -110,6 +115,7 @@ export function startSentry(options: SentryOptions): StartedSentry {
     setColorScheme: scheme => {
       feedback?.setTheme(scheme)
     },
-    report: captureDiagnostic
+    report: captureDiagnostic,
+    flush
   }
 }
