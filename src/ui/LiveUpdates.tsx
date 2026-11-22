@@ -17,7 +17,8 @@ const isSyncAnswer = (change: Change): boolean =>
 
 /**
  * Refetches what the screens show when the client says something changed
- * (new message, read state...). Bursts are merged into one refetch.
+ * (new message, read state...). Bursts are merged into one refetch, except
+ * the first answer of the sync, which is read at once.
  */
 export function LiveUpdates(): null {
   const { app, accountKey } = useChatApp()
