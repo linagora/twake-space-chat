@@ -53,12 +53,25 @@ const CHUNKS = [
   './EmojiPickerPanel'
 ]
 
-/** Each chunk tells when it is fetched; those of `failing` fail to load. */
+// The names of the emojis, one file per language of the app (emojibase)
+const EMOJI_DATA = ['en', 'fr', 'de', 'es', 'it', 'ru', 'vi'].map(
+  lang => `emojibase-data/${lang}/compact.json`
+)
+
+/**
+ * Each chunk tells when it is fetched; those of `failing` fail to load. The
+ * emoji data of each language tells it too.
+ */
 const prefetchWatching = async (
   failing: readonly string[] = []
-): Promise<{ prefetch: () => () => void; fetched: string[] }> => {
+): Promise<{ prefetch: (lang?: string) => () => void; fetched: string[] }> => {
   const fetched: string[] = []
   jest.resetModules()
+  for (const data of EMOJI_DATA)
+    jest.doMock(data, () => {
+      fetched.push(data)
+      return []
+    })
   for (const chunk of CHUNKS)
     jest.doMock(chunk, () => {
       if (failing.includes(chunk)) throw new Error('chunk not found')
@@ -98,7 +111,8 @@ const withIdleCallbacks = (): {
 
 afterEach(() => {
   jest.useRealTimers()
-  for (const chunk of CHUNKS) jest.dontMock(chunk)
+  for (const chunk of [...CHUNKS, ...EMOJI_DATA]) jest.dontMock(chunk)
+  Reflect.deleteProperty(navigator, 'connection')
   Reflect.deleteProperty(globalThis, 'requestIdleCallback')
   Reflect.deleteProperty(globalThis, 'cancelIdleCallback')
 })
@@ -163,4 +177,110 @@ test('a chunk that fails to load leaves the others fetched', async () => {
     expect.arrayContaining(CHUNKS.filter(chunk => chunk !== './PollDialog'))
   )
   expect(fetched).not.toContain('./PollDialog')
+})
+
+/*
+ * Need of 2026-11-22 (perf bench: the first opening of the emoji picker of a
+ * page takes ~380 ms against ~30 ms afterwards): the names of the emojis are
+ * fetched when the picker opens first. The idle prefetch of D534 fetches them
+ * too, in the language of the app alone.
+ */
+const emojiDataOf = (fetched: readonly string[]): string[] =>
+  fetched.filter(file => EMOJI_DATA.includes(file))
+
+test('the emoji names of the language of the app are fetched once the browser is idle', async () => {
+  const browser = withIdleCallbacks()
+  const { prefetch, fetched } = await prefetchWatching()
+  jest.useFakeTimers()
+
+  prefetch('fr-FR')
+  await jest.advanceTimersByTimeAsync(60_000)
+  expect(emojiDataOf(fetched)).toEqual([])
+
+  browser.idle()
+  await jest.advanceTimersByTimeAsync(0)
+  expect(emojiDataOf(fetched)).toEqual(['emojibase-data/fr/compact.json'])
+})
+
+test('without idle callbacks, the emoji names are fetched two seconds later', async () => {
+  const { prefetch, fetched } = await prefetchWatching()
+  jest.useFakeTimers()
+
+  prefetch('de')
+  await jest.advanceTimersByTimeAsync(1999)
+  expect(emojiDataOf(fetched)).toEqual([])
+
+  await jest.advanceTimersByTimeAsync(1)
+  expect(emojiDataOf(fetched)).toEqual(['emojibase-data/de/compact.json'])
+})
+
+test('a language without emoji names of its own fetches the English ones', async () => {
+  const { prefetch, fetched } = await prefetchWatching()
+  jest.useFakeTimers()
+
+  prefetch('pt-BR')
+  await jest.advanceTimersByTimeAsync(2000)
+
+  expect(emojiDataOf(fetched)).toEqual(['emojibase-data/en/compact.json'])
+})
+
+test('leaving before the browser is idle fetches no emoji names', async () => {
+  const browser = withIdleCallbacks()
+  const { prefetch, fetched } = await prefetchWatching()
+  jest.useFakeTimers()
+
+  prefetch('fr')()
+  browser.idle()
+  await jest.advanceTimersByTimeAsync(0)
+
+  expect(fetched).toEqual([])
+})
+
+/*
+ * Need of 2026-11-22: a user who asked the browser to save data
+ * (`navigator.connection.saveData`) downloads nothing ahead; each panel and
+ * the emoji names then load at their first use, as before D534. Safari and
+ * Firefox have no `navigator.connection`: the tests above run without one.
+ */
+const withConnection = (connection: { saveData: boolean }): void => {
+  Object.defineProperty(navigator, 'connection', {
+    value: connection,
+    configurable: true
+  })
+}
+
+test('a browser that saves data fetches nothing ahead once idle', async () => {
+  withConnection({ saveData: true })
+  const browser = withIdleCallbacks()
+  const { prefetch, fetched } = await prefetchWatching()
+  jest.useFakeTimers()
+
+  prefetch('fr')
+  browser.idle()
+  await jest.advanceTimersByTimeAsync(60_000)
+
+  expect(fetched).toEqual([])
+})
+
+test('a browser that saves data, without idle callbacks, fetches nothing ahead', async () => {
+  withConnection({ saveData: true })
+  const { prefetch, fetched } = await prefetchWatching()
+  jest.useFakeTimers()
+
+  prefetch('fr')
+  await jest.advanceTimersByTimeAsync(60_000)
+
+  expect(fetched).toEqual([])
+})
+
+// Guard: green before the change
+test('a browser that does not save data still fetches the chunks ahead', async () => {
+  withConnection({ saveData: false })
+  const { prefetch, fetched } = await prefetchWatching()
+  jest.useFakeTimers()
+
+  prefetch('fr')
+  await jest.advanceTimersByTimeAsync(2000)
+
+  expect(fetched).toEqual(expect.arrayContaining(CHUNKS))
 })
