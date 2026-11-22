@@ -331,7 +331,9 @@ export class MatrixMessageSender implements MessageSender {
         reason ? { reason } : undefined
       )
     } catch {
-      if (target?.unmarkLocallyRedacted()) {
+      // Only our own echo: unmark clears a real redaction too
+      if (target?.localRedactionEvent() === echo) {
+        target.unmarkLocallyRedacted()
         room.emit(RoomEvent.RedactionCancelled, echo, room)
       }
       return { ok: false, error: 'request_failed' }
