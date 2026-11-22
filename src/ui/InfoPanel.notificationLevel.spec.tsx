@@ -132,7 +132,10 @@ const settle = (): Promise<void> =>
     await new Promise(resolve => setTimeout(resolve, 400))
   })
 
-/** The push rules as the sync brings them: account data of no room. */
+/**
+ * The push rules as the sync brings them: the adapter tells them as a change
+ * of everything, so that the view of the open room is read again.
+ */
 async function syncBringsRules(
   repository: InMemoryChatRepository,
   level: NotificationLevel
@@ -147,7 +150,7 @@ async function syncBringsRules(
   )
   tell.mockRestore()
   act(() => {
-    repository.notifyChange([{ kind: 'account' }])
+    repository.notifyChange([{ kind: 'all' }])
   })
   await settle()
 }
@@ -226,6 +229,51 @@ describe('the notification level of a room, in « More » of its info', () => {
   it('shows a level changed on another device once the sync brings the push rules', async () => {
     const { repository } = setup()
     expect(await checkedLevel()).toEqual([expect.stringMatching(LABELS.all)])
+
+    await syncBringsRules(repository, 'none')
+
+    await waitFor(async () => {
+      expect(await checkedLevel()).toEqual([expect.stringMatching(LABELS.none)])
+    })
+  })
+
+  it('goes back to an accepted level the view has not read yet when the next change is refused', async () => {
+    // « Mentions » is accepted, its rules not back yet; « Nothing » is refused
+    const answers: Answer[] = [
+      { ok: true },
+      { ok: false, error: 'request_failed' }
+    ]
+    const { saved } = setup(() =>
+      Promise.resolve(answers.shift() ?? { ok: true })
+    )
+    await checkedLevel()
+    await choose('mentions')
+    await settle()
+    expect(await checkedLevel()).toEqual([
+      expect.stringMatching(LABELS.mentions)
+    ])
+
+    await choose('none')
+
+    // Read before the menu opens again: an open menu hides the rest
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /The action failed/
+    )
+    expect(saved).toHaveBeenLastCalledWith(ROOM, 'none')
+    expect(await checkedLevel()).toEqual([
+      expect.stringMatching(LABELS.mentions)
+    ])
+  })
+
+  it('shows a level changed on another device after the view caught up with the one chosen here', async () => {
+    const { repository } = setup(() => Promise.resolve({ ok: true }))
+    await checkedLevel()
+    await choose('mentions')
+    await settle()
+    await syncBringsRules(repository, 'mentions')
+    expect(await checkedLevel()).toEqual([
+      expect.stringMatching(LABELS.mentions)
+    ])
 
     await syncBringsRules(repository, 'none')
 

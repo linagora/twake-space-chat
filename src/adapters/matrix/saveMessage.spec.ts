@@ -592,6 +592,82 @@ const linksOf = (content: Record<string, unknown>): string =>
     typeof content.formatted_body === 'string' ? content.formatted_body : ''
   )
 
+// The same at once, where the message is not a plain one of the room
+describe('MatrixChatRepository, a reply of a thread or a corrected message deleted before the server answers', () => {
+  let homeserver: FakeHomeserver
+  let answer: () => void = () => undefined
+
+  afterEach(async () => {
+    answer()
+    await homeserver.close()
+  })
+
+  /** A server that accepts, but only once `answer()` is called. */
+  const heldServer = async (): Promise<FakeHomeserver> => {
+    homeserver = await startFakeHomeserver(
+      200,
+      new Promise<void>(resolve => {
+        answer = resolve
+      })
+    )
+    return homeserver
+  }
+
+  const tick = (): Promise<void> =>
+    new Promise(resolve => setTimeout(resolve, 20))
+
+  it('shows a reply of a thread as deleted, in its thread, while the server has not answered', async () => {
+    const repository = await repositoryHolding(await heldServer(), [
+      aQuestion(),
+      anEvent(
+        '$m',
+        ME,
+        {
+          msgtype: 'm.text',
+          body: 'the canteen',
+          'm.relates_to': { rel_type: 'm.thread', event_id: '$q' }
+        },
+        3
+      )
+    ])
+    const inThread = async (): Promise<unknown> =>
+      ((await repository.timelines.fetchThreadMessages(ROOM_ID, '$q')) ?? [])
+        .filter(message => message.id === '$m')
+        .map(({ text, notice }) => ({ text, notice }))
+    expect(await inThread()).toEqual([{ text: 'the canteen', notice: null }])
+
+    const deleting = repository.messageSender.saveRedaction(ROOM_ID, '$m')
+    await tick()
+
+    expect(await inThread()).toMatchObject([{ notice: 'deleted' }])
+    answer()
+    expect(await deleting).toEqual({ ok: true })
+  })
+
+  it('shows a corrected message as deleted, not its correction, while the server has not answered', async () => {
+    const repository = await repositoryHolding(await heldServer(), [
+      aQuestion(),
+      aReply('$q'),
+      itsEdit()
+    ])
+    const inRoom = async (): Promise<unknown> =>
+      (await repository.timelines.fetchRoomMessages(ROOM_ID))
+        .filter(message => message.id === '$m')
+        .map(({ text, notice }) => ({ text, notice }))
+    expect(await inRoom()).toMatchObject([
+      { text: 'at noon, downstairs', notice: null }
+    ])
+
+    const deleting = repository.messageSender.saveRedaction(ROOM_ID, '$m')
+    await tick()
+
+    expect(await inRoom()).toMatchObject([{ notice: 'deleted' }])
+    expect(JSON.stringify(await inRoom())).not.toContain('noon')
+    answer()
+    expect(await deleting).toEqual({ ok: true })
+  })
+})
+
 describe('MatrixChatRepository caption edit', () => {
   let homeserver: FakeHomeserver
 

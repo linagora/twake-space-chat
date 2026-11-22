@@ -470,7 +470,10 @@ describe('MatrixChatRepository', () => {
         roomId: '!other:twake.app'
       } as never
     )
-    client.emit(ClientEvent.AccountData, {} as never)
+    client.emit(
+      ClientEvent.AccountData,
+      new MatrixEvent({ type: EventType.Direct, content: {} })
+    )
     await Promise.resolve()
 
     expect(told).toHaveBeenCalledTimes(1)
@@ -478,6 +481,23 @@ describe('MatrixChatRepository', () => {
       { kind: 'typing', roomId: '!other:twake.app' },
       { kind: 'account', roomId: undefined }
     ])
+  })
+
+  // A level changed on another device: the open room reads it from its view,
+  // which an `account` change of no room does not refresh
+  it('tells new push rules as a change that refreshes every view', async () => {
+    const { client, repository } = setup()
+    const told = jest.fn()
+    repository.subscribe(told)
+
+    client.emit(
+      ClientEvent.AccountData,
+      new MatrixEvent({ type: EventType.PushRules, content: { global: {} } })
+    )
+    await Promise.resolve()
+
+    expect(told).toHaveBeenCalledTimes(1)
+    expect(told).toHaveBeenCalledWith([{ kind: 'all' }])
   })
 
   it('keeps what changed during a response and tells it once the response is read (D518)', async () => {
