@@ -980,7 +980,8 @@
     "join": "Dem Anruf beitreten (%{smart_count} Person) |||| Dem Anruf beitreten (%{smart_count} Personen)",
     "preCall": {
       "encrypted": "Dieser Anruf ist Ende-zu-Ende-verschlüsselt",
-      "cameraRefused": "Der Zugriff auf die Kamera wurde verweigert"
+      "cameraRefused": "Der Zugriff auf die Kamera wurde verweigert",
+      "cameraOff": "Kamera aus"
     },
     "microphoneDevice": "Mikrofon-Gerät",
     "cameraDevice": "Kamera-Gerät",

@@ -497,3 +497,285 @@ describe('the toasts of the room list', () => {
     expect(screen.queryByText('folders.created')).not.toBe(null)
   })
 })
+
+// Clément, 2026-11-21: « a space behaves like any conversation »: it sinks
+// when nothing new happens in its channels, and a message in one of them
+// lifts the whole space, its channels under it (D190). Its row says when
+// that message was sent, never an older time of its own.
+describe('a space in the room list, by its most recent room', () => {
+  const MINUTE = 60_000
+  const DAY = 24 * 60 * MINUTE
+  const now = Date.now()
+  let nextIndex = 100
+
+  const listed = (
+    name: string,
+    sentAt: number,
+    room: Partial<RoomListEntry['room']> = {}
+  ): RoomListEntry => {
+    nextIndex += 1
+    return {
+      ...entry(nextIndex, sentAt),
+      room: aRoom({ id: `!${name}`, name, ...room })
+    }
+  }
+  const aSpace = (
+    name: string,
+    sentAt: number,
+    parentSpaceIds: string[] = []
+  ): RoomListEntry => listed(name, sentAt, { isSpace: true, parentSpaceIds })
+  const aChannel = (
+    name: string,
+    sentAt: number,
+    space: string
+  ): RoomListEntry => listed(name, sentAt, { parentSpaceIds: [`!${space}`] })
+
+  /** As `fetchRoomList` hands the rooms to the list: the last to move first. */
+  const fetched = (entries: RoomListEntry[]): RoomListEntry[] =>
+    copied(entries).sort((a, b) => b.lastActivityAt - a.lastActivityAt)
+
+  async function renderRooms(entries: RoomListEntry[]): Promise<QueryClient> {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } }
+    })
+    client.setQueryData(chatKeys.rooms('account'), fetched(entries))
+    client.setQueryData(chatKeys.sync('account'), 'ready')
+    renderWithTheme(
+      <QueryClientProvider client={client}>
+        <RoomList />
+      </QueryClientProvider>
+    )
+    await screen.findAllByTestId('room-name')
+    return client
+  }
+
+  /** The names of the rows, from the top of the list down. */
+  const namesShown = (): (string | null)[] =>
+    screen.getAllByTestId('room-name').map(name => name.textContent)
+
+  /** The time each row of that name shows; null for a row that shows none. */
+  const timesOf = (name: string): (string | null)[] =>
+    screen
+      .getAllByTestId('room-name')
+      .filter(element => element.textContent === name)
+      .map(element => {
+        // Up to the row: the smallest box that holds this name alone
+        let box: HTMLElement = element
+        while (
+          box.parentElement?.querySelectorAll('[data-testid="room-name"]')
+            .length === 1
+        )
+          box = box.parentElement
+        return (
+          box.querySelector('[data-testid="room-time"]')?.textContent ?? null
+        )
+      })
+  const timeOf = (name: string): string | null => {
+    const times = timesOf(name)
+    expect(times).toHaveLength(1)
+    return times[0] ?? null
+  }
+
+  const fold = async (hidden: string): Promise<void> => {
+    fireEvent.click(screen.getByRole('button', { expanded: true }))
+    await waitFor(() => {
+      expect(screen.queryByText(hidden)).toBeNull()
+    })
+  }
+
+  beforeEach(() => {
+    // jsdom has no User Timing: the mark of the time to the room list
+    performance.getEntriesByName = () => []
+    performance.mark = () => ({}) as PerformanceMark
+    mockRoute.path = '/rooms/!room0'
+  })
+  afterEach(() => {
+    localStorage.clear()
+  })
+
+  describe('its place', () => {
+    it('sits with its channels above an older room and under a more recent one', async () => {
+      await renderRooms([
+        aSpace('Projet', now - 6 * DAY),
+        aChannel('Annonces', now - 3 * DAY, 'Projet'),
+        aChannel('Dev', now - 10 * MINUTE, 'Projet'),
+        listed('Alice', now - MINUTE),
+        listed('Bob', now - 2 * DAY)
+      ])
+
+      const names = namesShown()
+      expect(names).toHaveLength(5)
+      expect(names.slice(0, 2)).toEqual(['Alice', 'Projet'])
+      expect(names.slice(2, 4).sort()).toEqual(['Annonces', 'Dev'])
+      expect(names[4]).toBe('Bob')
+    })
+
+    it('a recent message in a channel of a sub-space lifts the top space', async () => {
+      await renderRooms([
+        aSpace('Projet', now - 6 * DAY),
+        aSpace('Equipe', now - 5 * DAY, ['!Projet']),
+        aChannel('Dev', now - 10 * MINUTE, 'Equipe'),
+        listed('Alice', now - MINUTE),
+        listed('Bob', now - 2 * DAY)
+      ])
+
+      expect(namesShown()).toEqual(['Alice', 'Projet', 'Equipe', 'Dev', 'Bob'])
+    })
+
+    it('sinks under a room while its channels are older, and rises as a block when a message arrives in one', async () => {
+      const space = aSpace('Projet', now - 6 * DAY)
+      const channel = aChannel('Dev', now - 3 * DAY, 'Projet')
+      const bob = listed('Bob', now - 2 * DAY)
+      const client = await renderRooms([space, channel, bob])
+      expect(namesShown()).toEqual(['Bob', 'Projet', 'Dev'])
+
+      act(() => {
+        client.setQueryData(
+          chatKeys.rooms('account'),
+          fetched([
+            space,
+            { ...aChannel('Dev', now, 'Projet'), room: channel.room },
+            bob
+          ])
+        )
+      })
+
+      await waitFor(() => {
+        expect(namesShown()).toEqual(['Projet', 'Dev', 'Bob'])
+      })
+    })
+  })
+
+  describe('the time of its row', () => {
+    it('is the time of the most recent message of its channels', async () => {
+      await renderRooms([
+        aSpace('Projet', now - 4 * DAY),
+        aChannel('Annonces', now - 3 * DAY, 'Projet'),
+        aChannel('Dev', now - 2 * MINUTE, 'Projet')
+      ])
+
+      expect(timeOf('Dev')).not.toBeNull()
+      expect(timeOf('Projet')).toBe(timeOf('Dev'))
+    })
+
+    it('counts the channels of its sub-spaces', async () => {
+      await renderRooms([
+        aSpace('Projet', now - 4 * DAY),
+        aChannel('Annonces', now - 3 * DAY, 'Projet'),
+        aSpace('Equipe', now - 5 * DAY, ['!Projet']),
+        aChannel('Dev', now - 2 * MINUTE, 'Equipe')
+      ])
+
+      expect(timeOf('Dev')).not.toBeNull()
+      expect(timeOf('Projet')).toBe(timeOf('Dev'))
+    })
+
+    it('is, on the row of a sub-space, the time of the most recent of its own channels', async () => {
+      await renderRooms([
+        aSpace('Projet', now - 4 * DAY),
+        aSpace('Equipe', now - 5 * DAY, ['!Projet']),
+        aChannel('Dev', now - 2 * MINUTE, 'Equipe')
+      ])
+
+      expect(timeOf('Dev')).not.toBeNull()
+      expect(timeOf('Equipe')).toBe(timeOf('Dev'))
+    })
+
+    it('stays that time once the space is folded', async () => {
+      await renderRooms([
+        aSpace('Projet', now - 4 * DAY),
+        aChannel('Dev', now - 2 * MINUTE, 'Projet')
+      ])
+      const newest = timeOf('Dev')
+      expect(newest).not.toBeNull()
+
+      await fold('Dev')
+
+      expect(timeOf('Projet')).toBe(newest)
+    })
+
+    it('stays its own when nothing under it is more recent', async () => {
+      await renderRooms([
+        aSpace('Projet', now - 2 * MINUTE),
+        aChannel('Dev', now - 3 * DAY, 'Projet'),
+        // A room that moved at the same time as the space: what that time reads
+        listed('Alice', now - 2 * MINUTE)
+      ])
+
+      expect(timeOf('Alice')).not.toBeNull()
+      expect(timeOf('Projet')).toBe(timeOf('Alice'))
+      expect(timeOf('Projet')).not.toBe(timeOf('Dev'))
+    })
+
+    it('is that time for a pinned space too', async () => {
+      await renderRooms([
+        { ...aSpace('Projet', now - 4 * DAY), tag: 'favourite' },
+        aChannel('Dev', now - 2 * MINUTE, 'Projet'),
+        listed('Bob', now - 2 * DAY)
+      ])
+
+      const newest = timeOf('Dev')
+      expect(newest).not.toBeNull()
+      // Wherever the pinned space is drawn, each of its rows says the same
+      const shown = timesOf('Projet')
+      expect(shown.length).toBeGreaterThan(0)
+      for (const time of shown) expect(time).toBe(newest)
+    })
+
+    it('moves to the time of a message that arrives in a channel', async () => {
+      const space = aSpace('Projet', now - 6 * DAY)
+      const channel = aChannel('Dev', now - 3 * DAY, 'Projet')
+      // A room that moves at the time of the message to come: what it reads
+      const alice = listed('Alice', now)
+      const client = await renderRooms([space, channel, alice])
+      const arrived = timeOf('Alice')
+      expect(arrived).not.toBeNull()
+      expect(timeOf('Projet')).not.toBe(arrived)
+
+      act(() => {
+        client.setQueryData(
+          chatKeys.rooms('account'),
+          fetched([
+            space,
+            { ...aChannel('Dev', now, 'Projet'), room: channel.room },
+            alice
+          ])
+        )
+      })
+
+      await waitFor(() => {
+        expect(timeOf('Dev')).toBe(arrived)
+      })
+      expect(timeOf('Projet')).toBe(arrived)
+    })
+
+    it('moves to the time of a message that arrives in a channel while it is folded', async () => {
+      const space = aSpace('Projet', now - 6 * DAY)
+      const channel = aChannel('Dev', now - 3 * DAY, 'Projet')
+      const alice = listed('Alice', now)
+      const client = await renderRooms([space, channel, alice])
+      const arrived = timeOf('Alice')
+      expect(arrived).not.toBeNull()
+      await fold('Dev')
+      const before = timeOf('Projet')
+
+      act(() => {
+        client.setQueryData(
+          chatKeys.rooms('account'),
+          fetched([
+            space,
+            { ...aChannel('Dev', now, 'Projet'), room: channel.room },
+            alice
+          ])
+        )
+      })
+
+      // The block rose over Alice: the list took the message
+      await waitFor(() => {
+        expect(namesShown()).toEqual(['Projet', 'Alice'])
+      })
+      expect(before).not.toBe(arrived)
+      expect(timeOf('Projet')).toBe(arrived)
+    })
+  })
+})

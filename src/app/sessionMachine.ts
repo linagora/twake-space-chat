@@ -56,7 +56,7 @@ export type SessionEffect =
 
 /**
  * The browser closed the keys store under the running client: every send
- * fails until the page loads again (Dxxx).
+ * fails until the page loads again (D779).
  */
 interface StoreClosedEvent {
   type: 'session-ended'

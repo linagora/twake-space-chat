@@ -37,9 +37,8 @@ async function readStorageLeft(
  * store itself (a second connection there would block its upgrades and its
  * deletion). A connection the browser closes gets a `close` event (measured
  * on Chrome 156, page and shared worker); a normal `close()` fires nothing.
- * That the browser closes this database together with the keys store is
- * inferred from the incident (the connections of several databases were
- * gone at once), not measured. On that event, once: a report
+ * One forced closure closes every database of the origin, in the page and
+ * in the shared worker alike (measured with four). On that event, once: a report
  * `keys-store-closed` with the storage left as a class, then `onClosed`.
  * The report goes first: the owner reloads the page that sends it. After it
  * the watch is over: watch again for the next closure.

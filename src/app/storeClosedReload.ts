@@ -1,6 +1,6 @@
 // The browser closed the keys store under the running client (chat-ng,
 // 2026-11-21): every send fails until the page loads again. The page reloads
-// by itself (Dxxx), after the call of the tab, and never in a loop.
+// by itself (D779), after the call of the tab, and never in a loop.
 import { type CallControls } from '@/application/useCases/calls'
 
 import { reloadPage } from './reloadPage'

@@ -39,7 +39,7 @@ the side pane, beside the conversation (D103). Its call asks for the
 page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47), which draws
 it in a call window on its other tabs, while on the Chat tab the frame
 stays in place (D594); below 769 px the call shows alone, and `?call=start`
-opens the screen before the call (D91, D751: room name, camera preview, microphone and camera switches, device pickers; its choice is what `join` gets, a refused input never fails the join). While a call lasts, the frame
+opens the screen before the call (D91, D751, D778: room name, the camera on in a 16:9 tile with the blur of D715, the microphone and camera switches and the background menu over it, device pickers in a row under it; the camera comes from `CallMedia.openCameraPreview`, never `getUserMedia`; its choice is what `join` gets, a refused input never fails the join). While a call lasts, the frame
 shows the room of the call, under its name, its conversation beside it,
 whichever room it is (D195). It is a route,
 never a condition on `TWAKE_SPACE_URL`; a page loaded under `/embed/` keeps
@@ -379,7 +379,7 @@ and account (`accountTarget`). A port method answers a promise, or is a `subscri
 answering its unsubscribe; nothing in `adapters/matrix/` may touch
 `window` or `document`. Without a shared worker the page runs the client.
 A worker that lost its network while it lists a running session is replaced at boot: `reloadIfWorkerDead` (`running()` bounded at 10 s, probe and page fetch together, `start` bounded at 60 s) probes it, then `stopAll`, a new worker name (`workerGeneration`) and a reload, once per tab session (the mark is cleared on a healthy boot), also after the start of the only account failed (`reloadIfStartFailed`); a boot that fails ends on the sign-in screen, never the splash (D676, issue #1210). A silent `running()` is inconclusive and probed (recovery only if the probe fails while the page reaches the server; adding an account waits up to 60 s for `running()`, then fails with `chat_start_failed`); the recovery mark is written before `stopAll` and stays set after a recovery; two tabs may each recover once; the check is awaited before the start of every tab joining a running session (D674).
-The browser may close the IndexedDB of the origin under the running client, and every send then fails: `watchKeysStore` (in the worker, or in the page that runs the client) reports it, the worker sends `'store-closed'`, the page reloads once its call is over, at most once in 10 minutes (`storeClosedReload.ts`), and the next `control.start` replaces the dead client (Dxxx).
+The browser may close the IndexedDB of the origin under the running client, and every send then fails: `watchKeysStore` (in the worker, or in the page that runs the client) reports it, the worker sends `'store-closed'`, the page reloads once its call is over, at most once in 10 minutes (`storeClosedReload.ts`), and the next `control.start` replaces the dead client (D779).
 
 `startMatrixChat` starts the Rust crypto: the keys live in IndexedDB
 (`useIndexedDB: false` only in tests), encrypted with a key kept beside the

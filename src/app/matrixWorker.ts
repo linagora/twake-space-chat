@@ -22,7 +22,7 @@ import { createWorkerDiagnostics } from './workerDiagnostics'
 /**
  * Sent to the tabs: the session ended, another owner took the keys, an
  * account started (the tabs that run the page add it), or the browser closed
- * the keys store under the client (the tabs reload, Dxxx).
+ * the keys store under the client (the tabs reload, D779).
  */
 export type SharedSessionEvent =
   SessionEnd | 'taken-over' | 'started' | 'store-closed'
@@ -93,7 +93,7 @@ interface Running {
   /**
    * The browser closed the keys store under this client: its sends fail for
    * good. It runs on (the signalling of a call goes through it) until a tab
-   * starts the account again, which replaces it (Dxxx).
+   * starts the account again, which replaces it (D779).
    */
   isStoreClosed: boolean
   /** Stops the client and frees its keys store, telling no tab. */
