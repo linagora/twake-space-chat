@@ -41,7 +41,10 @@ export function ImagePreview({
   isTipBelow = false
 }: ImagePreviewProps): ReactElement {
   const [isLoaded, setIsLoaded] = useState(false)
-  const [isFailed, setIsFailed] = useState(false)
+  // The source the <img> failed on, not a flag: a new source (the file,
+  // after its thumbnail failed) is tried, with no Effect to reset it
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const isFailed = failedSrc !== null && failedSrc === src
   return (
     <Tooltip
       title={label}
@@ -83,7 +86,7 @@ export function ImagePreview({
               setIsLoaded(true)
             }}
             onError={() => {
-              setIsFailed(true)
+              setFailedSrc(src)
             }}
             sx={{
               display: 'block',

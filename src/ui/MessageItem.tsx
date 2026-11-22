@@ -116,7 +116,7 @@ import {
 } from './queries'
 import { readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useSendTiming } from './sendTiming'
-import { useAttachmentPreview, useVideoPoster } from './useAttachmentPreview'
+import { useSmallPreview, useVideoPoster } from './useAttachmentPreview'
 import { useAutoplay } from './useAutoplay'
 import { type Translate, useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
@@ -773,7 +773,7 @@ function MessageItemView({
     gifsOff && message.attachment !== null && isGif(message.attachment)
   const attachment = isHiddenGif ? null : message.attachment
   // A video is never downloaded here (D525): the viewer plays it (D587)
-  const preview = useAttachmentPreview(roomId, message.id, attachment, false)
+  const preview = useSmallPreview(roomId, message.id, attachment, false)
   const videoPoster = useVideoPoster(roomId, message.id, attachment)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
   // A PDF opens in the viewer where the browser shows one, else downloads
