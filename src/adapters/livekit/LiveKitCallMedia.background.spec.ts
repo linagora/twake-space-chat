@@ -57,8 +57,47 @@ const cameraTrack = (): object => ({
   getProcessor: () => mockProcessor
 })
 
+// The camera of the screen before a call (need of 2026-11-21): a local video
+// track of LiveKit, outside any room, with its own processor
+interface PreviewTrack {
+  attach: jest.Mock
+  detach: jest.Mock
+  stop: jest.Mock
+  setProcessor: jest.Mock<Promise<void>, [unknown]>
+  stopProcessor: jest.Mock<Promise<void>, []>
+  getProcessor: () => unknown
+}
+let mockPreviewTracks: PreviewTrack[] = []
+let mockPreviewBlurFails = false
+const mockCreateLocalVideoTrack = jest.fn<Promise<PreviewTrack>, [unknown]>()
+
+function previewTrack(): PreviewTrack {
+  let processor: unknown
+  const track: PreviewTrack = {
+    attach: jest.fn(),
+    detach: jest.fn(),
+    stop: jest.fn(),
+    setProcessor: jest.fn((given: unknown) => {
+      if (mockPreviewBlurFails) {
+        return Promise.reject(new Error('model not loaded'))
+      }
+      processor = given
+      return Promise.resolve()
+    }),
+    stopProcessor: jest.fn(() => {
+      processor = undefined
+      return Promise.resolve()
+    }),
+    getProcessor: () => processor
+  }
+  mockPreviewTracks.push(track)
+  return track
+}
+
 jest.mock('./e2eeWorker', () => ({ newE2eeWorker: jest.fn() }))
 jest.mock('livekit-client', () => ({
+  createLocalVideoTrack: (options: unknown) =>
+    mockCreateLocalVideoTrack(options),
   BaseKeyProvider: Object,
   RoomEvent: {},
   Track: { Kind: {}, Source: { Camera: 'camera', ScreenShare: 'screen' } },
@@ -100,6 +139,11 @@ beforeEach(() => {
   mockSetProcessor.mockResolvedValue(undefined)
   mockStopProcessor.mockResolvedValue(undefined)
   mockUpdateTransformerOptions.mockResolvedValue(undefined)
+  mockPreviewTracks = []
+  mockPreviewBlurFails = false
+  mockCreateLocalVideoTrack.mockImplementation(() =>
+    Promise.resolve(previewTrack())
+  )
 })
 
 describe('the background of the camera in a call', () => {
@@ -220,5 +264,230 @@ describe('the background of the camera in a call', () => {
     localStorage.setItem(KEY, '{nope')
 
     expect(new LiveKitCallMedia().backgroundEffect()).toBe('none')
+  })
+})
+
+/*
+ * Need (Clément, 2026-11-21, the pre-join of Meet): the screen before a call
+ * shows the camera as the call will send it, blur included; picking a blur
+ * there changes the picture at once. The camera of that screen is opened
+ * outside any call (`openCameraPreview`), one at a time, and put out by its
+ * `close`. A refused camera is null; a blur that cannot start leaves the
+ * preview clear.
+ */
+describe('the camera of the screen before a call', () => {
+  const blurStrong = (): void => {
+    localStorage.setItem(KEY, JSON.stringify({ type: 'blur', blurRadius: 20 }))
+  }
+
+  it('opens the camera asked, clear when no effect is kept, without loading the blur', async () => {
+    const media = new LiveKitCallMedia()
+
+    const preview = await media.openCameraPreview('cam2')
+
+    expect(preview).not.toBeNull()
+    expect(mockCreateLocalVideoTrack).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(mockCreateLocalVideoTrack.mock.calls[0])).toContain(
+      'cam2'
+    )
+    expect(mockModuleLoaded).not.toHaveBeenCalled()
+    expect(mockPreviewTracks[0]?.setProcessor).not.toHaveBeenCalled()
+  })
+
+  it('opens the camera of the browser when none is asked', async () => {
+    const preview = await new LiveKitCallMedia().openCameraPreview()
+
+    expect(preview).not.toBeNull()
+    expect(mockPreviewTracks).toHaveLength(1)
+  })
+
+  it('shows the blur kept by this browser, with its strength', async () => {
+    blurStrong()
+
+    await new LiveKitCallMedia().openCameraPreview()
+
+    expect(mockBackgroundProcessor).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'background-blur', blurRadius: 20 })
+    )
+    expect(mockPreviewTracks[0]?.setProcessor).toHaveBeenCalledTimes(1)
+  })
+
+  it('plays in the video it is given, until detached', async () => {
+    const preview = await new LiveKitCallMedia().openCameraPreview()
+    const video = document.createElement('video')
+
+    const detach = preview?.attach(video)
+
+    expect(mockPreviewTracks[0]?.attach).toHaveBeenCalledWith(video)
+    expect(mockPreviewTracks[0]?.detach).not.toHaveBeenCalled()
+    detach?.()
+    expect(mockPreviewTracks[0]?.detach).toHaveBeenCalledWith(video)
+  })
+
+  it('close puts the camera out; twice is harmless', async () => {
+    const preview = await new LiveKitCallMedia().openCameraPreview()
+
+    preview?.close()
+
+    expect(mockPreviewTracks[0]?.stop).toHaveBeenCalled()
+    expect(() => preview?.close()).not.toThrow()
+  })
+
+  it('close stops the blur with the camera', async () => {
+    blurStrong()
+    const preview = await new LiveKitCallMedia().openCameraPreview()
+
+    preview?.close()
+
+    await Promise.resolve()
+    expect(mockPreviewTracks[0]?.stopProcessor).toHaveBeenCalled()
+    expect(mockPreviewTracks[0]?.stop).toHaveBeenCalled()
+  })
+
+  it('one preview at a time: opening another puts the former out', async () => {
+    const media = new LiveKitCallMedia()
+    await media.openCameraPreview('cam1')
+
+    await media.openCameraPreview('cam2')
+
+    expect(mockPreviewTracks).toHaveLength(2)
+    expect(mockPreviewTracks[0]?.stop).toHaveBeenCalled()
+    expect(mockPreviewTracks[1]?.stop).not.toHaveBeenCalled()
+  })
+
+  /*
+   * Need (2026-11-22): the user changes camera quickly. The first camera
+   * asked answers after the second: the second, the latest asked, is the one
+   * on screen and stays lit; the late first one is put out.
+   */
+  async function changeCameraQuickly(): Promise<{
+    media: LiveKitCallMedia
+    latest: Awaited<ReturnType<LiveKitCallMedia['openCameraPreview']>>
+    lateTrack: PreviewTrack
+    latestTrack: PreviewTrack
+  }> {
+    const lateTrack = previewTrack()
+    const latestTrack = previewTrack()
+    let answerLate = (): void => undefined
+    mockCreateLocalVideoTrack.mockImplementation(options =>
+      JSON.stringify(options).includes('cam1')
+        ? new Promise(resolve => {
+            answerLate = (): void => {
+              resolve(lateTrack)
+            }
+          })
+        : Promise.resolve(latestTrack)
+    )
+    const media = new LiveKitCallMedia()
+    const former = media.openCameraPreview('cam1')
+    const latest = await media.openCameraPreview('cam2')
+    answerLate()
+    await former
+    return { media, latest, lateTrack, latestTrack }
+  }
+
+  it('a camera changed quickly: the latest asked stays lit, the late former one is put out', async () => {
+    const { latest, lateTrack, latestTrack } = await changeCameraQuickly()
+
+    expect(latest).not.toBeNull()
+    expect(latestTrack.stop).not.toHaveBeenCalled()
+    expect(lateTrack.stop).toHaveBeenCalled()
+  })
+
+  it('a camera changed quickly: a blur picked after shows on the latest asked', async () => {
+    const { media, lateTrack, latestTrack } = await changeCameraQuickly()
+
+    expect(await media.setBackgroundEffect('blur-light')).toBe(true)
+
+    expect(latestTrack.setProcessor).toHaveBeenCalledTimes(1)
+    expect(lateTrack.setProcessor).not.toHaveBeenCalled()
+  })
+
+  it('a camera the browser refuses is null, and throws nothing', async () => {
+    mockCreateLocalVideoTrack.mockRejectedValue(
+      new DOMException('Permission denied', 'NotAllowedError')
+    )
+
+    expect(await new LiveKitCallMedia().openCameraPreview()).toBeNull()
+  })
+
+  it('a blur that cannot start leaves the preview clear, the camera still shown', async () => {
+    blurStrong()
+    mockPreviewBlurFails = true
+
+    const preview = await new LiveKitCallMedia().openCameraPreview()
+
+    expect(preview).not.toBeNull()
+    expect(mockPreviewTracks[0]?.stop).not.toHaveBeenCalled()
+  })
+
+  it('a browser that cannot process video shows the camera clear', async () => {
+    mockIsSupported = false
+    blurStrong()
+
+    const preview = await new LiveKitCallMedia().openCameraPreview()
+
+    expect(preview).not.toBeNull()
+    expect(mockPreviewTracks[0]?.setProcessor).not.toHaveBeenCalled()
+  })
+
+  it('a blur picked while the preview is open shows in it at once, and is kept', async () => {
+    const media = new LiveKitCallMedia()
+    await media.openCameraPreview()
+
+    expect(await media.setBackgroundEffect('blur-light')).toBe(true)
+
+    expect(mockBackgroundProcessor).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'background-blur', blurRadius: 10 })
+    )
+    expect(mockPreviewTracks[0]?.setProcessor).toHaveBeenCalledTimes(1)
+    expect(mockPreviewTracks[0]?.getProcessor()).toBeDefined()
+    expect(stored()).toEqual({ type: 'blur', blurRadius: 10 })
+  })
+
+  it('« No background effect » clears the open preview', async () => {
+    blurStrong()
+    const media = new LiveKitCallMedia()
+    await media.openCameraPreview()
+
+    expect(await media.setBackgroundEffect('none')).toBe(true)
+
+    expect(mockPreviewTracks[0]?.stopProcessor).toHaveBeenCalledTimes(1)
+    expect(mockPreviewTracks[0]?.getProcessor()).toBeUndefined()
+    expect(media.backgroundEffect()).toBe('none')
+  })
+
+  it('a blur that cannot start on the preview is refused, and nothing is kept', async () => {
+    const media = new LiveKitCallMedia()
+    await media.openCameraPreview()
+    mockPreviewBlurFails = true
+
+    expect(await media.setBackgroundEffect('blur-strong')).toBe(false)
+
+    expect(localStorage.getItem(KEY)).toBeNull()
+    expect(media.backgroundEffect()).toBe('none')
+  })
+
+  it('a preview already put out is left alone by a later pick, which is still kept', async () => {
+    const media = new LiveKitCallMedia()
+    const preview = await media.openCameraPreview()
+    preview?.close()
+
+    expect(await media.setBackgroundEffect('blur-light')).toBe(true)
+
+    expect(mockPreviewTracks[0]?.setProcessor).not.toHaveBeenCalled()
+    expect(media.backgroundEffect()).toBe('blur-light')
+  })
+
+  it('the call that follows starts with the effect picked on the preview', async () => {
+    const media = new LiveKitCallMedia()
+    const preview = await media.openCameraPreview()
+    await media.setBackgroundEffect('blur-strong')
+    preview?.close()
+
+    await media.connect(server, withCamera)
+
+    expect(mockSetProcessor).toHaveBeenCalledTimes(1)
+    expect(media.backgroundEffect()).toBe('blur-strong')
   })
 })

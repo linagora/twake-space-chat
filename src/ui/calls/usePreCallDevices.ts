@@ -45,6 +45,8 @@ const devicesQuery = (
  */
 export function usePreCallDevices(): {
   lists: Partial<Record<CallDeviceKind, CallDevices>>
+  /** The lists were read (or could not be): `selected` will not move by itself. */
+  isListed: boolean
   selected: (kind: CallDeviceKind) => string | undefined
   choose: (kind: CallDeviceKind, id: string) => void
   /** The picks that differ from the device in use. */
@@ -60,6 +62,7 @@ export function usePreCallDevices(): {
     chosen[kind] ?? lists[kind]?.activeId ?? undefined
   return {
     lists,
+    isListed: data !== undefined,
     selected,
     choose: (kind, id) => {
       setChosen(previous => ({ ...previous, [kind]: id }))
