@@ -61,10 +61,16 @@ function captureDiagnostic(
   operation: string,
   cause?: DiagnosticCause
 ): void {
-  const { errcode, httpStatus, errorClass } = cause ?? {}
+  const { errcode, httpStatus, errorClass, storageLeft } = cause ?? {}
   const status = httpStatus === undefined ? undefined : String(httpStatus)
   captureException(error, {
-    tags: { area, operation, ...causeTags(errcode, status, errorClass) },
+    tags: {
+      area,
+      operation,
+      ...causeTags(errcode, status, errorClass),
+      // A tag only, out of the fingerprint: one issue whatever was left
+      ...(storageLeft && { storage_left: storageLeft })
+    },
     // one issue per cause, as « Error sending event » hides it
     fingerprint: [
       area,
