@@ -236,6 +236,27 @@ test('leaving before the browser is idle fetches no emoji names', async () => {
   expect(fetched).toEqual([])
 })
 
+// RoomsScreen prefetches again when the language of the app changes
+test('a change of language fetches the emoji names of the new one, the chunks once', async () => {
+  const browser = withIdleCallbacks()
+  const { prefetch, fetched } = await prefetchWatching()
+  jest.useFakeTimers()
+
+  prefetch('fr')
+  browser.idle()
+  await jest.advanceTimersByTimeAsync(0)
+  prefetch('de')
+  browser.idle()
+  await jest.advanceTimersByTimeAsync(0)
+
+  expect(emojiDataOf(fetched)).toEqual([
+    'emojibase-data/fr/compact.json',
+    'emojibase-data/de/compact.json'
+  ])
+  for (const chunk of CHUNKS)
+    expect(fetched.filter(file => file === chunk)).toEqual([chunk])
+})
+
 /*
  * Need of 2026-11-22: a user who asked the browser to save data
  * (`navigator.connection.saveData`) downloads nothing ahead; each panel and
