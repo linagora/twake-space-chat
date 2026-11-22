@@ -10924,17 +10924,39 @@ Clément: « j'ai l'impression que les space sont statiques dans la liste ». A 
 - The order is unchanged, and now pinned by specs: a space sinks under more recent rooms and rises as a block with its channels when a message arrives in one.
 - `src/ui/roomRowText.ts` (`describeSpaceTime`), `src/ui/RoomList.tsx`; specs `ui/RoomList.spec.tsx`; e2e `space-row-latest-time.e2e.ts`.
 
-## D778. The screen before a call is laid out as Meet's pre-join, the camera on and blurred in the preview (asked by Clément, 2026-11-21; updates D751, D715)
+## D778. The screen before a call is laid out as Meet's pre-join, the camera on and blurred in the preview (asked by Clément, 2026-11-21; updates D751, D715; updated by D779, 2026-11-22)
 
 Clément, with a capture of Meet's pre-join: « I should have about this view: my camera, the selectors placed the same way, the blur choice on the webcam (no name field) ».
 
 - **Screen**: a 16:9 tile plays the camera, mirrored; the switches of the microphone and the camera are round buttons over its bottom centre; a button over its bottom right opens the background menu (« No background effect », « Light blur », « Strong blur », `menuitemradio`, the same items as the arrow of the camera in a call); the three pickers (microphone, speaker, camera) sit in one row under the tile, equal widths, stacked where the row is under 600 px. No name field. The dialog is the `large` of twake-mui (800 px), so full screen on a phone, where it was a card.
-- **Camera on at opening** (reverses « Camera (off) » of D751; read from « with my camera », not confirmed word for word): the screen asks the browser for the camera as it opens, and the call starts with video unless the user turns it off. One constant, `CAMERA_ON_AT_OPENING` of `PreCallDialog.tsx`. With the camera off or refused the tile stays, dark, and says « Camera off »; it says nothing while the camera opens.
+- **Camera on at opening** (reverses « Camera (off) » of D751; read from « with my camera », not confirmed word for word): the screen asks the browser for the camera as it opens, and the call starts with video unless the user turns it off. Since D779 the switch opens as the last call left it. With the camera off or refused the tile stays, dark, and says « Camera off »; it says nothing while the camera opens.
 - **The blur shows in the preview** (reverses « the preview does not show the blur » of D751 and « no camera preview » of D715): the screen no longer calls `getUserMedia`; it asks the media port, `CallMedia.openCameraPreview(deviceId)`, which answers `{ attach, close }` or null when the browser refuses. The LiveKit adapter opens a local video track outside any room and puts the kept effect on it with the function the call uses (`applyBackgroundEffect`, `adapters/livekit/cameraPreview.ts`); `setBackgroundEffect` reaches the open preview too. `close` stops the processor with the track. One preview at a time; a camera that answers after a later one was asked goes out.
 - **A refused blur** is a toast (`call.error.media_failed`), no longer a red label; the menu goes back to the effect kept.
 - **Unchanged**: the camera goes out on switch off, Cancel, X, Escape and before `join`; a refused camera disables its switch with the message; the choice is what `join` gets; the picked devices are applied once joined.
 - **Risk**: opening the screen shows the camera permission prompt, where it came only on turning the camera on (« camera on demand » until now, D751): to flip back, the constant. Inside Twake Space the frame of Chat already allows the camera (`embeddedApps.ts` of Twake Space, `allow: 'camera; microphone; display-capture; autoplay'`). The pickers and the background button come once the devices and the capability are read, so the dialog grows a little after it opens. A camera unplugged after it was picked reads as refused (opened with `exact`). The height the tile leaves to the rest of the dialog (`AROUND` of `ds/CameraPreview`, 360 px) is an estimate. Not seen in a browser: the review was read from the code, a worktree on a new port needing a sign-in. e2e `precall-dialog`, `call-background` and `calls` rewritten, not run (D616): a test that joins through the screen now joins with the camera on.
 - `src/application/ports/CallMedia.ts`, `src/adapters/livekit/cameraPreview.ts`, `src/adapters/livekit/LiveKitCallMedia.ts`, `src/ui/calls/PreCall*.tsx`, `src/ui/calls/usePreCallPreview.ts`, `src/ui/calls/CallDeviceMenu.tsx`, `src/ds/CameraPreview`, `src/ds/EqualColumns`.
+
+## D779. The screen before a call opens with the camera as the previous meeting left it (asked by Clément, 2026-11-22; updates D778)
+
+Clément, on « camera on at opening » of D778: « Caméra activée ou pas, je pense il faut sauvegarder le choix de la précédente réunion en local ».
+
+- The camera switch of the screen opens as it was when the last call was joined from this browser, any room, any account; on while nothing is kept (D778).
+- Kept by the press on « Join », even when the join then fails; Cancel, X and Escape keep nothing.
+- What is kept is the wish of the switch, never a refusal: a camera the browser refused is asked for again next time.
+- `localStorage`, key `twake-chat:pre-call-camera`, `"on"` / `"off"`; any other value, or no storage (a private window), reads as on.
+- **Not kept**: the microphone (not asked), and a camera switched during the call (ponytail: the choice of the screen only; to add if asked).
+- A room named `''` is titled « Call », as a room not known yet (Clément: « comme tu veux »).
+- `src/ui/calls/preCallCameraChoice.ts`, `PreCallDialog.tsx`, `usePreCallJoin.ts`; specs `CallEntry.preCall.spec.tsx`, `preCallCameraChoice.spec.ts`; e2e `precall-dialog.e2e.ts`.
+
+## D780. A thin line parts the groups of a settings page (asked by Clément, 2026-11-21)
+
+The settings pages read as a jumble: their groups sat 16 px apart, the heading 8 px over its controls, and Appearance stacks a dozen of them with nothing between. A group (`ds/SettingsSection`) that is not the first thing of its container now draws a 1 px line above itself, in the `divider` colour of the theme, with the same space on each side: 16 px, 8 px in Compact. No line between the controls of a group.
+
+- **Deviation from the Figma**: the « Notifications » page of Twake [Matrix] (44121:16495) has no line. Risk: the next design pass removes or redraws it; the rule lives in `SettingsSection` alone.
+- **One place**: the line and the space under it are the section's; the space above is the gap of its container, which takes it from `useSettingsGap` (`SettingsScreen`, `SecuritySettings`, `FolderPage`). So Compact brings every settings page to 8 px between its blocks, those without a group too.
+- **Not the first thing**: a group after something that is no group gets its line too (Security under the devices, Folders under its intro line). `FolderPage` keeps its groups in a container of their own: no line above its first.
+- **Limit**: Account keeps its 24 px rhythm, so the line above « contacts visibility » has 24 px over it and 16 px under.
+- `src/ds/SettingsSection/SettingsSection.tsx`, `src/ui/SettingsScreen.tsx`, `src/ui/SecuritySettings.tsx`, `src/ui/FolderPage.tsx`, `src/ds/figma-map.json`; e2e `settings` (« a thin line parts the groups of a settings page ») written, not run (D616). No unit spec: jsdom sees neither the line colour nor the spaces.
 
 ## D781. The page reloads by itself when the browser closed the keys store (chat-ng, 2026-11-21, evening)
 

@@ -94,6 +94,8 @@ const inEnglish = (ui: ReactElement): ReactElement => (
 )
 
 beforeEach(() => {
+  // The camera choice a test keeps at Join (2026-11-22) stays in that test
+  localStorage.clear()
   Object.defineProperty(navigator, 'mediaDevices', {
     configurable: true,
     value: {

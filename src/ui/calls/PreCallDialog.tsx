@@ -18,13 +18,11 @@ import {
   PreCallRefused,
   PreCallToggles
 } from './PreCallControls'
+import { readCameraChoice } from './preCallCameraChoice'
 import { useCall } from './useCall'
 import { usePreCallDevices } from './usePreCallDevices'
 import { usePreCallJoin } from './usePreCallJoin'
 import { usePreCallPreview } from './usePreCallPreview'
-
-/** Whether the camera switch is on when the screen opens (reverses D751). */
-const CAMERA_ON_AT_OPENING = true
 
 /**
  * What the dark tile says: nothing while the camera is wanted and not there
@@ -40,6 +38,14 @@ function offLabelOf(
 }
 
 /**
+ * The title of the screen: the name of the room, the generic title while the
+ * room is not known and for a room named ''.
+ */
+function titleOf(name: string | undefined, fallback: string): string {
+  return (name ?? '') || fallback
+}
+
+/**
  * The screen before a call, laid out as the pre-join of Meet: the room as its
  * title, who is in the call, whether it is encrypted (D430, the room
  * decides), a large 16:9 camera tile (ds/CameraPreview) with the switches of
@@ -47,8 +53,9 @@ function offLabelOf(
  * button over its bottom right, the pickers of the devices in one row under
  * it, « Cancel » and « Start a call » / « Join the call ». A wide dialog
  * (`large` of twake-mui, full screen on a phone) so the tile is large. What
- * the switches say is what `join` gets; the devices picked are applied once
- * the call is joined. The camera is the one of the media of calls
+ * the switches say is what `join` gets; the camera switch opens as the last
+ * call joined from here left it (preCallCameraChoice); the devices picked are
+ * applied once the call is joined. The camera is the one of the media of calls
  * (usePreCallPreview), so the tile shows the blur picked; it lights up only
  * while it is turned on here, once the devices are listed (the camera shown
  * is the one of the picker, opened once), and goes out before the call opens
@@ -77,7 +84,8 @@ export function PreCallDialog({
     select: rooms => rooms.find(item => item.room.id === roomId)?.room
   })
   const [isMicrophoneOn, setIsMicrophoneOn] = useState(true)
-  const [isCameraOn, setIsCameraOn] = useState(CAMERA_ON_AT_OPENING)
+  // Read once, at opening: the switch as the previous meeting left it
+  const [isCameraOn, setIsCameraOn] = useState(readCameraChoice)
   const devices = usePreCallDevices()
   const preview = usePreCallPreview(
     // Not before the lists: the camera in use would come after a first one
@@ -90,6 +98,7 @@ export function PreCallDialog({
     roomId,
     isDirect,
     isMicrophoneOn,
+    isCameraOn,
     withCamera,
     preview,
     devices,
@@ -104,7 +113,7 @@ export function PreCallDialog({
       aria-labelledby={titleId}
     >
       <ClosableDialogTitle id={titleId} onClose={onClose}>
-        {room?.name ?? t('call.title')}
+        {titleOf(room?.name, t('call.title'))}
       </ClosableDialogTitle>
       <DialogContent>
         <Stack gap={1.5}>

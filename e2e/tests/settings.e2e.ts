@@ -461,6 +461,111 @@ test('every settings page has its title and bold section headings', async fixtur
   )
 })
 
+test('a thin line parts the groups of a settings page, the same space on each side', async fixtures => {
+  const { screen, browser } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await expect(
+    screen
+      .getByTestId('settings-appearance')
+      .getByRole('heading', { level: 2, name: 'Text size' })
+  ).toBeVisible({ timeout: 30_000 })
+
+  // Measured on the elements of the page: a line is one horizontal edge of
+  // 1 px (a border on one side only, or a box 1 px high), never the frame of
+  // a card or of a field. Counted among what the groups share as a parent.
+  // A line drawn by a pseudo-element or a shadow has no box to measure the
+  // space from: it is not seen here.
+  const lines = () =>
+    browser.evaluate((pageId: string) => {
+      const page = document.querySelector(`[data-testid="${pageId}"]`)
+      const headings = [...(page?.querySelectorAll('h2') ?? [])]
+      const [first, second] = headings
+      if (!first || !second) return null
+      let groups: Element = first
+      while (!headings.every(heading => groups.contains(heading))) {
+        if (!groups.parentElement) return null
+        groups = groups.parentElement
+      }
+      const edge = (style: CSSStyleDeclaration, side: string): number =>
+        style.getPropertyValue(`border-${side}-style`) === 'none'
+          ? 0
+          : parseFloat(style.getPropertyValue(`border-${side}-width`))
+      const drawn: { element: Element; top: number; bottom: number }[] = []
+      for (const element of groups.querySelectorAll('*')) {
+        const style = getComputedStyle(element)
+        const box = element.getBoundingClientRect()
+        if (box.width < 200 || style.visibility === 'hidden') continue
+        const top = edge(style, 'top')
+        const bottom = edge(style, 'bottom')
+        const sides = edge(style, 'left') + edge(style, 'right')
+        if (sides > 0) continue
+        if (top > 0 && top <= 1 && bottom === 0)
+          drawn.push({ element, top: box.top, bottom: box.top + top })
+        else if (bottom > 0 && bottom <= 1 && top === 0)
+          drawn.push({ element, top: box.bottom - bottom, bottom: box.bottom })
+        else if (
+          top + bottom === 0 &&
+          box.height > 0 &&
+          box.height <= 1 &&
+          style.backgroundColor !== 'rgba(0, 0, 0, 0)'
+        )
+          drawn.push({ element, top: box.top, bottom: box.bottom })
+      }
+      const firstTop = first.getBoundingClientRect().top
+      const from = first.getBoundingClientRect().bottom
+      const to = second.getBoundingClientRect().top
+      const between = drawn.filter(
+        line => line.top >= from - 0.5 && line.bottom <= to + 0.5
+      )
+      const [line] = between
+      // What ends the first group: the lowest thing drawn above the line
+      const lowest = line
+        ? Math.max(
+            ...[...groups.querySelectorAll('*')]
+              .filter(
+                element =>
+                  element !== line.element &&
+                  !element.contains(line.element) &&
+                  !element.contains(second)
+              )
+              .map(element => element.getBoundingClientRect())
+              .filter(box => box.height > 0 && box.bottom <= line.top + 0.5)
+              .map(box => box.bottom)
+          )
+        : null
+      return {
+        aboveTheFirstGroup: drawn.filter(
+          found => found.bottom <= firstTop + 0.5
+        ).length,
+        betweenTheTwoGroups: between.length,
+        spaceAbove:
+          line && lowest !== null ? Math.round(line.top - lowest) : null,
+        spaceBelow: line ? Math.round(to - line.bottom) : null
+      }
+    }, 'settings-appearance')
+
+  // One line between the first two groups, 16 px from each; none above the
+  // first group, none between the controls of a group
+  await expect.poll(lines, { timeout: 30_000 }).toEqual({
+    aboveTheFirstGroup: 0,
+    betweenTheTwoGroups: 1,
+    spaceAbove: 16,
+    spaceBelow: 16
+  })
+
+  // Compact: the line stays, 8 px from each group
+  await screen.getByTestId('density-compact').click()
+  await expect.poll(lines, { timeout: 30_000 }).toEqual({
+    aboveTheFirstGroup: 0,
+    betweenTheTwoGroups: 1,
+    spaceAbove: 8,
+    spaceBelow: 8
+  })
+})
+
 test('the settings blocks stay 610 px wide, rows hover, choices are cards', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)

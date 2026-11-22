@@ -570,7 +570,7 @@
   },
   "SettingsSection": {
     "status": "no-figma",
-    "note": "Layout of the Notifications page of Twake [Matrix] (44121:16495)"
+    "note": "Layout of the Notifications page of Twake [Matrix] (44121:16495), plus a 1 px divider line above every group but the first, absent from that page"
   },
   "SidebarHeader": {
     "status": "todo",

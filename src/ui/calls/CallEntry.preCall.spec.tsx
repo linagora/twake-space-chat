@@ -1,6 +1,13 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within
+} from '@testing-library/react'
 
 import type { ChatApp } from '@/app/createChatApp'
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -43,6 +50,12 @@ import { CallButton } from './CallEntry'
  * - the encryption line is the key `call.preCall.encrypted`, the refused
  *   camera the key `call.preCall.cameraRefused`; « Cancel » is `common.cancel`.
  * The background button of the tile is in CallEntry.background.spec.tsx.
+ *
+ * Need of 2026-11-22 (product owner): the camera switch opens as the previous
+ * meeting left it, kept by the browser (last describe of this file). Contract:
+ * `preCallCameraChoice.ts`, localStorage key `twake-chat:pre-call-camera`,
+ * `"on"` / `"off"`, written at Join only; what is kept is the switch, never a
+ * refusal of the browser.
  */
 type CallControls = NonNullable<ChatApp['calls']['callControls']>
 const mockJoin = jest.fn<
@@ -143,6 +156,8 @@ const livePreviews = (): FakePreview[] =>
 const liveTracks = (): number => livePreviews().length
 
 beforeEach(() => {
+  // The camera choice of one test must not open the screen of the next
+  localStorage.clear()
   previews = []
   cameraGate = null
   cameraRefused = false
@@ -187,12 +202,17 @@ beforeEach(() => {
 
 async function openDialog({
   isDirect = false,
-  title = 'Team room'
-}: { isDirect?: boolean; title?: string } = {}): Promise<HTMLElement> {
+  title = 'Team room',
+  roomId = '!team:localhost'
+}: {
+  isDirect?: boolean
+  title?: string
+  roomId?: string
+} = {}): Promise<HTMLElement> {
   renderWithTheme(
     withToasts(
       <QueryClientProvider client={new QueryClient()}>
-        <CallButton roomId="!team:localhost" isDirect={isDirect} />
+        <CallButton roomId={roomId} isDirect={isDirect} />
       </QueryClientProvider>
     )
   )
@@ -294,6 +314,14 @@ describe('the screen before a call: what it says', () => {
     expect(dialog.textContent).not.toContain('Team room')
     expect(dialog.textContent).not.toContain('call.preCall.encrypted')
     expect(isDisabled(screen.getByTestId('join-call'))).toBe(false)
+  })
+
+  it('a room with an empty name: titled « Call », never an empty title', async () => {
+    mockRoom = { ...mockRoom, name: '' }
+    await openDialog({ title: 'call.title' })
+    await act(() => Promise.resolve())
+
+    expect(screen.getByRole('dialog', { name: 'call.title' })).toBeTruthy()
   })
 
   it('nobody in the call: « Start a call », and no line about people', async () => {
@@ -1024,4 +1052,264 @@ describe('the screen before a call: the devices', () => {
     expect(mockOpenCameraPreview).toHaveBeenCalledTimes(opened)
     expect(liveTracks()).toBe(0)
   })
+})
+
+describe('the screen before a call: the camera as the previous meeting left it', () => {
+  const CAMERA_CHOICE = 'twake-chat:pre-call-camera'
+  const storageSpies: jest.SpyInstance[] = []
+
+  beforeEach(() => {
+    // A camera to list: once its picker is filled, the screen had the time to
+    // ask for the camera if it wanted it
+    mockDevices = {
+      videoinput: {
+        devices: [{ id: 'cam1', label: 'FaceTime camera' }],
+        activeId: 'cam1'
+      }
+    }
+  })
+  afterEach(() => {
+    // `resetMocks` empties a spy, it does not give the storage back
+    for (const spy of storageSpies.splice(0)) spy.mockRestore()
+  })
+
+  /** A private window: the storage refuses every read and every write. */
+  function storageIsRefused(): void {
+    const refuse = (): never => {
+      throw new DOMException('The operation is insecure.', 'SecurityError')
+    }
+    storageSpies.push(
+      jest.spyOn(Storage.prototype, 'getItem').mockImplementation(refuse),
+      jest.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse)
+    )
+  }
+
+  /** Joins the call from the open screen, which closes. */
+  async function joinTheCall(): Promise<void> {
+    const joined = mockJoin.mock.calls.length
+    fireEvent.click(screen.getByTestId('join-call'))
+    await waitFor(() => {
+      expect(mockJoin).toHaveBeenCalledTimes(joined + 1)
+      expect(screen.queryByTestId('pre-call-dialog')).toBeNull()
+    })
+  }
+
+  /** The screen of a later meeting: the page is new, only the browser kept. */
+  async function openTheNextTime(
+    options: Parameters<typeof openDialog>[0] = {}
+  ): Promise<HTMLElement> {
+    cleanup()
+    previews = []
+    mockOpenCameraPreview.mockClear()
+    return openDialog(options)
+  }
+
+  /** The screen opened with the camera off by choice: nothing asked. */
+  async function cameraIsOffByChoice(dialog: HTMLElement): Promise<void> {
+    await act(() => Promise.resolve())
+    expect(mockOpenCameraPreview).not.toHaveBeenCalled()
+    expect(liveTracks()).toBe(0)
+    expect(isPressed(toggle(dialog, 'call.camera'))).toBe(false)
+    expect(tile(dialog).textContent).toContain('call.preCall.cameraOff')
+    // Off, not refused: the switch can still turn it on
+    expect(isDisabled(toggle(dialog, 'call.camera'))).toBe(false)
+    expect(dialog.textContent).not.toContain('call.preCall.cameraRefused')
+  }
+
+  const closers: [string, (dialog: HTMLElement) => void][] = [
+    [
+      '« Cancel »',
+      dialog => {
+        fireEvent.click(
+          within(dialog).getByRole('button', { name: 'common.cancel' })
+        )
+      }
+    ],
+    [
+      'the X',
+      dialog => {
+        fireEvent.click(within(dialog).getByTestId('dialog-close'))
+      }
+    ],
+    [
+      'Escape',
+      dialog => {
+        fireEvent.keyDown(dialog, { key: 'Escape' })
+      }
+    ]
+  ]
+  async function closeWith(
+    dialog: HTMLElement,
+    close: (dialog: HTMLElement) => void
+  ): Promise<void> {
+    close(dialog)
+    await waitFor(() => {
+      expect(screen.queryByTestId('pre-call-dialog')).toBeNull()
+    })
+    expect(mockJoin).not.toHaveBeenCalled()
+  }
+
+  it('camera switched off, then the call joined: the next screen opens with the camera off, nothing asked from the media', async () => {
+    const dialog = await openDialog()
+    await cameraIsOn(dialog)
+    fireEvent.click(toggle(dialog, 'call.camera'))
+    await joinTheCall()
+
+    const next = await openTheNextTime()
+
+    await cameraIsOffByChoice(next)
+    // Only the camera is remembered: the microphone opens on as before
+    expect(isPressed(toggle(next, 'call.microphone'))).toBe(true)
+    expect(mockGetUserMedia).not.toHaveBeenCalled()
+  })
+
+  it('the camera left off by the previous meeting is off in any room', async () => {
+    const dialog = await openDialog()
+    await cameraIsOn(dialog)
+    fireEvent.click(toggle(dialog, 'call.camera'))
+    await joinTheCall()
+
+    const next = await openTheNextTime({
+      roomId: '!other:localhost',
+      title: 'call.title'
+    })
+
+    await cameraIsOffByChoice(next)
+  })
+
+  it('a camera kept off by the browser: the screen opens off and the call is joined without the camera', async () => {
+    localStorage.setItem(CAMERA_CHOICE, 'off')
+    const dialog = await openDialog()
+    await cameraIsOffByChoice(dialog)
+
+    await joinTheCall()
+
+    expect(mockJoin.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({ withMicrophone: true, withCamera: false })
+    )
+  })
+
+  it('a camera kept on by the browser: the screen opens with the camera on', async () => {
+    localStorage.setItem(CAMERA_CHOICE, 'on')
+
+    const dialog = await openDialog()
+
+    await cameraIsOn(dialog)
+  })
+
+  it('a camera kept off can be switched on from the screen: it shows in the tile', async () => {
+    localStorage.setItem(CAMERA_CHOICE, 'off')
+    const dialog = await openDialog()
+    await cameraIsOffByChoice(dialog)
+
+    fireEvent.click(toggle(dialog, 'call.camera'))
+
+    await previewPlaysInTheTile(dialog)
+    expect(tile(dialog).textContent).not.toContain('call.preCall.cameraOff')
+  })
+
+  it('camera kept off, switched on, then the call joined: the next screen opens with the camera on', async () => {
+    localStorage.setItem(CAMERA_CHOICE, 'off')
+    const dialog = await openDialog()
+    await cameraIsOffByChoice(dialog)
+    fireEvent.click(toggle(dialog, 'call.camera'))
+    await cameraIsOn(dialog)
+    await joinTheCall()
+
+    const next = await openTheNextTime()
+
+    await cameraIsOn(next)
+  })
+
+  it.each(closers)(
+    'camera switched off, then %s: nothing is kept, the next screen opens with the camera on',
+    async (_label, close) => {
+      const dialog = await openDialog()
+      await cameraIsOn(dialog)
+      fireEvent.click(toggle(dialog, 'call.camera'))
+      await waitFor(() => {
+        expect(isPressed(toggle(dialog, 'call.camera'))).toBe(false)
+      })
+      await closeWith(dialog, close)
+
+      const next = await openTheNextTime()
+
+      await cameraIsOn(next)
+    }
+  )
+
+  it.each(closers)(
+    'camera kept off, switched on, then %s: the next screen still opens with the camera off',
+    async (_label, close) => {
+      localStorage.setItem(CAMERA_CHOICE, 'off')
+      const dialog = await openDialog()
+      await cameraIsOffByChoice(dialog)
+      fireEvent.click(toggle(dialog, 'call.camera'))
+      await cameraIsOn(dialog)
+      await closeWith(dialog, close)
+
+      const next = await openTheNextTime()
+
+      await cameraIsOffByChoice(next)
+    }
+  )
+
+  it('a camera wanted and refused by the browser, then the call joined: the next screen asks for the camera again', async () => {
+    cameraRefused = true
+    const dialog = await openDialog()
+    await waitFor(() => {
+      expect(dialog.textContent).toContain('call.preCall.cameraRefused')
+    })
+    await joinTheCall()
+    expect(mockJoin.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({ withCamera: false })
+    )
+
+    cameraRefused = false
+    const next = await openTheNextTime()
+
+    await cameraIsOn(next)
+    expect(mockOpenCameraPreview).toHaveBeenCalled()
+  })
+
+  it('a camera kept on, refused this time, then the call joined: the next screen still asks for it', async () => {
+    localStorage.setItem(CAMERA_CHOICE, 'on')
+    cameraRefused = true
+    const dialog = await openDialog()
+    await waitFor(() => {
+      expect(dialog.textContent).toContain('call.preCall.cameraRefused')
+    })
+    await joinTheCall()
+
+    cameraRefused = false
+    const next = await openTheNextTime()
+
+    await cameraIsOn(next)
+  })
+
+  it('a browser that refuses its storage (private window): the screen opens with the camera on and the call is still joined', async () => {
+    storageIsRefused()
+    expect(() => localStorage.getItem('any')).toThrow()
+    const dialog = await openDialog()
+    await cameraIsOn(dialog)
+    fireEvent.click(toggle(dialog, 'call.camera'))
+
+    await joinTheCall()
+
+    expect(mockJoin.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({ withMicrophone: true, withCamera: false })
+    )
+    expect(screen.queryByText(/^error:/)).toBeNull()
+  })
+
+  it.each([['garbage'], ['false'], ['0'], [''], ['OFF'], ['{"isOn":false}']])(
+    'a kept value that means nothing (%p) reads as nothing kept: the camera is on',
+    async stored => {
+      localStorage.setItem(CAMERA_CHOICE, stored)
+
+      const dialog = await openDialog()
+
+      await cameraIsOn(dialog)
+    }
+  )
 })
