@@ -388,6 +388,50 @@ describe('fetchRoomList, the empty duplicates of a direct message', () => {
   })
 })
 
+describe('fetchRoomList, a room that arrives between its two reads', () => {
+  it('lists the room the read states do not know yet, with nothing unread, the default level and no folder', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [makeRoom('!late'), makeRoom('!known')],
+      messages: { '!late': [makeMessage(20)], '!known': [makeMessage(10)] },
+      readStates: [
+        {
+          roomId: '!known',
+          main: { unreadCount: 3, mentionCount: 0, latestEventId: null },
+          threads: []
+        }
+      ]
+    })
+    chatRepository.flags.set('!known', {
+      notificationLevel: 'mentions',
+      isMarkedUnread: false,
+      tag: null
+    })
+    await chatRepository.saveRoomFolder('!known', 'Work', true)
+
+    const list = await makeFetchRoomList({
+      ...chatPorts(chatRepository),
+      roomList: {
+        fetchRoomList: chatRepository.fetchRoomList.bind(chatRepository),
+        fetchRoomReadStates: async () =>
+          (await chatRepository.fetchRoomReadStates()).filter(
+            entry => entry.roomId !== '!late'
+          )
+      }
+    })()
+
+    expect(list.map(entry => entry.room.id)).toEqual(['!late', '!known'])
+    expect(list[0]).toMatchObject({
+      unread: { unreadCount: 0, mentionCount: 0 },
+      notificationLevel: 'all',
+      folders: []
+    })
+    expect(list[1]).toMatchObject({
+      notificationLevel: 'mentions',
+      folders: ['Work']
+    })
+  })
+})
+
 // The port lives in the shared worker: every call is a round trip (D19)
 describe('fetchRoomList, the calls it costs', () => {
   /**
