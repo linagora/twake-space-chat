@@ -95,7 +95,9 @@ export function readAttachment(event: MatrixEvent): Attachment | null {
       isRecord(info) && typeof info.duration === 'number'
         ? info.duration
         : null,
-    ...(msgtype === 'm.video' && isRecord(info) && readThumbnail(info) !== null
+    ...((msgtype === 'm.video' || msgtype === 'm.image') &&
+    isRecord(info) &&
+    readThumbnail(info) !== null
       ? { hasThumbnail: true }
       : {}),
     ...(msgtype === 'm.audio' && isRecord(content[VOICE_KEY])
@@ -201,14 +203,20 @@ export async function fetchAuthenticatedMedia(
 /**
  * The media URL of the file of an unencrypted message, which the browser
  * can stream once a service worker adds the token. Null for an encrypted
- * file (decrypted here) or a message without one.
+ * file (decrypted here) or a message without one. With `thumbnail`, the one
+ * the sender uploaded (`info.thumbnail_url`), never the file.
  */
 export function attachmentStreamUrl(
   client: MatrixClient,
-  event: MatrixEvent
+  event: MatrixEvent,
+  thumbnail = false
 ): string | null {
-  const { url } = event.getContent()
-  if (typeof url !== 'string' || readEncryptedFile(event.getContent())) {
+  const content = event.getContent()
+  const still =
+    thumbnail && isRecord(content.info) ? readThumbnail(content.info) : null
+  if (thumbnail && (!still || still.file)) return null
+  const url: unknown = still ? still.url : content.url
+  if (typeof url !== 'string' || readEncryptedFile(content)) {
     return null
   }
   return client.mxcUrlToHttp(

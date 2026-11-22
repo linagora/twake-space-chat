@@ -372,12 +372,13 @@ export class MatrixChatRepository implements ChatRepository {
 
   fetchAttachmentStreamUrl(
     roomId: string,
-    messageId: string
+    messageId: string,
+    thumbnail?: boolean
   ): Promise<string | null> {
     const event = this.#client.getRoom(roomId)?.findEventById(messageId)
     return Promise.resolve(
       event && !event.isEncrypted()
-        ? attachmentStreamUrl(this.#client, event)
+        ? attachmentStreamUrl(this.#client, event, thumbnail)
         : null
     )
   }
