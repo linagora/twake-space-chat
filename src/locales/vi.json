@@ -980,7 +980,8 @@
     "join": "Tham gia cuộc gọi (%{smart_count} người)",
     "preCall": {
       "encrypted": "Cuộc gọi này được mã hóa đầu cuối",
-      "cameraRefused": "Quyền truy cập máy ảnh bị từ chối"
+      "cameraRefused": "Quyền truy cập máy ảnh bị từ chối",
+      "cameraOff": "Máy ảnh đang tắt"
     },
     "microphoneDevice": "Thiết bị micrô",
     "cameraDevice": "Thiết bị máy ảnh",

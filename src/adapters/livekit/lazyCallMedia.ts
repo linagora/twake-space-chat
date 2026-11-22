@@ -73,6 +73,11 @@ export function lazyCallMedia(
         loadedMedia => loadedMedia.setBackgroundEffect(effect),
         () => false
       ),
+    openCameraPreview: deviceId =>
+      loaded().then(
+        loadedMedia => loadedMedia.openCameraPreview(deviceId),
+        () => null
+      ),
     tiles: () => media?.tiles() ?? [],
     recordingMode: () => media?.recordingMode() ?? null,
     isAudioBlocked: () => media?.isAudioBlocked() ?? false,

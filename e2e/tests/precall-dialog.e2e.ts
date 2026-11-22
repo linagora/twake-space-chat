@@ -1,20 +1,70 @@
-// The screen before a call (option B, the pre-join of Google Meet, need of
-// 2026-11-16): the room name as its title, the microphone and camera switches
-// that are the choice of the join (microphone on, camera off by default), a camera preview that never outlives the
-// screen, « Cancel ». Chromium of the test stack has a fake camera. Written
-// for the nightly run (D616), not run.
+// The screen before a call, laid out as the pre-join of Meet (need of
+// 2026-11-16, layout asked on 2026-11-21): the room name as its title, a large
+// 16:9 camera tile with the microphone and camera switches drawn over it (both
+// on by default), the device pickers in one row under it (stacked on a phone),
+// a camera preview that never outlives the screen, « Cancel ». Chromium of the
+// test stack has a fake camera. Written for the nightly run (D616), not run.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn, startCall } from './flows'
+import { type Fixtures, openRoom, signIn, startCall } from './flows'
 import { createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the screen before a call: room name, microphone on and camera off, preview lives and dies with the screen, cancel leaves', async fixtures => {
+/** The video of the tile plays a picture. */
+const previewPlays = ({ browser }: Fixtures): Promise<boolean> =>
+  browser.evaluate(() => {
+    const video = document.querySelector<HTMLVideoElement>(
+      '[data-testid="precall-preview"] video'
+    )
+    return video !== null && video.videoWidth > 0
+  })
+
+/** Where the tile, its switches and the pickers are drawn. */
+const layout = ({
+  browser
+}: Fixtures): Promise<{
+  ratio: number
+  switchesInTile: boolean
+  pickerTops: number[]
+  pickersUnderTile: boolean
+}> =>
+  browser.evaluate(() => {
+    const box = (selector: string): DOMRect | undefined =>
+      document.querySelector(selector)?.getBoundingClientRect()
+    const tile = box('[data-testid="precall-preview"]')
+    const pickers = [
+      ...document.querySelectorAll('[data-testid^="call-device-picker-"]')
+    ].map(picker => picker.getBoundingClientRect())
+    const isInTile = (selector: string): boolean => {
+      const rect = box(selector)
+      return (
+        tile !== undefined &&
+        rect !== undefined &&
+        rect.left >= tile.left &&
+        rect.right <= tile.right &&
+        rect.top >= tile.top &&
+        rect.bottom <= tile.bottom &&
+        // Over its bottom half
+        rect.top >= tile.top + tile.height / 2
+      )
+    }
+    return {
+      ratio: tile ? tile.width / tile.height : 0,
+      switchesInTile:
+        isInTile('[data-testid="precall-microphone"]') &&
+        isInTile('[data-testid="precall-camera"]'),
+      pickerTops: pickers.map(rect => Math.round(rect.top)),
+      pickersUnderTile:
+        tile !== undefined && pickers.every(rect => rect.top >= tile.bottom)
+    }
+  })
+
+test('the screen before a call: room name, camera shown in a 16:9 tile with its switches, pickers in a row, preview dies with the screen', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Precall ${String(Date.now())}`
   await createRoom(name, 'Hello')
@@ -23,32 +73,65 @@ test('the screen before a call: room name, microphone on and camera off, preview
 
   await startCall(fixtures)
   const dialog = screen.getByTestId('pre-call-dialog')
+  const tile = screen.getByTestId('precall-preview')
   await expect(dialog.getByText(name, { exact: true })).toBeVisible()
   await expect(screen.getByTestId('join-call')).toHaveText('Start a call')
+  // Both on when the screen opens, and no name asked
   await expect(
-    dialog.getByRole('button', { name: 'Microphone', exact: true })
+    tile.getByRole('button', { name: 'Microphone', exact: true })
   ).toHaveAttribute('aria-pressed', 'true')
   await expect(
-    dialog.getByRole('button', { name: 'Camera', exact: true })
-  ).toHaveAttribute('aria-pressed', 'false')
+    tile.getByRole('button', { name: 'Camera', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog.getByRole('textbox')).toHaveCount(0)
 
-  // The camera lights up when the user asks, and the preview shows it
-  await dialog.getByRole('button', { name: 'Camera', exact: true }).click()
+  // The camera shows by itself
   await expect
-    .poll(() =>
-      browser.evaluate(() => {
-        const video = document.querySelector<HTMLVideoElement>(
-          '[data-testid="pre-call-dialog"] video'
-        )
-        const tracks = (video?.srcObject as MediaStream | null)?.getTracks()
-        ;(
-          window as unknown as { previewTracks: MediaStreamTrack[] }
-        ).previewTracks = tracks ?? []
-        return (tracks ?? []).some(track => track.readyState === 'live')
-      })
-    )
+    .poll(() => previewPlays(fixtures), { timeout: 15_000 })
     .toBe(true)
+  // A 16:9 tile, the switches over its bottom, the pickers in one row under it
+  const wide = await layout(fixtures)
+  expect(Math.abs(wide.ratio - 16 / 9)).toBeLessThan(0.05)
+  expect(wide.switchesInTile).toBe(true)
+  expect(wide.pickersUnderTile).toBe(true)
+  expect(wide.pickerTops.length).toBeGreaterThan(1)
+  expect(new Set(wide.pickerTops).size).toBe(1)
   await expectNoAxeViolations(browser)
+
+  // On a phone the pickers are stacked, the tile keeps its shape
+  await browser.setViewport({ width: 390, height: 844 })
+  const narrow = await layout(fixtures)
+  expect(new Set(narrow.pickerTops).size).toBe(narrow.pickerTops.length)
+  expect(Math.abs(narrow.ratio - 16 / 9)).toBeLessThan(0.05)
+  expect(narrow.switchesInTile).toBe(true)
+  expect(
+    await browser.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth
+    )
+  ).toBe(true)
+  await expectNoAxeViolations(browser)
+  await browser.setViewport({ width: 1280, height: 720 })
+
+  // Camera off: the tile stays and says so; on again: the picture is back
+  await tile.getByRole('button', { name: 'Camera', exact: true }).click()
+  await expect(tile).toBeVisible()
+  await expect(tile.getByText('Camera off')).toBeVisible()
+  await tile.getByRole('button', { name: 'Camera', exact: true }).click()
+  await expect
+    .poll(() => previewPlays(fixtures), { timeout: 15_000 })
+    .toBe(true)
+
+  const captured = await browser.evaluate(() => {
+    const video = document.querySelector<HTMLVideoElement>(
+      '[data-testid="precall-preview"] video'
+    )
+    const tracks = (video?.srcObject as MediaStream | null)?.getTracks() ?? []
+    ;(
+      window as unknown as { previewTracks: MediaStreamTrack[] }
+    ).previewTracks = tracks
+    return tracks.filter(track => track.readyState === 'live').length
+  })
+  expect(captured).toBeGreaterThan(0)
 
   // « Cancel » leaves, and no light stays on
   await dialog.getByRole('button', { name: 'Cancel' }).click()
@@ -62,7 +145,7 @@ test('the screen before a call: room name, microphone on and camera off, preview
   ).toBe(true)
 })
 
-test('the camera switched on in the screen before the call is the one of the call, and the preview is out once in it', async fixtures => {
+test('the call starts with the camera on unless switched off, and the preview is out once in it', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Precall join ${String(Date.now())}`
   await createRoom(name, 'Hello')
@@ -70,11 +153,10 @@ test('the camera switched on in the screen before the call is the one of the cal
   await openRoom(fixtures, name)
 
   await startCall(fixtures)
-  const dialog = screen.getByTestId('pre-call-dialog')
-  await dialog.getByRole('button', { name: 'Camera', exact: true }).click()
-  await expect(
-    dialog.getByRole('button', { name: 'Camera', exact: true })
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(screen.getByTestId('precall-camera')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
   await screen.getByTestId('join-call').click()
 
   await expect(screen.getByTestId('call-tile')).toHaveCount(1, {
@@ -82,10 +164,55 @@ test('the camera switched on in the screen before the call is the one of the cal
   })
   await expect(screen.getByTestId('call-camera')).toHaveAttribute(
     'aria-pressed',
-    'true'
+    'true',
+    { timeout: 15_000 }
   )
   await expect(screen.getByTestId('pre-call-dialog')).toHaveCount(0)
   await expectNoAxeViolations(browser)
+})
+
+test('the camera switched off in the screen before the call stays off in the call', async fixtures => {
+  const { screen } = fixtures
+  const name = `Precall no camera ${String(Date.now())}`
+  await createRoom(name, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await startCall(fixtures)
+  await screen.getByTestId('precall-camera').click()
+  await expect(screen.getByTestId('precall-camera')).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  )
+  await screen.getByTestId('join-call').click()
+
+  await expect(screen.getByTestId('call-tile')).toHaveCount(1, {
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('call-camera')).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  )
+})
+
+test('a camera the browser refuses: the tile stays, the switch is disabled and says why', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Precall no access ${String(Date.now())}`
+  await createRoom(name, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await browser.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = () =>
+      Promise.reject(new DOMException('Denied', 'NotAllowedError'))
+  })
+
+  await startCall(fixtures)
+
+  const dialog = screen.getByTestId('pre-call-dialog')
+  await expect(dialog.getByText('Camera access was refused')).toBeVisible()
+  await expect(screen.getByTestId('precall-preview')).toBeVisible()
+  await expect(screen.getByTestId('precall-camera')).toBeDisabled()
+  await expect(screen.getByTestId('join-call')).toBeEnabled()
 })
 
 test('a microphone the browser refuses does not stop the call: it is joined listen-only and a toast says it', async fixtures => {

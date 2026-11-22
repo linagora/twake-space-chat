@@ -34,6 +34,40 @@ export interface CallBackgroundChoice {
 }
 
 /**
+ * The three backgrounds of the camera (none, light blur, strong blur) as the
+ * `menuitemradio` of a menu, the one in use checked. A component between the
+ * menu and its items: the menu that holds it needs `disableAutoFocusItem`.
+ * Used by: CallDeviceMenu (the arrow of the camera in a call, ids
+ * `call-background-…`), PreCallBackground (the button over the preview before
+ * a call, ids `pre-call-background-…`).
+ */
+export function CallBackgroundChoices({
+  current,
+  onPick,
+  idPrefix
+}: CallBackgroundChoice & {
+  /** The start of the static test id of each item. */
+  idPrefix: 'call-background' | 'pre-call-background'
+}): ReactElement {
+  const { t } = useI18n()
+  return (
+    <>
+      {BACKGROUNDS.map(([effect, key]) => (
+        <MenuRadio
+          key={effect}
+          label={t(key)}
+          isChecked={current === effect}
+          data-testid={`${idPrefix}-${effect}`}
+          onClick={() => {
+            onPick(effect)
+          }}
+        />
+      ))}
+    </>
+  )
+}
+
+/**
  * The devices of a control of the call, by kind, the one in use checked; the
  * background of the camera after them, where the browser can process it.
  * Used by: CallView (the arrows of the microphone and the camera).
@@ -85,17 +119,7 @@ export function CallDeviceMenu({
       {background ? (
         <>
           <Divider component="div" role="separator" />
-          {BACKGROUNDS.map(([effect, key]) => (
-            <MenuRadio
-              key={effect}
-              label={t(key)}
-              isChecked={background.current === effect}
-              data-testid={`call-background-${effect}`}
-              onClick={() => {
-                background.onPick(effect)
-              }}
-            />
-          ))}
+          <CallBackgroundChoices {...background} idPrefix="call-background" />
         </>
       ) : null}
     </>

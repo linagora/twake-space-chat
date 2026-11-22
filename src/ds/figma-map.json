@@ -83,7 +83,7 @@
   },
   "CameraPreview": {
     "status": "no-figma",
-    "note": "The camera of the user as a mirror, before a call"
+    "note": "The camera of the user as a 16:9 mirror tile with its controls over it, before a call (laid out as the pre-join of Meet)"
   },
   "CameraScanner": {
     "status": "no-figma",
@@ -187,6 +187,10 @@
   "EmojiPicker": {
     "status": "todo",
     "note": "Candidate: « emoji » component"
+  },
+  "EqualColumns": {
+    "status": "no-figma",
+    "note": "Layout: blocks of equal widths in a row, stacked when the row is narrow"
   },
   "EmptyConversation": {
     "status": "no-figma",
