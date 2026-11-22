@@ -392,7 +392,9 @@ const firstReadsToRepeat = new WeakSet<Query>()
  * it joins the one in flight. Nothing is cancelled (a slow first read would
  * start again at every change, and still run in the worker), and a first
  * read is repeated once, however many changes came during it. Later reads
- * have data: TanStack Query restarts those by itself.
+ * have data: TanStack Query restarts those by itself. Local reads only
+ * (`LOCAL_READ`: the room list, a view…): at start-up most queries are in
+ * their first read, and one that asks the server would ask it twice.
  */
 function repeatFirstReads(
   queryClient: QueryClient,
@@ -402,7 +404,10 @@ function repeatFirstReads(
     .getQueryCache()
     .findAll({ predicate, fetchStatus: 'fetching' })
     .filter(
-      query => query.state.data === undefined && !firstReadsToRepeat.has(query)
+      query =>
+        query.options.networkMode === LOCAL_READ &&
+        query.state.data === undefined &&
+        !firstReadsToRepeat.has(query)
     )
   for (const query of firstReads) {
     firstReadsToRepeat.add(query)
