@@ -32,7 +32,8 @@ import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import {
   SettingHelper,
-  SettingsSection
+  SettingsSection,
+  useSettingsGap
 } from '@/ds/SettingsSection/SettingsSection'
 import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 import { Stack } from '@/ds/Stack/Stack'
@@ -71,6 +72,7 @@ export function FolderPage({
 }): ReactElement {
   const { t } = useI18n()
   const isDense = useDense()
+  const sectionGap = useSettingsGap()
   const { app } = useChatApp()
   const current = folders.find(folder =>
     builtin ? folder.builtin === builtin : folder.name === editing
@@ -296,74 +298,77 @@ export function FolderPage({
                 }}
               />
             </Popover>
-            {builtin ? (
-              <SettingsSection
-                title={t('folders.included')}
-                data-testid="folder-rule"
-              >
-                <SettingHelper>{t(`folders.rule.${builtin}`)}</SettingHelper>
-              </SettingsSection>
-            ) : (
-              <SettingsSection
-                title={t('folders.included')}
-                data-testid="folder-types"
-              >
-                <SettingHelper>{t('folders.includedHelp')}</SettingHelper>
-                <Stack>
-                  {FOLDER_CHAT_TYPES.map(type => (
-                    <FormControlLabel
-                      key={type}
-                      control={
-                        <Checkbox
-                          checked={include.includes(type)}
-                          onChange={() => {
-                            toggleType(type)
-                          }}
-                          slotProps={{
-                            input: {
-                              'data-testid': `folder-type-${type}`
-                            } as object
-                          }}
-                        />
-                      }
-                      label={t(`folders.type.${type}`)}
-                    />
-                  ))}
-                </Stack>
-              </SettingsSection>
-            )}
-            <SettingsSection title={t('folders.color')}>
-              <SettingHelper>{t('folders.colorHelp')}</SettingHelper>
-              <ColorDots
-                label={t('folders.color')}
-                value={color}
-                noneLabel={t('folders.noColor')}
-                labelFor={index => t('folders.colorN', { n: index })}
-                data-testid="folder-color"
-                onChange={setColor}
-              />
-            </SettingsSection>
-            {builtin ? null : (
-              <SettingsSection title={t('folders.chats')}>
-                <SettingHelper>{t('folders.chatsHelp')}</SettingHelper>
-                <SearchField
-                  size="small"
-                  placeholder={t('rooms.search')}
-                  value={query}
-                  onChange={event => {
-                    setQuery(event.target.value)
-                  }}
-                  onClear={() => {
-                    setQuery('')
-                  }}
-                  componentsProps={{
-                    inputBase: {
-                      inputProps: { 'data-testid': 'folder-search' }
-                    }
-                  }}
+            {/* A container of their own: no line above the first group */}
+            <Stack gap={sectionGap}>
+              {builtin ? (
+                <SettingsSection
+                  title={t('folders.included')}
+                  data-testid="folder-rule"
+                >
+                  <SettingHelper>{t(`folders.rule.${builtin}`)}</SettingHelper>
+                </SettingsSection>
+              ) : (
+                <SettingsSection
+                  title={t('folders.included')}
+                  data-testid="folder-types"
+                >
+                  <SettingHelper>{t('folders.includedHelp')}</SettingHelper>
+                  <Stack>
+                    {FOLDER_CHAT_TYPES.map(type => (
+                      <FormControlLabel
+                        key={type}
+                        control={
+                          <Checkbox
+                            checked={include.includes(type)}
+                            onChange={() => {
+                              toggleType(type)
+                            }}
+                            slotProps={{
+                              input: {
+                                'data-testid': `folder-type-${type}`
+                              } as object
+                            }}
+                          />
+                        }
+                        label={t(`folders.type.${type}`)}
+                      />
+                    ))}
+                  </Stack>
+                </SettingsSection>
+              )}
+              <SettingsSection title={t('folders.color')}>
+                <SettingHelper>{t('folders.colorHelp')}</SettingHelper>
+                <ColorDots
+                  label={t('folders.color')}
+                  value={color}
+                  noneLabel={t('folders.noColor')}
+                  labelFor={index => t('folders.colorN', { n: index })}
+                  data-testid="folder-color"
+                  onChange={setColor}
                 />
               </SettingsSection>
-            )}
+              {builtin ? null : (
+                <SettingsSection title={t('folders.chats')}>
+                  <SettingHelper>{t('folders.chatsHelp')}</SettingHelper>
+                  <SearchField
+                    size="small"
+                    placeholder={t('rooms.search')}
+                    value={query}
+                    onChange={event => {
+                      setQuery(event.target.value)
+                    }}
+                    onClear={() => {
+                      setQuery('')
+                    }}
+                    componentsProps={{
+                      inputBase: {
+                        inputProps: { 'data-testid': 'folder-search' }
+                      }
+                    }}
+                  />
+                </SettingsSection>
+              )}
+            </Stack>
           </Stack>
           <List dense={isDense} data-testid="folder-rooms">
             {(builtin ? [] : choices).map(entry => {

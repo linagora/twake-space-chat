@@ -24,7 +24,8 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import {
   SettingHelper,
-  SettingsSection
+  SettingsSection,
+  useSettingsGap
 } from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -48,6 +49,8 @@ import { useI18n } from './useI18n'
 export function SecuritySettings(): ReactElement {
   const { t } = useI18n()
   const size = useDense() ? 'small' : 'medium'
+  // The same space above the line of a section as under it
+  const gap = useSettingsGap()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   // One device, or all the others at once (as the Flutter client offers)
@@ -167,7 +170,7 @@ export function SecuritySettings(): ReactElement {
   }
 
   return (
-    <Stack gap={2}>
+    <Stack gap={gap}>
       {problem ? (
         <Alert
           severity="error"

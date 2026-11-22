@@ -10947,3 +10947,13 @@ Clément, on « camera on at opening » of D778: « Caméra activée ou pas, je 
 - **Not kept**: the microphone (not asked), and a camera switched during the call (ponytail: the choice of the screen only; to add if asked).
 - A room named `''` is titled « Call », as a room not known yet (Clément: « comme tu veux »).
 - `src/ui/calls/preCallCameraChoice.ts`, `PreCallDialog.tsx`, `usePreCallJoin.ts`; specs `CallEntry.preCall.spec.tsx`, `preCallCameraChoice.spec.ts`; e2e `precall-dialog.e2e.ts`.
+
+## D780. A thin line parts the groups of a settings page (asked by Clément, 2026-11-21)
+
+The settings pages read as a jumble: their groups sat 16 px apart, the heading 8 px over its controls, and Appearance stacks a dozen of them with nothing between. A group (`ds/SettingsSection`) that is not the first thing of its container now draws a 1 px line above itself, in the `divider` colour of the theme, with the same space on each side: 16 px, 8 px in Compact. No line between the controls of a group.
+
+- **Deviation from the Figma**: the « Notifications » page of Twake [Matrix] (44121:16495) has no line. Risk: the next design pass removes or redraws it; the rule lives in `SettingsSection` alone.
+- **One place**: the line and the space under it are the section's; the space above is the gap of its container, which takes it from `useSettingsGap` (`SettingsScreen`, `SecuritySettings`, `FolderPage`). So Compact brings every settings page to 8 px between its blocks, those without a group too.
+- **Not the first thing**: a group after something that is no group gets its line too (Security under the devices, Folders under its intro line). `FolderPage` keeps its groups in a container of their own: no line above its first.
+- **Limit**: Account keeps its 24 px rhythm, so the line above « contacts visibility » has 24 px over it and 16 px under.
+- `src/ds/SettingsSection/SettingsSection.tsx`, `src/ui/SettingsScreen.tsx`, `src/ui/SecuritySettings.tsx`, `src/ui/FolderPage.tsx`, `src/ds/figma-map.json`; e2e `settings` (« a thin line parts the groups of a settings page ») written, not run (D616). No unit spec: jsdom sees neither the line colour nor the spaces.

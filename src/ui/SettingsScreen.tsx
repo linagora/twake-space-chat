@@ -32,7 +32,10 @@ import { useSession } from '@/app/session'
 import { useDense } from '@/ds/Density/Density'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SettingsList } from '@/ds/SettingsList/SettingsList'
-import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
+import {
+  SettingHelper,
+  useSettingsGap
+} from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
 import { Keyboard } from '@/ds/icons'
 
@@ -88,6 +91,8 @@ type SectionId =
 export function SettingsScreen(): ReactElement {
   const { t } = useI18n()
   const size = useDense() ? 'small' : 'medium'
+  // The same space above the line of a section as under it
+  const gap = useSettingsGap()
   const { app, userId, supportUrl } = useChatApp()
   const { signOut } = useSession()
   const navigate = useNavigate()
@@ -351,7 +356,7 @@ export function SettingsScreen(): ReactElement {
             />
             <Stack grow scroll padding={2}>
               {/* Blocks as wide as the design (610 px), not the whole pane */}
-              <Stack gap={2} maxWidth={610}>
+              <Stack gap={gap} maxWidth={610}>
                 {shown.content}
               </Stack>
             </Stack>
