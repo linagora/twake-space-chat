@@ -68,7 +68,7 @@ export function watchKeysStore(deps: {
   let isOver = false
   let connection: IDBDatabase | null = null
   const request = deps.indexedDB.open('twake-chat-keys-store-watch')
-  request.onsuccess = () => {
+  const hold = (): void => {
     connection = request.result
     // Stopped while it opened
     if (isOver) connection.close()
@@ -78,6 +78,10 @@ export function watchKeysStore(deps: {
       void tell()
     }
   }
+  // From the first open on: the connection exists while the database is
+  // made, before `success`, and the browser may close it then already
+  request.onupgradeneeded = hold
+  request.onsuccess = hold
   return () => {
     isOver = true
     connection?.close()
