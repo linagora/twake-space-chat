@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { captureException, init, reactErrorHandler } from '@sentry/react'
+import { captureException, flush, init, reactErrorHandler } from '@sentry/react'
 
 import {
   attachFeedback,
@@ -12,6 +12,7 @@ import { makeShrinkingTransport } from './shrinkScreenshots'
 jest.mock('@sentry/react', () => ({
   init: jest.fn(),
   captureException: jest.fn(),
+  flush: jest.fn(),
   reactErrorHandler: jest.fn()
 }))
 
@@ -279,5 +280,38 @@ describe('report of an error met out of the page', () => {
     expect(sent({ errorClass: 'ConnectionError' }).tags).not.toHaveProperty(
       'storage_left'
     )
+  })
+})
+
+// chat-ng, 2026-11-21: the page reloads when the browser closed the keys
+// store (D779); the report of the closure must have left before. The page
+// asks Sentry to send what it holds and waits for it.
+describe('asked to send what it holds', () => {
+  // Not written yet: read by its name, so that the older cases still compile
+  const flushOf = (
+    started: ReturnType<typeof startSentry>
+  ): ((timeoutMs: number) => Promise<boolean>) => {
+    const found: unknown = Reflect.get(started, 'flush')
+    return found as (timeoutMs: number) => Promise<boolean>
+  }
+
+  beforeEach(() => {
+    jest.mocked(flush).mockReset()
+  })
+
+  it('asks the SDK to flush, for the time given, and answers what it answered', async () => {
+    jest.mocked(flush).mockResolvedValue(true)
+
+    const sent = await flushOf(startSentry(options))(2000)
+
+    expect(flush).toHaveBeenCalledTimes(1)
+    expect(flush).toHaveBeenCalledWith(2000)
+    expect(sent).toBe(true)
+  })
+
+  it('says so when the SDK did not send everything in time', async () => {
+    jest.mocked(flush).mockResolvedValue(false)
+
+    expect(await flushOf(startSentry(options))(2000)).toBe(false)
   })
 })
