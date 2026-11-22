@@ -1,5 +1,6 @@
 import { type RoomListItem } from '@/application/ports/ChatRepository'
 import { type RoomList } from '@/application/ports/RoomList'
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type Message } from '@/domain/message'
 import { type Room } from '@/domain/room'
 import { aMessage, aRoom } from '@/test/builders'
@@ -389,5 +390,83 @@ describe('fetchRoomList, the empty duplicates of a direct message', () => {
       '!adopted:t',
       '!older:t'
     ])
+  })
+})
+
+// The port lives in the shared worker: every call is a round trip (D19)
+describe('fetchRoomList, the calls it costs', () => {
+  /**
+   * The list of `count` rooms, the oldest first in the port, each filed or
+   * read its own way, and how many times the room list port was asked.
+   */
+  const listRooms = async (
+    count: number
+  ): Promise<{ calls: number; list: readonly RoomListEntry[] }> => {
+    const ids = Array.from(
+      { length: count },
+      (_, index) => `!r${String(index)}`
+    )
+    const chatRepository = new InMemoryChatRepository({
+      rooms: ids.map(makeRoom),
+      messages: Object.fromEntries(
+        ids.map((id, index) => [id, [makeMessage(index + 1)]])
+      ),
+      readStates: [
+        {
+          roomId: '!r3',
+          main: { unreadCount: 3, mentionCount: 0, latestEventId: null },
+          threads: []
+        }
+      ]
+    })
+    await chatRepository.saveMarkedUnread('!r0', true)
+    chatRepository.flags.set('!r1', {
+      notificationLevel: 'mentions',
+      isMarkedUnread: false,
+      tag: null
+    })
+    await chatRepository.saveRoomFolder('!r2', 'Work', true)
+    let calls = 0
+    // Counted at the door of the port: what the fake calls on itself is not
+    // a round trip
+    const roomList = new Proxy(chatRepository, {
+      get: (target, key) => {
+        const value: unknown = Reflect.get(target, key, target)
+        if (typeof value !== 'function') return value
+        return (...args: unknown[]): unknown => {
+          calls += 1
+          return Reflect.apply(value, target, args)
+        }
+      }
+    })
+    const list = await makeFetchRoomList({
+      ...chatPorts(chatRepository),
+      roomList
+    })()
+    return { calls, list }
+  }
+
+  it('asks the room list port as many times for 40 rooms as for 5', async () => {
+    const few = await listRooms(5)
+    const many = await listRooms(40)
+
+    expect(many.list).toHaveLength(40)
+    expect(many.calls).toBe(few.calls)
+  })
+
+  it('gives each of 40 rooms its own unread count, level and folders', async () => {
+    const { list } = await listRooms(40)
+    const byId = new Map(list.map(entry => [entry.room.id, entry]))
+
+    expect(list[0]?.room.id).toBe('!r39')
+    expect(byId.get('!r0')?.unread.isMarkedUnread).toBe(true)
+    expect(byId.get('!r1')?.notificationLevel).toBe('mentions')
+    expect(byId.get('!r2')?.folders).toEqual(['Work'])
+    expect(byId.get('!r3')?.unread.unreadCount).toBe(3)
+    expect(byId.get('!r4')).toMatchObject({
+      unread: { unreadCount: 0, mentionCount: 0 },
+      notificationLevel: 'all',
+      folders: []
+    })
   })
 })
