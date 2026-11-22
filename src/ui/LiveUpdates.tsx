@@ -50,7 +50,7 @@ export function LiveUpdates(): null {
     // What changed since the last refetch; a call without it is unknown
     let pending: Change[] = []
     let typingTimer: ReturnType<typeof setTimeout> | null = null
-    const refetchPending = (isFirstSync = false): void => {
+    const refetchPending = (isFirstSync: boolean): void => {
       if (timer) clearTimeout(timer)
       timer = null
       const changed = pending
@@ -78,7 +78,7 @@ export function LiveUpdates(): null {
         return
       }
       timer ??= setTimeout(() => {
-        refetchPending()
+        refetchPending(false)
       }, REFETCH_DELAY_MS)
     })
     return () => {
