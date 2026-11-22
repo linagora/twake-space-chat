@@ -327,6 +327,44 @@ describe('the group the user just created, once the sync brings it', () => {
   }, 15_000)
 })
 
+describe('the group the user just created, when the sync never brings it', () => {
+  // What the navigation says of the room outlives a reload, and the user may
+  // have left the room since: it cannot hide the room for ever
+  it('is asked for and called unavailable in the end, as a room nobody knows', async () => {
+    const { previewsAsked } = await createGroupAndLand()
+
+    // What a room nobody knows gets (`/rooms/!nowhere` on this page)
+    expect(
+      await screen.findByTestId('room-unavailable', {}, { timeout: 10_000 })
+    ).toBeTruthy()
+    await waitFor(() => {
+      expect(previewsAsked).toContain(NEW_ROOM)
+    })
+    expect(screen.queryByTestId('chat-loading')).toBeNull()
+  }, 20_000)
+
+  it('says the user was banned from it once the archive lists it', async () => {
+    const { management } = await createGroupAndLand()
+    management.archive = [
+      {
+        roomId: NEW_ROOM,
+        name: 'Friends',
+        isDirect: false,
+        leftAt: 1,
+        ban: { by: null, reason: null }
+      }
+    ]
+
+    expect(
+      await screen.findByText(
+        'You were banned from this room.',
+        {},
+        { timeout: 12_000 }
+      )
+    ).toBeTruthy()
+  }, 20_000)
+})
+
 describe('a room the user was banned from, opened by its address', () => {
   it('still says so when the archive learns of it after the room opened', async () => {
     const { management, settled } = openPage({ at: '/rooms/!gone' })
