@@ -336,7 +336,7 @@ function othersStay(userId: string): boolean {
 
 /**
  * The browser closed the keys store under the client of this page: the page
- * reloads, after its call (D779). Used by: the event of the shared worker,
+ * reloads, after its call (D781). Used by: the event of the shared worker,
  * and the watch of the page where it runs the client itself.
  */
 function onStoreClosed(): void {

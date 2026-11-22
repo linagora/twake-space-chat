@@ -159,7 +159,7 @@ describe('makeShrinkingTransport', () => {
   })
 
   // The page flushes Sentry before it reloads for a closed keys store
-  // (D779). Sentry flushes its transport a timer tick after it handed it the
+  // (D781). Sentry flushes its transport a timer tick after it handed it the
   // event (`_isClientDoneProcessing`, read in @sentry/core 11.12): by then
   // the report, which has no screenshot, must be with the fetch transport,
   // or the flush would find nothing to wait for and the reload would cut it.

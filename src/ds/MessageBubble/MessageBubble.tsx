@@ -373,7 +373,7 @@ function MessageBubbleView({
         containIntrinsicSize: 'auto 64px',
         // Containment clips what overflows: the shadow of the bubble, the
         // place of the hover and the quick reactions above its top (up to
-        // 42 px out with their shadow, D779) fit in this margin (D410). Never
+        // 42 px out with their shadow, D781) fit in this margin (D410). Never
         // switched to `visible` on hover or focus: containment draws the
         // message on a whole pixel, without it the text moves by 1 px
         overflowClipMargin: '48px',

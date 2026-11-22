@@ -284,7 +284,7 @@ describe('report of an error met out of the page', () => {
 })
 
 // chat-ng, 2026-11-21: the page reloads when the browser closed the keys
-// store (D779); the report of the closure must have left before. The page
+// store (D781); the report of the closure must have left before. The page
 // asks Sentry to send what it holds and waits for it.
 describe('asked to send what it holds', () => {
   // Not written yet: read by its name, so that the older cases still compile

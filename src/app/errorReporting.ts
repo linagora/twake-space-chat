@@ -78,7 +78,7 @@ export function reportDiagnostic(
 
 /**
  * Sends what the error reporting still holds, before the page goes (the
- * reload for a closed keys store, D779): Sentry sends on its own time, and a
+ * reload for a closed keys store, D781): Sentry sends on its own time, and a
  * reload would cut a report made just before.
  *
  * How: asks the started Sentry to flush and waits for its answer. Done at

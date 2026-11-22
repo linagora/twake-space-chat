@@ -10,7 +10,7 @@ export interface Polls {
     answers: readonly string[],
     /** 1, or as many as the answers when one may pick several. */
     maxSelections: number,
-    /** Twake Chat hides who voted (D779). */
+    /** Twake Chat hides who voted (D781). */
     isAnonymous: boolean
   ): Promise<Result<SavePollError>>
   /** Replaces the question and answers of a poll nobody voted in. */

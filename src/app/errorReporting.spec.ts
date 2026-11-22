@@ -151,7 +151,7 @@ describe('error reporting', () => {
   })
 
   // chat-ng, 2026-11-21: the page reloads by itself when the browser closed
-  // the keys store (D779), and the report of that closure is the only thing
+  // the keys store (D781), and the report of that closure is the only thing
   // that will say what closes it. Sentry sends on its own time: the page
   // asks it to send what it holds, and waits, before it reloads.
   describe('asked to send what it holds before the page goes', () => {
