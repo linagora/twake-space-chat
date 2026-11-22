@@ -73,5 +73,9 @@ export function feedSearchIndex(
         .then(() => searchIndex.deleteEntry(redacted))
         .catch(() => undefined)
     }
+  }) // The server refused a deletion shown at once: the message is searchable again
+  client.on(RoomEvent.RedactionCancelled, (echo, room) => {
+    const target = room.findEventById(echo.event.redacts ?? '')
+    if (target) index(target)
   })
 }

@@ -88,14 +88,7 @@ export class MatrixNotificationSettings implements NotificationRules {
       return { ok: false, error: 'room_not_found' }
     }
     const remove = (kind: PushRuleKind): Promise<unknown> =>
-      this.#client
-        .deletePushRule('global', kind, roomId)
-        .catch((error: unknown) => {
-          // Absent: nothing to remove
-          if ((error as { errcode?: string }).errcode !== 'M_NOT_FOUND') {
-            throw error
-          }
-        })
+      this.#client.deletePushRule('global', kind, roomId).catch(unlessNotFound)
     try {
       // Both deletes in parallel; a write only after them
       await Promise.all([
