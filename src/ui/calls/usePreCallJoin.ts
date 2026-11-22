@@ -5,6 +5,7 @@ import { useDisplayPreferences } from '../displayPreferences'
 import { formatTime } from '../format'
 import { showToast } from '../toasts'
 import { useI18n } from '../useI18n'
+import { keepCameraChoice } from './preCallCameraChoice'
 import { describeCallError, joinChoice } from './useCall'
 import { useJoinCall } from './useJoinCall'
 import { type usePreCallDevices } from './usePreCallDevices'
@@ -15,13 +16,16 @@ import { type usePreCallPreview } from './usePreCallPreview'
  * camera goes out first (the call opens its own); once joined, the devices
  * the user picked are applied (`switchDevice`, D570) and the screen closes.
  * A failure is a toast, the preview comes back and the screen stays, so the
- * user can try again; `isPending` blocks a second press meanwhile.
+ * user can try again; `isPending` blocks a second press meanwhile. The press
+ * also keeps the camera switch for the next meeting (preCallCameraChoice);
+ * closing the screen any other way keeps nothing.
  * Used by: PreCallDialog.
  */
 export function usePreCallJoin({
   roomId,
   isDirect,
   isMicrophoneOn,
+  isCameraOn,
   withCamera,
   preview,
   devices,
@@ -30,6 +34,9 @@ export function usePreCallJoin({
   roomId: string
   isDirect: boolean
   isMicrophoneOn: boolean
+  /** What the camera switch asks for, kept for the next meeting. */
+  isCameraOn: boolean
+  /** Whether the call gets the camera: false too when the browser refused. */
   withCamera: boolean
   preview: ReturnType<typeof usePreCallPreview>
   devices: ReturnType<typeof usePreCallDevices>
@@ -41,6 +48,9 @@ export function usePreCallJoin({
   const join = useJoinCall()
   return useMutation({
     mutationFn: async () => {
+      // The wish of the switch, not `withCamera`: a camera the browser
+      // refused this time is asked for again at the next meeting
+      keepCameraChoice(isCameraOn)
       preview.release()
       const result = await join(
         roomId,
