@@ -176,13 +176,15 @@ describe('report of an error met out of the page', () => {
     errcode?: string
     httpStatus?: number
     errorClass?: string
+    storageLeft?: string
   }): { tags: Record<string, string>; fingerprint: string[] } => {
     jest.mocked(captureException).mockClear()
     startSentry(options).report(
       new Error('Error sending event'),
       'sdk',
       'error',
-      cause
+      // The storage class is not in the type of a cause yet
+      cause as never
     )
     return jest.mocked(captureException).mock.calls[0]?.[1] as never
   }
@@ -244,6 +246,39 @@ describe('report of an error met out of the page', () => {
     )
     expect(sent({ errorClass: 'ConnectionError' }).fingerprint).not.toEqual(
       sent({ errorClass: 'HTTPError' }).fingerprint
+    )
+  })
+
+  // chat-ng, 2026-11-21: the browser closed the keys store under the worker,
+  // a full disk suspected. The storage left reads on the issue as a tag; it
+  // never splits the closures into one issue per class.
+  it('tags how much storage was left when the keys store closed', () => {
+    const { tags } = sent({ storageLeft: 'under_1g' })
+
+    expect(tags).toEqual({
+      area: 'sdk',
+      operation: 'error',
+      storage_left: 'under_1g'
+    })
+  })
+
+  it('keeps the closures in one issue, whatever storage was left', () => {
+    expect(sent({ storageLeft: 'under_1g' }).fingerprint).toEqual(
+      sent({ storageLeft: 'more' }).fingerprint
+    )
+    expect(sent({ storageLeft: 'unknown' }).fingerprint).toEqual([
+      'sdk',
+      'error',
+      'Error',
+      '',
+      '',
+      ''
+    ])
+  })
+
+  it('tags no storage for a cause that has none', () => {
+    expect(sent({ errorClass: 'ConnectionError' }).tags).not.toHaveProperty(
+      'storage_left'
     )
   })
 })
