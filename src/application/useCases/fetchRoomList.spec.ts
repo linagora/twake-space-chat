@@ -177,9 +177,8 @@ describe('fetchRoomList, the empty duplicates of a direct message', () => {
               : item
           )
         ),
-      fetchRoomReadState:
-        chatRepository.fetchRoomReadState.bind(chatRepository),
-      fetchRoomFlags: chatRepository.fetchRoomFlags.bind(chatRepository)
+      fetchRoomReadStates:
+        chatRepository.fetchRoomReadStates.bind(chatRepository)
     }
 
     const list = await makeFetchRoomList({
@@ -307,17 +306,13 @@ describe('fetchRoomList, the empty duplicates of a direct message', () => {
   const withItems = (
     chatRepository: InMemoryChatRepository,
     change: (item: RoomListItem) => object
-  ): Pick<
-    RoomList,
-    'fetchRoomList' | 'fetchRoomReadState' | 'fetchRoomFlags'
-  > => ({
+  ): Pick<RoomList, 'fetchRoomList' | 'fetchRoomReadStates'> => ({
     fetchRoomList: async () =>
       (await chatRepository.fetchRoomList()).map(item => ({
         ...item,
         ...change(item)
       })),
-    fetchRoomReadState: chatRepository.fetchRoomReadState.bind(chatRepository),
-    fetchRoomFlags: chatRepository.fetchRoomFlags.bind(chatRepository)
+    fetchRoomReadStates: chatRepository.fetchRoomReadStates.bind(chatRepository)
   })
 
   it('lists a direct room with no message loaded yet, not known to be empty, beside the other with messages', async () => {
