@@ -385,20 +385,30 @@ function isAffectedBy(queryKey: readonly unknown[], change: Change): boolean {
  * Refetches the queries that depend on what changed (a typing in another
  * room leaves the open one alone); a change of an unknown kind refetches
  * everything `refreshAccount` does.
+ *
+ * `invalidateQueries` reuses a read in flight of a query that has no data
+ * yet: after the first sync (`isFirstSync`) that read began before the sync
+ * and would answer the list of before it, so it is cancelled first and a
+ * new one starts. Later reads in flight have data, which TanStack Query
+ * cancels by itself.
+ * Used by: LiveUpdates.
  */
 export function refreshChanges(
   queryClient: QueryClient,
   accountKey: string,
-  changes: readonly Change[]
+  changes: readonly Change[],
+  isFirstSync = false
 ): Promise<void> {
-  return queryClient.invalidateQueries({
-    predicate: query =>
-      query.queryKey[1] === accountKey &&
-      (FOLLOWS_SYNC as Partial<Record<string, boolean>>)[
-        String(query.queryKey[0])
-      ] === true &&
-      changes.some(change => isAffectedBy(query.queryKey, change))
-  })
+  const predicate = (query: { queryKey: readonly unknown[] }): boolean =>
+    query.queryKey[1] === accountKey &&
+    (FOLLOWS_SYNC as Partial<Record<string, boolean>>)[
+      String(query.queryKey[0])
+    ] === true &&
+    changes.some(change => isAffectedBy(query.queryKey, change))
+  // Synchronous: the cancelled queries are idle again before the refetch
+  if (isFirstSync)
+    void queryClient.cancelQueries({ predicate, fetchStatus: 'fetching' })
+  return queryClient.invalidateQueries({ predicate })
 }
 
 /**

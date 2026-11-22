@@ -50,12 +50,12 @@ export function LiveUpdates(): null {
     // What changed since the last refetch; a call without it is unknown
     let pending: Change[] = []
     let typingTimer: ReturnType<typeof setTimeout> | null = null
-    const refetchPending = (): void => {
+    const refetchPending = (isFirstSync = false): void => {
       if (timer) clearTimeout(timer)
       timer = null
       const changed = pending
       pending = []
-      void refreshChanges(queryClient, accountKey, changed)
+      void refreshChanges(queryClient, accountKey, changed, isFirstSync)
     }
     // The first answer of the sync of this account goes to the screen without
     // the delay: under a slow server it is the wait of the start-up. An
@@ -73,10 +73,13 @@ export function LiveUpdates(): null {
       }
       if (isFirstSync && told.some(isSyncAnswer)) {
         isFirstSync = false
-        refetchPending()
+        // A read begun before this answer would show the list of before it
+        refetchPending(true)
         return
       }
-      timer ??= setTimeout(refetchPending, REFETCH_DELAY_MS)
+      timer ??= setTimeout(() => {
+        refetchPending()
+      }, REFETCH_DELAY_MS)
     })
     return () => {
       unsubscribe()
