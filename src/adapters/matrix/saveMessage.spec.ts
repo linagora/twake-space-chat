@@ -668,6 +668,86 @@ describe('MatrixChatRepository, a reply of a thread or a corrected message delet
   })
 })
 
+/*
+ * A refused deletion puts back only what it took away itself: a message
+ * that someone really deleted stays deleted, whatever the server answers to
+ * a second deletion.
+ */
+describe('MatrixChatRepository, a deletion refused for a message really deleted', () => {
+  let homeserver: FakeHomeserver
+  let answer: () => void = () => undefined
+
+  afterEach(async () => {
+    answer()
+    await homeserver.close()
+  })
+
+  /** A server that refuses, but only once `answer()` is called. */
+  const refusingServer = async (): Promise<FakeHomeserver> => {
+    homeserver = await startFakeHomeserver(
+      403,
+      new Promise<void>(resolve => {
+        answer = resolve
+      })
+    )
+    return homeserver
+  }
+
+  /** The deletion of `$m`, as the sync brings it. */
+  const itsDeletion = (): MatrixEvent =>
+    new MatrixEvent({
+      event_id: '$deletion',
+      room_id: ROOM_ID,
+      sender: BOB,
+      type: EventType.RoomRedaction,
+      origin_server_ts: 9,
+      redacts: '$m',
+      content: { redacts: '$m' }
+    })
+
+  const aMessage = (): MatrixEvent =>
+    anEvent('$m', ME, { msgtype: 'm.text', body: 'delete me' }, 2)
+
+  const messageOf = async (
+    repository: MatrixChatRepository
+  ): Promise<{ text: string; notice: string | null }[]> =>
+    (await repository.timelines.fetchRoomMessages(ROOM_ID))
+      .filter(message => message.id === '$m')
+      .map(({ text, notice }) => ({ text, notice }))
+
+  const tick = (): Promise<void> =>
+    new Promise(resolve => setTimeout(resolve, 20))
+
+  it('keeps a message already deleted as deleted when the server refuses to delete it again', async () => {
+    const { repository } = await roomHolding(await refusingServer(), [
+      aMessage(),
+      itsDeletion()
+    ])
+    expect(await messageOf(repository)).toMatchObject([{ notice: 'deleted' }])
+
+    const deleting = repository.messageSender.saveRedaction(ROOM_ID, '$m')
+    answer()
+
+    expect(await deleting).toEqual({ ok: false, error: 'request_failed' })
+    expect(await messageOf(repository)).toMatchObject([{ notice: 'deleted' }])
+  })
+
+  it('keeps the message deleted when its real deletion came by the sync before the request failed', async () => {
+    const { repository, room } = await roomHolding(await refusingServer(), [
+      aMessage()
+    ])
+    const deleting = repository.messageSender.saveRedaction(ROOM_ID, '$m')
+    await tick()
+    expect(await messageOf(repository)).toMatchObject([{ notice: 'deleted' }])
+
+    await room.addLiveEvents([itsDeletion()], { addToState: false })
+    answer()
+
+    expect(await deleting).toEqual({ ok: false, error: 'request_failed' })
+    expect(await messageOf(repository)).toMatchObject([{ notice: 'deleted' }])
+  })
+})
+
 describe('MatrixChatRepository caption edit', () => {
   let homeserver: FakeHomeserver
 
@@ -804,11 +884,11 @@ const itsEdit = (): MatrixEvent =>
   )
 
 /** A room of the user, its state there, threads on, holding these events. */
-const repositoryHolding = async (
+const roomHolding = async (
   homeserver: FakeHomeserver,
   events: MatrixEvent[],
   { withState = true }: { withState?: boolean } = {}
-): Promise<MatrixChatRepository> => {
+): Promise<{ repository: MatrixChatRepository; room: Room }> => {
   const client = createClient({
     baseUrl: homeserver.url,
     userId: ME,
@@ -833,11 +913,18 @@ const repositoryHolding = async (
       ])
   await room.addLiveEvents(events, { addToState: false })
   client.store.storeRoom(room)
-  return new MatrixChatRepository(
-    client,
-    new SlidingSync(homeserver.url, new Map(), {}, client, 30_000)
-  )
+  return {
+    repository: new MatrixChatRepository(
+      client,
+      new SlidingSync(homeserver.url, new Map(), {}, client, 30_000)
+    ),
+    room
+  }
 }
+
+const repositoryHolding = async (
+  ...args: Parameters<typeof roomHolding>
+): Promise<MatrixChatRepository> => (await roomHolding(...args)).repository
 
 /** The content of the one event the homeserver received. */
 const copySent = (homeserver: FakeHomeserver): Record<string, unknown> => {

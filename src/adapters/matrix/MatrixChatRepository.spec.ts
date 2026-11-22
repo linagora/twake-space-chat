@@ -121,6 +121,10 @@ const stateEvent = (
   origin_server_ts: 0
 })
 
+/** The push rules of the account, as the sync sends them. */
+const pushRules = (global: Record<string, unknown>): MatrixEvent =>
+  new MatrixEvent({ type: EventType.PushRules, content: { global } })
+
 const RESPONSE: MSC3575SlidingSyncResponse = {
   pos: '1',
   lists: {},
@@ -492,12 +496,43 @@ describe('MatrixChatRepository', () => {
 
     client.emit(
       ClientEvent.AccountData,
-      new MatrixEvent({ type: EventType.PushRules, content: { global: {} } })
+      pushRules({ override: [{ rule_id: ROOM_ID }] }),
+      pushRules({})
     )
     await Promise.resolve()
 
     expect(told).toHaveBeenCalledTimes(1)
     expect(told).toHaveBeenCalledWith([{ kind: 'all' }])
+  })
+
+  // Every page load: the first sync sends the rules, with none held before.
+  // Nothing changed for the user, so no view is read again
+  it('tells the push rules of the first sync as account data, without refreshing every view', async () => {
+    const { client, repository } = setup()
+    const told = jest.fn()
+    repository.subscribe(told)
+
+    client.emit(ClientEvent.AccountData, pushRules({}))
+    await Promise.resolve()
+
+    expect(told).toHaveBeenCalledTimes(1)
+    expect(told).toHaveBeenCalledWith([{ kind: 'account' }])
+  })
+
+  it('tells push rules sent again unchanged as account data, without refreshing every view', async () => {
+    const { client, repository } = setup()
+    const told = jest.fn()
+    repository.subscribe(told)
+
+    client.emit(
+      ClientEvent.AccountData,
+      pushRules({ override: [{ rule_id: ROOM_ID }] }),
+      pushRules({ override: [{ rule_id: ROOM_ID }] })
+    )
+    await Promise.resolve()
+
+    expect(told).toHaveBeenCalledTimes(1)
+    expect(told).toHaveBeenCalledWith([{ kind: 'account' }])
   })
 
   it('keeps what changed during a response and tells it once the response is read (D518)', async () => {
