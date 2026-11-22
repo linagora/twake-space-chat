@@ -155,9 +155,9 @@ async function workerWith(...accounts: MatrixCredentials[]): Promise<Worker> {
     events,
     portOf: (service, userId) => ask(`${service} ${userId}`),
     storeCloses: () => {
-      // The worker watches the store, once
-      expect(watches).toHaveLength(1)
-      watches[0]?.onClosed?.()
+      // The watch the worker started last: a closure is told once per watch
+      expect(watches.length).toBeGreaterThan(0)
+      watches.at(-1)?.onClosed?.()
     }
   }
 }
@@ -243,6 +243,20 @@ describe('the shared worker whose keys store the browser closed', () => {
       A.userId
     ])
     expect(clientOfB?.stop).not.toHaveBeenCalled()
+  })
+
+  it('watches the store of the fresh client: a later closure is told and repaired too', async () => {
+    const worker = await workerWith(A)
+    worker.storeCloses()
+    await worker.control.start(A, START)
+    const told = worker.events.length
+
+    worker.storeCloses()
+    await worker.control.start(A, START)
+
+    expect(worker.events.slice(told)).toContainEqual([A.userId, STORE_CLOSED])
+    expect(clients).toHaveLength(3)
+    expect(clients.map(each => each.stop.mock.calls.length)).toEqual([1, 1, 0])
   })
 
   it('still hands the running client to a second tab while the store is open', async () => {

@@ -176,7 +176,8 @@ async function load(): Promise<Page> {
       await jest.advanceTimersByTimeAsync(ms)
     })
   }
-  await later(90 * SECOND)
+  // Short: what follows a reload is timed from it
+  await later(SECOND)
   expect(status).toBe('ready')
   return { status: () => status, later }
 }
