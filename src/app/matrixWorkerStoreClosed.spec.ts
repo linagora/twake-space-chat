@@ -42,6 +42,29 @@ interface FakeClient {
 // Every client started, in order
 let clients: FakeClient[] = []
 let lockHolders = new Map<string, () => void>()
+/**
+ * Web Locks, when a holder released its lock and the browser does not know
+ * it yet: the lock still looks held, the next owner takes it by force, and
+ * the old holder is told it lost it (`holdStoreLock` calls its `onLost`),
+ * either while the next client starts or once it runs. Null: a release
+ * frees the lock at once.
+ */
+let lateRelease: 'told-while-starting' | 'told-once-running' | null = null
+// The holders the lock was taken from, not told yet
+let losses: (() => void)[] = []
+let lossesTold = 0
+function tellLoss(holder: () => void): void {
+  lossesTold += 1
+  holder()
+}
+function loseLock(holder: () => void): void {
+  if (lateRelease === 'told-once-running') losses.push(holder)
+  else if (lateRelease === 'told-while-starting') {
+    queueMicrotask(() => {
+      tellLoss(holder)
+    })
+  } else tellLoss(holder)
+}
 // What the worker gave the watch of the keys store
 let watches: { onClosed?: () => void }[] = []
 // What the worker serves on the port of the tab, by name
@@ -75,9 +98,11 @@ jest.mock('./storeLock', () => ({
     const holder = lockHolders.get(account.userId)
     if (holder && !options.steal) return Promise.resolve(null)
     lockHolders.set(account.userId, onLost)
-    holder?.()
+    if (holder) loseLock(holder)
     return Promise.resolve({
       release: () => {
+        // Not known to the browser yet: the lock still looks held
+        if (lateRelease) return
         if (lockHolders.get(account.userId) === onLost) {
           lockHolders.delete(account.userId)
         }
@@ -128,6 +153,9 @@ async function workerWith(...accounts: MatrixCredentials[]): Promise<Worker> {
   jest.resetModules()
   clients = []
   lockHolders = new Map()
+  lateRelease = null
+  losses = []
+  lossesTold = 0
   watches = []
   forgetPort()
   // The scope of a shared worker: what the module listens on
@@ -268,3 +296,117 @@ describe('the shared worker whose keys store the browser closed', () => {
     expect(clients[0]?.stop).not.toHaveBeenCalled()
   })
 })
+
+// One closure is one report and one event per account: the worker holds one
+// watch, however many accounts it runs, and a new one for the next closure
+describe('the watch of the keys store in the shared worker', () => {
+  it('is one for the worker, whatever the accounts and the tabs', async () => {
+    const worker = await workerWith(A, B)
+    await worker.control.start(A, START)
+
+    expect(watches).toHaveLength(1)
+  })
+
+  it('is started again by the start that follows a closure, once', async () => {
+    const worker = await workerWith(A, B)
+    worker.storeCloses()
+
+    await worker.control.start(A, START)
+    await worker.control.start(B, START)
+
+    expect(watches).toHaveLength(2)
+  })
+})
+
+// A client that was replaced stays deaf to its lock; a running one does not:
+// the worker of another build of the app that takes its keys store (D124)
+// stops it, and its tabs are told
+describe('the keys store taken by another owner from a running client', () => {
+  /** Another owner takes the lock of the account by force. */
+  const takenFrom = (userId: string): void => {
+    const holder = lockHolders.get(userId)
+    expect(holder).toBeDefined()
+    lockHolders.delete(userId)
+    holder?.()
+  }
+
+  it('stops the client and tells the tabs', async () => {
+    const worker = await workerWith(A)
+
+    takenFrom(A.userId)
+
+    expect(worker.events).toContainEqual([A.userId, 'taken-over'])
+    expect(clients[0]?.stop).toHaveBeenCalledTimes(1)
+    expect(await worker.control.running()).toEqual([])
+  })
+
+  it('does so for the fresh client that replaced a dead one', async () => {
+    const worker = await workerWith(A)
+    worker.storeCloses()
+    await worker.control.start(A, START)
+    expect(worker.events).not.toContainEqual([A.userId, 'taken-over'])
+
+    takenFrom(A.userId)
+
+    expect(worker.events).toContainEqual([A.userId, 'taken-over'])
+    expect(clients[1]?.stop).toHaveBeenCalledTimes(1)
+    expect(await worker.control.running()).toEqual([])
+  })
+})
+
+// The dead client frees its lock when it is replaced, but the browser may
+// not know yet when the fresh client asks for it: the lock is then taken by
+// force, and the dead client is told it lost a lock it had given back. That
+// is no theft: no tab may reload a second time for it, and the fresh client
+// must stay the one of the account.
+describe.each(['told-while-starting', 'told-once-running'] as const)(
+  'the dead client whose lock is taken before its release is known (%s)',
+  moment => {
+    /** The tabs come back at the same time; the dead client learns its loss. */
+    async function comeBack(worker: Worker, tabs = 1): Promise<void> {
+      lateRelease = moment
+      await Promise.all(
+        Array.from({ length: tabs }, () => worker.control.start(A, START))
+      )
+      for (const holder of losses.splice(0)) tellLoss(holder)
+      // The dead client was told, or the cases below prove nothing
+      expect(lossesTold).toBe(1)
+    }
+
+    it('tells no tab that the store was taken', async () => {
+      const worker = await workerWith(A)
+      worker.storeCloses()
+
+      await comeBack(worker)
+
+      expect(worker.events).not.toContainEqual([A.userId, 'taken-over'])
+    })
+
+    it('keeps the fresh client running: no third one for the next tab', async () => {
+      const worker = await workerWith(A)
+      worker.storeCloses()
+
+      await comeBack(worker)
+
+      expect(await worker.control.running()).toEqual([A])
+      expect(await worker.control.start(A, START)).toEqual(A)
+      expect(clients).toHaveLength(2)
+      expect(clients[1]?.stop).not.toHaveBeenCalled()
+      expect(worker.portOf('messageSender', A.userId)).toBe(
+        clients[1]?.messageSender
+      )
+    })
+
+    it('makes one fresh client for two tabs coming back at the same time', async () => {
+      const worker = await workerWith(A)
+      worker.storeCloses()
+
+      await comeBack(worker, 2)
+
+      expect(clients).toHaveLength(2)
+      expect(clients[1]?.stop).not.toHaveBeenCalled()
+      expect(await worker.control.running()).toEqual([A])
+      expect(worker.events).not.toContainEqual([A.userId, 'taken-over'])
+    })
+  }
+)
