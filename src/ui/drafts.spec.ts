@@ -78,6 +78,47 @@ describe('drafts', () => {
     keepUnsentAsDraft('!u', [{ ...failed, text: 'other' }])
     expect(readDraft(draftKey('!u'))).toBe('left')
   })
+
+  // The page reloads by itself when the browser closed the keys store
+  // (2026-11-22): what failed to leave meanwhile is often more than one
+  // message. D382: all of it comes back, never over what the user typed since.
+  describe('several messages left unsent in the open room', () => {
+    const failed = (
+      text: string
+    ): { text: string; attachment: null; sendStatus: string } => ({
+      text,
+      attachment: null,
+      sendStatus: 'failed'
+    })
+    const sent = { text: 'gone before', attachment: null, sendStatus: 'sent' }
+
+    it('puts both texts back in the draft, in the order they were sent', () => {
+      keepUnsentAsDraft('!two', [
+        sent,
+        failed('Can you call me?'),
+        failed('It is about tomorrow')
+      ])
+
+      const draft = readDraft(draftKey('!two'))
+      expect(draft).toContain('Can you call me?')
+      expect(draft).toContain('It is about tomorrow')
+      expect(draft.indexOf('Can you call me?')).toBeLessThan(
+        draft.indexOf('It is about tomorrow')
+      )
+      expect(draft).not.toContain('gone before')
+    })
+
+    it('leaves the draft the user typed since as it is', () => {
+      saveDraft(draftKey('!typed'), 'What I am writing now')
+
+      keepUnsentAsDraft('!typed', [
+        failed('Can you call me?'),
+        failed('It is about tomorrow')
+      ])
+
+      expect(readDraft(draftKey('!typed'))).toBe('What I am writing now')
+    })
+  })
 })
 
 describe('draft mentions', () => {
