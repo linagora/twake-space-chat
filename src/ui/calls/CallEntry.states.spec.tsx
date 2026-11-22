@@ -84,6 +84,8 @@ function button(
 }
 
 beforeEach(() => {
+  // The camera choice a test keeps at Join (2026-11-22) stays in that test
+  localStorage.clear()
   mockSearch = new URLSearchParams()
   mockCall = { peopleCount: 0, isJoined: false }
   mockIsInCall = false
