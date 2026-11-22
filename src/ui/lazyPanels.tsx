@@ -145,8 +145,8 @@ const savesData = (): boolean =>
  * two seconds where the browser has none) imports every chunk of `loaders`
  * and calls `loadEmojiCatalog`, which keeps the catalogue it builds: the
  * picker then reads it from memory. A chunk that fails is fetched again at its
- * first use; `loadEmojiCatalog` keeps a failed fetch too, as it does for the
- * picker: that one is not tried again before a reload.
+ * first use, and so are emoji names that failed: `loadEmojiCatalog` forgets a
+ * failed fetch, the picker asks again when it opens.
  * Nothing is fetched for a user who asked the browser to save data.
  *
  * Used by: RoomsScreen, in an Effect.
