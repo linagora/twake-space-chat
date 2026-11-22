@@ -113,6 +113,80 @@ describe('LiveUpdates', () => {
   })
 })
 
+// Under a slow server every wait counts: the first answer of the sync goes
+// to the screen at once; the bursts that follow are still merged
+describe('LiveUpdates, the first answer of the sync', () => {
+  beforeEach(() => jest.useFakeTimers())
+  afterEach(() => jest.useRealTimers())
+
+  // A change told without its kind while the response was read (a room
+  // named, a setting) turns the whole burst into « all »
+  const FIRST: [string, readonly Change[]][] = [
+    ['told as a sync', [{ kind: 'sync' }]],
+    ['told as a change of everything', [{ kind: 'all' }]]
+  ]
+
+  it.each(FIRST)(
+    'reads the room list at once when the first sync is read, %s',
+    async (_, changes) => {
+      const fetched = setup()
+      await flush(0)
+      const before = fetched.get('rooms') ?? 0
+
+      mockEmit(changes)
+      await flush(0)
+
+      expect(fetched.get('rooms')).toBe(before + 1)
+    }
+  )
+
+  it.each(FIRST)(
+    'reads the room list at once when the first sync is read, %s, even while a typing waits',
+    async (_, changes) => {
+      const fetched = setup()
+      await flush(0)
+      const before = fetched.get('rooms') ?? 0
+
+      mockEmit([{ kind: 'typing', roomId: '!B' }])
+      await flush(50)
+      mockEmit(changes)
+      await flush(0)
+
+      expect(fetched.get('rooms')).toBe(before + 1)
+    }
+  )
+
+  it('reads the list once more, not twice, for the changes that come with the first sync', async () => {
+    const fetched = setup()
+    await flush(0)
+    const before = fetched.get('rooms') ?? 0
+
+    mockEmit([{ kind: 'sync' }, { kind: 'timeline', roomId: '!A' }])
+    await flush(0)
+    expect(fetched.get('rooms')).toBe(before + 1)
+    await flush(1_000)
+
+    expect(fetched.get('rooms')).toBe(before + 1)
+  })
+
+  it('still merges the later syncs: nothing is read before 150 ms, then once', async () => {
+    const fetched = setup()
+    await flush(0)
+    mockEmit([{ kind: 'sync' }])
+    await flush(1_000)
+    const before = fetched.get('rooms') ?? 0
+
+    mockEmit([{ kind: 'sync' }])
+    await flush(50)
+    mockEmit([{ kind: 'sync' }])
+    await flush(90)
+    expect(fetched.get('rooms')).toBe(before)
+    await flush(20)
+
+    expect(fetched.get('rooms')).toBe(before + 1)
+  })
+})
+
 /**
  * Issue 739, slice C1: how many queries each kind of change reads again.
  * Three rooms and two accounts are on screen; LiveUpdates serves the

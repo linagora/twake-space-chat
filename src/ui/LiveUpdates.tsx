@@ -11,6 +11,10 @@ const REFETCH_DELAY_MS = 150
 /** The room list shows who types: read again at this pace for a typing. */
 const TYPING_LIST_DELAY_MS = 1_000
 
+/** A whole response of the sync was read: told as `sync`, or as `all`. */
+const isSyncAnswer = (change: Change): boolean =>
+  change.kind === 'sync' || change.kind === 'all'
+
 /**
  * Refetches what the screens show when the client says something changed
  * (new message, read state...). Bursts are merged into one refetch.
@@ -45,21 +49,33 @@ export function LiveUpdates(): null {
     // What changed since the last refetch; a call without it is unknown
     let pending: Change[] = []
     let typingTimer: ReturnType<typeof setTimeout> | null = null
+    const refetchPending = (): void => {
+      if (timer) clearTimeout(timer)
+      timer = null
+      const changed = pending
+      pending = []
+      void refreshChanges(queryClient, accountKey, changed)
+    }
+    // The first answer of the sync of this account goes to the screen without
+    // the delay: under a slow server it is the wait of the start-up. An
+    // « all » told before that answer takes this pass instead (accepted).
+    let isFirstSync = true
     const unsubscribe = app.subscribe((changes?: readonly Change[]) => {
       acceptInvites()
-      pending.push(...(changes ?? [{ kind: 'all' }]))
-      if (changes?.some(change => change.kind === 'typing')) {
+      const told = changes ?? [{ kind: 'all' as const }]
+      pending.push(...told)
+      if (told.some(change => change.kind === 'typing')) {
         typingTimer ??= setTimeout(() => {
           typingTimer = null
           void refreshChanges(queryClient, accountKey, [{ kind: 'sync' }])
         }, TYPING_LIST_DELAY_MS)
       }
-      timer ??= setTimeout(() => {
-        timer = null
-        const changed = pending
-        pending = []
-        void refreshChanges(queryClient, accountKey, changed)
-      }, REFETCH_DELAY_MS)
+      if (isFirstSync && told.some(isSyncAnswer)) {
+        isFirstSync = false
+        refetchPending()
+        return
+      }
+      timer ??= setTimeout(refetchPending, REFETCH_DELAY_MS)
     })
     return () => {
       unsubscribe()
