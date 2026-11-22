@@ -72,6 +72,7 @@ const connectMedia = async (
   roomId: string,
   choice: CallChoice
 ): Promise<Connected> => {
+  d.callMedia.preload?.()
   const focusUrl = await d.calls.fetchFocusUrl()
   if (!focusUrl) return { ok: false, error: 'no_focus' }
   const server = await d.calls.fetchCallServer(roomId, focusUrl)

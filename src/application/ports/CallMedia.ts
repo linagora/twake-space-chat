@@ -24,6 +24,8 @@ export interface CameraPreviewHandle {
 
 /** The media of the call the user is in (LiveKit): one call at a time. */
 export interface CallMedia {
+  /** Starts loading the code of the media, if it is lazy. Never throws. */
+  preload?(): void
   connect(
     server: CallServer,
     choice: CallChoice
