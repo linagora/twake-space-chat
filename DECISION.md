@@ -10915,3 +10915,11 @@ A message stayed « Not sent » under « The server did not accept the request �
 - A message left « Not sent » does not survive a reload; the sentence still does not say to copy it first (Clément, 2026-11-21).
 - **Error reporting**: a text send is reported once by the SDK log (`quietLogger`, D723), nothing added. The cause of a plain error is now its class name (`errorClass`, when it has the shape of an identifier), never its message; this holds for every error the SDK logs, not sends alone, and `errorClass` is part of the Sentry fingerprint, so issues that had no cause regroup by class. An attachment failure reported nothing; its upload step now goes through the same sink (`Error sending attachment`, in `sendAttachment`), by codes alone, nothing when the user cancelled; its event step is the SDK's own report, never doubled.
 - `src/adapters/matrix/sendFailureReason.ts`, `quietLogger.ts`, `MatrixMessageSender.ts`, `matrixAttachments.ts`, `ports/ChatRepository.ts`, `src/app/session.tsx`, `src/locales/*.json`; specs `sendFailureReason.spec.ts`, `locales/sendLocalFailure.spec.ts`, `locales/sendConnectionFailed.spec.ts`, `app/session.spec.tsx`.
+
+## D777. A space row tells the time of its most recent room (asked by Clément, 2026-11-21; updates D190)
+
+Clément: « j'ai l'impression que les space sont statiques dans la liste ». A space already sat where its most recent room would (D190), but its row showed its own last activity (« dim. » over a channel of 23:24), so it read as a row that had not moved.
+
+- The row of a space, top or sub-space, pinned or not, folded or not, shows the time of the most recent message among itself and all it holds, sub-spaces included. Its own time stays when nothing under it is more recent. A row with unread still shows its badge, no time.
+- The order is unchanged, and now pinned by specs: a space sinks under more recent rooms and rises as a block with its channels when a message arrives in one.
+- `src/ui/roomRowText.ts` (`describeSpaceTime`), `src/ui/RoomList.tsx`; specs `ui/RoomList.spec.tsx`; e2e `space-row-latest-time.e2e.ts`.
