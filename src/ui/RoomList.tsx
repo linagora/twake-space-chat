@@ -86,7 +86,7 @@ import {
 } from './queries'
 import { matchesRoom, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
-import { describeTime, excerptAround } from './roomRowText'
+import { describeSpaceTime, describeTime, excerptAround } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
 import { showToast } from './toasts'
 import { useCollapsingHeader } from './useCollapsingHeader'
@@ -489,7 +489,9 @@ export function RoomList(): ReactElement {
   const renderRow = (
     entry: RoomListEntry,
     depth: number,
-    space?: { isOpen?: boolean; canAddSubspace: boolean },
+    // `time`: the one of a space, told by all it holds. A space with no
+    // time has none of its own either, so the fallback shows nothing new
+    space: { isOpen?: boolean; canAddSubspace?: boolean; time?: string } = {},
     isAssistant = false,
     parent?: RoomListEntry
   ): ReactElement => (
@@ -499,7 +501,7 @@ export function RoomList(): ReactElement {
       depth={depth}
       isDense={isDense}
       query={deferredFilter}
-      time={describeTime(entry, lang, display.clock)}
+      time={space.time ?? describeTime(entry, lang, display.clock)}
       clock={display.clock}
       detail={
         describeTyping(
@@ -513,8 +515,8 @@ export function RoomList(): ReactElement {
       isSelected={entry.room.id === selectedId}
       isChecked={selected ? selected.has(entry.room.id) : undefined}
       isAssistant={isAssistant}
-      isOpen={space?.isOpen}
-      canAddSubspace={space?.canAddSubspace}
+      isOpen={space.isOpen}
+      canAddSubspace={space.canAddSubspace}
       voice={voiceCalls.get(entry.room.id)}
       actions={rowActions}
     />
@@ -551,7 +553,8 @@ export function RoomList(): ReactElement {
     return [
       renderRow(isOpen ? node.item : foldedEntry(node), depth, {
         isOpen: canFold ? isOpen : undefined,
-        canAddSubspace: depth === 0 && addableSpaces.has(id)
+        canAddSubspace: depth === 0 && addableSpaces.has(id),
+        time: describeSpaceTime(node, lang, display.clock)
       }),
       // What it holds folds and unfolds under it (D34): an item of the list
       // that holds a list, gone from the page once folded
