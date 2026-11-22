@@ -8,6 +8,7 @@ import { setSdkErrorSink } from '@/adapters/matrix/quietLogger'
 import { type Calls } from '@/application/ports/Calls'
 import { type DiagnosticContext } from '@/application/ports/Diagnostics'
 
+import { watchKeysStore } from './keysStoreWatch'
 import {
   openDeviceSearchIndex,
   startMatrixServices,
@@ -19,10 +20,12 @@ import { holdStoreLock } from './storeLock'
 import { createWorkerDiagnostics } from './workerDiagnostics'
 
 /**
- * Sent to the tabs: the session ended, another owner took the keys, or an
- * account started (the tabs that run the page add it).
+ * Sent to the tabs: the session ended, another owner took the keys, an
+ * account started (the tabs that run the page add it), or the browser closed
+ * the keys store under the client (the tabs reload, D781).
  */
-export type SharedSessionEvent = SessionEnd | 'taken-over' | 'started'
+export type SharedSessionEvent =
+  SessionEnd | 'taken-over' | 'started' | 'store-closed'
 
 /** What the worker serves to a tab under `control`. */
 export interface SharedSessionControl {
@@ -87,6 +90,14 @@ export interface SharedSessionTab {
 interface Running {
   credentials: MatrixCredentials
   services: MatrixServices
+  /**
+   * The browser closed the keys store under this client: its sends fail for
+   * good. It runs on (the signalling of a call goes through it) until a tab
+   * starts the account again, which replaces it (D781).
+   */
+  isStoreClosed: boolean
+  /** Stops the client and frees its keys store, telling no tab. */
+  retire(): void
 }
 
 // The sessions running, and the starts under way, by user id
@@ -124,15 +135,44 @@ function broadcast(userId: string, event: SharedSessionEvent): void {
   for (const listener of eventListeners) listener(userId, event)
 }
 
+let isWatchingStore = false
+/**
+ * One watch of the keys store for the worker, renewed at the next start
+ * once it told a closure (a watch tells one). The worker stops nothing then:
+ * it marks its clients and tells the tabs, which reload.
+ */
+function watchStore(): void {
+  if (isWatchingStore) return
+  isWatchingStore = true
+  watchKeysStore({
+    indexedDB: self.indexedDB,
+    storage: navigator.storage,
+    diagnostics,
+    onClosed: () => {
+      isWatchingStore = false
+      // ponytail: a client still starting is not marked; its sends fail
+      // until the next closure or reload. Mark `starting` too if it shows.
+      for (const each of running.values()) {
+        each.isStoreClosed = true
+        broadcast(each.credentials.userId, 'store-closed')
+      }
+    }
+  })
+}
+
 async function startRunning(
   credentials: MatrixCredentials,
   options: StartOptions
 ): Promise<Running> {
   const { userId } = credentials
+  watchStore()
   let services: MatrixServices | null = null
   // Set by onLost, which TypeScript does not follow into the await
   let isLost = false as boolean
+  let isRetired = false
   const onLost = (): void => {
+    // Its replacement may take the lock before the release is known
+    if (isRetired) return
     isLost = true
     services?.session.stop()
     running.delete(userId)
@@ -170,13 +210,28 @@ async function startRunning(
     services.session.stop()
     throw new Error('keys_store_taken')
   }
-  services.session.subscribeEnd(end => {
+  const { session } = services
+  const forgetEnd = session.subscribeEnd(end => {
     running.delete(userId)
     // The next sign-in of a tab starts a session here again
     lock.release()
     broadcast(userId, end)
   })
-  const started = { credentials, services }
+  const started: Running = {
+    credentials,
+    services,
+    isStoreClosed: false,
+    retire: () => {
+      isRetired = true
+      forgetEnd()
+      try {
+        session.stop()
+      } finally {
+        // Whatever the dead client throws: its replacement needs the store
+        lock.release()
+      }
+    }
+  }
   running.set(userId, started)
   broadcast(userId, 'started')
   return started
@@ -270,7 +325,11 @@ function serveTab(port: MessagePort): void {
         if (current.credentials.homeserverUrl !== credentials.homeserverUrl) {
           throw new Error('account_mismatch')
         }
-        return current.credentials
+        if (!current.isStoreClosed) return current.credentials
+        // Replaced before any await: a second tab coming back at the same
+        // time finds the start under way, not the dead client
+        running.delete(userId)
+        current.retire()
       }
       let start = starting.get(userId)
       if (!start) {

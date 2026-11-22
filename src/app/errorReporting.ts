@@ -76,6 +76,30 @@ export function reportDiagnostic(
   started.report(plain, context.area, context.operation, context.cause)
 }
 
+/**
+ * Sends what the error reporting still holds, before the page goes (the
+ * reload for a closed keys store, D781): Sentry sends on its own time, and a
+ * reload would cut a report made just before.
+ *
+ * How: asks the started Sentry to flush and waits for its answer. Done at
+ * once when Sentry is not started; never rejects, whatever Sentry does: the
+ * page must reload all the same.
+ *
+ * Used by: storeClosedReload.ts.
+ *
+ * @param timeoutMs how long Sentry may take to send
+ */
+export async function flushErrorReporting(timeoutMs: number): Promise<void> {
+  try {
+    await started?.flush(timeoutMs)
+  } catch (error) {
+    console.warn(
+      'error reporting did not flush',
+      error instanceof Error ? error.name : 'unknown'
+    )
+  }
+}
+
 /** For tests: the state of a run of the app. */
 export function resetErrorReporting(): void {
   feedback = null

@@ -30,19 +30,32 @@ export const errorName = (value: unknown): string | undefined =>
     ? value.name
     : undefined
 
+/**
+ * The browser closed the IndexedDB under the client: the Rust crypto turns
+ * the DOMException into a plain Error, so only the static part of its message
+ * says it (measured on Chrome 156). The message itself never leaves.
+ */
+const isKeysStoreClosed = (value: unknown): boolean =>
+  value instanceof Error &&
+  value.message.includes('database connection is closing')
+
+/** The cause of what is no answer of the server. */
+function findLocalCause(args: unknown[]): DiagnosticCause | undefined {
+  if (args.some(a => a instanceof ConnectionError))
+    return { errorClass: 'ConnectionError' }
+  if (args.some(isKeysStoreClosed)) return { errorClass: 'KeysStoreClosed' }
+  // A plain error: its class name when it has the shape of one, never its message.
+  const name = args.map(errorName).find(n => n !== undefined)
+  return name && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(name)
+    ? { errorClass: name }
+    : undefined
+}
+
 // instanceof, never a name: the build minifies class names. The errcode is
 // written by the server, so only its shape is kept.
 function findCause(args: unknown[]): DiagnosticCause | undefined {
   const error = args.find(a => a instanceof HTTPError)
-  if (!(error instanceof HTTPError)) {
-    if (args.some(a => a instanceof ConnectionError))
-      return { errorClass: 'ConnectionError' }
-    // A plain error: its class name when it has the shape of one, never its message.
-    const name = args.map(errorName).find(n => n !== undefined)
-    return name && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(name)
-      ? { errorClass: name }
-      : undefined
-  }
+  if (!(error instanceof HTTPError)) return findLocalCause(args)
   const errcode = error instanceof MatrixError ? error.errcode : undefined
   return {
     ...(isMatrixErrcode(errcode) && { errcode }),

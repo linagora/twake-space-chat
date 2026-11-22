@@ -573,3 +573,88 @@ describe('a send that fails reaches the error reporting once, by its codes alone
     expect(reports).not.toHaveBeenCalled()
   })
 })
+
+// chat-ng, 2026-11-21, evening: the browser closed the IndexedDB of the app
+// under the running shared worker. Every send failed until a reload, in a
+// room in the clear too, and the error reporting got the class `Error` alone:
+// nothing told this failure from any other. The Rust crypto turns the
+// DOMException into a plain Error, so only its message says it (measured on
+// Chrome 156, in a page and in a shared worker). The report names the cause,
+// `KeysStoreClosed`; the message itself never leaves.
+describe('a send that fails because the browser closed the keys store', () => {
+  const leaked = (): string => JSON.stringify(reports.mock.calls)
+  const storeClosed = (): Error =>
+    new Error(
+      "DomException InvalidStateError (11): Failed to execute 'transaction' on 'IDBDatabase': The database connection is closing."
+    )
+  const NAMED = [['Error sending event', { errorClass: 'KeysStoreClosed' }]]
+
+  it('reports a message by that cause, once, and still says this browser failed', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    breakCrypto(client, storeClosed())
+
+    const result = await sender.saveMessage(ROOM_ID, TEXT)
+
+    expect(result).toMatchObject({ ok: false, error: 'local_failure' })
+    expect(reports.mock.calls).toEqual(NAMED)
+    expect(leaked()).not.toMatch(/database connection|IDBDatabase|transaction/)
+  })
+
+  it('reports the retry of that message by that cause, once more', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    breakCrypto(client, storeClosed())
+    const sent = await sender.saveMessage(ROOM_ID, TEXT)
+    reports.mockClear()
+
+    const result = await sender.saveResend(
+      ROOM_ID,
+      (sent as { unsentId?: string }).unsentId ?? ''
+    )
+
+    expect(result).toEqual({ ok: false, error: 'local_failure' })
+    expect(reports.mock.calls).toEqual(NAMED)
+  })
+
+  it('reports a file uploaded whose message could not leave by that cause, once', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    breakCrypto(client, storeClosed())
+    jest
+      .spyOn(client, 'uploadContent')
+      .mockResolvedValue({ content_uri: 'mxc://twake.app/uploaded' })
+
+    const result = await sender.saveAttachment(ROOM_ID, FILE, null, null)
+
+    expect(result).toEqual({ ok: false, error: 'local_failure' })
+    expect(reports.mock.calls).toEqual(NAMED)
+    expect(leaked()).not.toMatch(/database connection|IDBDatabase|transaction/)
+    expect(leaked()).not.toContain(FILE.name)
+  })
+
+  it('reports a second message sent behind the first one too: nothing blocks it', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    breakCrypto(client, storeClosed())
+    await sender.saveMessage(ROOM_ID, TEXT)
+    reports.mockClear()
+
+    const result = await sender.saveMessage(ROOM_ID, 'a second message')
+
+    expect(result).toMatchObject({ ok: false, error: 'local_failure' })
+    expect(reports.mock.calls).toEqual(NAMED)
+  })
+
+  it('keeps the class of a plain error that says something else', async () => {
+    homeserver = await startUnreachableHomeserver()
+    const { sender, client } = makeSender(homeserver)
+    breakCrypto(client, new Error('the connection to the server is closing'))
+
+    await sender.saveMessage(ROOM_ID, TEXT)
+
+    expect(reports.mock.calls).toEqual([
+      ['Error sending event', { errorClass: 'Error' }]
+    ])
+  })
+})

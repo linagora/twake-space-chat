@@ -64,10 +64,13 @@ import {
   signInSilently,
   signInWithPopup
 } from './embedSignIn'
+import { reportDiagnostic } from './errorReporting'
+import { watchKeysStore } from './keysStoreWatch'
 import { type MatrixServices } from './matrixSession'
 import { type SharedSessionEvent } from './matrixWorker'
 import { assignPage, replacePage } from './navigatePage'
 import { roomIdOfPath } from './openRoom'
+import { reloadPage } from './reloadPage'
 import { toLocalPath } from './returnTo'
 import {
   transition,
@@ -79,6 +82,7 @@ import {
 import { connectSharedSession } from './sharedSession'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
 import { newSsoState, takeSsoState } from './ssoState'
+import { reloadForClosedStore } from './storeClosedReload'
 import { holdStoreLock } from './storeLock'
 import { clearThumbnailCache } from './thumbnailCache'
 import {
@@ -274,7 +278,7 @@ async function runEffects(
   for (const effect of effects) {
     switch (effect.kind) {
       case 'reload':
-        window.location.reload()
+        reloadPage()
         break
       case 'go-home':
         window.location.assign('/')
@@ -330,12 +334,29 @@ function othersStay(userId: string): boolean {
   return [...stops.keys()].some(other => other !== userId)
 }
 
+/**
+ * The browser closed the keys store under the client of this page: the page
+ * reloads, after its call (D781). Used by: the event of the shared worker,
+ * and the watch of the page where it runs the client itself.
+ */
+function onStoreClosed(): void {
+  reloadForClosedStore(
+    () => pageState,
+    () => [...apps.values()].flatMap(app => app.calls.callControls ?? [])
+  )
+}
+
 /** The session of an account ended, here or in another tab, or another owner took it. */
 async function onSessionEvent(
   config: AppConfig,
   credentials: MatrixCredentials,
   reason: Exclude<SharedSessionEvent, 'started'>
 ): Promise<void> {
+  // Nothing ended: the account stays, the page loads again
+  if (reason === 'store-closed') {
+    onStoreClosed()
+    return
+  }
   const { userId, homeserverUrl } = credentials
   const ended = transition(pageState, {
     type: 'session-ended',
@@ -358,6 +379,22 @@ async function onSessionEvent(
 }
 
 let isListeningToWorker = false
+let isWatchingStore = false
+/**
+ * Where the page runs the client itself (no shared worker), it watches the
+ * keys store as the worker does: one watch for the page, whose closure
+ * reloads it.
+ */
+function watchPageStore(): void {
+  if (isWatchingStore) return
+  isWatchingStore = true
+  watchKeysStore({
+    indexedDB: window.indexedDB,
+    storage: navigator.storage,
+    diagnostics: { report: reportDiagnostic },
+    onClosed: onStoreClosed
+  })
+}
 const workerAccounts = new Map<string, MatrixCredentials>()
 /**
  * A change of account ends the call of the others (D571); an answered call of
@@ -499,6 +536,7 @@ async function startAccountNow(
     matrix.session.subscribeEnd(event => {
       void onSessionEvent(config, credentials, event)
     })
+    watchPageStore()
     saveDeviceId(localStorage, credentials)
   }
   // The configured homeserver is the one of the deployment: its services

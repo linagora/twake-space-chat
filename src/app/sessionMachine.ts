@@ -38,6 +38,8 @@ export type EndReason = 'taken-over' | 'soft' | 'hard' | 'signed-out'
 /** What the machine asks the page to do, as data. */
 export type SessionEffect =
   | { kind: 'reload' }
+  /** Once the call of the tab is over: a reload would drop it. */
+  | { kind: 'reload-after-call' }
   | { kind: 'go-home' }
   | { kind: 'redirect-sso'; userId: string | null }
   | { kind: 'silent-sign-in' }
@@ -52,7 +54,21 @@ export type SessionEffect =
   | { kind: 'navigate'; path: string }
   | { kind: 'start-account'; userId: string }
 
+/**
+ * The browser closed the keys store under the running client: every send
+ * fails until the page loads again (D781).
+ */
+interface StoreClosedEvent {
+  type: 'session-ended'
+  reason: 'store-closed'
+  /** A call goes on in this tab, drawn by Chat or in the frame of Meet. */
+  isInCall: boolean
+  /** This tab reloaded for a closed store a moment ago: no reload loop. */
+  hasReloaded: boolean
+}
+
 type LifecycleEvent =
+  | StoreClosedEvent
   /** The session of an account ended, here, in another tab, or was taken. */
   | {
       type: 'session-ended'
@@ -134,6 +150,26 @@ function restartEffect(isEmbedded: boolean): SessionEffect {
   return isEmbedded ? { kind: 'reload' } : { kind: 'go-home' }
 }
 
+/** A closed keys store: one reload, never during a call, never in a loop. */
+function storeClosedEffects(event: StoreClosedEvent): SessionEffect[] {
+  if (event.hasReloaded) return []
+  return [{ kind: event.isInCall ? 'reload-after-call' : 'reload' }]
+}
+
+/** What the end of a session asks of the page. */
+function sessionEndedEffects(
+  event: Extract<SessionEvent, { type: 'session-ended' }>
+): SessionEffect[] {
+  if (event.reason === 'store-closed') return storeClosedEffects(event)
+  // The keys store is another tab's now: this one says so
+  if (event.reason === 'taken-over') return [{ kind: 'reload' }]
+  // The sign-out of the user already chose what shows next; or already
+  // gone from the page
+  if (event.isLeaving || !event.isRunning) return []
+  // Soft logout: the device and its keys stay; signing in again resumes
+  return [{ kind: 'forget-account', keepDevice: event.reason === 'soft' }]
+}
+
 /** The account leaves the page; the active one moves to the first left. */
 function dropped(
   state: SessionState,
@@ -163,22 +199,8 @@ export function transition(
   event: SessionEvent
 ): Transition {
   switch (event.type) {
-    case 'session-ended': {
-      // The keys store is another tab's now: this one says so
-      if (event.reason === 'taken-over') {
-        return { state, effects: [{ kind: 'reload' }] }
-      }
-      // The sign-out of the user already chose what shows next; or already
-      // gone from the page
-      if (event.isLeaving || !event.isRunning) return { state, effects: [] }
-      // Soft logout: the device and its keys stay; signing in again resumes
-      return {
-        state,
-        effects: [
-          { kind: 'forget-account', keepDevice: event.reason === 'soft' }
-        ]
-      }
-    }
+    case 'session-ended':
+      return { state, effects: sessionEndedEffects(event) }
     case 'account-forgotten': {
       if (event.othersStay) {
         return {
