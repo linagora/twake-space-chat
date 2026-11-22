@@ -1,7 +1,8 @@
 import { forceCloseDatabase, IDBFactory } from 'fake-indexeddb'
 
 import { InMemoryDiagnostics } from '@/adapters/memory/InMemoryDiagnostics'
-import { type Diagnostics } from '@/application/ports/Diagnostics'
+
+import { watchKeysStore } from './keysStoreWatch'
 
 // chat-ng, 2026-11-21, evening: the browser closed the IndexedDB of the app
 // under the running shared worker, and the worker never noticed: it went on
@@ -15,21 +16,6 @@ import { type Diagnostics } from '@/application/ports/Diagnostics'
 // The closure is the one of fake-indexeddb (`forceCloseDatabase`: the closing
 // steps of the spec with the forced flag, which fire `close`), on the
 // connection the watcher opened through the factory it is given.
-
-type WatchKeysStore = (deps: {
-  indexedDB: IDBFactory
-  storage: StorageManager | undefined
-  diagnostics: Diagnostics
-  /** The browser closed the store: called once. */
-  onClosed: () => void
-}) => () => void
-
-// The module is not written yet: loaded by its path until it is, then a
-// plain import replaces this helper
-const watchKeysStore: WatchKeysStore = deps =>
-  jest
-    .requireActual<{ watchKeysStore: WatchKeysStore }>('./keysStoreWatch')
-    .watchKeysStore(deps)
 
 const GB = 1024 ** 3
 const QUOTA = 100 * GB
