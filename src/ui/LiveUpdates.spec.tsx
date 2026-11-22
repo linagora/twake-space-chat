@@ -185,6 +185,61 @@ describe('LiveUpdates, the first answer of the sync', () => {
 
     expect(fetched.get('rooms')).toBe(before + 1)
   })
+
+  it('shows the list as the first sync left it when that sync is read while the list is still being read', async () => {
+    const client = new QueryClient()
+    // What the client holds: each read answers what it held when it began
+    let held = 'before the first sync'
+    const answers: (() => void)[] = []
+    const rooms = new QueryObserver(client, {
+      queryKey: chatKeys.rooms('a'),
+      queryFn: () => {
+        const list = held
+        return new Promise<string>(resolve => {
+          answers.push(() => {
+            resolve(list)
+          })
+        })
+      }
+    })
+    rooms.subscribe(() => undefined)
+    render(
+      createElement(QueryClientProvider, { client }, createElement(LiveUpdates))
+    )
+    await flush(0)
+    expect(answers).toHaveLength(1)
+
+    held = 'after the first sync'
+    mockEmit([{ kind: 'sync' }])
+    await flush(0)
+    // The slow first read answers last, with the list of before the sync
+    for (const answer of answers.toReversed()) answer()
+    await flush(1_000)
+
+    expect(rooms.getCurrentResult().data).toBe('after the first sync')
+    // The read under way, then one for the sync: no third
+    expect(answers).toHaveLength(2)
+  })
+
+  it('gives a burst that follows the first sync its whole 150 ms, whatever waited before', async () => {
+    const fetched = setup()
+    await flush(0)
+    // A message starts the 150 ms; the first sync, 100 ms later, reads at once
+    mockEmit([{ kind: 'timeline', roomId: '!B' }])
+    await flush(100)
+    mockEmit([{ kind: 'sync' }])
+    await flush(0)
+    const before = fetched.get('viewA') ?? 0
+
+    // 20 ms later a new burst begins: 30 ms before the first delay would end
+    await flush(20)
+    mockEmit([{ kind: 'timeline', roomId: '!A' }])
+    await flush(140)
+    expect(fetched.get('viewA')).toBe(before)
+    await flush(20)
+
+    expect(fetched.get('viewA')).toBe(before + 1)
+  })
 })
 
 /**
