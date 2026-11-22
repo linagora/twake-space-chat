@@ -263,6 +263,8 @@ describe('the notification level of a room, in « More » of its info', () => {
     expect(await checkedLevel()).toEqual([
       expect.stringMatching(LABELS.mentions)
     ])
+    // The toast stays until closed, behind the menu too
+    expect(screen.getByRole('alert', { hidden: true })).toBeTruthy()
   })
 
   it('shows a level changed on another device after the view caught up with the one chosen here', async () => {
