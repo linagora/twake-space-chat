@@ -36,7 +36,8 @@ export function useRoomNotificationLevel(
   const queryClient = useQueryClient()
   const [chosen, setChosen] = useState<NotificationLevel | null>(null)
   // The view caught up: from here on it is the truth again. A state changed
-  // during render, not in an Effect: React renders again before painting.
+  // during render, not in an Effect: React renders the hook again at once,
+  // before its children.
   if (chosen === viewLevel) setChosen(null)
   const save = useMutation({
     mutationFn: async (level: NotificationLevel) => {
