@@ -34,18 +34,33 @@ const DATA: Record<string, () => Promise<{ default: unknown }>> = {
 
 const loaded = new Map<string, Promise<EmojiCatalog>>()
 
-/** The catalog of the language (`fr-FR`: `fr`; unknown: English). */
+/**
+ * The catalog of the language (`fr-FR`: `fr`; unknown: English).
+ *
+ * How it works: the promise of each language is kept, so that its chunk is
+ * fetched and its catalog built once, also when asked twice before it
+ * arrives. A fetch that fails is forgotten: the next call fetches again.
+ *
+ * Used by: EmojiPickerPanel, prefetchPanels (lazyPanels).
+ */
 export function loadEmojiCatalog(lang: string): Promise<EmojiCatalog> {
   const code = lang.slice(0, 2).toLowerCase()
   const key = code in DATA ? code : 'en'
   let catalog = loaded.get(key)
   if (!catalog) {
-    catalog = (DATA[key] ?? english)().then(module =>
-      buildEmojiCatalog(
-        (module.default as RawEmoji[]).filter(({ unicode }) =>
-          isDrawable(unicode)
-        )
-      )
+    catalog = (DATA[key] ?? english)().then(
+      module =>
+        buildEmojiCatalog(
+          (module.default as RawEmoji[]).filter(({ unicode }) =>
+            isDrawable(unicode)
+          )
+        ),
+      (error: unknown) => {
+        // Offline when the picker opened: without this the rejection would
+        // be served until a reload
+        loaded.delete(key)
+        throw error
+      }
     )
     loaded.set(key, catalog)
   }

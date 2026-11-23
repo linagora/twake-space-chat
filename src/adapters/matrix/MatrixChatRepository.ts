@@ -1,5 +1,6 @@
 import {
   ClientEvent,
+  EventType,
   MatrixEventEvent,
   ReceiptType,
   type MatrixClient,
@@ -240,13 +241,23 @@ export class MatrixChatRepository implements ChatRepository {
     client.on(RoomEvent.Redaction, (_event, room) => {
       note('timeline', room.roomId)
     })
+    client.on(RoomEvent.RedactionCancelled, (_event, room) => {
+      note('timeline', room.roomId)
+    })
     // A thread marked resolved by someone else (D56)
     client.on(RoomStateEvent.Events, event => {
       note('state', event.getRoomId())
     })
     // Push rules (mute) and room account data (marked unread)
-    client.on(ClientEvent.AccountData, () => {
-      note('account')
+    client.on(ClientEvent.AccountData, (event, previous) => {
+      // Another device changed a level: the open room shows it too. The first
+      // sync of a page load sends the rules too, with nothing held before
+      const changed =
+        event.getType() === (EventType.PushRules as string) &&
+        previous !== undefined &&
+        JSON.stringify(previous.getContent()) !==
+          JSON.stringify(event.getContent())
+      note(changed ? 'all' : 'account')
     })
     client.on(ClientEvent.DeleteRoom, roomId => {
       this.#forgotten.add(roomId)
@@ -288,7 +299,9 @@ export class MatrixChatRepository implements ChatRepository {
           client.getSafeUserId(),
           this.#readMarks.get(room.roomId)?.get(MAIN_TIMELINE) ?? null,
           userId => this.accountPrefs.isIgnored(userId)
-        ).unreadCount > 0
+        ).unreadCount > 0,
+      () => this.roomList.isWidening(),
+      roomId => roomId === this.#openRoomId
     )
     this.#flushParticipated = participated.flush
     slidingSync.on(SlidingSyncEvent.RoomData, (roomId, roomData) => {
@@ -372,12 +385,13 @@ export class MatrixChatRepository implements ChatRepository {
 
   fetchAttachmentStreamUrl(
     roomId: string,
-    messageId: string
+    messageId: string,
+    thumbnail?: boolean
   ): Promise<string | null> {
     const event = this.#client.getRoom(roomId)?.findEventById(messageId)
     return Promise.resolve(
       event && !event.isEncrypted()
-        ? attachmentStreamUrl(this.#client, event)
+        ? attachmentStreamUrl(this.#client, event, thumbnail)
         : null
     )
   }
@@ -481,7 +495,10 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   saveOpenRoom(roomId: string): Promise<void> {
-    if (roomId !== this.#openRoomId) this.#isOpening = true
+    // Already open: the subscriptions stand, a resend would abort the sync
+    // request in flight
+    if (roomId === this.#openRoomId) return Promise.resolve()
+    this.#isOpening = true
     this.#openRoomId = roomId
     this.#saveSubscriptions()
     return Promise.resolve()

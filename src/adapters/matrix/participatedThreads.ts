@@ -37,6 +37,9 @@ export function mayHaveUnreadReply(
   )
 }
 
+/** Requests of `/threads` at once. */
+const MAX_IN_FLIGHT = 2
+
 /** What the SDK's own first fetch of a thread does: its newest page. */
 async function reloadThread(
   client: MatrixClient,
@@ -156,6 +159,59 @@ async function loadThreads(
 }
 
 /**
+ * The requests of the rooms, `MAX_IN_FLIGHT` at once: a room leaves the queue
+ * when a request comes back, success or failure, and its unread is read then.
+ * A room already waiting is not queued twice.
+ */
+function loadQueue(
+  client: MatrixClient,
+  hasUnread: (room: Room) => boolean,
+  onLoaded: (roomId: string) => void
+): {
+  isAsking: (roomId: string) => boolean
+  enqueue: (roomId: string, first: boolean) => void
+  pump: () => void
+} {
+  const asking = new Set<string>()
+  const queue: string[] = []
+  const start = (roomId: string): void => {
+    try {
+      const room = client.getRoom(roomId)
+      if (room && hasUnread(room)) void load(roomId)
+      // eslint-disable-next-line no-restricted-syntax -- expected: a room that cannot be read asks nothing, the next gap asks again
+    } catch {
+      // The next gap asks again
+    }
+  }
+  const pump = (): void => {
+    while (asking.size < MAX_IN_FLIGHT && queue.length) {
+      start(queue.shift() ?? '')
+    }
+  }
+  // The slot is held until the whole load of the room is over
+  const load = async (roomId: string): Promise<void> => {
+    asking.add(roomId)
+    try {
+      await loadThreads(client, roomId, onLoaded)
+      // eslint-disable-next-line no-restricted-syntax -- expected: the next gap asks again, nothing is lost
+    } catch {
+      // The next gap asks again
+    } finally {
+      asking.delete(roomId)
+      pump()
+    }
+  }
+  return {
+    isAsking: roomId => asking.has(roomId),
+    enqueue: (roomId, first) => {
+      if (!queue.includes(roomId))
+        queue.splice(first ? 0 : queue.length, 0, roomId)
+    },
+    pump
+  }
+}
+
+/**
  * Sliding sync brings 20 events of a room, and the client only knows the
  * threads of the events it holds: after a gap with something unread, asks the
  * server for the threads of the room the user takes part in (Matrix v1.4
@@ -170,40 +226,34 @@ async function loadThreads(
  * receipts), the SDK having made the room and its events by then. Never in a
  * read. One request at a time per room: a gap that comes meanwhile waits for
  * the next flush. A failure is not tried again, the next gap asks again.
+ * The rooms wait in a queue, at most `MAX_IN_FLIGHT` requests at once, the
+ * next room leaving when a request comes back. The room the user has open
+ * goes first; while the room list still widens (`isHeld`) the other gaps are
+ * kept, so that a start-up does not send them all before the list is known.
+ * The unread is read when a room leaves the queue.
  * ponytail: a gap of thread replies alone, with the main timeline read, asks
- * nothing; every gap would ask if that shows up. All the rooms of a response
- * ask at once; a queue if a start with many unread rooms weighs.
+ * nothing; every gap would ask if that shows up.
  */
 export function watchParticipatedThreads(
   client: MatrixClient,
   onLoaded: (roomId: string) => void,
   /** The unread of the main timeline as the app counts it (marks, ignored). */
   hasUnread: (room: Room) => boolean = room =>
-    readMainState(room, client.getSafeUserId()).unreadCount > 0
+    readMainState(room, client.getSafeUserId()).unreadCount > 0,
+  /** The room list still widens: the gaps wait. */
+  isHeld: () => boolean = () => false,
+  /** The room the user has open is never held, and goes first. */
+  isOpen: (roomId: string) => boolean = () => false
 ): {
   noteRoomData: (roomId: string, data: Partial<MSC3575RoomData>) => void
   flush: () => void
 } {
   const gaps = new Set<string>()
-  const asking = new Set<string>()
-  const load = async (roomId: string): Promise<void> => {
-    asking.add(roomId)
-    try {
-      await loadThreads(client, roomId, onLoaded)
-      // eslint-disable-next-line no-restricted-syntax -- expected: the next gap asks again, nothing is lost
-    } catch {
-      // The next gap asks again
-    } finally {
-      asking.delete(roomId)
-    }
-  }
+  const loads = loadQueue(client, hasUnread, onLoaded)
   const ask = (roomId: string): void => {
-    if (asking.has(roomId)) {
-      gaps.add(roomId)
-      return
-    }
-    const room = client.getRoom(roomId)
-    if (room && hasUnread(room)) void load(roomId)
+    const open = isOpen(roomId)
+    if (loads.isAsking(roomId) || (!open && isHeld())) gaps.add(roomId)
+    else loads.enqueue(roomId, open)
   }
   return {
     noteRoomData: (roomId, data) => {
@@ -220,6 +270,7 @@ export function watchParticipatedThreads(
           // A room that cannot be read asks nothing: the next gap asks again
         }
       })
+      loads.pump()
     }
   }
 }

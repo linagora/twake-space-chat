@@ -104,3 +104,93 @@ test('saves the messages of one moment in a single write', async () => {
   ])
   jest.useRealTimers()
 })
+
+/** An index kept in memory, searched by the words of the text. */
+const memoryIndex = (): SearchIndex & { found: () => string[] } => {
+  const entries = new Map<string, string>()
+  return {
+    saveEntries: saved => {
+      for (const entry of saved) entries.set(entry.messageId, entry.messageId)
+      return Promise.resolve()
+    },
+    deleteEntry: messageId => {
+      entries.delete(messageId)
+      return Promise.resolve()
+    },
+    fetchMatches: () => Promise.resolve([]),
+    found: () => [...entries.keys()]
+  }
+}
+
+/** A room holding one message of someone else, indexed, and its deletion sent from here. */
+const deletionFromHere = async (): Promise<{
+  index: ReturnType<typeof memoryIndex>
+  succeed: () => void
+  refuse: () => void
+}> => {
+  const client = createClient({
+    baseUrl: 'https://matrix.twake.app',
+    userId: ME
+  })
+  const room = new Room(ROOM_ID, client, ME)
+  jest.spyOn(client, 'getRoom').mockReturnValue(room)
+  const index = memoryIndex()
+  feedSearchIndex(client, index)
+  const message = new MatrixEvent({
+    event_id: '$m',
+    room_id: ROOM_ID,
+    sender: ME,
+    type: EventType.RoomMessage,
+    origin_server_ts: 1,
+    content: { msgtype: 'm.text', body: 'quokkaword' }
+  })
+  await room.addLiveEvents([message], { addToState: false })
+  client.emit(RoomEvent.Timeline, message, room, false, false, {} as never)
+  await jest.advanceTimersByTimeAsync(100)
+  expect(index.found()).toEqual(['$m'])
+
+  // What the SDK tells of a deletion shown before the server answers
+  const echo = new MatrixEvent({
+    type: EventType.RoomRedaction,
+    room_id: ROOM_ID,
+    sender: ME,
+    redacts: '$m',
+    content: {}
+  })
+  message.markLocallyRedacted(echo)
+  client.emit(RoomEvent.Redaction, echo, room, undefined)
+  return {
+    index,
+    succeed: () => {
+      message.makeRedacted(echo, room)
+    },
+    refuse: () => {
+      message.unmarkLocallyRedacted()
+      client.emit(RoomEvent.RedactionCancelled, echo, room)
+    }
+  }
+}
+
+test('a message whose deletion the server refused can be searched again', async () => {
+  jest.useFakeTimers()
+  const { index, refuse } = await deletionFromHere()
+  await jest.advanceTimersByTimeAsync(100)
+  expect(index.found()).toEqual([])
+
+  refuse()
+  await jest.advanceTimersByTimeAsync(100)
+
+  expect(index.found()).toEqual(['$m'])
+  jest.useRealTimers()
+})
+
+test('a deleted message stays out of the search once the server accepted', async () => {
+  jest.useFakeTimers()
+  const { index, succeed } = await deletionFromHere()
+
+  succeed()
+  await jest.advanceTimersByTimeAsync(100)
+
+  expect(index.found()).toEqual([])
+  jest.useRealTimers()
+})

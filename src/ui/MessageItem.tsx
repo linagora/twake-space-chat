@@ -51,6 +51,7 @@ import { fitPreview, formatDuration } from '@/domain/format'
 import { isJumboEmoji } from '@/domain/jumboEmoji'
 import { openStreetMapUrl } from '@/domain/location'
 import {
+  bareEmoji,
   describeEmote,
   type Message,
   type MessageReader,
@@ -116,7 +117,7 @@ import {
 } from './queries'
 import { readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useSendTiming } from './sendTiming'
-import { useAttachmentPreview, useVideoPoster } from './useAttachmentPreview'
+import { useSmallPreview, useVideoPoster } from './useAttachmentPreview'
 import { useAutoplay } from './useAutoplay'
 import { type Translate, useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
@@ -131,6 +132,14 @@ const PREVIEW_SIDE = 320
 
 /** The quick row of the message menu (mockup 4): fixed. */
 const QUICK_REACTIONS = ['💜', '👍', '👎', '😂', '😮', '😢']
+
+/** The emojis the user gave, whatever their spelling (U+FE0F). */
+const ownEmojis = (reactions: readonly Reaction[] = []): Set<string> =>
+  new Set(
+    reactions
+      .filter(reaction => reaction.ownReactionId !== null)
+      .map(reaction => bareEmoji(reaction.key))
+  )
 
 /** The bars of a voice message: 40, flat when the sender gave none. */
 const VOICE_BARS = 40
@@ -438,9 +447,12 @@ export function MessageToolbarFor({
     }
   // The quick reactions, then a chevron for the whole picker (mockup 4)
   // The fixed list, not the recent ones (D234)
+  // Pressed in the quick row, where a click takes them back (same toggle)
+  const own = ownEmojis(reactions)
   const quick: MessageToolbarAction[] = QUICK_REACTIONS.map(emoji => ({
     label: t('chat.react', { emoji }),
     icon: emoji,
+    isPressed: own.has(bareEmoji(emoji)),
     // One id for the six: the reaction itself is `reaction_toggled`
     'data-testid': 'quick-reaction',
     onClick: closing(() => {
@@ -773,7 +785,7 @@ function MessageItemView({
     gifsOff && message.attachment !== null && isGif(message.attachment)
   const attachment = isHiddenGif ? null : message.attachment
   // A video is never downloaded here (D525): the viewer plays it (D587)
-  const preview = useAttachmentPreview(roomId, message.id, attachment, false)
+  const preview = useSmallPreview(roomId, message.id, attachment, false)
   const videoPoster = useVideoPoster(roomId, message.id, attachment)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
   // A PDF opens in the viewer where the browser shows one, else downloads

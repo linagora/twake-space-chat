@@ -832,7 +832,10 @@ test('the avatar and the « … » stand at the foot of the bubble, the menu abo
   })
 })
 
-test('reactions are one Messenger pill: emojis side by side, one total, names on hover, who gave what in the « … » menu', async fixtures => {
+// Clément, 2026-11-23: one pill per emoji, its count only when more than one
+// person gave it (reverses the one pill of D738); a click on one's own pill
+// takes it back; the quick reaction the user gave is pressed
+test('reactions are one pill per emoji: two emojis two pills with no count, the same emoji one pill « 👍 2 », a click on one’s own takes it back', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Chips ${String(Date.now())}`
   const roomId = await createRoom(name, 'hello')
@@ -843,54 +846,82 @@ test('reactions are one Messenger pill: emojis side by side, one total, names on
   const message = screen.getByTestId('message').filter({
     hasText: 'react to me'
   })
-  // One pill, no face, no « … »; one person: the emoji alone, no « 1 »
-  await expect(message.getByTestId('reactions')).toHaveText(/^\s*😲\s*$/, {
-    timeout: 30_000
-  })
+  const pills = message.getByTestId('reaction')
+  const pill = (emoji: string) =>
+    message.getByTestId('reaction').filter({ hasText: emoji })
+  // One person: the emoji alone, no « 1 », no face, not the user's
+  await expect(pills).toHaveCount(1, { timeout: 30_000 })
+  await expect(pill('😲')).toHaveText(/^\s*😲\s*$/)
+  await expect(pill('😲')).toHaveAttribute('aria-pressed', 'false')
   await expect(message.getByTestId('reaction-avatars')).toHaveCount(0)
-  await expect(message.getByTestId('reactions-more')).toHaveCount(0)
-  // Nothing of her own yet: the pill is on the paper of the bubbles
-  const pillPaint = (): string[] => {
-    // The one pill of the room: [its colour, its background image, the
-    // colour of the user's own emoji, the colour of its border]
-    const pill = document.querySelector<HTMLElement>(
-      '[data-testid="reactions"]'
-    )
-    const own = pill?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    return [
-      pill ? getComputedStyle(pill).backgroundColor : '',
-      pill ? getComputedStyle(pill).backgroundImage : '',
-      own ? getComputedStyle(own).backgroundColor : '',
-      pill ? getComputedStyle(pill).borderTopColor : ''
-    ]
-  }
-  const paper = await browser.evaluate(pillPaint)
 
-  // One emoji: the whole pill is the target, its edge beside the emoji too
-  const pillBox = (await message.getByTestId('reactions').boundingBox())!
-  await browser.mouse.click(pillBox.x + 2, pillBox.y + pillBox.height / 2)
-  await bobReacts(roomId, eventId, '❤️')
-  // Two people: the count shows
-  await expect(message.getByTestId('reactions')).toHaveText(/😲\s*❤️\s*2/, {
-    timeout: 30_000
-  })
-  expect(await message.getByTestId('reactions').count()).toBe(1)
-  // Her own 😲: the whole pill turns light blue, opaque over the bubble, and
-  // the emoji has no tint of its own
+  // Alice gives another emoji from the quick row: two pills, no total
+  await message.getByTestId('message-hover').hover()
+  await message
+    .getByTestId('message-hover-reactions')
+    .getByRole('button', { name: 'React with 👍' })
+    .click()
+  await expect(pills).toHaveCount(2, { timeout: 30_000 })
+  await expect(pill('👍')).toHaveText(/^\s*👍\s*$/)
+  await expect(message.getByTestId('reactions')).not.toContainText('2')
+  await expect(pill('👍')).toHaveAttribute('aria-pressed', 'true')
+  await expect(pill('😲')).toHaveAttribute('aria-pressed', 'false')
+
+  // The quick row says which one she gave
+  await message.getByTestId('message-hover').hover()
+  const row = message.getByTestId('message-hover-reactions')
   await expect(
-    message.getByTestId('reaction').filter({ hasText: '😲' })
+    row.getByRole('button', { name: 'React with 👍' })
   ).toHaveAttribute('aria-pressed', 'true')
-  await browser.mouse.move(0, 0)
-  const [colour, image, ownEmoji, edge] = await browser.evaluate(pillPaint)
-  expect([colour, image]).not.toEqual(paper.slice(0, 2))
-  // Its border turns blue too: the tint alone barely shows on an own bubble
-  expect(edge).not.toBe(paper[3])
-  expect(colour).toMatch(/^(rgb|color)\(/)
-  expect(colour).not.toMatch(/rgba|\/\s*0?\.\d/)
-  expect(ownEmoji).toBe('rgba(0, 0, 0, 0)')
+  await expect(
+    row.getByRole('button', { name: 'React with 😂' })
+  ).toHaveAttribute('aria-pressed', 'false')
 
-  // Hover: the names
-  await message.getByTestId('reactions').hover()
+  // Her own pill is tinted, opaque over the bubble, with a border of its own
+  await browser.mouse.move(0, 0)
+  const paint = await browser.evaluate(() => {
+    const of = (pressed: string): string[] => {
+      const element = document.querySelector<HTMLElement>(
+        `[data-testid="reaction"][aria-pressed="${pressed}"]`
+      )
+      if (!element) return []
+      const style = getComputedStyle(element)
+      return [
+        style.backgroundColor,
+        style.backgroundImage,
+        style.borderTopColor
+      ]
+    }
+    return { own: of('true'), other: of('false') }
+  })
+  expect(paint.own.slice(0, 2)).not.toEqual(paint.other.slice(0, 2))
+  expect(paint.own[2]).not.toBe(paint.other[2])
+  expect(paint.own[0]).toMatch(/^(rgb|color)\(/)
+  expect(paint.own[0]).not.toMatch(/rgba|\/\s*0?\.\d/)
+
+  // Bob gives the same 👍: one pill « 👍 2 », still two pills
+  await bobReacts(roomId, eventId, '👍')
+  await expect(pill('👍')).toHaveText(/^\s*👍\s*2\s*$/, { timeout: 30_000 })
+  await expect(pills).toHaveCount(2)
+
+  // A click on her own pill takes hers back: Bob's 👍 stays, alone
+  await pill('👍').click()
+  await expect(pill('👍')).toHaveText(/^\s*👍\s*$/, { timeout: 30_000 })
+  await expect(pill('👍')).toHaveAttribute('aria-pressed', 'false')
+
+  // Her only 😂: a click on its pill removes the pill
+  await message.getByTestId('message-hover').hover()
+  await message
+    .getByTestId('message-hover-reactions')
+    .getByRole('button', { name: 'React with 😂' })
+    .click()
+  await expect(pill('😂')).toHaveCount(1, { timeout: 30_000 })
+  await pill('😂').click()
+  await expect(pill('😂')).toHaveCount(0, { timeout: 30_000 })
+  await expect(pills).toHaveCount(2)
+
+  // Hover on a pill: the names of who gave it
+  await pill('😲').hover()
   await expect(screen.getByRole('tooltip')).toContainText('Bob')
 
   // The « … » menu: « Reactions » opens a row per person with their emojis
@@ -901,8 +932,33 @@ test('reactions are one Messenger pill: emojis side by side, one total, names on
     .getByTestId('message-reaction-row')
     .filter({ hasText: 'Bob' })
   await expect(bob).toContainText('😲')
-  await expect(bob).toContainText('❤️')
+  await expect(bob).toContainText('👍')
   await expectNoAxeViolations(browser)
+})
+
+// Clément, 2026-11-23: the time of a bubble always on its own line, under the
+// text, even for one word
+test('the time of a one-word message stands under its text, for the user and for someone else', async fixtures => {
+  const { screen } = fixtures
+  const name = `Time line ${String(Date.now())}`
+  const roomId = await createRoom(name, 'hello')
+  await aliceSays(roomId, 'okay')
+  await bobSays(roomId, 'sure')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  for (const word of ['okay', 'sure']) {
+    const bubble = screen
+      .getByTestId('message')
+      .filter({ hasText: word })
+      .getByTestId('message-bubble')
+    await expect(bubble).toBeVisible({ timeout: 30_000 })
+    const text = await bubble.getByText(new RegExp(`^${word}$`)).boundingBox()
+    const time = await bubble.getByText(/^\d{1,2}:\d{2}/).boundingBox()
+    // Under the text: its top at or below the foot of the text
+    expect(time?.y ?? 0).toBeGreaterThanOrEqual(
+      (text?.y ?? 0) + (text?.height ?? 0) - 1
+    )
+  }
 })
 
 test('the menu of a message starts with Reply, and reacts from its quick row (D183)', async fixtures => {

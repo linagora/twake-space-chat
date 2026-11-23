@@ -1,6 +1,7 @@
 import {
   queryOptions,
   replaceEqualDeep,
+  type Query,
   type QueryClient
 } from '@tanstack/react-query'
 
@@ -266,7 +267,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   notificationSchedule: true,
   personalizedSteps: true,
   // The master push rule: set by its subscription (useDoNotDisturb); a read
-  // at each sync could lag a save and turn the moon back for a moment
+  // at each sync could lag a save and turn the bell back for a moment
   doNotDisturb: false,
   typing: true,
   messageReaders: true,
@@ -381,24 +382,82 @@ function isAffectedBy(queryKey: readonly unknown[], change: Change): boolean {
   return MOVES_OTHERS.has(kind)
 }
 
+/** The first reads already due to be read again once they end. */
+const firstReadsToRepeat = new WeakSet<Query>()
+
+/**
+ * Reads again, once it ends, every matching query whose first read is on its
+ * way: that read began before the change and may answer the state of before
+ * it, and `invalidateQueries` starts no new read for a query without data,
+ * it joins the one in flight. Nothing is cancelled (a slow first read would
+ * start again at every change, and still run in the worker), and a first
+ * read is repeated once, however many changes came during it. Later reads
+ * have data: TanStack Query restarts those by itself. Local reads only
+ * (`LOCAL_READ`: the room list, a view…): at start-up most queries are in
+ * their first read, and one that asks the server would ask it twice.
+ */
+function repeatFirstReads(
+  queryClient: QueryClient,
+  predicate: (query: Query) => boolean
+): void {
+  const firstReads = queryClient
+    .getQueryCache()
+    .findAll({ predicate, fetchStatus: 'fetching' })
+    .filter(
+      query =>
+        query.options.networkMode === LOCAL_READ &&
+        query.state.data === undefined &&
+        !firstReadsToRepeat.has(query)
+    )
+  for (const query of firstReads) {
+    firstReadsToRepeat.add(query)
+    const again = (): void => {
+      firstReadsToRepeat.delete(query)
+      // Read at once while a screen shows it, else when one shows it again
+      void queryClient.invalidateQueries({ predicate: each => each === query })
+    }
+    // A failed first read is read again too
+    void query.promise?.then(again, again)
+  }
+}
+
 /**
  * Refetches the queries that depend on what changed (a typing in another
  * room leaves the open one alone); a change of an unknown kind refetches
- * everything `refreshAccount` does.
+ * everything `refreshAccount` does. A change that comes during the first
+ * read of a query is not lost (`repeatFirstReads`).
+ *
+ * `invalidateQueries` reuses a read in flight of a query that has no data
+ * yet: after the first sync (`isFirstSync`) the read of the room list began
+ * before the sync and would answer the list of before it, so it is cancelled
+ * first and a new one starts. The room list alone: a cancelled read still
+ * runs in the worker (`rpc.ts` carries no abort), and the other reads may ask
+ * the server (the pins out of the timeline, the own profile), which would
+ * then be asked twice. Later reads in flight have data, which TanStack Query
+ * cancels by itself.
+ * Used by: LiveUpdates.
  */
 export function refreshChanges(
   queryClient: QueryClient,
   accountKey: string,
-  changes: readonly Change[]
+  changes: readonly Change[],
+  isFirstSync = false
 ): Promise<void> {
-  return queryClient.invalidateQueries({
-    predicate: query =>
-      query.queryKey[1] === accountKey &&
-      (FOLLOWS_SYNC as Partial<Record<string, boolean>>)[
-        String(query.queryKey[0])
-      ] === true &&
-      changes.some(change => isAffectedBy(query.queryKey, change))
-  })
+  const predicate = (query: { queryKey: readonly unknown[] }): boolean =>
+    query.queryKey[1] === accountKey &&
+    (FOLLOWS_SYNC as Partial<Record<string, boolean>>)[
+      String(query.queryKey[0])
+    ] === true &&
+    changes.some(change => isAffectedBy(query.queryKey, change))
+  // Synchronous: the cancelled query is idle again before the refetch
+  if (isFirstSync)
+    void queryClient.cancelQueries({
+      queryKey: chatKeys.rooms(accountKey),
+      exact: true,
+      fetchStatus: 'fetching'
+    })
+  repeatFirstReads(queryClient, predicate)
+  return queryClient.invalidateQueries({ predicate })
 }
 
 /**
@@ -733,6 +792,22 @@ export const archiveQuery = (app: ChatApp, accountKey: string) =>
     queryKey: chatKeys.archive(accountKey),
     queryFn: () => app.rooms.fetchArchive()
   })
+
+/**
+ * When the archive is read again while a room that is gone is on screen: it
+ * is written after the sync, so every second until it lists the room (a
+ * local read), ten times at most: a room that never was is not in it.
+ * Used by: useConversationRoom (as `refetchInterval`).
+ */
+export const archivePollOf =
+  (roomId: string) =>
+  (query: {
+    state: { dataUpdateCount: number; data?: readonly { roomId: string }[] }
+  }): number | false =>
+    query.state.dataUpdateCount >= 10 ||
+    query.state.data?.some(entry => entry.roomId === roomId)
+      ? false
+      : 1000
 
 export const bannedQuery = (app: ChatApp, accountKey: string, roomId: string) =>
   queryOptions({

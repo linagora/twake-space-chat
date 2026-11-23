@@ -14,7 +14,7 @@ export interface Attachment {
   dimensions: { width: number; height: number } | null
   /** Of a video or an audio, in milliseconds, when the sender said. */
   duration: number | null
-  /** The sender gave a still of a video (`info.thumbnail_url` or `_file`). */
+  /** The sender gave a still of a video or a thumbnail of an image (`info.thumbnail_url` or `_file`). */
   hasThumbnail?: boolean
   /** A voice message (MSC3245); absent for any other file. */
   voice?: VoiceInfo
