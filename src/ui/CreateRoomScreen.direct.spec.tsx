@@ -96,7 +96,7 @@ describe('a new direct message', () => {
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith(
         `/rooms/${encodeURIComponent('!dm-@bob:localhost')}`,
-        { replace: true }
+        { replace: true, state: { createdRoomId: '!dm-@bob:localhost' } }
       )
     })
     expect(management.directWith).toEqual(['@bob:localhost'])
@@ -111,7 +111,7 @@ describe('a new direct message', () => {
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith(
         `/embed/rooms/${encodeURIComponent('!dm-@eve:localhost')}`,
-        { replace: true }
+        { replace: true, state: { createdRoomId: '!dm-@eve:localhost' } }
       )
     })
   })
@@ -123,8 +123,11 @@ describe('a new direct message', () => {
     await pick('Bob')
     fireEvent.click(submit())
     await waitFor(() => {
+      // The room on screen stays the one Create was opened from; the state
+      // names the room made
       expect(mockNavigate).toHaveBeenCalledWith('/rooms/!r:x', {
-        replace: true
+        replace: true,
+        state: { createdRoomId: '!dm-@bob:localhost' }
       })
     })
   })

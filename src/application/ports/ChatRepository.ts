@@ -179,10 +179,12 @@ export interface ChatRepository {
   /**
    * The homeserver URL of the file of an unencrypted message, which a
    * service worker can stream with the token; null when encrypted or absent.
+   * With `thumbnail`, that of the thumbnail the sender gave, null without one.
    */
   fetchAttachmentStreamUrl(
     roomId: string,
-    messageId: string
+    messageId: string,
+    thumbnail?: boolean
   ): Promise<string | null>
   /** The homeserver and the token of the session, for the media worker. */
   fetchMediaAuth(): Promise<MediaAuth | null>

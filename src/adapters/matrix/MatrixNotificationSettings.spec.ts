@@ -238,3 +238,140 @@ describe('MatrixNotificationSettings, « Do not disturb »', () => {
     expect(heard).toEqual([])
   })
 })
+
+/*
+ * The level of a room is written through the push rules API of the spec
+ * (`DELETE` and `PUT /pushrules/global/{kind}/{ruleId}`), the rule named by
+ * the room id: an override without action for « nothing », a room rule
+ * without action for « mentions », neither for « every message ». Bench of
+ * 2026-11-21: on a saturated server the change was lost and nothing said so.
+ * A write the server refuses is reported; a rule that is not there to delete
+ * (404 `M_NOT_FOUND`) is no failure.
+ */
+describe('MatrixNotificationSettings, the level of a room', () => {
+  const ROOM = '!room:twake.app'
+
+  const notFound = (): Error =>
+    Object.assign(new Error('Not found'), {
+      errcode: 'M_NOT_FOUND',
+      httpStatus: 404
+    })
+  const overloaded = (): Error =>
+    Object.assign(new Error('Server is overloaded'), {
+      errcode: 'M_UNKNOWN',
+      httpStatus: 500
+    })
+
+  /**
+   * A homeserver that holds push rules as `kind/ruleId`. A delete takes
+   * longer than a write, as it may on a loaded server; `failDelete` and
+   * `failWrite` refuse the rule of that kind.
+   */
+  const serverWith = (
+    held: readonly string[],
+    refusal: { failDelete?: PushRuleKind; failWrite?: PushRuleKind } = {}
+  ): { client: MatrixClient; rules: Set<string> } => {
+    const rules = new Set(held)
+    const after = (ms: number): Promise<void> =>
+      new Promise(resolve => setTimeout(resolve, ms))
+    const client = {
+      getRoom: (roomId: string) => (roomId === ROOM ? {} : null),
+      getAccountData: () => undefined,
+      deletePushRule: async (
+        _scope: string,
+        kind: PushRuleKind,
+        id: string
+      ) => {
+        await after(15)
+        if (refusal.failDelete === kind) throw overloaded()
+        if (!rules.delete(`${kind}/${id}`)) throw notFound()
+        return {}
+      },
+      addPushRule: async (_scope: string, kind: PushRuleKind, id: string) => {
+        await after(1)
+        if (refusal.failWrite === kind) throw overloaded()
+        rules.add(`${kind}/${id}`)
+        return {}
+      },
+      setPushRuleEnabled: () => Promise.resolve({})
+    } as Partial<MatrixClient> as MatrixClient
+    return { client, rules }
+  }
+
+  const OVERRIDE = `${PushRuleKind.Override}/${ROOM}`
+  const ROOM_RULE = `${PushRuleKind.RoomSpecific}/${ROOM}`
+
+  it.each([
+    ['every message', [], 'none', [OVERRIDE]],
+    ['every message', [], 'mentions', [ROOM_RULE]],
+    ['nothing', [OVERRIDE], 'mentions', [ROOM_RULE]],
+    ['nothing', [OVERRIDE], 'none', [OVERRIDE]],
+    ['mentions', [ROOM_RULE], 'none', [OVERRIDE]],
+    ['mentions', [ROOM_RULE], 'mentions', [ROOM_RULE]],
+    ['nothing', [OVERRIDE], 'all', []],
+    ['mentions', [ROOM_RULE], 'all', []]
+  ] as const)(
+    'from « %s » (%j) to %s, the server ends with exactly the rules of the new level',
+    async (_from, held, level, expected) => {
+      const { client, rules } = serverWith(held)
+
+      const result = await new MatrixNotificationSettings(
+        client
+      ).saveNotificationLevel(ROOM, level)
+
+      expect(result).toEqual({ ok: true })
+      expect([...rules].sort()).toEqual([...expected].sort())
+    }
+  )
+
+  it('is no failure when there was no rule to delete (404)', async () => {
+    const { client } = serverWith([])
+
+    expect(
+      await new MatrixNotificationSettings(client).saveNotificationLevel(
+        ROOM,
+        'all'
+      )
+    ).toEqual({ ok: true })
+  })
+
+  it('reports the failure when the server could not delete the rule of the old level', async () => {
+    // Muted, back to « every message »: the override must go, the server fails
+    const { client, rules } = serverWith([OVERRIDE], {
+      failDelete: PushRuleKind.Override
+    })
+
+    const result = await new MatrixNotificationSettings(
+      client
+    ).saveNotificationLevel(ROOM, 'all')
+
+    // The room is still muted on the server: never said saved
+    expect([...rules]).toEqual([OVERRIDE])
+    expect(result).toEqual({ ok: false, error: 'request_failed' })
+  })
+
+  it('reports the failure when the rule of the other kind could not be deleted', async () => {
+    // « Nothing » to « mentions »: the override left behind would keep the room silent
+    const { client } = serverWith([OVERRIDE], {
+      failDelete: PushRuleKind.Override
+    })
+
+    expect(
+      await new MatrixNotificationSettings(client).saveNotificationLevel(
+        ROOM,
+        'mentions'
+      )
+    ).toEqual({ ok: false, error: 'request_failed' })
+  })
+
+  it('reports the failure when the server refuses the rule of the new level', async () => {
+    const { client } = serverWith([], { failWrite: PushRuleKind.Override })
+
+    expect(
+      await new MatrixNotificationSettings(client).saveNotificationLevel(
+        ROOM,
+        'none'
+      )
+    ).toEqual({ ok: false, error: 'request_failed' })
+  })
+})
