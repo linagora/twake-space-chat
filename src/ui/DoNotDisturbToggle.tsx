@@ -1,7 +1,7 @@
 import { type ReactElement } from 'react'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { DarkMode, DarkModeOutlined } from '@/ds/icons'
+import { NotificationsOff, NotificationsOutlined } from '@/ds/icons'
 
 import { useChatApp } from './chatAppContext'
 import { saveStatusPreset } from './displayPreferences'
@@ -9,11 +9,12 @@ import { useDoNotDisturb, useSaveDoNotDisturb } from './useDoNotDisturb'
 import { useI18n } from './useI18n'
 
 /**
- * « Do not disturb » of the account: a moon of the room list header, filled
- * while on, outlined while off (D650). On, no notification and no window for
+ * « Do not disturb » of the account: a bell of the room list header, outlined
+ * while off, solid and struck through while on (D792, Swann's proposal,
+ * updates the moon of D650). On, no notification and no window for
  * an incoming call, and the status says Do not disturb (D439).
  *
- * How it works: the moon shows the master push rule of the account, read
+ * How it works: the bell shows the master push rule of the account, read
  * with `useDoNotDisturb` (unknown counts as off); a press saves the opposite
  * with `useSaveDoNotDisturb`. Once the server took it, the status preset
  * follows (on: `dnd`; off: back to `available`) and the change is tracked as
@@ -26,7 +27,7 @@ export function DoNotDisturbToggle(): ReactElement {
   const { app } = useChatApp()
   const isOn = useDoNotDisturb() === true
   const saveDoNotDisturb = useSaveDoNotDisturb()
-  const Moon = isOn ? DarkMode : DarkModeOutlined
+  const Bell = isOn ? NotificationsOff : NotificationsOutlined
   const toggle = async (): Promise<void> => {
     const next = !isOn
     if (!(await saveDoNotDisturb(next))) return
@@ -51,7 +52,7 @@ export function DoNotDisturbToggle(): ReactElement {
         void toggle()
       }}
     >
-      <Moon width={20} height={20} fill="currentColor" aria-hidden />
+      <Bell width={20} height={20} fill="currentColor" aria-hidden />
     </IconAction>
   )
 }

@@ -267,7 +267,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   notificationSchedule: true,
   personalizedSteps: true,
   // The master push rule: set by its subscription (useDoNotDisturb); a read
-  // at each sync could lag a save and turn the moon back for a moment
+  // at each sync could lag a save and turn the bell back for a moment
   doNotDisturb: false,
   typing: true,
   messageReaders: true,

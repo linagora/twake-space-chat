@@ -254,7 +254,7 @@ function ScheduleFields({
 /**
  * « The schedule pauses notifications at 18:00 » / « … resumes notifications
  * Monday at 09:00 », in the wall time of the saved schedule. It describes the
- * schedule, never the state of the account: the module or a moon set by hand
+ * schedule, never the state of the account: the module or a bell set by hand
  * may differ (D768). Nothing when the hours never change.
  */
 function ScheduleNow({

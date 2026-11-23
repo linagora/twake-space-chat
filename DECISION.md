@@ -11068,3 +11068,11 @@ Clément asked for a full performance test of every page and feature on a loaded
 - **Comparing**: `report.mjs <before> <after>`; two images from the same base, measured in turn, and rows that look slower measured again with the order of the images flipped (2026-11-23: every such row changed sign between rounds, following the load of the machine).
 - **Limits**: the calls need the UDP forward of LiveKit; the scenario of the notification level times the menu closing, not the save.
 - `scripts/perf-bench/`, `docs/performance.md`.
+
+## D792. Do not disturb is a bell, struck through when on (proposed by Swann, asked by Clément, 2026-11-23; updates D650)
+
+- **Icon**: the « Do not disturb » button of the room list header (`ui/DoNotDisturbToggle`) shows a bell instead of the moon of D650: an outlined bell while off, a solid bell struck through while on (Material Symbols « notifications » outlined and « notifications_off » filled, `ds/icons`). Its name, its test id `nav-dnd`, `aria-pressed` and what it does stay as D650.
+- **Muted level**: `NotificationsOff` of `ds/icons` (the « none » level of the room info) takes the same Material Symbols drawing, so the two states of the button are of one set; it was the classic Material « NotificationsOff ».
+- **Reason**: Swann's design; a bell says « notifications », a moon read as the dark theme.
+- **Risk**: the bell of Activity sits in the bottom bar (D654): two bells on screen, one for the mentions, one for the notifications switch.
+- `src/ds/icons.tsx`, `src/ui/DoNotDisturbToggle.tsx`; wording of `RoomList.doNotDisturb.spec.tsx`, `do-not-disturb.e2e.ts`, `display.e2e.ts` (nightly).

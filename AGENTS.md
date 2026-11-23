@@ -174,7 +174,7 @@ settled in silence (D620).
   session while a call rings, for that alone (`public/call-watch.js`). With the
   browser closed nothing rings: a browser with no window gets no push.
   « Do not disturb » (D652) is the push rule `.m.rule.master` of the account,
-  nowhere else: the moon of the room list and the status preset write it; while
+  nowhere else: the bell of the room list and the status preset write it; while
   on, no push, notification or ring, but mentions and missed calls still count
   (`pushActionsWithoutMaster`).
   The token service is twake-chat-side-service, with Meet behind it (D387, D30): `adapters/meet/`
