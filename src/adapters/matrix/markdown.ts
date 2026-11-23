@@ -3,10 +3,11 @@
  * (`org.matrix.custom.html`): **bold**, *italic* or _italic_, ~~struck~~,
  * <u>underlined</u> (what the toolbar of the composer writes),
  * `code`, fenced code blocks (on their own lines, or Slack style, closed by
- * a line that ends with the fence: ```code```), [links](https://…), > quotes and lists.
+ * a line that ends with the fence: ```code```), [links](https://…), > quotes, lists
+ * and # headings (one to six, each line its own).
  * The text is escaped first: nothing typed becomes a tag of its own.
  *
- * ponytail: a subset, line by line; CommonMark (tables, nesting, headings)
+ * ponytail: a subset, line by line; CommonMark (tables, nesting)
  * through a library if users write more than chat Markdown
  */
 
@@ -52,18 +53,20 @@ function inline(escaped: string): string {
 }
 
 interface Block {
-  kind: 'quote' | 'ul' | 'ol' | 'text'
+  kind: 'quote' | 'ul' | 'ol' | 'heading' | 'text'
   lines: string[]
 }
 
 const QUOTE = /^&gt; ?/
 const BULLET = /^[-*] +/
 const NUMBER = /^\d+[.)] +/
+const HEADING = /^#{1,6} +(?=\S)/
 
 function kindOf(escapedLine: string): Block['kind'] {
   if (QUOTE.test(escapedLine)) return 'quote'
   if (BULLET.test(escapedLine)) return 'ul'
   if (NUMBER.test(escapedLine)) return 'ol'
+  if (HEADING.test(escapedLine)) return 'heading'
   return 'text'
 }
 
@@ -81,6 +84,14 @@ function renderBlock(block: Block): string {
             `<li>${inline(line.replace(BULLET, '').replace(NUMBER, ''))}</li>`
         )
         .join('')}</${block.kind}>`
+    case 'heading':
+      return block.lines
+        .map(line => {
+          // As many # as come before the first space
+          const level = String(line.indexOf(' '))
+          return `<h${level}>${inline(line.replace(HEADING, ''))}</h${level}>`
+        })
+        .join('')
     case 'text':
       return block.lines.map(inline).join('<br>')
   }
@@ -118,7 +129,8 @@ export function markdownToHtml(text: string): string | null {
   const lines = text.split('\n')
   let blocks: Block[] = []
   const flush = (): void => {
-    // Quotes and lists are blocks: no line break between them and the text
+    // Quotes, lists and headings are blocks: no line break between them and
+    // the text
     parts.push(blocks.map(renderBlock).join(''))
     blocks = []
   }
