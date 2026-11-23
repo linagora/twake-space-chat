@@ -132,9 +132,10 @@ export function makeToggleReaction(deps: {
 
   return (roomId, messageId, key, current, input) => {
     // The chip already there, whichever way its emoji is spelled
-    const same = current.find(
+    const spellings = current.filter(
       reaction => bareEmoji(reaction.key) === bareEmoji(key)
     )
+    const same = spellings.find(r => r.ownReactionId) ?? spellings[0]
     const ownReactionId = same?.ownReactionId ?? null
     return tracked(
       analytics,

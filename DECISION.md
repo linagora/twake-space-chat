@@ -10968,3 +10968,74 @@ Every send failed for a user until they reloaded the page, in a room in the clea
 - **Accepted limit**: two tabs of one account, one of them in a call: the reload of the other replaces the client, and that call may drop. A client still starting when the store closes is not marked.
 - No e2e: the runner cannot close an IndexedDB connection held by the shared worker.
 - `src/app/keysStoreWatch.ts`, `storeClosedReload.ts`, `matrixWorker.ts`, `sessionMachine.ts`, `session.tsx`, `src/adapters/matrix/quietLogger.ts`, `src/adapters/sentry/SentryReporting.ts`, `ports/Diagnostics.ts`; specs `keysStoreWatch.spec.ts`, `sessionStoreClosed.spec.tsx`, `matrixWorkerStoreClosed.spec.ts`, `sessionMachine.spec.ts`, `sendFailureReason.spec.ts`, `SentryReporting.spec.ts`, `ui/drafts.spec.ts`.
+
+## D782. Reactions: one pill per emoji, the user's own shown everywhere, toggled at once; the time under the text, paler (asked by Clément, 2026-11-23; reverses the single pill and the total of D738 and D746; updates D168)
+
+Feedback from Clément and the product owner: « 💜 💪 2 » reads as one 💜 and two 💪 while each was given once; the quick reactions did not show the one the user gave; a reaction was slow to come and to go, and sometimes could never be taken back; the time weighed as much as the text and sat beside a short one.
+
+- **One pill per emoji** (`ds/ReactionChips`): each emoji is its own 24 px pill, a button, side by side with 4 px between them, still straddling the foot of the bubble (D738, D746). Its number shows only when more than one person gave that emoji (« 👍 2 »); there is no total across emojis anymore. A pill the user gave is tinted as in D746 and `aria-pressed`; a click anywhere on it toggles its emoji. Each pill names who gave that emoji on hover (each person once, up to 6, else 5 and « +N »). Past 12 emojis « +N » counts the others, as D632; an own emoji folded there is not shown.
+- **Quick reactions**: in the row of the hover and at the top of the « … » menu, an emoji the user already gave on the message is highlighted with the tint of an own pill and `aria-pressed` (`MessageToolbarAction.isPressed`); a click takes it back.
+- **Spellings of one emoji**: annotations whose keys differ only by U+FE0F (« 👍 », « 👍️ ») are one reaction (`readReactions`): the key of the first spelling met, the count and the people of both. The toggle takes back the user's own whichever spelling it uses (`makeToggleReaction` prefers the entry with `ownReactionId`). Before, Bob's « 👍 » listed first made a click on the pill send a second reaction instead of removing the user's « 👍️ »: it could never be taken back.
+- **At once**: a toggle writes the new state into the cached views and threads of the room before the server answers (`toggleReactionAtOnce`, pure `domain/reactionToggle`), and puts the kept data back when the send is refused. The read of the room follows it: a reaction whose redaction is on its way (status sending, queued, encrypting or sent but not yet synced) is no longer read, nor a reaction of the user that failed to send (its local id has no server id, a click could only fail). matrix-js-sdk, in the « chronological » pending order the app uses, never marks a reaction locally redacted (`room.ts`, `addPendingEvent`): a removal waited the server and the sync, and a refresh brought it back.
+- **Time**: always on its own line under the text, on the right, also after one word; in the disabled text colour (`color="textDisabled"`), normal weight, so it weighs less than the text. It had the colour of the text: MUI 9 dropped the system props of `Typography` (#48072), so `color="text.secondary"` matched no variant and the time inherited `text.primary`.
+
+- **Reason**: the feedback above; a count per emoji is what WhatsApp, Slack and Telegram show.
+- **Risk**: several emojis take more width than one pill and wrap on a narrow bubble. `text.disabled` is under the AA contrast (axe does not check contrast, D245). Until the next refresh a reaction just added names the user by their Matrix id on hover. An album of several images passes no reactions to its menu: its quick row highlights nothing.
+- `src/ds/ReactionChips/ReactionChips.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`, `src/ui/useMessageActions.tsx`, `src/ui/toggleReactionAtOnce.ts`, `src/domain/reactionToggle.ts`, `src/adapters/matrix/readMessages.ts`, `src/application/useCases/messageActions.ts`; specs beside them, `ChatPane.reactionInstant.spec.tsx`, `MessageItem.quickReactionsOwn.spec.tsx`, `MessageBubble.time.spec.tsx`, `readMessages.reactions.spec.ts`; e2e `message-extras.e2e.ts` (nightly).
+
+## D783. A suggestion list dismissed by Escape comes back once its trigger is gone (perf bench, 2026-11-22)
+
+After one Escape on a list of « @ », « # », « : » or « / », no list was offered again for a trigger at the same position until a reload (found by the perf bench, 10 times out of 10).
+
+- **Rule**: the dismissal lasts while the trigger character of the dismissed word stays in place (`useDismissal` of `useSuggestions`); once it is erased or replaced, or the message is sent, a new trigger gets its list. Typing on in the same word keeps the list closed.
+- **Risk**: none known; proven in jsdom only until the nightly e2e.
+- `src/ds/Composer/useSuggestions.ts`; specs `Composer.suggestionsEscape.spec.tsx`, e2e `suggestions-escape.e2e.ts`.
+
+## D784. Start-up: the open room is not opened twice, read states in one call, the first sync shown at once (perf bench, 2026-11-22)
+
+With a saturated Synapse the room list on reload took 5.8 s and a room link 7 s: the start repeated work.
+
+- **Open room**: `saveOpenRoom` does nothing for the room already open (the second open made the SDK abort the sync request in flight and send it again).
+- **Read states**: `fetchRoomList` reads those of every room in one batched call, matched by room id, instead of two calls per room.
+- **First sync**: the first answer after the mount of `LiveUpdates` refreshes at once, without the 150 ms merge delay, and cancels a first read of the room list still in flight (it would answer the list of before the sync); later changes keep the delay.
+- **Measured** (bench, before → after): room list on reload 1.7 s → 708 ms idle, 4.1 s → 2.6 s held; room link 1.1 s → 820 ms idle, 6.0 s → 865 ms held; sign in 3.7 s → 1.5 s idle.
+- **Risk**: an `all` change told before the first sync answer takes the immediate pass.
+- `src/adapters/matrix/MatrixChatRepository.ts`, `src/application/useCases/fetchRoomList.ts`, `readRoomUnread.ts`, `src/ui/LiveUpdates.tsx`, `src/ui/queries.ts`; e2e `startup-requests.e2e.ts`.
+
+## D785. What scrolls under the thread windows ends above their tabs (asked by Clément, 2026-11-23; updates D692)
+
+- **Why**: the folded thread windows (D692) sit over the bottom of every screen. In a room they hid the reactions and the « seen by » of the last message. A fixed margin at the bottom of the conversation would leave an empty band when no thread is open; moving the bubbles left of the windows would squeeze them (three tabs take about 976 px). Clément chose, from mockups, a room at the end of the scroll that exists only while a window is there.
+- **Behaviour**: while at least one thread window, folded or open, floats at the bottom right, whatever scrolls under it, on every screen (the conversation, an expanded thread, the room info, Activity, Contacts, Settings, Create, folders, the room list on a phone), ends with the room between its bottom and the top of the tabs; an open window counts as a tab at its foot. A reader at the bottom of the conversation stays there: the last message rises above the tabs. The « jump to latest » button of the conversation rises with it. With no window, nothing changes. Nothing is added inside a thread window, in what opens over the windows (dialogs, menus, the side pane on a phone), nor in a list beside them (the room list of a wide screen).
+- **Mechanism**: `FloatingWindowsGap` (`src/ds/FloatingWindow/FloatingWindowsGap.tsx`), hidden by default, ends each scroller of `Timeline`, `Stack scroll`, the side pane of `ChatShell` and `DetailPage`. `FloatingWindowStack` sizes them in the update that already places it above the composer (page changes, resize, composer resize, a window folded or unfolded), and sets `--floating-windows-gap` on the parent of the scroller for what floats over it.
+- **Accepted limits**: in a `Stack` with a `gap`, a shown room adds that gap too. Two scrollers with one parent share the variable; only the Timeline reads it.
+- e2e: `e2e/tests/thread-tabs-clearance.e2e.ts` (nightly, D616); spec `src/ds/FloatingWindow/FloatingWindowsGap.spec.tsx`.
+
+## D786. A change during the first read of a view is read again; a room just created is not previewed (perf bench, 2026-11-22)
+
+After « Create » the conversation of a new group could stay blank until the next change: `invalidateQueries` joins a read in flight of a query without data, so a sync that brought the room during that read was lost.
+
+- **First reads**: a local first read that a change met in flight is read once more when it ends (`repeatFirstReads` of `src/ui/queries.ts`); nothing is cancelled.
+- **Room just created**: the Create flows name it in the navigation state (`createdRoomId`); the conversation skips the MSC3266 preview and the archive polling while it comes, 4 s at most.
+- **Risk**: the same lost change still exists for `refreshAccount` and the refresh of contact names; the navigation state is proven by the nightly e2e only.
+- `src/ui/queries.ts`, `src/ui/create/useCreateNavigation.ts`, `src/ui/useConversationRoom.ts`.
+
+## D787. A deletion and a notification level show before the server answers (perf bench, 2026-11-22)
+
+With a saturated Synapse a deleted message showed as deleted after 2.8 s, and a refused notification level looked accepted.
+
+- **Deletion**: the local echo of the redaction of the SDK shows the message deleted at once; a refusal puts it back, and only the own echo is undone (a message really deleted meanwhile stays deleted). The local search index gets it back after a refusal (`RedactionCancelled`).
+- **Notification level** (room info › More): shown at once, held until the push rules come back; a refusal puts the old one back with the error toast. The two DELETEs of push rules run in parallel and their errors are reported, except `M_NOT_FOUND`.
+- **Push rules**: `m.push_rules` refreshes the views (`all`) only when a previous event exists and its content changed, never at the first sync.
+- Standard Matrix endpoints only (redaction, push rules).
+- **Measured** (bench, delete confirmed, before → after): 210 → 191 ms idle, 805 → 180 ms held, 5.0 s → 209 ms saturated.
+- **Risk**: while a chosen level is held, a change made elsewhere shows only when the panel is mounted again; after a refused deletion the reply count of a thread may lag until its next update.
+- `src/adapters/matrix/MatrixMessageSender.ts`, `MatrixNotificationSettings.ts`, `feedSearchIndex.ts`, `MatrixChatRepository.ts`, `src/ui/useRoomNotificationLevel.ts`, `src/ui/InfoPanel.tsx`; e2e `optimistic-actions.e2e.ts`.
+
+## D788. The call media and the emoji data load before the user waits; nothing ahead with Data Saver (perf bench, 2026-11-22; updates D534)
+
+- **Call**: the LiveKit chunk starts loading when a join starts, beside the token request (`CallMedia.preload`); nobody is announced before the media is connected (D25). A failed chunk still ends in `connection_failed` and is asked again at the next join.
+- **Emoji data**: the idle prefetch of D534 also warms the emoji names of the language of the app; a failed load is tried again the next time.
+- **Data Saver**: no prefetch at all when `navigator.connection.saveData` is true.
+- **Measured** (bench idle): emoji picker first opening 286 → 215 ms.
+- **Risk**: a few hundred kB fetched in the idle time of a page that never opens the picker (as D534 already does for the panels).
+- `src/adapters/livekit/lazyCallMedia.ts`, `src/application/ports/CallMedia.ts`, `src/application/useCases/callJoin.ts`, `src/ui/lazyPanels.tsx`, `src/ui/emojis.ts`, `src/ui/RoomsScreen.tsx`.

@@ -113,6 +113,135 @@ describe('LiveUpdates', () => {
   })
 })
 
+// Under a slow server every wait counts: the first answer of the sync goes
+// to the screen at once; the bursts that follow are still merged
+describe('LiveUpdates, the first answer of the sync', () => {
+  beforeEach(() => jest.useFakeTimers())
+  afterEach(() => jest.useRealTimers())
+
+  // A change told without its kind while the response was read (a room
+  // named, a setting) turns the whole burst into « all »
+  const FIRST: [string, readonly Change[]][] = [
+    ['told as a sync', [{ kind: 'sync' }]],
+    ['told as a change of everything', [{ kind: 'all' }]]
+  ]
+
+  it.each(FIRST)(
+    'reads the room list at once when the first sync is read, %s',
+    async (_, changes) => {
+      const fetched = setup()
+      await flush(0)
+      const before = fetched.get('rooms') ?? 0
+
+      mockEmit(changes)
+      await flush(0)
+
+      expect(fetched.get('rooms')).toBe(before + 1)
+    }
+  )
+
+  it.each(FIRST)(
+    'reads the room list at once when the first sync is read, %s, even while a typing waits',
+    async (_, changes) => {
+      const fetched = setup()
+      await flush(0)
+      const before = fetched.get('rooms') ?? 0
+
+      mockEmit([{ kind: 'typing', roomId: '!B' }])
+      await flush(50)
+      mockEmit(changes)
+      await flush(0)
+
+      expect(fetched.get('rooms')).toBe(before + 1)
+    }
+  )
+
+  it('reads the list once more, not twice, for the changes that come with the first sync', async () => {
+    const fetched = setup()
+    await flush(0)
+    const before = fetched.get('rooms') ?? 0
+
+    mockEmit([{ kind: 'sync' }, { kind: 'timeline', roomId: '!A' }])
+    await flush(0)
+    expect(fetched.get('rooms')).toBe(before + 1)
+    await flush(1_000)
+
+    expect(fetched.get('rooms')).toBe(before + 1)
+  })
+
+  it('still merges the later syncs: nothing is read before 150 ms, then once', async () => {
+    const fetched = setup()
+    await flush(0)
+    mockEmit([{ kind: 'sync' }])
+    await flush(1_000)
+    const before = fetched.get('rooms') ?? 0
+
+    mockEmit([{ kind: 'sync' }])
+    await flush(50)
+    mockEmit([{ kind: 'sync' }])
+    await flush(90)
+    expect(fetched.get('rooms')).toBe(before)
+    await flush(20)
+
+    expect(fetched.get('rooms')).toBe(before + 1)
+  })
+
+  it('shows the list as the first sync left it when that sync is read while the list is still being read', async () => {
+    const client = new QueryClient()
+    // What the client holds: each read answers what it held when it began
+    let held = 'before the first sync'
+    const answers: (() => void)[] = []
+    const rooms = new QueryObserver(client, {
+      queryKey: chatKeys.rooms('a'),
+      queryFn: () => {
+        const list = held
+        return new Promise<string>(resolve => {
+          answers.push(() => {
+            resolve(list)
+          })
+        })
+      }
+    })
+    rooms.subscribe(() => undefined)
+    render(
+      createElement(QueryClientProvider, { client }, createElement(LiveUpdates))
+    )
+    await flush(0)
+    expect(answers).toHaveLength(1)
+
+    held = 'after the first sync'
+    mockEmit([{ kind: 'sync' }])
+    await flush(0)
+    // The slow first read answers last, with the list of before the sync
+    for (const answer of answers.toReversed()) answer()
+    await flush(1_000)
+
+    expect(rooms.getCurrentResult().data).toBe('after the first sync')
+    // The read under way, then one for the sync: no third
+    expect(answers).toHaveLength(2)
+  })
+
+  it('gives a burst that follows the first sync its whole 150 ms, whatever waited before', async () => {
+    const fetched = setup()
+    await flush(0)
+    // A message starts the 150 ms; the first sync, 100 ms later, reads at once
+    mockEmit([{ kind: 'timeline', roomId: '!B' }])
+    await flush(100)
+    mockEmit([{ kind: 'sync' }])
+    await flush(0)
+    const before = fetched.get('viewA') ?? 0
+
+    // 20 ms later a new burst begins: 30 ms before the first delay would end
+    await flush(20)
+    mockEmit([{ kind: 'timeline', roomId: '!A' }])
+    await flush(140)
+    expect(fetched.get('viewA')).toBe(before)
+    await flush(20)
+
+    expect(fetched.get('viewA')).toBe(before + 1)
+  })
+})
+
 /**
  * Issue 739, slice C1: how many queries each kind of change reads again.
  * Three rooms and two accounts are on screen; LiveUpdates serves the

@@ -10,6 +10,9 @@ import {
 
 import { Box } from '@linagora/twake-mui'
 
+import { FloatingWindowsGap } from '../FloatingWindow/FloatingWindowsGap'
+import { scrollerOf } from '../scrollerOf'
+
 export function DetailPage({
   header,
   children,
@@ -66,17 +69,11 @@ export function DetailPage({
         }
       >
         {children}
+        {/* In a scroller, the room under the windows is the pane's */}
+        {isInScroller ? null : <FloatingWindowsGap />}
       </Box>
     </Box>
   )
-}
-
-function scrollerOf(element: HTMLElement | null): HTMLElement | null {
-  let parent = element?.parentElement ?? null
-  while (parent && getComputedStyle(parent).overflowY !== 'auto') {
-    parent = parent.parentElement
-  }
-  return parent
 }
 
 /**

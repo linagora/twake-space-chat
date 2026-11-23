@@ -10,6 +10,7 @@ import {
 
 import { Box } from '@linagora/twake-mui'
 
+import { FloatingWindowsGap } from '../FloatingWindow/FloatingWindowsGap'
 import { barShownOnScroll, showBarOnScroll } from '../scrollbarOnScroll'
 
 export interface StackProps {
@@ -177,6 +178,8 @@ export function Stack({
       }}
     >
       {children}
+      {/* Its end clears the tabs of the thread windows */}
+      {scroll ? <FloatingWindowsGap /> : null}
     </Box>
   )
 }

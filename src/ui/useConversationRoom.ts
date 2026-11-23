@@ -31,7 +31,9 @@ import {
 } from '@/domain/roomManagement'
 
 import { useChatApp } from './chatAppContext'
+import { useCreatedRoomComing } from './create/useCreateNavigation'
 import {
+  archivePollOf,
   archiveQuery,
   chatViewQuery,
   ignoredUsersQuery,
@@ -202,21 +204,18 @@ function useRoomSources(
   // asked through the servers of the link, without waiting for the sync
   const [searchParams] = useSearchParams()
   const via = searchParams.getAll('via')
+  // A room just created is no absent room: neither previewed nor polled
+  const isComing = useCreatedRoomComing(roomId, isSettled)
+  const isAbsent = view === null && !isComing
   const { data: preview } = useQuery({
     ...roomPreviewQuery(app, accountKey, roomId, via),
-    enabled: view === null
+    enabled: isAbsent
   })
-  // A room that is gone: the archive may say the user was banned from it. It
-  // is written after the sync, so read again until it shows (a local read),
-  // ten times at most: a room that never was is not in it
+  // A room that is gone: the archive may say the user was banned from it
   const { data: archived } = useQuery({
     ...archiveQuery(app, accountKey),
-    enabled: view === null,
-    refetchInterval: query =>
-      query.state.dataUpdateCount >= 10 ||
-      query.state.data?.some(entry => entry.roomId === roomId)
-        ? false
-        : 1000
+    enabled: isAbsent,
+    refetchInterval: archivePollOf(roomId)
   })
   return {
     view,
