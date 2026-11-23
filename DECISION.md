@@ -11039,3 +11039,13 @@ With a saturated Synapse a deleted message showed as deleted after 2.8 s, and a 
 - **Measured** (bench idle): emoji picker first opening 286 → 215 ms.
 - **Risk**: a few hundred kB fetched in the idle time of a page that never opens the picker (as D534 already does for the panels).
 - `src/adapters/livekit/lazyCallMedia.ts`, `src/application/ports/CallMedia.ts`, `src/application/useCases/callJoin.ts`, `src/ui/lazyPanels.tsx`, `src/ui/emojis.ts`, `src/ui/RoomsScreen.tsx`.
+
+## D789. The /threads requests of D750 wait their turn, two at a time, the open room first (perf bench, 2026-11-22; updates D750)
+
+At a start-up every room with a gap asked `/threads?include=participated` at once while the room list was still widening (318 rooms: they competed with the sync). D750 listed it as not covered.
+
+- **Queue**: at most 2 requests in flight (`MAX_IN_FLIGHT`), first in first out, a room queued once; the next leaves when one comes back, success or failure.
+- **Start-up**: nothing leaves while the room list widens; the room the user has open is never held and goes first.
+- Same endpoint, same result; a failure is asked again at the next gap of its room only.
+- **Risk**: a slot is held for the whole load of a room, up to the 10 s waited for a first fetch of a thread that never ends; two such rooms delay the thread unread counts of the rooms behind.
+- `src/adapters/matrix/participatedThreads.ts`, `MatrixChatRepository.ts`.

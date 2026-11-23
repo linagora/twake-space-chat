@@ -299,7 +299,9 @@ export class MatrixChatRepository implements ChatRepository {
           client.getSafeUserId(),
           this.#readMarks.get(room.roomId)?.get(MAIN_TIMELINE) ?? null,
           userId => this.accountPrefs.isIgnored(userId)
-        ).unreadCount > 0
+        ).unreadCount > 0,
+      () => this.roomList.isWidening(),
+      roomId => roomId === this.#openRoomId
     )
     this.#flushParticipated = participated.flush
     slidingSync.on(SlidingSyncEvent.RoomData, (roomId, roomData) => {
