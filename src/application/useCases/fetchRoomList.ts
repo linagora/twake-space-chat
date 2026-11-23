@@ -3,9 +3,10 @@ import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type RoomList } from '@/application/ports/RoomList'
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { isChatHidden } from '@/domain/deletedChats'
+import { NO_FLAGS } from '@/domain/readState'
 
 import { renameEntries, type ContactNames } from './contactNames'
-import { readRoomUnread } from './readRoomUnread'
+import { unreadOf } from './readRoomUnread'
 
 export type FetchRoomList = () => Promise<readonly RoomListEntry[]>
 
@@ -15,10 +16,7 @@ export type FetchRoomList = () => Promise<readonly RoomListEntry[]>
  */
 export function makeFetchRoomList(deps: {
   chatRepository: Pick<ChatRepository, 'fetchSyncState'>
-  roomList: Pick<
-    RoomList,
-    'fetchRoomFlags' | 'fetchRoomList' | 'fetchRoomReadState'
-  >
+  roomList: Pick<RoomList, 'fetchRoomList' | 'fetchRoomReadStates'>
   accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
   /** What the user calls their contacts (D238); none when absent. */
   contactNames?: () => Promise<ContactNames>
@@ -80,33 +78,34 @@ function hasSomethingToRead({ unread, silentCount }: RoomListEntry): boolean {
 }
 
 async function readRoomList(
-  roomList: Pick<
-    RoomList,
-    'fetchRoomList' | 'fetchRoomReadState' | 'fetchRoomFlags'
-  >
+  roomList: Pick<RoomList, 'fetchRoomList' | 'fetchRoomReadStates'>
 ): Promise<{ all: RoomListEntry[]; knownEmpty: Set<string> }> {
-  const items = await roomList.fetchRoomList()
-  const entries = await Promise.all(
-    items.map(async (item): Promise<RoomListEntry> => {
-      const { room, lastActivityAt, lastMessage, lastReaction, typing } = item
-      const { unread, silentCount, flags } = await readRoomUnread(
-        roomList,
-        room.id
-      )
-      return {
-        room,
-        lastActivityAt,
-        lastMessage,
-        lastReaction,
-        typing,
-        notificationLevel: flags.notificationLevel,
-        unread,
-        silentCount,
-        tag: flags.tag,
-        folders: flags.folders ?? []
-      }
-    })
-  )
+  const [items, batch] = await Promise.all([
+    roomList.fetchRoomList(),
+    roomList.fetchRoomReadStates()
+  ])
+  // By room id, never by position: the two reads may not list the same rooms
+  const byId = new Map(batch.map(entry => [entry.roomId, entry]))
+  const entries = items.map((item): RoomListEntry => {
+    const { room, lastActivityAt, lastMessage, lastReaction, typing } = item
+    const { unread, silentCount, flags } = unreadOf(
+      byId.get(room.id)?.state ?? null,
+      byId.get(room.id)?.flags ?? NO_FLAGS,
+      room.id
+    )
+    return {
+      room,
+      lastActivityAt,
+      lastMessage,
+      lastReaction,
+      typing,
+      notificationLevel: flags.notificationLevel,
+      unread,
+      silentCount,
+      tag: flags.tag,
+      folders: flags.folders ?? []
+    }
+  })
   return {
     all: entries.sort((a, b) => b.lastActivityAt - a.lastActivityAt),
     knownEmpty: new Set(

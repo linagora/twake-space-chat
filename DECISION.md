@@ -10990,3 +10990,14 @@ After one Escape on a list of « @ », « # », « : » or « / », no list was 
 - **Rule**: the dismissal lasts while the trigger character of the dismissed word stays in place (`useDismissal` of `useSuggestions`); once it is erased or replaced, or the message is sent, a new trigger gets its list. Typing on in the same word keeps the list closed.
 - **Risk**: none known; proven in jsdom only until the nightly e2e.
 - `src/ds/Composer/useSuggestions.ts`; specs `Composer.suggestionsEscape.spec.tsx`, e2e `suggestions-escape.e2e.ts`.
+
+## D784. Start-up: the open room is not opened twice, read states in one call, the first sync shown at once (perf bench, 2026-11-22)
+
+With a saturated Synapse the room list on reload took 5.8 s and a room link 7 s: the start repeated work.
+
+- **Open room**: `saveOpenRoom` does nothing for the room already open (the second open made the SDK abort the sync request in flight and send it again).
+- **Read states**: `fetchRoomList` reads those of every room in one batched call, matched by room id, instead of two calls per room.
+- **First sync**: the first answer after the mount of `LiveUpdates` refreshes at once, without the 150 ms merge delay, and cancels a first read of the room list still in flight (it would answer the list of before the sync); later changes keep the delay.
+- **Measured** (bench, before → after): room list on reload 1.7 s → 708 ms idle, 4.1 s → 2.6 s held; room link 1.1 s → 820 ms idle, 6.0 s → 865 ms held; sign in 3.7 s → 1.5 s idle.
+- **Risk**: an `all` change told before the first sync answer takes the immediate pass.
+- `src/adapters/matrix/MatrixChatRepository.ts`, `src/application/useCases/fetchRoomList.ts`, `readRoomUnread.ts`, `src/ui/LiveUpdates.tsx`, `src/ui/queries.ts`; e2e `startup-requests.e2e.ts`.
