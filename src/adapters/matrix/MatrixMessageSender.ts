@@ -1,11 +1,12 @@
 import {
   EventStatus,
   EventType,
+  MatrixEvent,
   MatrixEventEvent,
   MsgType,
   RelationType,
+  RoomEvent,
   type MatrixClient,
-  type MatrixEvent,
   type Room as ClientRoom
 } from 'matrix-js-sdk'
 
@@ -304,17 +305,37 @@ export class MatrixMessageSender implements MessageSender {
     eventId: string,
     reason?: string
   ): Promise<Result<RoomRequestError>> {
-    if (!this.#client.getRoom(roomId)) {
+    const room = this.#client.getRoom(roomId)
+    if (!room) {
       return { ok: false, error: 'room_not_found' }
+    }
+    // Shown as deleted at once: the SDK echoes a redaction locally only with
+    // a pending list, which the app does not keep
+    const id = await this.sentEventId(roomId, eventId)
+    const target = room.findEventById(id)
+    const echo = new MatrixEvent({
+      type: EventType.RoomRedaction,
+      room_id: roomId,
+      redacts: id,
+      content: reason ? { reason } : {}
+    })
+    if (target && !target.isRedacted()) {
+      target.markLocallyRedacted(echo)
+      room.emit(RoomEvent.Redaction, echo, room, target.threadRootId)
     }
     try {
       await this.#client.redactEvent(
         roomId,
-        await this.sentEventId(roomId, eventId),
+        id,
         undefined,
         reason ? { reason } : undefined
       )
     } catch {
+      // Only our own echo: unmark clears a real redaction too
+      if (target?.localRedactionEvent() === echo) {
+        target.unmarkLocallyRedacted()
+        room.emit(RoomEvent.RedactionCancelled, echo, room)
+      }
       return { ok: false, error: 'request_failed' }
     }
     return { ok: true }

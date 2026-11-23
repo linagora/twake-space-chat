@@ -1,5 +1,6 @@
 import {
   ClientEvent,
+  EventType,
   MatrixEventEvent,
   ReceiptType,
   type MatrixClient,
@@ -240,13 +241,23 @@ export class MatrixChatRepository implements ChatRepository {
     client.on(RoomEvent.Redaction, (_event, room) => {
       note('timeline', room.roomId)
     })
+    client.on(RoomEvent.RedactionCancelled, (_event, room) => {
+      note('timeline', room.roomId)
+    })
     // A thread marked resolved by someone else (D56)
     client.on(RoomStateEvent.Events, event => {
       note('state', event.getRoomId())
     })
     // Push rules (mute) and room account data (marked unread)
-    client.on(ClientEvent.AccountData, () => {
-      note('account')
+    client.on(ClientEvent.AccountData, (event, previous) => {
+      // Another device changed a level: the open room shows it too. The first
+      // sync of a page load sends the rules too, with nothing held before
+      const changed =
+        event.getType() === (EventType.PushRules as string) &&
+        previous !== undefined &&
+        JSON.stringify(previous.getContent()) !==
+          JSON.stringify(event.getContent())
+      note(changed ? 'all' : 'account')
     })
     client.on(ClientEvent.DeleteRoom, roomId => {
       this.#forgotten.add(roomId)

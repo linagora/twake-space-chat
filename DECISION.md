@@ -11018,3 +11018,15 @@ After « Create » the conversation of a new group could stay blank until the ne
 - **Room just created**: the Create flows name it in the navigation state (`createdRoomId`); the conversation skips the MSC3266 preview and the archive polling while it comes, 4 s at most.
 - **Risk**: the same lost change still exists for `refreshAccount` and the refresh of contact names; the navigation state is proven by the nightly e2e only.
 - `src/ui/queries.ts`, `src/ui/create/useCreateNavigation.ts`, `src/ui/useConversationRoom.ts`.
+
+## D787. A deletion and a notification level show before the server answers (perf bench, 2026-11-22)
+
+With a saturated Synapse a deleted message showed as deleted after 2.8 s, and a refused notification level looked accepted.
+
+- **Deletion**: the local echo of the redaction of the SDK shows the message deleted at once; a refusal puts it back, and only the own echo is undone (a message really deleted meanwhile stays deleted). The local search index gets it back after a refusal (`RedactionCancelled`).
+- **Notification level** (room info › More): shown at once, held until the push rules come back; a refusal puts the old one back with the error toast. The two DELETEs of push rules run in parallel and their errors are reported, except `M_NOT_FOUND`.
+- **Push rules**: `m.push_rules` refreshes the views (`all`) only when a previous event exists and its content changed, never at the first sync.
+- Standard Matrix endpoints only (redaction, push rules).
+- **Measured** (bench, delete confirmed, before → after): 210 → 191 ms idle, 805 → 180 ms held, 5.0 s → 209 ms saturated.
+- **Risk**: while a chosen level is held, a change made elsewhere shows only when the panel is mounted again; after a refused deletion the reply count of a thread may lag until its next update.
+- `src/adapters/matrix/MatrixMessageSender.ts`, `MatrixNotificationSettings.ts`, `feedSearchIndex.ts`, `MatrixChatRepository.ts`, `src/ui/useRoomNotificationLevel.ts`, `src/ui/InfoPanel.tsx`; e2e `optimistic-actions.e2e.ts`.
