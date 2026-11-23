@@ -11009,3 +11009,12 @@ With a saturated Synapse the room list on reload took 5.8 s and a room link 7 s:
 - **Mechanism**: `FloatingWindowsGap` (`src/ds/FloatingWindow/FloatingWindowsGap.tsx`), hidden by default, ends each scroller of `Timeline`, `Stack scroll`, the side pane of `ChatShell` and `DetailPage`. `FloatingWindowStack` sizes them in the update that already places it above the composer (page changes, resize, composer resize, a window folded or unfolded), and sets `--floating-windows-gap` on the parent of the scroller for what floats over it.
 - **Accepted limits**: in a `Stack` with a `gap`, a shown room adds that gap too. Two scrollers with one parent share the variable; only the Timeline reads it.
 - e2e: `e2e/tests/thread-tabs-clearance.e2e.ts` (nightly, D616); spec `src/ds/FloatingWindow/FloatingWindowsGap.spec.tsx`.
+
+## D786. A change during the first read of a view is read again; a room just created is not previewed (perf bench, 2026-11-22)
+
+After « Create » the conversation of a new group could stay blank until the next change: `invalidateQueries` joins a read in flight of a query without data, so a sync that brought the room during that read was lost.
+
+- **First reads**: a local first read that a change met in flight is read once more when it ends (`repeatFirstReads` of `src/ui/queries.ts`); nothing is cancelled.
+- **Room just created**: the Create flows name it in the navigation state (`createdRoomId`); the conversation skips the MSC3266 preview and the archive polling while it comes, 4 s at most.
+- **Risk**: the same lost change still exists for `refreshAccount` and the refresh of contact names; the navigation state is proven by the nightly e2e only.
+- `src/ui/queries.ts`, `src/ui/create/useCreateNavigation.ts`, `src/ui/useConversationRoom.ts`.
