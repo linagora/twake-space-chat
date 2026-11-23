@@ -11049,3 +11049,13 @@ At a start-up every room with a gap asked `/threads?include=participated` at onc
 - Same endpoint, same result; a failure is asked again at the next gap of its room only.
 - **Risk**: a slot is held for the whole load of a room, up to the 10 s waited for a first fetch of a thread that never ends; two such rooms delay the thread unread counts of the rooms behind.
 - `src/adapters/matrix/participatedThreads.ts`, `MatrixChatRepository.ts`.
+
+## D790. Timeline images show from the thumbnail of their event (perf bench, 2026-11-22; uses D429)
+
+The timeline downloaded the full file of every image for a box about 320 px wide, while Chat sends a JPEG thumbnail of at most 800×600 with large images (D429).
+
+- **Rule**: in a message, an album tile and the Media tab, an image shows from `info.thumbnail_url` (or `thumbnail_file`, decrypted, in an encrypted room) when `thumbnail_info` says its longer side is 600 px or more; a GIF, an SVG, a PNG (the thumbnail is a JPEG without transparency) and an image without a thumbnail keep the full file. The viewer and the download keep the full file. A thumbnail that fails falls back to the file.
+- Standard Matrix fields only.
+- **Measured** (bench idle, before → after): send an album of 4 images, tiles decoded 541 → 408 ms; « Perf media » cold, first image 451 → 366 ms.
+- **Risk**: a thumbnail served by `/media/download` is not kept by the thumbnail cache of the service worker.
+- `src/adapters/matrix/matrixAttachments.ts`, `MatrixChatRepository.ts`, `src/application/ports/ChatRepository.ts`, `src/application/useCases/attachments.ts`, `src/domain/attachment.ts`, `src/ds/ImagePreview/ImagePreview.tsx`, `src/ui/MessageItem.tsx`, `ImageAlbum.tsx`, `SharedContent.tsx`, `useAttachmentPreview.ts`; e2e `image-thumbnail-timeline.e2e.ts`.

@@ -29,7 +29,7 @@ import { downloadAttachment } from './downloadAttachment'
 import { formatFileSize, formatShortDate } from './format'
 import { RoomImageViewer } from './lazyPanels'
 import { sharedContentQuery } from './queries'
-import { useAttachmentPreview } from './useAttachmentPreview'
+import { useSmallPreview } from './useAttachmentPreview'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
 
@@ -50,10 +50,11 @@ function MediaCell({
   onOpen: (item: SharedItem) => void
   onMenu: (menu: TileMenu) => void
 }): ReactElement {
-  // A video shows its first frame under the play mark, from the file the
-  // timeline caches too (no thumbnail is sent with a video)
+  // An image shows its thumbnail (D429), as the timeline. A video shows its
+  // first frame under the play mark, from its file: the thumbnail sent with
+  // it (D429) is not used here
   const isImage = item.attachment.kind === 'image'
-  const src = useAttachmentPreview(roomId, item.messageId, item.attachment)
+  const src = useSmallPreview(roomId, item.messageId, item.attachment)
   return (
     <MediaTile
       label={item.attachment.name}
