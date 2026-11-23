@@ -415,6 +415,7 @@ export class LiveKitCallMedia implements CallMedia {
     }
   }
 
+  /** Before a call, the active device is the one the call will open (D573). */
   async fetchDevices(kind: CallDeviceKind): Promise<CallDevices> {
     if (kind === 'audiooutput' && !supportsAudioOutputSelection()) {
       return { devices: [], activeId: null }
@@ -424,7 +425,10 @@ export class LiveKitCallMedia implements CallMedia {
       const devices = (await Room.getLocalDevices(kind))
         .filter(device => device.deviceId !== '')
         .map(device => ({ id: device.deviceId, label: device.label }))
-      const activeId = this.#room?.getActiveDevice(kind) ?? null
+      const activeId =
+        this.#room?.getActiveDevice(kind) ??
+        (await rememberedDevice(kind)) ??
+        null
       return { devices, activeId: currentDeviceId(devices, activeId) }
     } catch {
       return { devices: [], activeId: null }

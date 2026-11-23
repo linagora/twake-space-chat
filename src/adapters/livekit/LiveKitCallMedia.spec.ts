@@ -423,6 +423,60 @@ describe('the devices of the next call', () => {
       write.mockRestore()
     }
   })
+
+  /** What the screen before a call shows as picked, no call open. */
+  const shownBeforeCall = async (
+    kind: 'audioinput' | 'videoinput'
+  ): Promise<string | null> =>
+    (await new LiveKitCallMedia().fetchDevices(kind)).activeId
+
+  test('before a call: the microphone the call will open', async () => {
+    const media = await inCall()
+    await media.switchDevice('audioinput', 'headset')
+
+    expect(await shownBeforeCall('audioinput')).toBe('headset')
+  })
+
+  test('before a call: the camera the call will open', async () => {
+    const media = await inCall()
+    await media.switchDevice('videoinput', 'webcam')
+
+    expect(await shownBeforeCall('videoinput')).toBe('webcam')
+  })
+
+  test('before a call, a browser that changed the ids: found by its name', async () => {
+    const media = await inCall()
+    await media.switchDevice('audioinput', 'headset')
+    mockGetLocalDevices.mockResolvedValue([
+      info('usb', 'USB'),
+      info('new-id', 'Headset')
+    ])
+
+    expect(await shownBeforeCall('audioinput')).toBe('new-id')
+  })
+
+  test('before a call, a device unplugged since: the first one', async () => {
+    const media = await inCall()
+    await media.switchDevice('videoinput', 'webcam')
+    mockGetLocalDevices.mockResolvedValue([
+      info('mac', 'Mac'),
+      info('usb', 'USB')
+    ])
+
+    expect(await shownBeforeCall('videoinput')).toBe('mac')
+  })
+
+  test('before a call, nothing picked: the first one', async () => {
+    expect(await shownBeforeCall('audioinput')).toBe('usb')
+  })
+
+  test('in a call, the device of the room wins over the one picked', async () => {
+    const media = await inCall()
+    await media.switchDevice('audioinput', 'headset')
+    mockGetActiveDevice.mockReturnValue('usb')
+
+    expect((await media.fetchDevices('audioinput')).activeId).toBe('usb')
+  })
 })
 
 describe('the sound of the others', () => {

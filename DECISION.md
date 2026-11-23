@@ -11076,3 +11076,11 @@ Clément asked for a full performance test of every page and feature on a loaded
 - **Reason**: Swann's design; a bell says « notifications », a moon read as the dark theme.
 - **Risk**: the bell of Activity sits in the bottom bar (D654): two bells on screen, one for the mentions, one for the notifications switch.
 - `src/ds/icons.tsx`, `src/ui/DoNotDisturbToggle.tsx`; wording of `RoomList.doNotDisturb.spec.tsx`, `do-not-disturb.e2e.ts`, `display.e2e.ts` (nightly).
+## D793. The screen before a call shows the devices the call will open (Clément, 2026-11-23; completes D573, D751)
+
+A call was unusable: the others did not hear the user, who heard them, and the camera took very long to show. The screen before a call listed the devices before any room existed and showed the first of each list, the camera preview included, while the call then opened the devices remembered by D573, in `exact`. A remembered microphone that is listed but silent (a headset, a virtual device) or a slow camera (a phone used as a camera) was never shown, and could not be seen to change.
+
+- Before a call, `fetchDevices` answers as the device in use the one `rememberedDevice` finds (its id, else its name), for the microphone, the camera and the speakers; the first device when none is remembered or the one remembered is gone. In a call, the device of the room wins.
+- So the preview opens the camera the call will open, and a pick of the screen differs from the device in use only when the user changed it.
+- Not proven to be the cause of that call: the browser of the meeting was not inspected. The other leads (the media key of an encrypted call, a machine saturated by the blur, the network) stay open.
+- `src/adapters/livekit/LiveKitCallMedia.ts`; spec `LiveKitCallMedia.spec.ts` (« before a call: … »).
