@@ -145,6 +145,30 @@ describe('toggleReaction', () => {
       { roomId: '!a', eventId: '$mine' }
     ])
   })
+
+  // Clément, 2026-11-23: Bob's « 👍 » came first, the user's own under
+  // « 👍️ » after it; the toggle took Bob's entry and sent a new reaction
+  it('takes back the user’s own though another entry of the same emoji comes first', async () => {
+    const deps = setup()
+    const toggle = makeToggleReaction(deps)
+
+    await toggle(
+      '!a',
+      '$m',
+      '👍',
+      [
+        { key: '👍', count: 1, ownReactionId: null, senders: [] },
+        { key: '👍️', count: 1, ownReactionId: '$mine', senders: [] }
+      ],
+      'pointer'
+    )
+
+    expect(deps.chatRepository.reactions).toEqual([])
+    expect(deps.chatRepository.redactions).toEqual([
+      { roomId: '!a', eventId: '$mine' }
+    ])
+    expect(deps.analytics.events[0]).toMatchObject({ isAdded: false })
+  })
 })
 
 describe('retryMessage and discardMessage', () => {
