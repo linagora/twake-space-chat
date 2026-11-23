@@ -10968,3 +10968,12 @@ Every send failed for a user until they reloaded the page, in a room in the clea
 - **Accepted limit**: two tabs of one account, one of them in a call: the reload of the other replaces the client, and that call may drop. A client still starting when the store closes is not marked.
 - No e2e: the runner cannot close an IndexedDB connection held by the shared worker.
 - `src/app/keysStoreWatch.ts`, `storeClosedReload.ts`, `matrixWorker.ts`, `sessionMachine.ts`, `session.tsx`, `src/adapters/matrix/quietLogger.ts`, `src/adapters/sentry/SentryReporting.ts`, `ports/Diagnostics.ts`; specs `keysStoreWatch.spec.ts`, `sessionStoreClosed.spec.tsx`, `matrixWorkerStoreClosed.spec.ts`, `sessionMachine.spec.ts`, `sendFailureReason.spec.ts`, `SentryReporting.spec.ts`, `ui/drafts.spec.ts`.
+
+## D782. The screen before a call shows the devices the call will open (Clément, 2026-11-23; completes D573, D751)
+
+A call was unusable: the others did not hear the user, who heard them, and the camera took very long to show. The screen before a call listed the devices before any room existed and showed the first of each list, the camera preview included, while the call then opened the devices remembered by D573, in `exact`. A remembered microphone that is listed but silent (a headset, a virtual device) or a slow camera (a phone used as a camera) was never shown, and could not be seen to change.
+
+- Before a call, `fetchDevices` answers as the device in use the one `rememberedDevice` finds (its id, else its name), for the microphone, the camera and the speakers; the first device when none is remembered or the one remembered is gone. In a call, the device of the room wins.
+- So the preview opens the camera the call will open, and a pick of the screen differs from the device in use only when the user changed it.
+- Not proven to be the cause of that call: the browser of the meeting was not inspected. The other leads (the media key of an encrypted call, a machine saturated by the blur, the network) stay open.
+- `src/adapters/livekit/LiveKitCallMedia.ts`; spec `LiveKitCallMedia.spec.ts` (« before a call: … »).
