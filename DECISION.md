@@ -10983,7 +10983,26 @@ Feedback from Clément and the product owner: « 💜 💪 2 » reads as one �
 - **Risk**: several emojis take more width than one pill and wrap on a narrow bubble. `text.disabled` is under the AA contrast (axe does not check contrast, D245). Until the next refresh a reaction just added names the user by their Matrix id on hover. An album of several images passes no reactions to its menu: its quick row highlights nothing.
 - `src/ds/ReactionChips/ReactionChips.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`, `src/ui/useMessageActions.tsx`, `src/ui/toggleReactionAtOnce.ts`, `src/domain/reactionToggle.ts`, `src/adapters/matrix/readMessages.ts`, `src/application/useCases/messageActions.ts`; specs beside them, `ChatPane.reactionInstant.spec.tsx`, `MessageItem.quickReactionsOwn.spec.tsx`, `MessageBubble.time.spec.tsx`, `readMessages.reactions.spec.ts`; e2e `message-extras.e2e.ts` (nightly).
 
-## D783. What scrolls under the thread windows ends above their tabs (asked by Clément, 2026-11-23; updates D692)
+## D783. A suggestion list dismissed by Escape comes back once its trigger is gone (perf bench, 2026-11-22)
+
+After one Escape on a list of « @ », « # », « : » or « / », no list was offered again for a trigger at the same position until a reload (found by the perf bench, 10 times out of 10).
+
+- **Rule**: the dismissal lasts while the trigger character of the dismissed word stays in place (`useDismissal` of `useSuggestions`); once it is erased or replaced, or the message is sent, a new trigger gets its list. Typing on in the same word keeps the list closed.
+- **Risk**: none known; proven in jsdom only until the nightly e2e.
+- `src/ds/Composer/useSuggestions.ts`; specs `Composer.suggestionsEscape.spec.tsx`, e2e `suggestions-escape.e2e.ts`.
+
+## D784. Start-up: the open room is not opened twice, read states in one call, the first sync shown at once (perf bench, 2026-11-22)
+
+With a saturated Synapse the room list on reload took 5.8 s and a room link 7 s: the start repeated work.
+
+- **Open room**: `saveOpenRoom` does nothing for the room already open (the second open made the SDK abort the sync request in flight and send it again).
+- **Read states**: `fetchRoomList` reads those of every room in one batched call, matched by room id, instead of two calls per room.
+- **First sync**: the first answer after the mount of `LiveUpdates` refreshes at once, without the 150 ms merge delay, and cancels a first read of the room list still in flight (it would answer the list of before the sync); later changes keep the delay.
+- **Measured** (bench, before → after): room list on reload 1.7 s → 708 ms idle, 4.1 s → 2.6 s held; room link 1.1 s → 820 ms idle, 6.0 s → 865 ms held; sign in 3.7 s → 1.5 s idle.
+- **Risk**: an `all` change told before the first sync answer takes the immediate pass.
+- `src/adapters/matrix/MatrixChatRepository.ts`, `src/application/useCases/fetchRoomList.ts`, `readRoomUnread.ts`, `src/ui/LiveUpdates.tsx`, `src/ui/queries.ts`; e2e `startup-requests.e2e.ts`.
+
+## D785. What scrolls under the thread windows ends above their tabs (asked by Clément, 2026-11-23; updates D692)
 
 - **Why**: the folded thread windows (D692) sit over the bottom of every screen. In a room they hid the reactions and the « seen by » of the last message. A fixed margin at the bottom of the conversation would leave an empty band when no thread is open; moving the bubbles left of the windows would squeeze them (three tabs take about 976 px). Clément chose, from mockups, a room at the end of the scroll that exists only while a window is there.
 - **Behaviour**: while at least one thread window, folded or open, floats at the bottom right, whatever scrolls under it, on every screen (the conversation, an expanded thread, the room info, Activity, Contacts, Settings, Create, folders, the room list on a phone), ends with the room between its bottom and the top of the tabs; an open window counts as a tab at its foot. A reader at the bottom of the conversation stays there: the last message rises above the tabs. The « jump to latest » button of the conversation rises with it. With no window, nothing changes. Nothing is added inside a thread window, in what opens over the windows (dialogs, menus, the side pane on a phone), nor in a list beside them (the room list of a wide screen).

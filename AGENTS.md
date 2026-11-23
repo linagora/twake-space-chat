@@ -108,7 +108,7 @@ settled in silence (D620).
   Twake Space, used alone). An unread reply in a thread the user takes part in
   folds its window at the bottom right, with the count, on every screen (D692,
   `app.threads.fetchUnreadThreads`); what scrolls under the windows ends
-  above their tabs while one is there (`FloatingWindowsGap`, D783). The client
+  above their tabs while one is there (`FloatingWindowsGap`, D785). The client
   knows a thread only by the events it holds, and sliding sync brings 20 per room: after a gap on a room
   with unread messages, `adapters/matrix/participatedThreads.ts` asks the
   server for the threads the user takes part in, and loads again the held

@@ -628,3 +628,32 @@ describe('MatrixChatRepository', () => {
     })
   })
 })
+
+// Changing the subscriptions makes the SDK send its request again, and abort
+// the one in flight (`SlidingSync.resend`): the first sync of a room link
+describe('MatrixChatRepository, opening the room already open', () => {
+  it('sends no new sync request when told to open the room it already has open', async () => {
+    const { repository, slidingSync } = setup()
+    // What the start does with the room of the URL (D559)
+    await repository.saveOpenRoom(ROOM_ID)
+    const resend = jest.spyOn(slidingSync, 'resend')
+
+    // What the screen of that room does once mounted
+    await repository.saveOpenRoom(ROOM_ID)
+
+    expect(resend).not.toHaveBeenCalled()
+  })
+
+  it('still asks for another room, and for the first one when the user comes back to it', async () => {
+    const { repository, slidingSync } = setup()
+    const subscribe = jest.spyOn(slidingSync, 'modifyRoomSubscriptions')
+    await repository.saveOpenRoom(ROOM_ID)
+
+    await repository.saveOpenRoom(SPACE_ID)
+    expect(subscribe).toHaveBeenLastCalledWith(new Set([SPACE_ID]))
+    await repository.saveOpenRoom(ROOM_ID)
+
+    expect(subscribe).toHaveBeenLastCalledWith(new Set([ROOM_ID]))
+    expect(subscribe).toHaveBeenCalledTimes(3)
+  })
+})
