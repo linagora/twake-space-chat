@@ -273,7 +273,8 @@ describe('what a feed, a space and a voice room send', () => {
     fireEvent.click(submit())
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/rooms/!new1', {
-        replace: true
+        replace: true,
+        state: { createdRoomId: '!new1' }
       })
     })
   })
@@ -635,7 +636,8 @@ describe('a Broadcast', () => {
     fireEvent.click(submit())
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/rooms/!new1', {
-        replace: true
+        replace: true,
+        state: { createdRoomId: '!new1' }
       })
     })
   })
@@ -719,7 +721,8 @@ describe('while it is being made', () => {
     })
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/rooms/!new1', {
-        replace: true
+        replace: true,
+        state: { createdRoomId: '!new1' }
       })
     })
   })
@@ -733,7 +736,8 @@ describe('where the page goes', () => {
     fireEvent.click(submit())
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/embed/rooms/!new1', {
-        replace: true
+        replace: true,
+        state: { createdRoomId: '!new1' }
       })
     })
   })
@@ -745,8 +749,10 @@ describe('where the page goes', () => {
     typeName('Club')
     fireEvent.click(submit())
     await waitFor(() => {
+      // The frame keeps its room; the state names the room made
       expect(mockNavigate).toHaveBeenCalledWith('/embed/rooms/!r:x', {
-        replace: true
+        replace: true,
+        state: { createdRoomId: '!new1' }
       })
     })
   })
