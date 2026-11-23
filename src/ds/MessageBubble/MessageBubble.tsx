@@ -261,8 +261,10 @@ function MessageBubbleView({
   const meta = (
     <Typography
       variant="caption"
-      color="text.secondary"
+      // Paler than the text, in its normal weight (Clément, 2026-11-23)
+      color="text.disabled"
       sx={{
+        fontWeight: 400,
         ml: 'auto',
         display: 'inline-flex',
         alignItems: 'center',
@@ -597,14 +599,10 @@ function MessageBubbleView({
                   </Box>
                 </Box>
               ) : null}
-              <Box
-                sx={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'flex-end',
-                  columnGap: 1.5
-                }}
-              >
+              {/* The time always on its own line under the text, on the
+                  right (its `ml: auto`), a one-word message too (Clément,
+                  2026-11-23) */}
+              <Box sx={{ display: 'flex', flexDirection: 'column' }}>
                 <Box
                   // A message in Arabic or Hebrew reads right to left, its
                   // « ! » and numbers on their side; English stays as it is
