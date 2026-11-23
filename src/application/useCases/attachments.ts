@@ -158,15 +158,16 @@ export function makeFetchAttachmentPreview(deps: {
 
 export type FetchAttachmentStreamUrl = (
   roomId: string,
-  messageId: string
+  messageId: string,
+  thumbnail?: boolean
 ) => Promise<string | null>
 
 /** Where a video of an unencrypted room can be streamed from, or null. */
 export function makeFetchAttachmentStreamUrl(deps: {
   chatRepository: Pick<ChatRepository, 'fetchAttachmentStreamUrl'>
 }): FetchAttachmentStreamUrl {
-  return (roomId, messageId) =>
-    deps.chatRepository.fetchAttachmentStreamUrl(roomId, messageId)
+  return (roomId, messageId, thumbnail) =>
+    deps.chatRepository.fetchAttachmentStreamUrl(roomId, messageId, thumbnail)
 }
 
 export type FetchMediaAuth = () => Promise<MediaAuth | null>

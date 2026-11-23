@@ -92,6 +92,9 @@ function renderRoom(
   })
   served.forEach(message => {
     repository.attachmentContents.set(message.id, new Uint8Array([1, 2, 3]))
+    if (message.attachment?.hasThumbnail) {
+      repository.thumbnailContents.set(message.id, new Uint8Array([9]))
+    }
   })
   streamed.forEach(message => {
     repository.streamUrls.set(message.id, STREAM)
