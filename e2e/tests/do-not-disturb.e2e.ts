@@ -1,5 +1,5 @@
 // « Do not disturb » is the master push rule of the account, `.m.rule.master`
-// (Matrix spec, push rules; Clément, 2026-11-10): the bell (D786) and the
+// (Matrix spec, push rules; Clément, 2026-11-10): the bell (D791) and the
 // preset of « My status » read it and write it, nothing on the device keeps
 // a copy. So it stays after a reload, is the same on every device, follows a
 // change made by another client at once, silences the tab (no notification,

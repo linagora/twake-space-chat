@@ -11010,7 +11010,47 @@ With a saturated Synapse the room list on reload took 5.8 s and a room link 7 s:
 - **Accepted limits**: in a `Stack` with a `gap`, a shown room adds that gap too. Two scrollers with one parent share the variable; only the Timeline reads it.
 - e2e: `e2e/tests/thread-tabs-clearance.e2e.ts` (nightly, D616); spec `src/ds/FloatingWindow/FloatingWindowsGap.spec.tsx`.
 
-## D786. Do not disturb is a bell, struck through when on (proposed by Swann, asked by Clément, 2026-11-23; updates D650)
+## D786. A change during the first read of a view is read again; a room just created is not previewed (perf bench, 2026-11-22)
+
+After « Create » the conversation of a new group could stay blank until the next change: `invalidateQueries` joins a read in flight of a query without data, so a sync that brought the room during that read was lost.
+
+- **First reads**: a local first read that a change met in flight is read once more when it ends (`repeatFirstReads` of `src/ui/queries.ts`); nothing is cancelled.
+- **Room just created**: the Create flows name it in the navigation state (`createdRoomId`); the conversation skips the MSC3266 preview and the archive polling while it comes, 4 s at most.
+- **Risk**: the same lost change still exists for `refreshAccount` and the refresh of contact names; the navigation state is proven by the nightly e2e only.
+- `src/ui/queries.ts`, `src/ui/create/useCreateNavigation.ts`, `src/ui/useConversationRoom.ts`.
+
+## D787. A deletion and a notification level show before the server answers (perf bench, 2026-11-22)
+
+With a saturated Synapse a deleted message showed as deleted after 2.8 s, and a refused notification level looked accepted.
+
+- **Deletion**: the local echo of the redaction of the SDK shows the message deleted at once; a refusal puts it back, and only the own echo is undone (a message really deleted meanwhile stays deleted). The local search index gets it back after a refusal (`RedactionCancelled`).
+- **Notification level** (room info › More): shown at once, held until the push rules come back; a refusal puts the old one back with the error toast. The two DELETEs of push rules run in parallel and their errors are reported, except `M_NOT_FOUND`.
+- **Push rules**: `m.push_rules` refreshes the views (`all`) only when a previous event exists and its content changed, never at the first sync.
+- Standard Matrix endpoints only (redaction, push rules).
+- **Measured** (bench, delete confirmed, before → after): 210 → 191 ms idle, 805 → 180 ms held, 5.0 s → 209 ms saturated.
+- **Risk**: while a chosen level is held, a change made elsewhere shows only when the panel is mounted again; after a refused deletion the reply count of a thread may lag until its next update.
+- `src/adapters/matrix/MatrixMessageSender.ts`, `MatrixNotificationSettings.ts`, `feedSearchIndex.ts`, `MatrixChatRepository.ts`, `src/ui/useRoomNotificationLevel.ts`, `src/ui/InfoPanel.tsx`; e2e `optimistic-actions.e2e.ts`.
+
+## D788. The call media and the emoji data load before the user waits; nothing ahead with Data Saver (perf bench, 2026-11-22; updates D534)
+
+- **Call**: the LiveKit chunk starts loading when a join starts, beside the token request (`CallMedia.preload`); nobody is announced before the media is connected (D25). A failed chunk still ends in `connection_failed` and is asked again at the next join.
+- **Emoji data**: the idle prefetch of D534 also warms the emoji names of the language of the app; a failed load is tried again the next time.
+- **Data Saver**: no prefetch at all when `navigator.connection.saveData` is true.
+- **Measured** (bench idle): emoji picker first opening 286 → 215 ms.
+- **Risk**: a few hundred kB fetched in the idle time of a page that never opens the picker (as D534 already does for the panels).
+- `src/adapters/livekit/lazyCallMedia.ts`, `src/application/ports/CallMedia.ts`, `src/application/useCases/callJoin.ts`, `src/ui/lazyPanels.tsx`, `src/ui/emojis.ts`, `src/ui/RoomsScreen.tsx`.
+
+## D789. The /threads requests of D750 wait their turn, two at a time, the open room first (perf bench, 2026-11-22; updates D750)
+
+At a start-up every room with a gap asked `/threads?include=participated` at once while the room list was still widening (318 rooms: they competed with the sync). D750 listed it as not covered.
+
+- **Queue**: at most 2 requests in flight (`MAX_IN_FLIGHT`), first in first out, a room queued once; the next leaves when one comes back, success or failure.
+- **Start-up**: nothing leaves while the room list widens; the room the user has open is never held and goes first.
+- Same endpoint, same result; a failure is asked again at the next gap of its room only.
+- **Risk**: a slot is held for the whole load of a room, up to the 10 s waited for a first fetch of a thread that never ends; two such rooms delay the thread unread counts of the rooms behind.
+- `src/adapters/matrix/participatedThreads.ts`, `MatrixChatRepository.ts`.
+
+## D791. Do not disturb is a bell, struck through when on (proposed by Swann, asked by Clément, 2026-11-23; updates D650)
 
 - **Icon**: the « Do not disturb » button of the room list header (`ui/DoNotDisturbToggle`) shows a bell instead of the moon of D650: an outlined bell while off, a solid bell struck through while on (Material Symbols « notifications » outlined and « notifications_off » filled, `ds/icons`). Its name, its test id `nav-dnd`, `aria-pressed` and what it does stay as D650.
 - **Muted level**: `NotificationsOff` of `ds/icons` (the « none » level of the room info) takes the same Material Symbols drawing, so the two states of the button are of one set; it was the classic Material « NotificationsOff ».

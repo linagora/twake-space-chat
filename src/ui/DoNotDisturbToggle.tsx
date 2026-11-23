@@ -10,7 +10,7 @@ import { useI18n } from './useI18n'
 
 /**
  * « Do not disturb » of the account: a bell of the room list header, outlined
- * while off, solid and struck through while on (D786, Swann's proposal,
+ * while off, solid and struck through while on (D791, Swann's proposal,
  * updates the moon of D650). On, no notification and no window for
  * an incoming call, and the status says Do not disturb (D439).
  *

@@ -161,7 +161,7 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   await expect(dialog).toHaveCount(0)
 
   // Settings, Personalization: background, greys; « Do not disturb » is no
-  // longer there, it is the bell of the room list (D646, D786)
+  // longer there, it is the bell of the room list (D646, D791)
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('wallpaper-none').click()
@@ -209,7 +209,7 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
 
 // Clément, 2026-11-09 (D646): the Language first, the autoplay of animated
 // images out of the layout, and « Do not disturb » a button of the room list
-// (a moon until D786, now a bell). Since 2026-11-10 (Clément) it is the
+// (a moon until D791, now a bell). Since 2026-11-10 (Clément) it is the
 // master push rule of the account: off for alice, never switched here (it
 // would silence every session of hers); do-not-disturb.e2e.ts switches it,
 // as erin (D652).
