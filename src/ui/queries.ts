@@ -426,12 +426,22 @@ function repeatFirstReads(
  * room leaves the open one alone); a change of an unknown kind refetches
  * everything `refreshAccount` does. A change that comes during the first
  * read of a query is not lost (`repeatFirstReads`).
+ *
+ * `invalidateQueries` reuses a read in flight of a query that has no data
+ * yet: after the first sync (`isFirstSync`) the read of the room list began
+ * before the sync and would answer the list of before it, so it is cancelled
+ * first and a new one starts. The room list alone: a cancelled read still
+ * runs in the worker (`rpc.ts` carries no abort), and the other reads may ask
+ * the server (the pins out of the timeline, the own profile), which would
+ * then be asked twice. Later reads in flight have data, which TanStack Query
+ * cancels by itself.
  * Used by: LiveUpdates.
  */
 export function refreshChanges(
   queryClient: QueryClient,
   accountKey: string,
-  changes: readonly Change[]
+  changes: readonly Change[],
+  isFirstSync = false
 ): Promise<void> {
   const predicate = (query: { queryKey: readonly unknown[] }): boolean =>
     query.queryKey[1] === accountKey &&
@@ -439,6 +449,13 @@ export function refreshChanges(
       String(query.queryKey[0])
     ] === true &&
     changes.some(change => isAffectedBy(query.queryKey, change))
+  // Synchronous: the cancelled query is idle again before the refetch
+  if (isFirstSync)
+    void queryClient.cancelQueries({
+      queryKey: chatKeys.rooms(accountKey),
+      exact: true,
+      fetchStatus: 'fetching'
+    })
   repeatFirstReads(queryClient, predicate)
   return queryClient.invalidateQueries({ predicate })
 }

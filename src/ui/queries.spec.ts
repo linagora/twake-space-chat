@@ -304,3 +304,55 @@ describe('a change that comes during the first read of a query', () => {
     expect(read).toHaveBeenCalledTimes(1)
   })
 })
+
+// A cancelled read still runs in the shared worker, and may ask the server
+describe('the reads in flight when the first sync is read', () => {
+  const ROOM = '!r:x'
+  const FIRST_SYNC = [
+    { kind: 'sync' },
+    { kind: 'timeline', roomId: ROOM }
+  ] as const
+
+  /** How many times each view on screen was read, the first read never over. */
+  const readsAfterFirstSync = async (): Promise<Record<string, number>> => {
+    const queryClient = new QueryClient()
+    const views = {
+      rooms: chatKeys.rooms('a'),
+      pins: chatKeys.pins('a', ROOM),
+      chatView: chatKeys.chatView('a', ROOM)
+    }
+    const reads = Object.entries(views).map(([name, queryKey]) => {
+      const queryFn = jest.fn(() => new Promise<never>(() => undefined))
+      const stop = new QueryObserver(queryClient, {
+        queryKey,
+        queryFn
+      }).subscribe(() => undefined)
+      return { name, queryFn, stop }
+    })
+    const tick = (): Promise<void> =>
+      new Promise(resolve => setTimeout(resolve, 0))
+    await tick()
+
+    void refreshChanges(queryClient, 'a', FIRST_SYNC, true)
+    await tick()
+
+    const counts = Object.fromEntries(
+      reads.map(({ name, queryFn }) => [name, queryFn.mock.calls.length])
+    )
+    reads.forEach(({ stop }) => {
+      stop()
+    })
+    queryClient.clear()
+    return counts
+  }
+
+  it('starts again the first read of the room list, begun before the sync', async () => {
+    expect((await readsAfterFirstSync()).rooms).toBe(2)
+  })
+
+  it('never starts a second time the read of the pins or of the conversation of the open room', async () => {
+    const { pins, chatView } = await readsAfterFirstSync()
+
+    expect({ pins, chatView }).toEqual({ pins: 1, chatView: 1 })
+  })
+})

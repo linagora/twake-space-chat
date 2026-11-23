@@ -28,7 +28,12 @@ import {
   toMeetingContent,
   type AnnouncedMeeting
 } from '@/domain/meeting'
-import { type Message, type Reaction, type RoomInfo } from '@/domain/message'
+import {
+  bareEmoji,
+  type Message,
+  type Reaction,
+  type RoomInfo
+} from '@/domain/message'
 import { type NotificationLevel } from '@/domain/notifications'
 import {
   toPreviewText,
@@ -57,6 +62,7 @@ import { START_TYPES, isPollStart, readPoll, readPollStart } from './polls'
 import { readBody } from './readBody'
 import { makeReadLookup, type ReadLookup } from './readLookup'
 import { readThreadSummaries } from './readThreadSummaries'
+import { redactionsInFlight } from './redactionsInFlight'
 
 /**
  * Kinds of events the app does not draw, shown as a line so that the
@@ -218,11 +224,45 @@ function readQuote(
   }
 }
 
+/** Spellings of one emoji (with or without U+FE0F) are one chip. */
+function groupBySpelling(
+  annotations: Iterable<[string, Iterable<MatrixEvent>]> | null | undefined,
+  isIgnored: (userId: string) => boolean,
+  isBeingRedacted: (eventId: string) => boolean
+): { key: string; events: MatrixEvent[] }[] {
+  const groups = new Map<string, { key: string; events: MatrixEvent[] }>()
+  for (const [key, all] of annotations ?? []) {
+    const group = groups.get(bareEmoji(key)) ?? { key, events: [] }
+    group.events.push(
+      ...[...all].filter(
+        reaction =>
+          !isIgnored(reaction.getSender() ?? '') &&
+          // Never sent, so nothing to take back; or being taken back
+          reaction.status !== EventStatus.NOT_SENT &&
+          !isBeingRedacted(reaction.getId() ?? '')
+      )
+    )
+    groups.set(bareEmoji(key), group)
+  }
+  return [...groups.values()]
+}
+
+/** A single message read has no lookup: scan the timeline once for it. */
+function redactionTest(
+  room: Room,
+  lookup?: ReadLookup
+): (eventId: string) => boolean {
+  if (lookup) return id => lookup.isBeingRedacted(id)
+  const inFlight = redactionsInFlight(mainEventsOf(room))
+  return id => inFlight.has(id)
+}
+
 function readReactions(
   event: MatrixEvent,
   room: Room,
   userId: string,
-  isIgnored: (userId: string) => boolean
+  isIgnored: (userId: string) => boolean,
+  lookup?: ReadLookup
 ): Reaction[] {
   if (event.isRedacted()) return []
   const annotations = room.relations
@@ -234,16 +274,9 @@ function readReactions(
     ?.getSortedAnnotationsByKey()
   // A key whose reactions were all taken back, or all by ignored people,
   // is not shown
-  return (annotations ?? [])
-    .map(
-      ([key, all]) =>
-        [
-          key,
-          [...all].filter(reaction => !isIgnored(reaction.getSender() ?? ''))
-        ] as const
-    )
-    .filter(([, events]) => events.length > 0)
-    .map(([key, events]) => ({
+  return groupBySpelling(annotations, isIgnored, redactionTest(room, lookup))
+    .filter(({ events }) => events.length > 0)
+    .map(({ key, events }) => ({
       key,
       count: events.length,
       ownReactionId:
@@ -432,7 +465,7 @@ export function toMessage(
     thread,
     replyTo: readQuote(event, room, lookup),
     isEdited: event.replacingEventId() !== undefined,
-    reactions: readReactions(event, room, userId, isIgnored),
+    reactions: readReactions(event, room, userId, isIgnored, lookup),
     sendStatus: readSendStatus(event)
   }
 }
