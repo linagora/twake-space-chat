@@ -1,27 +1,15 @@
 /** @jest-environment jsdom */
-// Reactions as Messenger: one pill, the emojis side by side, one total
-// from two people up; the whole pill is tinted when one emoji is the user's.
-// Hovering the pill names who reacted (all up to 6, else 5 and « +N »).
+// Clément, 2026-11-23 (reverses the one pill of D738 / D746): each emoji is
+// its own small pill, a button. Its number shows only when more than one
+// person gave that emoji (« 👍 2 »; one person: « 👍 »), never a total across
+// emojis. A pill the user gave is tinted and pressed; a click anywhere on it
+// toggles that emoji. Hovering a pill names who gave that emoji. Past 12
+// emojis, « +N » counts the others (D632).
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { ReactionChips, type ReactionChip } from './ReactionChips'
-
-const chip = (
-  key: string,
-  overrides: Partial<ReactionChip> = {}
-): ReactionChip => ({
-  key,
-  count: 1,
-  isOwn: false,
-  label: `React with ${key}`,
-  ...overrides
-})
-
-/** The text of an element without its spaces: « 🎉 1 » or « 🎉1 », one layout. */
-const flat = (element: HTMLElement): string =>
-  element.textContent.replace(/\s/g, '')
 
 const who = (id: string, name = id): { id: string; name: string } => ({
   id,
@@ -33,75 +21,124 @@ const people = (count: number): { id: string; name: string }[] =>
     who(`@p${String(index + 1)}:t`, `Person${String(index + 1)}`)
   )
 
-const hoverPill = async (): Promise<HTMLElement> => {
-  fireEvent.mouseOver(screen.getByTestId('reactions'))
+/** A reaction given by these people (one unnamed person by default). */
+const chip = (
+  key: string,
+  overrides: Partial<ReactionChip> = {}
+): ReactionChip => ({
+  key,
+  count: overrides.reactors?.length ?? 1,
+  isOwn: false,
+  label: `React with ${key}`,
+  ...overrides
+})
+
+/** The text of an element without its spaces: « 👍 2 » or « 👍2 », one layout. */
+const flat = (element: HTMLElement): string =>
+  element.textContent.replace(/\s/g, '')
+
+/** The pill of one emoji: the button named after it. */
+const pill = (key: string): HTMLElement =>
+  screen.getByRole('button', { name: `React with ${key}` })
+
+const hover = async (element: HTMLElement): Promise<HTMLElement> => {
+  fireEvent.mouseOver(element)
   return screen.findByRole('tooltip')
 }
 
-describe('ReactionChips', () => {
+describe('ReactionChips, one pill per emoji', () => {
   it('draws nothing without reactions', () => {
     renderWithTheme(<ReactionChips reactions={[]} onToggle={jest.fn()} />)
     expect(screen.queryByTestId('reactions')).toBeNull()
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
 
-  it('shows one pill with the emojis side by side and the sum of the people', () => {
+  it('draws each emoji as its own pill, in the order given', () => {
     renderWithTheme(
       <ReactionChips
-        reactions={[chip('😲'), chip('❤️')]}
+        reactions={[chip('😲'), chip('❤️'), chip('🎉')]}
         onToggle={jest.fn()}
       />
     )
-
-    expect(screen.getAllByTestId('reactions')).toHaveLength(1)
-    const pill = screen.getByTestId('reactions')
-    expect(
-      within(pill)
-        .getAllByTestId('reaction')
-        .map(button => button.textContent)
-    ).toEqual(['😲', '❤️'])
-    expect(flat(pill)).toBe('😲❤️2')
+    const pills = screen.getAllByRole('button')
+    expect(pills.map(flat)).toEqual(['😲', '❤️', '🎉'])
   })
 
-  it('adds up the counts of every emoji in the single total', () => {
-    renderWithTheme(
-      <ReactionChips
-        reactions={[chip('👍', { count: 3 }), chip('🎉', { count: 2 })]}
-        onToggle={jest.fn()}
-      />
-    )
-    expect(flat(screen.getByTestId('reactions'))).toBe('👍🎉5')
-  })
-
-  it('shows the emoji alone, no « 1 », when one person reacted', () => {
+  it('shows the emoji alone when one person gave it', () => {
     renderWithTheme(
       <ReactionChips
         reactions={[chip('💜', { reactors: [who('@bob:t', 'Bob')] })]}
         onToggle={jest.fn()}
       />
     )
-    expect(flat(screen.getByTestId('reactions'))).toBe('💜')
+    expect(flat(pill('💜'))).toBe('💜')
   })
 
-  it('shows the emoji alone when its count is 1 and the people are not known', () => {
-    renderWithTheme(
-      <ReactionChips reactions={[chip('🎉')]} onToggle={jest.fn()} />
-    )
-    expect(flat(screen.getByTestId('reactions'))).toBe('🎉')
-  })
-
-  it('shows the count from two people', () => {
+  it('shows the number of a pill when more than one person gave that emoji', () => {
     renderWithTheme(
       <ReactionChips
         reactions={[
-          chip('💜', {
-            count: 2,
+          chip('👍', {
             reactors: [who('@alice:t', 'Alice'), who('@bob:t', 'Bob')]
           })
         ]}
         onToggle={jest.fn()}
       />
     )
-    expect(flat(screen.getByTestId('reactions'))).toBe('💜2')
+    expect(flat(pill('👍'))).toBe('👍2')
+  })
+
+  it('adds no total across emojis: 💜 from one person and 💪 from another show « 💜 » and « 💪 », no « 2 »', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={[
+          chip('💜', { reactors: [who('@a:t', 'A')] }),
+          chip('💪', { reactors: [who('@b:t', 'B')] })
+        ]}
+        onToggle={jest.fn()}
+      />
+    )
+    expect(flat(pill('💜'))).toBe('💜')
+    expect(flat(pill('💪'))).toBe('💪')
+    expect(flat(screen.getByTestId('reactions'))).toBe('💜💪')
+  })
+
+  it('gives each pill its own number: 👍 by three, 🎉 by two, 😮 by one', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={[
+          chip('👍', { reactors: people(3) }),
+          chip('🎉', { reactors: people(2) }),
+          chip('😮', { reactors: people(1) })
+        ]}
+        onToggle={jest.fn()}
+      />
+    )
+    expect(flat(pill('👍'))).toBe('👍3')
+    expect(flat(pill('🎉'))).toBe('🎉2')
+    expect(flat(pill('😮'))).toBe('😮')
+    expect(flat(screen.getByTestId('reactions'))).toBe('👍3🎉2😮')
+  })
+
+  it('uses the count when the people are not known', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={[chip('👍', { count: 3 }), chip('🎉', { count: 1 })]}
+        onToggle={jest.fn()}
+      />
+    )
+    expect(flat(pill('👍'))).toBe('👍3')
+    expect(flat(pill('🎉'))).toBe('🎉')
+  })
+
+  it('reads the number of a pill with the separators of the language', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={[chip('👍', { count: 1284 })]}
+        onToggle={jest.fn()}
+      />
+    )
+    expect(flat(pill('👍'))).toBe('👍1,284')
   })
 
   it('draws no avatar and no « … » button', () => {
@@ -113,232 +150,114 @@ describe('ReactionChips', () => {
     )
     expect(screen.queryByTestId('reaction-avatars')).toBeNull()
     expect(screen.queryByTestId('reactions-more')).toBeNull()
-  })
-
-  it('toggles the emoji that is clicked, and says which is the own one', () => {
-    const onToggle = jest.fn()
-    renderWithTheme(
-      <ReactionChips
-        reactions={[chip('😲'), chip('❤️', { isOwn: true })]}
-        onToggle={onToggle}
-      />
-    )
-
-    const own = screen.getByRole('button', { name: 'React with ❤️' })
-    expect(own.getAttribute('aria-pressed')).toBe('true')
-    expect(
-      screen
-        .getByRole('button', { name: 'React with 😲' })
-        .getAttribute('aria-pressed')
-    ).toBe('false')
-
-    fireEvent.click(screen.getByRole('button', { name: 'React with 😲' }))
-    expect(onToggle).toHaveBeenCalledWith('😲')
-    expect(onToggle).toHaveBeenCalledTimes(1)
-  })
-
-  it('counts people, not reactions: one person with two emojis shows no count', () => {
-    renderWithTheme(
-      <ReactionChips
-        reactions={[
-          chip('😲', { reactors: [who('@bob:t', 'Bob')] }),
-          chip('❤️', { reactors: [who('@bob:t', 'Bob')] })
-        ]}
-        onToggle={jest.fn()}
-      />
-    )
-    expect(flat(screen.getByTestId('reactions'))).toBe('😲❤️')
-  })
-
-  it('counts each distinct person once across all the emojis', () => {
-    renderWithTheme(
-      <ReactionChips
-        reactions={[
-          chip('😲', {
-            count: 2,
-            reactors: [who('@alice:t', 'Alice'), who('@bob:t', 'Bob')]
-          }),
-          chip('❤️', {
-            count: 2,
-            reactors: [who('@bob:t', 'Bob'), who('@carol:t', 'Carol')]
-          })
-        ]}
-        onToggle={jest.fn()}
-      />
-    )
-    expect(flat(screen.getByTestId('reactions'))).toBe('😲❤️3')
-  })
-
-  it('names, on hover, everyone once, though two emojis came from the same person', async () => {
-    renderWithTheme(
-      <ReactionChips
-        reactions={[
-          chip('😲', {
-            count: 2,
-            reactors: [who('@alice:t', 'Alice'), who('@bob:t', 'Bob')]
-          }),
-          chip('❤️', {
-            count: 2,
-            reactors: [who('@bob:t', 'Bob'), who('@carol:t', 'Carol')]
-          })
-        ]}
-        onToggle={jest.fn()}
-      />
-    )
-
-    const tip = await hoverPill()
-    for (const name of ['Alice', 'Bob', 'Carol'])
-      expect(tip.textContent).toContain(name)
-    expect(tip.textContent.match(/Bob/g)).toHaveLength(1)
-    expect(tip.textContent).not.toContain('+')
-  })
-
-  it('names two people of the same name when their ids differ', async () => {
-    renderWithTheme(
-      <ReactionChips
-        reactions={[
-          chip('👍', {
-            count: 2,
-            reactors: [who('@p1:a', 'Pierre'), who('@p2:b', 'Pierre')]
-          })
-        ]}
-        onToggle={jest.fn()}
-      />
-    )
-    expect(flat(screen.getByTestId('reactions'))).toBe('👍2')
-    const tip = await hoverPill()
-    expect(tip.textContent.match(/Pierre/g)).toHaveLength(2)
-  })
-
-  it('falls back on the sum of the counts when the people are not known', () => {
-    renderWithTheme(
-      <ReactionChips
-        reactions={[chip('👍', { count: 3 }), chip('🎉', { count: 2 })]}
-        onToggle={jest.fn()}
-      />
-    )
-    expect(flat(screen.getByTestId('reactions'))).toBe('👍🎉5')
-  })
-
-  it('names all six people when there are six', async () => {
-    renderWithTheme(
-      <ReactionChips
-        reactions={[chip('👍', { count: 6, reactors: people(6) })]}
-        onToggle={jest.fn()}
-      />
-    )
-    const tip = await hoverPill()
-    for (const { name } of people(6)) expect(tip.textContent).toContain(name)
-    expect(tip.textContent).not.toContain('+')
-  })
-
-  it('names the first five and « +N » for the rest beyond six people', async () => {
-    renderWithTheme(
-      <ReactionChips
-        reactions={[
-          chip('👍', { count: 5, reactors: people(5) }),
-          chip('🎉', { count: 3, reactors: people(8).slice(5) })
-        ]}
-        onToggle={jest.fn()}
-      />
-    )
-    expect(flat(screen.getByTestId('reactions'))).toBe('👍🎉8')
-    const tip = await hoverPill()
-    for (const { name } of people(5)) expect(tip.textContent).toContain(name)
-    expect(tip.textContent).not.toContain('Person6')
-    expect(tip.textContent).toContain('+3')
-  })
-
-  it('reads the total with the separators of the language', () => {
-    renderWithTheme(
-      <ReactionChips
-        reactions={[chip('👍', { count: 1284 })]}
-        onToggle={jest.fn()}
-      />
-    )
-    expect(flat(screen.getByTestId('reactions'))).toBe('👍1,284')
-  })
-
-  // The name of an emoji button stays its aria-label; the tooltip describes
-  // the pill, it never names it (describeChild): no aria-labelledby on a div
-  // without a role.
-  it('keeps the name of each emoji button and puts no aria-labelledby on the pill', async () => {
-    renderWithTheme(
-      <ReactionChips
-        reactions={[chip('😲', { reactors: [who('@a:t', 'Alice')] })]}
-        onToggle={jest.fn()}
-      />
-    )
-    await hoverPill()
-    const pill = screen.getByTestId('reactions')
-    expect(pill.hasAttribute('aria-labelledby')).toBe(false)
-    expect(pill.hasAttribute('aria-label')).toBe(false)
-    expect(screen.getByRole('button', { name: 'React with 😲' })).toBeTruthy()
+    expect(screen.getAllByRole('button')).toHaveLength(2)
   })
 })
 
-// Clément, 2026-11-19: « c'est l'ensemble de la bulle de réaction qui doit
-// être cliquable, pas que l'emoji ». One emoji: the whole pill toggles it.
-// Several: each emoji is its own target, the count and « +N » toggle nothing.
-describe('ReactionChips, the whole pill of one emoji is the target', () => {
-  const renderOne = (
-    overrides: Partial<ReactionChip> = {}
-  ): { onToggle: jest.Mock; pill: HTMLElement } => {
+describe('ReactionChips, the pill the user gave', () => {
+  it('is pressed, the others are not', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={[chip('😲'), chip('❤️', { isOwn: true })]}
+        onToggle={jest.fn()}
+      />
+    )
+    expect(pill('❤️').getAttribute('aria-pressed')).toBe('true')
+    expect(pill('😲').getAttribute('aria-pressed')).toBe('false')
+  })
+
+  /** What paints the background of an element. */
+  const paint = (element: HTMLElement): string => {
+    const style = getComputedStyle(element)
+    return `${style.backgroundColor} ${style.backgroundImage}`.trim()
+  }
+
+  it('is tinted with the primary colour, the others keep the paper', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={[chip('😲'), chip('❤️', { isOwn: true })]}
+        onToggle={jest.fn()}
+      />
+    )
+    expect(paint(pill('❤️'))).toContain('primary')
+    expect(paint(pill('😲'))).not.toContain('primary')
+    expect(paint(pill('😲'))).not.toBe(paint(pill('❤️')))
+  })
+
+  it('stays opaque when tinted: it sits over the bubble', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={[chip('❤️', { isOwn: true })]}
+        onToggle={jest.fn()}
+      />
+    )
+    const background = getComputedStyle(pill('❤️')).backgroundColor
+    expect(background).not.toBe('')
+    expect(background).not.toMatch(
+      /transparent|\/\s*0?\.\d|rgba\([^)]*,\s*0?\.\d+\s*\)/
+    )
+  })
+})
+
+describe('ReactionChips, a click on a pill', () => {
+  it('toggles that emoji, once', () => {
     const onToggle = jest.fn()
     renderWithTheme(
       <ReactionChips
-        reactions={[chip('👍', { count: 3, ...overrides })]}
+        reactions={[chip('😲', { count: 2 }), chip('❤️')]}
         onToggle={onToggle}
       />
     )
-    return { onToggle, pill: screen.getByTestId('reactions') }
-  }
-
-  it('toggles the emoji when its count is clicked', () => {
-    const { onToggle, pill } = renderOne()
-    fireEvent.click(within(pill).getByText('3'))
-    expect(onToggle).toHaveBeenCalledTimes(1)
-    expect(onToggle).toHaveBeenCalledWith('👍')
+    fireEvent.click(pill('❤️'))
+    expect(onToggle.mock.calls).toEqual([['❤️']])
+    fireEvent.click(pill('😲'))
+    expect(onToggle.mock.calls).toEqual([['❤️'], ['😲']])
   })
 
-  it('toggles the emoji when the pill itself, its padding, is clicked', () => {
-    const { onToggle, pill } = renderOne()
-    fireEvent.click(pill)
-    expect(onToggle).toHaveBeenCalledTimes(1)
-    expect(onToggle).toHaveBeenCalledWith('👍')
-  })
-
-  it('toggles a lone emoji without a count when the pill is clicked', () => {
-    const { onToggle, pill } = renderOne({ count: 1 })
-    fireEvent.click(pill)
-    expect(onToggle).toHaveBeenCalledTimes(1)
-    expect(onToggle).toHaveBeenCalledWith('👍')
-  })
-
-  it('toggles once, never twice, when the emoji is clicked', () => {
-    const { onToggle } = renderOne()
-    fireEvent.click(screen.getByText('👍'))
-    expect(onToggle).toHaveBeenCalledTimes(1)
-    expect(onToggle).toHaveBeenCalledWith('👍')
-  })
-
-  it('stays one button, named by the reaction, that says whether it is the own one', () => {
-    const { pill } = renderOne({ isOwn: true })
-    const buttons = screen.getAllByRole('button')
-    expect(buttons).toHaveLength(1)
-    const [button] = buttons
-    expect(button).toBe(screen.getByRole('button', { name: 'React with 👍' }))
-    expect(button?.getAttribute('aria-pressed')).toBe('true')
-    // No button in a button, and the pill around it is no second control
-    expect(button?.querySelector('button, [role="button"]')).toBeNull()
-    expect(pill.querySelectorAll('button, [role="button"]')).toHaveLength(
-      pill.matches('button, [role="button"]') ? 0 : 1
+  it('toggles that emoji when its number is clicked', () => {
+    const onToggle = jest.fn()
+    renderWithTheme(
+      <ReactionChips
+        reactions={[chip('😲', { count: 2 }), chip('👍', { count: 3 })]}
+        onToggle={onToggle}
+      />
     )
+    fireEvent.click(within(pill('👍')).getByText('3'))
+    expect(onToggle.mock.calls).toEqual([['👍']])
   })
 
-  it('toggles once from the keyboard: Enter or Space on the focused button', () => {
-    const { onToggle } = renderOne()
-    const button = screen.getByRole('button', { name: 'React with 👍' })
+  it('toggles that emoji when the emoji itself is clicked, once, never twice', () => {
+    const onToggle = jest.fn()
+    renderWithTheme(
+      <ReactionChips
+        reactions={[chip('😲'), chip('👍', { count: 3 })]}
+        onToggle={onToggle}
+      />
+    )
+    fireEvent.click(within(pill('👍')).getByText('👍'))
+    expect(onToggle.mock.calls).toEqual([['👍']])
+  })
+
+  it('is one control: no button inside the pill', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={[chip('👍', { count: 3 }), chip('😲')]}
+        onToggle={jest.fn()}
+      />
+    )
+    for (const button of screen.getAllByRole('button'))
+      expect(button.querySelector('button, [role="button"]')).toBeNull()
+  })
+
+  it('toggles from the keyboard: Enter or Space on the focused pill', () => {
+    const onToggle = jest.fn()
+    renderWithTheme(
+      <ReactionChips
+        reactions={[chip('👍', { count: 3 }), chip('😲')]}
+        onToggle={onToggle}
+      />
+    )
+    const button = pill('👍')
     button.focus()
     expect(document.activeElement).toBe(button)
     // What the browser sends for Enter on a button: the key, then one click
@@ -350,62 +269,80 @@ describe('ReactionChips, the whole pill of one emoji is the target', () => {
     fireEvent.keyDown(button, { key: ' ' })
     fireEvent.keyUp(button, { key: ' ' })
     fireEvent.click(button)
-    expect(onToggle).toHaveBeenCalledTimes(2)
-    expect(onToggle).toHaveBeenLastCalledWith('👍')
-  })
-
-  it('still names the people on hover', async () => {
-    renderOne({
-      count: 2,
-      reactors: [who('@alice:t', 'Alice'), who('@bob:t', 'Bob')]
-    })
-    const tip = await hoverPill()
-    expect(tip.textContent).toContain('Alice')
-    expect(tip.textContent).toContain('Bob')
+    expect(onToggle.mock.calls).toEqual([['👍'], ['👍']])
   })
 })
 
-describe('ReactionChips, a pill of several emojis', () => {
-  it('toggles each emoji by its own click, once', () => {
-    const onToggle = jest.fn()
+describe('ReactionChips, hovering a pill', () => {
+  it('names who gave that emoji, not those of the other pills', async () => {
     renderWithTheme(
       <ReactionChips
-        reactions={[chip('😲', { count: 2 }), chip('❤️')]}
-        onToggle={onToggle}
+        reactions={[
+          chip('😲', { reactors: [who('@alice:t', 'Alice')] }),
+          chip('❤️', {
+            reactors: [who('@bob:t', 'Bob'), who('@carol:t', 'Carol')]
+          })
+        ]}
+        onToggle={jest.fn()}
       />
     )
-    fireEvent.click(screen.getByRole('button', { name: 'React with ❤️' }))
-    expect(onToggle.mock.calls).toEqual([['❤️']])
-    fireEvent.click(screen.getByRole('button', { name: 'React with 😲' }))
-    expect(onToggle.mock.calls).toEqual([['❤️'], ['😲']])
+    const tip = await hover(pill('❤️'))
+    expect(tip.textContent).toContain('Bob')
+    expect(tip.textContent).toContain('Carol')
+    expect(tip.textContent).not.toContain('Alice')
   })
 
-  it('toggles nothing when the count or the pill itself is clicked: which emoji?', () => {
-    const onToggle = jest.fn()
+  it('names two people of the same name when their ids differ', async () => {
     renderWithTheme(
       <ReactionChips
-        reactions={[chip('😲', { count: 2 }), chip('❤️')]}
-        onToggle={onToggle}
+        reactions={[
+          chip('👍', {
+            reactors: [who('@p1:a', 'Pierre'), who('@p2:b', 'Pierre')]
+          })
+        ]}
+        onToggle={jest.fn()}
       />
     )
-    const pill = screen.getByTestId('reactions')
-    fireEvent.click(within(pill).getByText('3'))
-    fireEvent.click(pill)
-    expect(onToggle).not.toHaveBeenCalled()
+    const tip = await hover(pill('👍'))
+    expect(tip.textContent.match(/Pierre/g)).toHaveLength(2)
   })
 
-  it('toggles nothing when « +N » is clicked', () => {
-    const onToggle = jest.fn()
+  it('names all six people of a pill when there are six', async () => {
     renderWithTheme(
       <ReactionChips
-        reactions={Array.from({ length: 13 }, (_, index) =>
-          chip(`k${String(index)}`)
-        )}
-        onToggle={onToggle}
+        reactions={[chip('👍', { reactors: people(6) })]}
+        onToggle={jest.fn()}
       />
     )
-    fireEvent.click(screen.getByText('+1'))
-    expect(onToggle).not.toHaveBeenCalled()
+    const tip = await hover(pill('👍'))
+    for (const { name } of people(6)) expect(tip.textContent).toContain(name)
+    expect(tip.textContent).not.toContain('+')
+  })
+
+  it('names the first five and « +N » beyond six people on a pill', async () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={[chip('👍', { reactors: people(8) })]}
+        onToggle={jest.fn()}
+      />
+    )
+    const tip = await hover(pill('👍'))
+    for (const { name } of people(5)) expect(tip.textContent).toContain(name)
+    expect(tip.textContent).not.toContain('Person6')
+    expect(tip.textContent).toContain('+3')
+  })
+
+  // The tooltip describes the pill, it never names it: the name of the
+  // button stays its label
+  it('keeps the name of the pill its label', async () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={[chip('😲', { reactors: [who('@a:t', 'Alice')] })]}
+        onToggle={jest.fn()}
+      />
+    )
+    await hover(pill('😲'))
+    expect(pill('😲')).toBeTruthy()
   })
 })
 
@@ -419,37 +356,28 @@ describe('ReactionChips, a message with very many reactions', () => {
       })
     )
 
-  it('shows at most 12 emojis in the pill and counts the others in « +N »', () => {
+  it('shows at most 12 pills and counts the others in « +N »', () => {
     renderWithTheme(
       <ReactionChips reactions={manyKeys(500)} onToggle={jest.fn()} />
     )
-    expect(screen.getAllByTestId('reaction')).toHaveLength(12)
+    expect(screen.getAllByRole('button')).toHaveLength(12)
     expect(screen.getByText('+488')).toBeTruthy()
-    expect(screen.getAllByTestId('reactions')).toHaveLength(1)
   })
 
-  it('keeps 12 different reactions as 12 emojis, no « +N »', () => {
+  it('keeps 12 different reactions as 12 pills, no « +N »', () => {
     renderWithTheme(
       <ReactionChips reactions={manyKeys(12)} onToggle={jest.fn()} />
     )
-    expect(screen.getAllByTestId('reaction')).toHaveLength(12)
+    expect(screen.getAllByRole('button')).toHaveLength(12)
     expect(screen.queryByText(/^\+\d+$/)).toBeNull()
   })
 
-  it('shows 12 emojis and « +1 » for 13 different reactions', () => {
+  it('shows 12 pills and « +1 » for 13 different reactions', () => {
     renderWithTheme(
       <ReactionChips reactions={manyKeys(13)} onToggle={jest.fn()} />
     )
-    expect(screen.getAllByTestId('reaction')).toHaveLength(12)
+    expect(screen.getAllByRole('button')).toHaveLength(12)
     expect(screen.getByText('+1')).toBeTruthy()
-  })
-
-  it('keeps every emoji of a message with few reactions, no « +N »', () => {
-    renderWithTheme(
-      <ReactionChips reactions={manyKeys(3)} onToggle={jest.fn()} />
-    )
-    expect(screen.getAllByTestId('reaction')).toHaveLength(3)
-    expect(screen.queryByText(/^\+\d+$/)).toBeNull()
   })
 
   it('reads « +N » with the separators of the language', () => {
@@ -459,141 +387,19 @@ describe('ReactionChips, a message with very many reactions', () => {
     expect(screen.getByText('+1,488')).toBeTruthy()
   })
 
-  it('counts the people of the hidden emojis in the total too', () => {
+  it('toggles nothing when « +N » is clicked', () => {
+    const onToggle = jest.fn()
+    renderWithTheme(
+      <ReactionChips reactions={manyKeys(13)} onToggle={onToggle} />
+    )
+    fireEvent.click(screen.getByText('+1'))
+    expect(onToggle).not.toHaveBeenCalled()
+  })
+
+  it('ends on « +N », no total of the people after it', () => {
     renderWithTheme(
       <ReactionChips reactions={manyKeys(13)} onToggle={jest.fn()} />
     )
-    expect(screen.getByTestId('reactions').textContent).toMatch(/13$/)
-  })
-
-  it('keeps « +N » and shows no count when one person gave every emoji', () => {
-    renderWithTheme(
-      <ReactionChips
-        reactions={manyKeys(13).map(reaction => ({
-          ...reaction,
-          reactors: [who('@bob:t', 'Bob')]
-        }))}
-        onToggle={jest.fn()}
-      />
-    )
-    expect(screen.getAllByTestId('reaction')).toHaveLength(12)
     expect(screen.getByTestId('reactions').textContent).toMatch(/\+1$/)
-  })
-})
-
-// The pill sits over the bubble: when one emoji is the user's own, the whole
-// pill is light blue (the primary tint, opaque), not the emoji alone.
-describe('ReactionChips, the tint of an own reaction', () => {
-  /** What paints the background of an element. */
-  const paint = (element: HTMLElement): string => {
-    const style = getComputedStyle(element)
-    return `${style.backgroundColor} ${style.backgroundImage}`.trim()
-  }
-
-  const renderPill = (reactions: ReactionChip[]): HTMLElement => {
-    const { container } = renderWithTheme(
-      <ReactionChips reactions={reactions} onToggle={jest.fn()} />
-    )
-    return within(container).getByTestId('reactions')
-  }
-
-  it('keeps the paper background when no emoji is the own one', () => {
-    const pill = renderPill([chip('😲'), chip('❤️')])
-    expect(paint(pill)).toMatch(/background-paper\)$/)
-    expect(paint(pill)).not.toContain('primary')
-  })
-
-  it('tints the whole pill with the primary colour when one emoji is the own one', () => {
-    const plain = paint(renderPill([chip('😲'), chip('❤️')]))
-    const own = paint(renderPill([chip('😲'), chip('❤️', { isOwn: true })]))
-    expect(own).not.toBe(plain)
-    expect(own).toContain('primary')
-  })
-
-  it('keeps the tinted pill opaque: it sits over the bubble', () => {
-    const pill = renderPill([chip('❤️', { isOwn: true })])
-    // A see-through colour alone would let the bubble show: the tint is
-    // mixed with, or laid over, an opaque colour
-    expect(getComputedStyle(pill).backgroundColor).not.toMatch(
-      /transparent|\/\s*0?\.\d|rgba\([^)]*,\s*0?\.\d+\s*\)/
-    )
-    expect(getComputedStyle(pill).backgroundColor).not.toBe('')
-    expect(paint(pill)).toContain('primary')
-  })
-
-  it('gives the own emoji no tint of its own: it looks like the others', () => {
-    const pill = renderPill([chip('😲'), chip('❤️', { isOwn: true })])
-    const [other, own] = within(pill).getAllByTestId('reaction')
-    expect(own?.getAttribute('aria-pressed')).toBe('true')
-    expect(other?.getAttribute('aria-pressed')).toBe('false')
-    expect(own && paint(own)).toBe(other && paint(other))
-  })
-
-  it('tints the pill when the own emoji is among those folded into « +N »', () => {
-    const keys = Array.from({ length: 13 }, (_, index) =>
-      chip(`k${String(index)}`)
-    )
-    const plain = paint(renderPill(keys))
-    const own = paint(
-      renderPill(
-        keys.map((reaction, index) =>
-          index === 12 ? { ...reaction, isOwn: true } : reaction
-        )
-      )
-    )
-    expect(own).not.toBe(plain)
-    expect(own).toContain('primary')
-  })
-
-  // On an own bubble the tint alone barely shows: the pill with an own emoji
-  // also takes a border of the primary colour (Clément, 2026-11-19).
-  // jsdom computes no border colour from a `var()`: the colour is read from
-  // the rules of the page that apply to the pill, the last one winning.
-  const border = (element: HTMLElement): string => {
-    const classes = [...element.classList]
-    return (
-      [...document.styleSheets]
-        .flatMap(sheet => [...sheet.cssRules])
-        .filter(
-          (rule): rule is CSSStyleRule =>
-            rule instanceof CSSStyleRule &&
-            classes.some(name => rule.selectorText === `.${name}`)
-        )
-        .map(
-          rule =>
-            rule.style.getPropertyValue('border-color') ||
-            rule.style.getPropertyValue('border-top-color')
-        )
-        .filter(colour => colour !== '')
-        .at(-1) ?? ''
-    )
-  }
-
-  it('keeps the divider border when no emoji is the own one', () => {
-    const pill = renderPill([chip('😲'), chip('❤️')])
-    expect(border(pill)).toMatch(/palette-divider\)$/)
-  })
-
-  it('borders the pill with the primary colour when one emoji is the own one', () => {
-    const plain = border(renderPill([chip('😲'), chip('❤️')]))
-    const own = border(renderPill([chip('😲'), chip('❤️', { isOwn: true })]))
-    expect(own).not.toBe(plain)
-    expect(own).toMatch(/palette-primary-main\)$/)
-  })
-
-  it('borders the pill with the primary colour when the own emoji is among those folded into « +N »', () => {
-    const keys = Array.from({ length: 13 }, (_, index) =>
-      chip(`k${String(index)}`)
-    )
-    const plain = border(renderPill(keys))
-    const own = border(
-      renderPill(
-        keys.map((reaction, index) =>
-          index === 12 ? { ...reaction, isOwn: true } : reaction
-        )
-      )
-    )
-    expect(own).not.toBe(plain)
-    expect(own).toMatch(/palette-primary-main\)$/)
   })
 })

@@ -303,6 +303,34 @@ describe('buildEditContent, who is told', () => {
   })
 })
 
+describe('buildEditContent of a message with headings', () => {
+  it('keeps the headings and the list of an edited release note', () => {
+    const note = (fix: string): string =>
+      "## Twake Chat 0.17.1: what's new on 21 November\n\n" +
+      `### Fixed\n- ${fix}\n- Links open again\n\n— CoolClaude`
+    const original = buildTextContent(note('Mentions list 25 people'), [])
+
+    const edit = buildEditContent(
+      note('The mention list offers 25 people'),
+      original,
+      [],
+      false
+    )
+
+    const { formatted_body: formatted } = edit['m.new_content'] as {
+      formatted_body: string
+    }
+    expect(formatted).toContain(
+      '<h2>Twake Chat 0.17.1: what&#39;s new on 21 November</h2>'
+    )
+    expect(formatted).toContain('<h3>Fixed</h3>')
+    expect(formatted).toContain(
+      '<ul><li>The mention list offers 25 people</li><li>Links open again</li></ul>'
+    )
+    expect(formatted).not.toMatch(/#{1,6} /)
+  })
+})
+
 describe('buildEditContent of a person named « httpbin »', () => {
   it('keeps the pill and the mention, and notifies nobody again', () => {
     const original = buildTextContent('Hi httpbin', [

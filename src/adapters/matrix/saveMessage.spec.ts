@@ -7,7 +7,8 @@ import {
   EventType,
   MatrixClient,
   MatrixEvent,
-  Room
+  Room,
+  RoomEvent
 } from 'matrix-js-sdk'
 import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
@@ -25,15 +26,21 @@ interface FakeHomeserver {
   close: () => Promise<void>
 }
 
-/** A homeserver that accepts `PUT /rooms/:id/send/...` or refuses (the SDK retries a 500 with a delay). */
-const startFakeHomeserver = async (status: number): Promise<FakeHomeserver> => {
+/**
+ * A homeserver that accepts `PUT /rooms/:id/send/...` or refuses (the SDK retries a 500 with a delay).
+ * `held`: it answers nothing before this settles, as a saturated server.
+ */
+const startFakeHomeserver = async (
+  status: number,
+  held: Promise<void> = Promise.resolve()
+): Promise<FakeHomeserver> => {
   const sent: FakeHomeserver['sent'] = []
   const server: Server = createServer((request, response) => {
     let body = ''
     request.on('data', (chunk: Buffer) => {
       body += chunk.toString()
     })
-    request.on('end', () => {
+    const answer = (): void => {
       response.statusCode = status
       response.setHeader('Content-Type', 'application/json')
       if (request.method === 'PUT') {
@@ -50,6 +57,9 @@ const startFakeHomeserver = async (status: number): Promise<FakeHomeserver> => {
             : { errcode: 'M_FORBIDDEN', error: 'You are not allowed' }
         )
       )
+    }
+    request.on('end', () => {
+      void held.then(answer)
     })
   })
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
@@ -109,6 +119,19 @@ const makeRepository = (
       )
     }
     client.store.storeRoom(clientRoom)
+    // As for a room the sync made: the client tells what its rooms tell
+    clientRoom.on(RoomEvent.Timeline, (...args) => {
+      client.emit(RoomEvent.Timeline, ...args)
+    })
+    clientRoom.on(RoomEvent.LocalEchoUpdated, (...args) => {
+      client.emit(RoomEvent.LocalEchoUpdated, ...args)
+    })
+    clientRoom.on(RoomEvent.Redaction, (...args) => {
+      client.emit(RoomEvent.Redaction, ...args)
+    })
+    clientRoom.on(RoomEvent.RedactionCancelled, (...args) => {
+      client.emit(RoomEvent.RedactionCancelled, ...args)
+    })
   }
   const slidingSync = new SlidingSync(
     homeserver.url,
@@ -427,6 +450,108 @@ describe('MatrixChatRepository local echo', () => {
   })
 })
 
+/*
+ * A message deleted shows as deleted at once, before the server answers
+ * (measured 2026-11-21: 2.8 s on a saturated Synapse, against 0.23 s); a
+ * deletion the server refuses puts the message back, and the screen is told
+ * both times. Seen through `fetchRoomMessages`, as the screen reads it.
+ */
+describe('MatrixChatRepository, a message deleted before the server answers', () => {
+  let homeserver: FakeHomeserver
+  let answer: () => void = () => undefined
+
+  afterEach(async () => {
+    answer()
+    await homeserver.close()
+  })
+
+  const TEXT = { msgtype: 'm.text', body: 'delete me' }
+
+  /** A server that answers `status` to the deletion only once `answer()` is called. */
+  const heldServer = async (status: number): Promise<MatrixChatRepository> => {
+    const held = new Promise<void>(resolve => {
+      answer = resolve
+    })
+    homeserver = await startFakeHomeserver(status, held)
+    return makeRepository(homeserver, 'ready', TEXT)
+  }
+
+  const messageOf = async (
+    repository: MatrixChatRepository
+  ): Promise<{ text: string; notice: string | null }[]> =>
+    (await repository.timelines.fetchRoomMessages(ROOM_ID))
+      .filter(message => message.id === '$m')
+      .map(({ text, notice }) => ({ text, notice }))
+
+  /** The room changes the subscribers are told from now on. */
+  const changesOf = (repository: MatrixChatRepository): string[] => {
+    const told: string[] = []
+    repository.subscribe(changes => {
+      told.push(...changes.map(change => change.kind))
+    })
+    return told
+  }
+
+  /** Lets the microtasks and the timers of the notification go by. */
+  const tick = (): Promise<void> =>
+    new Promise(resolve => setTimeout(resolve, 20))
+
+  it('shows the message as deleted while the server has not answered', async () => {
+    const repository = await heldServer(200)
+    expect(await messageOf(repository)).toEqual([
+      { text: 'delete me', notice: null }
+    ])
+
+    const deleting = repository.messageSender.saveRedaction(ROOM_ID, '$m')
+    await tick()
+
+    expect(await messageOf(repository)).toMatchObject([{ notice: 'deleted' }])
+    answer()
+    expect(await deleting).toEqual({ ok: true })
+    expect(await messageOf(repository)).toMatchObject([{ notice: 'deleted' }])
+  })
+
+  it('tells the subscribers at once, without waiting for the server', async () => {
+    const repository = await heldServer(200)
+    const told = changesOf(repository)
+
+    const deleting = repository.messageSender.saveRedaction(ROOM_ID, '$m')
+    await tick()
+
+    expect(told.length).toBeGreaterThan(0)
+    answer()
+    await deleting
+  })
+
+  it('puts the message back, as it was, when the server refuses the deletion', async () => {
+    const repository = await heldServer(403)
+
+    const deleting = repository.messageSender.saveRedaction(ROOM_ID, '$m')
+    await tick()
+    // Gone meanwhile: what comes back was taken away first
+    expect(await messageOf(repository)).toMatchObject([{ notice: 'deleted' }])
+    answer()
+
+    expect(await deleting).toEqual({ ok: false, error: 'request_failed' })
+    expect(await messageOf(repository)).toEqual([
+      { text: 'delete me', notice: null }
+    ])
+  })
+
+  it('tells the subscribers when the refused message comes back', async () => {
+    const repository = await heldServer(403)
+    const deleting = repository.messageSender.saveRedaction(ROOM_ID, '$m')
+    await tick()
+    const told = changesOf(repository)
+
+    answer()
+    await deleting
+    await tick()
+
+    expect(told.length).toBeGreaterThan(0)
+  })
+})
+
 /** A photo sent with a caption that names Khaled, picked in the composer. */
 const CAPTIONED_PHOTO = {
   msgtype: 'm.image',
@@ -466,6 +591,162 @@ const linksOf = (content: Record<string, unknown>): string =>
   decodeURIComponent(
     typeof content.formatted_body === 'string' ? content.formatted_body : ''
   )
+
+// The same at once, where the message is not a plain one of the room
+describe('MatrixChatRepository, a reply of a thread or a corrected message deleted before the server answers', () => {
+  let homeserver: FakeHomeserver
+  let answer: () => void = () => undefined
+
+  afterEach(async () => {
+    answer()
+    await homeserver.close()
+  })
+
+  /** A server that accepts, but only once `answer()` is called. */
+  const heldServer = async (): Promise<FakeHomeserver> => {
+    homeserver = await startFakeHomeserver(
+      200,
+      new Promise<void>(resolve => {
+        answer = resolve
+      })
+    )
+    return homeserver
+  }
+
+  const tick = (): Promise<void> =>
+    new Promise(resolve => setTimeout(resolve, 20))
+
+  it('shows a reply of a thread as deleted, in its thread, while the server has not answered', async () => {
+    const repository = await repositoryHolding(await heldServer(), [
+      aQuestion(),
+      anEvent(
+        '$m',
+        ME,
+        {
+          msgtype: 'm.text',
+          body: 'the canteen',
+          'm.relates_to': { rel_type: 'm.thread', event_id: '$q' }
+        },
+        3
+      )
+    ])
+    const inThread = async (): Promise<unknown> =>
+      ((await repository.timelines.fetchThreadMessages(ROOM_ID, '$q')) ?? [])
+        .filter(message => message.id === '$m')
+        .map(({ text, notice }) => ({ text, notice }))
+    expect(await inThread()).toEqual([{ text: 'the canteen', notice: null }])
+
+    const deleting = repository.messageSender.saveRedaction(ROOM_ID, '$m')
+    await tick()
+
+    expect(await inThread()).toMatchObject([{ notice: 'deleted' }])
+    answer()
+    expect(await deleting).toEqual({ ok: true })
+  })
+
+  it('shows a corrected message as deleted, not its correction, while the server has not answered', async () => {
+    const repository = await repositoryHolding(await heldServer(), [
+      aQuestion(),
+      aReply('$q'),
+      itsEdit()
+    ])
+    const inRoom = async (): Promise<unknown> =>
+      (await repository.timelines.fetchRoomMessages(ROOM_ID))
+        .filter(message => message.id === '$m')
+        .map(({ text, notice }) => ({ text, notice }))
+    expect(await inRoom()).toMatchObject([
+      { text: 'at noon, downstairs', notice: null }
+    ])
+
+    const deleting = repository.messageSender.saveRedaction(ROOM_ID, '$m')
+    await tick()
+
+    expect(await inRoom()).toMatchObject([{ notice: 'deleted' }])
+    expect(JSON.stringify(await inRoom())).not.toContain('noon')
+    answer()
+    expect(await deleting).toEqual({ ok: true })
+  })
+})
+
+/*
+ * A refused deletion puts back only what it took away itself: a message
+ * that someone really deleted stays deleted, whatever the server answers to
+ * a second deletion.
+ */
+describe('MatrixChatRepository, a deletion refused for a message really deleted', () => {
+  let homeserver: FakeHomeserver
+  let answer: () => void = () => undefined
+
+  afterEach(async () => {
+    answer()
+    await homeserver.close()
+  })
+
+  /** A server that refuses, but only once `answer()` is called. */
+  const refusingServer = async (): Promise<FakeHomeserver> => {
+    homeserver = await startFakeHomeserver(
+      403,
+      new Promise<void>(resolve => {
+        answer = resolve
+      })
+    )
+    return homeserver
+  }
+
+  /** The deletion of `$m`, as the sync brings it. */
+  const itsDeletion = (): MatrixEvent =>
+    new MatrixEvent({
+      event_id: '$deletion',
+      room_id: ROOM_ID,
+      sender: BOB,
+      type: EventType.RoomRedaction,
+      origin_server_ts: 9,
+      redacts: '$m',
+      content: { redacts: '$m' }
+    })
+
+  const aMessage = (): MatrixEvent =>
+    anEvent('$m', ME, { msgtype: 'm.text', body: 'delete me' }, 2)
+
+  const messageOf = async (
+    repository: MatrixChatRepository
+  ): Promise<{ text: string; notice: string | null }[]> =>
+    (await repository.timelines.fetchRoomMessages(ROOM_ID))
+      .filter(message => message.id === '$m')
+      .map(({ text, notice }) => ({ text, notice }))
+
+  const tick = (): Promise<void> =>
+    new Promise(resolve => setTimeout(resolve, 20))
+
+  it('keeps a message already deleted as deleted when the server refuses to delete it again', async () => {
+    const { repository } = await roomHolding(await refusingServer(), [
+      aMessage(),
+      itsDeletion()
+    ])
+    expect(await messageOf(repository)).toMatchObject([{ notice: 'deleted' }])
+
+    const deleting = repository.messageSender.saveRedaction(ROOM_ID, '$m')
+    answer()
+
+    expect(await deleting).toEqual({ ok: false, error: 'request_failed' })
+    expect(await messageOf(repository)).toMatchObject([{ notice: 'deleted' }])
+  })
+
+  it('keeps the message deleted when its real deletion came by the sync before the request failed', async () => {
+    const { repository, room } = await roomHolding(await refusingServer(), [
+      aMessage()
+    ])
+    const deleting = repository.messageSender.saveRedaction(ROOM_ID, '$m')
+    await tick()
+    expect(await messageOf(repository)).toMatchObject([{ notice: 'deleted' }])
+
+    await room.addLiveEvents([itsDeletion()], { addToState: false })
+    answer()
+
+    expect(await deleting).toEqual({ ok: false, error: 'request_failed' })
+    expect(await messageOf(repository)).toMatchObject([{ notice: 'deleted' }])
+  })
+})
 
 describe('MatrixChatRepository caption edit', () => {
   let homeserver: FakeHomeserver
@@ -603,11 +884,11 @@ const itsEdit = (): MatrixEvent =>
   )
 
 /** A room of the user, its state there, threads on, holding these events. */
-const repositoryHolding = async (
+const roomHolding = async (
   homeserver: FakeHomeserver,
   events: MatrixEvent[],
   { withState = true }: { withState?: boolean } = {}
-): Promise<MatrixChatRepository> => {
+): Promise<{ repository: MatrixChatRepository; room: Room }> => {
   const client = createClient({
     baseUrl: homeserver.url,
     userId: ME,
@@ -632,11 +913,18 @@ const repositoryHolding = async (
       ])
   await room.addLiveEvents(events, { addToState: false })
   client.store.storeRoom(room)
-  return new MatrixChatRepository(
-    client,
-    new SlidingSync(homeserver.url, new Map(), {}, client, 30_000)
-  )
+  return {
+    repository: new MatrixChatRepository(
+      client,
+      new SlidingSync(homeserver.url, new Map(), {}, client, 30_000)
+    ),
+    room
+  }
 }
+
+const repositoryHolding = async (
+  ...args: Parameters<typeof roomHolding>
+): Promise<MatrixChatRepository> => (await roomHolding(...args)).repository
 
 /** The content of the one event the homeserver received. */
 const copySent = (homeserver: FakeHomeserver): Record<string, unknown> => {

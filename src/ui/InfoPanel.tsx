@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
@@ -74,7 +74,6 @@ import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
   addressBookQuery,
-  chatKeys,
   chatViewQuery,
   membersQuery,
   permissionsQuery,
@@ -87,6 +86,7 @@ import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
 import { useIsMyAssistant } from './useMyBot'
 import { usePublicLink } from './usePublicLink'
+import { useRoomNotificationLevel } from './useRoomNotificationLevel'
 
 export type InfoTab = 'members' | 'media' | 'links' | 'files'
 const INFO_TABS: readonly InfoTab[] = ['members', 'media', 'links', 'files']
@@ -141,7 +141,6 @@ export function InfoPanel({
   const isPaneAlone = useMediaQuery(useTheme().breakpoints.down('md'))
   const { app, accountKey, userId: ownUserId } = useChatApp()
   const [, setSearchParams] = useSearchParams()
-  const queryClient = useQueryClient()
   const { data: view } = useQuery(chatViewQuery(app, accountKey, roomId))
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   const listedRoom = rooms?.find(entry => entry.room.id === roomId)?.room
@@ -215,14 +214,10 @@ export function InfoPanel({
       )
     }
   })
-  const setLevel = useMutation({
-    mutationFn: (level: NotificationLevel) =>
-      app.rooms.setNotificationLevel(roomId, level, 'pointer'),
-    onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: chatKeys.chatView(accountKey, roomId)
-      })
-  })
+  const notifications = useRoomNotificationLevel(
+    roomId,
+    view?.info.notificationLevel
+  )
   /** Back to the conversation; a message opened from here shows in it. */
   const showConversation = (): void => {
     onClose()
@@ -658,14 +653,14 @@ export function InfoPanel({
           <MenuItem
             key={level}
             data-testid={`level-${level}`}
-            disabled={setLevel.isPending}
+            disabled={notifications.isSaving}
             // One choice of three: said checked, not only drawn selected
             role="menuitemradio"
-            aria-checked={level === info.notificationLevel}
-            selected={level === info.notificationLevel}
+            aria-checked={level === notifications.level}
+            selected={level === notifications.level}
             onClick={() => {
               setMoreMenu(null)
-              setLevel.mutate(level)
+              notifications.choose(level)
             }}
           >
             <ListItemIcon>

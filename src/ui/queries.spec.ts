@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, QueryObserver } from '@tanstack/react-query'
 
 import { type ChatApp } from '@/app/createChatApp'
 import { type ChatView } from '@/application/useCases/fetchChatView'
@@ -7,8 +7,10 @@ import { aMessage } from '@/test/builders'
 
 import {
   chatKeys,
+  chatViewQuery,
   FOLLOWS_SYNC,
   keepUnchangedMessages,
+  pinsQuery,
   refreshAccount,
   refreshChanges,
   unreadThreadsQuery
@@ -195,5 +197,162 @@ describe('the unread thread windows', () => {
   it('stay as they are at the end of a response of the sync and at a typing', async () => {
     expect(await refreshedBy({ kind: 'sync' })).toBe(false)
     expect(await refreshedBy({ kind: 'typing', roomId: '!r:x' })).toBe(false)
+  })
+})
+
+describe('a change that comes during the first read of a query', () => {
+  const CHANGE = { kind: 'timeline', roomId: '!r' } as const
+
+  /** A read of the app whose first answer is held, the next ones immediate. */
+  function heldRead<T>(answer: T): {
+    read: jest.Mock<Promise<T>, []>
+    answerFirst: () => void
+  } {
+    let answerFirst = (): void => undefined
+    const first = new Promise<T>(resolve => {
+      answerFirst = () => {
+        resolve(answer)
+      }
+    })
+    const read = jest
+      .fn<Promise<T>, []>()
+      .mockReturnValueOnce(first)
+      .mockResolvedValue(answer)
+    return { read, answerFirst }
+  }
+
+  /** An app that reads only what the case says. */
+  const appReading = (reads: Partial<ChatApp['messages']>): ChatApp => ({
+    ...({} as ChatApp),
+    messages: { ...({} as ChatApp['messages']), ...reads }
+  })
+
+  /** Every read on its way has answered, and nothing started one since. */
+  const settled = async (queryClient: QueryClient): Promise<void> => {
+    for (let turn = 0; turn < 5; turn += 1) {
+      await new Promise(resolve => setTimeout(resolve, 0))
+      while (queryClient.isFetching() > 0)
+        await new Promise(resolve => setTimeout(resolve, 0))
+    }
+  }
+
+  /** The view of the room `!r` on screen, its first read on its way. */
+  function showView(): {
+    queryClient: QueryClient
+    read: jest.Mock
+    answerFirst: () => void
+  } {
+    const queryClient = new QueryClient()
+    const { read, answerFirst } = heldRead<ChatView | null>(null)
+    const app = appReading({ fetchChatView: read })
+    new QueryObserver(queryClient, chatViewQuery(app, 'a', '!r')).subscribe(
+      () => undefined
+    )
+    return { queryClient, read, answerFirst }
+  }
+
+  it('reads the view of the room once more when that read ends', async () => {
+    const { queryClient, read, answerFirst } = showView()
+    expect(read).toHaveBeenCalledTimes(1)
+
+    void refreshChanges(queryClient, 'a', [CHANGE])
+    await new Promise(resolve => setTimeout(resolve, 0))
+    // Nothing new is asked while the first read is on its way
+    expect(read).toHaveBeenCalledTimes(1)
+    answerFirst()
+    await settled(queryClient)
+
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads it once more only, however many changes came meanwhile', async () => {
+    const { queryClient, read, answerFirst } = showView()
+
+    void refreshChanges(queryClient, 'a', [CHANGE])
+    void refreshChanges(queryClient, 'a', [CHANGE, CHANGE])
+    void refreshChanges(queryClient, 'a', [CHANGE])
+    answerFirst()
+    await settled(queryClient)
+
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads the view as usual when no change came during its first read', async () => {
+    const { queryClient, read, answerFirst } = showView()
+
+    answerFirst()
+    await settled(queryClient)
+
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not ask the server twice: the pins are not read again', async () => {
+    const queryClient = new QueryClient()
+    const { read, answerFirst } = heldRead<
+      Awaited<ReturnType<ChatApp['messages']['fetchPins']>>
+    >({ messages: [], canChange: false })
+    const app = appReading({ fetchPins: read })
+    new QueryObserver(queryClient, pinsQuery(app, 'a', '!r')).subscribe(
+      () => undefined
+    )
+
+    void refreshChanges(queryClient, 'a', [CHANGE])
+    void refreshChanges(queryClient, 'a', [CHANGE])
+    answerFirst()
+    await settled(queryClient)
+
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+})
+
+// A cancelled read still runs in the shared worker, and may ask the server
+describe('the reads in flight when the first sync is read', () => {
+  const ROOM = '!r:x'
+  const FIRST_SYNC = [
+    { kind: 'sync' },
+    { kind: 'timeline', roomId: ROOM }
+  ] as const
+
+  /** How many times each view on screen was read, the first read never over. */
+  const readsAfterFirstSync = async (): Promise<Record<string, number>> => {
+    const queryClient = new QueryClient()
+    const views = {
+      rooms: chatKeys.rooms('a'),
+      pins: chatKeys.pins('a', ROOM),
+      chatView: chatKeys.chatView('a', ROOM)
+    }
+    const reads = Object.entries(views).map(([name, queryKey]) => {
+      const queryFn = jest.fn(() => new Promise<never>(() => undefined))
+      const stop = new QueryObserver(queryClient, {
+        queryKey,
+        queryFn
+      }).subscribe(() => undefined)
+      return { name, queryFn, stop }
+    })
+    const tick = (): Promise<void> =>
+      new Promise(resolve => setTimeout(resolve, 0))
+    await tick()
+
+    void refreshChanges(queryClient, 'a', FIRST_SYNC, true)
+    await tick()
+
+    const counts = Object.fromEntries(
+      reads.map(({ name, queryFn }) => [name, queryFn.mock.calls.length])
+    )
+    reads.forEach(({ stop }) => {
+      stop()
+    })
+    queryClient.clear()
+    return counts
+  }
+
+  it('starts again the first read of the room list, begun before the sync', async () => {
+    expect((await readsAfterFirstSync()).rooms).toBe(2)
+  })
+
+  it('never starts a second time the read of the pins or of the conversation of the open room', async () => {
+    const { pins, chatView } = await readsAfterFirstSync()
+
+    expect({ pins, chatView }).toEqual({ pins: 1, chatView: 1 })
   })
 })
