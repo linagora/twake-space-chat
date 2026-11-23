@@ -2,6 +2,7 @@ import { RelationType, type MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { mainEventsOf } from './mainTimeline'
 import { makeIsReadByOthers } from './messageReaders'
+import { redactionsInFlight } from './redactionsInFlight'
 
 /**
  * What the messages of one room read from one another, indexed once for a
@@ -12,6 +13,8 @@ export interface ReadLookup {
   /** The events that refer to this one (a poll's responses and end). */
   referencesTo(eventId: string): readonly MatrixEvent[]
   isReadByOthers(event: MatrixEvent): boolean
+  /** A redaction of the user is on its way for this event. */
+  isBeingRedacted(eventId: string): boolean
 }
 
 export function makeReadLookup(
@@ -34,10 +37,12 @@ export function makeReadLookup(
     }
   }
   const isReadByOthers = makeIsReadByOthers(room, userId, events)
+  const inFlight = redactionsInFlight(events)
   return {
     // An event of a thread is not in the live timeline: the SDK finds it
     findEvent: eventId => byId.get(eventId) ?? room.findEventById(eventId),
     referencesTo: eventId => references.get(eventId) ?? [],
-    isReadByOthers
+    isReadByOthers,
+    isBeingRedacted: eventId => inFlight.has(eventId)
   }
 }

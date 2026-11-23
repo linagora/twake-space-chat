@@ -17,6 +17,7 @@ import {
 
 import { Box, useMediaQuery, useTheme } from '@linagora/twake-mui'
 
+import { FloatingWindowsGap } from '../FloatingWindow/FloatingWindowsGap'
 import { claimsEscape, isFreeEscape } from '../escapeKey'
 import { arriving, EASE_DRAWER } from '../motion'
 import { barShownOnScroll, showBarOnScroll } from '../scrollbarOnScroll'
@@ -409,6 +410,8 @@ export function ChatShell({
             }}
           >
             {end}
+            {/* Its end clears the tabs of the thread windows */}
+            <FloatingWindowsGap />
           </Box>
         ) : null}
       </Box>
