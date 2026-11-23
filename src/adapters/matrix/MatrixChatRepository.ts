@@ -492,7 +492,10 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   saveOpenRoom(roomId: string): Promise<void> {
-    if (roomId !== this.#openRoomId) this.#isOpening = true
+    // Already open: the subscriptions stand, a resend would abort the sync
+    // request in flight
+    if (roomId === this.#openRoomId) return Promise.resolve()
+    this.#isOpening = true
     this.#openRoomId = roomId
     this.#saveSubscriptions()
     return Promise.resolve()

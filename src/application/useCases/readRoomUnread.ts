@@ -4,6 +4,7 @@ import {
   computeSilentUnread,
   emptyReadState,
   type RoomFlags,
+  type RoomReadState,
   type ThreadReadState,
   type UnreadCount
 } from '@/domain/readState'
@@ -17,6 +18,15 @@ export async function readRoomUnread(
     roomList.fetchRoomReadState(roomId),
     roomList.fetchRoomFlags(roomId)
   ])
+  return unreadOf(readState, flags, roomId)
+}
+
+/** The same from a read state and flags already read; none counts nothing. */
+export function unreadOf(
+  readState: RoomReadState | null,
+  flags: RoomFlags,
+  roomId: string
+): { unread: UnreadCount; silentCount: number; flags: RoomFlags } {
   const state = readState ?? emptyReadState(roomId)
   return {
     // Marked unread counts even before the sync brings the read state
