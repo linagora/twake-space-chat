@@ -862,8 +862,10 @@ export function RoomsScreen(): ReactElement {
     }
   }, [isPathEmbedded, location.pathname, location.search])
   const { app, accountKey } = useChatApp()
-  // The panels a room opens later: fetched while the browser is idle
-  useEffect(prefetchPanels, [])
+  // The panels a room opens later, and the emoji names of the language:
+  // fetched while the browser is idle
+  const { lang } = useI18n()
+  useEffect(() => prefetchPanels(lang), [lang])
   const navigate = useNavigate()
   const [, setSearchParams] = useSearchParams()
   // Above the routes: the window stays open while the user moves around the

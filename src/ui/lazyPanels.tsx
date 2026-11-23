@@ -13,10 +13,11 @@ import { requestVersionCheck } from '@linagora/twake-react-new-version'
 import { PickerPlaceholder } from '@/ds/EmojiPicker/PickerPlaceholder'
 
 import { PanelLoadFailed } from './PanelLoadFailed'
+import { loadEmojiCatalog } from './emojis'
 
 // What a room does not need to show itself: each has its own chunk, loaded at
 // its first use and fetched on idle after the first paint (`prefetchPanels`),
-// so that the first use does not wait on the network (D5xx). Only these
+// so that the first use does not wait on the network (D534). Only these
 // wrappers may import them: any other import brings them back in the first page.
 const loaders = {
   CallView: () =>
@@ -130,10 +131,34 @@ export const PipCall = panel<object>(() =>
   import('./calls/PipCall').then(module => ({ default: module.PipCall }))
 )
 
-/** Fetches the chunks once the browser is idle; a failure is the first use's. */
-export function prefetchPanels(): () => void {
+// `navigator.connection` is Chromium only: Safari and Firefox have none, and
+// prefetch as if the user had asked for nothing
+const savesData = (): boolean =>
+  (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+    ?.saveData === true
+
+/**
+ * Fetches ahead what a room opens later, so that its first use waits for
+ * nothing (D534): the chunks of the panels, and the emoji names of `lang`.
+ *
+ * How it works: one `requestIdleCallback` (five seconds at most; a timer of
+ * two seconds where the browser has none) imports every chunk of `loaders`
+ * and calls `loadEmojiCatalog`, which keeps the catalogue it builds: the
+ * picker then reads it from memory. A chunk that fails is fetched again at its
+ * first use, and so are emoji names that failed: `loadEmojiCatalog` forgets a
+ * failed fetch, the picker asks again when it opens.
+ * Nothing is fetched for a user who asked the browser to save data.
+ *
+ * Used by: RoomsScreen, in an Effect.
+ *
+ * @param lang - the language of the app; none fetches no emoji names
+ * @returns what cancels the fetch while it has not started
+ */
+export function prefetchPanels(lang?: string): () => void {
+  if (savesData()) return () => undefined
   const run = (): void => {
     for (const load of Object.values(loaders)) void load().catch(() => null)
+    if (lang) void loadEmojiCatalog(lang).catch(() => null)
   }
   if (typeof requestIdleCallback !== 'function') {
     const timer = setTimeout(run, 2000)

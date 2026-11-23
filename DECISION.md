@@ -11030,3 +11030,12 @@ With a saturated Synapse a deleted message showed as deleted after 2.8 s, and a 
 - **Measured** (bench, delete confirmed, before → after): 210 → 191 ms idle, 805 → 180 ms held, 5.0 s → 209 ms saturated.
 - **Risk**: while a chosen level is held, a change made elsewhere shows only when the panel is mounted again; after a refused deletion the reply count of a thread may lag until its next update.
 - `src/adapters/matrix/MatrixMessageSender.ts`, `MatrixNotificationSettings.ts`, `feedSearchIndex.ts`, `MatrixChatRepository.ts`, `src/ui/useRoomNotificationLevel.ts`, `src/ui/InfoPanel.tsx`; e2e `optimistic-actions.e2e.ts`.
+
+## D788. The call media and the emoji data load before the user waits; nothing ahead with Data Saver (perf bench, 2026-11-22; updates D534)
+
+- **Call**: the LiveKit chunk starts loading when a join starts, beside the token request (`CallMedia.preload`); nobody is announced before the media is connected (D25). A failed chunk still ends in `connection_failed` and is asked again at the next join.
+- **Emoji data**: the idle prefetch of D534 also warms the emoji names of the language of the app; a failed load is tried again the next time.
+- **Data Saver**: no prefetch at all when `navigator.connection.saveData` is true.
+- **Measured** (bench idle): emoji picker first opening 286 → 215 ms.
+- **Risk**: a few hundred kB fetched in the idle time of a page that never opens the picker (as D534 already does for the panels).
+- `src/adapters/livekit/lazyCallMedia.ts`, `src/application/ports/CallMedia.ts`, `src/application/useCases/callJoin.ts`, `src/ui/lazyPanels.tsx`, `src/ui/emojis.ts`, `src/ui/RoomsScreen.tsx`.
