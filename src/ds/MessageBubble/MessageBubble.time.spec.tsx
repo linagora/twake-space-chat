@@ -1,10 +1,10 @@
 /** @jest-environment jsdom */
 // Clément, 2026-11-23: the time of a bubble (with « edited », the pin and the
 // ticks) always sits on its own line under the text, on the right, even for
-// a one-word message; it never shares the last line of the text. (Its paler
-// colour is not checked here: jsdom computes no colour for the time, the
-// colour rule of the Typography does not reach getComputedStyle.)
+// a one-word message; it never shares the last line of the text.
 import { screen } from '@testing-library/react'
+
+import { useTheme } from '@linagora/twake-mui'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -142,5 +142,35 @@ describe('MessageBubble, the time on its own line', () => {
     expect(putsChildrenSideBySide(commonBox(text, time), text, time)).toBe(
       false
     )
+  })
+})
+
+// Clément, 2026-11-23: the time is paler than the text (« Paler than the
+// text »). A browser audit measured the time at the colour of the text: the
+// paler colour never reached it.
+describe('MessageBubble, the time paler than the text', () => {
+  it('draws the time in the disabled text colour of the theme, not the colour of the message text', () => {
+    let disabled = ''
+    const ReadTheme = (): null => {
+      disabled = useTheme().vars.palette.text.disabled
+      return null
+    }
+    renderWithTheme(
+      <>
+        <ReadTheme />
+        <MessageBubble
+          isOwn={false}
+          author="Alice"
+          content="ok"
+          time="10:31"
+          isFirstOfGroup
+        />
+      </>
+    )
+    const time = getComputedStyle(meta()).color
+    const text = getComputedStyle(screen.getByText('ok')).color
+    expect(disabled).not.toBe('')
+    expect(time).toBe(disabled)
+    expect(time).not.toBe(text)
   })
 })

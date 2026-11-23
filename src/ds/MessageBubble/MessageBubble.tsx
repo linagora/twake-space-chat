@@ -261,8 +261,10 @@ function MessageBubbleView({
   const meta = (
     <Typography
       variant="caption"
-      // Paler than the text, in its normal weight (Clément, 2026-11-23)
-      color="text.disabled"
+      // Paler than the text, in its normal weight (Clément, 2026-11-23).
+      // MUI 9 dropped the system props: Typography only knows the palette
+      // keys (`textDisabled`); a path such as `text.disabled` is ignored.
+      color="textDisabled"
       sx={{
         fontWeight: 400,
         ml: 'auto',
