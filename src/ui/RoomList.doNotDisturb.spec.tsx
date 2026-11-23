@@ -16,7 +16,7 @@ import { ToastHost } from './toasts'
 
 /*
  * « Do not disturb » is a bell of the room list header, left of the create
- * pen (Clément, 2026-11-09, D650, updates D439; a moon until D791; the
+ * pen (Clément, 2026-11-09, D650, updates D439; a moon until D792; the
  * Activity bell it sat next to is a tab of the bottom bar since D654).
  * Since 2026-11-10 (Clément) it is the master push rule of the account,
  * `.m.rule.master` (Matrix spec): the bell shows the rule and writes it,

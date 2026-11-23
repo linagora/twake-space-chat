@@ -11060,7 +11060,16 @@ The timeline downloaded the full file of every image for a box about 320 px wide
 - **Risk**: a thumbnail served by `/media/download` is not kept by the thumbnail cache of the service worker.
 - `src/adapters/matrix/matrixAttachments.ts`, `MatrixChatRepository.ts`, `src/application/ports/ChatRepository.ts`, `src/application/useCases/attachments.ts`, `src/domain/attachment.ts`, `src/ds/ImagePreview/ImagePreview.tsx`, `src/ui/MessageItem.tsx`, `ImageAlbum.tsx`, `SharedContent.tsx`, `useAttachmentPreview.ts`; e2e `image-thumbnail-timeline.e2e.ts`.
 
-## D791. Do not disturb is a bell, struck through when on (proposed by Swann, asked by Clément, 2026-11-23; updates D650)
+## D791. A browser perf bench of every user action under server load (asked by Clément, 2026-11-21)
+
+Clément asked for a full performance test of every page and feature on a loaded environment, reported per action as twake-hotspot does.
+
+- **Method**: the production image, headless Chromium, timed in the page from the trusted input event to the painted frame; an open-loop load generator (rate delivered against wanted; a run is valid at 95 % answered and 1 % failures at most) in a container of the network of the e2e stack, never from the host (its load breaks the port forwards of the Docker VM). Levels: idle, held (60 accounts, 6 actions/s), saturated (100 accounts, 20 actions/s). Rows measured with the machine above a load guard (12) are flagged.
+- **Comparing**: `report.mjs <before> <after>`; two images from the same base, measured in turn, and rows that look slower measured again with the order of the images flipped (2026-11-23: every such row changed sign between rounds, following the load of the machine).
+- **Limits**: the calls need the UDP forward of LiveKit; the scenario of the notification level times the menu closing, not the save.
+- `scripts/perf-bench/`, `docs/performance.md`.
+
+## D792. Do not disturb is a bell, struck through when on (proposed by Swann, asked by Clément, 2026-11-23; updates D650)
 
 - **Icon**: the « Do not disturb » button of the room list header (`ui/DoNotDisturbToggle`) shows a bell instead of the moon of D650: an outlined bell while off, a solid bell struck through while on (Material Symbols « notifications » outlined and « notifications_off » filled, `ds/icons`). Its name, its test id `nav-dnd`, `aria-pressed` and what it does stay as D650.
 - **Muted level**: `NotificationsOff` of `ds/icons` (the « none » level of the room info) takes the same Material Symbols drawing, so the two states of the button are of one set; it was the classic Material « NotificationsOff ».
