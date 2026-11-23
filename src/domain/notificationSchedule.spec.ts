@@ -393,7 +393,7 @@ describe('the schedule read from the account data', () => {
 /*
  * The next change of the hours, for the line under the switch (D768): it
  * describes the schedule, never a state of the account (the module or a
- * moon set by hand may differ). `isToday`: before midnight of today, in the
+ * bell set by hand may differ). `isToday`: before midnight of today, in the
  * zone of the schedule.
  */
 describe('the next change of the hours', () => {

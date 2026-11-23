@@ -1,9 +1,9 @@
 // « Do not disturb » is the master push rule of the account, `.m.rule.master`
-// (Matrix spec, push rules; Clément, 2026-11-10): the moon and the preset of
-// « My status » read it and write it, nothing on the device keeps a copy. So
-// it stays after a reload, is the same on every device, follows a change made
-// by another client at once, silences the tab (no notification, no window
-// for a call) and leaves the counts of the app as they were.
+// (Matrix spec, push rules; Clément, 2026-11-10): the bell (D786) and the
+// preset of « My status » read it and write it, nothing on the device keeps
+// a copy. So it stays after a reload, is the same on every device, follows a
+// change made by another client at once, silences the tab (no notification,
+// no window for a call) and leaves the counts of the app as they were.
 //
 // The rule belongs to the account, not to this browser, and silences every
 // session of it: these tests sign in as erin, whom no other test uses (two
@@ -73,18 +73,18 @@ const shownSoFar = ({ browser }: Fixtures): Promise<Shown[]> =>
   browser.evaluate(() => (window as unknown as { e2eShown: Shown[] }).e2eShown)
 
 describe('do not disturb', { serial: true }, () => {
-  test('the moon turns the master rule of the account on: still on after a reload, and « My status » says Do not disturb', async fixtures => {
+  test('the bell turns the master rule of the account on: still on after a reload, and « My status » says Do not disturb', async fixtures => {
     const { browser, screen } = fixtures
     await setsDoNotDisturb(ME, false)
     try {
       await signedIn(fixtures, ME)
-      const moon = screen.getByTestId('nav-dnd')
-      await expect(moon).toHaveAttribute('aria-pressed', 'false', {
+      const bell = screen.getByTestId('nav-dnd')
+      await expect(bell).toHaveAttribute('aria-pressed', 'false', {
         timeout: 30_000
       })
 
-      await moon.click()
-      await expect(moon).toHaveAttribute('aria-pressed', 'true')
+      await bell.click()
+      await expect(bell).toHaveAttribute('aria-pressed', 'true')
       await expect.poll(iHaveDoNotDisturb, { timeout: 30_000 }).toBe(true)
 
       await browser.reload()
@@ -115,23 +115,23 @@ describe('do not disturb', { serial: true }, () => {
     }
   })
 
-  test('another client turning the master rule on or off shows on the moon at once, without a reload', async fixtures => {
+  test('another client turning the master rule on or off shows on the bell at once, without a reload', async fixtures => {
     const { screen } = fixtures
     await setsDoNotDisturb(ME, false)
     try {
       await signedIn(fixtures, ME)
-      const moon = screen.getByTestId('nav-dnd')
-      await expect(moon).toHaveAttribute('aria-pressed', 'false', {
+      const bell = screen.getByTestId('nav-dnd')
+      await expect(bell).toHaveAttribute('aria-pressed', 'false', {
         timeout: 30_000
       })
 
       await setsDoNotDisturb(ME, true)
-      await expect(moon).toHaveAttribute('aria-pressed', 'true', {
+      await expect(bell).toHaveAttribute('aria-pressed', 'true', {
         timeout: 30_000
       })
 
       await setsDoNotDisturb(ME, false)
-      await expect(moon).toHaveAttribute('aria-pressed', 'false', {
+      await expect(bell).toHaveAttribute('aria-pressed', 'false', {
         timeout: 30_000
       })
     } finally {
@@ -139,7 +139,7 @@ describe('do not disturb', { serial: true }, () => {
     }
   })
 
-  // The preset of « My status » turns the rule on, the moon shows it, another
+  // The preset of « My status » turns the rule on, the bell shows it, another
   // preset turns it off (D439)
   test('a user picks a status preset, and Do not disturb follows it (D439)', async fixtures => {
     const { screen } = fixtures
@@ -159,7 +159,7 @@ describe('do not disturb', { serial: true }, () => {
       await screen.getByTestId('status-save').click()
       await expect(screen.getByTestId('status-field')).toHaveCount(0)
 
-      // The moon is on, the server holds the rule, the dialog shows the preset
+      // The bell is on, the server holds the rule, the dialog shows the preset
       await expect(screen.getByTestId('nav-dnd')).toHaveAttribute(
         'aria-pressed',
         'true',
@@ -264,13 +264,13 @@ describe('do not disturb', { serial: true }, () => {
   })
 
   test(
-    'the moon of the room list silences the calls of bob: no window while on, the next call rings once off',
+    'the bell of the room list silences the calls of bob: no window while on, the next call rings once off',
     { timeout: 300_000 },
     async fixtures => {
       const { app, screen } = fixtures
       const stamp = String(Date.now())
-      const quiet = `Moon call ${stamp}`
-      const loud = `Moon off ${stamp}`
+      const quiet = `Bell call ${stamp}`
+      const loud = `Bell off ${stamp}`
       const quietId = await createRoom(quiet, 'Busy now', [], { owner: ME })
       const loudId = await createRoom(loud, 'Free again', [], { owner: ME })
       await setsDoNotDisturb(ME, false)
@@ -278,12 +278,12 @@ describe('do not disturb', { serial: true }, () => {
       try {
         await signedIn(fixtures, ME)
         await recordNotifications(fixtures)
-        const moon = screen.getByTestId('nav-dnd')
-        await expect(moon).toHaveAttribute('aria-pressed', 'false', {
+        const bell = screen.getByTestId('nav-dnd')
+        await expect(bell).toHaveAttribute('aria-pressed', 'false', {
           timeout: 30_000
         })
-        await moon.click()
-        await expect(moon).toHaveAttribute('aria-pressed', 'true')
+        await bell.click()
+        await expect(bell).toHaveAttribute('aria-pressed', 'true')
         // On the server before bob calls: the ring must meet the rule
         await expect.poll(iHaveDoNotDisturb, { timeout: 30_000 }).toBe(true)
 
@@ -301,7 +301,7 @@ describe('do not disturb', { serial: true }, () => {
           )
         ).toEqual([])
 
-        // The first call ends before the moon goes off. A ring that started in
+        // The first call ends before the bell goes off. A ring that started in
         // Do not disturb and still rings when it ends shows: the window reads
         // the rule live (useIsRinging, IncomingCallBanner). Left going, the
         // window that opens below could be that call's, not the second's
@@ -310,10 +310,10 @@ describe('do not disturb', { serial: true }, () => {
           timeout: 60_000
         })
 
-        // The moon again: off, on the server too
+        // The bell again: off, on the server too
         await screen.getByTestId('nav-chat').click()
-        await moon.click()
-        await expect(moon).toHaveAttribute('aria-pressed', 'false')
+        await bell.click()
+        await expect(bell).toHaveAttribute('aria-pressed', 'false')
         await expect.poll(iHaveDoNotDisturb, { timeout: 30_000 }).toBe(false)
 
         // The next call of bob rings: the window, for that call
@@ -373,10 +373,10 @@ describe('do not disturb', { serial: true }, () => {
   // The notification schedule (Clément, 2026-11-20): account data of every
   // device, set in Settings › Notifications and kept by « Save ». A module of
   // Synapse turns the master rule on outside its hours (not on this stack);
-  // the client never writes that rule for it, so the moon stays off. In this
+  // the client never writes that rule for it, so the bell stays off. In this
   // serial group, as it reads erin's master rule; cleared in `finally`.
   test(
-    'the notification schedule set in Settings is kept in the account, in the zone of the browser; the moon stays off; a change from another device shows at once',
+    'the notification schedule set in Settings is kept in the account, in the zone of the browser; the bell stays off; a change from another device shows at once',
     { timeout: 180_000 },
     async fixtures => {
       const { browser, screen } = fixtures
@@ -442,7 +442,7 @@ describe('do not disturb', { serial: true }, () => {
         expect((await mySchedule()).days).toContain(1)
         await expectNoAxeViolations(browser)
 
-        // The moon is not the schedule: off, on the server too
+        // The bell is not the schedule: off, on the server too
         expect(await iHaveDoNotDisturb()).toBe(false)
         await screen.getByTestId('nav-chat').click()
         await expect(screen.getByTestId('nav-dnd')).toHaveAttribute(
