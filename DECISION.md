@@ -10982,3 +10982,11 @@ Feedback from Clément and the product owner: « 💜 💪 2 » reads as one �
 - **Reason**: the feedback above; a count per emoji is what WhatsApp, Slack and Telegram show.
 - **Risk**: several emojis take more width than one pill and wrap on a narrow bubble. `text.disabled` is under the AA contrast (axe does not check contrast, D245). Until the next refresh a reaction just added names the user by their Matrix id on hover. An album of several images passes no reactions to its menu: its quick row highlights nothing.
 - `src/ds/ReactionChips/ReactionChips.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`, `src/ui/useMessageActions.tsx`, `src/ui/toggleReactionAtOnce.ts`, `src/domain/reactionToggle.ts`, `src/adapters/matrix/readMessages.ts`, `src/application/useCases/messageActions.ts`; specs beside them, `ChatPane.reactionInstant.spec.tsx`, `MessageItem.quickReactionsOwn.spec.tsx`, `MessageBubble.time.spec.tsx`, `readMessages.reactions.spec.ts`; e2e `message-extras.e2e.ts` (nightly).
+
+## D783. A suggestion list dismissed by Escape comes back once its trigger is gone (perf bench, 2026-11-22)
+
+After one Escape on a list of « @ », « # », « : » or « / », no list was offered again for a trigger at the same position until a reload (found by the perf bench, 10 times out of 10).
+
+- **Rule**: the dismissal lasts while the trigger character of the dismissed word stays in place (`useDismissal` of `useSuggestions`); once it is erased or replaced, or the message is sent, a new trigger gets its list. Typing on in the same word keeps the list closed.
+- **Risk**: none known; proven in jsdom only until the nightly e2e.
+- `src/ds/Composer/useSuggestions.ts`; specs `Composer.suggestionsEscape.spec.tsx`, e2e `suggestions-escape.e2e.ts`.
