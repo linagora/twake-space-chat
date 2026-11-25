@@ -11101,7 +11101,7 @@ On a reload the personalization dialog opened during the loading for an account 
 - **Why**: Clément, 2026-11-25. An address needs an `@` and a domain ending in 2 letters or more; a Matrix id (`@bob:linagora.com`, a « : » before its server) is never an e-mail.
 - `src/ds/RichText/linkify.ts`, `EmailLinks.tsx`, `sanitizeMessageHtml.ts`, `RichText.tsx`, `src/ui/MailCompose.tsx` (`useMessageEmails`), `MessageItem.tsx`; e2e `email-links.e2e.ts` (nightly).
 
-## D???. A sync that stops is reported and replaced (chat-ng, 2026-11-25)
+## D796. A sync that stops is reported and replaced (chat-ng, 2026-11-25)
 
 Back to a tab after a while (Dia, v0.17.2), Clément saw no new message while his phone had notified them; a message he sent showed and vanished; a reload showed it all. Measured in the code: the sliding sync loop of matrix-js-sdk can end for good without a word. Whatever throws while it reads a response (extensions, room data, the Complete listeners) is outside its `try` (`node_modules/matrix-js-sdk/lib/sliding-sync.js`, `start`, lines 465 to 560); the rejection reaches `client.js:637`, which logs it with `logger.info`, and `quietLogger` dropped every info. The screens then stop updating while the sends still work. A loop can also hang on an await. Besides, a shared worker frozen with the tab was probed at boot only (`reloadIfWorkerDead`, session.tsx).
 
