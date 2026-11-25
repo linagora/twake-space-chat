@@ -24,7 +24,9 @@ import { NewVersionDialog } from '@linagora/twake-react-new-version'
 
 import { BUILD_ID } from '@/app/config'
 import { isEmbedded } from '@/app/embedSignIn'
+import { assignPage } from '@/app/navigatePage'
 import { type InputMethod } from '@/application/analytics/events'
+import { releaseNotesTarget } from '@/domain/releaseNotes'
 import { findSpaceGeneral } from '@/domain/room'
 import { roomIdOfRoute } from '@/domain/roomRoute'
 import { safeDecode } from '@/domain/safeDecode'
@@ -848,6 +850,24 @@ function NoRoomScreen(): ReactElement {
   )
 }
 
+/**
+ * « Reload » of the new version dialog: a full page load of the Release notes
+ * room of the deployment, so that the new build opens on what changed; a user
+ * not in the room gets its preview and « Join » (D581). Undefined, the dialog
+ * reloads the page in place: without that room, and inside Twake Space,
+ * whose frame keeps its one room.
+ * Used by: RoomsScreen.
+ */
+function releaseNotesReload(
+  room: string | null | undefined,
+  isInEmbed: boolean
+): (() => void) | undefined {
+  if (!room || isInEmbed) return undefined
+  return () => {
+    assignPage(releaseNotesTarget(room, window.location.origin))
+  }
+}
+
 export function RoomsScreen(): ReactElement {
   // Inside Twake Space, the room alone, and the calls of every room (D110);
   // a frame of another origin may not ask for notifications
@@ -860,7 +880,7 @@ export function RoomsScreen(): ReactElement {
       lastEmbedPath.current = location.pathname + location.search
     }
   }, [isPathEmbedded, location.pathname, location.search])
-  const { app, accountKey } = useChatApp()
+  const { app, accountKey, releaseNotesRoom } = useChatApp()
   // The panels a room opens later, and the emoji names of the language:
   // fetched while the browser is idle
   const { lang } = useI18n()
@@ -1041,6 +1061,7 @@ export function RoomsScreen(): ReactElement {
         appName="Twake Chat"
         image={NEW_VERSION_IMAGE}
         imageBackground={NEW_VERSION_IMAGE_BACKGROUND}
+        reload={releaseNotesReload(releaseNotesRoom, isInEmbed)}
       />
       <DeletedChatNotice />
       <AnalyticsConsentBar />

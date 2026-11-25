@@ -496,6 +496,8 @@ the GitHub interface.
 Each build has its own id (`BUILD_ID`, the commit in CI) in the bundle and in
 `/version.json`: a tab that reads another id there offers a reload
 (`@linagora/twake-react-new-version`, D594, D684; its panda banner, D698).
+« Reload » opens the Release notes room of `RELEASE_NOTES_ROOM`, with its
+preview and « Join » for a non-member (D820).
 The dialog shows the release notes of `release-notes.json` (one text per
 language, copied into `/version.json` by the build, D744): update that file by
 a pull request before the image is built.
