@@ -250,7 +250,15 @@ function ActivityBody({
       ? emptyText
       : t('activity.found', { smart_count: shown.length })
   return (
-    <Stack grow scroll paddingY={1} gap={2}>
+    // The scroller of the room list: same gutters, so the same margins
+    <Stack
+      grow
+      scroll
+      barOnScroll
+      scrollbarGutter="stable both-edges"
+      paddingY={1}
+      gap={2}
+    >
       {/* What a search or a chip leaves, said when it changes (WCAG 4.1.3) */}
       <LiveStatus text={!hasSearch && filter === 'all' ? '' : statusText} />
       {shown.length === 0 ? (

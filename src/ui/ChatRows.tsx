@@ -41,7 +41,7 @@ export function ChatRows({
     <div data-testid={testId}>
       <GroupLabel>{title}</GroupLabel>
       <PanelSurface isFlush>
-        <ListRows disablePadding>
+        <ListRows disablePadding hasAvatars>
           {rows.map(row => (
             <ListItem key={row.id} disablePadding>
               <ListRowButton
