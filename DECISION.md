@@ -11085,7 +11085,7 @@ A call was unusable: the others did not hear the user, who heard them, and the c
 - Not proven to be the cause of that call: the browser of the meeting was not inspected. The other leads (the media key of an encrypted call, a machine saturated by the blur, the network) stay open.
 - `src/adapters/livekit/LiveKitCallMedia.ts`; spec `LiveKitCallMedia.spec.ts` (« before a call: … »).
 
-## Dxxx. The first-run dialog reads the steps seen from the server before the first sync (Clément, 2026-11-25; fixes D686)
+## D794. The first-run dialog reads the steps seen from the server before the first sync (Clément, 2026-11-25; fixes D686)
 
 On a reload the personalization dialog opened during the loading for an account that had seen every step. The steps seen were read from the account data held by the client, empty until the first sliding sync brings it: « nothing seen » was cached for the session, against D686 (« it waits for the account data »).
 
