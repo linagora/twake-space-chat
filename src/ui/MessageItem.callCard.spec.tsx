@@ -180,7 +180,7 @@ describe('the card of a call that goes on, root of its thread', () => {
     const { onOpenThread } = renderCard(callRoot(ongoing))
 
     const summary = await screen.findByTestId('thread-card')
-    expect(within(summary).getByText(': Can you hear me')).toBeTruthy()
+    expect(within(summary).getByText('1 comment')).toBeTruthy()
     fireEvent.click(summary)
 
     expect(onOpenThread).toHaveBeenCalledWith('$root')
@@ -222,6 +222,6 @@ describe('the card of a call that is over, root of its thread', () => {
     )
 
     const summary = await screen.findByTestId('thread-card')
-    expect(within(summary).getByText(': Can you hear me')).toBeTruthy()
+    expect(within(summary).getByText('1 comment')).toBeTruthy()
   })
 })
