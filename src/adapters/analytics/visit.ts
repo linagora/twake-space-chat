@@ -11,9 +11,9 @@ export interface Visit {
 
 const parse = (raw: string | null): Visit | null => {
   try {
-    const value: unknown = JSON.parse(raw ?? 'null')
-    if (typeof value !== 'object' || value === null) return null
-    const { id, lastAt } = value as Partial<Visit>
+    // A missing key reads "null" and a non-object reads as an object without
+    // fields: both fail the checks below
+    const { id, lastAt } = Object(JSON.parse(String(raw))) as Partial<Visit>
     return typeof id === 'string' &&
       UUID_V4.test(id) &&
       typeof lastAt === 'number'
