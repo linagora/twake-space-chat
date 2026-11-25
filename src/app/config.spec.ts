@@ -120,6 +120,45 @@ describe('readConfig', () => {
     ).toBe(null)
   })
 
+  // Need of 2026-11-25 (Clément): « Reload » of the new version dialog lands
+  // on the Release notes room of the deployment, named by its id or alias
+  describe('the Release notes room', () => {
+    const roomOf = (value: string | undefined): string | null =>
+      readConfig({ RELEASE_NOTES_ROOM: value } as Window).releaseNotesRoom
+
+    it('is none when the deployment names none', () => {
+      expect(readConfig({} as Window).releaseNotesRoom).toBe(null)
+      expect(roomOf('')).toBe(null)
+    })
+
+    it('is a room id with its server', () => {
+      expect(roomOf('!notes:twake.app')).toBe('!notes:twake.app')
+    })
+
+    it('is an alias with its server', () => {
+      expect(roomOf('#release-notes:twake.app')).toBe(
+        '#release-notes:twake.app'
+      )
+    })
+
+    it('keeps the port of the server', () => {
+      expect(roomOf('!notes:twake.app:8448')).toBe('!notes:twake.app:8448')
+    })
+
+    it('is none without a server part', () => {
+      expect(roomOf('!notes')).toBe(null)
+      expect(roomOf('#release-notes')).toBe(null)
+      expect(roomOf('!notes:')).toBe(null)
+    })
+
+    it('is none for anything that is no room id nor alias', () => {
+      expect(roomOf('release-notes')).toBe(null)
+      expect(roomOf('@bob:twake.app')).toBe(null)
+      expect(roomOf('javascript:alert(1)')).toBe(null)
+      expect(roomOf('https://evil.test/rooms/!notes:twake.app')).toBe(null)
+    })
+  })
+
   it('turns Sentry on with a DSN, and the feedback only with the flag', () => {
     const dsn = 'https://abc123@sentry.test/7'
     expect(readConfig({} as Window).sentry).toBe(null)

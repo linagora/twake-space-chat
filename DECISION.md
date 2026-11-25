@@ -11324,3 +11324,25 @@ The account « IA de Clément » (`@cguyon-bot`) and the bridge `@cs-bridge-bot`
 - Matrix spec (D418): no deviation. The spec marks no bot, so this is a heuristic on the id, like the `@bot_` / `@hermes_` one of D27.
 - Risk: a person whose localpart ends in `-bot` / `_bot` is shown as a bot.
 - `src/domain/botCommand.ts`, `src/ui/ProfilePanel.tsx`; specs `botCommand.spec.ts`, `botCommands.spec.ts`, `readMessages.spec.ts`.
+
+## D820. « Reload » of the new version dialog opens the Release notes room (asked by Clément, 2026-11-25; updates D744)
+
+> « Cette dialog peut être plus large, au moins x1.5, cette dialog doit afficher 4 points importants, faut retirer le Pas maintenant, et après rechargement ils doivent arriver sur la page de Notes de release. Et si ils sont pas dedans, ils doivent avoir la preview du salon avec le bouton pour rejoindre »
+
+- **Dialog** (`@linagora/twake-react-new-version`, twake-libs #93): 720 px wide instead of 480, still a small dialog on a phone; « Reload » alone, « Not now » removed. Escape and a click outside still decline the build for the tab.
+- **Notes**: `release-notes.json` holds the 4 points that matter most; the whole note stays in the Release notes rooms.
+- **Landing**: `RELEASE_NOTES_ROOM` (run time, `!id:server` or `#alias:server`) names the room of the deployment. « Reload » loads `/rooms/<room>?via=<server of the room>` (`releaseNotesTarget`); a user not in it gets its preview and « Join » (D581). Without it, and inside Twake Space (`/embed/`, whose frame keeps its one room), the page reloads in place.
+- **Matrix spec** (D418): no deviation, a room link with `via`.
+- **Risk**: a deployment without `RELEASE_NOTES_ROOM` keeps the plain reload; a private room previews as « private or missing ».
+- `src/app/config.ts`, `src/domain/releaseNotes.ts`, `src/ui/RoomsScreen.tsx`, `docker/40-twake-env.sh`, `docs/deploy.md`, `docs/release.md`; e2e `new-version.e2e.ts`.
+
+## D821. A setting pops a call out into its window as soon as it starts (asked by Clément, 2026-11-25; completes D618, D619)
+
+> « Dans les options de personnalisation faut aussi ajouter le décrochage auto des visio dans une fenêtre séparée, si c'est activé (pas par défaut) dès qu'on lance un appel ça décroche la fenêtre »
+
+- **Setting**: Settings › Personalization › « Calls » › « Pop calls out into a window » (`popOutCalls` of `twake-chat.display`), off by default; hidden where the browser has no Document Picture-in-Picture (`canPopOutCall`) and inside Twake Space. Counted as `display_setting_changed` / `pop_out_calls`.
+- **When on**: the click that starts or joins a call (pre-call screen, voice room row, « Answer » of a ring) asks for the window of D618 within that click, since the browser requires a user gesture; `PipCall` fills that same window once the call is up. One pending window at a time (`popOut.ts`); it closes when the join fails or the ring ended.
+- **Not popped out**: an answer from the system notification (no gesture: the call stays in the page, D618's tab switch still applies), inside Twake Space, the `meetIframe` frame (D657). A refused window leaves the call in the page.
+- **Matrix spec** (D418): not concerned, a preference of the device.
+- **Risk**: a slow first click may lose the gesture on some browsers; the call then stays in the page.
+- `src/ui/calls/popOut.ts`, `src/ui/calls/useJoinCall.ts`, `src/ui/calls/PipCall.tsx`, `src/ui/AppearanceSettings.tsx`, `src/ui/displayPreferences.ts`; e2e `calls.e2e.ts`.
