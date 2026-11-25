@@ -20,8 +20,11 @@ const POLL_MS = 20_000
 const ROOM = '!room:hs.test'
 
 interface Server {
-  /** Each request answers after POLL_MS, rooms in it when asked. */
-  answers: 'in-time' | 'never'
+  /**
+   * Each request answers after POLL_MS, rooms in it when asked; or never;
+   * or fails at once with no HTTP status, as fetch does offline.
+   */
+  answers: 'in-time' | 'never' | 'offline'
   withRoom: boolean
   requests: number
 }
@@ -38,6 +41,12 @@ function slidingSyncOn(server: Server): SlidingSync {
           reject(aborted)
         })
         if (server.answers === 'never') return
+        if (server.answers === 'offline') {
+          const offline = new Error('Failed to fetch')
+          offline.name = 'ConnectionError'
+          reject(offline)
+          return
+        }
         setTimeout(() => {
           pos += 1
           resolve({
@@ -68,6 +77,11 @@ const later = async (ms: number): Promise<void> => {
   await jest.advanceTimersByTimeAsync(ms)
 }
 
+/** The tab or worker sleeps: the clock moves on, no timer runs meanwhile. */
+const frozenFor = (ms: number): void => {
+  jest.setSystemTime(Date.now() + ms)
+}
+
 let server: Server
 beforeEach(() => {
   jest.useFakeTimers()
@@ -75,6 +89,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   jest.useRealTimers()
+  jest.restoreAllMocks()
 })
 
 describe('the watch of the sliding sync', () => {
@@ -163,6 +178,83 @@ describe('the watch of the sliding sync', () => {
 
     unwatch()
     await later(10 * SYNC_STALL_MS)
+
+    expect(stopped).not.toHaveBeenCalled()
+  })
+
+  it('says nothing while offline: the SDK keeps asking, every 5 s', async () => {
+    server.answers = 'offline'
+    const sync = slidingSyncOn(server)
+    const stopped = jest.fn()
+    watchSync(sync, stopped)
+    // The SDK logs each failed request; not the subject here
+    jest.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    runLoop(sync)
+    await later(10 * SYNC_STALL_MS)
+
+    expect(server.requests).toBeGreaterThan(100)
+    expect(stopped).not.toHaveBeenCalled()
+  })
+
+  it('says nothing when a frozen tab wakes up, the loop not yet run', async () => {
+    server.answers = 'never'
+    const sync = slidingSyncOn(server)
+    const stopped = jest.fn()
+    watchSync(sync, stopped)
+    runLoop(sync)
+
+    frozenFor(10 * 60_000)
+    await later(10_000)
+
+    expect(stopped).not.toHaveBeenCalled()
+  })
+
+  it('still tells a stall that lasts after the tab woke up', async () => {
+    server.answers = 'never'
+    const sync = slidingSyncOn(server)
+    const stopped = jest.fn()
+    watchSync(sync, stopped)
+    runLoop(sync)
+    frozenFor(10 * 60_000)
+    await later(10_000)
+
+    await later(SYNC_STALL_MS - 1000)
+    expect(stopped).not.toHaveBeenCalled()
+
+    await later(2000)
+    expect(stopped).toHaveBeenCalledTimes(1)
+    expect(stopped).toHaveBeenCalledWith('no-response')
+  })
+
+  it('still tells a stall when a busy thread delays a check by 10 s', async () => {
+    server.answers = 'never'
+    const sync = slidingSyncOn(server)
+    const stopped = jest.fn()
+    watchSync(sync, stopped)
+    runLoop(sync)
+    await later(SYNC_STALL_MS - 10_000)
+    expect(stopped).not.toHaveBeenCalled()
+
+    // The next check comes 10 s past its time: late, not asleep
+    frozenFor(10_000)
+    await later(10_000)
+
+    expect(stopped).toHaveBeenCalledWith('no-response')
+  })
+
+  it('says nothing when the loop ends after it is itself stopped', async () => {
+    server.withRoom = true
+    const sync = slidingSyncOn(server)
+    sync.on(SlidingSyncEvent.RoomData, () => {
+      throw new TypeError('cannot read')
+    })
+    const stopped = jest.fn()
+    const unwatch = watchSync(sync, stopped)
+    runLoop(sync)
+
+    unwatch()
+    await later(POLL_MS + 1)
 
     expect(stopped).not.toHaveBeenCalled()
   })
