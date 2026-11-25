@@ -160,7 +160,7 @@ settled in silence (D620).
   never inside Twake Space; meanwhile the page shows only a band, « Bring back » and hang up (D646), and the return to the
   tab closes it, whatever the browser (D646); « Pop out of the tab » of the window menu
   opens it by hand (Firefox 151, D619). With « Pop calls out into a window »
-  of Settings › Personalization (off by default, D???), the click that starts,
+  of Settings › Personalization (off by default, D821), the click that starts,
   joins or answers a call asks for that window at once (`requestCallWindow`,
   decided by `useCallWindowAtClick`), which `PipCall` fills once the call is
   up and a failed join closes; never inside Twake Space nor in the frame of
