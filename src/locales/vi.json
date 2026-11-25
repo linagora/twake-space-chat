@@ -165,7 +165,7 @@
       "canceled": "Đã hủy"
     },
     "thread": "Chuỗi",
-    "messageCount": "%{smart_count} tin nhắn",
+    "commentCount": "%{smart_count} bình luận",
     "download": "Tải xuống %{name}",
     "openImage": "Mở %{name}",
     "openAttachment": "Mở %{name}",
