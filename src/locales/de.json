@@ -75,8 +75,7 @@
     "version": "Version %{version}",
     "fold": "Räume von %{name} ausblenden",
     "unfold": "Räume von %{name} anzeigen",
-    "addSubspace": "Unterbereich hinzufügen",
-    "addSubspaceTo": "Unterbereich hinzufügen zu %{name}",
+    "addTo": "Hinzufügen zu %{name}",
     "favourites": "Favoriten",
     "lowPriority": "Niedrige Priorität",
     "pin": "Anheften",
@@ -576,6 +575,7 @@
       "addressTaken": "Diese Adresse ist vergeben: Wählen Sie eine andere."
     },
     "hub": "Erstellen",
+    "hubIn": "Erstellen in %{name}",
     "addPeople": "Personen hinzufügen",
     "groupTitle": "Gruppe erstellen",
     "groupName": "Gruppenname",

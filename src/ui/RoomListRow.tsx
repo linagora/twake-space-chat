@@ -23,6 +23,10 @@ export interface RoomListRowActions {
   select: (roomId: string, isRange: boolean) => void
   left: (roomId: string) => void
   fold: (spaceId: string, isOpen: boolean) => void
+  /**
+   * The « + » of a space: its Create page. Still named after the subspace it
+   * once made, as its specs call it (2026-11-25).
+   */
   addSubspace: (spaceId: string) => void
 }
 
@@ -132,13 +136,12 @@ export const RoomListRow = memo(function RoomListRow({
         actions.select(id, isRange)
       }}
       action={
-        // A subspace of a space at the top, left of its menu, for whoever
-        // may add a room to it (`m.space.child`): never a refusal at the end
+        // The Create page of a space, left of its menu, for whoever may add
+        // a room to it (`m.space.child`): never a refusal at the end
         canAddSubspace ? (
           <IconAction
             size="small"
-            label={t('rooms.addSubspaceTo', { name: room.name || id })}
-            tooltip={t('rooms.addSubspace')}
+            label={t('rooms.addTo', { name: room.name || id })}
             data-testid="add-subspace"
             onClick={() => {
               actions.addSubspace(id)

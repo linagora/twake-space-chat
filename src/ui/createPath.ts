@@ -39,12 +39,16 @@ export function createPath(
   if (options.parent) query.set('parent', options.parent)
   if (options.name) query.set('name', options.name)
   const search = query.toString()
-  return `${isEmbedded(pathname) ? '/embed' : createBase(pathname)}/new/${kind}${search ? `?${search}` : ''}`
+  return `${createHubPath(pathname)}/${kind}${search ? `?${search}` : ''}`
 }
 
-/** The Create page, in the main view beside the room list (D326). */
-export function createHubPath(pathname: string): string {
-  return `${isEmbedded(pathname) ? '/embed' : createBase(pathname)}/new`
+/**
+ * The Create page, in the main view beside the room list (D326); with
+ * `parent`, the one of that space (`?parent=`), its « + » in the list.
+ */
+export function createHubPath(pathname: string, parent?: string): string {
+  const hub = `${isEmbedded(pathname) ? '/embed' : createBase(pathname)}/new`
+  return parent ? `${hub}?${new URLSearchParams({ parent }).toString()}` : hub
 }
 
 /** The kind a path names, the group when it names none we know. */

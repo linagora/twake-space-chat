@@ -5,6 +5,7 @@ import type * as ReactModule from 'react'
 import { createElement } from 'react'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { NO_PERMISSIONS } from '@/domain/roomManagement'
 import type * as RoomRowModule from '@/ds/RoomRow/RoomRow'
 import { type RoomRowProps } from '@/ds/RoomRow/RoomRow'
 import { itShowsItsBarWhileScrolling } from '@/test/barShownOnScroll'
@@ -45,9 +46,11 @@ jest.mock('react-router', () => {
       const found = /^\/rooms\/([^/]+)$/.exec(usePath())
       return found ? { params: { roomId: found[1] } } : null
     },
-    useNavigate: () => () => undefined
+    useNavigate: () => mockNavigate
   }
 })
+// Where the list sends the user: the last path it navigated to
+const mockNavigate = jest.fn()
 
 // Every draw of a row, by its name: what a change costs the list
 const mockDrawn: string[] = []
@@ -654,6 +657,52 @@ describe('a space in the room list, by its most recent room', () => {
       await waitFor(() => {
         expect(namesShown()).toEqual(['Projet', 'Dev', 'Bob'])
       })
+    })
+  })
+
+  // Need of 2026-11-25 (Clément): the « + » of a space row opens the Create
+  // page of that space (group, feed, space or broadcast in it), no longer
+  // the form of a new subspace
+  describe('the « + » of its row', () => {
+    const rooms = mockApp.rooms as Record<string, unknown>
+    beforeEach(() => {
+      mockNavigate.mockClear()
+      rooms.fetchPermissions = () =>
+        Promise.resolve({ ...NO_PERMISSIONS, canAddChildren: true })
+    })
+    afterEach(() => {
+      delete rooms.fetchPermissions
+    })
+
+    /** Where the last navigation went: its path and the parent it names. */
+    const lastNavigation = (): { path: string; parent: string | null } => {
+      const target = (mockNavigate.mock.calls as unknown[][]).at(-1)?.[0]
+      if (typeof target !== 'string') throw new Error('no navigation')
+      const url = new URL(target, 'http://localhost')
+      return { path: url.pathname, parent: url.searchParams.get('parent') }
+    }
+
+    it('opens the Create page of that space, beside the open room', async () => {
+      await renderRooms([
+        aSpace('Projet', now - DAY),
+        aChannel('Dev', now - MINUTE, 'Projet')
+      ])
+
+      fireEvent.click(await screen.findByTestId('add-subspace'))
+
+      expect(lastNavigation()).toEqual({
+        path: '/rooms/!room0/new',
+        parent: '!Projet'
+      })
+    })
+
+    it('opens the Create page of that space when no room is open', async () => {
+      mockRoute.path = '/'
+      await renderRooms([aSpace('Projet', now - DAY)])
+
+      fireEvent.click(await screen.findByTestId('add-subspace'))
+
+      expect(lastNavigation()).toEqual({ path: '/new', parent: '!Projet' })
     })
   })
 

@@ -75,8 +75,7 @@
     "version": "Phiên bản %{version}",
     "fold": "Ẩn các phòng của %{name}",
     "unfold": "Hiện các phòng của %{name}",
-    "addSubspace": "Thêm không gian con",
-    "addSubspaceTo": "Thêm không gian con vào %{name}",
+    "addTo": "Thêm vào %{name}",
     "favourites": "Yêu thích",
     "lowPriority": "Ưu tiên thấp",
     "pin": "Ghim",
@@ -576,6 +575,7 @@
       "addressTaken": "Địa chỉ này đã được dùng: hãy chọn địa chỉ khác."
     },
     "hub": "Tạo",
+    "hubIn": "Tạo trong %{name}",
     "addPeople": "Thêm người",
     "groupTitle": "Tạo nhóm",
     "groupName": "Tên nhóm",

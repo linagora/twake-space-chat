@@ -1,0 +1,227 @@
+/** @jest-environment jsdom */
+import { act, fireEvent, screen } from '@testing-library/react'
+
+import { I18nProvider } from '@/app/i18n'
+import { type Contact } from '@/domain/contact'
+import { aRoom } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
+
+import { CreatePage } from './CreatePage'
+
+/*
+ * Need of 2026-11-25 (Clément): the « + » of a space row opens the Create
+ * page for that space. It says for which space, its four kinds (group, feed,
+ * space, broadcast) each open their form with that space chosen as parent,
+ * no contact is offered (a direct room is never in a space), Back returns
+ * where the user was, and inside Twake Space the same under `/embed/`.
+ */
+
+const mockNavigate = jest.fn()
+const mockLocation = { pathname: '/new', search: '' }
+jest.mock('react-router', () => ({
+  useNavigate: () => mockNavigate,
+  useLocation: () => ({ ...mockLocation, state: null, key: 'k' }),
+  useSearchParams: () => [
+    new URLSearchParams(mockLocation.search),
+    () => undefined
+  ],
+  useParams: () => ({}),
+  useMatch: () => null
+}))
+
+const SPACE = '!alpha:localhost'
+const ROOM_PATH = `/rooms/${encodeURIComponent('!open:localhost')}`
+const VEXMIRA: Contact = {
+  userId: '@vexmira:localhost',
+  displayName: 'Vexmira Quill',
+  firstName: null,
+  lastName: null,
+  emails: [],
+  phones: [],
+  avatarUrl: null
+}
+
+async function renderPage(
+  pathname: string,
+  search: string,
+  lang: 'en' | 'fr' = 'en'
+): Promise<void> {
+  mockNavigate.mockClear()
+  mockLocation.pathname = pathname
+  mockLocation.search = search
+  stubMediaBrowser()
+  renderInChatApp(
+    <I18nProvider lang={lang}>
+      <CreatePage />
+    </I18nProvider>,
+    new InMemoryChatRepository({
+      rooms: [
+        aRoom({ id: SPACE, name: 'Alpha', isSpace: true }),
+        aRoom({
+          id: '!dm:localhost',
+          name: 'Vexmira Quill',
+          kind: 'direct',
+          directUserId: VEXMIRA.userId
+        })
+      ],
+      messages: {}
+    }),
+    new InMemoryRoomManagement(),
+    {},
+    { directory: new InMemoryDirectory({ contacts: [VEXMIRA] }) }
+  )
+  // Every read of the fakes answered: what is not on screen by then never is
+  for (let tick = 0; tick < 6; tick += 1) {
+    await act(() => new Promise(resolve => setTimeout(resolve, 0)))
+  }
+}
+
+const inSpace = `?parent=${encodeURIComponent(SPACE)}`
+
+/** Where the last navigation went: its path and the parent it names. */
+function lastNavigation(): { path: string; parent: string | null } {
+  const target = (mockNavigate.mock.calls as unknown[][]).at(-1)?.[0]
+  if (typeof target !== 'string') throw new Error('no navigation')
+  const url = new URL(target, 'http://localhost')
+  return { path: url.pathname, parent: url.searchParams.get('parent') }
+}
+
+/** A kind reads its name, then what it makes. */
+const startsWith = (name: string): RegExp => new RegExp(`^${name}`)
+
+const KINDS = [
+  ['New group chat', 'group'],
+  ['New feed', 'feed'],
+  ['New Space', 'space'],
+  ['New broadcast', 'page']
+] as const
+
+describe('the Create page opened for a space (the « + » of its row)', () => {
+  it('says for which space it creates, « Create in Alpha »', async () => {
+    await renderPage('/new', inSpace)
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Create in Alpha' })
+    ).toBeTruthy()
+  })
+
+  it('says it in French, « Créer dans Alpha »', async () => {
+    await renderPage('/new', inSpace, 'fr')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Créer dans Alpha' })
+    ).toBeTruthy()
+  })
+
+  it.each(KINDS)(
+    '« %s » opens its form with the space already chosen as parent',
+    async (name, kind) => {
+      await renderPage('/new', inSpace)
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: startsWith(name) })
+      )
+
+      expect(lastNavigation()).toEqual({
+        path: `/new/${kind}`,
+        parent: SPACE
+      })
+    }
+  )
+
+  it('opened beside a room, a kind opens its form beside that room, with the space as parent', async () => {
+    await renderPage(`${ROOM_PATH}/new`, inSpace)
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: startsWith('New feed') })
+    )
+
+    expect(lastNavigation()).toEqual({
+      path: `${ROOM_PATH}/new/feed`,
+      parent: SPACE
+    })
+  })
+
+  it('offers no contact: a direct conversation is never in a space', async () => {
+    await renderPage('/new', inSpace)
+    await screen.findByRole('heading', { level: 1, name: 'Create in Alpha' })
+
+    expect(screen.queryByText('Vexmira Quill')).toBeNull()
+    expect(screen.queryByTestId('create-contact')).toBeNull()
+  })
+
+  it('Back returns to the room the user was in', async () => {
+    await renderPage(`${ROOM_PATH}/new`, inSpace)
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Back to the conversations' })
+    )
+
+    expect(lastNavigation().path).toBe(ROOM_PATH)
+  })
+
+  it('Back returns to the list when no room was open', async () => {
+    await renderPage('/new', inSpace)
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Back to the conversations' })
+    )
+
+    expect(lastNavigation().path).toBe('/')
+  })
+
+  it.each(KINDS)(
+    'inside Twake Space, « %s » opens its form under /embed/ with the space as parent',
+    async (name, kind) => {
+      await renderPage('/embed/new', inSpace)
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: startsWith(name) })
+      )
+
+      expect(lastNavigation()).toEqual({
+        path: `/embed/new/${kind}`,
+        parent: SPACE
+      })
+    }
+  )
+
+  it('inside Twake Space, it also says for which space it creates', async () => {
+    await renderPage('/embed/new', inSpace)
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Create in Alpha' })
+    ).toBeTruthy()
+  })
+})
+
+describe('the Create page opened without a space (the pen of the list)', () => {
+  it('keeps its title « Create »', async () => {
+    await renderPage('/new', '')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Create' })
+    ).toBeTruthy()
+  })
+
+  it('still offers the contacts, each opening a direct conversation', async () => {
+    await renderPage('/new', '')
+
+    expect(
+      (await screen.findAllByText('Vexmira Quill')).length
+    ).toBeGreaterThan(0)
+  })
+
+  it('opens a form with no parent chosen', async () => {
+    await renderPage('/new', '')
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: startsWith('New group chat') })
+    )
+
+    expect(lastNavigation()).toEqual({ path: '/new/group', parent: null })
+  })
+})

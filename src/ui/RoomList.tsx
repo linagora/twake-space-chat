@@ -73,7 +73,7 @@ import { RoomSelectionBar } from './RoomSelectionBar'
 import { useToggleVoiceRoom, useVoiceCalls } from './VoiceRooms'
 import { describeCallError } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
-import { createHubPath, createPath, type CreateKind } from './createPath'
+import { createHubPath } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
 import { foldedSpaceEntry } from './foldedSpaceUnread'
@@ -183,9 +183,6 @@ export function RoomList(): ReactElement {
   const [anchorId, setAnchorId] = useState<string | null>(null)
   // The pen opens the Create page, the folder the form of a Space (D187)
   const { pathname, search } = location
-  const startCreating = (kind: CreateKind, parent?: string): void => {
-    void navigate(createPath(kind, pathname, { parent }))
-  }
   const [folded, toggleFolded] = useFolded(
     STORAGE_KEYS.foldedSpaces,
     accountKey
@@ -463,7 +460,7 @@ export function RoomList(): ReactElement {
       })
     },
     addSubspace: spaceId => {
-      startCreating('space', spaceId)
+      void navigate(createHubPath(pathname, spaceId))
     }
   }
   const latestRowHandlers = useRef(rowHandlers)
