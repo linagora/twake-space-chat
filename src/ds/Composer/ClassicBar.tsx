@@ -2,7 +2,7 @@
 // the Scribe chip at its left, the Scribe as an icon beside the text on a
 // phone. The row of tools of the new layout is `ComposerBar`; the logic (the
 // formats, the Scribe, the link) is `useFormatting`, the same for both.
-import { useId, type ReactElement } from 'react'
+import { useId, type ReactElement, type ReactNode } from 'react'
 
 import { Assistant, Icon } from '@linagora/twake-icons'
 import {
@@ -32,6 +32,8 @@ interface ClassicProps {
   disabled: boolean
   /** No text to rewrite: the Scribe waits. */
   isTextEmpty: boolean
+  /** The eye of the Markdown preview, at the end of the formats. */
+  preview?: ReactNode
 }
 
 /** The chip « Scribe »; opened, its options follow it and the formats fold. */
@@ -113,8 +115,9 @@ function FoldingFormats({
   isFolded,
   labels,
   formats,
-  disabled
-}: Pick<ClassicProps, 'labels' | 'formats' | 'disabled'> & {
+  disabled,
+  preview
+}: Pick<ClassicProps, 'labels' | 'formats' | 'disabled' | 'preview'> & {
   isFolded: boolean
 }): ReactElement {
   return (
@@ -150,7 +153,9 @@ function FoldingFormats({
           // Clipped only while folded: the focus rings show
           overflow: isFolded ? 'hidden' : 'visible'
         }}
-      />
+      >
+        {preview}
+      </FormatToolbar>
     </Box>
   )
 }
@@ -219,6 +224,7 @@ export function ClassicToolbar(props: ClassicProps): ReactElement | null {
         labels={labels}
         formats={formats}
         disabled={disabled}
+        preview={props.preview}
       />
     </Box>
   )

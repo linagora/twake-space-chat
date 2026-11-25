@@ -1,4 +1,4 @@
-import { markdownToHtml } from './markdown'
+import { escapeHtml, markdownToHtml } from './markdown'
 
 describe('markdownToHtml', () => {
   it('leaves a plain text alone', () => {
@@ -200,5 +200,11 @@ describe('markdownToHtml', () => {
     expect(markdownToHtml('**<img src=x onerror=alert(1)>**')).toBe(
       '<strong>&lt;img src=x onerror=alert(1)&gt;</strong>'
     )
+  })
+})
+
+describe('escapeHtml', () => {
+  it('escapes what would start a tag or an entity', () => {
+    expect(escapeHtml('a < b && c > d')).toBe('a &lt; b &amp;&amp; c &gt; d')
   })
 })
