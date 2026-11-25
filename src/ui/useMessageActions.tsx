@@ -63,6 +63,7 @@ import {
   permissionsQuery,
   pinsQuery,
   roomListQuery,
+  roomMeetingsQuery,
   savedQuery
 } from './queries'
 import { showToast } from './toasts'
@@ -116,6 +117,11 @@ export interface MessageActions {
   pin?: { isPinned: boolean; onToggle: () => void }
   /** Saved for the user alone (D59). */
   save: { isSaved: boolean; onToggle: () => void }
+  /**
+   * A meeting card not yet associated with the room, for who may change its
+   * meetings (lot 3 of Meetings in Chat): « Associate with the room ».
+   */
+  onAssociateMeeting?: () => void
 }
 
 /**
@@ -238,6 +244,14 @@ export function useMessageActions(
   const [messageDialog, setMessageDialog] = useState<MessageDialog>(null)
   const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   const canPin = pins?.canChange ?? false
+  const { data: meetings } = useQuery(
+    roomMeetingsQuery(app, accountKey, roomId)
+  )
+  // A string: the memo below changes only when the associated meetings do;
+  // null when the user may not associate one
+  const associatedUids = meetings?.canChange
+    ? meetings.meetings.map(entry => entry.meeting?.uid ?? '').join('\n')
+    : null
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -385,6 +399,23 @@ export function useMessageActions(
       })
     },
     [accountKey, app, navigate, queryClient, reportFailure, roomId, t]
+  )
+
+  // The card stays as it is: only the room's state changes
+  const associateMeeting = useCallback(
+    async (messageId: string): Promise<void> => {
+      const result = await app.meetings.associateMeeting(
+        roomId,
+        messageId,
+        'pointer'
+      )
+      reportFailure(result)
+      if (result.ok) notifyMessage(t('meeting.associatedToast'))
+      await queryClient.invalidateQueries({
+        queryKey: chatKeys.roomMeetings(accountKey, roomId)
+      })
+    },
+    [accountKey, app, queryClient, reportFailure, roomId, t]
   )
 
   // One object per message, kept while the message is the same: the
@@ -555,6 +586,11 @@ export function useMessageActions(
                   .then(reportFailure)
               }
             }
+          : undefined,
+        onAssociateMeeting: canAssociate(message, associatedUids)
+          ? () => {
+              void associateMeeting(message.id)
+            }
           : undefined
       }
       cache.set(message, actions)
@@ -563,6 +599,8 @@ export function useMessageActions(
   }, [
     app,
     accountKey,
+    associateMeeting,
+    associatedUids,
     autoPrompt,
     autoTranslateText,
     canReply,
@@ -777,4 +815,18 @@ export function useMessageActions(
       </>
     )
   }
+}
+
+/**
+ * Whether « Associate with the room » is offered on a message: a meeting
+ * card, for who may change the meetings (`associatedUids` not null), whose
+ * meeting (by its uid of Calendar) is not associated yet.
+ */
+function canAssociate(
+  message: Message,
+  associatedUids: string | null
+): boolean {
+  const uid = message.calendarEvent?.uid
+  if (uid === undefined || associatedUids === null) return false
+  return uid === '' || !associatedUids.split('\n').includes(uid)
 }
