@@ -120,6 +120,15 @@ describe('isBotMember', () => {
     expect(isBotMember(room, '@hermes_rh:twake.app')).toBe(true)
     expect(isBotMember(room, ME)).toBe(false)
   })
+
+  it('knows a bot whose id ends in « -bot » or « _bot », with no commands', () => {
+    const room = makeRoom([joined('@cguyon-bot:linagora.com')])
+
+    expect(isBotMember(room, '@cguyon-bot:linagora.com')).toBe(true)
+    expect(isBotMember(room, '@cs_bridge_bot:linagora.com')).toBe(true)
+    expect(isBotMember(room, '@robot:linagora.com')).toBe(false)
+    expect(isBotMember(room, '@abbot-smith:linagora.com')).toBe(false)
+  })
 })
 
 describe('buildCommandContent', () => {

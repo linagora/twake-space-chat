@@ -595,6 +595,72 @@ describe('Profile of an author in a group', () => {
   })
 })
 
+// Clément, 2026-11-25: a bot is told apart from a person on its profile, and
+// offers neither a call nor a direct message
+describe('Profile of a bot that is not the assistant of the user', () => {
+  const helper = (): Setup => ({
+    userId: '@cguyon-bot:localhost',
+    shown: member('@cguyon-bot:localhost', 'IA de Clément', { isBot: true })
+  })
+
+  it('says under its name that it is an automated account, beside the « Bot » badge', async () => {
+    renderPanel(helper())
+
+    const panel = await shown('IA de Clément')
+    expect(await within(panel).findByTestId('bot-badge')).toBeTruthy()
+    const note = within(panel).getByText('profile.botNote')
+    expect(note.closest('[data-testid="profile-bot-note"]')).toBeTruthy()
+  })
+
+  it('offers no Message and no Video, only Search', async () => {
+    renderPanel(helper())
+
+    const panel = await shown('IA de Clément')
+    expect(
+      await within(panel).findByRole('button', { name: 'info.search' })
+    ).toBeTruthy()
+    expect(
+      within(panel).queryByRole('button', { name: 'info.message' })
+    ).toBeNull()
+    expect(
+      within(panel).queryByRole('button', { name: 'info.video' })
+    ).toBeNull()
+  })
+
+  it('offers no Video in a direct message with it either', async () => {
+    renderPanel({ ...helper(), isDirect: true })
+
+    const panel = await shown('IA de Clément')
+    expect(
+      await within(panel).findByRole('button', { name: 'info.search' })
+    ).toBeTruthy()
+    expect(
+      within(panel).queryByRole('button', { name: 'info.video' })
+    ).toBeNull()
+  })
+
+  it('offers no Message even with an assistant of the user set up, when it is not that one', async () => {
+    renderPanel({ ...helper(), myBot: true })
+
+    const panel = await shown('IA de Clément')
+    await within(panel).findByRole('button', { name: 'info.search' })
+    // Long enough for the assistant of the user to be read
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+    expect(
+      within(panel).queryByRole('button', { name: 'info.message' })
+    ).toBeNull()
+  })
+
+  it('a person has no such note', async () => {
+    renderPanel()
+
+    const panel = await shown()
+    await within(panel).findByRole('button', { name: 'info.video' })
+    expect(within(panel).queryByText('profile.botNote')).toBeNull()
+    expect(within(panel).queryByTestId('profile-bot-note')).toBeNull()
+  })
+})
+
 describe('Profile of an author in a direct message', () => {
   it('offers no Message and no role: the user already writes to that person', async () => {
     renderPanel({
@@ -675,7 +741,7 @@ describe('Own profile', () => {
 // harness attests (D212; AGENTS.md: never a « verified » state the
 // encryption did not confirm)
 describe('Profile of the assistant of the user', () => {
-  it('is marked verified by Twake once its device is verified, and still offers Video', async () => {
+  it('is marked verified by Twake once its device is verified', async () => {
     renderPanel({
       userId: BOT,
       shown: member(BOT, 'Assistant', { isBot: true }),
@@ -691,9 +757,27 @@ describe('Profile of the assistant of the user', () => {
     expect(
       within(panel).getByRole('heading', { name: 'Assistant' })
     ).toBeTruthy()
+  })
+
+  // Clément, 2026-11-25: no call with a bot; the user does write to their own
+  // assistant, so its Message tile stays
+  it('offers Message and Search, never Video', async () => {
+    renderPanel({
+      userId: BOT,
+      shown: member(BOT, 'Assistant', { isBot: true }),
+      myBot: true
+    })
+
+    const panel = await shown('Assistant')
     expect(
-      within(panel).getByRole('button', { name: 'info.video' })
+      await within(panel).findByRole('button', { name: 'info.message' })
     ).toBeTruthy()
+    expect(
+      within(panel).getByRole('button', { name: 'info.search' })
+    ).toBeTruthy()
+    expect(
+      within(panel).queryByRole('button', { name: 'info.video' })
+    ).toBeNull()
   })
 
   it.each([

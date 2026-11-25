@@ -760,6 +760,7 @@
     "identityChanged": "%{name} ha nuove chiavi di sicurezza (nuovo dispositivo o nuovo accesso). Proteggono i tuoi messaggi: verifica che sia davvero questa persona. Se te lo aspettavi, premi OK; altrimenti chiediglielo prima di scrivere.",
     "identityLine": "%{name} ha nuove chiavi di sicurezza (nuovo dispositivo o nuovo accesso).",
     "bot": "Bot",
+    "botNote": "Account automatizzato: niente chiamate né messaggi diretti",
     "ignore": "Blocca utente",
     "unignore": "Sblocca utente",
     "ignoreTitle": "Bloccare %{name}?",

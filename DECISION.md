@@ -11313,3 +11313,14 @@ Reported by rezk2ll (audit), reproduced on ng: in an encrypted room a message se
 - Matrix spec (D418): no deviation, the shields and the persisted encryption setting are those of matrix-js-sdk.
 - Risk: the nightly e2e whose people post through the API in an encrypted room now show « Not encrypted » on those messages.
 - `src/adapters/matrix/roomEncryption.ts`, `messageShield.ts`, `MatrixEncryption.ts`, `MatrixTimelines.ts`, `src/domain/message.ts` (`shield`, `groupAlbums`), `src/ui/PersonHero.tsx`, `src/ds/MessageBubble/ForwardedMark.tsx`; specs beside them, contract `Encryption.contract.ts`; e2e `message-shield.e2e.ts` (nightly).
+
+## D819. Bots are also recognised by an id ending in -bot / _bot (2026-11-25, completes D27)
+
+The account « IA de Clément » (`@cguyon-bot`) and the bridge `@cs-bridge-bot` showed as people.
+
+- `BOT_ID_PATTERN` also matches a localpart ending in `-bot` or `_bot`; `@robot`, `@botanist`, `@abbot-smith` and `@alice:my-bot.org` stay people. `ASSISTANT_ID_PATTERN` is unchanged.
+- Effect: a Bot badge beside the name, the account left out of the contact search (D79), folder kind `bot`.
+- The profile of a bot offers neither Video nor Message, except the user's own assistant, which keeps Message. It carries the note « Automated account: no calls or direct messages » (not shown on the user's own assistant).
+- Matrix spec (D418): no deviation. The spec marks no bot, so this is a heuristic on the id, like the `@bot_` / `@hermes_` one of D27.
+- Risk: a person whose localpart ends in `-bot` / `_bot` is shown as a bot.
+- `src/domain/botCommand.ts`, `src/ui/ProfilePanel.tsx`; specs `botCommand.spec.ts`, `botCommands.spec.ts`, `readMessages.spec.ts`.

@@ -1,4 +1,5 @@
 import {
+  BOT_ID_PATTERN,
   findCommandQuery,
   matchCommands,
   prepareCommandText,
@@ -105,5 +106,29 @@ describe('prepareOutgoing', () => {
   it('refuses an empty text and an unknown command', () => {
     expect(prepareOutgoing('  ', [], COMMANDS).error).toBe('empty_message')
     expect(prepareOutgoing('/nope', [], COMMANDS).error).toBe('unknown_command')
+  })
+})
+
+describe('a bot known by its id (BOT_ID_PATTERN)', () => {
+  it.each([
+    ['@bot_a:linagora.com'],
+    ['@hermes_rh:twake.app'],
+    ['@cguyon-bot:linagora.com'],
+    ['@cs-bridge-bot:linagora.com'],
+    ['@cs_bridge_bot:linagora.com']
+  ])('knows %s as a bot', userId => {
+    expect(BOT_ID_PATTERN.test(userId)).toBe(true)
+  })
+
+  it.each([
+    ['@robot:linagora.com'],
+    ['@botanist:linagora.com'],
+    ['@abbot-smith:linagora.com'],
+    ['@bottle-bots:linagora.com'],
+    // only the localpart counts, never the server
+    ['@alice:my-bot.org'],
+    ['@alice:x_bot']
+  ])('takes %s for a person', userId => {
+    expect(BOT_ID_PATTERN.test(userId)).toBe(false)
   })
 })

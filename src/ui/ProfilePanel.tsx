@@ -1,6 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
 
 import { Icon, Previous, Trash } from '@linagora/twake-icons'
 import { Alert, Button, Link } from '@linagora/twake-mui'
@@ -17,8 +16,9 @@ import { ContactBookAction, useContactId } from './ContactBookAction'
 import { EditContactDialog } from './EditContactDialog'
 import { EditOwnProfileDialog } from './EditOwnProfileDialog'
 import { MemberRole } from './MemberRole'
-import { ContactTiles, PersonContact, type ContactTile } from './PersonCard'
-import { PersonHero } from './PersonHero'
+import { PersonContact } from './PersonCard'
+import { PersonHero, useBotKind } from './PersonHero'
+import { ProfileTiles } from './ProfileTiles'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
@@ -32,13 +32,6 @@ import { roleKey } from './roleKey'
 import { useI18n } from './useI18n'
 import { useOwnProfileEdit } from './useOwnProfileEdit'
 import { useSidePaneLevel } from './useSidePaneLevel'
-
-/** Where Message, Video and Search land in the direct conversation. */
-const DIRECT_QUERY = {
-  message: '',
-  video: '?call=start',
-  search: '?search=1'
-} as const satisfies Record<ContactTile, string>
 
 /**
  * A person, opened from a message (author or mention), in the side pane in
@@ -56,7 +49,6 @@ export function ProfilePanel({
   const level = useSidePaneLevel()
   const { t } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [problem, setProblem] = useState<string | null>(null)
   const [isRemoving, setIsRemoving] = useState(false)
@@ -64,7 +56,6 @@ export function ProfilePanel({
   const ownEdit = useOwnProfileEdit()
   const ownProfile = useOwnProfile()
   const commonSettingsUrl = app.settings.commonSettingsUrl
-  const [, setSearchParams] = useSearchParams()
 
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   const { data: permissions } = useQuery(
@@ -99,35 +90,14 @@ export function ProfilePanel({
     ? ownProfile.mxcUrl
     : (member?.avatarUrl ?? person?.avatarUrl ?? null)
 
+  const isBot = member?.isBot ?? false
+  const botKind = useBotKind(userId, isBot)
+
   const refresh = (): Promise<void> => refreshAccount(queryClient, accountKey)
   const report = (error: string | undefined): void => {
     setProblem(t('chat.actionFailed', { reason: describeError(t, error) }))
   }
 
-  // Message, Video and Search open the direct conversation with the person:
-  // Video on the screen before the call (`?call=start`), Search on the
-  // search of its info (`?search=1`)
-  const openDirect = useMutation({
-    mutationFn: (_tile: ContactTile) =>
-      app.rooms.startDirectChat(userId, 'pointer'),
-    onSuccess: (result, tile) => {
-      if (result.ok) {
-        void navigate(
-          `/rooms/${encodeURIComponent(result.roomId)}${DIRECT_QUERY[tile]}`
-        )
-      } else report(result.error)
-    }
-  })
-  // In a direct room the call and the search are those of this room
-  const stayHere = (key: string, value: string): void => {
-    setSearchParams(
-      params => {
-        params.set(key, value)
-        return params
-      },
-      { replace: true }
-    )
-  }
   // Absent without ToM: a person of the address book is renamed there
   const contactId = useContactId(userId)
 
@@ -206,32 +176,16 @@ export function ProfilePanel({
         userId={userId}
         name={name}
         avatarUrl={avatarUrl}
-        isBot={member?.isBot ?? false}
+        isBot={isBot}
         component={level === 1 ? 'h2' : 'h3'}
+        note={botKind === 'bot' ? t('profile.botNote') : undefined}
       />
       {isSelf ? null : (
-        // The tiles of a person are those of the info of a direct room,
-        // everywhere (D188, D355), without More: « Add to contacts » is in
-        // the card. In a direct room, the user already writes to that
-        // person: no Message tile (D197)
-        <ContactTiles
-          idPrefix="profile"
-          pendingTile={openDirect.isPending ? openDirect.variables : undefined}
-          onMessage={
-            isDirect
-              ? undefined
-              : () => {
-                  openDirect.mutate('message')
-                }
-          }
-          onVideo={() => {
-            if (isDirect) stayHere('call', 'start')
-            else openDirect.mutate('video')
-          }}
-          onSearch={() => {
-            if (isDirect) stayHere('search', '1')
-            else openDirect.mutate('search')
-          }}
+        <ProfileTiles
+          userId={userId}
+          isDirect={isDirect}
+          botKind={botKind}
+          onFailed={report}
         />
       )}
       {problem ? (

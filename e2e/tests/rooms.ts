@@ -1101,9 +1101,11 @@ const REGISTRATION_SECRET = 'e2e-registration-secret'
  */
 export async function createRoomWithStranger(
   name: string,
-  text: string
+  text: string,
+  /** The end of the id of the new user (`-bot`: a bot by its id). */
+  suffix = ''
 ): Promise<{ roomId: string; strangerId: string }> {
-  const { strangerId, stranger } = await registerStranger()
+  const { strangerId, stranger } = await registerStranger('stranger', suffix)
   const alice = await login('alice')
   const roomId = (
     await call('POST', '/_matrix/client/v3/createRoom', alice, {
@@ -1164,12 +1166,16 @@ export async function namelessRoomWithPicturedStranger(): Promise<string> {
   return strangerId.slice(1).split(':')[0] ?? ''
 }
 
-export async function registerStranger(prefix = 'stranger'): Promise<{
+export async function registerStranger(
+  prefix = 'stranger',
+  /** Put after the stamp: `-bot` makes an id the app takes for a bot's. */
+  suffix = ''
+): Promise<{
   strangerId: string
   stranger: string
 }> {
   const { createHmac } = await import('node:crypto')
-  const username = `${prefix}${String(Date.now())}`
+  const username = `${prefix}${String(Date.now())}${suffix}`
   const registerUrl = `${HOMESERVER}/_synapse/admin/v1/register`
   const { nonce } = (await (await fetch(registerUrl)).json()) as {
     nonce: string
