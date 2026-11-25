@@ -1,6 +1,6 @@
 import { aMessage } from '@/test/builders'
 
-import { buildActivity } from './activity'
+import { buildActivity, type ActivityReaction } from './activity'
 import { buildFeed, filterFeed, groupByDay, searchFeed } from './activityFeed'
 import { type Message } from './message'
 
@@ -106,5 +106,50 @@ describe('activity feed', () => {
     })
     expect(filterFeed(feed, 'all')).toHaveLength(1)
     expect(filterFeed(feed, 'mentions')).toHaveLength(0)
+  })
+})
+
+// A mention, or a reaction on a message of the user, whose message is a reply
+// in a thread opens that thread at the message; elsewhere, the message alone
+describe('activity feed, a message in a thread', () => {
+  const reaction = (id: string): ActivityReaction => ({
+    roomId: '!a',
+    roomName: 'A',
+    key: '👍',
+    senderName: 'Eve',
+    reactedAt: 3000,
+    message: message(id, 1000)
+  })
+  const targetOf = (activity: ReturnType<typeof buildActivity>): unknown =>
+    buildFeed(activity, [], [])[0]?.target
+
+  it('a mention in a thread targets the thread and the message', () => {
+    const inThread = Object.assign(mention('$reply', 2000), {
+      threadId: '$root'
+    })
+    expect(targetOf(buildActivity([inThread], []))).toEqual({
+      thread: '$root',
+      event: '$reply'
+    })
+  })
+
+  it('a mention in the main timeline targets the message only', () => {
+    expect(targetOf(buildActivity([mention('$m', 2000)], []))).toEqual({
+      event: '$m'
+    })
+  })
+
+  it('a reaction on a thread reply targets the thread and the message', () => {
+    const inThread = Object.assign(reaction('$mine'), { threadId: '$root' })
+    expect(targetOf(buildActivity([], [], [inThread]))).toEqual({
+      thread: '$root',
+      event: '$mine'
+    })
+  })
+
+  it('a reaction on a main message targets the message only', () => {
+    expect(targetOf(buildActivity([], [], [reaction('$mine')]))).toEqual({
+      event: '$mine'
+    })
   })
 })

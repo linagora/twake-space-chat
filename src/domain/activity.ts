@@ -5,6 +5,8 @@ export interface ActivityMention {
   roomId: string
   roomName: string
   message: Message
+  /** The root of the thread it answers in; none in the main timeline. */
+  threadId?: string
 }
 
 export interface ActivityThread {
@@ -23,6 +25,8 @@ export interface ActivityReaction {
   reactedAt: number
   /** The message reacted to. */
   message: Message
+  /** The root of the thread the message answers in; none in the main timeline. */
+  threadId?: string
 }
 
 /** A call of someone else the user did not answer (D577). */
