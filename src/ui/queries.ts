@@ -943,6 +943,16 @@ export const personalizedStepsQuery = (app: ChatApp, accountKey: string) =>
   })
 
 /**
+ * Whether animated images play by themselves, null while not chosen: read by
+ * useAutoplay and by the weekly settings snapshot.
+ */
+export const autoplayQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.autoplay(accountKey),
+    queryFn: () => app.notifications.fetchAutoplay()
+  })
+
+/**
  * The composer of the account (D681): read where a composer is drawn and by
  * the settings; the new one while nothing is known.
  */

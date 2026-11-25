@@ -350,5 +350,7 @@ export const STORAGE_KEYS = {
   thumbnailCache: 'twake-chat.thumbnails:',
   ring: 'twake-chat.ring',
   /** The anonymous visit of the analytics, shared by the tabs: `{ id, lastAt }` (D805). */
-  analyticsVisit: 'twake-chat.analytics-visit'
+  analyticsVisit: 'twake-chat.analytics-visit',
+  /** The ISO week this browser last told its options, `2026-W48`. */
+  analyticsSnapshot: 'twake-chat.analytics-snapshot'
 } as const

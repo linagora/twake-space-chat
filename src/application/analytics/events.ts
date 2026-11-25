@@ -30,6 +30,41 @@ export type InputMethod = 'pointer' | 'keyboard' | 'touch' | 'auto'
  * and booleans: never content, never personal data.
  */
 /**
+ * The options of Settings › Personalization chosen on this browser, told once
+ * per ISO week (D805: anonymous, the browser and the system coarse, never the
+ * user agent nor the status).
+ */
+export interface SettingsSnapshotEvent {
+  name: 'settings_snapshot'
+  themeMode: 'light' | 'dark' | 'system'
+  /** A language code, or `auto`: the one of the browser. */
+  language: string
+  density: 'comfortable' | 'compact'
+  roomOrder: 'recent' | 'sections'
+  wallpaper: 'default' | 'none'
+  seenStyle: 'ticks' | 'avatars' | 'names'
+  markdownPreview: boolean
+  textSize: 'small' | 'normal' | 'large'
+  /** `system`: none chosen, as the system asks. */
+  highContrast: 'on' | 'off' | 'system'
+  grayscale: boolean
+  bubbleAlign: 'own-right' | 'left'
+  clock: 'auto' | '12h' | '24h'
+  isAutoplay: boolean
+  composerStyle: 'new' | 'classic'
+  /** The prompt of the automatic translation, or `off`. */
+  autoTranslate: string
+  browser: 'chrome' | 'edge' | 'firefox' | 'safari' | 'other'
+  os: 'mac' | 'windows' | 'linux' | 'ios' | 'android' | 'other'
+  /** Runs in its own window (`display-mode: standalone`). */
+  isInstalled: boolean
+  /** Runs in the frame of Twake Space (`/embed/`). */
+  isEmbedded: boolean
+  /** Accounts signed in on this browser, 1 to 5. */
+  accountCount: number
+}
+
+/**
  * Actions of the screens themselves (no use case behind them): they change
  * what is shown, not the data.
  */
@@ -56,6 +91,16 @@ export type UiActionEvent =
       durationMs: number
     }
   | { name: 'session_started' }
+  | {
+      name: 'ui_rage_clicked'
+      /** The static `data-testid` of the control clicked again and again. */
+      target: string
+      /** The route pattern of the first click of the burst. */
+      view: string
+      /** Clicks of the burst, within 1 s of its first one: 3 or more. */
+      count: number
+    }
+  | SettingsSnapshotEvent
   | {
       name: 'performance_measured'
       /** The Web Vitals of the page, then the two measures of the app. */
@@ -969,7 +1014,13 @@ export type AnalyticsEvent =
   | { name: 'contact_update_failed'; errorCode: string }
   | { name: 'contact_removed'; input: InputMethod }
   | { name: 'contact_remove_failed'; errorCode: string }
-  | { name: 'room_opened'; roomId: string; input: InputMethod }
+  | {
+      name: 'room_opened'
+      roomId: string
+      input: InputMethod
+      /** `unknown`: not in the room list yet, or the list could not be read. */
+      kind: 'direct' | 'discussion' | 'broadcast' | 'space' | 'unknown'
+    }
   | { name: 'more_rooms_requested' }
   | { name: 'thread_opened'; roomId: string; input: InputMethod }
   | {

@@ -12,6 +12,7 @@ import { usePerformanceReport } from './performanceReport'
 import { chatKeys, syncStateQuery } from './queries'
 import { useI18n } from './useI18n'
 import { usePageCapture } from './usePageCapture'
+import { useSettingsSnapshot } from './useSettingsSnapshot'
 
 /**
  * The analytics choice, read from the account settings as the sync brings
@@ -86,8 +87,9 @@ export function AnalyticsConsentBar(): ReactElement | null {
 /**
  * Reports each screen shown (`$pageview`) and left (`page_left`, with its
  * visible time), every click on a control (`ui_clicked`, its static test id
- * only, D404) and dialog closed (`dialog_left`, through `usePageCapture`),
- * and the session, once consent is given.
+ * only, D404), its bursts (`ui_rage_clicked`) and dialog closed (`dialog_left`,
+ * through `usePageCapture`), the session and, once a week, the options of the
+ * browser (`settings_snapshot`, `useSettingsSnapshot`), once consent is given.
  */
 export function PageViews(): null {
   const { app } = useChatApp()
@@ -106,6 +108,7 @@ export function PageViews(): null {
   const isStarted = useRef(false)
   usePerformanceReport(app, isGranted)
   usePageCapture(current)
+  useSettingsSnapshot(isGranted)
   // Another room is another view shown, under the same pattern
   useEffect(() => {
     app.tracking.trackPage(view)

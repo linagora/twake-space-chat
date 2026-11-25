@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { prefersReducedMotion } from '@/ds/motion'
 
 import { useChatApp } from './chatAppContext'
-import { chatKeys } from './queries'
+import { autoplayQuery } from './queries'
 
 /**
  * Whether animated images play by themselves: the choice of the user, kept in
@@ -11,10 +11,7 @@ import { chatKeys } from './queries'
  */
 export function useAutoplay(): boolean {
   const { app, accountKey } = useChatApp()
-  const { data } = useQuery({
-    queryKey: chatKeys.autoplay(accountKey),
-    queryFn: () => app.notifications.fetchAutoplay()
-  })
+  const { data } = useQuery(autoplayQuery(app, accountKey))
   if (typeof data === 'boolean') return data
   return !prefersReducedMotion()
 }
