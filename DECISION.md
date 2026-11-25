@@ -11314,7 +11314,7 @@ Reported by rezk2ll (audit), reproduced on ng: in an encrypted room a message se
 - Risk: the nightly e2e whose people post through the API in an encrypted room now show « Not encrypted » on those messages.
 - `src/adapters/matrix/roomEncryption.ts`, `messageShield.ts`, `MatrixEncryption.ts`, `MatrixTimelines.ts`, `src/domain/message.ts` (`shield`, `groupAlbums`), `src/ui/PersonHero.tsx`, `src/ds/MessageBubble/ForwardedMark.tsx`; specs beside them, contract `Encryption.contract.ts`; e2e `message-shield.e2e.ts` (nightly).
 
-## Dxxx. Bots are also recognised by an id ending in -bot / _bot (2026-11-25, completes D27)
+## D819. Bots are also recognised by an id ending in -bot / _bot (2026-11-25, completes D27)
 
 The account « IA de Clément » (`@cguyon-bot`) and the bridge `@cs-bridge-bot` showed as people.
 

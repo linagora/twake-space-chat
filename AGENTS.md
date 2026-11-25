@@ -202,7 +202,7 @@ settled in silence (D620).
 - **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
   commands in the room (`org.matrix.msc4332.commands`, read by
   `adapters/matrix/botCommands.ts`) or whose id starts with `@bot_` /
-  `@hermes_` (the demo bot of the e2e stack) or has a localpart ending in `-bot` / `_bot` (Dxxx). The composer offers them after the block formats (D803), after
+  `@hermes_` (the demo bot of the e2e stack) or has a localpart ending in `-bot` / `_bot` (D819). The composer offers them after the block formats (D803), after
   « / » and sends a known one as `!command` with the MSC4332 content; `/me` and `/shrug` are those of the
   client, any other `/word` is refused and `//` sends one « / »
   (`prepareCommandText`). `/discardsession` runs on the device and sends
