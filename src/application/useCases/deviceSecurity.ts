@@ -19,6 +19,18 @@ export function makeFetchDeviceSecurity(deps: {
   return () => deps.encryption.fetchDeviceSecurity()
 }
 
+export type FetchDeviceVerified = (
+  userId: string,
+  deviceId: string
+) => Promise<boolean>
+
+export function makeFetchDeviceVerified(deps: {
+  encryption: Pick<Encryption, 'fetchDeviceVerified'>
+}): FetchDeviceVerified {
+  return (userId, deviceId) =>
+    deps.encryption.fetchDeviceVerified(userId, deviceId)
+}
+
 export type VerifyDeviceUseCaseError = 'empty_key' | VerifyDeviceError
 
 export type VerifyDevice = (

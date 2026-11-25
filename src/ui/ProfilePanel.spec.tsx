@@ -99,6 +99,12 @@ interface Setup {
   isOnline?: boolean
   contacts?: readonly Contact[]
   myBot?: boolean
+  /**
+   * What the encryption of this device says of the device of the assistant
+   * (D212): verified on the word of the harness, signed by its owner but not
+   * verified, or nothing done yet. Nothing done unless said.
+   */
+  botDevice?: 'verified' | 'unsigned' | 'untouched'
   sharedGroup?: boolean
   commonSettingsUrl?: string
   /** ToM, when a spec reads it back; else one with `contacts`. */
@@ -155,10 +161,18 @@ function renderPanel(setup: Setup = {}): Rendered {
       lastActiveAt: null
     })
   }
+  const encryption = new InMemoryEncryption({ validKey: 'k' })
+  if (setup.botDevice === 'unsigned') {
+    encryption.unsignedDevices.add(`${BOT}/BOTDEVICE`)
+  }
+  if (setup.botDevice && setup.botDevice !== 'untouched') {
+    // What opening the room of the assistant does (D98, D212)
+    void encryption.saveTrustedDevice(BOT, 'BOTDEVICE', 'master')
+  }
   const app = createChatApp({
     ...chatPorts(repository),
     roomManagement: rooms,
-    encryption: new InMemoryEncryption({ validKey: 'k' }),
+    encryption,
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
     presence,
@@ -656,12 +670,17 @@ describe('Own profile', () => {
   })
 })
 
+// Issue #1448: « Verified by Twake » followed the user id alone. It is
+// shown only once the encryption of this device verified the device the
+// harness attests (D212; AGENTS.md: never a « verified » state the
+// encryption did not confirm)
 describe('Profile of the assistant of the user', () => {
-  it('is marked verified by Twake, and still offers Video', async () => {
+  it('is marked verified by Twake once its device is verified, and still offers Video', async () => {
     renderPanel({
       userId: BOT,
       shown: member(BOT, 'Assistant', { isBot: true }),
-      myBot: true
+      myBot: true,
+      botDevice: 'verified'
     })
 
     const panel = await shown('Assistant')
@@ -675,6 +694,43 @@ describe('Profile of the assistant of the user', () => {
     expect(
       within(panel).getByRole('button', { name: 'info.video' })
     ).toBeTruthy()
+  })
+
+  it.each([
+    ['its owner did not sign its device', 'unsigned' as const],
+    ['its device was never verified', 'untouched' as const]
+  ])(
+    'is not marked verified by Twake when %s, only as a bot',
+    async (_case, botDevice) => {
+      renderPanel({
+        userId: BOT,
+        shown: member(BOT, 'Assistant', { isBot: true }),
+        myBot: true,
+        botDevice
+      })
+
+      const panel = await shown('Assistant')
+      await waitFor(() => {
+        expect(saidTimes(panel, 'profile.bot')).toBe(1)
+      })
+      // Long enough for an answer of the encryption to show the badge
+      await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+      expect(within(panel).queryByTestId('verified-by-twake')).toBeNull()
+      expect(saidTimes(panel, 'assistant.verifiedByTwake')).toBe(0)
+    }
+  )
+
+  it('never marks another bot verified by Twake, whatever its device', async () => {
+    renderPanel({
+      userId: '@bot_other:localhost',
+      shown: member('@bot_other:localhost', 'Helper', { isBot: true }),
+      myBot: true,
+      botDevice: 'verified'
+    })
+
+    const panel = await shown('Helper')
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+    expect(within(panel).queryByTestId('verified-by-twake')).toBeNull()
   })
 })
 

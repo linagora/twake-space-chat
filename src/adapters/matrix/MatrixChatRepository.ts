@@ -66,6 +66,7 @@ import {
 import { watchParticipatedThreads } from './participatedThreads'
 import { readActivity, readRoomThreads, type Activity } from './readActivity'
 import { readMainState } from './readMainState'
+import { isRoomEncrypted } from './roomEncryption'
 import {
   fetchRoomIndex,
   findIndexedRooms,
@@ -489,7 +490,10 @@ export class MatrixChatRepository implements ChatRepository {
     url: string
   ): Promise<LinkPreview | null> {
     // End-to-end encrypted (or unknown) room: the homeserver never sees the link
-    if (this.#client.getRoom(roomId)?.hasEncryptionStateEvent() !== false)
+    if (
+      !this.#client.getRoom(roomId) ||
+      (await isRoomEncrypted(this.#client, roomId))
+    )
       return null
     try {
       // The minute as timestamp: the homeserver and the SDK cache by it

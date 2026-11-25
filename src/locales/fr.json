@@ -269,6 +269,10 @@
     "forwardTitle": "Transférer à…",
     "forwarded": "Transféré à %{name}",
     "forwardedMessage": "Message transféré",
+    "shield": {
+      "not_encrypted": "Non chiffré",
+      "unverified_device": "Envoyé depuis un appareil non vérifié"
+    },
     "pin": "Épingler",
     "unpin": "Désépingler",
     "save": "Enregistrer",

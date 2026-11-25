@@ -269,6 +269,10 @@
     "forwardTitle": "Chuyển tiếp tới…",
     "forwarded": "Đã chuyển tiếp tới %{name}",
     "forwardedMessage": "Tin nhắn được chuyển tiếp",
+    "shield": {
+      "not_encrypted": "Không được mã hóa",
+      "unverified_device": "Được gửi từ thiết bị chưa xác minh"
+    },
     "pin": "Ghim",
     "unpin": "Bỏ ghim",
     "save": "Lưu",

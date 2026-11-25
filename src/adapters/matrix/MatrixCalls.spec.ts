@@ -36,6 +36,8 @@ describe('readDeclinedRing', () => {
 
 const ROOM_ID = '!room:server'
 const JOIN = { isVideo: true, isRinging: false, isEncrypted: false }
+/** A device without crypto: the state of the room alone tells its encryption. */
+const NO_CRYPTO = { getCrypto: () => undefined }
 
 /** A client with one room, whose call session lasts as the SDK keeps it. */
 function callsWithSession({ mayJoin = true, hasRoom = true } = {}): {
@@ -57,6 +59,7 @@ function callsWithSession({ mayJoin = true, hasRoom = true } = {}): {
     isInitialSyncComplete: () => false,
     matrixRTC: { on: jest.fn(), getRoomSession: () => session },
     getRoom: () => (hasRoom ? room : null),
+    ...NO_CRYPTO,
     getUserId: () => '@me:server',
     getDeviceId: () => 'DEVICE'
   } as never
@@ -157,6 +160,7 @@ function callsOfRoom(
     }),
     getRoom: () => room,
     getRooms: () => [room],
+    ...NO_CRYPTO,
     getUserId: () => '@me:server',
     getDeviceId: () => 'DEVICE',
     sendStateEvent: jest.fn(() => Promise.resolve())

@@ -269,6 +269,10 @@
     "forwardTitle": "Inoltra a…",
     "forwarded": "Inoltrato a %{name}",
     "forwardedMessage": "Messaggio inoltrato",
+    "shield": {
+      "not_encrypted": "Non crittografato",
+      "unverified_device": "Inviato da un dispositivo non verificato"
+    },
     "pin": "Fissa",
     "unpin": "Sblocca",
     "save": "Salva",

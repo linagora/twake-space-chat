@@ -29,7 +29,7 @@ import { oneLine } from '@/ds/text'
 
 import { CAN_HOVER, CANNOT_HOVER } from '../hover'
 import { EASE_OUT } from '../motion'
-import { ForwardedMark } from './ForwardedMark'
+import { ForwardedMark, ShieldMark } from './ForwardedMark'
 
 /** A stronger tint that settles on the highlight: the eye finds the message after a jump. */
 const settling = keyframes({ from: { opacity: 1 }, to: { opacity: 0 } })
@@ -89,6 +89,11 @@ export interface MessageBubbleProps {
   quote?: { author: string; text: string; onClick?: () => void } | null
   /** « Forwarded message »: a line at the top of the bubble, above the quote. */
   forwardedLabel?: string | null
+  /**
+   * What the encryption did not vouch for (« Not encrypted », « Sent from an
+   * unverified device », issue #1448): a line at the top, above « Forwarded ».
+   */
+  shieldLabel?: string | null
   /** « edited », after the time. */
   editedLabel?: string | null
   /**
@@ -235,6 +240,7 @@ function MessageBubbleView({
   botLabel,
   quote,
   forwardedLabel,
+  shieldLabel,
   editedLabel,
   toolbar,
   reactions,
@@ -585,6 +591,7 @@ function MessageBubbleView({
                   {botLabel ? <BotBadge label={botLabel} /> : null}
                 </Box>
               ) : null}
+              <ShieldMark label={shieldLabel} />
               <ForwardedMark label={forwardedLabel} />
               {quote ? (
                 <Box

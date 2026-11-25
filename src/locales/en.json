@@ -269,6 +269,10 @@
     "forwardTitle": "Forward to…",
     "forwarded": "Forwarded to %{name}",
     "forwardedMessage": "Forwarded message",
+    "shield": {
+      "not_encrypted": "Not encrypted",
+      "unverified_device": "Sent from an unverified device"
+    },
     "pin": "Pin",
     "unpin": "Unpin",
     "save": "Save",

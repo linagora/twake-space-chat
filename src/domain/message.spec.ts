@@ -343,6 +343,32 @@ describe('groupAlbums', () => {
     )
   })
 
+  // An album bubble shows no shield: an image the encryption did not vouch
+  // for stays a message of its own, to show its mark (#1448)
+  it('keeps an image that came in the clear out of an album, on both sides', () => {
+    expect(
+      ids(
+        groupAlbums([
+          image('a'),
+          image('clear', { shield: 'not_encrypted', sentAt: T + 1_000 }),
+          image('c', { sentAt: T + 2_000 })
+        ])
+      )
+    ).toEqual([['a'], ['clear'], ['c']])
+  })
+
+  it('keeps an image from an unverified device out of an album (#1448)', () => {
+    expect(
+      ids(
+        groupAlbums([
+          image('unverified', { shield: 'unverified_device' }),
+          image('b', { sentAt: T + 1_000 }),
+          image('c', { sentAt: T + 2_000 })
+        ])
+      )
+    ).toEqual([['unverified'], ['b', 'c']])
+  })
+
   it('keeps a GIF out of an album where GIFs are off, for its notice (D146)', () => {
     const gif = image('gif', {
       attachment: {

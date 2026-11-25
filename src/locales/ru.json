@@ -269,6 +269,10 @@
     "forwardTitle": "Переслать в…",
     "forwarded": "Переслано в %{name}",
     "forwardedMessage": "Пересланное сообщение",
+    "shield": {
+      "not_encrypted": "Не зашифровано",
+      "unverified_device": "Отправлено с непроверенного устройства"
+    },
     "pin": "Закрепить",
     "unpin": "Открепить",
     "save": "Сохранить",

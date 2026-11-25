@@ -207,6 +207,15 @@ function translateItems(
   ]
 }
 
+/**
+ * What the encryption did not vouch for in a message (issue #1448), shown in
+ * its bubble and said right after its author; own messages too, since
+ * another device of the user may have sent it. Null when it vouched for it.
+ */
+function shieldLabelOf(message: Message, t: Translate): string | null {
+  return message.shield ? t(`chat.shield.${message.shield}`) : null
+}
+
 /** Whether a message sits on the right of the pane: own messages, unless the
  * user keeps every bubble on the left. Drives the seen line and the hover row. */
 export function isOnRight(isOwn: boolean, bubbleAlign: string): boolean {
@@ -842,8 +851,10 @@ function MessageItemView({
   const time = formatTime(message.sentAt, lang, display.clock)
   // Shown in the bubble and read by a screen reader, right after the author
   const forwardedLabel = message.isForwarded ? t('chat.forwardedMessage') : null
+  const shieldLabel = shieldLabelOf(message, t)
   const label = messageLabel({
     author: message.senderName,
+    shield: shieldLabel,
     forwarded: forwardedLabel,
     body: message.undecryptable
       ? t('chat.undecryptable')
@@ -1016,6 +1027,7 @@ function MessageItemView({
           : null
       }
       forwardedLabel={forwardedLabel}
+      shieldLabel={shieldLabel}
       editedLabel={message.isEdited ? t('chat.edited') : null}
       // A message not on the server yet takes no action but its own
       toolbar={

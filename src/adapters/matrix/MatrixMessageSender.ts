@@ -32,6 +32,7 @@ import {
 import { buildEditContent, newlyMentioned } from './mentionContent'
 import { buildOutgoingContent } from './outgoingContent'
 import { toCopiedContent, toForwardedContent } from './readMessages'
+import { isRoomEncrypted } from './roomEncryption'
 import { sendFailureReason } from './sendFailureReason'
 import { threadRootFor } from './threadRoot'
 
@@ -97,7 +98,7 @@ export class MatrixMessageSender implements MessageSender {
         this.#client,
         roomId,
         file,
-        room.hasEncryptionStateEvent(),
+        await isRoomEncrypted(this.#client, roomId),
         threadId,
         // A quoted message still on its way has a local id
         replyToId ? await this.sentEventId(roomId, replyToId) : null,

@@ -16,6 +16,16 @@ export interface EncryptionSubject {
   encryptedRoomId: string
   /** Polls `read` until it gives a value: the fake is instant. */
   settle: <T>(read: () => Promise<T | null | false | undefined>) => Promise<T>
+  /** Another member of both rooms, on one device this one never verified. */
+  otherMember: {
+    userId: string
+    deviceId: string
+    /**
+     * The member sets their cross-signing identity up, which signs their
+     * device; gives the master key they publish (unpadded base64).
+     */
+    publishIdentity: () => Promise<string>
+  }
 }
 
 export function describeEncryptionContract(
@@ -90,6 +100,40 @@ export function describeEncryptionContract(
     expect(await port.saveSessionDiscard(subject.encryptedRoomId)).toEqual({
       ok: true
     })
+  })
+
+  // Issue #1448: the « Verified by Twake » badge reads what this device's
+  // encryption says of a device, never who the user is (D212)
+  it('says a device of another member it never verified is not verified', async () => {
+    const { userId, deviceId } = subject.otherMember
+
+    expect(await port.fetchDeviceVerified(userId, deviceId)).toBe(false)
+  })
+
+  it('says a device it does not know is not verified', async () => {
+    expect(
+      await port.fetchDeviceVerified(subject.otherMember.userId, 'NOSUCHDEVICE')
+    ).toBe(false)
+  })
+
+  it('says a device trusted on the word of the party trusted for it is verified', async () => {
+    const { userId, deviceId, publishIdentity } = subject.otherMember
+    const masterKey = await publishIdentity()
+
+    expect(await port.saveTrustedDevice(userId, deviceId, masterKey)).toEqual({
+      ok: true
+    })
+    await subject.settle(() => port.fetchDeviceVerified(userId, deviceId))
+  })
+
+  it('leaves a device unverified when the master key vouched for is not the one published', async () => {
+    const { userId, deviceId, publishIdentity } = subject.otherMember
+    await publishIdentity()
+
+    expect(
+      await port.saveTrustedDevice(userId, deviceId, 'bm90IHRoZSBrZXk')
+    ).toEqual({ ok: false, error: 'identity_mismatch' })
+    expect(await port.fetchDeviceVerified(userId, deviceId)).toBe(false)
   })
 
   it('has no session to drop in a room without encryption', async () => {

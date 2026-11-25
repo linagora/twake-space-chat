@@ -50,6 +50,7 @@ import {
   readRoomAccess
 } from './roomAccess'
 import { createRoom, ENCRYPTION_STATE } from './roomCreation'
+import { isRoomEncrypted } from './roomEncryption'
 import { answerInvite, inviteMember, readInvites } from './roomInvites'
 import { attempt } from './roomManagementSupport'
 import { viaFor } from './roomManagementSupport'
@@ -233,9 +234,7 @@ export class MatrixRoomManagement implements RoomManagement {
   }
 
   fetchRoomEncryption(roomId: string): Promise<boolean> {
-    return Promise.resolve(
-      this.#client.getRoom(roomId)?.hasEncryptionStateEvent() ?? false
-    )
+    return isRoomEncrypted(this.#client, roomId)
   }
 
   saveRoomEncryption(roomId: string): Saved {

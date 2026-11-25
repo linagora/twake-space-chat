@@ -30,6 +30,14 @@ describe('InMemoryEncryption', () => {
       currentDeviceId: 'DEVICE',
       plainRoomId: '!plain:test',
       encryptedRoomId: '!encrypted:test',
+      otherMember: {
+        userId: '@other:test',
+        deviceId: 'OTHERDEVICE',
+        publishIdentity: () => {
+          fake.masterKeys.set('@other:test', 'b3RoZXIgbWFzdGVy')
+          return Promise.resolve('b3RoZXIgbWFzdGVy')
+        }
+      },
       // The fake answers at once: nothing to wait for
       settle: async read => {
         const value = await read()

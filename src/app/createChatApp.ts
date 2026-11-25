@@ -98,6 +98,7 @@ import {
 import { makeCopyMessageLink } from '@/application/useCases/copyMessageLink'
 import {
   makeFetchDeviceSecurity,
+  makeFetchDeviceVerified,
   makeRestoreHistory,
   makeSetUpRecovery,
   makeVerifyDevice
@@ -886,6 +887,8 @@ export function createChatApp(deps: {
       ),
       discardRoomSession: makeDiscardRoomSession({ encryption, analytics }),
       fetchDeviceSecurity: makeFetchDeviceSecurity({ encryption }),
+      /** Whether the crypto verified a device: the badge of the assistant reads it. */
+      fetchDeviceVerified: makeFetchDeviceVerified({ encryption }),
       verification: makeVerification({
         verification,
         roomManagement,

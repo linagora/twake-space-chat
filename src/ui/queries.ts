@@ -77,6 +77,8 @@ export const chatKeys = {
   // The queries below were written inline in the screens (issue 739)
   userTrust: (accountKey: string, userId: string) =>
     ['user-trust', accountKey, userId] as const,
+  deviceVerified: (accountKey: string, userId: string, deviceId: string) =>
+    ['user-trust', accountKey, userId, deviceId] as const,
   notificationSettings: (accountKey: string) =>
     ['notificationSettings', accountKey] as const,
   webPush: (accountKey: string) => ['webPush', accountKey] as const,

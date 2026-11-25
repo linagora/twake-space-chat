@@ -21,6 +21,7 @@ import { type RoomMeeting, type RoomMeetings } from '@/domain/roomMeetings'
 
 import { type MatrixMessageSender } from './MatrixMessageSender'
 import { liveState } from './liveState'
+import { isRoomEncrypted } from './roomEncryption'
 import { RoomEventFinder } from './roomEventFinder'
 
 /**
@@ -146,7 +147,7 @@ export class MatrixRoomMeetings {
     roomId: string,
     messageId: string
   ): Promise<Result<RoomRequestError>> {
-    return this.#queuedIn(roomId, async room => {
+    return this.#queuedIn(roomId, async () => {
       const eventId = await this.#sender
         .sentEventId(roomId, messageId)
         // eslint-disable-next-line no-restricted-syntax -- expected: a card never sent has no meeting to associate, refused below
@@ -157,7 +158,7 @@ export class MatrixRoomMeetings {
       return this.#write(
         roomId,
         crypto.randomUUID(),
-        stateOf(room, meeting, eventId)
+        stateOf(await isRoomEncrypted(this.#client, roomId), meeting, eventId)
       )
     })
   }
@@ -168,7 +169,7 @@ export class MatrixRoomMeetings {
     text: string,
     meeting: AnnouncedMeeting
   ): Promise<Result<SendMessageError>> {
-    return this.#queuedIn(roomId, async room => {
+    return this.#queuedIn(roomId, async () => {
       const sent = await this.#sender.saveMessageWithId(roomId, text, {
         meeting
       })
@@ -176,7 +177,11 @@ export class MatrixRoomMeetings {
       return this.#write(
         roomId,
         crypto.randomUUID(),
-        stateOf(room, meeting, sent.eventId)
+        stateOf(
+          await isRoomEncrypted(this.#client, roomId),
+          meeting,
+          sent.eventId
+        )
       )
     })
   }
@@ -205,7 +210,7 @@ export class MatrixRoomMeetings {
         { meeting: entry.meeting }
       )
       if (!sent.ok) return sent
-      return room.hasEncryptionStateEvent()
+      return (await isRoomEncrypted(this.#client, roomId))
         ? this.#write(roomId, id, { event_id: sent.eventId })
         : { ok: true }
     })
@@ -253,13 +258,11 @@ interface Written {
 
 /** What the state holds of a meeting: the meeting, or a pointer to its card. */
 function stateOf(
-  room: ClientRoom,
+  isEncrypted: boolean,
   meeting: AnnouncedMeeting,
   eventId: string
 ): MeetingState {
-  return room.hasEncryptionStateEvent()
-    ? { event_id: eventId }
-    : toMeetingContent(meeting)
+  return isEncrypted ? { event_id: eventId } : toMeetingContent(meeting)
 }
 
 /** The id of the card a content points to; null when it points to none. */
