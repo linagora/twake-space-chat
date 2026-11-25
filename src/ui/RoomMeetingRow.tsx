@@ -58,6 +58,7 @@ export function RoomMeetingRow({
       secondaryAction={
         <IconAction
           size="small"
+          data-testid="room-meeting-actions"
           label={t('meeting.actionsOf', { title })}
           aria-haspopup="menu"
           onClick={event => {
@@ -134,6 +135,7 @@ function MeetingMenu({
       {calendarLink ? (
         <MenuItem
           component="a"
+          data-testid="room-meeting-calendar"
           href={calendarLink}
           target="_blank"
           rel="noopener noreferrer"
