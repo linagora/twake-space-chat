@@ -45,7 +45,8 @@ export function spaceChildren(client: MatrixClient): Set<string> {
  * A room of the two of us, class B of D679: a conversation, not a group.
  * Never with a bot nor the listener of the suggestions (`listenerId`): they
  * are no person; their rooms count only as m.direct or an invitation names
- * them (D98).
+ * them (D98). Made by one of the two, and its history kept among its members
+ * (#1445): a third person's room, left behind, is never the conversation.
  */
 export function isUnnamedPairWith(
   room: Room,
@@ -56,10 +57,31 @@ export function isUnnamedPairWith(
     userId !== listenerId &&
     !isBotMember(room, userId) &&
     isPlainRoom(room) &&
+    isMadeByOneOf(room, [userId, room.myUserId]) &&
     room.getInvitedAndJoinedMemberCount() === 2 &&
     directPeerGuess(room, room.myUserId) === userId
   )
 }
+
+/**
+ * The sender of `m.room.create` is what the auth rules bind, in every room
+ * version (`creator` of its content is gone from version 11), and the
+ * history stays among the members: shared, invited or joined (none = shared).
+ */
+function isMadeByOneOf(room: Room, people: string[]): boolean {
+  const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+  const sender = state?.getStateEvents(EventType.RoomCreate, '')?.getSender()
+  const visibility: unknown = state
+    ?.getStateEvents(EventType.RoomHistoryVisibility, '')
+    ?.getContent().history_visibility
+  return (
+    !!sender &&
+    people.includes(sender) &&
+    (visibility === undefined || HISTORY_AMONG_MEMBERS.includes(visibility))
+  )
+}
+
+const HISTORY_AMONG_MEMBERS: unknown[] = ['shared', 'invited', 'joined']
 
 /**
  * No name, topic, avatar, space link nor type (space, voice room,

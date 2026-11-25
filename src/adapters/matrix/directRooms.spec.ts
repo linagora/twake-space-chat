@@ -44,6 +44,16 @@ interface Shape {
   joinRule?: string | null
   /** The `type` of `m.room.create` (space, voice room, broadcast). */
   type?: string
+  /**
+   * `m.room.history_visibility`. Default: none in the sync, `shared` in the
+   * history; null: no such event (the spec reads shared).
+   */
+  historyVisibility?: string | null
+  /**
+   * `room_version` of `m.room.create`. Default `10`: its content names the
+   * `creator`; from `11` on only its sender says who made the room.
+   */
+  roomVersion?: string
   /** When the room was made: its state events stand in the timeline then. */
   createdAt?: number
   /** Times of its `m.room.message`. */
@@ -129,12 +139,7 @@ function historyOf(shape: Shape): Raw[] {
     }))
   ].sort((a, b) => a.ts - b.ts)
   return [
-    raw(
-      EventType.RoomCreate,
-      creator,
-      { creator, room_version: '10', ...(shape.type && { type: shape.type }) },
-      ''
-    ),
+    raw(EventType.RoomCreate, creator, createContent(shape, creator), ''),
     raw(EventType.RoomMember, creator, { membership: 'join' }, creator),
     raw(EventType.RoomPowerLevels, creator, { users: { [creator]: 100 } }, ''),
     ...(shape.joinRule === null
@@ -147,12 +152,16 @@ function historyOf(shape: Shape): Raw[] {
             ''
           )
         ]),
-    raw(
-      EventType.RoomHistoryVisibility,
-      creator,
-      { history_visibility: 'shared' },
-      ''
-    ),
+    ...(shape.historyVisibility === null
+      ? []
+      : [
+          raw(
+            EventType.RoomHistoryVisibility,
+            creator,
+            { history_visibility: shape.historyVisibility ?? 'shared' },
+            ''
+          )
+        ]),
     raw(EventType.RoomGuestAccess, creator, { guest_access: 'forbidden' }, ''),
     ...marks,
     ...others.flatMap(user => [
@@ -186,6 +195,16 @@ function historyOf(shape: Shape): Raw[] {
       origin_server_ts: ts
     }))
   ]
+}
+
+/** The content of `m.room.create`: `creator` only before room version 11. */
+function createContent(shape: Shape, creator: string): object {
+  const version = shape.roomVersion ?? '10'
+  return {
+    ...(Number(version) < 11 && { creator }),
+    room_version: version,
+    ...(shape.type && { type: shape.type })
+  }
 }
 
 /** A type of a filter: an exact type, or a prefix ending with `*` (spec). */
@@ -285,6 +304,12 @@ async function makeRoom(
       EventType.RoomJoinRules,
       joinRule === null ? undefined : { join_rule: joinRule }
     ],
+    [
+      EventType.RoomHistoryVisibility,
+      shape.historyVisibility
+        ? { history_visibility: shape.historyVisibility }
+        : undefined
+    ],
     ...Object.entries(shape.children ?? {}).map(
       ([child, content]): [string, object, string] => [
         EventType.SpaceChild,
@@ -299,7 +324,7 @@ async function makeRoom(
     event(
       EventType.RoomCreate,
       createdAt,
-      { creator, room_version: '10', ...(shape.type && { type: shape.type }) },
+      createContent(shape, creator),
       creator,
       ''
     ),
@@ -2311,5 +2336,158 @@ describe('m.direct and the record written by two at once lose nothing (review of
       [CAROL]: ['!emptycarol:t', '!grpcarol:t']
     })
     expectNothingLeft(leave, forget)
+  })
+})
+
+// Issue #1445: someone of the same server makes a room of two the user did
+// not ask for, readable by anyone, and leaves; the user joins it at once
+// (D248). Only one of the two may have made it, and its history must stay
+// among its members: shared, invited or joined (absent reads shared, spec).
+const MALLORY = '@mallory:t'
+
+/** The room Mallory made for Alice and Bob, then left. */
+const TRAP: Shape = {
+  id: '!trap:t',
+  creator: MALLORY,
+  members: { [BOB]: 'join', [MALLORY]: 'leave' },
+  historyVisibility: 'world_readable',
+  createdAt: NOW - DAY,
+  messages: [NOW - DAY + 60_000]
+}
+
+describe('a room of two someone else made is never the conversation (#1445)', () => {
+  it.each<[string, Partial<Shape>]>([
+    ['readable by anyone', {}],
+    ['with a shared history', { historyVisibility: 'shared' }],
+    ['with no history visibility event', { historyVisibility: null }],
+    ['of room version 11 (no creator in its content)', { roomVersion: '11' }]
+  ])(
+    '« Message » makes a new room rather than open the room of two a third person made, %s, and writes it nowhere',
+    async (_, change) => {
+      const { rooms, create, save } = await account([{ ...TRAP, ...change }])
+
+      await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBeNull()
+      await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+        ok: true,
+        roomId: '!new:t'
+      })
+      expect(create).toHaveBeenCalledTimes(1)
+      expect(listedInDirect(save)).not.toContain('!trap:t')
+    }
+  )
+
+  it('opens the room of m.direct, though empty, rather than the room of two a third person made', async () => {
+    const dm: Shape = { id: '!dm:t', createdAt: NOW - 3 * DAY }
+
+    const { rooms, create, save } = await account([TRAP, dm], {
+      [BOB]: ['!dm:t']
+    })
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!dm:t'
+    })
+    expect(create).not.toHaveBeenCalled()
+    expect(listedInDirect(save)).not.toContain('!trap:t')
+  })
+
+  it('never takes by rule 1 the room of two whose first events hold is_direct invitations its third creator sent', async () => {
+    const dm: Shape = { id: '!dm:t', createdAt: NOW - 3 * DAY }
+
+    const { rooms, save } = await account(
+      [{ ...TRAP, isDirectInHistory: true }, dm],
+      { [BOB]: ['!dm:t'] }
+    )
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!dm:t'
+    })
+    expect(listedInDirect(save)).not.toContain('!trap:t')
+  })
+
+  it('adopts nothing when the user opens from the list the room of two a third person made', async () => {
+    const { rooms, save, stored } = await account([TRAP], {
+      [CAROL]: ['!carolroom:t']
+    })
+
+    await rooms.saveConversationAdoption('!trap:t')
+
+    expect(writesOf(save, EventType.Direct)).toEqual([])
+    expect(stored(EventType.Direct)).toEqual({ [CAROL]: ['!carolroom:t'] })
+  })
+
+  it('shows no link to Bob from the room of two a third person made', async () => {
+    const { rooms } = await account([TRAP])
+
+    await expect(rooms.fetchConversationOf('!trap:t')).resolves.toBeNull()
+  })
+
+  it.each<[string, string]>([
+    ['the user', ME],
+    ['Bob', BOB]
+  ])(
+    '« Message » makes a new room rather than open the room of two %s made readable by anyone',
+    async (_, creator) => {
+      const open: Shape = {
+        id: '!open:t',
+        creator,
+        historyVisibility: 'world_readable',
+        messages: [NOW - DAY]
+      }
+
+      const { rooms, create, save } = await account([open])
+
+      await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+        ok: true,
+        roomId: '!new:t'
+      })
+      expect(create).toHaveBeenCalledTimes(1)
+      expect(listedInDirect(save)).not.toContain('!open:t')
+    }
+  )
+
+  it.each<[string, string, string | null, string]>([
+    ['the user', ME, 'shared', '10'],
+    ['the user', ME, 'invited', '10'],
+    ['the user', ME, 'joined', '10'],
+    ['the user', ME, null, '10'],
+    ['Bob', BOB, 'shared', '10'],
+    ['Bob', BOB, 'invited', '10'],
+    ['Bob', BOB, 'joined', '10'],
+    ['Bob', BOB, null, '10'],
+    ['the user', ME, 'shared', '11'],
+    ['Bob', BOB, 'joined', '11']
+  ])(
+    'opens the room of two %s made with the history %s (room version %s), lists it in m.direct and makes none',
+    async (_, creator, historyVisibility, roomVersion) => {
+      const pair: Shape = {
+        id: '!pair:t',
+        creator,
+        historyVisibility,
+        roomVersion,
+        messages: [NOW - DAY]
+      }
+
+      const { rooms, create, save } = await account([pair])
+
+      await expect(rooms.fetchDirectRoomId(BOB)).resolves.toBe('!pair:t')
+      await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+        ok: true,
+        roomId: '!pair:t'
+      })
+      expect(listedInDirect(save)).toContain('!pair:t')
+      expect(create).not.toHaveBeenCalled()
+    }
+  )
+
+  it('still opens the room m.direct lists with Bob, whoever made it and whoever reads its history (flagged rooms keep their rule)', async () => {
+    const { rooms, create } = await account([TRAP], { [BOB]: ['!trap:t'] })
+
+    await expect(rooms.saveDirectRoom(BOB)).resolves.toEqual({
+      ok: true,
+      roomId: '!trap:t'
+    })
+    expect(create).not.toHaveBeenCalled()
   })
 })
