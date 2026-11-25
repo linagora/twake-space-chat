@@ -67,6 +67,7 @@ import {
 } from './embedSignIn'
 import { reportDiagnostic } from './errorReporting'
 import { watchKeysStore } from './keysStoreWatch'
+import { refuseForeignLoginToken } from './loginTokenGuard'
 import { type MatrixServices } from './matrixSession'
 import { type SharedSessionEvent } from './matrixWorker'
 import { assignPage, replacePage } from './navigatePage'
@@ -1154,15 +1155,19 @@ export function SessionProvider({
         const loginToken = readLoginToken(callback)
         if (!loginToken) throw new Error('sign-in-rejected')
         // The state of the popup went to that server, which may have sent
-        // it on to the SSO of the deployment: a token the deployment issued
-        // is the main account's, never handed to another server
-        if (!sameHomeserver(choices.homeserverUrl, config.homeserverUrl)) {
-          const ours = await claimLoginToken(config.homeserverUrl, loginToken)
-          if (ours) {
-            await signOutCredentials(ours).catch(() => undefined)
-            throw new Error('sign_in_hijacked')
-          }
-        }
+        // it on to the SSO of the deployment or of another account here: a
+        // token one of those servers issued is that account's, never handed
+        // to the new server (#1447)
+        await refuseForeignLoginToken({
+          loginToken,
+          homeserverUrl: choices.homeserverUrl,
+          knownHomeserverUrls: [
+            config.homeserverUrl,
+            ...accounts.map(account => account.homeserverUrl)
+          ],
+          claim: claimLoginToken,
+          signOut: signOutCredentials
+        })
         const credentials = await loginWithToken(
           choices.homeserverUrl,
           loginToken,

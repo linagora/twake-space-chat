@@ -11266,7 +11266,34 @@ Reported by rezk2ll (audit): someone on the same server makes an unnamed invite-
 - Risk: a real conversation made by a third party (a bridge, an admin) and named nowhere is no longer found by « Message »; it stays in the room list, and `m.direct` or an `is_direct` invitation still adopts it.
 - `src/adapters/matrix/directPairs.ts` (`isUnnamedPairWith`, shared by `directSelection.ts` and `directRooms.ts`); spec `directRooms.spec.ts`.
 
-## D814. The eye of the preview is a setting, beside the other tools (asked by Clément, 2026-11-25; reverses D807, updates D803)
+## D814. The Drive picker shows the skeleton of Drive while it loads (Crash-- (CTO), 2026-11-25; completes D36)
+
+While the picker loads, the dialog of Drive (D36) shows `DrivePickerSkeleton` of `@linagora/twake-app-skeleton/drive`, the one Twake Calendar shows: the Drive logotype, the toolbar and rows of files, until `onReady`. The close button of the dialog stays over it; the box of the picker is `aria-busy` meanwhile.
+
+- `IntentDialog` takes a `placeholder`, drawn over the service as a sibling of the box cozy-interapp fills; `useDrivePicker` passes the skeleton until the picker is ready. Mail compose and the meeting form pass none.
+- Spec `useDrivePicker.spec.tsx`; e2e `drive.e2e.ts` (nightly).
+
+## D815. A login token goes to a new server only after every server of the browser refused it (security, #1447, 2026-11-25)
+
+Reported by rezk2ll (audit): adding an account sends the popup to the SSO of the new server H; H can send it on to the SSO of another server C where the user already has an account and a live session, and the token of C comes back to Chat. Only the deployment's server was asked whether the token was its own, so the token of C was posted to H, which could redeem it at C.
+
+- Before `loginWithToken` on the new server, the token is offered to the deployment's server and to the server of every account already in the browser, one server once (`sameHomeserver`), the new server skipped. The first that accepts it has that session signed out, and the sign-in ends with `sign_in_hijacked`, as for the deployment before.
+- A server that gives no clear refusal (an error, not a 403) stops the sign-in: the token is never handed on without a clear « no ».
+- Matrix spec (D418): no deviation; `m.login.token` of the spec, nothing new.
+- Limit: an account on a server that is not in this browser stays unprotected; the client cannot know of it (as the issue expects).
+- `src/app/loginTokenGuard.ts` (`refuseForeignLoginToken`), `src/app/session.tsx` (`addAccountWithSso`); spec `loginTokenGuard.spec.ts`.
+
+## D816. A broken escape in a link or an address names nothing, and a message that fails to render takes only its own row (security, #1446, 2026-11-25)
+
+Reported by rezk2ll (audit), reproduced on ng: a link such as `https://matrix.to/#/%40%E0` or `<origin>/rooms/%E0`, typed or sent by any member, made `decodeURIComponent` throw while its bubble rendered; the only error boundary was the root one, so the whole app showed the crash screen, again after a reload, for everyone who opened the room.
+
+- `safeDecode` (`src/domain/safeDecode.ts`): null where an escape does not decode. `parsePermalink` (and `parseRoomAddress`) return null for such a link, which shows as a plain web link.
+- The room id of an address (`/rooms/:roomId`, `/embed/rooms/:roomId`) goes through it in `RoomsScreen`, `RoomList`, `AppFrame`, `NotificationsWatcher` and `useShortcutKeys`: an id that does not decode opens no room.
+- Each message (and each album) of a conversation has its own error boundary (`RootErrorBoundary` with a `fallback`, in `MessageRun`): a message that fails to render shows « This message cannot be shown. » in its row (`ds/RoomLine`), the rest of the conversation and the composer stay.
+- Matrix spec (D418): no deviation.
+- `src/domain/safeDecode.ts`, `src/domain/permalink.ts`, `src/ui/MessageRun.tsx`, `src/ui/RootErrorBoundary.tsx`; specs `safeDecode.spec.ts`, `permalink.spec.ts`, `ChatPane.brokenMessage.spec.tsx`, `RoomsScreen.spec.tsx`, `RoomList.spec.tsx`, `AppFrame.spec.tsx`; e2e `broken-link.e2e.ts` (nightly).
+
+## D817. The eye of the preview is a setting, beside the other tools (asked by Clément, 2026-11-25; reverses D807, updates D803)
 
 Clément: « L'œil de preview du markdown […] désactivé par défaut, le mettre dans les options de personnalisation », then « je le veux à côté des autres boutons » and, after #1444 was merged, « on maintient la décision de le mettre avec le reste ».
 

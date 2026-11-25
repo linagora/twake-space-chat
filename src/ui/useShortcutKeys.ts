@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import { type InputMethod } from '@/application/analytics/events'
+import { safeDecode } from '@/domain/safeDecode'
 import { matchesShortcut, type ShortcutAction } from '@/domain/shortcuts'
 import { IS_MAC } from '@/ds/platform'
 
@@ -95,7 +96,8 @@ const roomRows = (): HTMLElement[] => [
 /** The room an address shows, if any. */
 function roomOfPath(pathname: string): string | null {
   const found = /^\/rooms\/([^/]+)/.exec(pathname)
-  return found?.[1] ? decodeURIComponent(found[1]) : null
+  // A broken escape names no room (#1446)
+  return found?.[1] ? safeDecode(found[1]) : null
 }
 
 /** The thread holding the keyboard (ThreadPanel: a window, or the thread

@@ -219,6 +219,7 @@
     "sendingFile": "Sending the file…",
     "tooLarge": "%{name} is larger than the server accepts (%{limit}).",
     "tooLargeNoLimit": "%{name} is larger than the server accepts.",
+    "messageUnshown": "This message cannot be shown.",
     "newMessages": "New messages",
     "downloadFile": "Download",
     "copyMessage": "Copy message",

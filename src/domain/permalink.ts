@@ -1,6 +1,7 @@
 // The matrix.to links: a person, a room or a message; and the links of
 // Twake Chat to a message (D157).
 import { type RoomInfo } from './message'
+import { safeDecode } from './safeDecode'
 
 const BASE = 'https://matrix.to/#/'
 const APP_ROOM = /^\/rooms\/([^/?#]+)$/
@@ -66,9 +67,38 @@ const USER_LINK = /^https:\/\/matrix\.to\/#\/((?:@|%40)[^/?]+)/
 const ROOM_LINK =
   /^https:\/\/matrix\.to\/#\/((?:!|%21|#|%23)[^/?]+)(?:\/((?:\$|%24)[^/?]+))?(?:\?(.*))?/
 
+/** A link of Twake Chat to the room `rawRoomId`, at a message or not. */
+function appLink(url: URL, rawRoomId: string): ParsedPermalink | null {
+  const roomId = safeDecode(rawRoomId)
+  // A broken escape names no room: a plain web link (#1446)
+  if (roomId === null) return null
+  return {
+    kind: 'room',
+    roomId,
+    eventId: url.searchParams.get('event'),
+    via: url.searchParams.getAll('via')
+  }
+}
+
+/** A matrix.to link to a room or a message; null for anything else. */
+function matrixRoomLink(href: string): ParsedPermalink | null {
+  const [, rawRoomId, rawEventId, query] = ROOM_LINK.exec(href) ?? []
+  const roomId = safeDecode(rawRoomId ?? '')
+  const eventId = rawEventId === undefined ? null : safeDecode(rawEventId)
+  // A broken escape names no room nor message: a plain web link (#1446)
+  if (!roomId || (rawEventId !== undefined && eventId === null)) return null
+  return {
+    kind: 'room',
+    roomId,
+    eventId,
+    via: new URLSearchParams(query).getAll('via')
+  }
+}
+
 /**
- * What a href points at, ids decoded; null when it is not a link to one.
- * The links of Twake Chat served at `appOrigin` count too.
+ * What a href points at, ids decoded; null when it is not a link to one, or
+ * when an id does not decode (a plain web link, #1446). The links of Twake
+ * Chat served at `appOrigin` count too.
  */
 export function parsePermalink(
   href: string,
@@ -76,26 +106,13 @@ export function parsePermalink(
 ): ParsedPermalink | null {
   if (href.startsWith(`${appOrigin}/`)) {
     const url = new URL(href)
-    const roomId = APP_ROOM.exec(url.pathname)?.[1]
-    if (roomId) {
-      return {
-        kind: 'room',
-        roomId: decodeURIComponent(roomId),
-        eventId: url.searchParams.get('event'),
-        via: url.searchParams.getAll('via')
-      }
-    }
+    const rawRoomId = APP_ROOM.exec(url.pathname)?.[1]
+    if (rawRoomId !== undefined) return appLink(url, rawRoomId)
   }
-  const userId = USER_LINK.exec(href)?.[1]
-  if (userId) return { kind: 'user', userId: decodeURIComponent(userId) }
-  const [, roomId, eventId, query] = ROOM_LINK.exec(href) ?? []
-  if (!roomId) return null
-  return {
-    kind: 'room',
-    roomId: decodeURIComponent(roomId),
-    eventId: eventId ? decodeURIComponent(eventId) : null,
-    via: new URLSearchParams(query).getAll('via')
-  }
+  const rawUserId = USER_LINK.exec(href)?.[1]
+  if (rawUserId === undefined) return matrixRoomLink(href)
+  const userId = safeDecode(rawUserId)
+  return userId === null ? null : { kind: 'user', userId }
 }
 
 const ROOM_ADDRESS = /^[#!][^\s:]+:[^\s:/?]+(?::\d+)?$/

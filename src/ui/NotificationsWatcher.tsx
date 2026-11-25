@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import { computeTotalUnread, isUnread } from '@/domain/readState'
+import { safeDecode } from '@/domain/safeDecode'
 
 import { useAccountsUnread } from './accounts'
 import { askToAnswer } from './calls/answerRequest'
@@ -71,11 +72,13 @@ export function NotificationsWatcher({
   const pathname = useRef(location.pathname)
   pathname.current = location.pathname
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
-  const openRoomId = /^\/rooms\/([^/]+)/.exec(location.pathname)?.[1]
+  // A broken escape in the address names no room (#1446)
+  const openSegment = /^\/rooms\/([^/]+)/.exec(location.pathname)?.[1]
+  const openRoomId = openSegment ? safeDecode(openSegment) : null
   // A chat deleted by the user is out of the list, not out of the tab title
   const { data: openView } = useQuery({
-    ...chatViewQuery(app, accountKey, decodeURIComponent(openRoomId ?? '')),
-    enabled: openRoomId !== undefined
+    ...chatViewQuery(app, accountKey, openRoomId ?? ''),
+    enabled: openRoomId !== null
   })
 
   useEffect(
@@ -151,8 +154,8 @@ export function NotificationsWatcher({
   const view =
     routeTitle(location.pathname, t) ??
     (openRoomId
-      ? (rooms?.find(entry => entry.room.id === decodeURIComponent(openRoomId))
-          ?.room.name ?? openView?.info.name)
+      ? (rooms?.find(entry => entry.room.id === openRoomId)?.room.name ??
+        openView?.info.name)
       : undefined)
   useEffect(() => {
     if (isBackground) return

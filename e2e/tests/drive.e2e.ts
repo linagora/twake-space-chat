@@ -199,11 +199,17 @@ test('the dialog of Drive is 900 × 800 within the window, and closes by its own
     height: Math.min(800, viewport.height - 32)
   })
 
-  // While Drive loads the dialog has the only close button
+  // While Drive loads the dialog has the only close button, over the
+  // skeleton of Drive (D814)
   const close = screen.getByTestId('drive-close')
+  const skeleton = screen.getByTestId('drive-skeleton')
   await expect(close).toBeVisible()
-  await drive.getByRole('button', { name: 'Ready to use' }).click()
+  await expect(skeleton).toBeVisible()
+  // The skeleton covers the frame until it is ready: a click would land on
+  // it, Enter reaches the button
+  await drive.getByRole('button', { name: 'Ready to use' }).press('Enter')
   await expect(close).toHaveCount(0)
+  await expect(skeleton).toHaveCount(0)
   await drive.getByRole('button', { name: 'Show cross' }).click()
   await expect(close).toBeVisible()
 
