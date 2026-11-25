@@ -11324,3 +11324,14 @@ The account « IA de Clément » (`@cguyon-bot`) and the bridge `@cs-bridge-bot`
 - Matrix spec (D418): no deviation. The spec marks no bot, so this is a heuristic on the id, like the `@bot_` / `@hermes_` one of D27.
 - Risk: a person whose localpart ends in `-bot` / `_bot` is shown as a bot.
 - `src/domain/botCommand.ts`, `src/ui/ProfilePanel.tsx`; specs `botCommand.spec.ts`, `botCommands.spec.ts`, `readMessages.spec.ts`.
+
+## D823. Feedback of 2026-11-25: link pills, orange own mention, Markdown preview cards and alignments (asked by Clément, 2026-11-25; updates D803, D817)
+
+- **Links, e-mails, phone numbers** of a bubble are pills with an icon (link, envelope, phone), the shape and blue of the mention pill, stronger on hover, never underlined (choice « B » of the mockups). The icon is a `::before`, so the HTML of formatted messages gets it too; the accessible name stays the text. `src/ds/RichText/linkPill.ts`.
+- **Own mention**: a pill naming the reader is orange (`warning` palette, darkened in light to reach AA: 5.6 / 4.9 on received / own bubbles light, 6.1 / 5.2 dark), the others stay blue, as Discord does. `RichText` takes `ownUserId`.
+- **Author**: the round avatar is never underlined on hover; the name is no longer underlined either and takes a stronger blue (`primary.dark` light, `primary.light` dark; choice « A »).
+- **Markdown preview** (D803, D817): its switch becomes two cards « Off » / « On », each with an inert composer showing what it does.
+- **Room list**: the time has the size of the line under the name (13 px, 11 px dense).
+- **Members**: the role badges line up at the right edge; the ban / remove actions float over the end of the row on hover or focus instead of keeping their place (on touch screens they stay in the row).
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: the link icons are copies of `@linagora/twake-icons` 3.0.0 paths; a redraw there needs a copy here.
