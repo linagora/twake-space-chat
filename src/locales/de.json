@@ -961,6 +961,11 @@
     "grayscale": "Graustufen (Farbenblindheit)",
     "highContrast": "Hoher Kontrast",
     "markdownPreview": "Markdown-Vorschau",
+    "markdownPreviewChoice": {
+      "off": "Aus",
+      "on": "An"
+    },
+    "markdownPreviewSample": "**fett** und _kursiv_",
     "calls": "Anrufe",
     "popOutCalls": "Anrufe in einem Fenster öffnen"
   },

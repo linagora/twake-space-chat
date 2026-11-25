@@ -961,6 +961,11 @@
     "grayscale": "Scala di grigi (daltonismo)",
     "highContrast": "Contrasto elevato",
     "markdownPreview": "Anteprima Markdown",
+    "markdownPreviewChoice": {
+      "off": "Disattivata",
+      "on": "Attivata"
+    },
+    "markdownPreviewSample": "**grassetto** e _corsivo_",
     "calls": "Chiamate",
     "popOutCalls": "Apri le chiamate in una finestra"
   },

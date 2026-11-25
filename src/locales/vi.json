@@ -961,6 +961,11 @@
     "grayscale": "Thang xám (mù màu)",
     "highContrast": "Độ tương phản cao",
     "markdownPreview": "Xem trước Markdown",
+    "markdownPreviewChoice": {
+      "off": "Tắt",
+      "on": "Bật"
+    },
+    "markdownPreviewSample": "**đậm** và _nghiêng_",
     "calls": "Cuộc gọi",
     "popOutCalls": "Mở cuộc gọi trong một cửa sổ"
   },

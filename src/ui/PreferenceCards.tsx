@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 
 import { COMPOSER_STYLES, type ComposerStyle } from '@/domain/composerStyle'
+import { markdownToHtml } from '@/domain/markdown'
+import { ComposerPreview } from '@/ds/Composer/Preview'
 import { OptionCards } from '@/ds/OptionCards/OptionCards'
 
 import { BubbleAlignPreview } from './BubbleAlignPreview'
@@ -27,7 +29,7 @@ const ALIGNS: readonly BubbleAlign[] = ['own-right', 'left']
  * Used by the cards below, in the settings and in the first-run dialog.
  */
 function useDisplayChoice(): (
-  setting: 'seen_style' | 'bubble_align',
+  setting: 'seen_style' | 'bubble_align' | 'markdown_preview',
   change: Partial<DisplayPreferences>,
   value: string
 ) => void {
@@ -146,6 +148,54 @@ export function ComposerStyleCards({
       onChange={value => {
         const picked = COMPOSER_STYLES.find(choice => choice === value)
         if (picked) save.mutate(picked)
+      }}
+    />
+  )
+}
+
+/**
+ * « Markdown preview »: « Off » or « On », each card the composer holding
+ * some Markdown as typed; « On » also shows it formatted, as the eye of the
+ * composer draws it. Kept on this device (`markdownPreview`) and counted as
+ * the switch it replaces was.
+ *
+ * Used by: AppearanceSettings.
+ */
+export function MarkdownPreviewCards(): ReactElement {
+  const { t } = useI18n()
+  const display = useDisplayPreferences()
+  const composerStyle = useComposerStyle()
+  const choose = useDisplayChoice()
+  const sample = t('display.markdownPreviewSample')
+  return (
+    <OptionCards
+      label={t('display.markdownPreview')}
+      value={display.markdownPreview ? 'on' : 'off'}
+      choices={(['off', 'on'] as const).map(choice => ({
+        value: choice,
+        label: t(`display.markdownPreviewChoice.${choice}`),
+        testId: `markdown-preview-${choice}`,
+        preview: (
+          <ComposerStylePreview
+            testId={`markdown-preview-picture-${choice}`}
+            composerStyle={composerStyle}
+            initialText={sample}
+            above={
+              choice === 'on' ? (
+                <ComposerPreview
+                  html={markdownToHtml(sample)}
+                  text={sample}
+                  isCompact={composerStyle !== 'classic'}
+                  onEdit={() => undefined}
+                />
+              ) : null
+            }
+          />
+        )
+      }))}
+      onChange={value => {
+        const markdownPreview = value === 'on'
+        choose('markdown_preview', { markdownPreview }, String(markdownPreview))
       }}
     />
   )

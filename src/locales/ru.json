@@ -961,6 +961,11 @@
     "grayscale": "Оттенки серого (дальтонизм)",
     "highContrast": "Высокая контрастность",
     "markdownPreview": "Предпросмотр Markdown",
+    "markdownPreviewChoice": {
+      "off": "Выкл.",
+      "on": "Вкл."
+    },
+    "markdownPreviewSample": "**жирный** и _курсив_",
     "calls": "Звонки",
     "popOutCalls": "Открывать звонки в отдельном окне"
   },

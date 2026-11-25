@@ -961,6 +961,11 @@
     "grayscale": "Shades of grey (colour blindness)",
     "highContrast": "High contrast",
     "markdownPreview": "Markdown preview",
+    "markdownPreviewChoice": {
+      "off": "Off",
+      "on": "On"
+    },
+    "markdownPreviewSample": "**bold** and _italic_",
     "calls": "Calls",
     "popOutCalls": "Pop calls out into a window"
   },

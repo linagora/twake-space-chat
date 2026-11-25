@@ -757,7 +757,7 @@ function MessageItemView({
   const highlight = isHighlighted ? (searchParams.get('q') ?? '') : ''
   const assistant = useIsMyAssistant()
   const { t, lang } = useI18n()
-  const { app, accountKey } = useChatApp()
+  const { app, accountKey, userId: ownUserId } = useChatApp()
   const moveToThread = useMoveToThread(roomId, message, actions, onOpenThread)
   const queryClient = useQueryClient()
   const { isDirect: isDirectRoom, isEncrypted: isEncryptedRoom } =
@@ -959,6 +959,7 @@ function MessageItemView({
                 onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
                 parseLink={parseLink}
                 personName={userId => contactNames?.get(userId)}
+                ownUserId={ownUserId}
                 phone={{
                   callLabel: number => t('chat.phoneCall', { number }),
                   copyLabel: t('chat.phoneCopy'),
