@@ -11220,3 +11220,12 @@ Clément: « L'oeil doit être dans le coin en haut à droite au-dessus du bouto
 - It stays in that place while the preview shows, so the field does not move when it is turned on or off.
 - Nothing else of D803 changes.
 - `src/ds/Composer/Composer.tsx`, `Preview.tsx`, `ComposerBar.tsx`, `ClassicBar.tsx`, `FormatToolbar.tsx`; spec `Composer.preview.spec.tsx`; e2e `composer-preview.e2e.ts` (nightly).
+
+## D810. The eye of the preview is a setting, beside the other tools (asked by Clément, 2026-11-25; reverses D807, updates D803)
+
+Clément: « L'œil de preview du markdown […] désactivé par défaut, le mettre dans les options de personnalisation », then « je le veux à côté des autres boutons » and, after #1444 was merged, « on maintient la décision de le mettre avec le reste ».
+
+- The eye is hidden by default. A switch « Markdown preview » (« Aperçu Markdown ») in Settings › Appearance, under the composer style, shows it. It is a choice of the device (`markdownPreview` of the display preferences, only `true` turns it on), not of the account. Turning it off during a preview gives back the text as typed. Not in the Personalize dialog of the first visit: a new step would show it again to everyone.
+- Place: in the row of the tools of the composer, right after « Aa », before the emoji (as D803). In the classic layout, after the formats bar; on a phone, where that bar is absent, the classic layout has no eye (as D803). The top right of D807 goes.
+- Tracked by `display_setting_changed` with `setting: 'markdown_preview'`.
+- `src/ui/displayPreferences.ts`, `AppearanceSettings.tsx`, `ComposerStyleSetting.tsx`, `ConversationComposer.tsx`, `src/ds/Composer/Composer.tsx`, `ComposerBar.tsx`, `ClassicBar.tsx`, `Preview.tsx`; specs `displayPreferences.spec.ts`, `AppearanceSettings.markdownPreview.spec.tsx`, `Composer.preview.spec.tsx`, `markdownPreviewDocs.spec.ts`; e2e `composer-preview.e2e.ts` (nightly).

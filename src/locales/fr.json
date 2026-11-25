@@ -953,7 +953,8 @@
     },
     "accessibility": "Accessibilité",
     "grayscale": "Nuances de gris (daltonisme)",
-    "highContrast": "Contraste élevé"
+    "highContrast": "Contraste élevé",
+    "markdownPreview": "Aperçu Markdown"
   },
   "frame": {
     "offline": "Vous êtes hors ligne. La conversation se mettra à jour au retour de la connexion.",

@@ -3,11 +3,11 @@
 // field shows the raw Markdown (« Salut **ça va** ? »); the eye button
 // (aria-pressed) replaces it with the message rendered read-only, as the
 // bubble will show it. Pressed again, or a click on the preview, goes back
-// to editing, the text unchanged and the focus in the field. In the
-// top-right corner of the field, above Send, in both layouts (Clément,
-// 2026-11-25, replaces « after Aa » / « last of the classic bar » of D803).
-// Disabled while the text is empty; off after a send; absent without
-// `toHtml`.
+// to editing, the text unchanged and the focus in the field. In the row of
+// the tool buttons, right after « Aa »; at the end of the formats bar in the
+// classic layout, which has no « Aa » (Clément, 2026-11-25: back to D803,
+// the top-right corner of D807 is dropped). Disabled while the text is
+// empty; off after a send; absent without `toHtml`.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -51,6 +51,8 @@ const renderComposer = (props: Partial<ComposerProps> = {}): void => {
       formatting={formatting}
       emoji={emoji}
       toHtml={toHtml}
+      // « + » in the row of tools, as in a room
+      onAttach={() => undefined}
       {...props}
     />
   )
@@ -187,92 +189,96 @@ describe('Composer, the Markdown preview', () => {
 })
 
 describe('Composer, where the eye button is', () => {
-  // Clément, 2026-11-25: « L'oeil doit être dans le coin en haut à droite,
-  // au-dessus du bouton bleu d'envoi. » In the rounded field, on its top
-  // edge, out of the row of tools and of the formats bar. jsdom has no
+  // Clément, 2026-11-25 (reverses D807, back to D803): the eye sits in the
+  // row of the tool buttons, beside « + », the Scribe, « Aa » and the smiley,
+  // right after « Aa »; nothing at the top right of the text any more. The
+  // classic layout has no « Aa »: the eye ends its formats bar, over the text,
+  // as D803 had it. A button of the ds is wrapped in a span (IconAction): the
+  // place is read on the child of the row that holds it. jsdom has no
   // layout: the pixels are checked by composer-preview.e2e.ts.
-  const fieldBox = (): HTMLElement => screen.getByTestId('composer-field')
+  const aa = (): HTMLElement =>
+    screen.getByRole('button', { name: 'Formatting' })
+  const attach = (): HTMLElement => screen.getByTestId('composer-attach')
 
-  it('sits in the field, out of the row of tools, no longer after « Aa »', () => {
+  /** The nearest element holding both. */
+  const commonRow = (a: HTMLElement, b: HTMLElement): HTMLElement => {
+    let row = a.parentElement
+    while (row && !row.contains(b)) row = row.parentElement
+    if (!row) throw new Error('no common row')
+    return row
+  }
+  /** The child of `row` that holds `el` (`el` itself, or its wrapper). */
+  const childOf = (row: HTMLElement, el: HTMLElement): Element | null => {
+    let child: HTMLElement | null = el
+    while (child && child.parentElement !== row) child = child.parentElement
+    return child
+  }
+  /** The row of the tools of the new layout: « + », the Scribe, « Aa »… */
+  const toolRow = (): HTMLElement => commonRow(aa(), attach())
+
+  it('sits in the row of tools, the next one after « Aa »', () => {
     renderComposer()
 
-    expect(fieldBox().contains(eye())).toBe(true)
-    expect(screen.getByTestId('composer-bar').contains(eye())).toBe(false)
+    const row = toolRow()
+    const afterAa = childOf(row, aa())?.nextElementSibling
+    expect(afterAa).toBeTruthy()
+    expect(childOf(row, eye())).toBe(afterAa)
+    expect(screen.getByTestId('composer-bar').contains(eye())).toBe(true)
   })
 
-  it('comes before the text, at the top of the field', () => {
+  it('comes before the smiley, still in the row of tools', () => {
     renderComposer()
 
-    expect(isBefore(eye(), field())).toBe(true)
+    const emojiButton = screen.getByRole('button', { name: 'Emoji' })
+    expect(isBefore(eye(), emojiButton)).toBe(true)
+    expect(childOf(toolRow(), emojiButton)).toBeTruthy()
   })
 
-  it('stays out of the formats once « Aa » has unfolded them', () => {
+  it('is no longer in the row of the text: it comes after the text, not at its top right', () => {
     renderComposer()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
+    expect(isBefore(field(), eye())).toBe(true)
+    const textRow = childOf(screen.getByTestId('composer-field'), field())
+    expect(textRow).toBeTruthy()
+    expect(textRow?.contains(eye())).toBe(false)
+  })
+
+  it('stays in the row of tools, out of the formats, once « Aa » has unfolded them', () => {
+    renderComposer()
+
+    fireEvent.click(aa())
 
     const formats = screen.getByRole('toolbar', { name: 'Formatting' })
     expect(formats.contains(eye())).toBe(false)
-    expect(screen.getByTestId('composer-bar').contains(eye())).toBe(false)
-    expect(fieldBox().contains(eye())).toBe(true)
+    expect(childOf(toolRow(), eye())).toBeTruthy()
+    expect(isBefore(aa(), eye())).toBe(true)
   })
 
-  it('stays in the same place while the preview shows, before it, to go back', () => {
+  it('stays after « Aa » while the preview shows, to go back', () => {
     renderComposer()
     typeInto('Salut **ça va** ?')
 
     fireEvent.click(eye())
 
-    expect(fieldBox().contains(eye())).toBe(true)
-    expect(fieldBox().contains(preview())).toBe(true)
-    expect(isBefore(eye(), preview())).toBe(true)
-    expect(screen.getByTestId('composer-bar').contains(eye())).toBe(false)
+    const row = toolRow()
+    expect(childOf(row, eye())).toBe(childOf(row, aa())?.nextElementSibling)
+    expect(isBefore(preview(), eye())).toBe(true)
   })
 
-  it('sits in the field of the classic layout too, out of its formats bar', () => {
+  it('ends the formats bar of the classic layout, over the text, out of the row of the text', () => {
     renderComposer({ layout: 'classic' })
 
     const formats = screen.getByRole('toolbar', { name: 'Formatting' })
-    expect(formats.contains(eye())).toBe(false)
-    expect(fieldBox().contains(eye())).toBe(true)
+    const lastFormat = within(formats).getAllByRole('button').at(-1)
+    if (!lastFormat) throw new Error('no format in the classic bar')
+    expect(isBefore(lastFormat, eye())).toBe(true)
+    // Over the text, in the bar, not beside the text with « + » and the smiley
     expect(isBefore(eye(), field())).toBe(true)
+    expect(commonRow(attach(), field()).contains(eye())).toBe(false)
+    // The bar of the formats and the eye are one row
+    const bar = commonRow(formats, eye())
+    expect(bar.contains(field())).toBe(false)
   })
-
-  // 0.18.0 drew the eye at the left of the row (Clément, 2026-11-25): the
-  // row places its direct children, so the child that holds the eye is the
-  // one read, not the button inside it
-  const placeOfEye = (): { item: HTMLElement; row: HTMLElement } => {
-    let item = eye()
-    while (item.parentElement && !item.parentElement.contains(field()))
-      item = item.parentElement
-    const row = item.parentElement
-    if (!row) throw new Error('the eye is not in the row of the text')
-    return { item, row }
-  }
-  const orderOf = (element: Element): number =>
-    Number(getComputedStyle(element).order || '0')
-
-  it.each(['new', 'classic'] as const)(
-    'is drawn last of the row of the text, at its right (%s layout)',
-    layout => {
-      renderComposer({ layout })
-
-      const { item, row } = placeOfEye()
-      const others = [...row.children].filter(child => child !== item)
-      expect(getComputedStyle(row).display).toBe('flex')
-      expect(others.length).toBeGreaterThan(0)
-      expect(orderOf(item)).toBeGreaterThan(Math.max(...others.map(orderOf)))
-    }
-  )
-
-  it.each(['new', 'classic'] as const)(
-    'is drawn at the top of the row of the text (%s layout)',
-    layout => {
-      renderComposer({ layout })
-
-      expect(getComputedStyle(placeOfEye().item).alignSelf).toBe('flex-start')
-    }
-  )
 
   it('renders the message in the classic layout too', () => {
     renderComposer({ layout: 'classic' })

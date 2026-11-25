@@ -6,7 +6,6 @@ import { flushSync } from 'react-dom'
 import { Eye, Icon } from '@linagora/twake-icons'
 import { Box } from '@linagora/twake-mui'
 
-import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { RichText } from '@/ds/RichText/RichText'
 import { typedTextSize, rem } from '@/ds/rem'
@@ -56,12 +55,9 @@ export function usePreview(focusEnd: () => void): {
  * The eye: shows the message rendered, or the raw Markdown again.
  *
  * How it works: a toggle button (`aria-pressed`), primary while on; disabled
- * while there is no text to preview. It is the first child of the row of the
- * text (before the text in the page) but drawn last, at its top right
- * (`order`), so that it takes its own room beside the text: the text never
- * runs under it and the field keeps its height. The preview takes the place
- * of the text in the same row: the eye does not move.
- * Used by: Composer (the row of the text, both layouts).
+ * while there is no text to preview.
+ * Used by: ComposerBar (right after « Aa »), ClassicToolbar (after the
+ * formats, at the end of the bar over the text).
  */
 export function PreviewToggle({
   label,
@@ -76,7 +72,6 @@ export function PreviewToggle({
   onToggle: () => void
   layout?: 'new' | 'classic'
 }): ReactElement {
-  const isDense = useDense()
   return (
     <IconAction
       size="small"
@@ -87,15 +82,8 @@ export function PreviewToggle({
       onClick={onToggle}
       sx={{
         ...(layout === 'new'
-          ? {
-              ...rowButtonSx,
-              // Above Send (Clément, 2026-11-25): the row of the text is 14
-              // px in from the edge (8 Compact), the bar of Send 8 (4)
-              mr: isDense ? -0.5 : -0.75
-            }
+          ? rowButtonSx
           : { width: ROW_BUTTON, height: ROW_BUTTON, flex: 'none' }),
-        order: 1,
-        alignSelf: 'flex-start',
         color: isOn ? 'primary.main' : 'text.secondary'
       }}
     >

@@ -953,7 +953,8 @@
     },
     "accessibility": "Accessibility",
     "grayscale": "Shades of grey (colour blindness)",
-    "highContrast": "High contrast"
+    "highContrast": "High contrast",
+    "markdownPreview": "Markdown preview"
   },
   "frame": {
     "offline": "You are offline. The chat will update when the connection is back.",

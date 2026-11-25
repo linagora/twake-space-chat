@@ -953,7 +953,8 @@
     },
     "accessibility": "Trợ năng",
     "grayscale": "Thang xám (mù màu)",
-    "highContrast": "Độ tương phản cao"
+    "highContrast": "Độ tương phản cao",
+    "markdownPreview": "Xem trước Markdown"
   },
   "frame": {
     "offline": "Bạn đang ngoại tuyến. Cuộc trò chuyện sẽ cập nhật khi có kết nối lại.",
