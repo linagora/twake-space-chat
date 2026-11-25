@@ -7,7 +7,8 @@
 // write tells the subscribers of the repository (issue #740).
 import {
   type Change,
-  type ChatRepository
+  type ChatRepository,
+  type OutgoingMessageOptions
 } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type Timelines } from '@/application/ports/Timelines'
@@ -284,6 +285,50 @@ export function describeMessageSenderContract(
       )
     )
     expect(copy.isForwarded).toBeUndefined()
+  })
+
+  // Clément, 2026-11-25 (reverses D88 « replies there have no quote »): a
+  // reply inside a thread quotes the message it answers, as in the room
+  it('shows a reply of a thread that answers another reply with its quote, in the thread', async () => {
+    const root = await sendText('who brings the cake?')
+    expect(
+      await sender.saveThreadReply(subject.roomId, root.id, 'I can')
+    ).toEqual({ ok: true })
+    const answered = await subject.settle(async () =>
+      (await threadOf(root.id)).find(message => message.text === 'I can')
+    )
+    // A reply of a thread without a quote shows none
+    expect(answered.replyTo).toBeNull()
+
+    const options: OutgoingMessageOptions = { replyToId: answered.id }
+    expect(
+      await sender.saveThreadReply(
+        subject.roomId,
+        root.id,
+        'great, chocolate please',
+        options
+      )
+    ).toEqual({ ok: true })
+    const reply = await subject.settle(async () =>
+      (await threadOf(root.id)).find(
+        message =>
+          message.text === 'great, chocolate please' && message.replyTo !== null
+      )
+    )
+
+    // In the thread, not in the main timeline
+    expect(
+      (await messages()).some(
+        message => message.text === 'great, chocolate please'
+      )
+    ).toBe(false)
+    const answeredNow = (await threadOf(root.id)).find(
+      message => message.text === 'I can'
+    )
+    expect(reply.replyTo).toMatchObject({
+      messageId: answeredNow?.id,
+      text: 'I can'
+    })
   })
 
   // D769 (updates D672): the text for every client, the meeting for the card

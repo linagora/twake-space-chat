@@ -2003,3 +2003,35 @@ export async function notificationScheduleOf(
   // Never set: M_NOT_FOUND
   return call('GET', scheduleOf(user), await login(user)).catch(() => ({}))
 }
+
+/** The newest reply of the thread `threadId`, as bob reads it. */
+export async function bobReadsLastOfThread(
+  roomId: string,
+  threadId: string
+): Promise<{ eventId: string; content: Record<string, unknown> }> {
+  const page = await call(
+    'GET',
+    `/_matrix/client/v1/rooms/${encodeURIComponent(roomId)}/relations/${encodeURIComponent(threadId)}/m.thread?dir=b&limit=1`,
+    await login('bob')
+  )
+  const [event] = page.chunk as {
+    event_id: string
+    content: Record<string, unknown>
+  }[]
+  if (!event) throw new Error(`No reply in the thread ${threadId}`)
+  return { eventId: event.event_id, content: event.content }
+}
+
+/** Bob reads the thread `threadId` up to its newest reply (a thread receipt). */
+export async function bobReadsThread(
+  roomId: string,
+  threadId: string
+): Promise<void> {
+  const { eventId } = await bobReadsLastOfThread(roomId, threadId)
+  await call(
+    'POST',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/receipt/m.read/${encodeURIComponent(eventId)}`,
+    await login('bob'),
+    { thread_id: threadId }
+  )
+}

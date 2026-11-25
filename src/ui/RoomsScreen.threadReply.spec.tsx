@@ -1,0 +1,619 @@
+/** @jest-environment jsdom */
+// Clément, 2026-11-25 (reverses D88 « in a thread nothing changes: replies
+// there have no quote »): inside a thread, a message offers « Reply », in
+// its menu (right click, « … ») and on hover, as in the room, where the user
+// may post. The thread composer then shows the same « Replying to » bar, and
+// the reply goes into the thread with its quote; a file sent meanwhile
+// answers that message too. The replies of a thread also show who has seen
+// them (D470), as in the room.
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import {
+  Children,
+  createContext,
+  createElement,
+  useContext,
+  type ReactElement,
+  type ReactNode
+} from 'react'
+
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { createChatApp } from '@/app/createChatApp'
+import {
+  NO_PERMISSIONS,
+  computeRole,
+  type RoomMemberDetail
+} from '@/domain/roomManagement'
+import { aMessage, aRoom } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { chatPorts } from '@/test/fakes/chatPorts'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
+import { withToasts } from '@/test/withToasts'
+
+import { RoomsScreen } from './RoomsScreen'
+import { ChatAppProvider } from './chatAppContext'
+import { saveDisplayPreferences } from './displayPreferences'
+
+// react-router 8 is ES modules only (it reads import.meta), which Jest cannot
+// run as CommonJS. This stands in for it: a path is matched against the
+// patterns of the <Route> elements, the paths of RoomsScreen being the ones
+// under test.
+let mockPath = '/'
+let mockSearch = new URLSearchParams()
+let mockLocationState: unknown = null
+let mockLocationKey = 0
+function mockNavigate(
+  to: string | number | { pathname?: string; search?: string },
+  options?: { state?: unknown }
+): void {
+  if (typeof to === 'number') return
+  const [pathname = '', query = ''] =
+    typeof to === 'string'
+      ? to.split('?')
+      : [to.pathname ?? mockPath, (to.search ?? '').replace(/^\?/, '')]
+  mockPath = pathname || mockPath
+  mockSearch = new URLSearchParams(query)
+  mockLocationState = options?.state ?? null
+  mockLocationKey += 1
+}
+function mockSetSearchParams(
+  update:
+    | URLSearchParams
+    | Record<string, string>
+    | ((params: URLSearchParams) => URLSearchParams)
+): void {
+  mockSearch =
+    typeof update === 'function'
+      ? update(new URLSearchParams(mockSearch))
+      : new URLSearchParams(update)
+}
+function mockMatch(pattern: string): Record<string, string> | null {
+  const names: string[] = []
+  const source = pattern
+    .replace(/\/\*$/, '(?:/(.*))?')
+    .replace(/:(\w+)/g, (_, name: string) => {
+      names.push(name)
+      return '([^/]+)'
+    })
+  if (pattern.endsWith('/*')) names.push('*')
+  const found = new RegExp(`^${source}$`).exec(mockPath)
+  if (!found) return null
+  return Object.fromEntries(names.map((name, i) => [name, found[i + 1] ?? '']))
+}
+jest.mock('react-router', () => {
+  const Params = createContext<Record<string, string>>({})
+  return {
+    Route: () => null,
+    Routes: ({ children }: { children: ReactElement[] }) => {
+      for (const route of Children.toArray(children) as ReactElement<{
+        path: string
+        element: ReactNode
+      }>[]) {
+        const { path } = route.props
+        const params = path === '*' ? {} : mockMatch(path)
+        if (params) {
+          return createElement(
+            Params.Provider,
+            { value: params },
+            route.props.element
+          )
+        }
+      }
+      return null
+    },
+    useParams: () => useContext(Params),
+    useLocation: () => ({
+      pathname: mockPath,
+      search: mockSearch.toString(),
+      state: mockLocationState,
+      key: String(mockLocationKey)
+    }),
+    useSearchParams: () => [mockSearch, mockSetSearchParams],
+    useMatch: (pattern: string) => {
+      const params = mockMatch(pattern)
+      return params ? { params } : null
+    },
+    useNavigate: () => mockNavigate,
+    useNavigationType: () => 'POP',
+    NavigationType: { Replace: 'REPLACE', Pop: 'POP', Push: 'PUSH' }
+  }
+})
+jest.mock('./useI18n', () => ({
+  useI18n: () => ({
+    t: (key: string, params?: object) =>
+      params ? `${key} ${JSON.stringify(params)}` : key,
+    lang: 'en'
+  })
+}))
+
+// The frame around the room and its threads is not what is tested: the
+// conversation, the thread, their composers and their menus are the real ones
+jest.mock('@linagora/twake-react-new-version', () => ({
+  NewVersionDialog: () => null
+}))
+jest.mock('@/app/errorReporting', () => ({
+  getFeedbackService: () => undefined
+}))
+jest.mock('@linagora/twake-feedback', () => ({
+  getFeedbackLabels: () => ({}),
+  FeedbackButton: () => null
+}))
+jest.mock('@linagora/twake-bar', () => ({
+  SdkProvider: ({ children }: { children: unknown }) => children,
+  TwakeBar: () => null
+}))
+jest.mock('@/app/session', () => ({
+  useSession: () => ({
+    signOut: () => undefined,
+    state: { status: 'loading' }
+  })
+}))
+jest.mock('@/ds/AppBar/AppBar', () => ({ AppBar: () => null }))
+jest.mock('@/ds/BottomNav/BottomNav', () => ({ BottomNav: () => null }))
+jest.mock('./QuickSwitcher', () => ({ QuickSwitcher: () => null }))
+jest.mock('./SecurityBanner', () => ({ SecurityBanner: () => null }))
+jest.mock('./SettingsScreen', () => ({ SettingsScreen: () => null }))
+jest.mock('./PersonalizeDialog', () => ({ PersonalizeDialog: () => null }))
+jest.mock('./StatusDialog', () => ({ StatusDialog: () => null }))
+jest.mock('./ActivityScreen', () => ({ ActivityScreen: () => null }))
+jest.mock('./AnalyticsConsentBar', () => ({
+  AnalyticsConsentBar: () => null,
+  PageViews: () => null
+}))
+jest.mock('./calls/EmbedCall', () => ({ EmbedCall: () => null }))
+jest.mock('./calls/FloatingCall', () => ({ FloatingCall: () => null }))
+jest.mock('./calls/IncomingCallBanner', () => ({
+  IncomingCallBanner: () => null
+}))
+jest.mock('./calls/CallFailedNotice', () => ({ CallFailedNotice: () => null }))
+jest.mock('./calls/CallDeclinedNotice', () => ({
+  CallDeclinedNotice: () => null
+}))
+jest.mock('./calls/PipCall', () => ({ PipCall: () => null }))
+jest.mock('./AssistantQuestionHost', () => ({
+  AssistantQuestionHost: () => null
+}))
+jest.mock('./ContactsScreen', () => ({
+  ContactsScreen: () => null,
+  ContactsList: () => null
+}))
+jest.mock('./lazyPanels', () => ({
+  ...jest.requireActual<object>('./lazyPanels'),
+  prefetchPanels: () => () => undefined,
+  CreatePage: () => null,
+  CreateRoomView: () => null,
+  CreateRoomScreen: () => null,
+  EmojiPickerPanel: ({ label }: { label: string }) => (
+    <div role="group" aria-label={label} />
+  )
+}))
+jest.mock('./DeviceVerificationDialog', () => ({
+  DeviceVerificationDialog: () => null
+}))
+jest.mock('./EmbedHistory', () => ({ EmbedHistory: () => null }))
+jest.mock('./EmbedBadges', () => ({ EmbedBadges: () => null }))
+jest.mock('./EmbedNotifications', () => ({ EmbedNotifications: () => null }))
+jest.mock('./InfoPanel', () => ({ InfoPanel: () => null }))
+jest.mock('./NotificationsWatcher', () => ({
+  NotificationsWatcher: () => null
+}))
+jest.mock('./ProfilePanel', () => ({ ProfilePanel: () => null }))
+jest.mock('./roomOpenTiming', () => ({
+  markRoomOpenStart: () => undefined,
+  markRoomOpenShown: () => undefined
+}))
+jest.mock('./RoomList', () => ({
+  RoomList: () => <nav aria-label="Rooms" />
+}))
+
+// Whole screens on real use cases: the first test also pays for the modules
+jest.setTimeout(120_000)
+
+const ME = '@me:test'
+const BOB = '@bob:test'
+const ALICE = '@alice:test'
+const ROOM = '!room:test'
+const ROOT = '$root'
+
+const member = (userId: string, name: string): RoomMemberDetail => ({
+  userId,
+  name,
+  avatarUrl: null,
+  powerLevel: 0,
+  role: computeRole(0),
+  isInvited: false,
+  isBot: false,
+  isReadOnly: false,
+  isCreator: false,
+  isOwner: false
+})
+
+interface Screen {
+  repository: InMemoryChatRepository
+}
+
+/**
+ * The room with its thread open in its window: Bob asked, Bob answered
+ * « Why not », the user « I am in », which Alice has seen. `mayPost`: false
+ * for a channel where only moderators post.
+ */
+async function openThread({
+  mayPost = true
+}: { mayPost?: boolean } = {}): Promise<Screen> {
+  mockPath = `/rooms/${ROOM}`
+  mockSearch = new URLSearchParams(`thread=${ROOT}`)
+  mockLocationState = null
+  const root = aMessage({
+    id: ROOT,
+    text: 'Lunch on Friday?',
+    senderId: BOB,
+    senderName: 'Bob'
+  })
+  const repository = new InMemoryChatRepository({
+    rooms: [
+      aRoom({
+        id: ROOM,
+        hasName: true,
+        ...(mayPost ? {} : { kind: 'broadcast', postPowerLevel: 50 })
+      })
+    ],
+    infos: [
+      {
+        roomId: ROOM,
+        name: 'General',
+        avatarUrl: null,
+        memberCount: 3,
+        description: null,
+        shareAlias: null,
+        notificationLevel: 'all'
+      }
+    ],
+    messages: { [ROOM]: [root] }
+  })
+  repository.syncState = 'ready'
+  repository.seedThread(ROOT, [
+    root,
+    aMessage({
+      id: '$reply',
+      text: 'Why not',
+      senderId: BOB,
+      senderName: 'Bob'
+    }),
+    aMessage({
+      id: '$mine',
+      text: 'I am in',
+      senderId: ME,
+      senderName: 'Me',
+      isOwn: true,
+      lastReadBy: [
+        { userId: ALICE, name: 'Alice', avatarUrl: null, readAt: null }
+      ]
+    })
+  ])
+  const roomManagement = new InMemoryRoomManagement(ME)
+  roomManagement.permissions.set(ROOM, NO_PERMISSIONS)
+  roomManagement.members.set(ROOM, [
+    member(ME, 'Me'),
+    member(BOB, 'Bob'),
+    member(ALICE, 'Alice')
+  ])
+  const app = createChatApp({
+    ...chatPorts(repository),
+    roomManagement,
+    encryption: new InMemoryEncryption({ validKey: 'k' }),
+    verification: new InMemoryEncryption({ validKey: 'k' }),
+    analytics: new InMemoryAnalytics()
+  })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  })
+  // What LiveUpdates (mounted by App, not by RoomsScreen) does on a change
+  mockLiveUpdate = () => client.invalidateQueries()
+  const tree = (): ReactElement => (
+    <QueryClientProvider client={client}>
+      <ChatAppProvider value={{ app, accountKey: ME, userId: ME }}>
+        {withToasts(<RoomsScreen />)}
+      </ChatAppProvider>
+    </QueryClientProvider>
+  )
+  const { rerender } = renderWithTheme(tree())
+  mockRerender = () => {
+    rerender(themed(tree()))
+  }
+  await settle()
+  await waitFor(() => {
+    expect(threadReply('Why not')).toBeTruthy()
+  })
+  return { repository }
+}
+let mockRerender = (): void => undefined
+let mockLiveUpdate = (): Promise<void> => Promise.resolve()
+
+/** Every read of the screen answered. */
+const settle = (): Promise<void> =>
+  act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 0))
+    mockRerender()
+    await new Promise(resolve => setTimeout(resolve, 0))
+  })
+
+beforeAll(() => {
+  // jsdom lays nothing out: every element counts as shown
+  Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.parentNode
+    }
+  })
+  class NoObserver {
+    observe(): void {
+      // jsdom lays nothing out
+    }
+    unobserve(): void {
+      // nothing observed
+    }
+    disconnect(): void {
+      // nothing observed
+    }
+    takeRecords(): [] {
+      return []
+    }
+  }
+  globalThis.ResizeObserver = NoObserver
+  globalThis.IntersectionObserver = NoObserver as never
+  Element.prototype.scrollIntoView = () => undefined
+  Element.prototype.scrollTo = () => undefined
+  globalThis.PointerEvent = MouseEvent as never
+  // jsdom has no object URLs: a waiting file shows from one
+  URL.createObjectURL = () => 'blob:test'
+  URL.revokeObjectURL = () => undefined
+  // jsdom has no File.arrayBuffer
+  Object.defineProperty(File.prototype, 'arrayBuffer', {
+    configurable: true,
+    value: () => Promise.resolve(new ArrayBuffer(1))
+  })
+})
+beforeEach(() => {
+  // A desktop: the list, the conversation and the windows side by side
+  window.matchMedia = ((query: string) => {
+    const min = /min-width:\s*([\d.]+)px/.exec(query)
+    const max = /max-width:\s*([\d.]+)px/.exec(query)
+    return {
+      matches:
+        (!min || Number(min[1]) <= 1280) && (!max || Number(max[1]) >= 1280),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined
+    }
+  }) as never
+  localStorage.clear()
+  sessionStorage.clear()
+})
+
+// What the user sees of the thread
+const threadWindow = (): HTMLElement =>
+  screen.getByRole('dialog', { name: 'chat.thread' })
+const threadTimeline = (): HTMLElement =>
+  within(threadWindow()).getByRole('log', { name: 'chat.threadTimeline' })
+const threadField = (): HTMLElement =>
+  within(threadWindow()).getByRole('textbox', { name: 'chat.replyInThread' })
+/** A message of the thread, by its text. */
+const threadReply = (text: string): HTMLElement => {
+  const found = within(threadTimeline())
+    .getAllByRole('article')
+    .filter(each => within(each).queryByText(text) !== null)
+    .at(-1)
+  if (!found) throw new Error(`no message « ${text} » in the thread`)
+  return found
+}
+/** The « … » of a message of the thread, opened: its menu. */
+const openMenuOf = async (text: string): Promise<HTMLElement> => {
+  fireEvent.click(
+    within(threadReply(text)).getByRole('button', { name: 'chat.actions' })
+  )
+  await settle()
+  return screen.getByRole('menu')
+}
+/** The « Replying to » bar of the thread composer. */
+const replyBar = (): HTMLElement | null =>
+  within(threadWindow()).queryByTestId('composer-context')
+
+const typeInto = (field: HTMLElement, value: string): void => {
+  act(() => {
+    field.focus()
+  })
+  field.textContent = value
+  const node = field.firstChild ?? field
+  document
+    .getSelection()
+    ?.setBaseAndExtent(node, value.length, node, value.length)
+  fireEvent.input(field)
+}
+const sendInThread = async (text: string): Promise<void> => {
+  typeInto(threadField(), text)
+  fireEvent.click(
+    within(threadWindow()).getByRole('button', { name: 'common.send' })
+  )
+  await settle()
+  await act(() => mockLiveUpdate())
+  await settle()
+}
+const replyFromMenu = async (text: string): Promise<void> => {
+  const menu = await openMenuOf(text)
+  fireEvent.click(within(menu).getByRole('menuitem', { name: 'chat.reply' }))
+  await settle()
+}
+
+describe('Reply inside a thread, as in the room (D88 reversed)', () => {
+  it('offers « Reply » in the menu of a message of someone else', async () => {
+    await openThread()
+
+    const menu = await openMenuOf('Why not')
+
+    expect(
+      within(menu).getByRole('menuitem', { name: 'chat.reply' })
+    ).toHaveAttribute('data-testid', 'message-reply')
+  })
+
+  it('offers « Reply » in the menu of a message of the user too', async () => {
+    await openThread()
+
+    const menu = await openMenuOf('I am in')
+
+    expect(
+      within(menu).queryByRole('menuitem', { name: 'chat.reply' })
+    ).not.toBeNull()
+  })
+
+  it('offers « Reply » in the menu opened by a right click on the message', async () => {
+    await openThread()
+
+    fireEvent.contextMenu(within(threadReply('Why not')).getByText('Why not'), {
+      button: 2,
+      clientX: 120,
+      clientY: 200
+    })
+    await settle()
+
+    expect(
+      within(screen.getByRole('menu')).queryByRole('menuitem', {
+        name: 'chat.reply'
+      })
+    ).not.toBeNull()
+  })
+
+  it('offers « Reply » beside the message on hover', async () => {
+    await openThread()
+
+    expect(
+      within(threadReply('Why not')).getByRole('button', {
+        name: 'chat.reply'
+      })
+    ).toHaveAttribute('data-testid', 'message-reply-quick')
+  })
+
+  it('shows « Replying to » the author in the thread composer once « Reply » is pressed', async () => {
+    await openThread()
+
+    await replyFromMenu('Why not')
+
+    const bar = within(threadWindow()).getByTestId('composer-context')
+    expect(within(bar).getByText('chat.replyingTo {"name":"Bob"}')).toBeTruthy()
+    expect(within(bar).getByText('Why not')).toBeTruthy()
+    // The composer of the room answers nothing
+    expect(
+      screen
+        .queryAllByTestId('composer-context')
+        .filter(each => !threadWindow().contains(each))
+    ).toEqual([])
+  })
+
+  it('starts the reply from the hover button too', async () => {
+    await openThread()
+
+    fireEvent.click(
+      within(threadReply('Why not')).getByRole('button', { name: 'chat.reply' })
+    )
+    await settle()
+
+    expect(replyBar()).not.toBeNull()
+  })
+
+  it('sends the reply into the thread, where its bubble quotes the message answered', async () => {
+    const { repository } = await openThread()
+    await replyFromMenu('Why not')
+
+    await sendInThread('Count me in')
+
+    await waitFor(() => {
+      expect(
+        within(threadReply('Count me in')).getByTestId('message-quote')
+      ).toHaveTextContent('Why not')
+    })
+    expect(repository.threadReplies).toEqual([
+      expect.objectContaining({
+        threadId: ROOT,
+        text: 'Count me in',
+        replyToId: '$reply'
+      })
+    ])
+    expect(repository.sentMessages).toEqual([])
+    // The reply is done: the bar is gone
+    expect(replyBar()).toBeNull()
+  })
+
+  it('sends without a quote once the reply is cancelled', async () => {
+    const { repository } = await openThread()
+    await replyFromMenu('Why not')
+
+    fireEvent.click(
+      within(threadWindow()).getByRole('button', { name: 'common.cancel' })
+    )
+    await settle()
+    expect(replyBar()).toBeNull()
+    await sendInThread('Count me in')
+
+    await waitFor(() => {
+      expect(repository.threadReplies).toEqual([
+        expect.objectContaining({ text: 'Count me in', replyToId: null })
+      ])
+    })
+  })
+
+  it('sends a file dropped during the reply as an answer to the message, in the thread', async () => {
+    const { repository } = await openThread()
+    await replyFromMenu('Why not')
+    const notes = new File(['x'], 'notes.pdf', { type: 'application/pdf' })
+
+    fireEvent.drop(within(threadWindow()).getByTestId('drop-zone'), {
+      dataTransfer: { types: ['Files'], files: [notes] }
+    })
+    await settle()
+    fireEvent.click(
+      within(threadWindow()).getByRole('button', { name: 'common.send' })
+    )
+
+    await waitFor(() => {
+      expect(repository.sentAttachments).toEqual([
+        expect.objectContaining({ threadId: ROOT, replyToId: '$reply' })
+      ])
+    })
+  })
+
+  it('offers no « Reply » where the user may not post', async () => {
+    await openThread({ mayPost: false })
+
+    expect(
+      within(threadReply('Why not')).queryByRole('button', {
+        name: 'chat.reply'
+      })
+    ).toBeNull()
+    const menu = await openMenuOf('Why not')
+    expect(
+      within(menu).queryByRole('menuitem', { name: 'chat.reply' })
+    ).toBeNull()
+  })
+})
+
+describe('Who has seen a reply of the thread (D470)', () => {
+  afterEach(() => {
+    saveDisplayPreferences({ seenStyle: 'ticks' })
+  })
+
+  it('shows the avatars of the readers under the reply they read', async () => {
+    // The readers show as avatars once the user chose so (D470)
+    saveDisplayPreferences({ seenStyle: 'avatars' })
+    await openThread()
+
+    expect(
+      within(threadReply('I am in')).getByRole('img', {
+        name: 'chat.seenByNames {"names":"Alice"}'
+      })
+    ).toBeTruthy()
+    expect(within(threadReply('Why not')).queryByTestId('seen-by')).toBeNull()
+  })
+})

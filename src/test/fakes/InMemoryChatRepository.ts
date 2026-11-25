@@ -1105,6 +1105,8 @@ export class InMemoryChatRepository
     mentions: readonly Mention[]
     command: BotCommand | null
     isEmote: boolean
+    /** The message the reply quotes; null for none. */
+    replyToId: string | null
   }[] = []
   readonly #threadMessages = new Map<string, Message[]>()
   readonly media = new Map<string, MediaContent>()
@@ -1203,8 +1205,9 @@ export class InMemoryChatRepository
     {
       mentions = [],
       command = null,
-      isEmote = false
-    }: Omit<OutgoingMessageOptions, 'replyToId'> = {}
+      isEmote = false,
+      replyToId = null
+    }: OutgoingMessageOptions = {}
   ): Promise<Result<SendMessageError>> {
     if (this.#sendError) {
       return Promise.resolve({ ok: false, error: this.#sendError })
@@ -1215,9 +1218,11 @@ export class InMemoryChatRepository
       text,
       mentions,
       command,
-      isEmote
+      isEmote,
+      replyToId
     })
-    this.#showInThread(roomId, threadId, this.#echo(roomId, text, null))
+    // A reply inside a thread quotes what it answers, as in the room
+    this.#showInThread(roomId, threadId, this.#echo(roomId, text, replyToId))
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }
