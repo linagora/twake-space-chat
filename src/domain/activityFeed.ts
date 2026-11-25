@@ -1,4 +1,5 @@
 import { type Activity } from './activity'
+import { messageTarget } from './message'
 import { type RoomPreview } from './roomPreview'
 import { type SavedMessage } from './savedMessages'
 import { normalizeForSearch } from './search'
@@ -31,8 +32,8 @@ export interface FeedItem {
   isResolved: boolean
   /** A missed call a press can call back from its row. */
   canCallBack?: true
-  /** Where it opens: `event` or `thread` of the room, none for a room. */
-  target: { event: string } | { thread: string } | null
+  /** Where it opens: the query of the room address (`event`, `thread`, or both for a reply in a thread), none for a room. */
+  target: ReturnType<typeof messageTarget> | { thread: string } | null
 }
 
 export interface UnreadRoom {
@@ -67,7 +68,7 @@ export function buildFeed(
       target: null
     })),
     ...(activity?.mentions ?? []).map(
-      ({ roomId, roomName, message }): FeedItem => ({
+      ({ roomId, roomName, message, threadId }): FeedItem => ({
         id: `mention:${message.id}`,
         kind: 'mention',
         roomId,
@@ -80,7 +81,7 @@ export function buildFeed(
         emoji: null,
         threadTitle: null,
         isResolved: false,
-        target: { event: message.id }
+        target: messageTarget(message.id, threadId)
       })
     ),
     ...(activity?.reactions ?? []).map(
@@ -90,7 +91,8 @@ export function buildFeed(
         key,
         senderName,
         reactedAt,
-        message
+        message,
+        threadId
       }): FeedItem => ({
         id: `reaction:${message.id}${key}${senderName}`,
         kind: 'reaction',
@@ -104,7 +106,7 @@ export function buildFeed(
         emoji: key,
         threadTitle: null,
         isResolved: false,
-        target: { event: message.id }
+        target: messageTarget(message.id, threadId)
       })
     ),
     ...(activity?.threads ?? []).map(

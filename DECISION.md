@@ -11113,7 +11113,15 @@ Back to a tab after a while (Dia, v0.17.2), Clément saw no new message while hi
 - No e2e: the runner cannot make the SDK loop throw nor freeze the shared worker.
 - `src/adapters/matrix/syncWatch.ts`, `quietLogger.ts`, `startMatrixChat.ts`, `src/app/matrixSession.ts`, `matrixWorker.ts`, `trackJoins.ts` (moved out of the worker for its 300 lines), `deadWorker.ts`, `session.tsx`; specs `syncWatch.spec.ts`, `quietLogger.spec.ts`, `matrixWorkerStoreClosed.spec.ts`, `sessionStoreClosed.spec.tsx`.
 
-## D797. Analytics are fully anonymous: a visit id and the deployment, no user (Clément, 2026-11-25; updates D24, D26, D404)
+## D797. An Activity row of a message in a thread opens its thread (Clément, 2026-11-25; completes D3)
+
+On chat-ng, a row « mentioned you » whose message was a reply in a thread opened the room at `?event=<reply>`: the main timeline does not hold a reply of a thread, so nothing opened, nothing was highlighted.
+
+- A mention, or a reaction on a message of the user, read from a reply in a thread carries the root of its thread (`threadId`, `threadOfReply` of `src/adapters/matrix/threadRoot.ts`, the rule the pins already used); its row opens `/rooms/:roomId?thread=<root>&event=<id>`: the window of the thread, scrolled to the message and highlighted, as a pin does (D3, `messageTarget` of `src/domain/message.ts`, shared with `pinnedLink`). Any other row is unchanged (`?event=` alone in the main timeline).
+- Also seen: the room showed no message newer than 09:57 until a reload. Ruled out as a cause: the jump to a reply of a thread; `/context` returns no main timeline for it and the view stays on the latest messages, held or not, in the clear or encrypted (`threadReplyJump.integration.spec.ts`). Most likely the stopped sync of D796, not proven.
+- `src/adapters/matrix/readActivity.ts`, `MatrixPins.ts`, `threadRoot.ts`, `src/domain/activity.ts`, `activityFeed.ts`, `message.ts`, `src/ui/ActivityScreen.tsx`, `pinnedLink.ts`; specs `readActivity.threadLink.spec.ts`, `activityFeed.spec.ts`, `ActivityScreen.spec.tsx`; e2e `activity-thread-link.e2e.ts` (nightly).
+
+## D798. Analytics are fully anonymous: a visit id and the deployment, no user (Clément, 2026-11-25; updates D24, D26, D404)
 
 - **What**: no event says who did it. The side service publishes no `twakeactor`, `twakeactorid` nor `twakeorg` (twake-chat-side-service #15), and no stable pseudonym replaces them: a hash or an HMAC of the e-mail or of the Matrix id is still personal data. The pseudonym of D26 is gone with it.
 - **Visit**: every batch carries `visit`, a random UUID kept in `localStorage` (`twake-chat.analytics-visit`, `STORAGE_KEYS.analyticsVisit`, `{ id, lastAt }`), the same in every tab of the browser, replaced after 30 minutes without an event, removed when the consent is withdrawn, never written before a yes. The bridge uses it as the PostHog `distinct_id`, with no person profile: funnels and counts work inside one visit, and nothing links two visits.

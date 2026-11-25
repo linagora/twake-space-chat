@@ -135,6 +135,18 @@ export interface MessageVersion {
 /** A pinned message; `threadId`: the root of the thread it answers in. */
 export type PinnedMessage = Message & { threadId?: string }
 
+/**
+ * Where a message opens: in the room, or, a reply in a thread (its root
+ * `threadId`), in the window of its thread scrolled to it (D3). The keys are
+ * the query of the room address. Used by: pinnedLink, buildFeed.
+ */
+export function messageTarget(
+  eventId: string,
+  threadId: string | undefined
+): { thread: string; event: string } | { event: string } {
+  return threadId ? { thread: threadId, event: eventId } : { event: eventId }
+}
+
 /** The messages pinned in a room, the most recently pinned first. */
 export interface RoomPins {
   messages: readonly PinnedMessage[]
