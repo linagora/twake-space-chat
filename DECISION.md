@@ -11254,3 +11254,14 @@ Clément: « tous les emoji disponible dans l'app doivent etre accessible via ::
 - Each emoji shows once in the list, under its best name (👍 has `thumbsup`, `+1`, `thumbs_up`).
 - The names are a chunk of their own (with the English data of the picker), loaded at the first « : » typed; the list counts them from the next keystroke. A load that fails is tried again at the next « : ».
 - `src/domain/emojiShortcode.ts` (`buildShortcodeTable`, `matchEmojis`), `src/ui/emojis.ts` (`loadShortcodes`); specs `emojiShortcode.spec.ts`, `emojis.spec.ts`; e2e `chat.e2e.ts` (nightly).
+
+## D813. A room of two is the conversation with a person only when one of the two made it and its history stays among its members (security, #1445, 2026-11-25)
+
+Reported by rezk2ll (audit): someone on the same server makes an unnamed invite-only room readable by anyone (`world_readable`), invites two people, writes and leaves; the invitations are joined at once (D248) and « Message » opened that room as the conversation of the two, written to `m.direct`, read by its maker from outside.
+
+- A room of two with no `m.direct` entry nor `is_direct` invitation counts as the conversation with a person only when the sender of its `m.room.create` is the user or that person, and its `m.room.history_visibility` is `shared`, `invited` or `joined` (no event reads as `shared`, per the spec).
+- The sender, not the `creator` of the content: the auth rules bind the sender, and `creator` is gone from room version 11.
+- Rooms of `m.direct` and of an `is_direct` invitation keep their rules: an invitation counts only when its sender and its target are the two people (`hasDirectInvitation`), which nobody else can forge.
+- Matrix spec (D418): no deviation, only state of the spec is read.
+- Risk: a real conversation made by a third party (a bridge, an admin) and named nowhere is no longer found by « Message »; it stays in the room list, and `m.direct` or an `is_direct` invitation still adopts it.
+- `src/adapters/matrix/directPairs.ts` (`isUnnamedPairWith`, shared by `directSelection.ts` and `directRooms.ts`); spec `directRooms.spec.ts`.
