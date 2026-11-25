@@ -78,10 +78,51 @@ const MESSAGE_STEPS: Record<string, (index: number, count: number) => number> =
     End: (_index, count) => count - 1
   }
 
-/** Down to the last message; where that left the scroll. */
-function pin(element: HTMLElement): number {
+/**
+ * Where the list last was, and whether the scroll event of its own move
+ * there is still to come.
+ */
+interface Place {
+  top: number
+  isPinPending: boolean
+}
+
+/** Down to the last message, noted in `place`. */
+function pin(element: HTMLElement, place: Place): void {
+  const before = element.scrollTop
   element.scrollTop = element.scrollHeight
-  return element.scrollTop
+  place.top = element.scrollTop
+  // A scroll event follows a move only: a pin already at the bottom has none
+  place.isPinPending = place.top !== before
+}
+
+/**
+ * Whether the reader is at the bottom after a scroll event; keeps them there
+ * when the event is the late echo of a move to the bottom.
+ *
+ * How it works: the event of a move to the bottom comes a frame late and
+ * reads the height of the messages laid out since (a « New messages »
+ * separator, a message at its own height). While `atBottom` holds, the
+ * echo of the list's own pin lands where the pin left it, and the echo of a
+ * move made by the owner (which set `atBottom` first, as the prop asks)
+ * lands lower than the list last was: both keep the reader at the
+ * bottom and go down again if the content grew. Any other move up leaves it.
+ *
+ * Used by: Timeline (its onScroll).
+ */
+function followScroll(
+  element: HTMLElement,
+  wasAtBottom: boolean,
+  place: Place
+): boolean {
+  const top = element.scrollTop
+  const fromBottom = element.scrollHeight - top - element.clientHeight
+  const isMoveDown =
+    wasAtBottom && (place.isPinPending ? top === place.top : top > place.top)
+  place.top = top
+  place.isPinPending = false
+  if (isMoveDown && fromBottom >= AT_BOTTOM_PX) pin(element, place)
+  return isMoveDown || fromBottom < AT_BOTTOM_PX
 }
 
 function moveBetweenMessages(event: KeyboardEvent<HTMLDivElement>): void {
@@ -123,8 +164,7 @@ export function Timeline({
   children
 }: TimelineProps): ReactElement {
   const content = useRef<HTMLDivElement>(null)
-  // Where the list itself last went down to the bottom
-  const pinnedTop = useRef<number | null>(null)
+  const place = useRef<Place>({ top: 0, isPinPending: false })
   const told = useRef(onScroll)
   told.current = onScroll
   const resized = useRef(onResize)
@@ -140,7 +180,7 @@ export function Timeline({
       // reader has not moved
       if (element.clientHeight === 0) return
       if (atBottom.current) {
-        pinnedTop.current = pin(element)
+        pin(element, place.current)
         return
       }
       resized.current?.()
@@ -188,17 +228,11 @@ export function Timeline({
         onKeyDown={moveBetweenMessages}
         onPointerDown={onPress}
         onScroll={event => {
-          const element = event.currentTarget
-          const fromBottom =
-            element.scrollHeight - element.scrollTop - element.clientHeight
-          // The event of a scroll to the bottom comes a frame late and reads
-          // the height of the messages laid out since (after a resize): it
-          // never moves the reader away
-          const isOwnPin =
-            atBottom.current && element.scrollTop === pinnedTop.current
-          pinnedTop.current =
-            isOwnPin && fromBottom >= AT_BOTTOM_PX ? pin(element) : null
-          atBottom.current = isOwnPin || fromBottom < AT_BOTTOM_PX
+          atBottom.current = followScroll(
+            event.currentTarget,
+            atBottom.current,
+            place.current
+          )
           onScroll?.(atBottom.current)
         }}
         sx={theme => ({
