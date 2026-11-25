@@ -14,6 +14,7 @@ import {
   useCodeExpandPre
 } from './CodeExpand'
 import { EmailAddress, type EmailLinks, useEmailLinks } from './EmailLinks'
+import { linkPills } from './linkPill'
 import { splitLinks } from './linkify'
 import { modifiedClick } from './modifiedClick'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
@@ -338,6 +339,7 @@ export function RichText({
           sx={theme => ({
             whiteSpace: 'pre-wrap',
             overflowWrap: 'anywhere',
+            ...linkPills(theme),
             '& [data-mention-room]': mentionPill(theme)
           })}
           onClick={onClick}
@@ -410,6 +412,8 @@ export function RichText({
             backgroundColor: theme.alpha(theme.vars.palette.warning.main, 0.15)
           }
         }),
+        // A web link, an address, a number: a pill with its icon
+        ...linkPills(theme),
         // A person or a room to open, its block stronger on hover; it wins
         // over the colour of the links of the bubble
         '& a[data-mention]': mentionLink(theme),
