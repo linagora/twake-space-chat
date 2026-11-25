@@ -1,5 +1,8 @@
 export type TextPart =
-  string | { href: string; text: string } | { phone: string }
+  | string
+  | { href: string; text: string }
+  | { phone: string }
+  | { email: string }
 
 // The end of a sentence is not the end of its link. `www.` alone is enough,
 // when it starts a word, and so is a bare domain whose ending is a known one
@@ -19,6 +22,9 @@ const URL = new RegExp(
   `(?:https?://|(?<![\\w@./-])www\\.)[^\\s<>"']*[^\\s<>"'.,;:!?)\\]]` +
     `|(?<![\\w@./:-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+(?:${TLD})` +
     `(?![\\w@-]|\\.[\\w-])(?:[/?#](?:[^\\s<>"']*[^\\s<>"'.,;:!?)\\]])?)?` +
+    // An e-mail (bob@linagora.com), whatever its ending: the @ is the signal
+    // (Dxxx). Never a Matrix id: its server comes after a « : »
+    `|(?<email>(?<![\\w.+%/-])[\\w.+%-]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}(?![\\w@-]|\\.[\\w-]))` +
     // The address of a Matrix room (#general:linagora.com), opened in the app
     `|(?<![\\w#&/])#[\\w.=-]+:${SERVER}` +
     // A Matrix user id (@work:twake.app), no e-mail (bob@linagora.com)
@@ -52,8 +58,16 @@ function splitPhones(text: string): TextPart[] {
   return parts
 }
 
+/** What a link opens: a Matrix id at matrix.to, a bare domain in https. */
+const hrefOf = (url: string): string =>
+  /^[#@]/.test(url)
+    ? `https://matrix.to/#/${url}`
+    : /^https?:\/\//i.test(url)
+      ? url
+      : `https://${url}`
+
 /**
- * Cuts a plain text at its web addresses and phone numbers, so that they are
+ * Cuts a plain text at its web addresses, e-mail addresses and phone numbers, so that they are
  * drawn as links. A number inside an address stays in it.
  */
 export function splitLinks(text: string): TextPart[] {
@@ -73,14 +87,9 @@ export function splitLinks(text: string): TextPart[] {
     }
     if (match.index > end)
       parts.push(...splitPhones(text.slice(end, match.index)))
-    parts.push({
-      href: /^[#@]/.test(url)
-        ? `https://matrix.to/#/${url}`
-        : /^https?:\/\//i.test(url)
-          ? url
-          : `https://${url}`,
-      text: url
-    })
+    parts.push(
+      match.groups?.email ? { email: url } : { href: hrefOf(url), text: url }
+    )
     end = match.index + url.length
   }
   if (end < text.length) parts.push(...splitPhones(text.slice(end)))

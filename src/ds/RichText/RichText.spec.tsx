@@ -6,6 +6,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within
 } from '@testing-library/react'
 import { type ReactElement } from 'react'
@@ -151,6 +152,316 @@ describe('RichText phone numbers', () => {
   it('leaves the number as text without the phone prop', () => {
     render(<RichText html={null} text="Call 0612345678" />)
     expect(screen.queryByRole('link')).toBeNull()
+  })
+})
+
+// Clément, 2026-11-25: an e-mail written in a message is clickable. A click
+// writes to it in the mail composer of the app; a right click (or Shift+F10)
+// offers « Compose an e-mail » and « Open in Mail », a new message to it in
+// Twake Mail, in a new tab.
+describe('RichText e-mail addresses', () => {
+  const mailHref = (address: string): string =>
+    `https://mail.test/mailto/?uri=${encodeURIComponent(`mailto:${address}`)}`
+  const emailProp = (
+    onCompose: (address: string) => void
+  ): {
+    composeLabel: string
+    openInMailLabel: string
+    mailHref: (address: string) => string
+    onCompose: (address: string) => void
+  } => ({
+    composeLabel: 'Compose an e-mail',
+    openInMailLabel: 'Open in Mail',
+    mailHref,
+    onCompose
+  })
+  const FORMATTED =
+    '<p>write to bob@linagora.com or <a href="mailto:ann@twake.test">Ann</a></p>'
+
+  it('writes to an address of a plain text on a click, without following the link', () => {
+    const onCompose = jest.fn()
+    render(
+      <RichText
+        html={null}
+        text="write to bob.smith+x@linagora.com."
+        email={emailProp(onCompose)}
+      />
+    )
+    const link = screen.getByRole('link', { name: 'bob.smith+x@linagora.com' })
+    expect(link.getAttribute('data-testid')).toBe('message-email')
+    const click = createEvent.click(link)
+    fireEvent(link, click)
+    expect(click.defaultPrevented).toBe(true)
+    expect(onCompose.mock.calls).toEqual([['bob.smith+x@linagora.com']])
+  })
+
+  it('writes to an address of a formatted message on a click, a mailto: link of the sender too', () => {
+    const onCompose = jest.fn()
+    render(
+      <RichText
+        html={FORMATTED}
+        text="write to bob@linagora.com or Ann"
+        email={emailProp(onCompose)}
+      />
+    )
+    for (const name of ['bob@linagora.com', 'Ann']) {
+      const link = screen.getByRole('link', { name })
+      const click = createEvent.click(link)
+      fireEvent(link, click)
+      expect(click.defaultPrevented).toBe(true)
+    }
+    expect(onCompose.mock.calls).toEqual([
+      ['bob@linagora.com'],
+      ['ann@twake.test']
+    ])
+  })
+
+  it('leaves a click asking for a new tab to the browser', () => {
+    const onCompose = jest.fn()
+    render(
+      <RichText
+        html={null}
+        text="bob@linagora.com"
+        email={emailProp(onCompose)}
+      />
+    )
+    const link = screen.getByRole('link', { name: 'bob@linagora.com' })
+    for (const init of [
+      { ctrlKey: true },
+      { metaKey: true },
+      { shiftKey: true }
+    ]) {
+      const click = createEvent.click(link, init)
+      fireEvent(link, click)
+      expect(click.defaultPrevented).toBe(false)
+    }
+    expect(onCompose).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a plain text', null, 'bob@linagora.com', 'bob@linagora.com'],
+    ['a formatted message', FORMATTED, 'bob@linagora.com', 'bob@linagora.com'],
+    ['a mailto: link of the sender', FORMATTED, 'Ann', 'ann@twake.test']
+  ])(
+    'offers to compose or to open in Mail on a right click, in %s',
+    (_case, html, name, address) => {
+      const onCompose = jest.fn()
+      render(
+        <RichText
+          html={html}
+          text="write to bob@linagora.com or Ann"
+          email={emailProp(onCompose)}
+        />
+      )
+      const link = screen.getByRole('link', { name })
+      const menu = createEvent.contextMenu(link)
+      fireEvent(link, menu)
+      expect(menu.defaultPrevented).toBe(true)
+
+      const open = screen.getByRole('menuitem', { name: 'Open in Mail' })
+      expect(open.getAttribute('href')).toBe(mailHref(address))
+      expect(open.getAttribute('target')).toBe('_blank')
+      expect(open.getAttribute('rel')).toMatch(/noopener/)
+      expect(open.getAttribute('data-testid')).toBe('message-email-open-mail')
+      expect(onCompose).not.toHaveBeenCalled()
+
+      const compose = screen.getByRole('menuitem', {
+        name: 'Compose an e-mail'
+      })
+      expect(compose.getAttribute('data-testid')).toBe('message-email-compose')
+      fireEvent.click(compose)
+      expect(onCompose.mock.calls).toEqual([[address]])
+    }
+  )
+
+  it('closes the menu once « Compose an e-mail » is chosen', async () => {
+    render(
+      <RichText
+        html={null}
+        text="bob@linagora.com"
+        email={emailProp(jest.fn())}
+      />
+    )
+    fireEvent.contextMenu(
+      screen.getByRole('link', { name: 'bob@linagora.com' })
+    )
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Compose an e-mail' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('menuitem')).toBeNull()
+    })
+  })
+
+  it('opens the menu from the keyboard, its first item focused, and Escape closes it without writing', async () => {
+    const onCompose = jest.fn()
+    render(
+      <RichText
+        html={null}
+        text="bob@linagora.com"
+        email={emailProp(onCompose)}
+      />
+    )
+    const link = screen.getByRole('link', { name: 'bob@linagora.com' })
+    link.focus()
+    // Shift+F10 and the context-menu key fire contextmenu on the focused link
+    fireEvent.contextMenu(link)
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole('menuitem', { name: 'Compose an e-mail' })
+      )
+    })
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    await waitFor(() => {
+      expect(screen.queryByRole('menuitem')).toBeNull()
+    })
+    expect(onCompose).not.toHaveBeenCalled()
+  })
+
+  // Only an address writes: a web link and the text around stay as they were
+  const WEB = {
+    plain: 'see https://meet.test/abc and https://example.org, or plain words',
+    formatted:
+      '<p>see <a href="https://meet.test/abc">the call</a> and <a href="https://example.org">a page</a>, or plain words</p>'
+  }
+
+  it.each([
+    ['a plain text', null, 'https://meet.test/abc', 'https://example.org'],
+    ['a formatted message', WEB.formatted, 'the call', 'a page']
+  ])(
+    'leaves a web link of %s as it was, never composing',
+    (_case, html, openedElsewhere, followed) => {
+      const onCompose = jest.fn()
+      const onWebLinkClick = jest.fn((href: string) => href.includes('meet'))
+      render(
+        <RichText
+          html={html}
+          text={WEB.plain}
+          email={emailProp(onCompose)}
+          onWebLinkClick={onWebLinkClick}
+        />
+      )
+      const meet = screen.getByRole('link', { name: openedElsewhere })
+      const onMeet = createEvent.click(meet)
+      fireEvent(meet, onMeet)
+      expect(onMeet.defaultPrevented).toBe(true)
+      const page = screen.getByRole('link', { name: followed })
+      const onPage = createEvent.click(page)
+      fireEvent(page, onPage)
+      expect(onPage.defaultPrevented).toBe(false)
+      expect(page.getAttribute('target')).toBe('_blank')
+
+      expect(onWebLinkClick.mock.calls).toEqual([
+        ['https://meet.test/abc'],
+        ['https://example.org']
+      ])
+      expect(onCompose).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each([
+    ['a plain text', null, 'https://example.org'],
+    ['a formatted message', WEB.formatted, 'a page']
+  ])(
+    'opens no e-mail menu on a right click on a web link or the text of %s',
+    (_case, html, name) => {
+      const onCompose = jest.fn()
+      render(
+        <RichText html={html} text={WEB.plain} email={emailProp(onCompose)} />
+      )
+      const words = screen.getByText(/plain words/)
+      for (const target of [screen.getByRole('link', { name }), words]) {
+        const menu = createEvent.contextMenu(target)
+        fireEvent(target, menu)
+        expect(menu.defaultPrevented).toBe(false)
+      }
+      const click = createEvent.click(words)
+      fireEvent(words, click)
+      expect(click.defaultPrevented).toBe(false)
+
+      expect(screen.queryByRole('menu')).toBeNull()
+      expect(onCompose).not.toHaveBeenCalled()
+    }
+  )
+
+  it('writes to the address of a mailto: link of the sender, without its subject', () => {
+    const onCompose = jest.fn()
+    render(
+      <RichText
+        html='<p><a href="mailto:bob@x.com?subject=Hi">Bob</a></p>'
+        text="Bob"
+        email={emailProp(onCompose)}
+      />
+    )
+    const link = screen.getByRole('link', { name: 'Bob' })
+    const click = createEvent.click(link)
+    fireEvent(link, click)
+
+    expect(click.defaultPrevented).toBe(true)
+    expect(onCompose.mock.calls).toEqual([['bob@x.com']])
+  })
+
+  it.each([
+    ['a broken escape', 'mailto:%E0'],
+    ['no address', 'mailto:?subject=x']
+  ])('leaves a mailto: link with %s to the browser', (_case, href) => {
+    const onCompose = jest.fn()
+    render(
+      <RichText
+        html={`<p><a href="${href}">Write</a></p>`}
+        text="Write"
+        email={emailProp(onCompose)}
+      />
+    )
+    const link = screen.getByRole('link', { name: 'Write' })
+    const click = createEvent.click(link)
+    fireEvent(link, click)
+    expect(click.defaultPrevented).toBe(false)
+    const menu = createEvent.contextMenu(link)
+    fireEvent(link, menu)
+    expect(menu.defaultPrevented).toBe(false)
+
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(onCompose).not.toHaveBeenCalled()
+  })
+
+  it('closes the menu on « Open in Mail » when the caller tracks nothing', async () => {
+    const onCompose = jest.fn()
+    render(
+      <RichText
+        html={null}
+        text="bob@linagora.com"
+        email={emailProp(onCompose)}
+      />
+    )
+    fireEvent.contextMenu(
+      screen.getByRole('link', { name: 'bob@linagora.com' })
+    )
+
+    expect(() => {
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Open in Mail' }))
+    }).not.toThrow()
+    await waitFor(() => {
+      expect(screen.queryByRole('menuitem')).toBeNull()
+    })
+    expect(onCompose).not.toHaveBeenCalled()
+  })
+
+  it('leaves the address of a plain text as text without the email prop', () => {
+    render(<RichText html={null} text="write to bob@linagora.com." />)
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByText('write to bob@linagora.com.')).toBeTruthy()
+  })
+
+  it('keeps a mailto: link of a formatted message an ordinary link without the email prop', () => {
+    render(
+      <RichText html={FORMATTED} text="write to bob@linagora.com or Ann" />
+    )
+    const link = screen.getByRole('link', { name: 'Ann' })
+    expect(link.getAttribute('href')).toBe('mailto:ann@twake.test')
+    const click = createEvent.click(link)
+    fireEvent(link, click)
+    expect(click.defaultPrevented).toBe(false)
+    fireEvent.contextMenu(link)
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 })
 

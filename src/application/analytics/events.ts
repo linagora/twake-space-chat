@@ -133,6 +133,12 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'email_address_used'
+      roomId: string
+      action: 'compose' | 'open_in_mail'
+      input: InputMethod
+    }
+  | {
       name: 'shared_media_opened'
       roomId: string
       input: InputMethod

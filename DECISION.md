@@ -11084,3 +11084,11 @@ A call was unusable: the others did not hear the user, who heard them, and the c
 - So the preview opens the camera the call will open, and a pick of the screen differs from the device in use only when the user changed it.
 - Not proven to be the cause of that call: the browser of the meeting was not inspected. The other leads (the media key of an encrypted call, a machine saturated by the blur, the network) stay open.
 - `src/adapters/livekit/LiveKitCallMedia.ts`; spec `LiveKitCallMedia.spec.ts` (« before a call: … »).
+
+## Dxxx. E-mail addresses in messages open the Mail composer (Clément, 2026-11-25)
+
+- **What**: an e-mail address written in a message, plain text or formatted, and a `mailto:` link the sender wrote, is a link (`mailto:`, test id `message-email`). Its domain is no web link, and it is not in the Links tab.
+- **Click** (no modifier): writes to the address in the mail composer of a profile (`useComposeMail`, D65, with its fallbacks: Twake Mail in a tab, the mail app of the device). The query of a sender's `mailto:` (`?subject=`) is dropped. A click with a modifier is the browser's.
+- **Menu** (right click, Shift+F10): « Compose an e-mail », as the click; « Open in Mail », a new message in Twake Mail in a new tab, `mailto:` without Twake Mail. Both tracked as `email_address_used`.
+- **Why**: Clément, 2026-11-25. An address needs an `@` and a domain ending in 2 letters or more; a Matrix id (`@bob:linagora.com`, a « : » before its server) is never an e-mail.
+- `src/ds/RichText/linkify.ts`, `EmailLinks.tsx`, `sanitizeMessageHtml.ts`, `RichText.tsx`, `src/ui/MailCompose.tsx` (`useMessageEmails`), `MessageItem.tsx`; e2e `email-links.e2e.ts` (nightly).

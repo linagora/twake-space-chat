@@ -317,6 +317,8 @@
     "bulkDeleteOthersText": "Tin nhắn của bạn và, với tư cách người điều hành, của người khác sẽ bị xóa với mọi người trong cuộc trò chuyện.",
     "phoneCall": "Gọi %{number}",
     "phoneCopy": "Sao chép số",
+    "emailCompose": "Soạn email",
+    "emailOpenInMail": "Mở trong Mail",
     "previousImage": "Trước",
     "nextImage": "Tiếp theo",
     "imagePosition": "%{index} / %{count}",

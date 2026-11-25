@@ -13,6 +13,7 @@ import {
   type MailComposer
 } from '@/application/ports/MailComposer'
 import { IntentDialog } from '@/ds/IntentDialog/IntentDialog'
+import { type EmailLinks } from '@/ds/RichText/EmailLinks'
 
 import { useChatApp } from './chatAppContext'
 import { showToast } from './toasts'
@@ -34,9 +35,11 @@ const subscribe = (listener: () => void): (() => void) => {
 
 /**
  * The page of Twake Mail that opens a new message to `to`; without Twake
- * Mail, the mail app of the device
+ * Mail, the mail app of the device.
+ * Used by: the fallbacks of useComposeMail, « Open in Mail » of an e-mail
+ * address in a message (MessageItem).
  */
-function mailHref(mailUrl: string | null, to: string): string {
+export function mailHref(mailUrl: string | null, to: string): string {
   const mailto = `mailto:${to}`
   return mailUrl
     ? `${mailUrl}/mailto/?uri=${encodeURIComponent(mailto)}`
@@ -60,20 +63,23 @@ async function signIn(composer: MailComposer): Promise<boolean> {
 }
 
 /**
- * Writes a new e-mail to `to` (D65), tracked as from a profile, on its own
- * and inside Twake Space alike: the composer of Twake Mail in a dialog of
- * Chat (on the overlay of Twake Space there, D111), signed in to the stack
- * of the workplace as Drive is; a toast with the link to Twake Mail when the
- * sign-in fails; Twake Mail in a tab without a composer; the mail app of the
- * device without Twake Mail. The composer itself is drawn by
- * `MailComposeHost`, which this hook opens through `composingTo`.
- * Used by: PersonCard, ContactCard.
+ * Writes a new e-mail to `to` (D65), on its own and inside Twake Space
+ * alike: the composer of Twake Mail in a dialog of Chat (on the overlay of
+ * Twake Space there, D111), signed in to the stack of the workplace as Drive
+ * is; a toast with the link to Twake Mail when the sign-in fails; Twake Mail
+ * in a tab without a composer; the mail app of the device without Twake
+ * Mail. The composer itself is drawn by `MailComposeHost`, which this hook
+ * opens through `composingTo`.
+ * Used by: PersonCard, ContactCard, MessageItem (through useMessageEmails).
+ * @param isFromProfile - tracked as `profile_email_opened`, as a profile
+ *   writes (the default); false: the caller tracks it its own way
  */
-export function useComposeMail(): (to: string) => void {
+export function useComposeMail(isFromProfile = true): (to: string) => void {
   const { t } = useI18n()
   const { app, twakeMailUrl = null } = useChatApp()
   const composer = app.mailComposer
   const tracked = (isInWindow: boolean): void => {
+    if (!isFromProfile) return
     app.tracking.trackUiAction({
       name: 'profile_email_opened',
       hasTwakeMail: twakeMailUrl !== null,
@@ -102,6 +108,40 @@ export function useComposeMail(): (to: string) => void {
       tracked(isSignedIn)
       return isSignedIn
     })
+  }
+}
+
+/**
+ * The e-mail addresses of a message (Dxxx): a click writes to the address
+ * as a profile does (`useComposeMail`, with its fallbacks), « Open in Mail »
+ * of their menu opens a new message in Twake Mail, or the mail app of the
+ * device without it; both tracked as `email_address_used` alone, never as
+ * an e-mail of a profile.
+ * Used by: MessageItem, for the `email` of its RichText.
+ */
+export function useMessageEmails(roomId: string): EmailLinks {
+  const { t } = useI18n()
+  const { app, twakeMailUrl = null } = useChatApp()
+  const composeMail = useComposeMail(false)
+  const tracked = (action: 'compose' | 'open_in_mail'): void => {
+    app.tracking.trackUiAction({
+      name: 'email_address_used',
+      roomId,
+      action,
+      input: 'pointer'
+    })
+  }
+  return {
+    composeLabel: t('chat.emailCompose'),
+    openInMailLabel: t('chat.emailOpenInMail'),
+    mailHref: address => mailHref(twakeMailUrl, address),
+    onCompose: address => {
+      composeMail(address)
+      tracked('compose')
+    },
+    onOpenInMail: () => {
+      tracked('open_in_mail')
+    }
   }
 }
 

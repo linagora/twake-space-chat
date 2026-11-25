@@ -116,6 +116,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_list_folded` | The room list is put away or brought back, on a large screen (it folds by itself during a call) | `roomId`, `isFolded`: boolean, `input` |
 | `shared_tab_opened` | A tab of the info panel is chosen | `roomId`, `tab`: `members`, `media`, `links`, `files`, `input` |
 | `phone_number_used` | A phone number of a received message is called (tel: link) or copied from its menu | `roomId`, `action`: `call`, `copy`, `input` |
+| `email_address_used` | An e-mail address of a message is written to in the mail composer (click, or « Compose an e-mail » of its menu) or opened in Twake Mail from its menu | `roomId`, `action`: `compose`, `open_in_mail`, `input` |
 | `shared_media_opened` | A picture or a video of the Media tab of the info is opened in the viewer | `roomId`, `input` |
 | `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `accounts`, `notifications`, `appearance`, `shortcuts`, `archive`, `folders`, `assistant`, `analytics`, `security`, `about`, `development` (hidden section, shown after 10 clicks on About), `input` |
 | `dev_flag_changed` | A switch of the hidden Development section, kept on this device | `flag`: `meet_iframe` (Meet call in a frame, trial), `value` (`true` / `false`), `input` |
