@@ -5,13 +5,15 @@ import { HttpAnalytics } from './HttpAnalytics'
  * Need of 2026-11-25 (product owner): analytics are fully anonymous. Every
  * batch carries one random visit id (UUID v4), the same in every tab of the
  * browser during a visit, kept in localStorage under
- * `app.twake.chat.analytics_visit` as `{ id, lastAt }`. A new id when the key
+ * `twake-chat.analytics-visit` (`STORAGE_KEYS.analyticsVisit`, the convention
+ * of the browser storage keys) as `{ id, lastAt }`. A new id when the key
  * is absent, unreadable or invalid, or its last event is more than 30 minutes
  * old; each event pushed refreshes `lastAt`. Nothing is written before
  * consent; a no removes the key; a private window still sends, with an id in
  * memory.
  */
-const VISIT_KEY = 'app.twake.chat.analytics_visit'
+// Hard-coded on purpose: the name on the disks of the users.
+const VISIT_KEY = 'twake-chat.analytics-visit'
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const MINUTE = 60_000

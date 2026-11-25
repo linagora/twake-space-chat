@@ -348,5 +348,7 @@ export const STORAGE_KEYS = {
   mediaToken: 'twake-chat.media-token',
   mediaTokenRequest: 'twake-chat.media-token-request',
   thumbnailCache: 'twake-chat.thumbnails:',
-  ring: 'twake-chat.ring'
+  ring: 'twake-chat.ring',
+  /** The anonymous visit of the analytics, shared by the tabs: `{ id, lastAt }` (D797). */
+  analyticsVisit: 'twake-chat.analytics-visit'
 } as const

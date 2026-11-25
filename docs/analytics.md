@@ -39,7 +39,7 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
   ```
 
 - **Visit**: `visit` is a random UUID v4, the same in every tab, kept in
-  `localStorage` (`app.twake.chat.analytics_visit`, `{ id, lastAt }`). A new one
+  `localStorage` (`twake-chat.analytics-visit`, `{ id, lastAt }`). A new one
   after 30 minutes without an event, or when the key is missing or invalid;
   removed on a no; in memory where the storage refuses. Events carry no user:
   the side service adds `deployment`.

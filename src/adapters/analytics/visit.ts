@@ -1,4 +1,6 @@
-const KEY = 'app.twake.chat.analytics_visit'
+import { STORAGE_KEYS } from '@/domain/extensions'
+
+const KEY = STORAGE_KEYS.analyticsVisit
 const IDLE_MS = 30 * 60_000
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
