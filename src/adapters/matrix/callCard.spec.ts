@@ -548,6 +548,16 @@ describe('the card of a call: which root is the root of which ring', () => {
     ])
   })
 
+  it('takes the ring sent 30 s after the root, the last moment within 30 s', async () => {
+    const start = START()
+    const room = await channelWith(
+      callRoot('$root', PIERRE, start),
+      ring('$ring', PIERRE, start + 30_000)
+    )
+
+    expect(shown(room).map(({ id }) => id)).toEqual(['$root'])
+  })
+
   it('leaves a ring more than 30 s after the root to itself', async () => {
     const start = START()
     const room = await channelWith(

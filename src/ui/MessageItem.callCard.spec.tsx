@@ -179,8 +179,9 @@ describe('the card of a call that goes on, root of its thread', () => {
   it('keeps the summary of its thread under it, which opens the thread', async () => {
     const { onOpenThread } = renderCard(callRoot(ongoing))
 
-    expect(await screen.findByText('Can you hear me')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('thread-card'))
+    const summary = await screen.findByTestId('thread-card')
+    expect(within(summary).getByText(': Can you hear me')).toBeTruthy()
+    fireEvent.click(summary)
 
     expect(onOpenThread).toHaveBeenCalledWith('$root')
   })
@@ -220,7 +221,7 @@ describe('the card of a call that is over, root of its thread', () => {
       callRoot({ direction: 'incoming', isVideo: true, outcome: 'missed' })
     )
 
-    expect(await screen.findByText('Can you hear me')).toBeTruthy()
-    expect(screen.getByTestId('thread-card')).toBeTruthy()
+    const summary = await screen.findByTestId('thread-card')
+    expect(within(summary).getByText(': Can you hear me')).toBeTruthy()
   })
 })
