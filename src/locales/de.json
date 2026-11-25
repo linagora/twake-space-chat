@@ -960,7 +960,12 @@
     "accessibility": "Barrierefreiheit",
     "grayscale": "Graustufen (Farbenblindheit)",
     "highContrast": "Hoher Kontrast",
-    "markdownPreview": "Markdown-Vorschau"
+    "markdownPreview": "Markdown-Vorschau",
+    "markdownPreviewChoice": {
+      "off": "Aus",
+      "on": "An"
+    },
+    "markdownPreviewSample": "**fett** und _kursiv_"
   },
   "frame": {
     "offline": "Sie sind offline. Der Chat wird aktualisiert, sobald die Verbindung wieder da ist.",

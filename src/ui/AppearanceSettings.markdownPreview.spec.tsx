@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -24,6 +24,12 @@ import { saveDisplayPreferences } from './displayPreferences'
  * by default, kept on this device with the other display choices. On, the
  * composer of the room shows the eye as before; off, no eye and no preview.
  * A change of the switch is a user action: it is counted.
+ *
+ * Clément, 2026-11-25 (later): the choice gets a picture, as the other
+ * choices of Settings › Personalization: two cards, « Off » and « On », each
+ * an inert composer holding some Markdown (`**bold**`, `_italic_`); « On »
+ * also shows the message formatted, as the eye of the composer draws it.
+ * Same preference, same analytics event as the switch had.
  */
 
 jest.mock('react-router', () => ({
@@ -127,8 +133,28 @@ const renderSettings = (
   return { analytics }
 }
 
-const previewSwitch = (): Promise<HTMLInputElement> =>
-  screen.findByRole<HTMLInputElement>('switch', { name: 'Markdown preview' })
+/** The cards of « Markdown preview », a radio group named after it. */
+const previewGroup = (name = 'Markdown preview'): Promise<HTMLElement> =>
+  screen.findByRole('radiogroup', { name })
+const previewCard = async (choice: 'Off' | 'On'): Promise<HTMLInputElement> =>
+  within(await previewGroup()).getByRole<HTMLInputElement>('radio', {
+    name: choice
+  })
+/** What a card shows under its radio: its picture. */
+const pictureOf = (radio: HTMLElement): HTMLElement => {
+  const card = radio.closest('label')
+  if (!card) throw new Error('no card around the radio')
+  const picture = card.querySelector<HTMLElement>('[inert]')
+  if (!picture) throw new Error('no inert picture in the card')
+  return picture
+}
+/** Turns the preview on or off, from its card, as a user would. */
+const choose = async (choice: 'Off' | 'On'): Promise<void> => {
+  fireEvent.click(await previewCard(choice))
+  await waitFor(async () => {
+    expect((await previewCard(choice)).checked).toBe(true)
+  })
+}
 
 /** The real composer: the cards of the settings draw composers too, inert. */
 const eyesInRoom = (): HTMLElement[] =>
@@ -162,29 +188,82 @@ const storedPreview = (): unknown =>
   (JSON.parse(localStorage.getItem(STORED) ?? '{}') as Record<string, unknown>)
     .markdownPreview
 
+/** The preview of the composer of the room, not the one of a card. */
+const previewInRoom = (): HTMLElement | null =>
+  screen
+    .queryAllByTestId('composer-preview')
+    .find(el => !el.closest('[inert]')) ?? null
+
 describe('« Markdown preview » in Settings › Appearance', () => {
-  it('offers the switch, off on a device that never chose', async () => {
+  it('offers two cards, « Off » chosen on a device that never chose', async () => {
     renderSettings()
 
-    expect((await previewSwitch()).checked).toBe(false)
+    expect((await previewCard('Off')).checked).toBe(true)
+    expect((await previewCard('On')).checked).toBe(false)
+    // The ids the e2e and the analytics of clicks find them by, after the
+    // other cards (`density-…`, `composer-style-…`)
+    expect(await previewCard('Off')).toBe(
+      screen.getByTestId('markdown-preview-off')
+    )
+    expect(await previewCard('On')).toBe(
+      screen.getByTestId('markdown-preview-on')
+    )
+  })
+
+  it('draws the choice as cards, no more as a switch', async () => {
+    renderSettings()
+    await previewGroup()
+
+    expect(
+      screen.queryByRole('switch', { name: 'Markdown preview' })
+    ).toBeNull()
   })
 
   it('is named « Aperçu Markdown » in French', async () => {
     renderSettings({ lang: 'fr' })
 
-    expect(
-      await screen.findByRole('switch', { name: 'Aperçu Markdown' })
-    ).toBeTruthy()
+    const group = await previewGroup('Aperçu Markdown')
+    expect(within(group).getAllByRole('radio')).toHaveLength(2)
+  })
+
+  it('shows on each card a composer holding Markdown, inert', async () => {
+    renderSettings()
+
+    for (const choice of ['Off', 'On'] as const) {
+      const picture = pictureOf(await previewCard(choice))
+      // Nothing in it takes the focus nor is read aloud
+      expect(picture.closest('[aria-hidden="true"]')).not.toBeNull()
+      expect(picture.textContent).toMatch(/bold/)
+      expect(picture.textContent).toMatch(/italic/)
+    }
+  })
+
+  it('shows on « Off » the Markdown as typed, nothing formatted', async () => {
+    renderSettings()
+
+    const picture = pictureOf(await previewCard('Off'))
+    expect(picture.textContent).toContain('**bold**')
+    expect(picture.textContent).toContain('_italic_')
+    expect(picture.querySelector('strong, b')).toBeNull()
+    expect(picture.querySelector('em, i')).toBeNull()
+  })
+
+  it('shows on « On » the message formatted, as the eye of the composer draws it', async () => {
+    renderSettings()
+
+    const picture = pictureOf(await previewCard('On'))
+    const formatted = within(picture).getByTestId('composer-preview')
+    expect(formatted.querySelector('strong, b')?.textContent).toBe('bold')
+    expect(formatted.querySelector('em, i')?.textContent).toBe('italic')
+    expect(formatted.textContent).not.toContain('**')
   })
 
   it('keeps « on » on this device, with the other display choices, and counts it', async () => {
     const { analytics } = renderSettings()
 
-    fireEvent.click(await previewSwitch())
+    await choose('On')
 
-    await waitFor(async () => {
-      expect((await previewSwitch()).checked).toBe(true)
-    })
+    expect((await previewCard('Off')).checked).toBe(false)
     expect(storedPreview()).toBe(true)
     expect(analytics.events).toContainEqual({
       name: 'display_setting_changed',
@@ -197,13 +276,10 @@ describe('« Markdown preview » in Settings › Appearance', () => {
   it('turns back off, kept and counted too', async () => {
     saveDisplayPreferences({ markdownPreview: true })
     const { analytics } = renderSettings()
-    expect((await previewSwitch()).checked).toBe(true)
+    expect((await previewCard('On')).checked).toBe(true)
 
-    fireEvent.click(await previewSwitch())
+    await choose('Off')
 
-    await waitFor(async () => {
-      expect((await previewSwitch()).checked).toBe(false)
-    })
     expect(storedPreview()).toBe(false)
     expect(analytics.events).toContainEqual({
       name: 'display_setting_changed',
@@ -222,13 +298,13 @@ describe('the composer of the room follows « Markdown preview », without a rel
     typeInto('Salut **ça va** ?')
 
     expect(eyesInRoom()).toHaveLength(0)
-    expect(screen.queryByTestId('composer-preview')).toBeNull()
+    expect(previewInRoom()).toBeNull()
     expect(field().textContent).toBe('Salut **ça va** ?')
   })
 
-  it('shows the eye once the switch is on, and it previews the message', async () => {
+  it('shows the eye once « On » is chosen, and it previews the message', async () => {
     renderSettings({ withComposer: true })
-    fireEvent.click(await previewSwitch())
+    await choose('On')
 
     await waitFor(() => {
       expect(eyesInRoom()).toHaveLength(1)
@@ -236,25 +312,23 @@ describe('the composer of the room follows « Markdown preview », without a rel
     typeInto('Salut **ça va** ?')
     fireEvent.click(eyeInRoom())
 
-    expect(screen.getByTestId('composer-preview').textContent).toBe(
-      'Salut ça va ?'
-    )
+    expect(previewInRoom()?.textContent).toBe('Salut ça va ?')
   })
 
   it('shows the eye when the device already holds « on »', async () => {
     saveDisplayPreferences({ markdownPreview: true })
     renderSettings({ withComposer: true })
-    await previewSwitch()
+    await previewGroup()
 
     expect(eyesInRoom()).toHaveLength(1)
   })
 
-  it('hides the eye again once the switch is off', async () => {
+  it('hides the eye again once « Off » is chosen', async () => {
     saveDisplayPreferences({ markdownPreview: true })
     renderSettings({ withComposer: true })
     expect(eyesInRoom()).toHaveLength(1)
 
-    fireEvent.click(await previewSwitch())
+    await choose('Off')
 
     await waitFor(() => {
       expect(eyesInRoom()).toHaveLength(0)
@@ -264,15 +338,15 @@ describe('the composer of the room follows « Markdown preview », without a rel
   it('gives the text back to edit, unchanged, when turned off while the preview shows', async () => {
     saveDisplayPreferences({ markdownPreview: true })
     renderSettings({ withComposer: true })
-    await previewSwitch()
+    await previewGroup()
     typeInto('Salut **ça va** ?')
     fireEvent.click(eyeInRoom())
-    expect(screen.getByTestId('composer-preview')).toBeTruthy()
+    expect(previewInRoom()).not.toBeNull()
 
-    fireEvent.click(await previewSwitch())
+    await choose('Off')
 
     await waitFor(() => {
-      expect(screen.queryByTestId('composer-preview')).toBeNull()
+      expect(previewInRoom()).toBeNull()
     })
     expect(eyesInRoom()).toHaveLength(0)
     expect(field().textContent).toBe('Salut **ça va** ?')

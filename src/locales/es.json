@@ -960,7 +960,12 @@
     "accessibility": "Accesibilidad",
     "grayscale": "Escala de grises (daltonismo)",
     "highContrast": "Alto contraste",
-    "markdownPreview": "Vista previa de Markdown"
+    "markdownPreview": "Vista previa de Markdown",
+    "markdownPreviewChoice": {
+      "off": "Desactivado",
+      "on": "Activado"
+    },
+    "markdownPreviewSample": "**negrita** y _cursiva_"
   },
   "frame": {
     "offline": "Estás sin conexión. El chat se actualizará cuando vuelva la conexión.",

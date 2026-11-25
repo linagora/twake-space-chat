@@ -12,9 +12,10 @@ afterEach(async ({ browser }) => {
 
 /**
  * Settings › Appearance › « Markdown preview » (Clément, 2026-11-25): the eye
- * of the composer shows only once this switch is on, a choice of the device,
- * off by default. Each test that turns it on turns it off again before it
- * ends: the browser keeps it for the tests that follow.
+ * of the composer shows only once it is on, a choice of the device, off by
+ * default. Two cards, « Off » and « On », each with its picture (Clément,
+ * 2026-11-25, later). Each test that turns it on turns it off again before
+ * it ends: the browser keeps it for the tests that follow.
  */
 async function setMarkdownPreview(
   { screen }: Fixtures,
@@ -22,11 +23,12 @@ async function setMarkdownPreview(
 ): Promise<void> {
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
-  const toggle = screen.getByRole('switch', { name: 'Markdown preview' })
-  await expect(toggle).toBeVisible({ timeout: 30_000 })
-  await toggle.click()
-  if (on) await expect(toggle).toBeChecked()
-  else await expect(toggle).not.toBeChecked()
+  const card = screen.getByTestId(
+    on ? 'markdown-preview-on' : 'markdown-preview-off'
+  )
+  await expect(card).toBeAttached({ timeout: 30_000 })
+  await card.click()
+  await expect(card).toBeChecked()
 }
 
 // Hidden by default (Clément, 2026-11-25): no eye until the user turns
@@ -48,11 +50,13 @@ test('the eye of the preview shows only once « Markdown preview » is on in the
 
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
-  const toggle = screen.getByRole('switch', { name: 'Markdown preview' })
-  await expect(toggle).toBeVisible({ timeout: 30_000 })
-  await expect(toggle).not.toBeChecked()
-  await toggle.click()
-  await expect(toggle).toBeChecked()
+  const off = screen.getByTestId('markdown-preview-off')
+  const on = screen.getByTestId('markdown-preview-on')
+  await expect(off).toBeAttached({ timeout: 30_000 })
+  await expect(off).toBeChecked()
+  await expect(on).not.toBeChecked()
+  await on.click()
+  await expect(on).toBeChecked()
 
   await screen.getByTestId('nav-chat').click()
   await openRoom(fixtures, name)
@@ -215,9 +219,61 @@ test('the eye sits in the row of tools right after « Aa », and ends the format
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('composer-style-new').click()
   await expect(screen.getByTestId('composer-style-new')).toBeChecked()
-  const toggle = screen.getByRole('switch', { name: 'Markdown preview' })
-  await toggle.click()
-  await expect(toggle).not.toBeChecked()
+  await screen.getByTestId('markdown-preview-off').click()
+  await expect(screen.getByTestId('markdown-preview-off')).toBeChecked()
+})
+
+// Clément, 2026-11-25 (later): « Markdown preview » shows what it does, as
+// the other choices of the page: two cards, « Off » with the Markdown as
+// typed, « On » with the message formatted as the eye draws it. The cards
+// are pictures: inert, nothing in them is read or takes the focus.
+test('« Markdown preview » is two cards, « On » showing the message formatted', async fixtures => {
+  const { browser, screen } = fixtures
+  await signIn(fixtures)
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  const off = screen.getByTestId('markdown-preview-off')
+  await expect(off).toBeAttached({ timeout: 30_000 })
+  await expect(off).toBeChecked()
+  await expect(
+    screen.getByRole('switch', { name: 'Markdown preview' })
+  ).toHaveCount(0)
+
+  const pictures = await browser.evaluate(() => {
+    const pictureOf = (testId: string): Element | null =>
+      document
+        .querySelector(`[data-testid="${testId}"]`)
+        ?.closest('label')
+        ?.querySelector('[inert]') ?? null
+    const offPicture = pictureOf('markdown-preview-off')
+    const onPicture = pictureOf('markdown-preview-on')
+    const formatted = onPicture?.querySelector(
+      '[data-testid="composer-preview"]'
+    )
+    return {
+      offText: offPicture?.textContent ?? null,
+      offFormatted: offPicture?.querySelector('strong, em') !== null,
+      onBold: formatted?.querySelector('strong')?.textContent ?? null,
+      onItalic: formatted?.querySelector('em')?.textContent ?? null,
+      // Side by side on a wide screen, each picture in sight
+      offShown: (offPicture?.getBoundingClientRect().height ?? 0) > 0,
+      onShown: (onPicture?.getBoundingClientRect().height ?? 0) > 0
+    }
+  })
+  expect(pictures.offText).toContain('**bold**')
+  expect(pictures.offFormatted).toBe(false)
+  expect(pictures.onBold).toBe('bold')
+  expect(pictures.onItalic).toBe('italic')
+  expect(pictures.offShown).toBe(true)
+  expect(pictures.onShown).toBe(true)
+
+  // Choosing a card is choosing: « On », then back to « Off » for the tests
+  // that follow in this browser
+  await screen.getByTestId('markdown-preview-on').click()
+  await expect(screen.getByTestId('markdown-preview-on')).toBeChecked()
+  await expect(off).not.toBeChecked()
+  await off.click()
+  await expect(off).toBeChecked()
 })
 
 // « / » at the start of a line lists the block formats (Quentin, 2026-11-25):

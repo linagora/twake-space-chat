@@ -960,7 +960,12 @@
     "accessibility": "Специальные возможности",
     "grayscale": "Оттенки серого (дальтонизм)",
     "highContrast": "Высокая контрастность",
-    "markdownPreview": "Предпросмотр Markdown"
+    "markdownPreview": "Предпросмотр Markdown",
+    "markdownPreviewChoice": {
+      "off": "Выкл.",
+      "on": "Вкл."
+    },
+    "markdownPreviewSample": "**жирный** и _курсив_"
   },
   "frame": {
     "offline": "Вы не в сети. Чат обновится, когда появится соединение.",

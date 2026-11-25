@@ -960,7 +960,12 @@
     "accessibility": "Trợ năng",
     "grayscale": "Thang xám (mù màu)",
     "highContrast": "Độ tương phản cao",
-    "markdownPreview": "Xem trước Markdown"
+    "markdownPreview": "Xem trước Markdown",
+    "markdownPreviewChoice": {
+      "off": "Tắt",
+      "on": "Bật"
+    },
+    "markdownPreviewSample": "**đậm** và _nghiêng_"
   },
   "frame": {
     "offline": "Bạn đang ngoại tuyến. Cuộc trò chuyện sẽ cập nhật khi có kết nối lại.",
