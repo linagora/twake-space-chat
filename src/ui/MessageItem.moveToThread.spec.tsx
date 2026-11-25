@@ -443,6 +443,25 @@ describe('« Move to thread » of a message that answers nothing: the thread is 
     expect(option.textContent).toContain('3')
   })
 
+  it('cuts a long thread title on one line, its option still named in full', async () => {
+    const long = `${'trip '.repeat(39)}final`
+    expect(long).toHaveLength(200)
+    renderPlain({
+      threads: [aThread({ threadId: '$long', title: long, replyCount: 2 })],
+      roots: []
+    })
+
+    const dialog = await openDialog()
+
+    const option = await within(dialog).findByRole('button', {
+      name: name => name.includes(long)
+    })
+    expect(option).toBe(options(dialog)[0])
+    // One line with an ellipsis: the noWrap text of MUI
+    const title = within(option).getByText(long)
+    expect(title.closest('.MuiTypography-noWrap')).not.toBeNull()
+  })
+
   it('leaves out a thread rooted on the message itself', async () => {
     renderPlain({
       threads: [trip, lunch, aThread({ threadId: '$m', title: TEXT })]
@@ -484,9 +503,11 @@ describe('« Move to thread » of a message that answers nothing: the thread is 
 
     const dialog = await openDialog()
 
-    expect(
-      await within(dialog).findByText('chat.moveToThreadNoThreads')
-    ).toBeTruthy()
+    // The shared empty state of the app (ds/EmptyState, inline), as the
+    // design check of 2026-11-25 asks
+    const empty = await within(dialog).findByTestId('move-to-thread-empty')
+    expect(empty.textContent).toContain('chat.moveToThreadNoThreads')
+    expect(within(empty).getByRole('presentation')).toBeTruthy()
     expect(options(dialog)).toEqual([])
     expect(onOpenThread).not.toHaveBeenCalled()
     expect(repository.redactions).toEqual([])
@@ -528,12 +549,14 @@ describe('« Move to thread » of a message that answers nothing: the thread is 
     )
   }, 30_000)
 
-  it('moves nothing on « Cancel », and closes', async () => {
+  // Design check of 2026-11-25: closed as its sibling « Move to space », by
+  // the cross of its title (ClosableDialogTitle), with no footer
+  it('moves nothing on the close cross of its title, and closes', async () => {
     const { repository, onOpenThread } = renderPlain()
     const dialog = await openDialog()
 
     fireEvent.click(
-      within(dialog).getByRole('button', { name: 'common.cancel' })
+      within(dialog).getByRole('button', { name: 'common.close' })
     )
 
     await waitFor(() => {
@@ -542,6 +565,49 @@ describe('« Move to thread » of a message that answers nothing: the thread is 
     expect(onOpenThread).not.toHaveBeenCalled()
     expect(repository.redactions).toEqual([])
     expect((await shownInRoom(repository))?.notice).toBeNull()
+  })
+
+  it('has no « Cancel » footer: the cross of the title closes it', async () => {
+    renderPlain()
+    const dialog = await openDialog()
+    await waitFor(() => optionFor(dialog, 'trip plan'))
+
+    expect(within(dialog).getByTestId('dialog-close')).toBeTruthy()
+    expect(
+      within(dialog).queryByRole('button', { name: 'common.cancel' })
+    ).toBeNull()
+  })
+
+  it('moves nothing on a click beside it, and closes', async () => {
+    const { repository, onOpenThread } = renderPlain()
+    const dialog = await openDialog()
+    const beside = dialog.closest('.MuiDialog-container')
+    if (!beside) throw new Error('No backdrop')
+
+    fireEvent.mouseDown(beside)
+    fireEvent.click(beside)
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('move-to-thread-dialog')).toBeNull()
+    })
+    expect(onOpenThread).not.toHaveBeenCalled()
+    expect(repository.redactions).toEqual([])
+  })
+
+  it('gives the focus back to the message once closed', async () => {
+    renderPlain()
+    const dialog = await openDialog()
+
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'common.close' })
+    )
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('move-to-thread-dialog')).toBeNull()
+    })
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByTestId('message-more'))
+    })
   })
 
   it('moves nothing on Escape, and closes', async () => {
