@@ -30,7 +30,15 @@ export interface Formatting {
   shownFormats: typeof FORMATS
   activeFormat: number
   setActiveFormat: (index: number) => void
-  format: (format: TextFormat, method: 'pointer' | 'keyboard') => void
+  /**
+   * Applies a format to the selection; `typed` (a format picked after « / »):
+   * the word typed goes, the format applies where it was. Never a link.
+   */
+  format: (
+    format: TextFormat,
+    method: 'pointer' | 'keyboard',
+    typed?: { from: number; to: number }
+  ) => void
   /** A shortcut of the toolbar pressed in the text; true: handled. */
   handleShortcut: (event: KeyboardEvent) => boolean
   /** The link being added or edited in the dialog; null: closed. */
@@ -39,6 +47,28 @@ export interface Formatting {
   submitLink: (label: string, url: string) => void
   /** Closes the dialog, the focus back in the text. */
   closeLink: () => void
+}
+
+/**
+ * Where a format applies: the selection, or, for a format picked after « / »,
+ * the place of the word typed, in the text without it (`source`). `to` is
+ * the end of what a code card replaces.
+ */
+function formatRange(
+  element: FieldHandle,
+  text: string,
+  typed: { from: number; to: number } | undefined
+): { from: number; end: number; to: number; source: string } {
+  if (!typed) {
+    const { selectionStart: from, selectionEnd: to } = element
+    return { from, end: to, to, source: text }
+  }
+  return {
+    from: typed.from,
+    end: typed.from,
+    to: typed.to,
+    source: text.slice(0, typed.from) + text.slice(typed.to)
+  }
 }
 
 /**
@@ -163,13 +193,18 @@ export function useFormatting({
     changeText
   )
 
-  const format = (chosen: TextFormat, method: 'pointer' | 'keyboard'): void => {
+  const format: Formatting['format'] = (chosen, method, typed) => {
     const element = input.current
     if (!element) return
+    const {
+      from,
+      end,
+      to: replaced,
+      source
+    } = formatRange(element, text, typed)
     if (chosen === 'code_block') {
-      const { selectionStart: from, selectionEnd: to } = element
       onFormat?.(chosen, method)
-      openCard(from, to, text.slice(from, to))
+      openCard(from, replaced, source.slice(from, end))
       return
     }
     if (chosen === 'link') {
@@ -177,20 +212,15 @@ export function useFormatting({
       setLink(linkTarget(text, element.selectionStart, element.selectionEnd))
       return
     }
-    const change = applyFormat(
-      text,
-      element.selectionStart,
-      element.selectionEnd,
-      chosen
-    )
+    const change = applyFormat(source, from, end, chosen)
     const next =
-      text.slice(0, change.from) + change.insert + text.slice(change.to)
-    const [from, to] = change.selection
-    changeText(next, to)
+      source.slice(0, change.from) + change.insert + source.slice(change.to)
+    const [selectFrom, selectTo] = change.selection
+    changeText(next, selectTo)
     onFormat?.(chosen, method)
     requestAnimationFrame(() => {
       element.focus()
-      element.setSelectionRange(from, to)
+      element.setSelectionRange(selectFrom, selectTo)
     })
   }
 

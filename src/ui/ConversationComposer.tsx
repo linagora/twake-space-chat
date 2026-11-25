@@ -2,6 +2,7 @@ import { type ReactElement } from 'react'
 
 import { findCommandQuery } from '@/domain/botCommand'
 import { findEmojiQuery } from '@/domain/emojiShortcode'
+import { markdownToHtml } from '@/domain/markdown'
 import { mentionPattern } from '@/domain/mention'
 import { type Message } from '@/domain/message'
 import {
@@ -219,6 +220,8 @@ export function ConversationComposer({
         triggers={triggers}
         mentionPattern={mentionPattern}
         formatting={composerFormatting(t, app, roomId)}
+        toHtml={markdownToHtml}
+        previewLabel={t('format.preview')}
         scribe={hasScribe ? scribe : undefined}
         emoji={{
           buttonLabel: t('emoji.insert'),

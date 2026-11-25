@@ -1138,6 +1138,7 @@
     "quote": "Trích dẫn",
     "code": "Mã",
     "code_block": "Khối mã",
+    "preview": "Xem trước",
     "codeField": "Mã",
     "removeCode": "Chuyển khối mã về văn bản",
     "linkDialog": {

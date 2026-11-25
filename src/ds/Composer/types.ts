@@ -10,6 +10,11 @@ export interface ComposerSuggestion {
   avatar?: ReactNode
   /** Inserted in place of the label, without a space after (an emoji). */
   insert?: string
+  /**
+   * Picked, does this instead of being written: `from`–`to` is the word
+   * typed (« /quote »), to take out (a format after « / »).
+   */
+  run?: (from: number, to: number, input: 'keyboard' | 'pointer') => void
 }
 
 /**
