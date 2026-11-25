@@ -299,6 +299,8 @@
     "moveToThread": "Mover a un hilo",
     "moveToThreadFailed": "No se pudo mover el mensaje.",
     "moveToThreadOriginalKept": "Movido al hilo, pero no se pudo eliminar el original.",
+    "moveToThreadNoThreads": "No hay hilos en esta conversación",
+    "moveToThreadLoadFailed": "No se pudieron cargar los hilos.",
     "noMessagesHint": "Envía un mensaje o toca el saludo",
     "pinned": "Mensaje fijado",
     "pinnedAll": "Todos los mensajes fijados",

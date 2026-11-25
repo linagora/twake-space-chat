@@ -11127,3 +11127,15 @@ On chat-ng, a row « mentioned you » whose message was a reply in a thread open
 - **Why**: Clément, 2026-11-25: in a meeting the band takes room above the call and the conversation for nothing.
 - A call detached to its floating window (D571) or popped out of the tab (D618) no longer shows beside the conversation: the band of the room is drawn again.
 - `src/ui/ChatPaneTop.tsx` (`isInCall`), `ChatPane.tsx`; spec `ChatPane.spec.tsx`; e2e `pinned-bar-in-call.e2e.ts` (nightly).
+
+## D799. « Move to thread » on any message of the user, into a thread chosen (asked by Clément, 2026-11-25; updates D771)
+
+Asked whether to widen it « to any of your messages, choosing the thread », Clément: « Oui je pense ». D771 offered it on a reply alone; a message that quotes nothing had no thread to go to.
+
+- **Offered** on any message of the user of the main timeline, a reply or not, sent, readable, not a notice nor a poll, with no thread of its own, where the user may write and delete (`canMoveToThread`, which no longer asks for `m.in_reply_to`). Same place in the « … » menu as D771. Still never on the message of someone else.
+- **Two paths**: a reply whose quoted message still stands moves at once into the thread of that message, as D771 does (`movesWithItsQuote`). Any other message, a reply to a deleted message too, opens the dialog « Move to thread ».
+- **Dialog**: the threads of the room, most recently active first (`app.threads.fetchChannelThreads`, the query the room already reads), each with its first line, the author of its root and its number of messages; a thread rooted on the message itself is left out. Choosing one copies the message at the end of that thread with the copy rules of D771 (text as last corrected, files as they are, no quote, mentions dropped), deletes the original, then opens the thread. A loading state, « No threads in this conversation » when there is none, an error with « Retry » when the threads cannot be read; The close cross of the title, Escape or a click outside move nothing, and the focus goes back to the « … » of the message; the empty state is the shared `EmptyState`. A twake-mui dialog, so on the overlay of Twake Space inside the frame (D111).
+- **Failure**: as D771: a failed copy deletes nothing (toast); an original that cannot be deleted still opens the thread chosen and says so.
+- **Limits**: the author of a root older than the loaded history of the room is not shown (only the count). The list is the threads the client knows for the room, as the threads of the room info.
+- Analytics unchanged: `message_moved_to_thread`, `message_move_to_thread_failed`, with neither the thread nor the text.
+- `MessageSender.saveCopyToThread(roomId, messageId, threadId?)` (port, `MatrixMessageSender`, fake), `app.messages.moveToThread(roomId, messageId, input, threadId?)`, `src/domain/moveToThread.ts`, `src/ui/moveToThreadItem.tsx`, `src/ui/MoveToThreadDialog.tsx`; specs beside them, contract `MessageSender.contract.ts`, `e2e/tests/move-to-thread.e2e.ts` (nightly).

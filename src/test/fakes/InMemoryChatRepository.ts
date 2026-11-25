@@ -1150,6 +1150,13 @@ export class InMemoryChatRepository
    */
   readonly cannotRootThread = new Set<string>()
 
+  /** The thread a reply goes to: that of the message it quotes, if any. */
+  #quotedThreadOf(message: Message): string | null {
+    const quotedId = message.replyTo?.messageId
+    if (!quotedId || this.cannotRootThread.has(quotedId)) return null
+    return this.#threadRootOf(quotedId) ?? quotedId
+  }
+
   /** The root of the thread a message answers in; null: the main timeline. */
   #threadRootOf(messageId: string): string | null {
     for (const [threadId, thread] of this.#threadMessages) {
@@ -1162,7 +1169,8 @@ export class InMemoryChatRepository
 
   saveCopyToThread(
     roomId: string,
-    messageId: string
+    messageId: string,
+    chosenThreadId?: string
   ): Promise<
     | { ok: true; threadId: string }
     | { ok: false; error: SendMessageError | 'cannot_thread' }
@@ -1174,11 +1182,8 @@ export class InMemoryChatRepository
       candidate => candidate.id === messageId
     )
     if (!message) return Promise.resolve({ ok: false, error: 'room_not_found' })
-    const quotedId = message.replyTo?.messageId
-    if (!quotedId || this.cannotRootThread.has(quotedId)) {
-      return Promise.resolve({ ok: false, error: 'cannot_thread' })
-    }
-    const threadId = this.#threadRootOf(quotedId) ?? quotedId
+    const threadId = chosenThreadId ?? this.#quotedThreadOf(message)
+    if (!threadId) return Promise.resolve({ ok: false, error: 'cannot_thread' })
     // Its latest text and its file, no quote, no forward mark
     this.#showInThread(roomId, threadId, {
       ...this.#echo(roomId, message.text, null),

@@ -237,7 +237,7 @@ export function MessageToolbarFor({
    * both « Start a thread » of the menu and its button on the hover. */
   onStartThread?: () => void
   /** « Move to thread », from `useMoveToThread`: absent where not offered. */
-  onMoveToThread?: (event: MouseEvent) => void
+  onMoveToThread?: (event: MouseEvent, trigger: HTMLElement | null) => void
   onOpenProfile?: (userId: string, source: 'author') => void
   /** Translates the bubble: only where `actions.translate` exists. */
   onTranslate?: (prompt: ScribePrompt) => void
@@ -391,7 +391,14 @@ export function MessageToolbarFor({
         'message-start-thread',
         onStartThread
       ),
-      ...moveToThreadItems(t, onMoveToThread),
+      // The « … » goes with it: the dialog it may open gives the focus back there
+      ...moveToThreadItems(
+        t,
+        onMoveToThread &&
+          (event => {
+            onMoveToThread(event, moreButton.current)
+          })
+      ),
       ...item(t('chat.edit'), Pen, 'message-edit', actions.onEdit)
     ],
     [...translateItems(t, onTranslate), ...assistantItems],
@@ -1009,32 +1016,37 @@ function MessageItemView({
         !selection &&
         message.sendStatus === 'sent' &&
         message.notice !== 'deleted' ? (
-          <MessageToolbarFor
-            roomId={roomId}
-            messageId={message.id}
-            actions={actions}
-            hoverAlign={
-              isOnRight(message.isOwn, display.bubbleAlign)
-                ? 'bubble'
-                : 'safe-bubble'
-            }
-            reactions={message.reactions}
-            onOpenProfile={onOpenProfile}
-            onStartThread={
-              // A thread starts where one may answer, and opens from its
-              // card once it has replies
-              onOpenThread &&
-              actions.onReply &&
-              !thread &&
-              !message.undecryptable
-                ? () => {
-                    onOpenThread(message.id)
-                  }
-                : undefined
-            }
-            onMoveToThread={moveToThread}
-            onTranslate={translation.pick}
-          />
+          <>
+            <MessageToolbarFor
+              roomId={roomId}
+              messageId={message.id}
+              actions={actions}
+              hoverAlign={
+                isOnRight(message.isOwn, display.bubbleAlign)
+                  ? 'bubble'
+                  : 'safe-bubble'
+              }
+              reactions={message.reactions}
+              onOpenProfile={onOpenProfile}
+              onStartThread={
+                // A thread starts where one may answer, and opens from its
+                // card once it has replies
+                onOpenThread &&
+                actions.onReply &&
+                !thread &&
+                !message.undecryptable
+                  ? () => {
+                      onOpenThread(message.id)
+                    }
+                  : undefined
+              }
+              onMoveToThread={moveToThread.onMove}
+              onTranslate={translation.pick}
+            />
+            {/* Portalled to the body (or the overlay of Space): the hidden
+              toolbar around it never hides it */}
+            {moveToThread.dialog}
+          </>
         ) : null
       }
       isPinned={actions?.isPinned}

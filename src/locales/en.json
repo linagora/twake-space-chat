@@ -299,6 +299,8 @@
     "moveToThread": "Move to thread",
     "moveToThreadFailed": "The message could not be moved.",
     "moveToThreadOriginalKept": "Moved to the thread, but the original could not be deleted.",
+    "moveToThreadNoThreads": "No threads in this conversation",
+    "moveToThreadLoadFailed": "The threads could not be loaded.",
     "noMessagesHint": "Send a message or tap the greeting",
     "pinned": "Pinned message",
     "pinnedAll": "All pinned messages",
