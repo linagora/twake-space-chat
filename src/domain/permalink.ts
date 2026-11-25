@@ -67,10 +67,23 @@ const ROOM_LINK =
   /^https:\/\/matrix\.to\/#\/((?:!|%21|#|%23)[^/?]+)(?:\/((?:\$|%24)[^/?]+))?(?:\?(.*))?/
 
 /**
- * What a href points at, ids decoded; null when it is not a link to one.
+ * What a href points at, ids decoded; null when it is not a link to one,
+ * nor when an id cannot be decoded (`%E0`): it runs while a message is drawn.
  * The links of Twake Chat served at `appOrigin` count too.
  */
 export function parsePermalink(
+  href: string,
+  appOrigin: string
+): ParsedPermalink | null {
+  try {
+    return readPermalink(href, appOrigin)
+    // eslint-disable-next-line no-restricted-syntax -- expected: a malformed link names nothing
+  } catch {
+    return null
+  }
+}
+
+function readPermalink(
   href: string,
   appOrigin: string
 ): ParsedPermalink | null {

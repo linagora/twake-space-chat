@@ -62,6 +62,16 @@ describe('permalink', () => {
   it('leaves other links alone', () => {
     expect(parsePermalink('https://example.org/', CHAT)).toBeNull()
   })
+
+  // A message of the room may hold such a link: reading it never throws
+  it.each([
+    ['a room id', 'https://matrix.to/#/%21%E0'],
+    ['a user id', 'https://matrix.to/#/%40%E0'],
+    ['an event id', 'https://matrix.to/#/!room:server/%24%E0'],
+    ['a room of Twake Chat', `${CHAT}/rooms/%E0`]
+  ])('takes a link to %s that cannot be decoded for no link', (_name, href) => {
+    expect(parsePermalink(href, CHAT)).toBeNull()
+  })
 })
 
 describe('parsePermalink, a room alias', () => {
@@ -204,7 +214,11 @@ describe('parseRoomAddress (join a room of another server by its address)', () =
     ['an alias with an empty name', '#:other.org'],
     ['an alias with an empty server', '#room:'],
     ['spaces inside', '#my room:other.org'],
-    ['two addresses', '#a:other.org #b:other.org']
+    ['two addresses', '#a:other.org #b:other.org'],
+    [
+      'a link that cannot be decoded',
+      'https://matrix.to/#/%21%E0:other.org?via=other.org'
+    ]
   ])('offers nothing for %s', (_name, text) => {
     expect(parseRoomAddress(text, OWN)).toBeNull()
   })
