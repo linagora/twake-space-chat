@@ -165,7 +165,7 @@
       "canceled": "Abgebrochen"
     },
     "thread": "Thread",
-    "messageCount": "%{smart_count} Nachricht |||| %{smart_count} Nachrichten",
+    "commentCount": "%{smart_count} Kommentar |||| %{smart_count} Kommentare",
     "download": "%{name} herunterladen",
     "openImage": "%{name} öffnen",
     "openAttachment": "%{name} öffnen",

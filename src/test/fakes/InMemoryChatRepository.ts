@@ -1138,6 +1138,22 @@ export class InMemoryChatRepository
           text: sent.text,
           sentAt: sent.sentAt
         },
+        // As the adapter: each person who replied once, most recent first
+        repliers: [
+          ...new Map(
+            thread
+              .slice(1)
+              .reverse()
+              .map(reply => [
+                reply.senderId,
+                {
+                  userId: reply.senderId,
+                  name: reply.senderName,
+                  avatarUrl: reply.senderAvatarUrl
+                }
+              ])
+          ).values()
+        ],
         unread: message.thread?.unread ?? { unreadCount: 0, mentionCount: 0 },
         isParticipating: true
       }

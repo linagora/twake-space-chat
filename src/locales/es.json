@@ -165,7 +165,7 @@
       "canceled": "Cancelada"
     },
     "thread": "Hilo",
-    "messageCount": "%{smart_count} mensaje |||| %{smart_count} mensajes",
+    "commentCount": "%{smart_count} comentario |||| %{smart_count} comentarios",
     "download": "Descargar %{name}",
     "openImage": "Abrir %{name}",
     "openAttachment": "Abrir %{name}",

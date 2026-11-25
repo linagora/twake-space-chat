@@ -165,7 +165,7 @@
       "canceled": "Отменён"
     },
     "thread": "Ветка",
-    "messageCount": "%{smart_count} сообщение |||| %{smart_count} сообщения |||| %{smart_count} сообщений",
+    "commentCount": "%{smart_count} комментарий |||| %{smart_count} комментария |||| %{smart_count} комментариев",
     "download": "Скачать %{name}",
     "openImage": "Открыть %{name}",
     "openAttachment": "Открыть %{name}",

@@ -57,6 +57,15 @@ test('a user starts a thread on a message, and finds it under its room', async f
   await expect(message.getByTestId('thread-card')).toBeVisible({
     timeout: 30_000
   })
+  // The row of the Figma (2026-11-25): « 1 comment », the avatar of the one
+  // who replied, no more preview of the last reply
+  await expect(
+    message.getByRole('button', { name: /^1 comment\b/ })
+  ).toBeVisible()
+  await expect(
+    message.getByTestId('thread-card').getByTestId('thread-replier')
+  ).toHaveCount(1)
+  await expect(message.getByTestId('thread-card')).not.toContainText(reply)
 
   // Not in the room list; its card opens it again
   await expect(screen.getByTestId('thread-row')).toHaveCount(0)

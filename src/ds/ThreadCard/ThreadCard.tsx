@@ -1,24 +1,28 @@
-// Local design system: the card of a thread under its root message, as in
-// Discord (DECISION.md D3). No title: the root message sits just above.
-// Candidate for twake-ui.
-import { type ReactElement } from 'react'
+// Local design system: the row of a thread at the foot of its root message,
+// as in Discord (DECISION.md D3), drawn as the « Comments » row of the Twake
+// Chat mockups (Figma uLw3iWnOEGaRlJnfPz4Pv0, node 40528:51342). No title:
+// the root message sits just above. Candidate for twake-ui.
+import { type ReactElement, type ReactNode } from 'react'
 
-import { Box, ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
+import { Icon } from '@linagora/twake-icons'
+import { Box, ButtonBase, useTheme } from '@linagora/twake-mui'
 
 import { CAN_HOVER } from '@/ds/hover'
 
+import { AvatarStack } from '../AvatarStack/AvatarStack'
 import { ResolvedMark } from '../ResolvedMark/ResolvedMark'
+import { Thread } from '../icons'
 import { EASE_OUT } from '../motion'
-import { oneLine } from '../text'
 import { visuallyHidden } from '../visuallyHidden'
 
+/** Faces past this many are left out: the count says how many replied. */
+const MAX_AVATARS = 3
+
 export interface ThreadCardProps {
-  /** « 3 messages ». */
+  /** « 3 comments »: the name of the button. */
   countLabel: string
-  lastAuthor: string | null
-  lastText: string | null
-  /** « 2 min ago ». */
-  lastWhen: string | null
+  /** The people who replied, most recent first, 24 px each; three show. */
+  avatars: readonly ReactNode[]
   isUnread: boolean
   /** « 2 unread messages »: said, and drawn as a dot (not by colour alone). */
   unreadLabel?: string
@@ -28,11 +32,19 @@ export interface ThreadCardProps {
   'data-testid'?: string
 }
 
+/**
+ * The row under a root message that opens its thread: the faces of who
+ * replied, the thread icon and « N comments », one native button whose name
+ * is the count (the faces are decoration, hidden from screen readers).
+ *
+ * Its ring around each face takes `--bubble-color`, set by `MessageBubble`,
+ * so that the overlap reads as a cut on the light blue of own messages too.
+ *
+ * Used by: MessageItem (through the `thread` slot of MessageBubble).
+ */
 export function ThreadCard({
   countLabel,
-  lastAuthor,
-  lastText,
-  lastWhen,
+  avatars,
   isUnread,
   unreadLabel,
   resolvedLabel,
@@ -47,92 +59,74 @@ export function ThreadCard({
       data-testid={testId}
       onClick={onClick}
       sx={{
-        display: 'block',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'flex-start',
+        gap: 1,
         width: '100%',
-        textAlign: 'left',
-        mt: 1,
-        mb: 0.5,
-        px: 1.5,
+        px: 2,
         py: 1,
-        borderRadius: 2,
-        border: 1,
-        borderLeft: 3,
-        borderColor: palette.divider,
-        borderLeftColor: isUnread
-          ? palette.primary.main
-          : palette.text.disabled,
-        backgroundColor: palette.background.paper,
+        textAlign: 'left',
+        borderTop: `1px solid ${palette.divider}`,
         // Hovered tens of times a day: a quick change of colour (D633)
         transition: `background-color 150ms ${EASE_OUT}`,
         [CAN_HOVER]: { '&:hover': { backgroundColor: palette.action.hover } },
+        // Inside: the row runs edge to edge of the bubble
         '&.Mui-focusVisible': {
           outline: `2px solid ${palette.primary.main}`,
-          outlineOffset: 2
+          outlineOffset: -2
         }
       }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-        {isUnread ? (
-          // A shape beside the colour of the border (WCAG 1.4.1)
-          <Box
-            component="span"
-            aria-hidden
-            sx={{
-              flexShrink: 0,
-              width: 8,
-              height: 8,
-              borderRadius: '50%',
-              backgroundColor: palette.primary.main
-            }}
-          />
-        ) : null}
-        {resolvedLabel ? <ResolvedMark label={resolvedLabel} /> : null}
-        <Typography
-          variant="caption"
-          color="primary"
-          component="div"
-          sx={{ fontWeight: 600 }}
+      {avatars.length > 0 ? (
+        <AvatarStack
+          isFlush
+          overlap={2}
+          ringColor={`var(--bubble-color, ${palette.background.paper})`}
+          slotTestId="thread-replier"
         >
-          {countLabel} ›
-        </Typography>
-      </Box>
-      {isUnread && unreadLabel ? (
-        <Box component="span" sx={visuallyHidden}>
-          {unreadLabel}
-        </Box>
+          {avatars.slice(0, MAX_AVATARS)}
+        </AvatarStack>
       ) : null}
-      {lastAuthor && lastText ? (
-        <Box>
-          {/* A long author takes 40 % at most: the reply and its time stay
-              in view, each cut by its own ellipsis */}
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            component="div"
-            sx={{ mt: 0.25, display: 'flex', minWidth: 0 }}
-          >
-            <Box
-              component="span"
-              dir="auto"
-              sx={{
-                fontWeight: 600,
-                maxWidth: '40%',
-                flexShrink: 0,
-                ...oneLine
-              }}
-            >
-              {lastAuthor}
-            </Box>
-            <Box component="span" sx={{ flex: 1, minWidth: 0, ...oneLine }}>
-              : {lastText}
-            </Box>
-            {lastWhen ? (
-              // `pre`: the space before « · » starts the item, kept
-              <Box component="span" sx={{ flexShrink: 0, whiteSpace: 'pre' }}>
-                {` · ${lastWhen}`}
-              </Box>
-            ) : null}
-          </Typography>
+      <Box
+        component="span"
+        aria-hidden
+        data-testid="thread-icon"
+        sx={{ display: 'inline-flex', color: palette.primary.main }}
+      >
+        <Icon icon={Thread} size={24} />
+      </Box>
+      <Box
+        component="span"
+        sx={{
+          fontSize: 14,
+          lineHeight: '20px',
+          fontWeight: 500,
+          letterSpacing: '0.25px',
+          color: palette.primary.main
+        }}
+      >
+        {countLabel}
+      </Box>
+      {resolvedLabel ? <ResolvedMark label={resolvedLabel} /> : null}
+      {isUnread ? (
+        // A shape beside the colour (WCAG 1.4.1)
+        <Box
+          component="span"
+          aria-hidden
+          sx={{
+            flexShrink: 0,
+            width: 8,
+            height: 8,
+            borderRadius: '50%',
+            backgroundColor: palette.primary.main
+          }}
+        />
+      ) : null}
+      {isUnread && unreadLabel ? (
+        // The comma: read as its own phrase after the count
+        <Box component="span" sx={visuallyHidden}>
+          {`, ${unreadLabel}`}
         </Box>
       ) : null}
     </ButtonBase>

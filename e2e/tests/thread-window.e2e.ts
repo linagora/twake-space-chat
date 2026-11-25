@@ -307,12 +307,12 @@ test('a thread window is titled by its root message, « Thread » small under it
   await signIn(fixtures)
   await openRoom(fixtures, room)
 
-  // A press on the text of the card, not on its arrow
+  // A press on the count of the card, « 1 comment »
   await screen
     .getByTestId('timeline')
     .first()
     .getByTestId('thread-card')
-    .getByText(/message/)
+    .getByText(/comment/)
     .click({ timeout: 30_000 })
   const threadWindow = screen.getByTestId('thread-panel')
   await expect(threadWindow.getByRole('heading', { name: root })).toBeVisible()

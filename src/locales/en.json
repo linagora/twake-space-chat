@@ -165,7 +165,7 @@
       "canceled": "Canceled"
     },
     "thread": "Thread",
-    "messageCount": "%{smart_count} message |||| %{smart_count} messages",
+    "commentCount": "%{smart_count} comment |||| %{smart_count} comments",
     "download": "Download %{name}",
     "openImage": "Open %{name}",
     "openAttachment": "Open %{name}",

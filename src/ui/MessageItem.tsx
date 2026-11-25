@@ -101,12 +101,7 @@ import { QuestionAnswers } from './QuestionAnswers'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
-import {
-  formatAge,
-  formatCallDuration,
-  formatFileSize,
-  formatTime
-} from './format'
+import { formatCallDuration, formatFileSize, formatTime } from './format'
 import { EmojiPickerPanel, RoomImageViewer, RoomPdfViewer } from './lazyPanels'
 import { messageLabel, shortQuote } from './messageLabel'
 import { moveToThreadItems, useMoveToThread } from './moveToThreadItem'
@@ -877,6 +872,31 @@ function MessageItemView({
           isOwn={message.isOwn}
         />
       }
+      thread={
+        thread && onOpenThread ? (
+          <ThreadCard
+            data-testid="thread-card"
+            countLabel={t('chat.commentCount', {
+              smart_count: thread.replyCount
+            })}
+            avatars={thread.repliers.map(replier => (
+              <PersonAvatar
+                key={replier.userId}
+                name={replier.name}
+                mxcUrl={replier.avatarUrl}
+                size={24}
+              />
+            ))}
+            isUnread={thread.unread.unreadCount > 0}
+            unreadLabel={t('rooms.unread', {
+              smart_count: thread.unread.unreadCount
+            })}
+            onClick={() => {
+              onOpenThread(thread.threadId)
+            }}
+          />
+        ) : null
+      }
       isOwn={message.isOwn}
       isFirstOfGroup={isFirstOfGroup}
       isLastOfGroup={isLastOfGroup}
@@ -1267,28 +1287,6 @@ function MessageItemView({
           alt={message.text || attachment.name}
           onClose={() => {
             setIsViewerOpen(false)
-          }}
-        />
-      ) : null}
-      {thread && onOpenThread ? (
-        <ThreadCard
-          data-testid="thread-card"
-          countLabel={t('chat.messageCount', {
-            smart_count: thread.replyCount
-          })}
-          lastAuthor={thread.lastReply?.senderName ?? null}
-          lastText={thread.lastReply?.text ?? null}
-          lastWhen={
-            thread.lastReply
-              ? formatAge(thread.lastReply.sentAt, Date.now(), lang)
-              : null
-          }
-          isUnread={thread.unread.unreadCount > 0}
-          unreadLabel={t('rooms.unread', {
-            smart_count: thread.unread.unreadCount
-          })}
-          onClick={() => {
-            onOpenThread(thread.threadId)
           }}
         />
       ) : null}

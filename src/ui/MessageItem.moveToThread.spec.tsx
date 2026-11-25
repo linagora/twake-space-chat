@@ -291,6 +291,7 @@ describe('« Move to thread » in the menu of a message', () => {
             title: 'at noon, downstairs',
             replyCount: 1,
             lastReply: null,
+            repliers: [],
             unread: { unreadCount: 0, mentionCount: 0 },
             isParticipating: true
           }

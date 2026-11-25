@@ -106,8 +106,13 @@ export interface MessageBubbleProps {
   pinnedLabel?: string
   /** Under the reactions: what is not a reaction (a viewer). */
   footer?: ReactNode
-  /** Attachment, thread card... under the text. */
+  /** Attachment, link preview... under the text. */
   children?: ReactNode
+  /**
+   * The row of the thread of a root message: at the very foot of the
+   * bubble, under the time, edge to edge (Figma 40528:51342).
+   */
+  thread?: ReactNode
   /** Compact layout: less space around and inside the bubble. */
   isDense?: boolean
   /**
@@ -236,6 +241,7 @@ function MessageBubbleView({
   pinnedLabel,
   footer,
   children,
+  thread,
   isDense = false,
   selection,
   bubbleRef,
@@ -531,6 +537,8 @@ function MessageBubbleView({
                     ? 0.75
                     : 1,
                 borderRadius: '16px',
+                // The ring of the faces of the thread row takes it
+                '--bubble-color': bubbleColor,
                 backgroundColor: jumboEmoji ? 'transparent' : bubbleColor,
                 boxShadow: jumboEmoji ? 'none' : '0 1px 1px rgba(0, 0, 0, 0.1)',
                 // Inside Twake Space the page is that paper too: a line sets
@@ -693,6 +701,11 @@ function MessageBubbleView({
                   {meta}
                 </Box>
               ) : null}
+              {thread ? (
+                <ThreadSlot isDense={isDense} hasReactions={Boolean(reactions)}>
+                  {thread}
+                </ThreadSlot>
+              ) : null}
             </Box>
             {toolbar === undefined ? null : (
               // At the foot of the bubble, on the side of the middle of the
@@ -751,6 +764,37 @@ function MessageBubbleView({
           ) : null}
         </Box>
       </Box>
+    </Box>
+  )
+}
+
+/**
+ * The place of the thread row: out to the edges of the bubble (its 16 px of
+ * padding), down to its foot, so that the line above the row runs across it.
+ * Reactions keep their 12 px under the row: their pill covers that, never
+ * the faces of the row.
+ */
+function ThreadSlot({
+  isDense,
+  hasReactions,
+  children
+}: {
+  isDense: boolean
+  hasReactions: boolean
+  children: ReactNode
+}): ReactElement {
+  return (
+    <Box
+      sx={{
+        mt: 1,
+        mx: -2,
+        mb: isDense ? -0.75 : -1,
+        // The hover of the row stays inside the round foot of the bubble
+        overflow: 'hidden',
+        borderRadius: hasReactions ? 0 : '0 0 16px 16px'
+      }}
+    >
+      {children}
     </Box>
   )
 }

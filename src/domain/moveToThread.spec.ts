@@ -85,6 +85,7 @@ describe('canMoveToThread', () => {
           title: 'at noon, downstairs',
           replyCount: 1,
           lastReply: null,
+          repliers: [],
           unread: { unreadCount: 0, mentionCount: 0 },
           isParticipating: true
         }
