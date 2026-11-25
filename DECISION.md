@@ -11085,7 +11085,7 @@ A call was unusable: the others did not hear the user, who heard them, and the c
 - Not proven to be the cause of that call: the browser of the meeting was not inspected. The other leads (the media key of an encrypted call, a machine saturated by the blur, the network) stay open.
 - `src/adapters/livekit/LiveKitCallMedia.ts`; spec `LiveKitCallMedia.spec.ts` (« before a call: … »).
 
-## Dxxx. E-mail addresses in messages open the Mail composer (Clément, 2026-11-25)
+## D795. E-mail addresses in messages open the Mail composer (Clément, 2026-11-25)
 
 - **What**: an e-mail address written in a message, plain text or formatted, and a `mailto:` link the sender wrote, is a link (`mailto:`, test id `message-email`). Its domain is no web link, and it is not in the Links tab.
 - **Click** (no modifier): writes to the address in the mail composer of a profile (`useComposeMail`, D65, with its fallbacks: Twake Mail in a tab, the mail app of the device). The query of a sender's `mailto:` (`?subject=`) is dropped. A click with a modifier is the browser's.

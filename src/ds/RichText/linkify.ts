@@ -23,7 +23,7 @@ const URL = new RegExp(
     `|(?<![\\w@./:-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+(?:${TLD})` +
     `(?![\\w@-]|\\.[\\w-])(?:[/?#](?:[^\\s<>"']*[^\\s<>"'.,;:!?)\\]])?)?` +
     // An e-mail (bob@linagora.com), whatever its ending: the @ is the signal
-    // (Dxxx). Never a Matrix id: its server comes after a « : »
+    // (D795). Never a Matrix id: its server comes after a « : »
     `|(?<email>(?<![\\w.+%/-])[\\w.+%-]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}(?![\\w@-]|\\.[\\w-]))` +
     // The address of a Matrix room (#general:linagora.com), opened in the app
     `|(?<![\\w#&/])#[\\w.=-]+:${SERVER}` +

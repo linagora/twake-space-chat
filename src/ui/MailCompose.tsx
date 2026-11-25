@@ -112,7 +112,7 @@ export function useComposeMail(isFromProfile = true): (to: string) => void {
 }
 
 /**
- * The e-mail addresses of a message (Dxxx): a click writes to the address
+ * The e-mail addresses of a message (D795): a click writes to the address
  * as a profile does (`useComposeMail`, with its fallbacks), « Open in Mail »
  * of their menu opens a new message in Twake Mail, or the mail app of the
  * device without it; both tracked as `email_address_used` alone, never as

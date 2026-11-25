@@ -1,4 +1,4 @@
-// Local design system: the e-mail addresses of a message (Dxxx). Plain and
+// Local design system: the e-mail addresses of a message (D795). Plain and
 // formatted text both draw an address as a mailto: link; the root of
 // RichText hands every click and right click on one to this single place,
 // so that a mailto: link the sender wrote behaves as a bare address.
