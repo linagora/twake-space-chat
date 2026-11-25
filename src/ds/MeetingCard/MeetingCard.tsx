@@ -11,7 +11,7 @@ import { Box, Button, Typography } from '@linagora/twake-mui'
 
 import { AvatarStack } from '../AvatarStack/AvatarStack'
 import { IconAction } from '../IconAction/IconAction'
-import { modifiedClick } from '../RichText/RichText'
+import { modifiedClick } from '../RichText/modifiedClick'
 import { Videocam } from '../icons'
 import { visuallyHidden } from '../visuallyHidden'
 import { CardLink, DateTile } from './MeetingCardParts'

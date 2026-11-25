@@ -317,6 +317,8 @@
     "bulkDeleteOthersText": "Удаляются ваши сообщения и, как модератор, сообщения других — для всех участников беседы.",
     "phoneCall": "Позвонить на %{number}",
     "phoneCopy": "Скопировать номер",
+    "emailCompose": "Написать письмо",
+    "emailOpenInMail": "Открыть в Mail",
     "previousImage": "Предыдущее",
     "nextImage": "Следующее",
     "imagePosition": "%{index} из %{count}",

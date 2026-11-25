@@ -11092,3 +11092,11 @@ On a reload the personalization dialog opened during the loading for an account 
 - `fetchPersonalizedSteps` reads `app.twake.chat.personalized` with `getAccountDataFromServer` of matrix-js-sdk: the synced copy once the initial sync is complete, `GET /_matrix/client/v3/user/{userId}/account_data/{type}` of the spec before (404: never seen).
 - The dialog still opens for steps never seen, or added by a release, and a failed read still counts as none (the browser's memory decides).
 - `src/adapters/matrix/MatrixAccountPrefs.ts`; spec `MatrixAccountPrefs.personalized.spec.ts` (« read before the first sync after a reload »).
+
+## D795. E-mail addresses in messages open the Mail composer (Clément, 2026-11-25)
+
+- **What**: an e-mail address written in a message, plain text or formatted, and a `mailto:` link the sender wrote, is a link (`mailto:`, test id `message-email`). Its domain is no web link, and it is not in the Links tab.
+- **Click** (no modifier): writes to the address in the mail composer of a profile (`useComposeMail`, D65, with its fallbacks: Twake Mail in a tab, the mail app of the device). The query of a sender's `mailto:` (`?subject=`) is dropped. A click with a modifier is the browser's.
+- **Menu** (right click, Shift+F10): « Compose an e-mail », as the click; « Open in Mail », a new message in Twake Mail in a new tab, `mailto:` without Twake Mail. Both tracked as `email_address_used`.
+- **Why**: Clément, 2026-11-25. An address needs an `@` and a domain ending in 2 letters or more; a Matrix id (`@bob:linagora.com`, a « : » before its server) is never an e-mail.
+- `src/ds/RichText/linkify.ts`, `EmailLinks.tsx`, `sanitizeMessageHtml.ts`, `RichText.tsx`, `src/ui/MailCompose.tsx` (`useMessageEmails`), `MessageItem.tsx`; e2e `email-links.e2e.ts` (nightly).

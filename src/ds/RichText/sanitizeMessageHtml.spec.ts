@@ -188,3 +188,103 @@ describe('sanitizeMessageHtml, Matrix ids', () => {
     )
   })
 })
+
+// Clément, 2026-11-25: an e-mail written in a message is clickable, in a
+// formatted message too
+describe('sanitizeMessageHtml, e-mail addresses', () => {
+  const linksOf = (html: string): { href: string | null; text: string }[] => {
+    const dom = document.createElement('div')
+    dom.innerHTML = sanitizeMessageHtml(html)
+    return [...dom.querySelectorAll('a')].map(a => ({
+      href: a.getAttribute('href'),
+      text: a.textContent
+    }))
+  }
+
+  it('links an e-mail written in the text to mailto:, without the end of the sentence', () => {
+    expect(
+      linksOf('<p>write to <strong>bob.smith+x@linagora.com</strong>.</p>')
+    ).toEqual([
+      {
+        href: 'mailto:bob.smith+x@linagora.com',
+        text: 'bob.smith+x@linagora.com'
+      }
+    ])
+    expect(sanitizeMessageHtml('<p>write to bob@linagora.com.</p>')).toContain(
+      '<a href="mailto:bob@linagora.com"'
+    )
+  })
+
+  it('never links the domain of an e-mail as a web address', () => {
+    expect(linksOf('<p>bob@linagora.com</p>').map(link => link.href)).toEqual([
+      'mailto:bob@linagora.com'
+    ])
+  })
+
+  it('keeps a mailto: link the sender wrote', () => {
+    expect(
+      linksOf('<a href="mailto:ann@twake.test">Ann</a> or ann@twake.test')
+    ).toEqual([
+      { href: 'mailto:ann@twake.test', text: 'Ann' },
+      { href: 'mailto:ann@twake.test', text: 'ann@twake.test' }
+    ])
+  })
+
+  it('leaves an e-mail in code, or inside a link, as it is', () => {
+    expect(
+      linksOf(
+        '<code>bob@linagora.com</code><a href="https://a.b">bob@linagora.com</a>'
+      )
+    ).toEqual([{ href: 'https://a.b', text: 'bob@linagora.com' }])
+  })
+
+  it('gives the link of an e-mail a static test id of the app (D651)', () => {
+    const dom = document.createElement('div')
+    dom.innerHTML = sanitizeMessageHtml(
+      '<p>bob@linagora.com <a href="mailto:ann@twake.test" data-testid="zorg">Ann</a></p>'
+    )
+    const ids = [...dom.querySelectorAll('a')].map(a =>
+      a.getAttribute('data-testid')
+    )
+    expect(ids).toHaveLength(2)
+    expect(ids.filter(id => !id || id.includes('zorg'))).toEqual([])
+  })
+
+  it('never takes a Matrix user id for an e-mail', () => {
+    expect(linksOf('<p>ping @bob:linagora.com</p>')).toEqual([
+      {
+        href: 'https://matrix.to/#/@bob:linagora.com',
+        text: '@bob:linagora.com'
+      }
+    ])
+  })
+})
+
+// A mailto: link opened in a new tab leaves a blank tab behind: only the
+// links to the web open outside the app in a new tab
+describe('sanitizeMessageHtml, the tab a link opens in', () => {
+  const targetsOf = (html: string): Record<string, string | null> => {
+    const dom = document.createElement('div')
+    dom.innerHTML = sanitizeMessageHtml(html)
+    return Object.fromEntries(
+      [...dom.querySelectorAll('a')].map(a => [
+        a.textContent,
+        a.getAttribute('target')
+      ])
+    )
+  }
+
+  it('opens no new tab for a mailto: link, the sender’s or one of an address in the text', () => {
+    expect(
+      targetsOf(
+        '<p><a href="mailto:ann@twake.test">Ann</a> or bob@linagora.com</p>'
+      )
+    ).toEqual({ Ann: null, 'bob@linagora.com': null })
+  })
+
+  it('still opens a web link in a new tab, the sender’s or one of an address in the text', () => {
+    expect(
+      targetsOf('<p><a href="https://twake.app">Twake</a> or https://a.b</p>')
+    ).toEqual({ Twake: '_blank', 'https://a.b': '_blank' })
+  })
+})

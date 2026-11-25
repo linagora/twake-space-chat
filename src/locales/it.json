@@ -317,6 +317,8 @@
     "bulkDeleteOthersText": "Vengono eliminati i tuoi messaggi e, come moderatore, quelli degli altri, per tutti nella conversazione.",
     "phoneCall": "Chiama %{number}",
     "phoneCopy": "Copia il numero",
+    "emailCompose": "Scrivi un'e-mail",
+    "emailOpenInMail": "Apri in Mail",
     "previousImage": "Precedente",
     "nextImage": "Successivo",
     "imagePosition": "%{index} di %{count}",

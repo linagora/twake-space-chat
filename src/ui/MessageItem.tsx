@@ -91,6 +91,7 @@ import { EASE_OUT, MENU_TIMEOUT } from '@/ds/motion'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
 
 import { LinkPreview } from './LinkPreview'
+import { useMessageEmails } from './MailCompose'
 import { MeetingMessage } from './MeetingMessage'
 import { notifyMessageFailed } from './MessageDialogs'
 import { TranslatedText, useMessageTranslation } from './MessageTranslation'
@@ -761,6 +762,7 @@ function MessageItemView({
   const navigate = useNavigate()
   const [, setSearchParams] = useSearchParams()
   const display = useDisplayPreferences()
+  const emails = useMessageEmails(roomId)
   const { thread, replyTo } = message
   // The call notice is drawn from its own time, in the zone and clock of the
   // reader; an action (`/me`) as « * alice waves »
@@ -943,6 +945,7 @@ function MessageItemView({
                     })
                   }
                 }}
+                email={emails}
                 onUserLinkClick={
                   onOpenProfile
                     ? userId => {
