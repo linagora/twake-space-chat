@@ -10,11 +10,13 @@ import {
 } from '@/domain/message'
 import { type RoomLine } from '@/domain/roomLine'
 import { DayDivider, NewMessagesDivider } from '@/ds/Divider/Divider'
+import { RoomLine as LineRow } from '@/ds/RoomLine/RoomLine'
 
 import { ImageAlbum } from './ImageAlbum'
 import { MessageItem } from './MessageItem'
 import { useGifsOff } from './RoomGifsSection'
 import { RoomLineItem } from './RoomLineItem'
+import { RootErrorBoundary } from './RootErrorBoundary'
 import { formatDay } from './format'
 import { useI18n } from './useI18n'
 import { type useMessageActions } from './useMessageActions'
@@ -60,6 +62,9 @@ export function MessageRun({
   const runs = selection?.ids
     ? messages.map(message => [message])
     : groupAlbums(messages, firstNewId, gifsOff)
+  // What a message that fails to render shows in its own row: the rest of
+  // the conversation stays usable (#1446)
+  const unshown = <LineRow>{t('chat.messageUnshown')}</LineRow>
   let index = 0
   let lineIndex = 0
   const linesBefore = (at: number): ReactElement[] => {
@@ -99,18 +104,20 @@ export function MessageRun({
         {run[0]?.id === firstNewId ? (
           <NewMessagesDivider label={t('chat.newMessages')} />
         ) : null}
-        <ImageAlbum
-          roomId={roomId}
-          messages={run}
-          isFirstOfGroup={
-            run[0]?.id === firstNewId || startsGroup(messages, start)
-          }
-          isLastOfGroup={endsGroup(start + run.length - 1)}
-          focusEventId={focusEventId}
-          actionsFor={actionsFor}
-          onOpenProfile={onOpenProfile}
-          onOpenThread={onOpenThread}
-        />
+        <RootErrorBoundary fallback={unshown}>
+          <ImageAlbum
+            roomId={roomId}
+            messages={run}
+            isFirstOfGroup={
+              run[0]?.id === firstNewId || startsGroup(messages, start)
+            }
+            isLastOfGroup={endsGroup(start + run.length - 1)}
+            focusEventId={focusEventId}
+            actionsFor={actionsFor}
+            onOpenProfile={onOpenProfile}
+            onOpenThread={onOpenThread}
+          />
+        </RootErrorBoundary>
       </Fragment>
     ) : (
       run.map(message => renderOne(message, start))
@@ -133,36 +140,38 @@ export function MessageRun({
         {message.id === firstNewId ? (
           <NewMessagesDivider label={t('chat.newMessages')} />
         ) : null}
-        <MessageItem
-          roomId={roomId}
-          message={message}
-          gifsOff={gifsOff}
-          isFirstOfGroup={
-            message.id === firstNewId || startsGroup(messages, index)
-          }
-          isLastOfGroup={endsGroup(index)}
-          onOpenThread={onOpenThread}
-          onOpenProfile={onOpenProfile}
-          isHighlighted={message.id === focusEventId}
-          actions={actionsFor(message)}
-          selection={
-            selection?.ids && isSelectable(message)
-              ? {
-                  isChecked: selection.ids.has(message.id),
-                  onToggle: isRange => {
-                    selection.toggle(
-                      message.id,
-                      isRange,
-                      messages.filter(isSelectable).map(m => m.id)
-                    )
+        <RootErrorBoundary fallback={unshown}>
+          <MessageItem
+            roomId={roomId}
+            message={message}
+            gifsOff={gifsOff}
+            isFirstOfGroup={
+              message.id === firstNewId || startsGroup(messages, index)
+            }
+            isLastOfGroup={endsGroup(index)}
+            onOpenThread={onOpenThread}
+            onOpenProfile={onOpenProfile}
+            isHighlighted={message.id === focusEventId}
+            actions={actionsFor(message)}
+            selection={
+              selection?.ids && isSelectable(message)
+                ? {
+                    isChecked: selection.ids.has(message.id),
+                    onToggle: isRange => {
+                      selection.toggle(
+                        message.id,
+                        isRange,
+                        messages.filter(isSelectable).map(m => m.id)
+                      )
+                    }
                   }
-                }
-              : undefined
-          }
-          question={
-            openQuestion?.messageId === message.id ? openQuestion : null
-          }
-        />
+                : undefined
+            }
+            question={
+              openQuestion?.messageId === message.id ? openQuestion : null
+            }
+          />
+        </RootErrorBoundary>
       </Fragment>
     )
   }

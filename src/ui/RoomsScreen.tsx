@@ -27,6 +27,7 @@ import { isEmbedded } from '@/app/embedSignIn'
 import { type InputMethod } from '@/application/analytics/events'
 import { findSpaceGeneral } from '@/domain/room'
 import { roomIdOfRoute } from '@/domain/roomRoute'
+import { safeDecode } from '@/domain/safeDecode'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell, type ShellPane } from '@/ds/ChatShell/ChatShell'
 import { KeptPage } from '@/ds/DetailPage/DetailPage'
@@ -202,7 +203,8 @@ function useRoomOnScreen(isEmbedded: boolean): {
   isAwayFromFrame: boolean
 } {
   const { roomId = '' } = useParams()
-  const frameId = useShownRoomId(decodeURIComponent(roomId), isEmbedded)
+  // A broken escape in the address names no room (#1446)
+  const frameId = useShownRoomId(safeDecode(roomId) ?? '', isEmbedded)
   // Inside Twake Space, while a call lasts, the room of the call, its
   // conversation beside it, whichever room it is (D195)
   const callRoomId = useCallRoomId()
@@ -669,11 +671,7 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
 /** The id of the room Space framed, in an embed path with its query. */
 function frameRoomOf(path: string): string {
   const id = /^\/embed\/rooms\/([^/?#]+)/.exec(path)?.[1] ?? ''
-  try {
-    return decodeURIComponent(id)
-  } catch {
-    return id
-  }
+  return safeDecode(id) ?? id
 }
 
 /**
@@ -688,7 +686,8 @@ function StayInFrame({ back }: { back: string }): null {
   const shownRoom = useShownRoomId(frameRoom, true)
   useEffect(() => {
     const target = /^\/rooms\/([^/]+)/.exec(pathname)?.[1]
-    const targetId = target === undefined ? null : decodeURIComponent(target)
+    // A broken escape names no room: back to the room of the frame (#1446)
+    const targetId = target === undefined ? null : safeDecode(target)
     if (targetId !== null && targetId !== frameRoom && targetId !== shownRoom) {
       window.open(pathname + search, '_blank', 'noopener')
       void navigate(back, { replace: true })

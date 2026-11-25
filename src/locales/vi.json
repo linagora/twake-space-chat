@@ -219,6 +219,7 @@
     "sendingFile": "Đang gửi tệp…",
     "tooLarge": "%{name} vượt quá kích thước máy chủ chấp nhận (%{limit}).",
     "tooLargeNoLimit": "%{name} vượt quá kích thước máy chủ chấp nhận.",
+    "messageUnshown": "Không thể hiển thị tin nhắn này.",
     "newMessages": "Tin nhắn mới",
     "downloadFile": "Tải xuống",
     "copyMessage": "Sao chép tin nhắn",
