@@ -8,26 +8,85 @@ import { MatrixAccountPrefs } from './MatrixAccountPrefs'
  * `{ seen: string[] }`, so that a new browser does not ask again what the
  * user answered on another. ToM has no write endpoint: the account data is
  * the Matrix-spec place (D418). Nothing seen: an empty list.
+ *
+ * Bug of Clément (2026-11-25): on a reload the dialog opened although every
+ * step had been seen. Right after a reload the first sync has not brought
+ * the account data yet: the read must then tell what the homeserver holds,
+ * never « nothing seen » by default.
  */
 
 const TYPE = 'app.twake.chat.personalized'
 
-const prefsWith = (
+/**
+ * A client whose homeserver holds `stored`. Once the first sync is over
+ * (`synced`, the default) the local copy has it too; before, the local copy
+ * is empty and only a request to the server reads it.
+ */
+const accountWith = (
   stored: Record<string, unknown>,
-  setAccountData: jest.Mock = jest.fn((type: string, content: unknown) => {
-    stored[type] = content
-    return Promise.resolve({})
-  })
+  {
+    synced = true,
+    serverRead,
+    setAccountData = jest.fn((type: string, content: unknown) => {
+      stored[type] = content
+      return Promise.resolve({})
+    })
+  }: {
+    synced?: boolean
+    serverRead?: () => Promise<unknown>
+    setAccountData?: jest.Mock
+  } = {}
 ): MatrixAccountPrefs =>
   new MatrixAccountPrefs(
     // eslint-disable-next-line no-restricted-syntax -- a stub of the few calls used
     {
+      isInitialSyncComplete: () => synced,
       getAccountData: (type: string) =>
-        type in stored ? { getContent: () => stored[type] } : undefined,
+        synced && type in stored
+          ? { getContent: () => stored[type] }
+          : undefined,
+      getAccountDataFromServer: (type: string) =>
+        serverRead
+          ? serverRead()
+          : Promise.resolve(type in stored ? stored[type] : null),
       setAccountData
     } as unknown as MatrixClient,
     () => undefined
   )
+
+const prefsWith = (
+  stored: Record<string, unknown>,
+  setAccountData?: jest.Mock
+): MatrixAccountPrefs => accountWith(stored, { setAccountData })
+
+describe('the steps seen, read before the first sync after a reload', () => {
+  it('is the list the homeserver holds, not an empty one', async () => {
+    const prefs = accountWith(
+      { [TYPE]: { seen: ['density', 'order'] } },
+      { synced: false }
+    )
+
+    expect(await prefs.fetchPersonalizedSteps()).toEqual(['density', 'order'])
+  })
+
+  it('is empty when the homeserver holds nothing for the account', async () => {
+    const prefs = accountWith({}, { synced: false })
+
+    expect(await prefs.fetchPersonalizedSteps()).toEqual([])
+  })
+
+  it('fails, never « nothing seen », when the homeserver cannot be read', async () => {
+    const prefs = accountWith(
+      {},
+      {
+        synced: false,
+        serverRead: () => Promise.reject(new Error('M_UNKNOWN'))
+      }
+    )
+
+    await expect(prefs.fetchPersonalizedSteps()).rejects.toThrow()
+  })
+})
 
 describe('the steps seen, read', () => {
   it('is empty for an account that never saw the dialog', async () => {

@@ -11084,3 +11084,11 @@ A call was unusable: the others did not hear the user, who heard them, and the c
 - So the preview opens the camera the call will open, and a pick of the screen differs from the device in use only when the user changed it.
 - Not proven to be the cause of that call: the browser of the meeting was not inspected. The other leads (the media key of an encrypted call, a machine saturated by the blur, the network) stay open.
 - `src/adapters/livekit/LiveKitCallMedia.ts`; spec `LiveKitCallMedia.spec.ts` (« before a call: … »).
+
+## D794. The first-run dialog reads the steps seen from the server before the first sync (Clément, 2026-11-25; fixes D686)
+
+On a reload the personalization dialog opened during the loading for an account that had seen every step. The steps seen were read from the account data held by the client, empty until the first sliding sync brings it: « nothing seen » was cached for the session, against D686 (« it waits for the account data »).
+
+- `fetchPersonalizedSteps` reads `app.twake.chat.personalized` with `getAccountDataFromServer` of matrix-js-sdk: the synced copy once the initial sync is complete, `GET /_matrix/client/v3/user/{userId}/account_data/{type}` of the spec before (404: never seen).
+- The dialog still opens for steps never seen, or added by a release, and a failed read still counts as none (the browser's memory decides).
+- `src/adapters/matrix/MatrixAccountPrefs.ts`; spec `MatrixAccountPrefs.personalized.spec.ts` (« read before the first sync after a reload »).

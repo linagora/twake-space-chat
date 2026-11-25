@@ -428,11 +428,11 @@ export class MatrixAccountPrefs implements AccountPrefs {
       )
   }
 
-  fetchPersonalizedSteps(): Promise<string[]> {
-    return Promise.resolve(
-      readSeenSteps(
-        this.#client.getAccountData(PERSONALIZED_TYPE)?.getContent()
-      )
+  // Right after a reload the first sync has not brought the account data
+  // yet: the server is asked, so that « nothing seen » is never guessed
+  async fetchPersonalizedSteps(): Promise<string[]> {
+    return readSeenSteps(
+      await this.#client.getAccountDataFromServer(PERSONALIZED_TYPE)
     )
   }
 
