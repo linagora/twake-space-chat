@@ -286,6 +286,42 @@ describe('« Pop calls out into a window » on: starting a call from the screen 
     expect(screen.queryByText('call.poppedOut')).toBeNull()
   })
 
+  describe.each([
+    [
+      'refuses the window',
+      () => Promise.reject(new DOMException('no', 'NotAllowedError'))
+    ],
+    ['answers no window', () => Promise.resolve(null)]
+  ])('when the browser %s and the call then cannot be joined', (_, answer) => {
+    it('tells the failure in a toast, leaves no error behind and no call out of the page', async () => {
+      const unhandled: unknown[] = []
+      const onUnhandled = (reason: unknown): void => {
+        unhandled.push(reason)
+      }
+      process.on('unhandledRejection', onUnhandled)
+      try {
+        setPopOutCalls(true)
+        pip.requestWindow.mockImplementation(answer as never)
+        mockJoin.mockResolvedValue({
+          ok: false,
+          error: 'token_failed'
+        } as never)
+        renderRoom()
+        const dialog = await openPreCall()
+
+        fireEvent.click(startButton(dialog))
+
+        expect(await screen.findByText('error:token_failed')).toBeTruthy()
+        // Let the rejections still pending surface
+        await act(() => new Promise(resolve => setTimeout(resolve, 0)))
+        expect(unhandled).toEqual([])
+        expect(screen.queryByText('call.poppedOut')).toBeNull()
+      } finally {
+        process.off('unhandledRejection', onUnhandled)
+      }
+    })
+  })
+
   it('asks nothing when the screen is cancelled', async () => {
     setPopOutCalls(true)
     renderRoom()
