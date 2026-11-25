@@ -326,7 +326,7 @@ choice), every screen and its visible time, every dialog closed
 Space as well (`ui/analyticsCapture.ts`, `ui/watchDialogs.ts`, D651). Every
 control and every `<Dialog>` carries its own static `data-testid` (the shared
 dialogs by a required prop), built from enums only, never a name or an id.
-No `identify()`: the token authenticates the batch, and no event says who did it (Dxxx): a random visit id, the same in every tab, and the deployment, nothing else. The consent lives in
+No `identify()`: the token authenticates the batch, and no event says who did it (D797): a random visit id, the same in every tab, and the deployment, nothing else. The consent lives in
 the account data (`app.twake.chat.analytics_consent`) and is checked by the
 app: nothing is kept before it. It covers the analytics alone: the error
 reports of Sentry ask none, are scrubbed (`adapters/sentry/scrub.ts`), carry

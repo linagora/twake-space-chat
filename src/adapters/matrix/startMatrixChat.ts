@@ -39,6 +39,7 @@ import { quietLogger } from './quietLogger'
 import { catchUpRemoteJoin } from './remoteJoin'
 import { historyRestorer } from './restoreHistoryWhenKeyArrives'
 import { DEVICE_KEYS_DIVERGED } from './storeKey'
+import { type SyncStop, watchSync } from './syncWatch'
 
 /**
  * The state of every room the client asks for. `m.room.encryption` and the
@@ -146,6 +147,8 @@ export interface MatrixChat {
    * when the device and its keys stay.
    */
   onceLoggedOut: (listener: (isSoft: boolean) => void) => void
+  /** Called once when the sync stops for good by itself (`watchSync`). */
+  subscribeSyncStopped: (listener: (cause: SyncStop) => void) => () => void
 }
 
 /**
@@ -248,6 +251,11 @@ export async function startMatrixChat(
   // the main timeline. Sliding sync sends only the members of the events it
   // sends ($LAZY): without lazyLoadMembers the SDK takes them for all and
   // never loads the rest (loadMembersIfNeeded, encryption targets)
+  const syncStopListeners = new Set<(cause: SyncStop) => void>()
+  // Before the start: the watch wraps the loop the SDK starts
+  const unwatchSync = watchSync(slidingSync, cause => {
+    for (const listener of syncStopListeners) listener(cause)
+  })
   await client.startClient({
     slidingSync,
     threadSupport: true,
@@ -283,6 +291,7 @@ export async function startMatrixChat(
     }),
     client,
     stop: () => {
+      unwatchSync()
       restorer.cancel()
       client.stopClient()
     },
@@ -290,6 +299,10 @@ export async function startMatrixChat(
       client.once(HttpApiEvent.SessionLoggedOut, error => {
         listener(error.data.soft_logout === true)
       })
+    },
+    subscribeSyncStopped: listener => {
+      syncStopListeners.add(listener)
+      return () => syncStopListeners.delete(listener)
     }
   }
 }
