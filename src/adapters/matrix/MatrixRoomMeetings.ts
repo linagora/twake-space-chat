@@ -123,8 +123,20 @@ export class MatrixRoomMeetings {
   /** Writes of the meetings run one after the other. */
   #queue: Promise<unknown> = Promise.resolve()
 
-  #queued<R>(run: () => Promise<R>): Promise<R> {
-    const result = this.#queue.then(run)
+  /**
+   * A write, queued after the others, in a room the client knows: every
+   * write refuses an unknown room here, before it sends anything.
+   */
+  #queuedIn<E extends string>(
+    roomId: string,
+    run: (room: ClientRoom) => Promise<Result<E>>
+  ): Promise<Result<E | 'room_not_found'>> {
+    const result = this.#queue.then(
+      async (): Promise<Result<E | 'room_not_found'>> => {
+        const room = this.#client.getRoom(roomId)
+        return room ? run(room) : { ok: false, error: 'room_not_found' }
+      }
+    )
     this.#queue = result
     return result
   }
@@ -134,9 +146,7 @@ export class MatrixRoomMeetings {
     roomId: string,
     messageId: string
   ): Promise<Result<RoomRequestError>> {
-    return this.#queued(async () => {
-      const room = this.#client.getRoom(roomId)
-      if (!room) return { ok: false, error: 'room_not_found' }
+    return this.#queuedIn(roomId, async room => {
       const eventId = await this.#sender
         .sentEventId(roomId, messageId)
         // eslint-disable-next-line no-restricted-syntax -- expected: a card never sent has no meeting to associate, refused below
@@ -158,9 +168,7 @@ export class MatrixRoomMeetings {
     text: string,
     meeting: AnnouncedMeeting
   ): Promise<Result<SendMessageError>> {
-    return this.#queued(async () => {
-      const room = this.#client.getRoom(roomId)
-      if (!room) return { ok: false, error: 'room_not_found' }
+    return this.#queuedIn(roomId, async room => {
       const sent = await this.#sender.saveMessageWithId(roomId, text, {
         meeting
       })
@@ -182,9 +190,7 @@ export class MatrixRoomMeetings {
     roomId: string,
     id: string
   ): Promise<Result<SendMessageError>> {
-    return this.#queued(async () => {
-      const room = this.#client.getRoom(roomId)
-      if (!room) return { ok: false, error: 'room_not_found' }
+    return this.#queuedIn(roomId, async room => {
       const entry = await this.#entryOf(
         roomId,
         id,
@@ -210,7 +216,7 @@ export class MatrixRoomMeetings {
     roomId: string,
     id: string
   ): Promise<Result<RoomRequestError>> {
-    return this.#queued(() => this.#write(roomId, id, {}))
+    return this.#queuedIn(roomId, () => this.#write(roomId, id, {}))
   }
 
   async #write(

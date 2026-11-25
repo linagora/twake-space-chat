@@ -10,14 +10,16 @@ import {
   MenuItem
 } from '@linagora/twake-mui'
 
+import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { type InputMethod } from '@/application/analytics/events'
 import { meetingCardWhen, meetingTile } from '@/domain/meeting'
 import { type Result } from '@/domain/result'
-import { type RoomMeeting } from '@/domain/roomMeetings'
+import { isMeetingOn, type RoomMeeting } from '@/domain/roomMeetings'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { DateTile } from '@/ds/MeetingCard/MeetingCardParts'
+import { DateTile, JoinLink } from '@/ds/MeetingCard/MeetingCardParts'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { labelled } from './MeetingMessage'
 import { inputOf } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
@@ -29,7 +31,11 @@ import { useI18n } from './useI18n'
  * title and when it is, in the zone of the reader, and its « … »: « See in
  * your Calendar » (a link of Calendar only), « Share in the room » and
  * « Remove » for who may change the meetings. A meeting whose card cannot
- * be read says « Details unavailable », still removable.
+ * be read says « Details unavailable », still removable. While it is on
+ * (at `now`, read once by the list for all its rows), a video conference
+ * of the Meet of the deployment gets « Join », the join of its card
+ * (`JoinLink`, vouched by `labelled`, kept by Twake Space in its call
+ * window through `openCallInTwakeSpace`).
  *
  * How it works: the menu is local state of the row (`useState`); a share
  * or a removal goes through the use cases of `app.meetings`, says a failure
@@ -41,13 +47,17 @@ import { useI18n } from './useI18n'
 export function RoomMeetingRow({
   roomId,
   entry,
-  canChange
+  canChange,
+  now
 }: {
   roomId: string
   entry: RoomMeeting
   canChange: boolean
+  /** The time the list is drawn at, in ms. */
+  now: number
 }): ReactElement {
   const { t, lang } = useI18n()
+  const { app } = useChatApp()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const { meeting } = entry
   const title = meeting?.title ?? t('meeting.detailsUnavailable')
@@ -80,6 +90,9 @@ export function RoomMeetingRow({
           }
           slotProps={{ primary: { noWrap: true } }}
         />
+        {meeting && isMeetingOn(meeting, now) ? (
+          <Join href={meeting.videoConferenceUrl} meetUrl={app.meetUrl} />
+        ) : null}
       </Stack>
       <MeetingMenu
         roomId={roomId}
@@ -91,6 +104,28 @@ export function RoomMeetingRow({
         }}
       />
     </ListItem>
+  )
+}
+
+/** « Join » of a meeting that is on, when its link is of Meet; else none. */
+function Join({
+  href,
+  meetUrl
+}: {
+  href: string | null
+  meetUrl: string | null
+}): ReactElement | null {
+  const { t } = useI18n()
+  const video = labelled(href, meetUrl, t('meeting.join'))
+  if (!video?.isService) return null
+  return (
+    <JoinLink
+      href={video.href}
+      onJoinClick={link => openCallInTwakeSpace(link, meetUrl)}
+      data-testid="room-meeting-join"
+    >
+      {video.label}
+    </JoinLink>
   )
 }
 

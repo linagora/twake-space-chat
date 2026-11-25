@@ -168,9 +168,9 @@ function useAttendeeAvatars(
  * otherwise its host, so that a look-alike address (another host, a user
  * part, `http:`) never borrows the name of a service; `isService` says
  * which, for the card to draw only a vouched link as the join. Null without
- * a link.
+ * a link. Used by: MeetingMessage, RoomMeetingRow (its « Join »).
  */
-function labelled(
+export function labelled(
   href: string | null,
   service: string | null | undefined,
   label: string

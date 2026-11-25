@@ -36,3 +36,8 @@ export function upcomingMeetings(
     ...meetings.filter(entry => entry.meeting === null)
   ]
 }
+
+/** Whether the meeting is on at `now`: from its start, until its end. */
+export function isMeetingOn(meeting: AnnouncedMeeting, now: number): boolean {
+  return Date.parse(meeting.start) <= now && now < Date.parse(meeting.end)
+}

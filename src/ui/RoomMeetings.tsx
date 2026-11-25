@@ -52,7 +52,8 @@ export function RoomMeetings({
   const { onAssociate } = associate
   const meetings = data?.meetings ?? []
   if (meetings.length === 0 && !onAssociate) return null
-  const shown = upcomingMeetings(meetings, Date.now()).slice(0, SHOWN)
+  const now = Date.now()
+  const shown = upcomingMeetings(meetings, now).slice(0, SHOWN)
   return (
     <PanelSurface isEdgeToEdge data-testid="room-meetings">
       <PanelTitle>{t('meeting.section')}</PanelTitle>
@@ -63,6 +64,7 @@ export function RoomMeetings({
             roomId={roomId}
             entry={entry}
             canChange={canChange}
+            now={now}
           />
         ))}
       </List>
@@ -173,7 +175,8 @@ export function RoomMeetingsView({
   const { app, accountKey } = useChatApp()
   const { data } = useQuery(roomMeetingsQuery(app, accountKey, roomId))
   const meetings = data?.meetings ?? []
-  const upcoming = upcomingMeetings(meetings, Date.now())
+  const now = Date.now()
+  const upcoming = upcomingMeetings(meetings, now)
   const ended = meetings.filter(entry => !upcoming.includes(entry))
   return (
     <DetailPage
@@ -203,6 +206,7 @@ export function RoomMeetingsView({
             roomId={roomId}
             entry={entry}
             canChange={data?.canChange === true}
+            now={now}
           />
         ))}
       </List>
