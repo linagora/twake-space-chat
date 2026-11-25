@@ -4,6 +4,8 @@ import { type ReactElement } from 'react'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
 import { type Analytics } from '@/application/ports/Analytics'
+import { type CallMedia } from '@/application/ports/CallMedia'
+import { type Calls } from '@/application/ports/Calls'
 import { type Directory } from '@/application/ports/Directory'
 import { type MailComposer } from '@/application/ports/MailComposer'
 import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
@@ -37,6 +39,9 @@ export function renderInChatApp(
     meetingScheduler?: MeetingScheduler
     mailComposer?: MailComposer
     analytics?: Analytics
+    /** The calls and their media; absent: no call. */
+    calls?: Calls
+    callMedia?: CallMedia
   } = {}
 ): ChatApp {
   const app = createChatApp({

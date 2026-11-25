@@ -162,7 +162,9 @@
       "outgoing": "Appel sortant",
       "outgoingVideo": "Appel vidéo sortant",
       "missed": "Manqué",
-      "canceled": "Annulé"
+      "canceled": "Annulé",
+      "ongoing": "En cours",
+      "join": "Rejoindre"
     },
     "thread": "Fil de discussion",
     "commentCount": "%{smart_count} commentaire |||| %{smart_count} commentaires",

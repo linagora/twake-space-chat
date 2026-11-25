@@ -194,7 +194,11 @@ settled in silence (D620).
   until read, and shows in the activity and as a line of the conversation.
   Every call is a bubble of the conversation (D682): the caller writes
   `app.twake.chat.call` on leaving (intent, answer, end); without it, the
-  inferred missed line stays.
+  inferred missed line stays. In a channel that bubble is the root of the
+  call thread (D806, `withCallCards`): « Join » while anyone is in the call,
+  then missed or answered with the duration; a channel call is missed once
+  over, not at the end of its ring. A ring whose `sender_ts` lies more than
+  20 s before `origin_server_ts` (a slow caller clock) counts from the latter.
 - **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
   commands in the room (`org.matrix.msc4332.commands`, read by
   `adapters/matrix/botCommands.ts`) or whose id starts with `@bot_` /

@@ -162,7 +162,9 @@
       "outgoing": "Chiamata in uscita",
       "outgoingVideo": "Videochiamata in uscita",
       "missed": "Persa",
-      "canceled": "Annullata"
+      "canceled": "Annullata",
+      "ongoing": "In corso",
+      "join": "Partecipa"
     },
     "thread": "Thread",
     "commentCount": "%{smart_count} commento |||| %{smart_count} commenti",

@@ -8,8 +8,11 @@ export interface CallLine {
   /** Incoming for the one who was rung, outgoing for the caller. */
   direction: 'incoming' | 'outgoing'
   isVideo: boolean
-  /** Not answered: missed for the one rung, canceled for the caller. */
-  outcome: 'answered' | 'missed' | 'canceled'
+  /**
+   * Not answered: missed for the one rung, canceled for the caller. Ongoing:
+   * the call of a call thread root still goes on (D806).
+   */
+  outcome: 'answered' | 'missed' | 'canceled' | 'ongoing'
   /** Answered calls only: from the answer to the end. */
   durationMs?: number
 }
