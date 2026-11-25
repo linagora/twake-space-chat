@@ -97,14 +97,15 @@ export interface MessageBubbleProps {
    */
   toolbar?: ReactNode
   /**
-   * Reactions: a pill over the foot of the bubble, which gets 12 px more at
-   * its foot once one comes, so that the time and the ticks stay in view.
+   * Reactions: a pill on the left of the row of the time, straddling the
+   * foot of the bubble (12 px over it, 12 px under it); the time stays on the
+   * right, the bubble widens to hold both (Clément, 2026-11-25).
    */
   reactions?: ReactNode
   /** The message is pinned: a pin before the time; `pinnedLabel` names it. */
   isPinned?: boolean
   pinnedLabel?: string
-  /** Under the reactions: what is not a reaction (a viewer). */
+  /** Under the bubble and its reactions: what is not a reaction (a viewer). */
   footer?: ReactNode
   /** Attachment, link preview... under the text. */
   children?: ReactNode
@@ -264,6 +265,9 @@ function MessageBubbleView({
   // Under an image, a GIF or a poll, the time closes the bubble
   const hasChildren = Children.toArray(children).length > 0
   const hasBottomRow = hasChildren
+  // A thread row takes the foot of the bubble: the reactions go under it
+  // (`ThreadSlot`), the time stays alone
+  const timeReactions = thread ? undefined : reactions
   const meta = (
     <Typography
       variant="caption"
@@ -503,7 +507,10 @@ function MessageBubbleView({
               alignItems: 'flex-end',
               flexDirection: onRight ? 'row-reverse' : 'row',
               maxWidth: '100%',
-              minWidth: 0
+              minWidth: 0,
+              // The place of the reactions hanging 12 px under the bubble,
+              // and 4 px under them: the next message stays clear
+              mb: reactions ? '16px' : undefined
             }}
           >
             {onRight ? null : showsAvatar ? (
@@ -528,14 +535,10 @@ function MessageBubbleView({
                 // The compact layout tightens the space between messages, not
                 // inside them: the text keeps its margin in the bubble (Figma: 16 px)
                 px: 2,
+                // The same with or without reactions: they sit beside the
+                // time, never under it (`MessageFoot`)
                 pt: isDense ? 0.75 : 1,
-                // The reactions come 12 px up over the foot: that much more
-                // under the time and the ticks, which they would cover
-                pb: reactions
-                  ? `calc(${theme.spacing(isDense ? 0.75 : 1)} + 12px)`
-                  : isDense
-                    ? 0.75
-                    : 1,
+                pb: isDense ? 0.75 : 1,
                 borderRadius: '16px',
                 // The ring of the faces of the thread row takes it
                 '--bubble-color': bubbleColor,
@@ -686,7 +689,11 @@ function MessageBubbleView({
                 >
                   {content}
                 </Box>
-                {hasBottomRow ? null : meta}
+                {hasBottomRow ? null : (
+                  <MessageFoot reactions={timeReactions} isDense={isDense}>
+                    {meta}
+                  </MessageFoot>
+                )}
               </Box>
               {children}
               {hasBottomRow ? (
@@ -698,11 +705,13 @@ function MessageBubbleView({
                     mt: 0.5
                   }}
                 >
-                  {meta}
+                  <MessageFoot reactions={timeReactions} isDense={isDense}>
+                    {meta}
+                  </MessageFoot>
                 </Box>
               ) : null}
               {thread ? (
-                <ThreadSlot isDense={isDense} hasReactions={Boolean(reactions)}>
+                <ThreadSlot isDense={isDense} reactions={reactions}>
                   {thread}
                 </ThreadSlot>
               ) : null}
@@ -730,26 +739,6 @@ function MessageBubbleView({
               </Box>
             )}
           </Box>
-          {reactions ? (
-            <Box
-              sx={{
-                // Past the place of the avatar, over the bottom edge of the
-                // bubble (Messenger): 12 px up over it (the bubble keeps that
-                // much more at its foot, see `pb`), 12 px down, the 4 px
-                // of gap and the 4 px under it keeping the next message clear
-                // 12 px in from the corner
-                [onRight ? 'mr' : 'ml']: onRight
-                  ? '12px'
-                  : `${String(AVATAR_SIZE + AVATAR_GAP + 12)}px`,
-                mt: '-16px',
-                mb: '4px',
-                position: 'relative',
-                zIndex: 1
-              }}
-            >
-              {reactions}
-            </Box>
-          ) : null}
           {footer ? (
             <Box
               sx={{
@@ -771,30 +760,97 @@ function MessageBubbleView({
 /**
  * The place of the thread row: out to the edges of the bubble (its 16 px of
  * padding), down to its foot, so that the line above the row runs across it.
- * Reactions keep their 12 px under the row: their pill covers that, never
- * the faces of the row.
+ *
+ * How it works: with reactions, the row stops at the padding of the bubble
+ * and the reactions follow in a row of their own (`MessageFoot` without the
+ * time), hanging 12 px under the bubble: the band of the bubble left under
+ * the thread row (a 24 px pill less those 12 px) keeps the pill off the faces
+ * of the row (D800). The bubble widens to hold the pills.
+ *
+ * Used by: `MessageBubbleView`, when the message is the root of a thread.
  */
 function ThreadSlot({
   isDense,
-  hasReactions,
+  reactions,
   children
 }: {
   isDense: boolean
-  hasReactions: boolean
+  reactions: ReactNode
   children: ReactNode
 }): ReactElement {
   return (
+    <>
+      <Box
+        sx={{
+          mt: 1,
+          mx: -2,
+          mb: reactions ? 0 : isDense ? -0.75 : -1,
+          // The hover of the row stays inside the round foot of the bubble;
+          // square where the band of the reactions lies under it
+          overflow: 'hidden',
+          borderRadius: reactions ? 0 : '0 0 16px 16px'
+        }}
+      >
+        {children}
+      </Box>
+      <MessageFoot reactions={reactions} isDense={isDense} />
+    </>
+  )
+}
+
+/**
+ * The last row of a bubble: the time alone, or, once the message has
+ * reactions, the reactions on the left and the time on the right (Clément,
+ * 2026-11-25, updates D746); under a thread row, the reactions alone.
+ *
+ * How it works: the reactions stay in the flow of a flex row, so the bubble
+ * widens to hold them beside the time and they never cover it. A negative
+ * bottom margin (the padding of the bubble plus 12 px) lets them hang 12 px
+ * under the edge of the bubble without making the row taller; the row of the
+ * bubble keeps that place under it. Too narrow for both, the row wraps in
+ * reverse: the reactions stay at the bottom, the time goes above them.
+ *
+ * Used by: `MessageBubbleView`, under the text, or under an image or a poll;
+ * `ThreadSlot`, under the thread row.
+ */
+function MessageFoot({
+  reactions,
+  isDense,
+  children: meta
+}: {
+  reactions: ReactNode
+  isDense: boolean
+  children?: ReactElement
+}): ReactElement | null {
+  const theme = useTheme()
+  if (!reactions) return meta ?? null
+  return (
     <Box
       sx={{
-        mt: 1,
-        mx: -2,
-        mb: isDense ? -0.75 : -1,
-        // The hover of the row stays inside the round foot of the bubble
-        overflow: 'hidden',
-        borderRadius: hasReactions ? 0 : '0 0 16px 16px'
+        display: 'flex',
+        flexWrap: 'wrap-reverse',
+        // wrap-reverse swaps the cross axis: flex-start is the bottom of the
+        // row, where the time and the hanging reactions line up
+        alignItems: 'flex-start',
+        columnGap: 1,
+        // Under an image, the whole width of the bubble: the time on its right
+        flexGrow: 1
       }}
     >
-      {children}
+      <Box
+        sx={{
+          // 12 px in from the corner of the bubble (its padding is 16 px)
+          ml: '-4px',
+          mb: `calc(${theme.spacing(isDense ? 0.75 : 1)} * -1 - 12px)`,
+          position: 'relative',
+          zIndex: 1,
+          // A long row of reactions wraps inside the bubble
+          minWidth: 0
+        }}
+      >
+        {reactions}
+      </Box>
+      {meta}
     </Box>
   )
 }
