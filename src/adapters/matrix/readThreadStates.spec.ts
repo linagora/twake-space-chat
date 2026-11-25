@@ -66,7 +66,53 @@ const addReplies = (room: Room, senders: string[]): void => {
   )
 }
 
+/**
+ * Alice's `$root` in the timeline, her one reply in its thread, then a plain
+ * reply to `$root` (`m.in_reply_to`, no m.thread) by `sender`, synced later:
+ * a message of the main timeline (spec), never a reply of the thread.
+ */
+const withPlainReplyToRoot = async (sender: string): Promise<Room> => {
+  const room = setup(ALICE)
+  const root = room.getThread('$root')?.rootEvent
+  if (root) await room.addLiveEvents([root], { addToState: false })
+  addReplies(room, [ALICE])
+  await room.addLiveEvents(
+    [
+      new MatrixEvent({
+        event_id: '$plain',
+        room_id: ROOM_ID,
+        sender,
+        type: EventType.RoomMessage,
+        origin_server_ts: 3,
+        content: {
+          msgtype: 'm.text',
+          body: 'about the root',
+          'm.relates_to': { 'm.in_reply_to': { event_id: '$root' } }
+        }
+      })
+    ],
+    { addToState: false }
+  )
+  return room
+}
+
 describe('readThreadStates', () => {
+  it('does not count a plain reply to the root as an unread reply of its thread', async () => {
+    const room = await withPlainReplyToRoot(ALICE)
+
+    expect(readThreadStates(room, ME)[0]).toMatchObject({
+      threadId: '$root',
+      unreadCount: 1,
+      latestEventId: '$r0'
+    })
+  })
+
+  it('keeps the thread unread when the user answers its root in the conversation', async () => {
+    const room = await withPlainReplyToRoot(ME)
+
+    expect(readThreadStates(room, ME)[0]?.unreadCount).toBe(1)
+  })
+
   it('counts the replies of others when the user never read the thread', () => {
     const room = setup()
     addReplies(room, [ALICE, ALICE])

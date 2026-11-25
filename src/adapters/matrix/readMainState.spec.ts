@@ -8,6 +8,7 @@ import {
 } from 'matrix-js-sdk'
 
 import { readMainState } from './readMainState'
+import { makeRoom as makeThreadedRoom } from './testing'
 
 const ME = '@me:twake.app'
 const ALICE = '@alice:twake.app'
@@ -183,6 +184,36 @@ describe('readMainState', () => {
     )
 
     expect(readMainState(room, ME).unreadCount).toBe(0)
+  })
+
+  // Thread membership is the m.thread relation (spec): a plain reply to the
+  // root of a thread is a message of the main timeline, unread like any other
+  it('counts a plain reply to the root of a thread as unread', async () => {
+    const room = makeThreadedRoom()
+    const root = makeMessage('$A', ALICE)
+    await room.addLiveEvents([root], { addToState: false })
+    room.createThread('$A', root, [], false).addEvents(
+      [
+        makeMessage('$inThread', ALICE, {
+          'm.relates_to': { rel_type: 'm.thread', event_id: '$A' }
+        })
+      ],
+      false
+    )
+    room.addReceipt(makeReceipt('$A'))
+    await room.addLiveEvents(
+      [
+        makeMessage('$B', ALICE, {
+          'm.relates_to': { 'm.in_reply_to': { event_id: '$A' } }
+        })
+      ],
+      { addToState: false }
+    )
+
+    expect(readMainState(room, ME)).toMatchObject({
+      unreadCount: 1,
+      latestEventId: '$B'
+    })
   })
 
   it('counts nothing once the receipt reaches the last message', async () => {

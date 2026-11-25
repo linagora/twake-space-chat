@@ -1,4 +1,9 @@
-import { RelationType, type MatrixEvent, type Room } from 'matrix-js-sdk'
+import {
+  RelationType,
+  THREAD_RELATION_TYPE,
+  type MatrixEvent,
+  type Room
+} from 'matrix-js-sdk'
 
 import { isPollStart } from './polls'
 import { pushActionsWithoutMaster } from './pushActionsWithoutMaster'
@@ -23,9 +28,14 @@ export function isShownMessage(event: MatrixEvent): boolean {
 }
 
 // A thread reply belongs to its thread, not to the main timeline; the root of
-// a thread stays in it (the SDK gives it its own id as root)
+// a thread stays in it (the SDK gives it its own id as root). A plain reply,
+// without the `m.thread` relation, is in the main timeline (spec, threading)
+// even when the SDK also files it under the thread of the event it quotes.
 export const isInMainTimeline = (event: MatrixEvent): boolean =>
-  event.threadRootId === undefined || event.threadRootId === event.getId()
+  event.threadRootId === undefined ||
+  event.threadRootId === event.getId() ||
+  (event.replyEventId !== undefined &&
+    !event.isRelation(THREAD_RELATION_TYPE.name))
 
 export function isMessage(event: MatrixEvent): boolean {
   return isShownMessage(event) && isInMainTimeline(event)
