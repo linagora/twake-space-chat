@@ -878,6 +878,20 @@ export const foldersQuery = (app: ChatApp, accountKey: string) =>
     networkMode: LOCAL_READ
   })
 
+/**
+ * The threads of a room, most recently active first: the open question of
+ * the room (useOpenQuestion) and the dialog « Move to thread » share them.
+ */
+export const channelThreadsQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.threads(accountKey, roomId),
+    queryFn: () => app.threads.fetchChannelThreads(roomId)
+  })
+
 export const pinsQuery = (app: ChatApp, accountKey: string, roomId: string) =>
   queryOptions({
     queryKey: chatKeys.pins(accountKey, roomId),

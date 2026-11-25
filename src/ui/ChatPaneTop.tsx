@@ -17,7 +17,8 @@ import { useI18n } from './useI18n'
 
 /**
  * Above the conversation, under its header: the bar of notices (D356), the
- * pinned messages, the ongoing call, an unread thread, a problem, the search
+ * pinned messages (left out while the user is in the room's call), the
+ * ongoing call, an unread thread, a problem, the search
  * of the room. In an old group of two, the notice that the conversation goes
  * on in the direct message (PR #1379). Inside Twake Space the header goes under them all: no band
  * above the conversation, its side pane button floats over it (D135).
@@ -32,6 +33,7 @@ export function ChatPaneTop({
   banners,
   addContact,
   isDirect,
+  isInCall,
   problem,
   onCloseProblem,
   searchMatches,
@@ -49,6 +51,8 @@ export function ChatPaneTop({
   banners: BannerItem[]
   addContact: Pick<ReturnType<typeof useAddContactBanner>, 'item'>
   isDirect: boolean
+  /** In the room's call: the pinned band is left out (Clément, 2026-11-25). */
+  isInCall: boolean
   problem: string | null
   onCloseProblem: () => void
   searchMatches: RoomSearchMatches | null
@@ -73,7 +77,7 @@ export function ChatPaneTop({
         nextLabel={t('chat.noticeNext')}
         closeLabel={t('common.close')}
       />
-      <PinnedBar roomId={roomId} onShowAll={onShowPins} />
+      {isInCall ? null : <PinnedBar roomId={roomId} onShowAll={onShowPins} />}
       <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
       {/* A banner at the top, as the others: never between the
           conversation and the composer */}

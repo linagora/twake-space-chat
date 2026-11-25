@@ -98,6 +98,10 @@ export function CallLine({
   children
 }: CallLineProps): ReactElement {
   const palette = useTheme().vars.palette
+  // As the bubbles of MessageBubble: opaque
+  const bubbleColor = isOwn
+    ? `color-mix(in srgb, ${palette.primary.main} 12%, ${palette.background.paper})`
+    : palette.background.paper
 
   return (
     <Box
@@ -134,10 +138,9 @@ export function CallLine({
           py: 1,
           borderRadius: '16px',
           boxShadow: '0 1px 1px rgba(0, 0, 0, 0.1)',
-          // As the bubbles of MessageBubble: opaque
-          backgroundColor: isOwn
-            ? `color-mix(in srgb, ${palette.primary.main} 12%, ${palette.background.paper})`
-            : palette.background.paper
+          // As MessageBubble: the ring of the faces of the thread row takes it
+          '--bubble-color': bubbleColor,
+          backgroundColor: bubbleColor
         }}
       >
         <Box
@@ -186,8 +189,21 @@ export function CallLine({
         >
           {time}
         </Typography>
-        {/* Its own line under the call; without a thread it takes no space */}
-        <Box sx={{ flexBasis: '100%', '&:empty': { display: 'none' } }}>
+        {/* Its own line under the call, as the thread slot of MessageBubble:
+            out to the edges (16 px of padding) and down to the round foot, so
+            that the line above the row runs across; without a thread it
+            takes no space */}
+        <Box
+          sx={{
+            // The width of the bubble plus the two paddings it covers
+            flexBasis: 'calc(100% + 32px)',
+            mx: -2,
+            mb: -1,
+            overflow: 'hidden',
+            borderRadius: '0 0 16px 16px',
+            '&:empty': { display: 'none' }
+          }}
+        >
           {children}
         </Box>
       </Box>

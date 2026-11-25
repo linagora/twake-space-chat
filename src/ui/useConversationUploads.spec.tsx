@@ -279,6 +279,28 @@ describe('useConversationUploads, Drive links (D200)', () => {
     expect(app.messages.sendMessage).not.toHaveBeenCalled()
   })
 
+  // Clément, 2026-11-25 (reverses D88 « no quote in a thread »): in a thread
+  // too, what goes out during a reply answers the message quoted
+  it('answers the reply in progress in a thread too, then ends it', async () => {
+    threadId = '$root'
+    replyId = '$quoted'
+    cleanup()
+    render(<Host />)
+
+    await act(async () => {
+      drive.onLinks(links.slice(0, 1))
+      await Promise.resolve()
+    })
+
+    expect(app.threads.replyInThread).toHaveBeenCalledWith(
+      '!room',
+      '$root',
+      '[Plan.pdf](https://drive/a)',
+      { input: 'pointer', replyToId: '$quoted' }
+    )
+    expect(clear).toHaveBeenCalledTimes(1)
+  })
+
   it('reports in words a link message that failed', async () => {
     app.messages.sendMessage.mockResolvedValue({ ok: false, error: 'offline' })
 

@@ -3,17 +3,20 @@ import { type ReactElement } from 'react'
 import { type Message } from '@/domain/message'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 
-import { formatAge } from './format'
+import { PersonAvatar } from './PersonAvatar'
 import { useI18n } from './useI18n'
 
 /**
- * The card of the thread under its root (D3): how many replies, the last
- * one and its age, a dot while some are unread. A press opens the thread.
+ * The « comments » row of a thread at the foot of its root (D3, D800): the
+ * faces of who replied, « N comments », a dot while some are unread. A press
+ * opens the thread.
  *
- * How it works: it only puts the words of the reader's language on the
- * `ThreadCard` of the design system; the thread comes with the message.
+ * How it works: it only puts the words of the reader's language and the
+ * avatars of the repliers on the `ThreadCard` of the design system; the
+ * thread comes with the message.
  *
- * Used by: MessageItem (a message), CallMessage (the root of a call thread).
+ * Used by: MessageItem (the `thread` of MessageBubble), CallMessage (under
+ * the call card of a call thread root, D802).
  */
 export function MessageThreadCard({
   thread,
@@ -22,18 +25,19 @@ export function MessageThreadCard({
   thread: NonNullable<Message['thread']>
   onOpenThread: (threadId: string) => void
 }): ReactElement {
-  const { t, lang } = useI18n()
+  const { t } = useI18n()
   return (
     <ThreadCard
       data-testid="thread-card"
-      countLabel={t('chat.messageCount', { smart_count: thread.replyCount })}
-      lastAuthor={thread.lastReply?.senderName ?? null}
-      lastText={thread.lastReply?.text ?? null}
-      lastWhen={
-        thread.lastReply
-          ? formatAge(thread.lastReply.sentAt, Date.now(), lang)
-          : null
-      }
+      countLabel={t('chat.commentCount', { smart_count: thread.replyCount })}
+      avatars={thread.repliers.map(replier => (
+        <PersonAvatar
+          key={replier.userId}
+          name={replier.name}
+          mxcUrl={replier.avatarUrl}
+          size={24}
+        />
+      ))}
       isUnread={thread.unread.unreadCount > 0}
       unreadLabel={t('rooms.unread', {
         smart_count: thread.unread.unreadCount

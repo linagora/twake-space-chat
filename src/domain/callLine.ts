@@ -10,7 +10,7 @@ export interface CallLine {
   isVideo: boolean
   /**
    * Not answered: missed for the one rung, canceled for the caller. Ongoing:
-   * the call of a call thread root still goes on (D798).
+   * the call of a call thread root still goes on (D802).
    */
   outcome: 'answered' | 'missed' | 'canceled' | 'ongoing'
   /** Answered calls only: from the answer to the end. */

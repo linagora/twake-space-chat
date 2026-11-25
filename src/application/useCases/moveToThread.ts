@@ -17,12 +17,14 @@ export type MoveToThreadResult =
 export type MoveToThread = (
   roomId: string,
   messageId: string,
-  input: InputMethod
+  input: InputMethod,
+  threadId?: string
 ) => Promise<MoveToThreadResult>
 
 /**
- * Moves a reply into the thread of the message it quotes: a copy there, then
- * the original deleted. A failed copy deletes nothing. A second call while the
+ * Moves a message of the user into the thread `threadId` the user chose, or,
+ * without one, a reply into the thread of the message it quotes: a copy
+ * there, then the original deleted. A failed copy deletes nothing. A second call while the
  * move of that message runs joins it (one copy, one event), since the item
  * stays offered until the deletion lands.
  */
@@ -36,13 +38,18 @@ export function makeMoveToThread(deps: {
   const move = (
     roomId: string,
     messageId: string,
-    input: InputMethod
+    input: InputMethod,
+    threadId?: string
   ): Promise<MoveToThreadResult> =>
     tracked(
       analytics,
       { name: 'message_moved_to_thread', roomId, input },
       async (): Promise<MoveToThreadResult> => {
-        const copy = await messageSender.saveCopyToThread(roomId, messageId)
+        const copy = await messageSender.saveCopyToThread(
+          roomId,
+          messageId,
+          threadId
+        )
         if (!copy.ok) return copy
         const deleted = await messageSender.saveRedaction(roomId, messageId)
         return deleted.ok
@@ -56,11 +63,11 @@ export function makeMoveToThread(deps: {
       })
     )
 
-  return (roomId, messageId, input) => {
+  return (roomId, messageId, input, threadId) => {
     const key = `${roomId}\u0000${messageId}`
     const current = running.get(key)
     if (current) return current
-    const started = move(roomId, messageId, input).finally(() => {
+    const started = move(roomId, messageId, input, threadId).finally(() => {
       running.delete(key)
     })
     running.set(key, started)

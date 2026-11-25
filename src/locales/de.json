@@ -167,7 +167,7 @@
       "join": "Beitreten"
     },
     "thread": "Thread",
-    "messageCount": "%{smart_count} Nachricht |||| %{smart_count} Nachrichten",
+    "commentCount": "%{smart_count} Kommentar |||| %{smart_count} Kommentare",
     "download": "%{name} herunterladen",
     "openImage": "%{name} öffnen",
     "openAttachment": "%{name} öffnen",
@@ -301,6 +301,8 @@
     "moveToThread": "In Thread verschieben",
     "moveToThreadFailed": "Die Nachricht konnte nicht verschoben werden.",
     "moveToThreadOriginalKept": "In den Thread verschoben, aber das Original konnte nicht gelöscht werden.",
+    "moveToThreadNoThreads": "Keine Threads in dieser Unterhaltung",
+    "moveToThreadLoadFailed": "Die Threads konnten nicht geladen werden.",
     "noMessagesHint": "Senden Sie eine Nachricht oder tippen Sie auf die Begrüßung",
     "pinned": "Angeheftete Nachricht",
     "pinnedAll": "Alle angehefteten Nachrichten",

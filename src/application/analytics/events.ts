@@ -958,6 +958,7 @@ export type AnalyticsEvent =
       name: 'thread_reply_sent'
       roomId: string
       input: InputMethod
+      isReply: boolean
       mentionCount: number
       isBotCommand: boolean
     }

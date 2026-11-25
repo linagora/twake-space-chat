@@ -118,7 +118,7 @@ export type ReplyInThread = (
   roomId: string,
   threadId: string,
   text: string,
-  options: Omit<SendMessageOptions, 'replyToId'>
+  options: SendMessageOptions
 ) => Promise<Result<SendMessageUseCaseError>>
 
 export function makeReplyInThread(deps: {
@@ -131,19 +131,21 @@ export function makeReplyInThread(deps: {
     roomId,
     threadId,
     text,
-    { input, mentions = [], commands = [] }
+    { input, replyToId = null, mentions = [], commands = [] }
   ) => {
     const outgoing = prepareOutgoing(text, mentions, commands)
     analytics.track({
       name: 'thread_reply_sent',
       roomId,
       input,
+      isReply: replyToId !== null,
       mentionCount: outgoing.mentions.filter(m => !isRoomMention(m)).length,
       isBotCommand: outgoing.command !== null
     })
     const result: Result<SendMessageUseCaseError> = outgoing.error
       ? { ok: false, error: outgoing.error }
       : await messageSender.saveThreadReply(roomId, threadId, outgoing.text, {
+          replyToId,
           mentions: outgoing.mentions,
           command: outgoing.command,
           isEmote: outgoing.isEmote

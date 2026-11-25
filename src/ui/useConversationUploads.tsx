@@ -135,12 +135,14 @@ function useSendLinks({
   return links => {
     const text = linksText(links)
     onSending?.()
+    const replyToId = reply?.id ?? null
     const sent = threadId
-      ? app.threads.replyInThread(roomId, threadId, text, { input: 'pointer' })
-      : app.messages.sendMessage(roomId, text, {
+      ? // No reply in progress: the options stay the bare input
+        app.threads.replyInThread(roomId, threadId, text, {
           input: 'pointer',
-          replyToId: reply?.id ?? null
+          ...(replyToId ? { replyToId } : {})
         })
+      : app.messages.sendMessage(roomId, text, { input: 'pointer', replyToId })
     void sent.then(result => {
       if (result.ok) reply?.clear()
       else
