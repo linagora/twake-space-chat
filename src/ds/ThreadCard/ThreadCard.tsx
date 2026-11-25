@@ -21,7 +21,7 @@ const MAX_AVATARS = 3
 export interface ThreadCardProps {
   /** « 3 comments »: the name of the button. */
   countLabel: string
-  /** The people who replied, most recent first, 24 px each; three show. */
+  /** The people who replied, most recent first, 20 px each; three show. */
   avatars: readonly ReactNode[]
   isUnread: boolean
   /** « 2 unread messages »: said, and drawn as a dot (not by colour alone). */

@@ -11220,3 +11220,10 @@ Clément: « L'oeil doit être dans le coin en haut à droite au-dessus du bouto
 - It stays in that place while the preview shows, so the field does not move when it is turned on or off.
 - Nothing else of D803 changes.
 - `src/ds/Composer/Composer.tsx`, `Preview.tsx`, `ComposerBar.tsx`, `ClassicBar.tsx`, `FormatToolbar.tsx`; spec `Composer.preview.spec.tsx`; e2e `composer-preview.e2e.ts` (nightly).
+
+## D809. Smaller faces on the row of a thread (asked by Clément, 2026-11-25; updates D800)
+
+Clément: « les avatars sur la ligne des threads […] doivent être plus petits », on the web and in the mobile app (twake-on-matrix).
+
+- The faces of the people who replied, on the « N comments » row at the foot of a thread root, are 20 px instead of 24 px. The rest of D800 holds: three at most, the most recent first, the 2 px overlap and ring, the 24 px thread icon, the label.
+- `src/ui/MessageThreadCard.tsx`; spec `MessageItem.threadRow.spec.tsx`. The e2e `threads` keeps checking the row; the size is checked by the unit spec.
