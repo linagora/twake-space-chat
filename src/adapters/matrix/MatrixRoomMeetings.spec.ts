@@ -96,6 +96,61 @@ const card = (
   ...extra
 })
 
+/** A card as the server holds it in an encrypted room: unreadable as such. */
+const encryptedCard = (eventId: string): Partial<IEvent> => ({
+  event_id: eventId,
+  room_id: ROOM_ID,
+  sender: BOB,
+  type: EventType.RoomMessageEncrypted,
+  origin_server_ts: 2,
+  content: {
+    algorithm: 'm.megolm.v1.aes-sha2',
+    ciphertext: 'AwgAEnACgAkLmt6qF84IK++J7UDH2Za1YVchHyprqTqsg',
+    session_id: 'session',
+    sender_key: 'key',
+    device_id: 'DEVICE'
+  }
+})
+
+type Crypto = Parameters<MatrixEvent['attemptDecryption']>[0]
+
+/**
+ * The crypto of the client, for the card of `key`: it fails while the keys
+ * of the card have not arrived, as the Rust crypto does, then decrypts it.
+ * `arrive` then decrypts again every event that waited for them, as the
+ * crypto does when keys come (`isRetry`).
+ */
+function cryptoAwaitingKeys(
+  client: MatrixClient,
+  key: MeetingContent
+): { arrive: () => Promise<void> } {
+  let hasKeys = false
+  const waiting: MatrixEvent[] = []
+  const crypto = {
+    decryptEvent: () =>
+      hasKeys
+        ? Promise.resolve({
+            clearEvent: {
+              type: EventType.RoomMessage,
+              content: card('$any', key).content
+            }
+          })
+        : Promise.reject(new Error('The sender has not sent the keys'))
+  } as unknown as Crypto
+  jest.spyOn(client, 'decryptEventIfNeeded').mockImplementation(async event => {
+    waiting.push(event)
+    await event.attemptDecryption(crypto)
+  })
+  return {
+    arrive: async () => {
+      hasKeys = true
+      await Promise.all(
+        waiting.map(event => event.attemptDecryption(crypto, { isRetry: true }))
+      )
+    }
+  }
+}
+
 interface Seed {
   isEncrypted?: boolean
   /** The power level of the user; the state needs 50 (`state_default`). */
@@ -123,6 +178,9 @@ type SpyOf<K extends 'sendStateEvent' | 'sendEvent'> = jest.SpyInstance<
 
 interface Subject {
   meetings: MatrixRoomMeetings
+  client: MatrixClient
+  /** Tells the screens the meetings changed. */
+  notify: jest.Mock<undefined, []>
   sendStateEvent: SpyOf<'sendStateEvent'>
   sendEvent: SpyOf<'sendEvent'>
 }
@@ -184,10 +242,12 @@ async function setup({
   const sendEvent = jest
     .spyOn(client, 'sendEvent')
     .mockResolvedValue({ event_id: NEW_CARD })
-  const notify = (): void => undefined
-  const sender = new MatrixMessageSender(client, notify)
+  const sender = new MatrixMessageSender(client, () => undefined)
+  const notify = jest.fn<undefined, []>()
   return {
     meetings: new MatrixRoomMeetings(client, sender, notify),
+    client,
+    notify,
     sendStateEvent,
     sendEvent
   }
@@ -422,20 +482,7 @@ describe('MatrixRoomMeetings', () => {
                 }
               }
             }),
-            $undecryptable: {
-              event_id: '$undecryptable',
-              room_id: ROOM_ID,
-              sender: BOB,
-              type: EventType.RoomMessageEncrypted,
-              origin_server_ts: 2,
-              content: {
-                algorithm: 'm.megolm.v1.aes-sha2',
-                ciphertext: 'AwgAEnACgAkLmt6qF84IK++J7UDH2Za1YVchHyprqTqsg',
-                session_id: 'session',
-                sender_key: 'key',
-                device_id: 'DEVICE'
-              }
-            }
+            $undecryptable: encryptedCard('$undecryptable')
           }
         })
 
@@ -509,5 +556,151 @@ describe('MatrixRoomMeetings', () => {
         { content: {}, stateKey: 'k1' }
       ])
     })
+
+    it('refuses to share a meeting whose details cannot be read, and sends nothing', async () => {
+      const { meetings, sendStateEvent, sendEvent } = await setup({
+        isEncrypted: true,
+        meetings: { k1: { event_id: '$missing' } }
+      })
+
+      expect(await meetings.saveMeetingShared(ROOM_ID, 'k1')).toEqual({
+        ok: false,
+        error: 'request_failed'
+      })
+
+      expect(cardsSent(sendEvent)).toEqual([])
+      expect(statesSent(sendStateEvent)).toEqual([])
+    })
+  })
+
+  // The rule of the plan: the card of a target that failed to decrypt is
+  // read again when its keys arrive
+  describe('a card whose keys have not arrived yet', () => {
+    const late = {
+      isEncrypted: true,
+      meetings: { k1: { event_id: '$late' } },
+      events: { $late: encryptedCard('$late') }
+    }
+
+    it('reads its meeting once its keys arrive, and tells the screens', async () => {
+      const { meetings, client, notify } = await setup(late)
+      const keys = cryptoAwaitingKeys(client, KEY)
+      expect(await meetings.fetchRoomMeetings(ROOM_ID)).toEqual({
+        meetings: [{ id: 'k1', meeting: null }],
+        canChange: true
+      })
+      expect(notify).not.toHaveBeenCalled()
+
+      await keys.arrive()
+
+      expect(notify).toHaveBeenCalled()
+      expect(await meetings.fetchRoomMeetings(ROOM_ID)).toEqual({
+        meetings: [{ id: 'k1', meeting: MEETING }],
+        canChange: true
+      })
+    })
+
+    it('tells the screens once, however often it was read before', async () => {
+      const { meetings, client, notify } = await setup(late)
+      const keys = cryptoAwaitingKeys(client, KEY)
+      await meetings.fetchRoomMeetings(ROOM_ID)
+      await meetings.fetchRoomMeetings(ROOM_ID)
+
+      await keys.arrive()
+
+      expect(notify).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('what is not there', () => {
+    it('refuses to associate a message that announces no meeting, and sends nothing', async () => {
+      const { meetings, sendStateEvent } = await setup({
+        timeline: [
+          {
+            event_id: '$text',
+            room_id: ROOM_ID,
+            sender: BOB,
+            type: EventType.RoomMessage,
+            origin_server_ts: 2,
+            content: { msgtype: 'm.text', body: 'Hello' }
+          }
+        ]
+      })
+
+      expect(await meetings.saveRoomMeeting(ROOM_ID, '$text')).toEqual({
+        ok: false,
+        error: 'request_failed'
+      })
+      expect(statesSent(sendStateEvent)).toEqual([])
+    })
+
+    it('refuses to associate a message the room does not have', async () => {
+      const { meetings, sendStateEvent } = await setup()
+
+      expect(await meetings.saveRoomMeeting(ROOM_ID, '$nowhere')).toEqual({
+        ok: false,
+        error: 'request_failed'
+      })
+      expect(statesSent(sendStateEvent)).toEqual([])
+    })
+
+    it('refuses to share a meeting the room does not have, and sends nothing', async () => {
+      const { meetings, sendStateEvent, sendEvent } = await setup({
+        meetings: { k1: { ...KEY } }
+      })
+
+      expect(await meetings.saveMeetingShared(ROOM_ID, 'k2')).toEqual({
+        ok: false,
+        error: 'request_failed'
+      })
+      expect(cardsSent(sendEvent)).toEqual([])
+      expect(statesSent(sendStateEvent)).toEqual([])
+    })
+
+    it('lists no meeting, and lets no one change them, in a room the client does not know', async () => {
+      const { meetings, client } = await setup({ meetings: { k1: { ...KEY } } })
+      jest.spyOn(client, 'getRoom').mockReturnValue(null)
+
+      expect(await meetings.fetchRoomMeetings(ROOM_ID)).toEqual({
+        meetings: [],
+        canChange: false
+      })
+    })
+
+    it('lists no meeting, and lets no one change them, without a signed-in user', async () => {
+      const { meetings, client } = await setup({ meetings: { k1: { ...KEY } } })
+      jest.spyOn(client, 'getUserId').mockReturnValue(null)
+
+      expect(await meetings.fetchRoomMeetings(ROOM_ID)).toEqual({
+        meetings: [],
+        canChange: false
+      })
+    })
+
+    it.each<[string, (meetings: MatrixRoomMeetings) => Promise<unknown>]>([
+      ['associate a card', m => m.saveRoomMeeting(ROOM_ID, CARD)],
+      [
+        'send a new meeting',
+        m => m.saveNewRoomMeeting(ROOM_ID, '📅 Sprint review', MEETING)
+      ],
+      ['share a meeting', m => m.saveMeetingShared(ROOM_ID, 'k1')],
+      ['remove a meeting', m => m.saveMeetingRemoved(ROOM_ID, 'k1')]
+    ])(
+      'refuses to %s in a room the client does not know, and sends nothing',
+      async (_case, write) => {
+        const { meetings, client, sendStateEvent, sendEvent } = await setup({
+          meetings: { k1: { ...KEY } },
+          timeline: [card(CARD, KEY)]
+        })
+        jest.spyOn(client, 'getRoom').mockReturnValue(null)
+
+        expect(await write(meetings)).toEqual({
+          ok: false,
+          error: 'room_not_found'
+        })
+        expect(cardsSent(sendEvent)).toEqual([])
+        expect(statesSent(sendStateEvent)).toEqual([])
+      }
+    )
   })
 })
