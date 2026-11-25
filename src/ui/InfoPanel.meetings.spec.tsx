@@ -1,0 +1,660 @@
+/** @jest-environment jsdom */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within
+} from '@testing-library/react'
+
+import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
+
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { createChatApp } from '@/app/createChatApp'
+import { I18nProvider } from '@/app/i18n'
+import { ACCESSIBLE_THEME } from '@/app/theme'
+import { type AnnouncedMeeting } from '@/domain/meeting'
+import { type RoomInfo } from '@/domain/message'
+import { type Room } from '@/domain/room'
+import { NO_PERMISSIONS } from '@/domain/roomManagement'
+import { type RoomMeeting } from '@/domain/roomMeetings'
+import { aMessage, aRoom } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryMeetingScheduler } from '@/test/fakes/InMemoryMeetingScheduler'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { chatPorts } from '@/test/fakes/chatPorts'
+import { stubMediaBrowser } from '@/test/renderInChatApp'
+import { withToasts } from '@/test/withToasts'
+
+import { InfoPanel } from './InfoPanel'
+import { ChatAppProvider } from './chatAppContext'
+
+/*
+ * The meetings associated with a room (lot 3 of « Meetings in Chat »,
+ * Clément, 2026-11-20 and 2026-11-25), in the info pane of a channel or a
+ * direct room, a section « Meetings » as the pinned messages are:
+ * - the next three meetings not yet ended, the soonest first: a small tile
+ *   of the date, the title, the hours;
+ * - « See all » when there are more: a view of the pane, closed by « Back »;
+ * - « Associate a meeting », for a member allowed to change them: the form
+ *   of Twake Calendar (CREATE, as « Schedule a meeting »), the event created
+ *   sent to the room as its card and associated;
+ * - the « … » of a meeting: « See in your Calendar » (its link, none
+ *   without), « Share in the room » (the card again), « Remove » (members
+ *   allowed only);
+ * - a meeting whose details cannot be read: « Details unavailable », still
+ *   removable;
+ * - no section when there is no meeting and the user may not associate one.
+ */
+
+// react-router ships as ES modules only
+jest.mock('react-router', () => ({
+  useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
+  useNavigate: () => () => undefined,
+  useSearchParams: () => [new URLSearchParams(), () => undefined],
+  useMatch: () => null,
+  useParams: () => ({}),
+  useNavigationType: () => 'POP',
+  NavigationType: { Replace: 'REPLACE', Pop: 'POP', Push: 'PUSH' }
+}))
+
+const ME = '@me:twake.test'
+const ROOM = '!room:twake.test'
+const CALENDAR = 'https://twake.test/calendar'
+
+const SECTION = 'Meetings'
+const ASSOCIATE = 'Associate a meeting'
+const SEE_ALL = 'See all'
+const SEE_IN_CALENDAR = 'See in your Calendar'
+const SHARE = 'Share in the room'
+const REMOVE = 'Remove'
+const UNAVAILABLE = 'Details unavailable'
+const actionsOf = (title: string): string => `Actions of ${title}`
+
+const meeting = (
+  title: string,
+  start: string,
+  end: string,
+  overrides: Partial<AnnouncedMeeting> = {}
+): AnnouncedMeeting => ({
+  uid: `uid-${title}`,
+  title,
+  start,
+  end,
+  allDay: false,
+  timeZone: 'Europe/Paris',
+  videoConferenceUrl: null,
+  url: `${CALENDAR}/events/uid-${title}`,
+  attendees: [],
+  ...overrides
+})
+
+/** Far ahead, so that none is ever ended when the spec runs (TZ is UTC). */
+const REVIEW = meeting(
+  'Sprint review',
+  '2099-01-05T10:00:00Z',
+  '2099-01-05T11:00:00Z'
+)
+const RETRO = meeting('Retro', '2099-01-06T14:00:00Z', '2099-01-06T15:00:00Z')
+const PLANNING = meeting(
+  'Planning',
+  '2099-01-07T09:00:00Z',
+  '2099-01-07T10:00:00Z'
+)
+const DEMO = meeting('Demo', '2099-01-08T09:00:00Z', '2099-01-08T10:00:00Z')
+const KICKOFF = meeting(
+  'Kick-off',
+  '2020-01-06T09:00:00Z',
+  '2020-01-06T10:00:00Z'
+)
+
+const associated = (
+  id: string,
+  entry: AnnouncedMeeting | null
+): RoomMeeting => ({ id, meeting: entry })
+
+/** The event Calendar gives back once saved, in the form of « Associate ». */
+const CREATED = {
+  uid: 'uid-new',
+  title: 'Design review',
+  start: '2099-02-02T10:00:00Z',
+  end: '2099-02-02T11:00:00Z',
+  allDay: false,
+  timeZone: 'Europe/Paris',
+  videoConferenceUrl: null,
+  url: `${CALENDAR}/events/uid-new`,
+  attendees: [{ email: 'me@twake.test', name: 'Me' }]
+}
+
+const info: RoomInfo = {
+  roomId: ROOM,
+  name: 'General',
+  avatarUrl: null,
+  memberCount: 3,
+  description: null,
+  shareAlias: null,
+  notificationLevel: 'all'
+}
+
+interface Seed {
+  meetings?: readonly RoomMeeting[]
+  /** The user may send the state of the meetings; default: yes. */
+  canChange?: boolean
+  room?: Room
+  /** The form of Calendar in Chat; null: no stack of the workplace. */
+  scheduler?: InMemoryMeetingScheduler | null
+}
+
+interface Pane {
+  repository: InMemoryChatRepository
+  analytics: InMemoryAnalytics
+  scheduler: InMemoryMeetingScheduler
+}
+
+function renderPane({
+  meetings = [],
+  canChange = true,
+  room = aRoom({ id: ROOM, name: 'General' }),
+  scheduler = new InMemoryMeetingScheduler()
+}: Seed = {}): Pane {
+  stubMediaBrowser()
+  const repository = new InMemoryChatRepository({
+    rooms: [room],
+    infos: [info],
+    messages: { [ROOM]: [aMessage()] }
+  })
+  repository.syncState = 'ready'
+  repository.roomMeetings.set(ROOM, [...meetings])
+  repository.canChangeMeetings = canChange
+  const roomManagement = new InMemoryRoomManagement(ME)
+  roomManagement.permissions.set(ROOM, {
+    ...NO_PERMISSIONS,
+    ownPowerLevel: canChange ? 50 : 0
+  })
+  const analytics = new InMemoryAnalytics()
+  const app = createChatApp({
+    ...chatPorts(repository),
+    roomManagement,
+    encryption: new InMemoryEncryption({ validKey: 'k' }),
+    verification: new InMemoryEncryption({ validKey: 'k' }),
+    analytics,
+    ...(scheduler ? { meetingScheduler: scheduler } : {})
+  })
+  render(
+    <TwakeMuiThemeProvider themeOptions={ACCESSIBLE_THEME}>
+      <I18nProvider lang="en">
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <ChatAppProvider
+            value={{
+              app,
+              accountKey: ME,
+              userId: ME,
+              twakeCalendarUrl: CALENDAR
+            }}
+          >
+            {withToasts(<InfoPanel roomId={ROOM} onClose={() => undefined} />)}
+          </ChatAppProvider>
+        </QueryClientProvider>
+      </I18nProvider>
+    </TwakeMuiThemeProvider>
+  )
+  return {
+    repository,
+    analytics,
+    // The tests that give none never read it
+    scheduler: scheduler ?? new InMemoryMeetingScheduler()
+  }
+}
+
+/** The tiles are drawn once the room and its rights are read. */
+const paneShown = (): Promise<HTMLElement> => screen.findByTestId('info-search')
+
+/** Lets what comes late (the meetings, the rights) come. */
+const settle = (): Promise<void> =>
+  act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 50))
+  })
+
+/** The section « Meetings » of the pane, once shown. */
+async function meetingsSection(): Promise<HTMLElement> {
+  await screen.findByRole('heading', { name: SECTION })
+  return screen.getByTestId('room-meetings')
+}
+
+/** The titles among `titles` the element shows, in the order it shows them. */
+function titlesIn(element: HTMLElement, titles: readonly string[]): string[] {
+  const text = element.textContent ?? ''
+  return titles
+    .filter(title => text.includes(title))
+    .sort((a, b) => text.indexOf(a) - text.indexOf(b))
+}
+
+const ALL_TITLES = [
+  REVIEW.title,
+  RETRO.title,
+  PLANNING.title,
+  DEMO.title,
+  KICKOFF.title,
+  CREATED.title
+]
+
+/** The « … » of a meeting of the section, open. */
+async function openActionsOf(title: string): Promise<HTMLElement> {
+  const section = await meetingsSection()
+  fireEvent.click(
+    await within(section).findByRole('button', { name: actionsOf(title) })
+  )
+  return screen.findByRole('menu')
+}
+
+const tracked = (analytics: InMemoryAnalytics, name: string): unknown[] =>
+  analytics.events.filter(event => event.name === name)
+
+/** What Calendar does, and what Chat does of it. */
+const fromCalendar = (step: () => void): Promise<void> =>
+  act(async () => {
+    step()
+    await Promise.resolve()
+  })
+
+/** The cards of meetings the timeline of the room holds, by title. */
+const cardTitles = async (
+  repository: InMemoryChatRepository
+): Promise<string[]> =>
+  (await repository.fetchRoomMessages(ROOM)).flatMap(message =>
+    message.calendarEvent ? [message.calendarEvent.title] : []
+  )
+
+describe('the meetings of a room in its info pane', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  describe('the section', () => {
+    it('is absent when the room has no meeting and the user may not associate one', async () => {
+      renderPane({ canChange: false })
+
+      await paneShown()
+      await settle()
+
+      expect(screen.queryByRole('heading', { name: SECTION })).toBeNull()
+      expect(screen.queryByRole('button', { name: ASSOCIATE })).toBeNull()
+    })
+
+    it('offers « Associate a meeting » to a member allowed, in a room without one yet', async () => {
+      renderPane({ canChange: true })
+
+      const section = await meetingsSection()
+
+      expect(
+        within(section).getByRole('button', { name: ASSOCIATE })
+      ).toBeTruthy()
+    })
+
+    it('offers no « Associate a meeting » to a member who may not change them', async () => {
+      renderPane({
+        canChange: false,
+        meetings: [associated('a', REVIEW)]
+      })
+
+      const section = await meetingsSection()
+      await settle()
+
+      expect(within(section).getByText(REVIEW.title)).toBeTruthy()
+      expect(
+        within(section).queryByRole('button', { name: ASSOCIATE })
+      ).toBeNull()
+    })
+
+    it('offers no « Associate a meeting » without the form of Twake Calendar in Chat', async () => {
+      renderPane({ canChange: true, scheduler: null })
+
+      await paneShown()
+      await settle()
+
+      expect(screen.queryByRole('button', { name: ASSOCIATE })).toBeNull()
+      // Nothing to show, nothing to do: no section at all
+      expect(screen.queryByRole('heading', { name: SECTION })).toBeNull()
+    })
+
+    it('shows the next three meetings not yet ended, the soonest first', async () => {
+      renderPane({
+        meetings: [
+          associated('d', DEMO),
+          associated('k', KICKOFF),
+          associated('p', PLANNING),
+          associated('r', REVIEW),
+          associated('t', RETRO)
+        ]
+      })
+
+      const section = await meetingsSection()
+      await within(section).findByText(REVIEW.title)
+
+      expect(titlesIn(section, ALL_TITLES)).toEqual([
+        REVIEW.title,
+        RETRO.title,
+        PLANNING.title
+      ])
+    })
+
+    it('gives each meeting the day of its tile, its title and its hours', async () => {
+      renderPane({ meetings: [associated('r', REVIEW)] })
+
+      const section = await meetingsSection()
+      const title = await within(section).findByText(REVIEW.title)
+      const row = title.closest('li') ?? section
+
+      expect(within(row).getByText('5', { exact: true })).toBeTruthy()
+      expect(within(row).getByText('Jan', { exact: true })).toBeTruthy()
+      // 10:00 – 11:00 UTC, the zone of the reader here, whatever the clock
+      expect(row.textContent).toMatch(/10:00/)
+      expect(row.textContent).toMatch(/11:00/)
+    })
+
+    it('offers « See all » when the room has more meetings than it shows', async () => {
+      renderPane({
+        meetings: [
+          associated('d', DEMO),
+          associated('p', PLANNING),
+          associated('r', REVIEW),
+          associated('t', RETRO)
+        ]
+      })
+
+      const section = await meetingsSection()
+
+      expect(
+        await within(section).findByRole('button', { name: SEE_ALL })
+      ).toBeTruthy()
+    })
+
+    it('offers no « See all » when every meeting shows', async () => {
+      renderPane({
+        meetings: [associated('r', REVIEW), associated('t', RETRO)]
+      })
+
+      const section = await meetingsSection()
+      await within(section).findByText(RETRO.title)
+
+      expect(
+        within(section).queryByRole('button', { name: SEE_ALL })
+      ).toBeNull()
+    })
+
+    it('shows a meeting whose details cannot be read as such', async () => {
+      renderPane({ meetings: [associated('x', null)] })
+
+      const section = await meetingsSection()
+
+      expect(await within(section).findByText(UNAVAILABLE)).toBeTruthy()
+    })
+
+    it('is there in a direct room too', async () => {
+      renderPane({
+        room: aRoom({ id: ROOM, name: 'Bob', kind: 'direct' }),
+        meetings: [associated('r', REVIEW)]
+      })
+
+      const section = await meetingsSection()
+
+      expect(await within(section).findByText(REVIEW.title)).toBeTruthy()
+    })
+  })
+
+  describe('« See all »', () => {
+    const many = [
+      associated('d', DEMO),
+      associated('k', KICKOFF),
+      associated('p', PLANNING),
+      associated('r', REVIEW),
+      associated('t', RETRO)
+    ]
+
+    it('shows every meeting of the room in the pane, the upcoming soonest first', async () => {
+      const { analytics } = renderPane({ meetings: many })
+      const section = await meetingsSection()
+
+      fireEvent.click(
+        await within(section).findByRole('button', { name: SEE_ALL })
+      )
+
+      const back = await screen.findByRole('button', { name: 'Back' })
+      const view = screen.getByTestId('info-panel')
+      expect(view.contains(back)).toBe(true)
+      expect(screen.queryByTestId('room-meetings')).toBeNull()
+      const shown = titlesIn(view, ALL_TITLES)
+      // Every one, the one already ended too
+      expect([...shown].sort()).toEqual(
+        [DEMO, KICKOFF, PLANNING, REVIEW, RETRO].map(m => m.title).sort()
+      )
+      expect(shown.filter(title => title !== KICKOFF.title)).toEqual([
+        REVIEW.title,
+        RETRO.title,
+        PLANNING.title,
+        DEMO.title
+      ])
+      expect(tracked(analytics, 'room_meetings_opened')).toEqual([
+        expect.objectContaining({ roomId: ROOM })
+      ])
+    })
+
+    it('goes back to the info of the room with « Back »', async () => {
+      renderPane({ meetings: many })
+      const section = await meetingsSection()
+      fireEvent.click(
+        await within(section).findByRole('button', { name: SEE_ALL })
+      )
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Back' }))
+
+      expect(await meetingsSection()).toBeTruthy()
+      expect(screen.getByTestId('info-search')).toBeTruthy()
+    })
+  })
+
+  describe('« Associate a meeting »', () => {
+    async function openForm(
+      scheduler: InMemoryMeetingScheduler
+    ): Promise<void> {
+      const section = await meetingsSection()
+      fireEvent.click(
+        within(section).getByRole('button', { name: ASSOCIATE }),
+        { detail: 1 }
+      )
+      await screen.findByRole('dialog')
+      await waitFor(() => {
+        expect(scheduler.scheduled).toHaveLength(1)
+      })
+    }
+
+    it('opens the form of Twake Calendar, in a dialog of Chat', async () => {
+      const { scheduler } = renderPane()
+
+      await openForm(scheduler)
+
+      const [asked] = scheduler.scheduled
+      expect(
+        screen.getByRole('dialog').contains(asked?.container ?? null)
+      ).toBe(true)
+    })
+
+    it('sends the meeting created to the room as its card, and associates it', async () => {
+      const { scheduler, repository, analytics } = renderPane()
+      await openForm(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.ready()
+        scheduler.create(CREATED)
+      })
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull()
+      })
+      const section = await meetingsSection()
+      expect(await within(section).findByText(CREATED.title)).toBeTruthy()
+      await waitFor(async () => {
+        expect(await cardTitles(repository)).toEqual([CREATED.title])
+      })
+      const meetings = await repository.fetchRoomMeetings(ROOM)
+      expect(meetings.meetings.map(entry => entry.meeting?.title)).toEqual([
+        CREATED.title
+      ])
+      expect(tracked(analytics, 'meeting_associated')).toEqual([
+        expect.objectContaining({ roomId: ROOM })
+      ])
+    })
+
+    it('sends and associates nothing when the form is closed without saving', async () => {
+      const { scheduler, repository, analytics } = renderPane()
+      await openForm(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.cancel()
+      })
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull()
+      })
+      await settle()
+      expect(await cardTitles(repository)).toEqual([])
+      expect((await repository.fetchRoomMeetings(ROOM)).meetings).toEqual([])
+      expect(tracked(analytics, 'meeting_associated')).toEqual([])
+      // The way to try again stays
+      const section = await meetingsSection()
+      expect(
+        within(section).getByRole('button', { name: ASSOCIATE })
+      ).toBeTruthy()
+    })
+
+    it('says so when the meeting could not be sent to the room', async () => {
+      const { scheduler, repository, analytics } = renderPane()
+      await openForm(scheduler)
+      repository.failSendingWith('request_failed')
+
+      await fromCalendar(() => {
+        scheduler.ready()
+        scheduler.create(CREATED)
+      })
+
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      expect((await repository.fetchRoomMeetings(ROOM)).meetings).toEqual([])
+      expect(tracked(analytics, 'meeting_associate_failed')).toEqual([
+        expect.objectContaining({ roomId: ROOM })
+      ])
+    })
+  })
+
+  describe('the « … » of a meeting', () => {
+    it('opens the meeting in Calendar by its link', async () => {
+      renderPane({ meetings: [associated('r', REVIEW)] })
+
+      const menu = await openActionsOf(REVIEW.title)
+
+      expect(
+        within(menu)
+          .getByRole('menuitem', { name: SEE_IN_CALENDAR })
+          .getAttribute('href')
+      ).toBe(REVIEW.url)
+    })
+
+    it('offers no « See in your Calendar » for a meeting without a link', async () => {
+      renderPane({
+        meetings: [associated('r', { ...REVIEW, url: null })]
+      })
+
+      const menu = await openActionsOf(REVIEW.title)
+
+      expect(
+        within(menu).queryByRole('menuitem', { name: SEE_IN_CALENDAR })
+      ).toBeNull()
+      expect(within(menu).getByRole('menuitem', { name: REMOVE })).toBeTruthy()
+    })
+
+    it('sends the card of the meeting again with « Share in the room »', async () => {
+      const { repository, analytics } = renderPane({
+        meetings: [associated('r', REVIEW)]
+      })
+      const menu = await openActionsOf(REVIEW.title)
+
+      fireEvent.click(within(menu).getByRole('menuitem', { name: SHARE }))
+
+      await waitFor(async () => {
+        expect(await cardTitles(repository)).toEqual([REVIEW.title])
+      })
+      // Still one association
+      expect(
+        (await repository.fetchRoomMeetings(ROOM)).meetings.map(e => e.id)
+      ).toEqual(['r'])
+      expect(tracked(analytics, 'meeting_shared_again')).toEqual([
+        expect.objectContaining({ roomId: ROOM })
+      ])
+    })
+
+    it('takes the meeting out of the room with « Remove »', async () => {
+      const { repository, analytics } = renderPane({
+        meetings: [associated('r', REVIEW), associated('t', RETRO)]
+      })
+      const menu = await openActionsOf(REVIEW.title)
+
+      fireEvent.click(within(menu).getByRole('menuitem', { name: REMOVE }))
+
+      const section = await meetingsSection()
+      await waitFor(() => {
+        expect(within(section).queryByText(REVIEW.title)).toBeNull()
+      })
+      expect(within(section).getByText(RETRO.title)).toBeTruthy()
+      expect(
+        (await repository.fetchRoomMeetings(ROOM)).meetings.map(e => e.id)
+      ).toEqual(['t'])
+      expect(tracked(analytics, 'meeting_removed')).toEqual([
+        expect.objectContaining({ roomId: ROOM })
+      ])
+    })
+
+    it('offers no « Remove » to a member who may not change them', async () => {
+      renderPane({ canChange: false, meetings: [associated('r', REVIEW)] })
+
+      const menu = await openActionsOf(REVIEW.title)
+
+      expect(
+        within(menu).getByRole('menuitem', { name: SEE_IN_CALENDAR })
+      ).toBeTruthy()
+      expect(within(menu).queryByRole('menuitem', { name: REMOVE })).toBeNull()
+    })
+
+    it('still removes a meeting whose details cannot be read, and offers nothing else', async () => {
+      const { repository } = renderPane({ meetings: [associated('x', null)] })
+      const menu = await openActionsOf(UNAVAILABLE)
+
+      expect(
+        within(menu).queryByRole('menuitem', { name: SEE_IN_CALENDAR })
+      ).toBeNull()
+      expect(within(menu).queryByRole('menuitem', { name: SHARE })).toBeNull()
+      fireEvent.click(within(menu).getByRole('menuitem', { name: REMOVE }))
+
+      await waitFor(async () => {
+        expect((await repository.fetchRoomMeetings(ROOM)).meetings).toEqual([])
+      })
+    })
+
+    it('says so when the meeting could not be removed, and keeps it', async () => {
+      const { repository } = renderPane({ meetings: [associated('r', REVIEW)] })
+      const menu = await openActionsOf(REVIEW.title)
+      repository.failSendingWith('request_failed')
+
+      fireEvent.click(within(menu).getByRole('menuitem', { name: REMOVE }))
+
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      const section = await meetingsSection()
+      expect(within(section).getByText(REVIEW.title)).toBeTruthy()
+    })
+  })
+})
