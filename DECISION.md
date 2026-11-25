@@ -11221,9 +11221,10 @@ Clément: « L'oeil doit être dans le coin en haut à droite au-dessus du bouto
 - Nothing else of D803 changes.
 - `src/ds/Composer/Composer.tsx`, `Preview.tsx`, `ComposerBar.tsx`, `ClassicBar.tsx`, `FormatToolbar.tsx`; spec `Composer.preview.spec.tsx`; e2e `composer-preview.e2e.ts` (nightly).
 
-## D809. Smaller faces on the row of a thread (asked by Clément, 2026-11-25; updates D800)
+## D809. Smaller faces and label on the row of a thread (asked by Clément, 2026-11-25; updates D800)
 
 Clément: « les avatars sur la ligne des threads […] doivent être plus petits », on the web and in the mobile app (twake-on-matrix).
 
 - The faces of the people who replied, on the « N comments » row at the foot of a thread root, are 20 px instead of 24 px. The rest of D800 holds: three at most, the most recent first, the 2 px overlap and ring, the 24 px thread icon, the label.
-- `src/ui/MessageThreadCard.tsx`; spec `MessageItem.threadRow.spec.tsx`. The e2e `threads` keeps checking the row; the size is checked by the unit spec.
+- The label « N comments » follows the text size of the settings (D261) and sits 2 px under the message body: `rem(13)` on a `rem(18)` line (body `rem(15)`), the size of the reaction chips. It was a fixed 14 px. Clément: « faut que ça soit de la même taille que tout le texte de l'app et paramétrable depuis les settings, voire 1 ou 2 plus petit ».
+- `src/ui/MessageThreadCard.tsx`, `src/ds/ThreadCard/ThreadCard.tsx`; specs `MessageItem.threadRow.spec.tsx`, `ThreadCard.spec.tsx`, `src/app/textScaleThreadCard.spec.tsx`. The e2e `threads` keeps checking the row; the size is checked by the unit spec.
