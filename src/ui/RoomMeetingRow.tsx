@@ -1,0 +1,166 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useState, type MouseEvent, type ReactElement } from 'react'
+
+import { CalendarToday, Dots, Icon, Share, Trash } from '@linagora/twake-icons'
+import {
+  ListItem,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem
+} from '@linagora/twake-mui'
+
+import { type InputMethod } from '@/application/analytics/events'
+import { meetingCardWhen, meetingTile } from '@/domain/meeting'
+import { type Result } from '@/domain/result'
+import { type RoomMeeting } from '@/domain/roomMeetings'
+import { IconAction } from '@/ds/IconAction/IconAction'
+import { DateTile } from '@/ds/MeetingCard/MeetingCardParts'
+import { Stack } from '@/ds/Stack/Stack'
+
+import { inputOf } from './analyticsCapture'
+import { useChatApp } from './chatAppContext'
+import { chatKeys } from './queries'
+import { showActionFailed } from './toasts'
+import { useI18n } from './useI18n'
+
+/**
+ * One meeting associated with a room: the date tile of its card (D769), its
+ * title and when it is, in the zone of the reader, and its « … »: « See in
+ * your Calendar » (a link of Calendar only), « Share in the room » and
+ * « Remove » for who may change the meetings. A meeting whose card cannot
+ * be read says « Details unavailable », still removable.
+ *
+ * How it works: the menu is local state of the row (`useState`); a share
+ * or a removal goes through the use cases of `app.meetings`, says a failure
+ * in a toast, and reads the meetings of the room again (TanStack Query), as
+ * the sync would.
+ *
+ * Used by: RoomMeetings, RoomMeetingsView.
+ */
+export function RoomMeetingRow({
+  roomId,
+  entry,
+  canChange
+}: {
+  roomId: string
+  entry: RoomMeeting
+  canChange: boolean
+}): ReactElement {
+  const { t, lang } = useI18n()
+  const { app, accountKey, twakeCalendarUrl } = useChatApp()
+  const queryClient = useQueryClient()
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const { meeting } = entry
+  const title = meeting?.title ?? t('meeting.detailsUnavailable')
+  const calendarLink = calendarLinkOf(meeting?.url, twakeCalendarUrl)
+  const run =
+    (
+      write: (
+        roomId: string,
+        id: string,
+        input: InputMethod
+      ) => Promise<Result<string>>
+    ): ((event: MouseEvent) => void) =>
+    event => {
+      setAnchor(null)
+      void write(roomId, entry.id, inputOf(event.nativeEvent)).then(result => {
+        if (!result.ok) showActionFailed(t, result.error)
+        return queryClient.invalidateQueries({
+          queryKey: chatKeys.roomMeetings(accountKey, roomId)
+        })
+      })
+    }
+  const readerZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  return (
+    <ListItem
+      data-testid="room-meeting"
+      secondaryAction={
+        <IconAction
+          size="small"
+          label={t('meeting.actionsOf', { title })}
+          aria-haspopup="menu"
+          onClick={event => {
+            setAnchor(event.currentTarget)
+          }}
+        >
+          <Icon icon={Dots} size={16} />
+        </IconAction>
+      }
+    >
+      <Stack direction="row" gap={1.5} align="center" grow>
+        {meeting ? (
+          <DateTile {...meetingTile(meeting, lang, readerZone)} />
+        ) : null}
+        <ListItemText
+          primary={title}
+          secondary={
+            meeting ? meetingCardWhen(meeting, lang, readerZone).when : null
+          }
+          slotProps={{ primary: { noWrap: true } }}
+        />
+      </Stack>
+      <Menu
+        anchorEl={anchor}
+        open={anchor !== null}
+        onClose={() => {
+          setAnchor(null)
+        }}
+      >
+        {calendarLink ? (
+          <MenuItem
+            component="a"
+            href={calendarLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => {
+              setAnchor(null)
+            }}
+          >
+            <ListItemIcon>
+              <Icon icon={CalendarToday} />
+            </ListItemIcon>
+            <ListItemText primary={t('meeting.seeInCalendar')} />
+          </MenuItem>
+        ) : null}
+        {/* In an encrypted room a share moves the pointer: a state write */}
+        {canChange && meeting ? (
+          <MenuItem
+            data-testid="room-meeting-share"
+            onClick={run(app.meetings.shareMeeting)}
+          >
+            <ListItemIcon>
+              <Icon icon={Share} />
+            </ListItemIcon>
+            <ListItemText primary={t('meeting.share')} />
+          </MenuItem>
+        ) : null}
+        {canChange ? (
+          <MenuItem
+            data-testid="room-meeting-remove"
+            onClick={run(app.meetings.removeMeeting)}
+          >
+            <ListItemIcon>
+              <Icon icon={Trash} />
+            </ListItemIcon>
+            <ListItemText primary={t('meeting.remove')} />
+          </MenuItem>
+        ) : null}
+      </Menu>
+    </ListItem>
+  )
+}
+
+/**
+ * The link of the meeting only when it is a page of the Calendar of the
+ * deployment: « See in your Calendar » vouches for it (as the card does).
+ */
+function calendarLinkOf(
+  url: string | null | undefined,
+  calendarUrl: string | null | undefined
+): string | null {
+  if (!url || !calendarUrl) return null
+  // A web link: the domain read it so (readMeetingContent); a broken config
+  // never throws in render
+  return URL.parse(url)?.origin === URL.parse(calendarUrl)?.origin ? url : null
+}
