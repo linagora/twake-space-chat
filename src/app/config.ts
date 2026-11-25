@@ -22,6 +22,8 @@ declare global {
     SENTRY_ENVIRONMENT?: string
     SENTRY_FEEDBACK_ENABLED?: string
     ASSISTANT_CREATOR_USER_ID?: string
+    /** The Release notes room (`!id:server` or `#alias:server`) « Reload » opens. */
+    RELEASE_NOTES_ROOM?: string
   }
 }
 
@@ -46,6 +48,11 @@ export interface AppConfig {
   /** Twake Mail, where « Send an e-mail » of a profile opens; null: none. */
   twakeMailUrl: string | null
   twakeCalendarUrl: string | null
+  /**
+   * The Release notes room of the deployment, an id or an alias with its
+   * server, where « Reload » of the new version dialog lands; null: none.
+   */
+  releaseNotesRoom: string | null
   /** The service of the public pages of the Broadcasts (D90); null: no link. */
   publicPagesUrl: string | null
   /** The Twake SSO, for the services that want its token (Drive); null: none. */
@@ -115,6 +122,15 @@ function readAssistantCreatorId(value: string | undefined): string | null {
   return userId
 }
 
+// A room id or an alias, with its server: `!notes:server`, `#notes:server`
+const ROOM_ID_OR_ALIAS = /^[!#][^:\s]+:\S+$/
+
+/** The Release notes room, trimmed, or null when it names no room. */
+function readRoomIdOrAlias(value: string | undefined): string | null {
+  const room = value?.trim() ?? ''
+  return ROOM_ID_OR_ALIAS.test(room) ? room : null
+}
+
 const DEFAULT_HOMESERVER_URL = 'https://matrix.linagora.com'
 // The Sygnal gateway of Twake, and the app it serves (as the Flutter web client)
 const DEFAULT_PUSH_GATEWAY_URL = 'https://push.twake.app/_matrix/push/v1/notify'
@@ -158,6 +174,7 @@ export function readConfig(
     twakeMailUrl: readBaseUrl(source.TWAKE_MAIL_URL),
     twakeCalendarUrl: readBaseUrl(source.TWAKE_CALENDAR_URL),
     publicPagesUrl: readBaseUrl(source.PUBLIC_PAGES_URL),
+    releaseNotesRoom: readRoomIdOrAlias(source.RELEASE_NOTES_ROOM),
     sso:
       ssoUrl && source.SSO_CLIENT_ID
         ? { url: ssoUrl, clientId: source.SSO_CLIENT_ID }
