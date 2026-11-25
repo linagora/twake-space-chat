@@ -225,6 +225,49 @@ describe('Timeline', () => {
     expect(size.scrollTop).toBe(1633 - 663)
   })
 
+  // Same bug, the list pinning itself first: its ResizeObserver brings it
+  // down, and in the same frame, before the scroll event of that pin, the
+  // last message takes its height and the owner moves to the bottom
+  // (useTimelinePlace.toBottom). The one scroll event lands lower than the
+  // pin left the list
+  it('stays at the bottom when its owner moves there before the scroll event of its own pin', () => {
+    const { element, size, atBottom, onScroll, resized } = renderLaidOut(true, {
+      scrollHeight: 1511,
+      clientHeight: 663
+    })
+    resized()
+    expect(size.scrollTop).toBe(1511 - 663)
+
+    size.scrollHeight = 1572
+    atBottom.current = true
+    element.scrollTop = element.scrollHeight
+    expect(size.scrollTop).toBe(909)
+    // The « New messages » separator and the author's name, then the event
+    size.scrollHeight = 1633
+    fireEvent.scroll(element)
+
+    expect(atBottom.current).toBe(true)
+    expect(onScroll).toHaveBeenLastCalledWith(true)
+    expect(size.scrollTop).toBe(1633 - 663)
+  })
+
+  it('lets the reader leave the bottom by going up before the scroll event of its pin', () => {
+    const { element, size, atBottom, onScroll, resized } = renderLaidOut(true, {
+      scrollHeight: 1572,
+      clientHeight: 663
+    })
+    resized()
+    expect(size.scrollTop).toBe(909)
+
+    // The reader goes up before the event of that pin arrives
+    size.scrollTop = 700
+    fireEvent.scroll(element)
+
+    expect(atBottom.current).toBe(false)
+    expect(onScroll).toHaveBeenLastCalledWith(false)
+    expect(size.scrollTop).toBe(700)
+  })
+
   it('lets the reader leave the bottom after a move to the bottom made by its owner', () => {
     const { element, size, atBottom, onScroll } = renderLaidOut(true, {
       scrollHeight: 1572,
