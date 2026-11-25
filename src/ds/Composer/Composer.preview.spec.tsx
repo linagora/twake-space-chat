@@ -238,6 +238,42 @@ describe('Composer, where the eye button is', () => {
     expect(isBefore(eye(), field())).toBe(true)
   })
 
+  // 0.18.0 drew the eye at the left of the row (Clément, 2026-11-25): the
+  // row places its direct children, so the child that holds the eye is the
+  // one read, not the button inside it
+  const placeOfEye = (): { item: HTMLElement; row: HTMLElement } => {
+    let item = eye()
+    while (item.parentElement && !item.parentElement.contains(field()))
+      item = item.parentElement
+    const row = item.parentElement
+    if (!row) throw new Error('the eye is not in the row of the text')
+    return { item, row }
+  }
+  const orderOf = (element: Element): number =>
+    Number(getComputedStyle(element).order || '0')
+
+  it.each(['new', 'classic'] as const)(
+    'is drawn last of the row of the text, at its right (%s layout)',
+    layout => {
+      renderComposer({ layout })
+
+      const { item, row } = placeOfEye()
+      const others = [...row.children].filter(child => child !== item)
+      expect(getComputedStyle(row).display).toBe('flex')
+      expect(others.length).toBeGreaterThan(0)
+      expect(orderOf(item)).toBeGreaterThan(Math.max(...others.map(orderOf)))
+    }
+  )
+
+  it.each(['new', 'classic'] as const)(
+    'is drawn at the top of the row of the text (%s layout)',
+    layout => {
+      renderComposer({ layout })
+
+      expect(getComputedStyle(placeOfEye().item).alignSelf).toBe('flex-start')
+    }
+  )
+
   it('renders the message in the classic layout too', () => {
     renderComposer({ layout: 'classic' })
     typeInto('Salut **ça va** ?')
