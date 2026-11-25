@@ -196,6 +196,8 @@ interface Seed {
   contacts?: readonly Contact[]
   /** What the user has read of the room, as the sync says it. */
   readStates?: readonly RoomReadState[]
+  /** The ids of the pinned messages of the room, the last pinned last. */
+  pinnedIds?: readonly string[]
   /** The presence of the people; none: no presence. */
   presence?: InMemoryPresence
 }
@@ -253,6 +255,7 @@ function renderPane(seed: Seed, props: PaneProps = {}): Pane {
   }
   repository.ignoredUsers = seed.ignoredUsers ?? []
   repository.roomEvents[ROOM] = seed.events ?? []
+  if (seed.pinnedIds) repository.pinnedIds.set(ROOM, [...seed.pinnedIds])
   if (seed.deletedBefore !== undefined) {
     repository.deletedChats = { [ROOM]: { before_ts: seed.deletedBefore } }
   }
@@ -2289,6 +2292,79 @@ describe('ChatPane', () => {
 
       expect(await screen.findByTestId('leave-call')).toBeTruthy()
       expect(screen.queryByTestId('call-detach')).toBeNull()
+    })
+
+    // In a meeting the band of the pinned messages is not needed (Clément,
+    // 2026-11-25): none while the user is in the call of the room, the band
+    // as before outside it.
+    describe('the band of its pinned messages', () => {
+      /** « Pinned message » and its text, not the button of the list. */
+      const PINNED_BAND = /^chat\.pinned\s*Standup at ten$/
+      const pinnedBand = (): HTMLElement | null =>
+        screen.queryByRole('button', { name: PINNED_BAND })
+
+      it.each([
+        ['a channel', { room: channel(), info: anInfo() }],
+        ['a direct message', DIRECT]
+      ] as const)(
+        'shows above %s while the user is not in its call',
+        async (_kind, seed) => {
+          renderPane({
+            ...seed,
+            messages: [said],
+            pinnedIds: ['$said'],
+            hasCalls: true
+          })
+
+          expect(
+            await screen.findByRole('button', { name: PINNED_BAND })
+          ).toBeTruthy()
+        }
+      )
+
+      it.each([
+        ['a channel', { room: channel(), info: anInfo() }, 'General'],
+        ['a direct message', DIRECT, 'Peer']
+      ] as const)(
+        'goes away above %s once the user is in its call',
+        async (_kind, seed, name) => {
+          const pane = renderPane({
+            ...seed,
+            messages: [said],
+            pinnedIds: ['$said'],
+            hasCalls: true
+          })
+          await opened(name)
+          await screen.findByRole('button', { name: PINNED_BAND })
+
+          await pane.joinCall()
+          await screen.findByTestId('leave-call')
+
+          expect(pinnedBand()).toBeNull()
+        }
+      )
+
+      it('shows again once the user left the call', async () => {
+        const pane = renderPane({
+          room: channel(),
+          info: anInfo(),
+          messages: [said],
+          pinnedIds: ['$said'],
+          hasCalls: true
+        })
+        await opened()
+        await screen.findByRole('button', { name: PINNED_BAND })
+        await pane.joinCall()
+
+        fireEvent.click(await screen.findByTestId('leave-call'))
+
+        await waitFor(() => {
+          expect(screen.queryByTestId('leave-call')).toBeNull()
+        })
+        expect(
+          await screen.findByRole('button', { name: PINNED_BAND })
+        ).toBeTruthy()
+      })
     })
   })
 

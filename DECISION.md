@@ -11120,3 +11120,10 @@ On chat-ng, a row « mentioned you » whose message was a reply in a thread open
 - A mention, or a reaction on a message of the user, read from a reply in a thread carries the root of its thread (`threadId`, `threadOfReply` of `src/adapters/matrix/threadRoot.ts`, the rule the pins already used); its row opens `/rooms/:roomId?thread=<root>&event=<id>`: the window of the thread, scrolled to the message and highlighted, as a pin does (D3, `messageTarget` of `src/domain/message.ts`, shared with `pinnedLink`). Any other row is unchanged (`?event=` alone in the main timeline).
 - Also seen: the room showed no message newer than 09:57 until a reload. Ruled out as a cause: the jump to a reply of a thread; `/context` returns no main timeline for it and the view stays on the latest messages, held or not, in the clear or encrypted (`threadReplyJump.integration.spec.ts`). Most likely the stopped sync of D796, not proven.
 - `src/adapters/matrix/readActivity.ts`, `MatrixPins.ts`, `threadRoot.ts`, `src/domain/activity.ts`, `activityFeed.ts`, `message.ts`, `src/ui/ActivityScreen.tsx`, `pinnedLink.ts`; specs `readActivity.threadLink.spec.ts`, `activityFeed.spec.ts`, `ActivityScreen.spec.tsx`; e2e `activity-thread-link.e2e.ts` (nightly).
+
+## D798. No pinned band during a call (Clément, 2026-11-25)
+
+- **What**: while the user is in the call of the room on screen (`useIsCallInRoom`), the band of its pinned messages above the conversation is not drawn; it comes back when they leave the call. The pins of a thread window keep their band.
+- **Why**: Clément, 2026-11-25: in a meeting the band takes room above the call and the conversation for nothing.
+- A call detached to its floating window (D571) or popped out of the tab (D618) no longer shows beside the conversation: the band of the room is drawn again.
+- `src/ui/ChatPaneTop.tsx` (`isInCall`), `ChatPane.tsx`; spec `ChatPane.spec.tsx`; e2e `pinned-bar-in-call.e2e.ts` (nightly).
