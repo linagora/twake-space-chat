@@ -62,7 +62,6 @@ import { TRANSLATE_PROMPTS, type ScribePrompt } from '@/domain/scribe'
 import { extractLinks } from '@/domain/sharedContent'
 import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
-import { CallLine } from '@/ds/CallLine/CallLine'
 import { FileChip } from '@/ds/FileChip/FileChip'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
@@ -83,17 +82,18 @@ import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { RichText } from '@/ds/RichText/RichText'
 import { SeenBy } from '@/ds/SeenBy/SeenBy'
 import { Stack } from '@/ds/Stack/Stack'
-import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
 import { DoneAll, ExpandMore, Forward, Smiley } from '@/ds/icons'
 import { EASE_OUT, MENU_TIMEOUT } from '@/ds/motion'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
 
+import { CallMessage } from './CallMessage'
 import { LinkPreview } from './LinkPreview'
 import { useMessageEmails } from './MailCompose'
 import { MeetingMessage } from './MeetingMessage'
 import { notifyMessageFailed } from './MessageDialogs'
+import { MessageThreadCard } from './MessageThreadCard'
 import { TranslatedText, useMessageTranslation } from './MessageTranslation'
 import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
@@ -101,12 +101,7 @@ import { QuestionAnswers } from './QuestionAnswers'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
-import {
-  formatAge,
-  formatCallDuration,
-  formatFileSize,
-  formatTime
-} from './format'
+import { formatFileSize, formatTime } from './format'
 import { EmojiPickerPanel, RoomImageViewer, RoomPdfViewer } from './lazyPanels'
 import { messageLabel, shortQuote } from './messageLabel'
 import { moveToThreadItems, useMoveToThread } from './moveToThreadItem'
@@ -1271,70 +1266,9 @@ function MessageItemView({
         />
       ) : null}
       {thread && onOpenThread ? (
-        <ThreadCard
-          data-testid="thread-card"
-          countLabel={t('chat.messageCount', {
-            smart_count: thread.replyCount
-          })}
-          lastAuthor={thread.lastReply?.senderName ?? null}
-          lastText={thread.lastReply?.text ?? null}
-          lastWhen={
-            thread.lastReply
-              ? formatAge(thread.lastReply.sentAt, Date.now(), lang)
-              : null
-          }
-          isUnread={thread.unread.unreadCount > 0}
-          unreadLabel={t('rooms.unread', {
-            smart_count: thread.unread.unreadCount
-          })}
-          onClick={() => {
-            onOpenThread(thread.threadId)
-          }}
-        />
+        <MessageThreadCard thread={thread} onOpenThread={onOpenThread} />
       ) : null}
     </MessageBubble>
-  )
-}
-
-/**
- * A call is one bubble with nothing to act on (Clément, 2026-11-13): no
- * author, no menu, no reactions, so it skips the rest of `MessageItemView`.
- *
- * Used by: MessageItem.
- */
-function CallMessage({
-  message,
-  isHighlighted
-}: {
-  message: Message
-  isHighlighted?: boolean
-}): ReactElement | null {
-  const { t, lang } = useI18n()
-  const display = useDisplayPreferences()
-  const { call } = message
-  if (!call) return null
-  const isMissed = call.outcome !== 'answered'
-  return (
-    <CallLine
-      anchorId={`message-${message.id}`}
-      isHighlighted={isHighlighted}
-      isDense={display.density === 'compact'}
-      isOwn={message.isOwn}
-      isVideo={call.isVideo}
-      direction={message.isOwn ? 'out' : isMissed ? 'missed' : 'in'}
-      title={t(`chat.call.${call.direction}${call.isVideo ? 'Video' : ''}`)}
-      status={
-        isMissed
-          ? t(
-              call.outcome === 'canceled'
-                ? 'chat.call.canceled'
-                : 'chat.call.missed'
-            )
-          : formatCallDuration(call.durationMs ?? 0, lang)
-      }
-      tone={isMissed ? 'error' : 'success'}
-      time={formatTime(message.sentAt, lang, display.clock)}
-    />
   )
 }
 
@@ -1342,12 +1276,20 @@ function CallMessage({
  * Memoised: a page of history adds thirty messages, the hundreds already
  * there must not render again. The query keeps the identity of an unchanged
  * message (structural sharing), and `actions` is cached per message.
+ * A call, and the root of a call thread that carries its call, is drawn by
+ * `CallMessage` and skips the rest of `MessageItemView`.
  */
 export const MessageItem = memo(function MessageItem(
   props: ComponentProps<typeof MessageItemView>
 ): ReactElement {
   return props.message.call ? (
-    <CallMessage message={props.message} isHighlighted={props.isHighlighted} />
+    <CallMessage
+      roomId={props.roomId}
+      call={props.message.call}
+      message={props.message}
+      isHighlighted={props.isHighlighted}
+      onOpenThread={props.onOpenThread}
+    />
   ) : (
     <MessageItemView {...props} />
   )

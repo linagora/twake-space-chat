@@ -2,12 +2,13 @@
 // 2026-11-13): a bare camera or phone, a bold title, a status under it (a
 // red « Missed » or « Canceled », or a green duration, each after an arrow)
 // and the time at the right. Own calls stand on the right in the colour of own
-// bubbles, the others on the left. It takes its words from its caller and has
-// no action. Candidate for twake-ui.
-import { type ReactElement } from 'react'
+// bubbles, the others on the left. It takes its words from its caller; the
+// call card of a call thread (2026-11-25) adds its « Join » (`join`) and the
+// card of its thread (`children`). Candidate for twake-ui.
+import { type ReactElement, type ReactNode } from 'react'
 
 import { Icon } from '@linagora/twake-icons'
-import { Box, Typography, useTheme } from '@linagora/twake-mui'
+import { Box, Button, Typography, useTheme } from '@linagora/twake-mui'
 
 import { AVATAR_GAP, AVATAR_SIZE } from '../MessageBubble/MessageBubble'
 import { CallHandset, Videocam, icon } from '../icons'
@@ -29,9 +30,9 @@ export interface CallLineProps {
   direction: 'missed' | 'in' | 'out'
   /** « Incoming Video Call ». */
   title: string
-  /** « Missed », « Canceled » or a duration. */
+  /** « Missed », « Canceled », « Ongoing » or a duration. */
   status: string
-  /** `error`: nobody answered (red); `success`: a duration (green). */
+  /** `error`: nobody answered (red); `success`: a duration or a call that goes on (green). */
   tone: 'error' | 'success'
   time: string
   /** `id` of the row, so that the timeline finds it (`message-<id>`). */
@@ -40,6 +41,33 @@ export interface CallLineProps {
   isHighlighted?: boolean
   /** Compact density: the space above is that of a dense MessageBubble. */
   isDense?: boolean
+  /** « Join » of a call that goes on, before the time; absent: no button. */
+  join?: { label: string; onClick: () => void }
+  /** Under the call, across the bubble: the card of its thread. */
+  children?: ReactNode
+}
+
+/**
+ * « Join » of a call that goes on: the green of the theme, one word on one
+ * line, a target above the 24 px of WCAG 2.2. Its static test id names the
+ * click in the analytics (`ui_clicked`).
+ */
+function JoinButton({
+  label,
+  onClick
+}: NonNullable<CallLineProps['join']>): ReactElement {
+  return (
+    <Button
+      size="small"
+      variant="contained"
+      color="success"
+      data-testid="call-line-join"
+      onClick={onClick}
+      sx={{ flexShrink: 0, whiteSpace: 'nowrap', minHeight: 28 }}
+    >
+      {label}
+    </Button>
+  )
 }
 
 /**
@@ -48,7 +76,8 @@ export interface CallLineProps {
  * Reads its colours from `theme.vars`, so they follow the dark scheme. The
  * group is named « title, status » for a screen reader.
  *
- * Used by: MessageItem (a message that is a call).
+ * Used by: CallMessage (a message that is a call, or the root of a call
+ * thread).
  */
 export function CallLine({
   isOwn,
@@ -60,7 +89,9 @@ export function CallLine({
   time,
   anchorId,
   isHighlighted,
-  isDense = false
+  isDense = false,
+  join,
+  children
 }: CallLineProps): ReactElement {
   const palette = useTheme().vars.palette
 
@@ -88,6 +119,8 @@ export function CallLine({
         data-own={String(isOwn)}
         sx={{
           display: 'flex',
+          // The card of the thread takes a line of its own, under the call
+          flexWrap: 'wrap',
           alignItems: 'center',
           gap: 1.5,
           maxWidth: 'min(75%, 360px)',
@@ -138,6 +171,7 @@ export function CallLine({
             {status}
           </Typography>
         </Box>
+        {join ? <JoinButton {...join} /> : null}
         <Typography
           variant="caption"
           sx={{
@@ -148,6 +182,10 @@ export function CallLine({
         >
           {time}
         </Typography>
+        {/* Its own line under the call; without a thread it takes no space */}
+        <Box sx={{ flexBasis: '100%', '&:empty': { display: 'none' } }}>
+          {children}
+        </Box>
       </Box>
     </Box>
   )

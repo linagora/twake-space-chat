@@ -162,7 +162,9 @@
       "outgoing": "Llamada saliente",
       "outgoingVideo": "Videollamada saliente",
       "missed": "Perdida",
-      "canceled": "Cancelada"
+      "canceled": "Cancelada",
+      "ongoing": "En curso",
+      "join": "Unirse"
     },
     "thread": "Hilo",
     "messageCount": "%{smart_count} mensaje |||| %{smart_count} mensajes",

@@ -162,7 +162,9 @@
       "outgoing": "Исходящий звонок",
       "outgoingVideo": "Исходящий видеозвонок",
       "missed": "Пропущен",
-      "canceled": "Отменён"
+      "canceled": "Отменён",
+      "ongoing": "Идёт",
+      "join": "Присоединиться"
     },
     "thread": "Ветка",
     "messageCount": "%{smart_count} сообщение |||| %{smart_count} сообщения |||| %{smart_count} сообщений",

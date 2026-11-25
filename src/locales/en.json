@@ -162,7 +162,9 @@
       "outgoing": "Outgoing Call",
       "outgoingVideo": "Outgoing Video Call",
       "missed": "Missed",
-      "canceled": "Canceled"
+      "canceled": "Canceled",
+      "ongoing": "Ongoing",
+      "join": "Join"
     },
     "thread": "Thread",
     "messageCount": "%{smart_count} message |||| %{smart_count} messages",
