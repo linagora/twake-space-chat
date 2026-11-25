@@ -172,7 +172,11 @@ function AuthorButton({
           minWidth: 24,
           minHeight: 24,
           textAlign: 'left',
-          [CAN_HOVER]: { '&:hover': { textDecoration: 'underline' } },
+          // The name underlines on hover; the round avatar never does, the
+          // whole circle is the target (Clément, 2026-11-25)
+          ...(!isRound && {
+            [CAN_HOVER]: { '&:hover': { textDecoration: 'underline' } }
+          }),
           '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
         }}
       >
