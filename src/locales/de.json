@@ -1216,7 +1216,17 @@
     "participants": "%{smart_count} Teilnehmer |||| %{smart_count} Teilnehmer",
     "answerLabel": "Teilnehmen?",
     "yes": "Ja",
-    "no": "Nein"
+    "no": "Nein",
+    "section": "Besprechungen",
+    "associate": "Besprechung zuordnen",
+    "seeAll": "Alle anzeigen",
+    "allTitle": "Besprechungen des Raums",
+    "share": "Im Raum teilen",
+    "remove": "Entfernen",
+    "detailsUnavailable": "Details nicht verfügbar",
+    "actionsOf": "Aktionen für %{title}",
+    "associateCard": "Dem Raum zuordnen",
+    "associatedToast": "Besprechung zu den Rauminfos hinzugefügt"
   },
   "status": {
     "set": "Meinen Status festlegen",

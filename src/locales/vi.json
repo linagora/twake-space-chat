@@ -1216,7 +1216,17 @@
     "participants": "%{smart_count} người tham gia",
     "answerLabel": "Bạn sẽ tham gia?",
     "yes": "Có",
-    "no": "Không"
+    "no": "Không",
+    "section": "Cuộc họp",
+    "associate": "Liên kết cuộc họp",
+    "seeAll": "Xem tất cả",
+    "allTitle": "Cuộc họp của phòng",
+    "share": "Chia sẻ trong phòng",
+    "remove": "Gỡ",
+    "detailsUnavailable": "Không có thông tin chi tiết",
+    "actionsOf": "Thao tác cho %{title}",
+    "associateCard": "Liên kết với phòng",
+    "associatedToast": "Đã thêm cuộc họp vào thông tin phòng"
   },
   "status": {
     "set": "Đặt trạng thái của tôi",

@@ -1216,7 +1216,17 @@
     "participants": "%{smart_count} участник |||| %{smart_count} участника |||| %{smart_count} участников",
     "answerLabel": "Примете участие?",
     "yes": "Да",
-    "no": "Нет"
+    "no": "Нет",
+    "section": "Встречи",
+    "associate": "Привязать встречу",
+    "seeAll": "Показать все",
+    "allTitle": "Встречи комнаты",
+    "share": "Поделиться в комнате",
+    "remove": "Убрать",
+    "detailsUnavailable": "Подробности недоступны",
+    "actionsOf": "Действия: %{title}",
+    "associateCard": "Привязать к комнате",
+    "associatedToast": "Встреча добавлена в сведения о комнате"
   },
   "status": {
     "set": "Задать мой статус",

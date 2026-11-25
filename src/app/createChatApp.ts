@@ -265,6 +265,7 @@ import {
   makeFetchConversationOf,
   makeAdoptConversation
 } from '@/application/useCases/roomManagement'
+import { makeRoomMeetings } from '@/application/useCases/roomMeetings'
 import {
   makeFetchRoomNotificationPrefs,
   makeSetRoomNotificationPrefs
@@ -711,6 +712,8 @@ export function createChatApp(deps: {
       editPoll: polls ? makeEditPoll({ polls, analytics }) : null,
       sendGif: gifs ? makeSendGif({ gifs, sendAttachment, analytics }) : null
     },
+    /** The meetings associated with a room (lot 3 of Meetings in Chat). */
+    meetings: makeRoomMeetings({ chatRepository, analytics }),
     /** « Schedule message » (#1185); null without the port (tests). */
     scheduled: scheduledMessages
       ? makeScheduledMessages({ scheduledMessages, analytics })

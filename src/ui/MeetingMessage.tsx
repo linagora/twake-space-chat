@@ -7,6 +7,7 @@ import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import {
   type AnnouncedMeeting,
   meetingCardWhen,
+  meetingTile,
   zoneCity
 } from '@/domain/meeting'
 import { type RoomMemberDetail } from '@/domain/roomManagement'
@@ -53,12 +54,7 @@ export function MeetingMessage({
   const { app, accountKey, userId, twakeCalendarUrl } = useChatApp()
   const readerZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   // The day on the tile: the one « When » starts on
-  const tileZone = meeting.allDay ? 'UTC' : readerZone
-  const start = new Date(meeting.start)
-  const part = (options: Intl.DateTimeFormatOptions): string =>
-    new Intl.DateTimeFormat(lang, { ...options, timeZone: tileZone }).format(
-      start
-    )
+  const tile = meetingTile(meeting, lang, readerZone)
   const { when, zone: offset } = meetingCardWhen(meeting, lang, readerZone)
   const zone = zoneLine(offset, zoneCity(readerZone), t)
   const video = labelled(
@@ -88,8 +84,8 @@ export function MeetingMessage({
     <>
       <MeetingCard
         title={meeting.title}
-        month={part({ month: 'short' })}
-        day={part({ day: 'numeric' })}
+        month={tile.month}
+        day={tile.day}
         whenLabel={t('meeting.when')}
         when={when}
         zone={zone}
@@ -172,9 +168,9 @@ function useAttendeeAvatars(
  * otherwise its host, so that a look-alike address (another host, a user
  * part, `http:`) never borrows the name of a service; `isService` says
  * which, for the card to draw only a vouched link as the join. Null without
- * a link.
+ * a link. Used by: MeetingMessage, RoomMeetingRow (its « Join »).
  */
-function labelled(
+export function labelled(
   href: string | null,
   service: string | null | undefined,
   label: string

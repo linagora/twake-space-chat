@@ -196,7 +196,7 @@ export function readMeetingContent(value: unknown): AnnouncedMeeting | null {
  *   gives no zone or one `Intl` does not know
  */
 export function meetingMessageText(
-  meeting: CreatedMeeting,
+  meeting: CreatedMeeting | AnnouncedMeeting,
   lang: string,
   senderZone: string
 ): string {
@@ -281,6 +281,24 @@ export function meetingCardWhen(
     when: `${capitalized(day)} · ${hours}`,
     zone: zoneOffset(lang, timeZone, start)
   }
+}
+
+/**
+ * The month and day of the date tile of a meeting: the day it starts for the
+ * reader (`timeZone`), an all-day meeting read in UTC, the same everywhere.
+ */
+export function meetingTile(
+  meeting: Pick<MeetingEvent, 'start' | 'allDay'>,
+  lang: string,
+  timeZone: string
+): { month: string; day: string } {
+  const start = new Date(meeting.start)
+  const part = (options: Intl.DateTimeFormatOptions): string =>
+    new Intl.DateTimeFormat(lang, {
+      ...options,
+      timeZone: meeting.allDay ? 'UTC' : timeZone
+    }).format(start)
+  return { month: part({ month: 'short' }), day: part({ day: 'numeric' }) }
 }
 
 function capitalized(text: string): string {

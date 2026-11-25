@@ -54,6 +54,8 @@ export const chatKeys = {
     ['ownProfileEditable', accountKey] as const,
   pins: (accountKey: string, roomId: string) =>
     ['pins', accountKey, roomId] as const,
+  roomMeetings: (accountKey: string, roomId: string) =>
+    ['room-meetings', accountKey, roomId] as const,
   contactsVisibility: (accountKey: string) =>
     ['contactsVisibility', accountKey] as const,
   dismissedQuestions: (accountKey: string) =>
@@ -234,6 +236,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   ownProfile: true,
   ownProfileEditable: false,
   pins: true,
+  'room-meetings': true,
   contactsVisibility: true,
   dismissedQuestions: true,
   questionPopups: true,
@@ -324,6 +327,7 @@ const ROOM_SCOPED: ReadonlySet<string> = new Set([
   'permissions',
   'members',
   'pins',
+  'room-meetings',
   'thread',
   'thread-resolution',
   'thread-follow',
@@ -896,6 +900,21 @@ export const pinsQuery = (app: ChatApp, accountKey: string, roomId: string) =>
   queryOptions({
     queryKey: chatKeys.pins(accountKey, roomId),
     queryFn: () => app.messages.fetchPins(roomId)
+  })
+
+/**
+ * The meetings associated with a room and whether the user may change them:
+ * the section « Meetings » of its info pane, its « See all », and
+ * « Associate with the room » of a card. Read again with the room's state.
+ */
+export const roomMeetingsQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.roomMeetings(accountKey, roomId),
+    queryFn: () => app.meetings.fetchRoomMeetings(roomId)
   })
 
 /**

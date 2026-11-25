@@ -1216,7 +1216,17 @@
     "participants": "%{smart_count} partecipante |||| %{smart_count} partecipanti",
     "answerLabel": "Partecipi?",
     "yes": "Sì",
-    "no": "No"
+    "no": "No",
+    "section": "Riunioni",
+    "associate": "Associa una riunione",
+    "seeAll": "Vedi tutto",
+    "allTitle": "Riunioni della stanza",
+    "share": "Condividi nella stanza",
+    "remove": "Rimuovi",
+    "detailsUnavailable": "Dettagli non disponibili",
+    "actionsOf": "Azioni di %{title}",
+    "associateCard": "Associa alla stanza",
+    "associatedToast": "Riunione aggiunta alle info della stanza"
   },
   "status": {
     "set": "Imposta il mio stato",

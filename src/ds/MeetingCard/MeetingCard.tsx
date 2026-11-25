@@ -11,10 +11,9 @@ import { Box, Button, Typography } from '@linagora/twake-mui'
 
 import { AvatarStack } from '../AvatarStack/AvatarStack'
 import { IconAction } from '../IconAction/IconAction'
-import { modifiedClick } from '../RichText/modifiedClick'
 import { Videocam } from '../icons'
 import { visuallyHidden } from '../visuallyHidden'
-import { CardLink, DateTile } from './MeetingCardParts'
+import { CardLink, DateTile, JoinLink } from './MeetingCardParts'
 
 export interface MeetingCardProps {
   title: string
@@ -208,27 +207,14 @@ function VideoRow({
       }}
     >
       {video.isService ? (
-        // The orange of Calendar: the warning of the theme, which follows
-        // the dark scheme
-        <Button
-          variant="contained"
-          color="warning"
-          component="a"
+        <JoinLink
           href={video.href}
-          target="_blank"
-          rel="noopener noreferrer"
+          onJoinClick={onJoinClick}
+          isWide
           data-testid="meeting-join"
-          startIcon={<Icon icon={Videocam} />}
-          // One line (a label of one or two words): on a phone the space
-          // of « Tham gia » broke it in two at 196 px, the bubble of 320 px
-          sx={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap' }}
-          onClick={event => {
-            if (!modifiedClick(event) && onJoinClick?.(video.href))
-              event.preventDefault()
-          }}
         >
           {video.label}
-        </Button>
+        </JoinLink>
       ) : (
         // Not through onJoinClick: a link nobody vouches for never opens
         // in the call window of Twake Space

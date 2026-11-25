@@ -1,6 +1,6 @@
 // Local design system: an entry of an actions menu: icon, label, and in red
 // when it destroys something (Delete chat, Leave). Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+import { type MouseEvent, type ReactElement, type ReactNode } from 'react'
 
 import { ListItemIcon, ListItemText, MenuItem } from '@linagora/twake-mui'
 
@@ -23,7 +23,8 @@ export function MenuAction({
   trailing?: ReactNode
   disabled?: boolean
   'data-testid'?: string
-  onClick: () => void
+  /** Gets the click, whose input method analytics reads (`inputOf`). */
+  onClick: (event: MouseEvent<HTMLElement>) => void
 }): ReactElement {
   const isDense = useDense()
   return (

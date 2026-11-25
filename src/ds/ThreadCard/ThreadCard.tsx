@@ -8,6 +8,7 @@ import { Icon } from '@linagora/twake-icons'
 import { Box, ButtonBase, useTheme } from '@linagora/twake-mui'
 
 import { CAN_HOVER } from '@/ds/hover'
+import { rem } from '@/ds/rem'
 
 import { AvatarStack } from '../AvatarStack/AvatarStack'
 import { ResolvedMark } from '../ResolvedMark/ResolvedMark'
@@ -21,7 +22,7 @@ const MAX_AVATARS = 3
 export interface ThreadCardProps {
   /** « 3 comments »: the name of the button. */
   countLabel: string
-  /** The people who replied, most recent first, 24 px each; three show. */
+  /** The people who replied, most recent first, 20 px each; three show. */
   avatars: readonly ReactNode[]
   isUnread: boolean
   /** « 2 unread messages »: said, and drawn as a dot (not by colour alone). */
@@ -100,8 +101,9 @@ export function ThreadCard({
       <Box
         component="span"
         sx={{
-          fontSize: 14,
-          lineHeight: '20px',
+          // 2 px under the message body, scaled by the text size (D261)
+          fontSize: rem(13),
+          lineHeight: rem(18),
           fontWeight: 500,
           letterSpacing: '0.25px',
           color: palette.primary.main

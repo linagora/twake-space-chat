@@ -15,6 +15,7 @@ import {
   BOT_COMMANDS_TYPE,
   CALL_MEMBER_TYPE,
   GIFS_STATE_TYPE,
+  MEETING_KEY,
   PAGE_STYLE_TYPE,
   PUBLIC_PAGE_STATE_TYPE,
   SCRIBE_STATE_TYPE,
@@ -82,7 +83,9 @@ const REQUIRED_STATE = [
   [THREAD_RESOLVED, '*'],
   // A request to bring an assistant in, and the answers to it (D132)
   [ASSISTANT_REQUEST_TYPE, '*'],
-  [ASSISTANT_CONSENT_TYPE, '*']
+  [ASSISTANT_CONSENT_TYPE, '*'],
+  // The meetings of the room (lot 3 of Meetings in Chat), one per state key
+  [MEETING_KEY, '*']
 ]
 const TIMELINE_LIMIT = 20
 const SYNC_TIMEOUT_MS = 30_000
