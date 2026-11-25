@@ -111,7 +111,7 @@ function memberBadge(member: RoomMemberDetail, t: Translate): string | null {
   return member.role === 'member' ? null : t(roleKey(member))
 }
 
-/** A control of a member's row, shown on hover. */
+/** A control of a member's row, inside its `Reveal`. */
 function MemberAction({
   label,
   icon,
@@ -124,16 +124,14 @@ function MemberAction({
   'data-testid': string
 }): ReactElement {
   return (
-    <Reveal>
-      <IconAction
-        size="small"
-        label={label}
-        data-testid={testId}
-        onClick={onClick}
-      >
-        <Icon icon={icon} size={14} />
-      </IconAction>
-    </Reveal>
+    <IconAction
+      size="small"
+      label={label}
+      data-testid={testId}
+      onClick={onClick}
+    >
+      <Icon icon={icon} size={14} />
+    </IconAction>
   )
 }
 
@@ -170,25 +168,30 @@ function MemberRow({
             {badge}
           </Typography>
         ) : null}
-        {canBan ? (
-          <MemberAction
-            label={t('members.banName', { name: member.name })}
-            data-testid="member-ban"
-            icon={Forbidden}
-            onClick={() => {
-              onBan(member)
-            }}
-          />
-        ) : null}
-        {canRemove ? (
-          <MemberAction
-            label={t('members.remove', { name: member.name })}
-            data-testid="member-remove"
-            icon={Trash}
-            onClick={() => {
-              onRemove(member)
-            }}
-          />
+        {canBan || canRemove ? (
+          // Over the badge on hover: at rest the badge ends every row alike
+          <Reveal>
+            {canBan ? (
+              <MemberAction
+                label={t('members.banName', { name: member.name })}
+                data-testid="member-ban"
+                icon={Forbidden}
+                onClick={() => {
+                  onBan(member)
+                }}
+              />
+            ) : null}
+            {canRemove ? (
+              <MemberAction
+                label={t('members.remove', { name: member.name })}
+                data-testid="member-remove"
+                icon={Trash}
+                onClick={() => {
+                  onRemove(member)
+                }}
+              />
+            ) : null}
+          </Reveal>
         ) : null}
       </HoverRow>
     </ListItem>
