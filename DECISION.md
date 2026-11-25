@@ -11212,7 +11212,7 @@ Asked by Clément: in a channel the call left two items, the root of its thread 
 - **Limits.** The push worker (`public/push-display.js`) keeps the rule of MSC4075: the push carries no `origin_server_ts`, so a closed tab still drops such a ring. Other clients (Element, the mobile app) drop it too: the fix there is the clock of the caller. The phone rings as a call only with CallKit/PushKit in the mobile app (twake-on-matrix), which has neither. A call started by another client without a root within 12 h of an earlier one shows that root « Ongoing » (D105's known limit).
 - Analytics: no new event; « Join » is a control captured by its test id (`call-line-join`).
 
-## Dxxx. The eye of the preview in the top right corner of the field (asked by Clément, 2026-11-25; updates D803)
+## D807. The eye of the preview in the top right corner of the field (asked by Clément, 2026-11-25; updates D803)
 
 Clément: « L'oeil doit être dans le coin en haut à droite au-dessus du bouton bleu d'envoi ».
 
