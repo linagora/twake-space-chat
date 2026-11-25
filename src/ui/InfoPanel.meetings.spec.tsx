@@ -14,7 +14,9 @@ import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { I18nProvider } from '@/app/i18n'
+import { type SupportedLanguage } from '@/app/languages'
 import { ACCESSIBLE_THEME } from '@/app/theme'
+import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { type AnnouncedMeeting } from '@/domain/meeting'
 import { type RoomInfo } from '@/domain/message'
 import { type Room } from '@/domain/room'
@@ -61,10 +63,19 @@ jest.mock('react-router', () => ({
   useNavigationType: () => 'POP',
   NavigationType: { Replace: 'REPLACE', Pop: 'POP', Push: 'PUSH' }
 }))
+// Twake Space is the other side of a frame: whether it takes a call is
+// played here
+jest.mock('@/app/twakeSpace', () => ({
+  ...jest.requireActual<Record<string, unknown>>('@/app/twakeSpace'),
+  openCallInTwakeSpace: jest.fn()
+}))
 
 const ME = '@me:twake.test'
 const ROOM = '!room:twake.test'
 const CALENDAR = 'https://twake.test/calendar'
+const MEET = 'https://meet.twake.test'
+const VIDEO = 'https://meet.twake.test/abc-defg-hij'
+const JOIN = 'Join'
 
 const SECTION = 'Meetings'
 const ASSOCIATE = 'Associate a meeting'
@@ -149,6 +160,9 @@ interface Seed {
   scheduler?: InMemoryMeetingScheduler | null
   /** The Twake Calendar of the deployment; null: none. */
   calendarUrl?: string | null
+  /** The Meet of the deployment; null: none. */
+  meetUrl?: string | null
+  lang?: SupportedLanguage
 }
 
 interface Pane {
@@ -162,7 +176,9 @@ function renderPane({
   canChange = true,
   room = aRoom({ id: ROOM, name: 'General' }),
   scheduler = new InMemoryMeetingScheduler(),
-  calendarUrl = CALENDAR
+  calendarUrl = CALENDAR,
+  meetUrl = MEET,
+  lang = 'en'
 }: Seed = {}): Pane {
   stubMediaBrowser()
   const repository = new InMemoryChatRepository({
@@ -185,11 +201,12 @@ function renderPane({
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics,
+    meetUrl,
     ...(scheduler ? { meetingScheduler: scheduler } : {})
   })
   render(
     <TwakeMuiThemeProvider themeOptions={ACCESSIBLE_THEME}>
-      <I18nProvider lang="en">
+      <I18nProvider lang={lang}>
         <QueryClientProvider
           client={
             new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -624,6 +641,244 @@ describe('the meetings of a room in its info pane', () => {
       expect(tracked(analytics, 'meeting_associate_failed')).toEqual([
         expect.objectContaining({ roomId: ROOM })
       ])
+    })
+  })
+
+  // The plan, lot 3: « Join » while one is on (start ≤ now < end), with its
+  // video conference, as « Join » of its card in the timeline
+  describe('« Join » while a meeting is on', () => {
+    /** Today, 10:30 UTC: Stand-up is on, Lunch is ahead, Sync is over. */
+    const NOW = '2099-01-04T10:30:00Z'
+    const STANDUP = meeting(
+      'Stand-up',
+      '2099-01-04T10:00:00Z',
+      '2099-01-04T11:00:00Z',
+      { videoConferenceUrl: VIDEO }
+    )
+    const LUNCH = meeting(
+      'Lunch talk',
+      '2099-01-04T12:00:00Z',
+      '2099-01-04T13:00:00Z',
+      { videoConferenceUrl: VIDEO }
+    )
+    const SYNC = meeting(
+      'Sync',
+      '2099-01-04T09:00:00Z',
+      '2099-01-04T10:00:00Z',
+      { videoConferenceUrl: VIDEO }
+    )
+
+    /** Freezes the clock of `Date` at that instant; every timer still runs. */
+    const clockAt = (iso: string): void => {
+      jest.useFakeTimers({
+        now: new Date(iso),
+        doNotFake: [
+          'hrtime',
+          'nextTick',
+          'performance',
+          'queueMicrotask',
+          'requestAnimationFrame',
+          'cancelAnimationFrame',
+          'requestIdleCallback',
+          'cancelIdleCallback',
+          'setImmediate',
+          'clearImmediate',
+          'setInterval',
+          'clearInterval',
+          'setTimeout',
+          'clearTimeout'
+        ]
+      })
+    }
+
+    beforeEach(() => {
+      clockAt(NOW)
+      jest.mocked(openCallInTwakeSpace).mockReset()
+    })
+
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    /** The row of a meeting, by its title, once shown in `container`. */
+    async function rowOf(
+      container: HTMLElement,
+      title: string
+    ): Promise<HTMLElement> {
+      const shown = await within(container).findByText(title)
+      return shown.closest('li') ?? container
+    }
+
+    /** The view « See all », open, with all of `meetings`. */
+    async function seeAll(): Promise<HTMLElement> {
+      const section = await meetingsSection()
+      fireEvent.click(
+        await within(section).findByRole('button', { name: SEE_ALL })
+      )
+      await screen.findByRole('button', { name: 'Back' })
+      return screen.getByTestId('info-panel')
+    }
+
+    it('offers « Join » on the meeting that is on, to its video conference in a tab', async () => {
+      renderPane({
+        meetings: [associated('s', STANDUP), associated('r', REVIEW)]
+      })
+
+      const row = await rowOf(await meetingsSection(), STANDUP.title)
+
+      const join = await within(row).findByRole('link', { name: JOIN })
+      expect(join.getAttribute('href')).toBe(VIDEO)
+      expect(join.getAttribute('target')).toBe('_blank')
+      expect(join.getAttribute('rel')).toContain('noopener')
+    })
+
+    it('offers « Join » from the very start of the meeting', async () => {
+      clockAt(STANDUP.start)
+      renderPane({ meetings: [associated('s', STANDUP)] })
+
+      const row = await rowOf(await meetingsSection(), STANDUP.title)
+
+      expect(await within(row).findByRole('link', { name: JOIN })).toBeTruthy()
+    })
+
+    it('joins inside Twake Space as « Join » of the card does', async () => {
+      jest.mocked(openCallInTwakeSpace).mockReturnValue(true)
+      renderPane({ meetings: [associated('s', STANDUP)] })
+      const row = await rowOf(await meetingsSection(), STANDUP.title)
+
+      const isFollowed = fireEvent.click(
+        await within(row).findByRole('link', { name: JOIN })
+      )
+
+      expect(openCallInTwakeSpace).toHaveBeenCalledWith(VIDEO, MEET)
+      // Twake Space opens its call window: no tab
+      expect(isFollowed).toBe(false)
+    })
+
+    it('opens the video conference in a tab off Twake Space', async () => {
+      jest.mocked(openCallInTwakeSpace).mockReturnValue(false)
+      renderPane({ meetings: [associated('s', STANDUP)] })
+      const row = await rowOf(await meetingsSection(), STANDUP.title)
+
+      const join = await within(row).findByRole('link', { name: JOIN })
+
+      expect(fireEvent.click(join)).toBe(true)
+    })
+
+    it('names « Join » in the language of the reader, as the card', async () => {
+      renderPane({ lang: 'fr', meetings: [associated('s', STANDUP)] })
+
+      const section = await screen.findByTestId('room-meetings')
+      const row = await rowOf(section, STANDUP.title)
+
+      expect(
+        (
+          await within(row).findByRole('link', { name: 'Rejoindre' })
+        ).getAttribute('href')
+      ).toBe(VIDEO)
+    })
+
+    it('offers no « Join » on a meeting not started yet', async () => {
+      renderPane({
+        meetings: [associated('s', STANDUP), associated('l', LUNCH)]
+      })
+      const section = await meetingsSection()
+      await within(section).findByRole('link', { name: JOIN })
+
+      const row = await rowOf(section, LUNCH.title)
+
+      expect(within(row).queryByRole('link', { name: JOIN })).toBeNull()
+      // The one that is on has it: one « Join » in the section
+      expect(within(section).getAllByRole('link', { name: JOIN })).toHaveLength(
+        1
+      )
+    })
+
+    it('offers no « Join » on a meeting without a video conference', async () => {
+      renderPane({
+        meetings: [
+          associated('s', { ...STANDUP, videoConferenceUrl: null }),
+          associated('l', LUNCH)
+        ]
+      })
+      const section = await meetingsSection()
+      await rowOf(section, STANDUP.title)
+      await settle()
+
+      expect(within(section).queryByRole('link', { name: JOIN })).toBeNull()
+    })
+
+    // As the card: « Join » vouches for a link of the Meet of the deployment
+    it('offers no « Join » on a video conference that is not of Meet', async () => {
+      renderPane({
+        meetings: [
+          associated('s', {
+            ...STANDUP,
+            videoConferenceUrl: 'https://meet.twake.test.evil.test/abc'
+          })
+        ]
+      })
+      const section = await meetingsSection()
+      await rowOf(section, STANDUP.title)
+      await settle()
+
+      expect(within(section).queryByRole('link', { name: JOIN })).toBeNull()
+    })
+
+    describe('in « See all »', () => {
+      const many = [
+        associated('s', STANDUP),
+        associated('y', SYNC),
+        associated('l', LUNCH),
+        associated('r', REVIEW),
+        associated('t', RETRO),
+        associated('p', PLANNING)
+      ]
+
+      it('offers « Join » on the meeting that is on', async () => {
+        renderPane({ meetings: many })
+
+        const row = await rowOf(await seeAll(), STANDUP.title)
+
+        expect(
+          (await within(row).findByRole('link', { name: JOIN })).getAttribute(
+            'href'
+          )
+        ).toBe(VIDEO)
+      })
+
+      it('offers « Join » neither on a meeting over nor on one ahead', async () => {
+        renderPane({ meetings: many })
+        const view = await seeAll()
+        await within(await rowOf(view, STANDUP.title)).findByRole('link', {
+          name: JOIN
+        })
+
+        expect(
+          within(await rowOf(view, SYNC.title)).queryByRole('link', {
+            name: JOIN
+          })
+        ).toBeNull()
+        expect(
+          within(await rowOf(view, LUNCH.title)).queryByRole('link', {
+            name: JOIN
+          })
+        ).toBeNull()
+        expect(within(view).getAllByRole('link', { name: JOIN })).toHaveLength(
+          1
+        )
+      })
+
+      it('offers no « Join » once the meeting has ended, at its very end', async () => {
+        clockAt(STANDUP.end)
+        renderPane({ meetings: many })
+
+        const view = await seeAll()
+        await rowOf(view, STANDUP.title)
+        await settle()
+
+        expect(within(view).queryByRole('link', { name: JOIN })).toBeNull()
+      })
     })
   })
 
