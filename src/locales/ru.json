@@ -960,7 +960,9 @@
     "accessibility": "Специальные возможности",
     "grayscale": "Оттенки серого (дальтонизм)",
     "highContrast": "Высокая контрастность",
-    "markdownPreview": "Предпросмотр Markdown"
+    "markdownPreview": "Предпросмотр Markdown",
+    "calls": "Звонки",
+    "popOutCalls": "Открывать звонки в отдельном окне"
   },
   "frame": {
     "offline": "Вы не в сети. Чат обновится, когда появится соединение.",
