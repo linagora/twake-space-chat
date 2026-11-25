@@ -11266,7 +11266,7 @@ Reported by rezk2ll (audit): someone on the same server makes an unnamed invite-
 - Risk: a real conversation made by a third party (a bridge, an admin) and named nowhere is no longer found by « Message »; it stays in the room list, and `m.direct` or an `is_direct` invitation still adopts it.
 - `src/adapters/matrix/directPairs.ts` (`isUnnamedPairWith`, shared by `directSelection.ts` and `directRooms.ts`); spec `directRooms.spec.ts`.
 
-## D814. The Drive picker shows the skeleton of Drive while it loads (Crash-- (CTO), 2026-11-25; completes D36)
+## D814. The Drive picker shows the skeleton of Drive while it loads (Crash--, CTO, 2026-11-25; completes D36)
 
 While the picker loads, the dialog of Drive (D36) shows `DrivePickerSkeleton` of `@linagora/twake-app-skeleton/drive`, the one Twake Calendar shows: the Drive logotype, the toolbar and rows of files, until `onReady`. The close button of the dialog stays over it; the box of the picker is `aria-busy` meanwhile.
 
