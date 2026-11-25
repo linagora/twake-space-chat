@@ -334,6 +334,21 @@ describe('the meetings of a room in its info pane', () => {
       expect(screen.queryByRole('heading', { name: SECTION })).toBeNull()
     })
 
+    it('offers no « Associate a meeting » where the deployment has no Twake Calendar', async () => {
+      renderPane({
+        canChange: true,
+        calendarUrl: null,
+        meetings: [associated('r', REVIEW)]
+      })
+
+      const section = await meetingsSection()
+      await within(section).findByText(REVIEW.title)
+
+      expect(
+        within(section).queryByRole('button', { name: ASSOCIATE })
+      ).toBeNull()
+    })
+
     it('shows the next three meetings not yet ended, the soonest first', async () => {
       renderPane({
         meetings: [
@@ -662,11 +677,7 @@ describe('the meetings of a room in its info pane', () => {
     )
 
     it('offers no « See in your Calendar » where the deployment has no Twake Calendar', async () => {
-      renderPane({
-        calendarUrl: null,
-        scheduler: null,
-        meetings: [associated('r', REVIEW)]
-      })
+      renderPane({ calendarUrl: null, meetings: [associated('r', REVIEW)] })
 
       const menu = await openActionsOf(REVIEW.title)
 
