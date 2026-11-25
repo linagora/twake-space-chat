@@ -11229,7 +11229,7 @@ Clément: « les avatars sur la ligne des threads […] doivent être plus petit
 - The label « N comments » follows the text size of the settings (D261) and sits 2 px under the message body: `rem(13)` on a `rem(18)` line (body `rem(15)`), the size of the reaction chips. It was a fixed 14 px. Clément: « faut que ça soit de la même taille que tout le texte de l'app et paramétrable depuis les settings, voire 1 ou 2 plus petit ».
 - `src/ui/MessageThreadCard.tsx`, `src/ds/ThreadCard/ThreadCard.tsx`; specs `MessageItem.threadRow.spec.tsx`, `ThreadCard.spec.tsx`, `src/app/textScaleThreadCard.spec.tsx`. The e2e `threads` keeps checking the row; the size is checked by the unit spec.
 
-## Dxxx. The meetings of a room: a section of its info, kept as state (asked by Clément, 2026-11-20 and 2026-11-25; lot 3 of « Meetings in Chat », completes D769)
+## D810. The meetings of a room: a section of its info, kept as state (asked by Clément, 2026-11-20 and 2026-11-25; lot 3 of « Meetings in Chat », completes D769)
 
 The plan of « Meetings in Chat » (`docs/meetings-in-chat-plan.md`, lot 3, « Encrypted rooms » decided by Clément on 2026-11-25): a channel or a direct room keeps the meetings it is about, under its tiles.
 
