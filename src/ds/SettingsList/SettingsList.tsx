@@ -38,6 +38,8 @@ export interface SettingsListProps {
   onSelect: (id: string) => void
   /** The block of the user is a button that opens their Profile. */
   onOpenProfile: () => void
+  /** Profile on screen: the block of the user is selected as a row would be. */
+  isProfileSelected?: boolean
   signOutLabel: string
   signOutIcon: ReactNode
   onSignOut: () => void
@@ -50,6 +52,7 @@ export function SettingsList({
   selectedId,
   onSelect,
   onOpenProfile,
+  isProfileSelected = false,
   signOutLabel,
   signOutIcon,
   onSignOut
@@ -65,14 +68,31 @@ export function SettingsList({
     minHeight: isDense ? 40 : 56,
     ...(isDense && { py: 0.5 })
   } as const
+  // Light blue, as the Twake Chat mockup selects a conversation
+  const selectable = {
+    [CAN_HOVER]: { '&:hover': { backgroundColor: palette.action.hover } },
+    '&.Mui-selected, &.Mui-selected:hover': {
+      backgroundColor: palette.action.selected,
+      color: palette.primary.main
+    }
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <SidebarHeader title={title} level={2} />
+      {/* The way to Profile, which has no row of its own: the same inset
+          as the rows, so that its chevron lines up with theirs */}
       <ListItemButton
         data-testid="settings-profile"
+        selected={isProfileSelected}
+        aria-current={isProfileSelected ? 'page' : undefined}
         onClick={onOpenProfile}
-        sx={{ gap: 2, px: 2, py: isDense ? 1 : 2 }}
+        sx={{
+          ...row,
+          minHeight: undefined,
+          py: isDense ? 1 : 2,
+          ...selectable
+        }}
       >
         {profile.avatar}
         <Box sx={{ minWidth: 0, flexGrow: 1 }}>
@@ -108,17 +128,7 @@ export function SettingsList({
                 onClick={() => {
                   onSelect(section.id)
                 }}
-                sx={{
-                  ...row,
-                  // Light blue, as the Twake Chat mockup selects a conversation
-                  [CAN_HOVER]: {
-                    '&:hover': { backgroundColor: palette.action.hover }
-                  },
-                  '&.Mui-selected, &.Mui-selected:hover': {
-                    backgroundColor: palette.action.selected,
-                    color: palette.primary.main
-                  }
-                }}
+                sx={{ ...row, ...selectable }}
               >
                 <ListItemIcon
                   sx={{

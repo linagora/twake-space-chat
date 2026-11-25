@@ -60,6 +60,7 @@ import {
 import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
 import { TRANSLATE_PROMPTS, type ScribePrompt } from '@/domain/scribe'
 import { extractLinks } from '@/domain/sharedContent'
+import { TILE } from '@/ds/AlbumGrid/AlbumGrid'
 import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
 import { CallLine } from '@/ds/CallLine/CallLine'
@@ -253,8 +254,9 @@ export function MessageToolbarFor({
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
   const moreButton = useRef<HTMLButtonElement>(null)
   // A touch screen has no hover and iOS sends no contextmenu: a finger held
-  // on the message opens this menu where it is (D634), as on a room row
-  useLongPressAround(moreButton, '[data-message-hover]', place => {
+  // on the message opens this menu where it is (D634), as on a room row; the
+  // menu of an image of an album, on its tile alone
+  useLongPressAround(moreButton, `${TILE}, [data-message-hover]`, place => {
     setPoint(place)
     setMoreAnchor(moreButton.current)
   })

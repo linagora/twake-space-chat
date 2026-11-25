@@ -1,22 +1,25 @@
 // Local design system: images sent together, as a grid of square tiles in
 // one bubble (D89). Two columns; the last of an odd count takes both. Each
-// tile holds its image, a menu shown on hover and keyboard focus, and its
-// reactions over the foot of the image, so that every row keeps its height.
+// tile holds its image, a menu shown on hover and keyboard focus (a long
+// press opens its « … » menu on a touch screen, D634), and its reactions
+// over the foot of the image, so that every row keeps its height.
 // Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
-import { CAN_HOVER, CANNOT_HOVER } from '@/ds/hover'
+import { CAN_HOVER } from '@/ds/hover'
 import { useMenuAtPointer } from '@/ds/menuAtPointer'
 
 /** The side of a square tile, in pixels: two make the width of an image. */
 const ALBUM_TILE = 158
 const GAP = 4
-/** The menu of a tile on hover, focus, or always on a touch screen. */
+/** The menu of a tile on hover or keyboard focus. */
 const SHOWN = { opacity: 1, pointerEvents: 'auto' } as const
 /** The « … » of a tile, whose menu a right click opens. */
 export const TILE_MORE = '.album-tile-menu [aria-haspopup="menu"]'
+/** A tile: a long press on it opens the menu of its « … » (D634). */
+export const TILE = '[data-testid="album-tile"]'
 
 /** The size of the image of a tile. */
 export function albumTileSize(isWide: boolean): {
@@ -60,7 +63,7 @@ export function AlbumTile({
   isHighlighted: boolean
   image: ReactNode
   menu?: ReactNode
-  /** Over the foot of the image, on a plate readable over any picture. */
+  /** Over the foot of the image: opaque pills, readable over any picture. */
   reactions?: ReactNode
   /** Out of the flow: a dialog, as the viewer. */
   footer?: ReactNode
@@ -95,15 +98,14 @@ export function AlbumTile({
         // and would leave its row shown under the pointer on the next tile
         '& .album-tile-menu': { opacity: 0, pointerEvents: 'none' },
         '&:has(:focus-visible) .album-tile-menu': SHOWN,
-        // Not on a touch screen: the first tap would only show it (iOS), and
-        // Safari does not focus a tapped button: always shown there
+        // Not on a touch screen, where it stays hidden: a long press opens
+        // the menu of the tile instead, as on a message (D634)
         [CAN_HOVER]: {
           '&:hover .album-tile-menu': SHOWN,
           // Above the row of a neighbour with keyboard focus, which is at 1
           // among the tiles: on a tie the later tile would win
           '&:hover': { zIndex: 2 }
-        },
-        [CANNOT_HOVER]: { '& .album-tile-menu': SHOWN }
+        }
       }}
     >
       {image}
@@ -134,9 +136,14 @@ export function AlbumTile({
             right: 4,
             bottom: 4,
             display: 'flex',
-            '& > *': {
-              borderRadius: 2,
-              px: 0.5,
+            // The pills are opaque already; the « +N » beside them, plain
+            // text of ReactionChips, gets the paper to stay readable
+            '& > * > span': {
+              display: 'inline-flex',
+              alignItems: 'center',
+              height: 24,
+              px: 0.75,
+              borderRadius: '12px',
               backgroundColor: 'background.paper'
             }
           }}

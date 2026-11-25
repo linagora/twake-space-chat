@@ -62,7 +62,8 @@ export function ContactSections({
           {title}
         </Typography>
       </Stack>
-      <ListRows>
+      {/* A checkbox before the avatar moves the name: the line goes across */}
+      <ListRows hasAvatars={!start}>
         {people.map(contact => (
           <ContactRow
             key={contact.userId}

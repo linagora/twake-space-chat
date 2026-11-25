@@ -171,6 +171,13 @@ const DENSE_AVATAR_SIZE = { top: 32, child: 24 }
 /** The bottom-right corner of the avatar, a little past its edge. */
 const CORNER = { position: 'absolute', right: -2, bottom: -2 } as const
 
+/**
+ * The line between two rows at the top of a list: from the start of the name
+ * (inset 8 + button padding 16 + avatar + gap 8) to the right padding of the
+ * button, in px. Shared with `ListRows`, whose rows have the same insets.
+ */
+export const ROW_LINE = { left: 32 + AVATAR_SIZE.top, right: 24 } as const
+
 /** The size of the avatar of a row: 48 px as Figma, 32 px under a space. */
 export const roomAvatarSize = (depth: number, isDense: boolean): number => {
   const sizes = isDense ? DENSE_AVATAR_SIZE : AVATAR_SIZE
@@ -740,10 +747,7 @@ export function RoomRow({
               content: '""',
               position: 'absolute',
               top: 0,
-              // From the start of the name (inset 8 + button padding 16 +
-              // avatar + gap 8) to the right padding of the button, in px
-              left: 32 + AVATAR_SIZE.top,
-              right: 24,
+              ...ROW_LINE,
               borderTop: 1,
               borderColor: 'divider'
             }

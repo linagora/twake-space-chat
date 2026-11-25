@@ -267,6 +267,14 @@ interface OpenSubmenu {
   isFocused: boolean
 }
 
+/** Keeps the submenu inside the viewport on both axes, 8 px from its edges. */
+const SUBMENU_INSIDE_SCREEN = [
+  {
+    name: 'preventOverflow',
+    options: { altAxis: true, tether: false, padding: 8 }
+  }
+]
+
 /**
  * The submenu of an item of the menu of a message: a Popper beside the item,
  * drawn inside the menu, so that it takes no pointer and hides nothing.
@@ -302,6 +310,10 @@ function Submenu({
       disablePortal
       // Out of the scroll box of the menu, which would cut it
       popperOptions={{ strategy: 'fixed' }}
+      // Beside the item, on the left when the right lacks room; where
+      // neither side has room (a phone, the menu at its right edge), it
+      // slides along the item, over the menu, rather than off the screen
+      modifiers={SUBMENU_INSIDE_SCREEN}
       sx={{ zIndex: 1 }}
     >
       <Paper
