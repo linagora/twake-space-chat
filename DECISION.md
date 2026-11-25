@@ -11346,3 +11346,15 @@ The account « IA de Clément » (`@cguyon-bot`) and the bridge `@cs-bridge-bot`
 - **Matrix spec** (D418): not concerned, a preference of the device.
 - **Risk**: a slow first click may lose the gesture on some browsers; the call then stays in the page.
 - `src/ui/calls/popOut.ts`, `src/ui/calls/useJoinCall.ts`, `src/ui/calls/PipCall.tsx`, `src/ui/AppearanceSettings.tsx`, `src/ui/displayPreferences.ts`; e2e `calls.e2e.ts`.
+
+## D822. A weekly snapshot of the Personalization options, rage clicks and the kind of a room opened (asked by Clément, 2026-11-25; completes D404, D651, D805)
+
+> « On a ajouté l'analytics trop tard [...] trouver un moyen pour faire une collecte globale [...] periodiquement [...] même sans changement, pour pouvoir dire à chaque instant T on a X personnes qui ont pris option 1-A »
+
+- **Snapshot**: once per ISO week (UTC), each browser that consented sends `settings_snapshot` with the current value of every option of Settings › Personalization, even when nothing changed, after the options kept in the account data are read. The week sent is kept in `localStorage` (`twake-chat.analytics-snapshot`, `STORAGE_KEYS.analyticsSnapshot`), never written before a yes; storage blocked: nothing is sent, so a browser is never counted at every visit. It also carries coarse families of the client: `browser`, `os`, `isInstalled`, `isEmbedded`, `accountCount` (1 to 5), never the user agent nor the status.
+- **Rage click**: three clicks or more on the same static control within one second send one `ui_rage_clicked { target, view, count }` when the burst ends; a click without a static id neither counts nor ends it.
+- **Room kind**: `room_opened` carries `kind` (`direct`, `discussion`, `broadcast`, `space`, `unknown`), read from the room list in memory beside the open.
+- **Why**: the change events existed (D651), but options chosen before analytics reached PostHog were unknown; product wants the share of each option at any time, the clients in use, the DMs opened, and signs of a bug or a misunderstanding. The plan of questions, signals and dashboards is `docs/analytics-plan.md`.
+- **Unit**: the browser, not the person (D805): someone on two browsers counts twice, as the display options are kept per browser anyway.
+- **Risk**: the combination of about twenty values is close to a fingerprint of the browser; it carries no id and shares the visit id of D805 only. `room_opened` reads the whole room list for one kind (not measured; a port reading one room if the open of a large account slows down).
+- `src/ui/settingsSnapshot.ts`, `src/ui/useSettingsSnapshot.ts`, `src/ui/analyticsCapture.ts` (`createRageDetector`), `src/ui/usePageCapture.ts`, `src/application/useCases/navigation.ts`; `docs/analytics.md`, `docs/analytics-plan.md`.
