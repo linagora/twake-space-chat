@@ -11188,7 +11188,7 @@ Clément: the time took a whole line and the reactions another one under it, wit
 - **Risk**: on a short message the bubble now widens when a reaction comes (D746 kept its width and grew its height). The first reaction still moves the list down by 16 px, the place of the pills under the bubble, 12 px less than before.
 - `src/ds/MessageBubble/MessageBubble.tsx`; spec `MessageBubble.spec.tsx`; e2e `message-stable.e2e.ts` (nightly).
 
-## D805. Analytics are fully anonymous: a visit id and the deployment, no user (Clément, 2026-11-25; updates D24, D26, D404)
+## D806. Analytics are fully anonymous: a visit id and the deployment, no user (Clément, 2026-11-25; updates D24, D26, D404)
 
 - **What**: no event says who did it. The side service publishes no `twakeactor`, `twakeactorid` nor `twakeorg` (twake-chat-side-service #15), and no stable pseudonym replaces them: a hash or an HMAC of the e-mail or of the Matrix id is still personal data. The pseudonym of D26 is gone with it.
 - **Visit**: every batch carries `visit`, a random UUID kept in `localStorage` (`twake-chat.analytics-visit`, `STORAGE_KEYS.analyticsVisit`, `{ id, lastAt }`), the same in every tab of the browser, replaced after 30 minutes without an event, removed when the consent is withdrawn, never written before a yes. The bridge uses it as the PostHog `distinct_id`, with no person profile: funnels and counts work inside one visit, and nothing links two visits.
