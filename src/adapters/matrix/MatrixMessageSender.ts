@@ -435,7 +435,8 @@ export class MatrixMessageSender implements MessageSender {
 
   async saveCopyToThread(
     roomId: string,
-    messageId: string
+    messageId: string,
+    chosenThreadId?: string
   ): Promise<
     | { ok: true; threadId: string }
     | { ok: false; error: SendMessageError | 'cannot_thread' }
@@ -445,7 +446,8 @@ export class MatrixMessageSender implements MessageSender {
     if (!room || !event) return { ok: false, error: 'room_not_found' }
     const quotedId = event.replyEventId
     const threadId =
-      quotedId && (await threadRootFor(this.#client, room, quotedId))
+      chosenThreadId ??
+      (quotedId && (await threadRootFor(this.#client, room, quotedId)))
     if (!threadId) return { ok: false, error: 'cannot_thread' }
     const txnId = this.#client.makeTxnId()
     const result = await this.#send(roomId, () =>

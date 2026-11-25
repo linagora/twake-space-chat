@@ -238,6 +238,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             banners={assistant.banners}
             addContact={contact}
             isDirect={room.isDirect}
+            isInCall={isInCall}
             problem={problem}
             onCloseProblem={() => {
               setProblem(null)

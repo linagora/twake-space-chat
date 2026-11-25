@@ -286,6 +286,36 @@ export function describeMessageSenderContract(
     expect(copy.isForwarded).toBeUndefined()
   })
 
+  // Clément, 2026-11-25: any message of the user moves, into the thread the
+  // user chose among those of the room
+  it('copies a message that answers nothing into the thread named, at its end, neither forwarded nor quoting', async () => {
+    const root = await sendText('trip plan')
+    expect(
+      await sender.saveThreadReply(subject.roomId, root.id, 'train at nine')
+    ).toEqual({ ok: true })
+    await subject.settle(async () =>
+      (await threadOf(root.id)).find(
+        message => message.text === 'train at nine'
+      )
+    )
+    const plain = await sendText('I book the seats')
+
+    expect(
+      await sender.saveCopyToThread(subject.roomId, plain.id, root.id)
+    ).toEqual({ ok: true, threadId: root.id })
+    const copy = await subject.settle(async () =>
+      (await threadOf(root.id)).find(
+        message =>
+          message.text === 'I book the seats' && message.id !== plain.id
+      )
+    )
+
+    expect(copy.isOwn).toBe(true)
+    expect(copy.isForwarded).toBeUndefined()
+    expect(copy.replyTo).toBeNull()
+    expect((await threadOf(root.id)).at(-1)?.text).toBe('I book the seats')
+  })
+
   // D769 (updates D672): the text for every client, the meeting for the card
   it('shows a meeting of Calendar sent with its text as that meeting', async () => {
     const meeting = {

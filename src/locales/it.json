@@ -299,6 +299,8 @@
     "moveToThread": "Sposta nel thread",
     "moveToThreadFailed": "Impossibile spostare il messaggio.",
     "moveToThreadOriginalKept": "Spostato nel thread, ma non è stato possibile eliminare l'originale.",
+    "moveToThreadNoThreads": "Nessun thread in questa conversazione",
+    "moveToThreadLoadFailed": "Impossibile caricare i thread.",
     "noMessagesHint": "Invia un messaggio o tocca il saluto",
     "pinned": "Messaggio fissato",
     "pinnedAll": "Tutti i messaggi fissati",
