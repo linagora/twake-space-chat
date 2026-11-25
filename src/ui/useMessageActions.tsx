@@ -176,7 +176,7 @@ function notifySaved(
 /**
  * Reply, edit, delete and react, for one list of messages (a room or a
  * thread) and its composer. `send` posts a new message, `replyToId` set when
- * it answers one; null when the list has no replies (a thread). `draft`:
+ * it answers one; `canReply` false where the user may not post. `draft`:
  * where the composer keeps what the user started to write (`draftKey`).
  */
 export function useMessageActions(
