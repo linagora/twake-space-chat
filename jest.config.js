@@ -5,6 +5,7 @@ process.env.TZ = 'UTC'
 const ESM_PACKAGES = [
   '@linagora/twake-mui',
   '@linagora/twake-icons',
+  '@linagora/twake-app-skeleton',
   '@linagora/twake-sdk',
   '@linagora/twake-bar',
   '@linagora/twake-react-new-version',
