@@ -5,7 +5,7 @@ import { findOpenQuestion, type OpenQuestion } from '@/domain/assistantQuestion'
 import { type Message } from '@/domain/message'
 
 import { useChatApp } from './chatAppContext'
-import { chatKeys } from './queries'
+import { channelThreadsQuery } from './queries'
 import { useMyBot } from './useMyBot'
 
 /**
@@ -21,10 +21,9 @@ export function useOpenQuestion(
 ): OpenQuestion | null {
   const { app, accountKey, assistantCreatorId = null } = useChatApp()
   const assistantId = useMyBot()?.userId ?? null
-  const { data: threads } = useQuery({
-    queryKey: chatKeys.threads(accountKey, roomId),
-    queryFn: () => app.threads.fetchChannelThreads(roomId)
-  })
+  const { data: threads } = useQuery(
+    channelThreadsQuery(app, accountKey, roomId)
+  )
   // The lowest the clock may read: when the last open question closed, so a
   // timer that fires a little early still closes it
   const [clockFloor, setClockFloor] = useState(0)

@@ -299,6 +299,8 @@
     "moveToThread": "Chuyển vào chuỗi",
     "moveToThreadFailed": "Không thể chuyển tin nhắn.",
     "moveToThreadOriginalKept": "Đã chuyển vào chuỗi, nhưng không thể xóa tin nhắn gốc.",
+    "moveToThreadNoThreads": "Không có chuỗi nào trong cuộc trò chuyện này",
+    "moveToThreadLoadFailed": "Không thể tải các chuỗi.",
     "noMessagesHint": "Gửi tin nhắn hoặc nhấn vào lời chào",
     "pinned": "Tin nhắn đã ghim",
     "pinnedAll": "Tất cả tin nhắn đã ghim",

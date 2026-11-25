@@ -5,12 +5,21 @@
 // « Edit ») on a reply of the user whose quoted message still stands, in the
 // conversation (not inside a thread), where the user may post and delete it.
 // Anywhere else it is absent, not disabled. Once moved, the window of the
-// thread opens; a move that fails says so in a toast. `t` answers its key.
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+// thread opens; a move that fails says so in a toast. `t` answers its key,
+// followed by the values it was given.
+//
+// Widened by Clément, 2026-11-25 (« Oui je pense » to « any of your
+// messages, choosing the thread »): offered on any message of the user. A
+// reply whose quoted message still stands moves at once, as before; any
+// other message opens the dialog « Move to thread » listing the threads of
+// the room, most recently active first, the one rooted on the message itself
+// left out; the thread chosen gets the message and opens.
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type ChatApp } from '@/app/createChatApp'
 import { type Message } from '@/domain/message'
-import { aMessage, aRoom } from '@/test/builders'
+import { type ThreadSummary } from '@/domain/thread'
+import { aMessage, aRoom, aThread } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 import { withToasts } from '@/test/withToasts'
@@ -24,7 +33,11 @@ jest.mock('react-router', () => ({
   useNavigate: () => () => undefined
 }))
 jest.mock('./useI18n', () => ({
-  useI18n: () => ({ t: (key: string) => key, lang: 'en' })
+  useI18n: () => ({
+    t: (key: string, options?: Record<string, unknown>) =>
+      [key, ...Object.values(options ?? {}).map(String)].join(' '),
+    lang: 'en'
+  })
 }))
 
 const ROOM = '!r'
@@ -78,17 +91,24 @@ interface Shown {
 function renderReply({
   message = aReply(),
   given = actions(),
-  inThread = false
+  inThread = false,
+  threads = [],
+  roots = []
 }: {
   message?: Message
   given?: MessageActions
   /** Inside the window of a thread: no `onOpenThread`. */
   inThread?: boolean
+  /** The threads of the room. */
+  threads?: readonly ThreadSummary[]
+  /** Their root messages, in the conversation. */
+  roots?: readonly Message[]
 } = {}): Shown {
   stubMediaBrowser()
   const repository = new InMemoryChatRepository({
     rooms: [aRoom({ id: ROOM })],
-    messages: { [ROOM]: [question, message] }
+    messages: { [ROOM]: [...roots, question, message] },
+    threads: { [ROOM]: threads }
   })
   const onOpenThread = jest.fn()
   const app = renderInChatApp(
@@ -258,20 +278,9 @@ describe('« Move to thread » in the menu of a message', () => {
 
   it.each<[string, Parameters<typeof renderReply>[0]]>([
     ['a message of someone else', { message: aReply({ isOwn: false }) }],
-    ['a message that answers nothing', { message: aReply({ replyTo: null }) }],
     [
-      'a reply whose quoted message was deleted',
-      {
-        message: aReply({
-          replyTo: {
-            messageId: '$q',
-            senderName: 'Bob',
-            senderId: '@bob:t',
-            text: '',
-            isDeleted: true
-          }
-        })
-      }
+      'a message of someone else that answers nothing',
+      { message: aReply({ isOwn: false, replyTo: null }) }
     ],
     ['a message inside the window of a thread', { inThread: true }],
     [
@@ -303,5 +312,310 @@ describe('« Move to thread » in the menu of a message', () => {
 
     expect(moveItem()).toBeNull()
     expect(screen.queryByTestId('message-move-to-thread')).toBeNull()
+  })
+})
+
+describe('« Move to thread » of a message that answers nothing: the thread is chosen', () => {
+  const TEXT = 'at noon, downstairs'
+  /** A message of the user, sent in the conversation, quoting nothing. */
+  const plain = aReply({ replyTo: null })
+  const tripRoot = aMessage({
+    id: '$trip',
+    senderId: '@carol:t',
+    senderName: 'Carol',
+    text: 'trip plan',
+    sentAt: 0
+  })
+  const lunchRoot = aMessage({
+    id: '$lunch',
+    senderId: '@bob:t',
+    senderName: 'Bob',
+    text: 'lunch on friday',
+    sentAt: 0
+  })
+  const trip = aThread({
+    threadId: '$trip',
+    title: 'trip plan',
+    replyCount: 3,
+    lastReply: {
+      senderId: '@dana:t',
+      senderName: 'Dana',
+      text: 'train at nine',
+      sentAt: 50
+    }
+  })
+  const lunch = aThread({
+    threadId: '$lunch',
+    title: 'lunch on friday',
+    replyCount: 1,
+    lastReply: {
+      senderId: '@dana:t',
+      senderName: 'Dana',
+      text: 'count me in',
+      sentAt: 90
+    }
+  })
+
+  const renderPlain = (
+    overrides: Parameters<typeof renderReply>[0] = {}
+  ): Shown =>
+    renderReply({
+      message: plain,
+      threads: [trip, lunch],
+      roots: [tripRoot, lunchRoot],
+      ...overrides
+    })
+
+  /** Clicks « Move to thread » in the menu; the dialog it opens. */
+  async function openDialog(): Promise<HTMLElement> {
+    await openMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: MOVE }), {
+      detail: 1
+    })
+    return screen.findByRole('dialog', { name: MOVE })
+  }
+
+  const options = (dialog: HTMLElement): HTMLElement[] =>
+    within(dialog).queryAllByTestId('move-to-thread-option')
+
+  const optionFor = (dialog: HTMLElement, title: string): HTMLElement => {
+    const found = options(dialog).find(option =>
+      option.textContent.includes(title)
+    )
+    if (!found) throw new Error(`no option for « ${title} »`)
+    return found
+  }
+
+  const shownInRoom = async (
+    repository: InMemoryChatRepository
+  ): Promise<Message | undefined> =>
+    (await repository.fetchRoomMessages(ROOM)).find(m => m.id === '$m')
+
+  it('is offered on a message of the user that answers nothing', async () => {
+    renderPlain()
+    await openMenu()
+
+    expect(moveItem()).not.toBeNull()
+  })
+
+  it('opens the dialog « Move to thread » instead of moving at once', async () => {
+    const { repository, onOpenThread } = renderPlain()
+
+    const dialog = await openDialog()
+
+    expect(screen.getByTestId('move-to-thread-dialog')).toBe(dialog)
+    expect(onOpenThread).not.toHaveBeenCalled()
+    expect((await shownInRoom(repository))?.notice).toBeNull()
+  })
+
+  it('lists the threads of the room, the most recently active first', async () => {
+    renderPlain()
+
+    const dialog = await openDialog()
+
+    await waitFor(() => {
+      expect(options(dialog)).toHaveLength(2)
+    })
+    const [first, second] = options(dialog)
+    expect(first?.textContent).toContain('lunch on friday')
+    expect(second?.textContent).toContain('trip plan')
+  })
+
+  it('shows for each thread its first message, its author and how many replies it has', async () => {
+    renderPlain()
+
+    const dialog = await openDialog()
+
+    const option = await waitFor(() => optionFor(dialog, 'trip plan'))
+    expect(option.textContent).toContain('Carol')
+    expect(option.textContent).toContain('3')
+  })
+
+  it('leaves out a thread rooted on the message itself', async () => {
+    renderPlain({
+      threads: [trip, lunch, aThread({ threadId: '$m', title: TEXT })]
+    })
+
+    const dialog = await openDialog()
+
+    await waitFor(() => {
+      expect(options(dialog).length).toBeGreaterThan(0)
+    })
+    expect(options(dialog)).toHaveLength(2)
+    expect(options(dialog).map(option => option.textContent)).not.toEqual(
+      expect.arrayContaining([expect.stringContaining(TEXT)])
+    )
+  })
+
+  it('moves the message into the thread chosen, then opens that thread', async () => {
+    const { repository, onOpenThread } = renderPlain()
+    const dialog = await openDialog()
+
+    fireEvent.click(await waitFor(() => optionFor(dialog, 'trip plan')))
+
+    await waitFor(() => {
+      expect(onOpenThread).toHaveBeenCalledWith('$trip')
+    })
+    const thread = await repository.fetchThreadMessages(ROOM, '$trip')
+    expect(thread?.map(message => message.text)).toContain(TEXT)
+    expect((await shownInRoom(repository))?.notice).toBe('deleted')
+    await waitFor(() => {
+      expect(screen.queryByTestId('move-to-thread-dialog')).toBeNull()
+    })
+  })
+
+  it('says when the room has no thread, and moves nothing', async () => {
+    const { repository, onOpenThread } = renderPlain({
+      threads: [],
+      roots: []
+    })
+
+    const dialog = await openDialog()
+
+    expect(
+      await within(dialog).findByText('chat.moveToThreadNoThreads')
+    ).toBeTruthy()
+    expect(options(dialog)).toEqual([])
+    expect(onOpenThread).not.toHaveBeenCalled()
+    expect(repository.redactions).toEqual([])
+  })
+
+  it('shows the threads loading until they come', async () => {
+    const { repository } = renderPlain()
+    jest
+      .spyOn(repository, 'fetchRoomThreads')
+      .mockReturnValue(new Promise(() => undefined))
+
+    const dialog = await openDialog()
+
+    expect(await within(dialog).findByRole('progressbar')).toBeTruthy()
+    expect(options(dialog)).toEqual([])
+  })
+
+  it('offers to try again when the threads cannot be read, and lists them once they come', async () => {
+    const { repository } = renderPlain()
+    const read = jest
+      .spyOn(repository, 'fetchRoomThreads')
+      .mockRejectedValue(new Error('offline'))
+
+    const dialog = await openDialog()
+    const retry = await within(dialog).findByRole(
+      'button',
+      { name: 'common.retry' },
+      { timeout: 12_000 }
+    )
+    expect(options(dialog)).toEqual([])
+    read.mockResolvedValue([trip, lunch])
+    fireEvent.click(retry)
+
+    await waitFor(
+      () => {
+        expect(options(dialog)).toHaveLength(2)
+      },
+      { timeout: 12_000 }
+    )
+  }, 30_000)
+
+  it('moves nothing on « Cancel », and closes', async () => {
+    const { repository, onOpenThread } = renderPlain()
+    const dialog = await openDialog()
+
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'common.cancel' })
+    )
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('move-to-thread-dialog')).toBeNull()
+    })
+    expect(onOpenThread).not.toHaveBeenCalled()
+    expect(repository.redactions).toEqual([])
+    expect((await shownInRoom(repository))?.notice).toBeNull()
+  })
+
+  it('moves nothing on Escape, and closes', async () => {
+    const { repository, onOpenThread } = renderPlain()
+    const dialog = await openDialog()
+
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('move-to-thread-dialog')).toBeNull()
+    })
+    expect(onOpenThread).not.toHaveBeenCalled()
+    expect(repository.redactions).toEqual([])
+  })
+
+  it('says in a toast that the move failed, opens no thread and keeps the message', async () => {
+    const { repository, onOpenThread } = renderPlain()
+    const dialog = await openDialog()
+    const option = await waitFor(() => optionFor(dialog, 'trip plan'))
+    repository.failSendingWith('request_failed')
+
+    fireEvent.click(option)
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'chat.moveToThreadFailed'
+    )
+    expect(onOpenThread).not.toHaveBeenCalled()
+    expect((await shownInRoom(repository))?.notice).toBeNull()
+  })
+
+  it('opens the thread chosen and says the original stays when it could not be deleted', async () => {
+    const { repository, onOpenThread } = renderPlain()
+    const dialog = await openDialog()
+    const option = await waitFor(() => optionFor(dialog, 'trip plan'))
+    repository.failRedactingWith('request_failed')
+
+    fireEvent.click(option)
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'chat.moveToThreadOriginalKept'
+    )
+    expect(onOpenThread).toHaveBeenCalledWith('$trip')
+  })
+
+  it('opens the dialog for a reply whose quoted message was deleted', async () => {
+    renderPlain({
+      message: aReply({
+        replyTo: {
+          messageId: '$q',
+          senderName: 'Bob',
+          senderId: '@bob:t',
+          text: '',
+          isDeleted: true
+        }
+      })
+    })
+
+    expect(await openDialog()).toBeTruthy()
+  })
+
+  it('moves a reply whose quoted message stands at once, with no dialog', async () => {
+    const { onOpenThread } = renderPlain({ message: aReply() })
+    await openMenu()
+
+    fireEvent.click(screen.getByRole('menuitem', { name: MOVE }))
+
+    await waitFor(() => {
+      expect(onOpenThread).toHaveBeenCalledWith('$q')
+    })
+    expect(screen.queryByTestId('move-to-thread-dialog')).toBeNull()
+  })
+
+  it.each<[string, Parameters<typeof renderReply>[0]]>([
+    ['inside the window of a thread', { inThread: true }],
+    [
+      'in a room where the user may not post',
+      { given: actions({ onReply: undefined }) }
+    ],
+    [
+      'when the user may not delete it',
+      { given: actions({ onDelete: undefined }) }
+    ]
+  ])('is absent %s', async (_case, setup) => {
+    renderPlain(setup)
+    await openMenu()
+
+    expect(moveItem()).toBeNull()
   })
 })

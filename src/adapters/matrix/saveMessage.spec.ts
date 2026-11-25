@@ -1301,4 +1301,63 @@ describe('MatrixChatRepository.saveCopyToThread', () => {
       expectThreadReplyOf(content, '$q')
     }
   )
+
+  // Clément, 2026-11-25: any message of the user moves, into the thread the
+  // user chose among those of the room
+  describe('into the thread named', () => {
+    const aRoot = (): MatrixEvent =>
+      anEvent('$root', BOB, { msgtype: 'm.text', body: 'trip plan' }, 2)
+
+    it('sends a message that answers nothing into that thread, telling nobody again', async () => {
+      homeserver = await startFakeHomeserver(200)
+      const { messageSender } = await repositoryHolding(homeserver, [
+        aRoot(),
+        anEvent(
+          '$m',
+          ME,
+          {
+            msgtype: 'm.text',
+            body: 'Bob, I book the seats',
+            'm.mentions': { user_ids: [BOB] }
+          },
+          5
+        )
+      ])
+
+      const result = await messageSender.saveCopyToThread(
+        ROOM_ID,
+        '$m',
+        '$root'
+      )
+
+      expect(result).toEqual({ ok: true, threadId: '$root' })
+      const content = copySent(homeserver)
+      expect(content).toMatchObject({
+        msgtype: 'm.text',
+        body: 'Bob, I book the seats',
+        'm.mentions': {}
+      })
+      expectThreadReplyOf(content, '$root')
+    })
+
+    it('sends a reply into that thread rather than the one of the message it quotes, without the quote', async () => {
+      homeserver = await startFakeHomeserver(200)
+      const { messageSender } = await repositoryHolding(homeserver, [
+        aQuestion(),
+        aRoot(),
+        aReply('$q')
+      ])
+
+      const result = await messageSender.saveCopyToThread(
+        ROOM_ID,
+        '$m',
+        '$root'
+      )
+
+      expect(result).toEqual({ ok: true, threadId: '$root' })
+      const content = copySent(homeserver)
+      expect(content.body).toBe('at noen, downstairs')
+      expectThreadReplyOf(content, '$root')
+    })
+  })
 })

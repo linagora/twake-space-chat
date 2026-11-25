@@ -299,6 +299,8 @@
     "moveToThread": "Déplacer dans un fil",
     "moveToThreadFailed": "Le message n'a pas pu être déplacé.",
     "moveToThreadOriginalKept": "Déplacé dans le fil, mais l'original n'a pas pu être supprimé.",
+    "moveToThreadNoThreads": "Aucun fil dans cette conversation",
+    "moveToThreadLoadFailed": "Les fils n'ont pas pu être chargés.",
     "noMessagesHint": "Envoyez un message ou appuyez sur la salutation",
     "pinned": "Message épinglé",
     "pinnedAll": "Tous les messages épinglés",

@@ -1009,32 +1009,37 @@ function MessageItemView({
         !selection &&
         message.sendStatus === 'sent' &&
         message.notice !== 'deleted' ? (
-          <MessageToolbarFor
-            roomId={roomId}
-            messageId={message.id}
-            actions={actions}
-            hoverAlign={
-              isOnRight(message.isOwn, display.bubbleAlign)
-                ? 'bubble'
-                : 'safe-bubble'
-            }
-            reactions={message.reactions}
-            onOpenProfile={onOpenProfile}
-            onStartThread={
-              // A thread starts where one may answer, and opens from its
-              // card once it has replies
-              onOpenThread &&
-              actions.onReply &&
-              !thread &&
-              !message.undecryptable
-                ? () => {
-                    onOpenThread(message.id)
-                  }
-                : undefined
-            }
-            onMoveToThread={moveToThread}
-            onTranslate={translation.pick}
-          />
+          <>
+            <MessageToolbarFor
+              roomId={roomId}
+              messageId={message.id}
+              actions={actions}
+              hoverAlign={
+                isOnRight(message.isOwn, display.bubbleAlign)
+                  ? 'bubble'
+                  : 'safe-bubble'
+              }
+              reactions={message.reactions}
+              onOpenProfile={onOpenProfile}
+              onStartThread={
+                // A thread starts where one may answer, and opens from its
+                // card once it has replies
+                onOpenThread &&
+                actions.onReply &&
+                !thread &&
+                !message.undecryptable
+                  ? () => {
+                      onOpenThread(message.id)
+                    }
+                  : undefined
+              }
+              onMoveToThread={moveToThread.onMove}
+              onTranslate={translation.pick}
+            />
+            {/* Portalled to the body (or the overlay of Space): the hidden
+              toolbar around it never hides it */}
+            {moveToThread.dialog}
+          </>
         ) : null
       }
       isPinned={actions?.isPinned}

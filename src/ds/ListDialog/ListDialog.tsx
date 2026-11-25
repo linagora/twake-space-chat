@@ -7,13 +7,21 @@ import { type ComponentProps, type ReactElement } from 'react'
 
 import { Dialog } from '@linagora/twake-mui'
 
-export function ListDialog(props: ComponentProps<typeof Dialog>): ReactElement {
+export function ListDialog({
+  paperTestId,
+  ...props
+}: ComponentProps<typeof Dialog> & {
+  /** The test id of the paper, the element of role `dialog`. */
+  paperTestId?: string
+}): ReactElement {
   return (
     <Dialog
       data-testid="list-dialog"
       {...props}
       slotProps={{
         paper: {
+          // Not in the types of the slot, passed to the element all the same
+          ...({ 'data-testid': paperTestId } as object),
           sx: {
             overflowY: 'hidden',
             '& .MuiDialogContent-root': {

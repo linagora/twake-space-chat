@@ -1,9 +1,10 @@
 // Clément, 2026-11-20: a user replied to a message in the main timeline
-// where a thread would have been better. « Move to thread » is offered on a
-// message that can go there: one of the user, a reply whose quoted message
-// still stands, sent, readable, a plain message (no notice, no poll), with no
-// thread of its own. Anything else has no such action (absent, not disabled).
-// Where it is (main timeline, may post, may delete) is the screen's to say.
+// where a thread would have been better. Widened by Clément, 2026-11-25
+// (« Oui je pense » to « any of your messages, choosing the thread »):
+// « Move to thread » is offered on any message of the user, a reply or not,
+// sent, readable, a plain message (no notice, no poll), with no thread of its
+// own. Anything else has no such action (absent, not disabled). Where it is
+// (main timeline, may post, may delete) is the screen's to say.
 import { type Message } from '@/domain/message'
 import { aMessage } from '@/test/builders'
 
@@ -34,20 +35,32 @@ describe('canMoveToThread', () => {
     expect(canMoveToThread(aMovableReply({ isEdited: true }))).toBe(true)
   })
 
+  // 2026-11-25: the thread is then chosen in a dialog
+  it('offers to move a message of the user that answers nothing', () => {
+    expect(canMoveToThread(aMovableReply({ replyTo: null }))).toBe(true)
+  })
+
+  it('offers to move a reply whose quoted message was deleted', () => {
+    expect(
+      canMoveToThread(
+        aMovableReply({
+          replyTo: {
+            messageId: '$q',
+            senderName: 'Bob',
+            senderId: '@bob:t',
+            text: '',
+            isDeleted: true
+          }
+        })
+      )
+    ).toBe(true)
+  })
+
   it.each<[string, Partial<Message>]>([
     ['a message of someone else', { isOwn: false }],
-    ['a message that answers nothing', { replyTo: null }],
     [
-      'a reply whose quoted message was deleted',
-      {
-        replyTo: {
-          messageId: '$q',
-          senderName: 'Bob',
-          senderId: '@bob:t',
-          text: '',
-          isDeleted: true
-        }
-      }
+      'a message of someone else that answers nothing',
+      { isOwn: false, replyTo: null }
     ],
     ['a message still on its way', { sendStatus: 'sending' }],
     ['a message that failed to go out', { sendStatus: 'failed' }],

@@ -84,14 +84,16 @@ export interface MessageSender {
     reason: string
   ): Promise<Result<RoomRequestError>>
   /**
-   * Copies a reply of the user, as it reads now (no quote, no mention, no
-   * forward mark), into the thread of the message it quotes (the root of its
-   * thread when that message is in one). `cannot_thread`: the quoted message
-   * cannot root a thread, or cannot be found; nothing was sent.
+   * Copies a message of the user, as it reads now (no quote, no mention, no
+   * forward mark), at the end of the thread `threadId` when given, else of
+   * the thread of the message it quotes (the root of its thread when that
+   * message is in one). `cannot_thread`: no thread given and the quoted
+   * message cannot root a thread, or cannot be found; nothing was sent.
    */
   saveCopyToThread(
     roomId: string,
-    messageId: string
+    messageId: string,
+    threadId?: string
   ): Promise<
     | { ok: true; threadId: string }
     | { ok: false; error: SendMessageError | 'cannot_thread' }

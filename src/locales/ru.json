@@ -299,6 +299,8 @@
     "moveToThread": "Переместить в ветку",
     "moveToThreadFailed": "Не удалось переместить сообщение.",
     "moveToThreadOriginalKept": "Перемещено в ветку, но оригинал не удалось удалить.",
+    "moveToThreadNoThreads": "В этой беседе нет веток",
+    "moveToThreadLoadFailed": "Не удалось загрузить ветки.",
     "noMessagesHint": "Отправьте сообщение или нажмите на приветствие",
     "pinned": "Закреплённое сообщение",
     "pinnedAll": "Все закреплённые сообщения",
