@@ -168,9 +168,11 @@ export async function loginWithToken(
 /**
  * The session of `loginToken` at `homeserverUrl`, or null when that server
  * did not issue it (403). A login token does not say which server issued
- * it: the add-account flow asks the deployment before handing a token to
- * another server, so that a bounce through its SSO never gives that server
- * the main account (docs/research/security-audit-multi-account-2026-10-26.md).
+ * it: the add-account flow asks the deployment and the server of every
+ * account already here before handing a token to another server, so that a
+ * bounce through their SSO never gives that server one of those accounts
+ * (`refuseForeignLoginToken`, #1447;
+ * docs/research/security-audit-multi-account-2026-10-26.md).
  * Any other answer throws: the caller must not hand the token on.
  */
 export async function claimLoginToken(

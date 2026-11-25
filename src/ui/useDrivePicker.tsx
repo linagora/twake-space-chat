@@ -6,6 +6,7 @@ import {
   type ReactNode
 } from 'react'
 
+import { DrivePickerSkeleton } from '@linagora/twake-app-skeleton/drive'
 import { useTheme } from '@linagora/twake-mui'
 
 import { reportDiagnostic } from '@/app/errorReporting'
@@ -108,6 +109,8 @@ export function useDrivePicker(
   const [isPickerReady, setIsPickerReady] = useState(false)
   const [isCloseAsked, setIsCloseAsked] = useState(false)
   const open = (): void => {
+    // The skeleton from the first frame of a dialog opened again
+    setIsPickerReady(false)
     setOpens(count => count + 1)
     setIsOpen(true)
   }
@@ -226,6 +229,11 @@ export function useDrivePicker(
             setIsOpen(false)
           }}
           onContainer={setContainer}
+          placeholder={
+            isPickerReady ? null : (
+              <DrivePickerSkeleton data-testid="drive-skeleton" />
+            )
+          }
           closeButton={{
             label: t('common.close'),
             isShown: !isPickerReady || isCloseAsked
