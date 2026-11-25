@@ -27,7 +27,12 @@ const EVENT = {
   allDay: false,
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
-  url: 'https://calendar.twake.app/events/uid-1'
+  url: 'https://calendar.twake.app/events/uid-1',
+  // Every attendee, the organizer too (contract of 2026-11-20)
+  attendees: [
+    { email: 'alice@twake.app', name: 'Alice Martin' },
+    { email: 'bob@twake.app', name: null }
+  ]
 }
 
 /** What the stack answers to create(): the scheduler reads none of it */
@@ -35,6 +40,12 @@ const INTENT: IntentDocument = {
   id: 'intent-1',
   attributes: { action: 'CREATE', type: 'io.cozy.calendar.events' }
 }
+
+/**
+ * What the card of the meeting shows, as Chat gives it to the port; Calendar
+ * gets it as `expected` and checks it before it answers
+ */
+const CARD = { title: EVENT.title, start: EVENT.start }
 
 const DRAFT = { attendees: ['bob@twake.app', 'eve@twake.app'] }
 const quiet = { onReady: () => undefined, onHideCross: () => undefined }
@@ -549,5 +560,129 @@ describe('TwakeCalendarScheduler', () => {
 
       expect(container.querySelector('iframe')).toBe(null)
     })
+  })
+
+  /*
+   * The answer of an invited reader (meeting card v2, 2026-11-20): « Yes » or
+   * « No » opens the event in Calendar, a second cozy-stack intent (`OPEN
+   * io.cozy.calendar.events`, data `{ uid, partstat }`), which sends that
+   * answer first and shows the event with every reply; it gives back the
+   * answer of the user when it closes, `{ partstat }`, or null.
+   */
+  it('asks the stack for the event in Calendar with the answer, and gives the answer back', async () => {
+    const { create } = await serviceIs(() =>
+      Promise.resolve({ partstat: 'ACCEPTED' })
+    )
+
+    await expect(
+      signedIn().openEvent(
+        document.createElement('div'),
+        { uid: 'uid-1', partstat: 'ACCEPTED', ...CARD },
+        quiet
+      )
+    ).resolves.toBe('ACCEPTED')
+
+    // What the card shows goes along: Calendar sends the answer at once only
+    // when the event it finds is that one (« Vérifier puis envoyer », 2026-11-21)
+    expect(create).toHaveBeenCalledWith('OPEN', 'io.cozy.calendar.events', {
+      uid: 'uid-1',
+      partstat: 'ACCEPTED',
+      expected: { title: 'Sprint review', start: '2026-11-12T09:00:00Z' }
+    })
+  })
+
+  it('gives back the answer changed in Calendar before it closed', async () => {
+    await serviceIs(() => Promise.resolve({ partstat: 'TENTATIVE' }))
+
+    await expect(
+      signedIn().openEvent(
+        document.createElement('div'),
+        { uid: 'uid-1', partstat: 'DECLINED', ...CARD },
+        quiet
+      )
+    ).resolves.toBe('TENTATIVE')
+  })
+
+  it.each([
+    ['nothing (closed without an answer)', null],
+    ['an answer Calendar does not give', { partstat: 'MAYBE' }],
+    ['an answer that is no record', 'ACCEPTED'],
+    ['a record without an answer', { status: 'sent' }]
+  ])('gives no answer for %s', async (_case, result) => {
+    await serviceIs(() => Promise.resolve(result))
+
+    await expect(
+      signedIn().openEvent(
+        document.createElement('div'),
+        { uid: 'uid-1', partstat: 'ACCEPTED', ...CARD },
+        quiet
+      )
+    ).resolves.toBeNull()
+  })
+
+  it('says when the event in Calendar is shown', async () => {
+    const onReady = jest.fn()
+    await serviceIs(options => {
+      options.onReadyToUse?.()
+      return Promise.resolve(null)
+    })
+
+    await signedIn().openEvent(
+      document.createElement('div'),
+      { uid: 'uid-1', partstat: 'ACCEPTED', ...CARD },
+      { onReady, onHideCross: () => undefined }
+    )
+
+    expect(onReady).toHaveBeenCalled()
+  })
+
+  it('refuses to open the event before the sign-in', async () => {
+    const scheduler = new TwakeCalendarScheduler(
+      new WorkplaceStack(
+        'https://{workplaceFqdn}',
+        { ...sso, getIdToken: () => null },
+        'alice'
+      )
+    )
+
+    await expect(
+      scheduler.openEvent(
+        document.createElement('div'),
+        { uid: 'uid-1', partstat: 'ACCEPTED', ...CARD },
+        quiet
+      )
+    ).rejects.toThrow('not_signed_in')
+  })
+
+  // A stack or a Calendar without the OPEN intent refuses it
+  it('fails, and removes the frame, when Calendar cannot show the event', async () => {
+    const { stop } = await serviceIs(() =>
+      Promise.reject(new Error('no service for OPEN'))
+    )
+
+    await expect(
+      signedIn().openEvent(
+        document.createElement('div'),
+        { uid: 'uid-1', partstat: 'DECLINED', ...CARD },
+        quiet
+      )
+    ).rejects.toThrow()
+    expect(stop).toHaveBeenCalled()
+  })
+
+  it('removes the event shown when stopped, with no answer', async () => {
+    const forms = await formsOfCalendar()
+    const scheduler = signedIn()
+
+    const opening = scheduler.openEvent(
+      document.createElement('div'),
+      { uid: 'uid-1', partstat: 'ACCEPTED', ...CARD },
+      quiet
+    )
+    await settle()
+    scheduler.stop()
+
+    await expect(opening).resolves.toBeNull()
+    expect(forms[0]?.stop).toHaveBeenCalled()
   })
 })

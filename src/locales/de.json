@@ -210,6 +210,9 @@
     "replacementFailed": "Der neue Raum konnte nicht geöffnet werden.",
     "continuesOlder": "Dieser Chat setzt einen älteren fort.",
     "openPredecessor": "Ältere Nachrichten ansehen",
+    "conversationElsewhere": "Ihre Unterhaltung mit %{name} geht in Ihrer Direktnachricht weiter",
+    "openConversation": "Öffnen",
+    "formerConversations": "Frühere Unterhaltungen mit %{name}",
     "dropToSend": "Zum Senden ablegen",
     "sendingFile": "Datei wird gesendet…",
     "tooLarge": "%{name} ist größer, als der Server annimmt (%{limit}).",
@@ -314,6 +317,8 @@
     "bulkDeleteOthersText": "Ihre eigenen Nachrichten und, als Moderator, die anderer werden für alle in der Unterhaltung gelöscht.",
     "phoneCall": "%{number} anrufen",
     "phoneCopy": "Nummer kopieren",
+    "emailCompose": "E-Mail verfassen",
+    "emailOpenInMail": "In Mail öffnen",
     "previousImage": "Vorheriges",
     "nextImage": "Nächstes",
     "imagePosition": "%{index} von %{count}",
@@ -977,7 +982,8 @@
     "join": "Dem Anruf beitreten (%{smart_count} Person) |||| Dem Anruf beitreten (%{smart_count} Personen)",
     "preCall": {
       "encrypted": "Dieser Anruf ist Ende-zu-Ende-verschlüsselt",
-      "cameraRefused": "Der Zugriff auf die Kamera wurde verweigert"
+      "cameraRefused": "Der Zugriff auf die Kamera wurde verweigert",
+      "cameraOff": "Kamera aus"
     },
     "microphoneDevice": "Mikrofon-Gerät",
     "cameraDevice": "Kamera-Gerät",
@@ -1199,7 +1205,12 @@
     "attendeesUnavailable": "Teilnehmende konnten nicht hinzugefügt werden",
     "when": "Wann",
     "join": "Beitreten",
-    "seeInCalendar": "Im Kalender ansehen"
+    "zone": "Ortszeit %{city} (%{offset})",
+    "seeInCalendar": "Im Kalender ansehen",
+    "participants": "%{smart_count} Teilnehmer |||| %{smart_count} Teilnehmer",
+    "answerLabel": "Teilnehmen?",
+    "yes": "Ja",
+    "no": "Nein"
   },
   "status": {
     "set": "Meinen Status festlegen",
@@ -1376,6 +1387,7 @@
     "invalid_contact": "Diese Adresse oder Nummer ist ungültig.",
     "invitations_disabled": "Einladungen sind auf diesem Server deaktiviert.",
     "connection_failed": "Der Server ist nicht erreichbar, prüfen Sie Ihre Verbindung.",
+    "local_failure": "Dieser Browser konnte die Nachricht nicht senden. Laden Sie die Seite neu.",
     "not_an_image": "Diese Datei ist kein Bild.",
     "not_encrypted": "Diese Unterhaltung ist nicht verschlüsselt.",
     "unknown_command": "Diesen Befehl gibt es nicht. Beginnen Sie mit „//“, um einen Text zu senden, der mit „/“ beginnt.",
@@ -1584,14 +1596,12 @@
   },
   "help": {
     "shortcuts": "Tastenkürzel",
-    "search": "Unterhaltungen und Nachrichten durchsuchen",
     "regionNext": "Zum nächsten Bereich des Bildschirms wechseln",
     "regionPrevious": "Zum vorherigen Bereich wechseln",
     "send": "Nachricht senden",
     "newline": "Neue Zeile in der Nachricht",
     "editLast": "Letzte Nachricht bearbeiten (leeres Nachrichtenfeld)",
-    "escape": "Fenster schließen oder Auswahl beenden",
-    "modKey": "Strg oder ⌘"
+    "escape": "Fenster schließen oder Auswahl beenden"
   },
   "roomLine": {
     "created": "%{actor} hat die Unterhaltung erstellt",
@@ -1604,5 +1614,20 @@
     "changes": "%{count} Änderungen",
     "showMore": "Mehr anzeigen",
     "showLess": "Weniger anzeigen"
+  },
+  "shortcuts": {
+    "title": "Tastenkürzel",
+    "openSpotchat": "Spotchat öffnen",
+    "previousRoom": "Vorheriger Kanal",
+    "nextRoom": "Nächster Kanal",
+    "openThread": "Thread öffnen",
+    "closeThread": "Thread schließen",
+    "change": "Ändern",
+    "reset": "Zurücksetzen",
+    "press": "Neue Tasten drücken",
+    "noModifier": "Strg oder Alt hinzufügen (⌘ oder ⌥ auf einem Mac)",
+    "reserved": "Diese Taste gehört dem Browser oder der App",
+    "taken": "Bereits belegt durch „%{action}“",
+    "help": "Diese Tasten gelten nur auf diesem Gerät."
   }
 }

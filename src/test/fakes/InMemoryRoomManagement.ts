@@ -11,6 +11,7 @@ import {
   NO_ACTION_LEVELS,
   NO_PERMISSIONS,
   type ActionLevels,
+  type ConversationLink,
   type CreateRoomResult,
   type FollowRequest,
   type NewRoom,
@@ -30,6 +31,8 @@ import {
 export class InMemoryRoomManagement implements RoomManagement {
   readonly created: NewRoom[] = []
   readonly directWith: string[] = []
+  /** The rooms opened from the list that were made the conversation. */
+  readonly adopted: string[] = []
   readonly answers: { roomId: string; accept: boolean }[] = []
   readonly joined: string[] = []
   /** The servers each join of `joined` went through. */
@@ -147,6 +150,18 @@ export class InMemoryRoomManagement implements RoomManagement {
     return Promise.resolve(
       this.directWith.includes(userId) ? `!dm-${userId}` : null
     )
+  }
+
+  fetchConversationOf(roomId: string): Promise<ConversationLink | null> {
+    const peerId = this.directWith.find(user => `!dm-${user}` === roomId)
+    return Promise.resolve(
+      peerId ? { peerId, conversationRoomId: roomId, formerRoomIds: [] } : null
+    )
+  }
+
+  saveConversationAdoption(roomId: string): Promise<void> {
+    this.adopted.push(roomId)
+    return Promise.resolve()
   }
 
   readonly encryptedDirects: string[] = []

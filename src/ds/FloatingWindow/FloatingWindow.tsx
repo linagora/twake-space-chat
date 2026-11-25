@@ -20,6 +20,7 @@ import {
 } from '../ChatShell/layout'
 import { FIELD_MAX_VAR } from '../Composer/fieldMax'
 import { arriving, EASE_DRAWER } from '../motion'
+import { updateFloatingWindowsGaps } from './FloatingWindowsGap'
 
 const CLEARANCE = '--composer-clearance'
 const WINDOW_HEIGHT = `min(640px, calc(100dvh - 180px - var(${CLEARANCE}, ${String(THREAD_WINDOW_BOTTOM_OFFSET)}px)))`
@@ -28,11 +29,13 @@ const WINDOW_HEIGHT = `min(640px, calc(100dvh - 180px - var(${CLEARANCE}, ${Stri
  * Writes on `node` the height the room's composer takes from the bottom of
  * the page (it grows with its lines, a reply, the toolbar), so the windows
  * stand above its send button. The composer is the first in the document: the
- * windows come after the room.
+ * windows come after the room. Then gives what scrolls under the windows the
+ * room up to their tabs (`updateFloatingWindowsGaps`).
  */
 function useComposerClearance(node: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     let composer: Element | null = null
+    let gapsShown = false
     // ponytail: no ResizeObserver (jsdom): the mutations and resizes still run
     const resizes =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
@@ -50,16 +53,25 @@ function useComposerClearance(node: RefObject<HTMLElement | null>): void {
           CLEARANCE,
           `${String(Math.max(0, Math.round(window.innerHeight - top)) + 8)}px`
         )
+      // After the clearance: it moves the windows
+      gapsShown = updateFloatingWindowsGaps(node.current, gapsShown)
     }
-    // A room opening replaces its composer
+    // A room opening replaces its composer; a window opens, folds, closes
     const changes = new MutationObserver(update)
-    changes.observe(document.body, { childList: true, subtree: true })
+    changes.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-minimized']
+    })
     window.addEventListener('resize', update)
     update()
     return () => {
       resizes?.disconnect()
       changes.disconnect()
       window.removeEventListener('resize', update)
+      // The windows leave with the screen: so does their room
+      updateFloatingWindowsGaps(null, gapsShown)
     }
   }, [node])
 }
@@ -113,7 +125,8 @@ export function FloatingWindow({
   isMinimized,
   children,
   onKeyDown,
-  'data-testid': testId
+  'data-testid': testId,
+  'data-thread-id': threadId
 }: {
   /** Names the window: « Thread ». */
   label: string
@@ -125,6 +138,9 @@ export function FloatingWindow({
   /** A key pressed anywhere in the window, the menus it opened included. */
   onKeyDown?: KeyboardEventHandler<HTMLElement>
   'data-testid'?: string
+  /** The thread it shows: the key that closes a thread finds the window
+   *  holding the keyboard by it (useRoomsScreenKeys). */
+  'data-thread-id'?: string
 }): ReactElement {
   const theme = useTheme()
   const narrow = theme.breakpoints.down('md')
@@ -134,6 +150,7 @@ export function FloatingWindow({
       aria-modal={false}
       aria-label={label}
       data-testid={testId}
+      data-thread-id={threadId}
       data-minimized={isMinimized}
       onKeyDown={onKeyDown}
       sx={{

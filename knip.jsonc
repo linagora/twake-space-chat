@@ -2,8 +2,14 @@
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "ignore": ["e2e/**", "public/**"],
   // Run by hand (scripts/), or copied to the Synapse host (synapse-module/)
-  "entry": ["scripts/*.mjs", "synapse-module/*.mjs"],
+  "entry": [
+    "scripts/*.mjs",
+    "scripts/perf-bench/**/*.mjs",
+    "synapse-module/*.mjs"
+  ],
   "ignoreDependencies": [
+    // The perf bench (scripts/perf-bench) drives the browser of the e2e package
+    "playwright-core",
     // Loaded by oxlint (.oxlintrc.json jsPlugins), which knip does not read; comes with eslint-config-cozy-app
     "eslint-plugin-prettier",
     // Comes with eslint-config-cozy-app; an explicit devDependency fails npm's peer check on ESLint 10 (eslint.config.js)

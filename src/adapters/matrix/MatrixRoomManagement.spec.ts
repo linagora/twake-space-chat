@@ -792,7 +792,9 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
   it('reuses the room of an is_direct invitation that m.direct lacks', async () => {
     const fake = createClient({
       baseUrl: 'https://matrix.twake.app',
-      userId: '@alice:t'
+      userId: '@alice:t',
+      // The history asked of the server (PR #1379) and any request not faked fail at once
+      fetchFn: () => Promise.reject(new Error('not faked'))
     })
     const room = await aliceRoom(fake, [
       {
@@ -836,7 +838,9 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
   }> {
     const fake = createClient({
       baseUrl: 'https://matrix.twake.app',
-      userId: '@alice:t'
+      userId: '@alice:t',
+      // The history asked of the server (PR #1379) and any request not faked fail at once
+      fetchFn: () => Promise.reject(new Error('not faked'))
     })
     const alice = {
       userId: '@alice:t',

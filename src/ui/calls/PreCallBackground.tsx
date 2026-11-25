@@ -1,30 +1,25 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useState, type ReactElement } from 'react'
 
-import {
-  FormControlLabel,
-  FormLabel,
-  Radio,
-  RadioGroup
-} from '@linagora/twake-mui'
+import { Icon, MagicTrick } from '@linagora/twake-icons'
+import { Menu } from '@linagora/twake-mui'
 
 import { type CallBackgroundEffect } from '@/domain/call'
+import { CameraPreviewButton } from '@/ds/CameraPreview/CameraPreview'
 
 import { useChatApp } from '../chatAppContext'
+import { showToast } from '../toasts'
 import { useI18n } from '../useI18n'
-
-const CHOICES = [
-  ['none', 'call.backgroundNone'],
-  ['blur-light', 'call.backgroundBlurLight'],
-  ['blur-strong', 'call.backgroundBlurStrong']
-] as const
+import { CallBackgroundChoices } from './CallDeviceMenu'
 
 /**
- * The background of the camera, picked on the screen before a call: none, light
- * blur or strong blur. Nothing where the browser cannot process the camera, and
- * nothing while that is not known (it loads the media of calls, which is lazy).
- * No camera preview in v1.
- * Used by: PreCallDialog.
+ * The background of the camera, picked on the screen before a call: a button
+ * over the bottom right of the camera tile, as the effects of the pre-join of
+ * Meet, that opens the menu of the three backgrounds (the items of the arrow
+ * of the camera in a call, CallBackgroundChoices). Nothing where the browser
+ * cannot process the camera, and nothing while that is not known (it loads
+ * the media of calls, which is lazy).
+ * Used by: PreCallDialog (the `corner` of its CameraPreview).
  */
 export function PreCallBackground(): ReactElement | null {
   const { app } = useChatApp()
@@ -42,58 +37,70 @@ export function PreCallBackground(): ReactElement | null {
       abort.abort()
     }
   }, [app])
-  return isSupported ? <BackgroundChoices /> : null
+  return isSupported ? <BackgroundButton /> : null
 }
 
 /**
- * The radios. A pick is kept by the browser at once (the use case stores it),
- * so the call starts with it. A mutation sends the pick; a refusal puts the
- * choice back and says so.
+ * The button and its menu. The effect kept by the browser is read when the
+ * menu opens, so the checked item is always the kept one, after a refused
+ * pick too. A pick closes the menu and is kept at once (the use case stores
+ * it and the media shows it in the open preview), so the call starts with
+ * it; a refusal is a toast.
  */
-function BackgroundChoices(): ReactElement {
+function BackgroundButton(): ReactElement {
   const { t } = useI18n()
   const controls = useChatApp().app.calls.callControls
-  const [effect, setEffect] = useState<CallBackgroundEffect>(
-    () => controls?.media.backgroundEffect() ?? 'none'
-  )
-  const [isRefused, setIsRefused] = useState(false)
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  // Kept apart from the anchor: the checked item stays while the menu fades
+  const [current, setCurrent] = useState<CallBackgroundEffect>('none')
+  const sayRefused = (): void => {
+    showToast({ message: t('call.error.media_failed'), isError: true })
+  }
   const pick = useMutation({
     mutationFn: async (picked: CallBackgroundEffect) =>
       (await controls?.setBackgroundEffect(picked, 'pointer')) ?? false,
     onSuccess: isKept => {
-      setIsRefused(!isKept)
-      if (!isKept) setEffect(controls?.media.backgroundEffect() ?? 'none')
-    }
+      if (!isKept) sayRefused()
+    },
+    onError: sayRefused
   })
+  const close = (): void => {
+    setAnchor(null)
+  }
   return (
-    <RadioGroup
-      aria-labelledby="pre-call-background"
-      value={effect}
-      onChange={(_event, value) => {
-        const picked = value as CallBackgroundEffect
-        setEffect(picked)
-        pick.mutate(picked)
-      }}
-    >
-      <FormLabel id="pre-call-background" error={isRefused}>
-        {isRefused ? t('call.error.media_failed') : t('call.background')}
-      </FormLabel>
-      {CHOICES.map(([value, key]) => (
-        <FormControlLabel
-          key={value}
-          value={value}
-          control={
-            <Radio
-              slotProps={{
-                input: {
-                  'data-testid': `pre-call-background-${value}`
-                } as object
-              }}
-            />
-          }
-          label={t(key)}
+    <>
+      <CameraPreviewButton
+        label={t('call.background')}
+        aria-haspopup="menu"
+        aria-expanded={anchor !== null}
+        data-testid="precall-background"
+        onClick={event => {
+          setCurrent(controls?.media.backgroundEffect() ?? 'none')
+          setAnchor(event.currentTarget)
+        }}
+      >
+        <Icon icon={MagicTrick} />
+      </CameraPreviewButton>
+      <Menu
+        anchorEl={anchor}
+        open={anchor !== null}
+        onClose={close}
+        // Its items are drawn by a component: the focus goes to the list,
+        // the arrow keys walk them (as the menus of CallStage)
+        disableAutoFocusItem
+        // Above the button: it is low in the dialog
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      >
+        <CallBackgroundChoices
+          current={current}
+          idPrefix="pre-call-background"
+          onPick={picked => {
+            close()
+            pick.mutate(picked)
+          }}
         />
-      ))}
-    </RadioGroup>
+      </Menu>
+    </>
   )
 }

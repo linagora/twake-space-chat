@@ -31,7 +31,7 @@ import { useDoNotDisturb, useSaveDoNotDisturb } from './useDoNotDisturb'
 import { useI18n } from './useI18n'
 import { useStatus } from './useStatus'
 
-/** The colour of each presence: green, orange, red, a beach, grey (Dxxx). */
+/** The colour of each presence: green, orange, red, a beach, grey (D781). */
 const PRESET_DOTS: Record<StatusPreset, ChoiceDot> = {
   available: 'success',
   away: 'warning',

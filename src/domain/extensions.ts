@@ -106,6 +106,17 @@ export interface ArchiveContent {
   rooms: ArchivedRoom[]
 }
 
+/**
+ * Account data. What the app changed in `m.direct` for a person, to undo it
+ * (PR #1379): the rooms it added, each under the person (`left`:
+ * only where an earlier version left one, never written now). Read by: no screen, the record is for a way back.
+ */
+export const DIRECT_MIGRATED_TYPE = 'app.twake.chat.direct_migrated'
+export interface DirectMigratedContent {
+  added: Record<string, string>
+  left?: Record<string, string>
+}
+
 /** Account data. The analytics choice (D26). Read by: the analytics server. */
 export const ANALYTICS_CONSENT_TYPE = 'app.twake.chat.analytics_consent'
 export interface AnalyticsConsentContent {
@@ -183,6 +194,9 @@ export const PAGE_ROOM_TYPE = 'app.twake.chat.page'
 
 /* ------------------- event types and keys of a content -------------------- */
 
+/** The ring of a call under its unstable name (MSC4075), beside `m.rtc.notification`. */
+export const RTC_NOTIFICATION_UNSTABLE = 'org.matrix.msc4075.rtc.notification'
+
 export const POLL_START = 'org.matrix.msc3381.poll.start'
 export const POLL_RESPONSE = 'org.matrix.msc3381.poll.response'
 export const POLL_END = 'org.matrix.msc3381.poll.end'
@@ -229,6 +243,12 @@ export interface MeetingContent {
   time_zone: string
   video_conference_url: string | null
   url: string | null
+  /**
+   * Every attendee, the organizer too: a Matrix id (null when the address
+   * book of the sender did not know them) and a name; never an address,
+   * which every member reads. A key of v1 has none: read as nobody.
+   */
+  attendees: { user_id: string | null; name: string | null }[]
 }
 /** Key of a message content: sent without a notification (silent message). */
 export const SILENT_KEY = 'app.twake.chat.silent'
@@ -286,6 +306,8 @@ export const STORAGE_KEYS = {
   /** The names the user gave their contacts, per account (D302) */
   contactNames: 'twake-chat.contact-names:',
   display: 'twake-chat.display',
+  /** The keys of Settings › Shortcuts chosen on this device. */
+  shortcuts: 'twake-chat.shortcuts',
   foldedSpaces: 'twake-chat.folded-spaces',
   foldedSections: 'twake-chat.folded-sections',
   driveReopen: 'twake-chat.drive-reopen',

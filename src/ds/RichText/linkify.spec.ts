@@ -30,8 +30,11 @@ describe('splitLinks, more cases', () => {
       { href: 'https://www.example.com/a', text: 'www.example.com/a' },
       ', ok'
     ])
+    // An e-mail on a www. server is an e-mail, not a web link (Clément,
+    // 2026-11-25: e-mails written in a message are clickable)
     expect(splitLinks('mail me@www.example.com')).toEqual([
-      'mail me@www.example.com'
+      'mail ',
+      { email: 'me@www.example.com' }
     ])
   })
 
@@ -64,8 +67,6 @@ describe('splitLinks, bare domains', () => {
   })
 
   it.each([
-    'me@facebook.com',
-    'jean.it@linagora.com',
     'report.pdf',
     'README.md and run.sh',
     'archive.zip',
@@ -164,9 +165,83 @@ describe('splitLinks, user ids', () => {
     ])
   })
 
-  it('leaves an e-mail, or a word glued before the @, as it is', () => {
-    for (const text of ['bob@linagora.com', 'foo@bar:baz.com']) {
-      expect(splitLinks(text)).toEqual([text])
-    }
+  it('leaves a word glued before the @ of a user id as it is', () => {
+    expect(splitLinks('foo@bar:baz.com')).toEqual(['foo@bar:baz.com'])
+  })
+})
+
+// Clément, 2026-11-25: an e-mail address written in a message is clickable
+// (it opens the mail composer). The @ is the signal: any ending of 2 letters
+// or more is an e-mail, and its domain is no web link.
+describe('splitLinks, e-mail addresses', () => {
+  it('finds an e-mail, without the end of the sentence', () => {
+    expect(splitLinks('write to bob.smith+x@linagora.com.')).toEqual([
+      'write to ',
+      { email: 'bob.smith+x@linagora.com' },
+      '.'
+    ])
+  })
+
+  it('takes an e-mail alone as one e-mail, never as a web link to its domain', () => {
+    expect(splitLinks('bob@linagora.com')).toEqual([
+      { email: 'bob@linagora.com' }
+    ])
+    expect(splitLinks('jean.it@linagora.com, me@facebook.com')).toEqual([
+      { email: 'jean.it@linagora.com' },
+      ', ',
+      { email: 'me@facebook.com' }
+    ])
+  })
+
+  it.each([
+    ['ann@twake.test', 'ann@twake.test'],
+    ['ann@corp.example.museum', 'ann@corp.example.museum'],
+    ['Bob.Smith@Linagora.COM', 'Bob.Smith@Linagora.COM'],
+    ['(ann_lee-2@sub.domain.io)', 'ann_lee-2@sub.domain.io'],
+    ['<ann@twake.app>', 'ann@twake.app'],
+    ['ann@twake.app; bob', 'ann@twake.app']
+  ])('finds the e-mail of %s, whatever its ending', (text, email) => {
+    expect(splitLinks(text)).toContainEqual({ email })
+  })
+
+  it.each([
+    'ann@localhost',
+    'ann@linagora',
+    'ann@twake.c',
+    'ann@1.2.3.4',
+    '@linagora.com',
+    'ann@'
+  ])('leaves %s as text', text => {
+    expect(splitLinks(text)).toEqual([text])
+  })
+
+  it('never takes a Matrix user id for an e-mail', () => {
+    expect(splitLinks('ping @bob:linagora.com')).toEqual([
+      'ping ',
+      {
+        href: 'https://matrix.to/#/@bob:linagora.com',
+        text: '@bob:linagora.com'
+      }
+    ])
+  })
+
+  it('keeps a web address with a user before its host as one web link', () => {
+    expect(splitLinks('see https://user@host.com/x ok')).toEqual([
+      'see ',
+      { href: 'https://user@host.com/x', text: 'https://user@host.com/x' },
+      ' ok'
+    ])
+  })
+
+  it('finds e-mails, web links and phone numbers side by side', () => {
+    expect(
+      splitLinks('bob@linagora.com, linagora.com or +33 1 23 45 67 89')
+    ).toEqual([
+      { email: 'bob@linagora.com' },
+      ', ',
+      { href: 'https://linagora.com', text: 'linagora.com' },
+      ' or ',
+      { phone: '+33 1 23 45 67 89' }
+    ])
   })
 })

@@ -16,10 +16,12 @@ import { type Contact } from '@/domain/contact'
 import { parseRoomAddress } from '@/domain/permalink'
 import { type PublicRoom } from '@/domain/roomManagement'
 import { type IndexedMessage } from '@/domain/search'
+import { matchesShortcut } from '@/domain/shortcuts'
 import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { Spotlight, SpotlightSection } from '@/ds/Spotlight/Spotlight'
 import { Stack } from '@/ds/Stack/Stack'
 import { isSubmitEnter } from '@/ds/imeEnter'
+import { IS_MAC } from '@/ds/platform'
 
 import { PersonAvatar } from './PersonAvatar'
 import { ShortcutsDialog } from './ShortcutsDialog'
@@ -30,6 +32,7 @@ import { chatKeys, roomListQuery } from './queries'
 import { rankRooms, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
 import { describeLastMessage, describeTime } from './roomRowText'
+import { useShortcuts } from './shortcutPreferences'
 import { useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
@@ -68,7 +71,12 @@ export function QuickSwitcher(): ReactElement | null {
   const [active, setActive] = useState(0)
   const [hasJoinFailed, setHasJoinFailed] = useState(false)
   const [hasAsked, setHasAsked] = useState(false)
+  // The people whose direct room is being made: each of their rows waits (D365)
+  const [openingUserIds, setOpeningUserIds] = useState<ReadonlySet<string>>(
+    () => new Set()
+  )
   const [hasShortcuts, setHasShortcuts] = useState(false)
+  const { openSpotchat } = useShortcuts()
   const listId = useId()
   const field = useRef<HTMLInputElement>(null)
   // The letters typed go to the field as soon as it shows
@@ -106,7 +114,8 @@ export function QuickSwitcher(): ReactElement | null {
 
   useEffect(() => {
     const toggle = (event: KeyboardEvent): void => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      // The key of Settings › Shortcuts, Ctrl or ⌘ K until changed
+      if (matchesShortcut(openSpotchat, event, IS_MAC)) {
         event.preventDefault()
         if (isOpen) {
           setIsOpen(false)
@@ -128,7 +137,7 @@ export function QuickSwitcher(): ReactElement | null {
     return () => {
       document.removeEventListener('keydown', toggle)
     }
-  }, [app, isOpen])
+  }, [app, isOpen, openSpotchat])
 
   const shortcuts = hasShortcuts ? (
     <ShortcutsDialog
@@ -222,21 +231,36 @@ export function QuickSwitcher(): ReactElement | null {
     else void openRoom(option, input)
   }
 
+  // Making the room can take seconds: a second press or Enter on a person
+  // still being opened, the row's guard bypassed by the field's Enter, starts
+  // nothing, even with another person chosen in between
+  const openPerson = async (
+    userId: string,
+    input: 'keyboard' | 'pointer'
+  ): Promise<void> => {
+    if (openingUserIds.has(userId)) return
+    setOpeningUserIds(current => new Set(current).add(userId))
+    const result = await app.rooms.startDirectChat(userId, input)
+    // The others chosen meanwhile keep their own mark
+    setOpeningUserIds(current => {
+      const next = new Set(current)
+      next.delete(userId)
+      return next
+    })
+    setHasJoinFailed(!result.ok)
+    if (!result.ok) return
+    setIsOpen(false)
+    void navigate(`/rooms/${encodeURIComponent(result.roomId)}`, {
+      state: { compose: true }
+    })
+  }
+
   const openRoom = async (
     option: Option,
     input: 'keyboard' | 'pointer'
   ): Promise<void> => {
     if (option.kind === 'person') {
-      const result = await app.rooms.startDirectChat(
-        option.contact.userId,
-        input
-      )
-      setHasJoinFailed(!result.ok)
-      if (!result.ok) return
-      setIsOpen(false)
-      void navigate(`/rooms/${encodeURIComponent(result.roomId)}`, {
-        state: { compose: true }
-      })
+      await openPerson(option.contact.userId, input)
       return
     }
     if (option.kind === 'directory') {
@@ -328,6 +352,7 @@ export function QuickSwitcher(): ReactElement | null {
           unreadCount={0}
           hasMention={false}
           unreadLabel=""
+          isBusy={openingUserIds.has(contact.userId)}
         />
       )
     }

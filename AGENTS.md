@@ -11,7 +11,7 @@ and the skills it lists. This file only adds what is specific to this app.
 
 Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
-messages on the right) (hover, with a mouse only: the quick reactions over its top right, Reply, « Start a thread » where the menu offers it (D766) and « … »; the menu of the « … », also opened by a right click at the pointer or a long press at the finger (D634), holds the same reactions, the row of the hover hidden while it is open (D489), « Seen » and « Reactions » (who gave what, also in a direct room, D738), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), « Move to thread » on an own reply, a copy in the thread of the quoted message then the original deleted (D771), Delete last (D201, D234, D274); a pinned message shows a pin; a forwarded one says « Forwarded message » at the top of its bubble (D745); ticked messages show a dark bar at the top, D183), the composer (the text on top, the reply and the files above it, and under it one row of small tools (D675): « + », Scribe, « Aa », the smiley, then the microphone while there is nothing to send, the blue Send once there is; « Aa » unfolds the formats, no lists, and the Scribe its options, to their right in the same row, one at a time, the row scrolling sideways when narrow, `ds/Composer/ComposerBar`; Settings › Appearance lets each user choose the classic composer instead, the formats bar over the text and the round Send button outside the field, `app.twake.chat.composer_style`, `Composer`'s `layout`, `ds/Composer/ClassicBar`, D681; a right click or a long press on Send opens its menu: « Send without sound », D714, and « Schedule message », D763, whose clock in the composer opens the scheduled messages of the room in place of the conversation) and the
+messages on the right) (hover, with a mouse only: the quick reactions over its top right, the ones the user gave highlighted (D782), Reply, « Start a thread » where the menu offers it (D766) and « … »; the menu of the « … », also opened by a right click at the pointer or a long press at the finger (D634), holds the same reactions, the row of the hover hidden while it is open (D489), « Seen » and « Reactions » (who gave what, also in a direct room, D738), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), « Move to thread » on an own reply, a copy in the thread of the quoted message then the original deleted (D771), Delete last (D201, D234, D274); the reactions are one pill per emoji at the foot of the bubble, a number from two people on, toggled at once (D782); the time sits under the text, paler; a pinned message shows a pin; an e-mail address of a message opens the Mail composer, its menu « Open in Mail » (D795); a forwarded one says « Forwarded message » at the top of its bubble (D745); ticked messages show a dark bar at the top, D183), the composer (the text on top, the reply and the files above it, and under it one row of small tools (D675): « + », Scribe, « Aa », the smiley, then the microphone while there is nothing to send, the blue Send once there is; « Aa » unfolds the formats, no lists, and the Scribe its options, to their right in the same row, one at a time, the row scrolling sideways when narrow, `ds/Composer/ComposerBar`; Settings › Appearance lets each user choose the classic composer instead, the formats bar over the text and the round Send button outside the field, `app.twake.chat.composer_style`, `Composer`'s `layout`, `ds/Composer/ClassicBar`, D681; a right click or a long press on Send opens its menu: « Send without sound », D714, and « Schedule message », D763, whose clock in the composer opens the scheduled messages of the room in place of the conversation) and the
 info of the room, opened by its header beside the conversation (D192)
 (the header has a « … » menu of the room or of the person (Report, Room info, Delete chat, Leave room; for a direct message Contact info, Report, Block user, Delete chat), with Delete chat, which
 hides the history for the user alone in the account data
@@ -39,7 +39,7 @@ the side pane, beside the conversation (D103). Its call asks for the
 page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47), which draws
 it in a call window on its other tabs, while on the Chat tab the frame
 stays in place (D594); below 769 px the call shows alone, and `?call=start`
-opens the screen before the call (D91, D751: room name, camera preview, microphone and camera switches, device pickers; its choice is what `join` gets, a refused input never fails the join). While a call lasts, the frame
+opens the screen before the call (D91, D751, D778, D779: room name, the camera, on or off as the last call joined from this browser left it, in a 16:9 tile with the blur of D715, the microphone and camera switches and the background menu over it, device pickers in a row under it; the camera comes from `CallMedia.openCameraPreview`, never `getUserMedia`; its choice is what `join` gets, a refused input never fails the join). While a call lasts, the frame
 shows the room of the call, under its name, its conversation beside it,
 whichever room it is (D195). It is a route,
 never a condition on `TWAKE_SPACE_URL`; a page loaded under `/embed/` keeps
@@ -107,8 +107,9 @@ settled in silence (D620).
   while the page is visible, used in the last 30 s and focused (in the frame of
   Twake Space, used alone). An unread reply in a thread the user takes part in
   folds its window at the bottom right, with the count, on every screen (D692,
-  `app.threads.fetchUnreadThreads`). The client knows a thread only by the
-  events it holds, and sliding sync brings 20 per room: after a gap on a room
+  `app.threads.fetchUnreadThreads`); what scrolls under the windows ends
+  above their tabs while one is there (`FloatingWindowsGap`, D785). The client
+  knows a thread only by the events it holds, and sliding sync brings 20 per room: after a gap on a room
   with unread messages, `adapters/matrix/participatedThreads.ts` asks the
   server for the threads the user takes part in, and loads again the held
   ones the gap emptied (D750); never in a read.
@@ -124,6 +125,7 @@ settled in silence (D620).
   what it offers ticked, encryption only where the room has it. « Browse
   public groups », under the search of the room list, lists the public
   directory not joined yet (`PublicRoomsDialog`, D202).
+- **Conversation with a person** (D773, D774): every « write to X » ends in `createDirectRoom` (`adapters/matrix/directRooms.ts`), which picks among `m.direct`, `is_direct` invitations and the unnamed rooms of two found by the room index (fetched once the room list has stopped widening; only a click and the search of the list force it, the links and the adoption of an open room wait for it; read again when the room count changes), loads the missing ones, then decides; the room opened is written to `m.direct` and recorded in `app.twake.chat.direct_migrated` (`added`), an empty duplicate DM is hidden from the list only when known empty (its loaded timeline reaches its creation with no message) and never with unread, never left.
 - **Invitations** (D248, D556): every invitation of the own server, direct, group or space, is joined at once (`acceptInvites`, run by `LiveUpdates`), never from an ignored person; one from another server waits in `ui/InvitesSection` above the room list, with Join / Decline and the Matrix id of the inviter. A room joined from an invitation starts with its history unread (`ownReadEventIds`). Banning a member asks for no reason.
 - **Accounts** (DECISION.md D373): up to 5 Matrix accounts at once, on
   any homeserver, keyed by their user id (`ReadyAccount` of
@@ -172,7 +174,7 @@ settled in silence (D620).
   session while a call rings, for that alone (`public/call-watch.js`). With the
   browser closed nothing rings: a browser with no window gets no push.
   « Do not disturb » (D652) is the push rule `.m.rule.master` of the account,
-  nowhere else: the moon of the room list and the status preset write it; while
+  nowhere else: the bell of the room list and the status preset write it; while
   on, no push, notification or ring, but mentions and missed calls still count
   (`pushActionsWithoutMaster`).
   The token service is twake-chat-side-service, with Meet behind it (D387, D30): `adapters/meet/`
@@ -247,7 +249,7 @@ settled in silence (D620).
   Each user turns the suggestions off for themselves in the Settings (D139,
   `ui/AssistantSuggestionsSetting`): `GET` / `PUT` on
   `/assistants/me/suggestions` of the side service.
-- **Twake Calendar** (DECISION.md D672): « Schedule a meeting » in the « + » of the composer opens the form of Calendar for a new event, the other members as attendees by their address in the address book of ToM. With the stack of the workplace, signed in to the Twake SSO first as the Drive picker when needed, it is the cozy-stack intent `CREATE io.cozy.calendar.events` (`MeetingScheduler`, `adapters/calendar/TwakeCalendarScheduler`, `ui/MeetingDialog`) in an `IntentDialog`, as the composer of Twake Mail (D65), on the overlay inside Twake Space (D158); otherwise, or when that sign-in fails, `/newEvent` of `TWAKE_CALENDAR_URL` in a tab. The event created sends one message to the room: the plain text of `meetingMessageText` for every client, plus `app.twake.chat.meeting`, which Twake Chat draws as a card (`ds/MeetingCard`, D769: date, hours in the zone of the reader, « Join », Calendar; read as untrusted, « Join » and « See in your Calendar » only for links of Meet and Calendar, any other link shows its host); a failure, or no form in 30 s, opens `/newEvent` in a tab (a link when the tab is refused). The Meet link of an event stays a Meet link: nothing in Calendar leads to a room.
+- **Twake Calendar** (DECISION.md D672): « Schedule a meeting » in the « + » of the composer opens the form of Calendar for a new event, the other members as attendees by their address in the address book of ToM. With the stack of the workplace, signed in to the Twake SSO first as the Drive picker when needed, it is the cozy-stack intent `CREATE io.cozy.calendar.events` (`MeetingScheduler`, `adapters/calendar/TwakeCalendarScheduler`, `ui/MeetingDialog`) in an `IntentDialog`, as the composer of Twake Mail (D65), on the overlay inside Twake Space (D158); otherwise, or when that sign-in fails, `/newEvent` of `TWAKE_CALENDAR_URL` in a tab. The event created sends one message to the room: the plain text of `meetingMessageText` for every client, plus `app.twake.chat.meeting`, which Twake Chat draws as a card (`ds/MeetingCard`, D769: date, hours in the zone of the reader, « Join », Calendar; read as untrusted, « Join » and « See in your Calendar » only for links of Meet and Calendar, any other link shows its host; D775: the attendees by Matrix id, never their address, as avatars and a count, and « Yes » / « No » for a reader whose own id is listed, which open the event with the intent `OPEN io.cozy.calendar.events`, its page in a tab when Calendar cannot); a failure, or no form in 30 s, opens `/newEvent` in a tab (a link when the tab is refused). The Meet link of an event stays a Meet link: nothing in Calendar leads to a room.
 - **Notifications per room and quiet hours** (D767, D764, D768): « Advanced
   settings » of the « … » of the room info (Follow every thread, Badge every new
   message) live in `app.twake.chat.room_notification_prefs`. The notification
@@ -296,6 +298,7 @@ settled in silence (D620).
   The GIFs are a tab of the emoji picker of the composer (D276).
   The owner of a channel turns its GIFs off (`app.twake.chat.gifs`, D146):
   no GIFs tab, no GIF file, every `image/gif` shown as a notice.
+- **Shortcuts** (D772): Settings › Shortcuts sets the keys of Spotchat, previous/next channel, open/close thread (`domain/shortcuts.ts`, per device). Keys match by `code`; browser keys are refused by the letter they print. An arrow, Home or End pressed with Alt, Ctrl or ⌘ belongs to the shortcuts: every handler that moves with arrows leaves it (`ds/commandModifier.ts`), a new one too.
 - **Analytics**: every user action is an event of
   `src/application/analytics/events.ts`.
 
@@ -377,6 +380,7 @@ and account (`accountTarget`). A port method answers a promise, or is a `subscri
 answering its unsubscribe; nothing in `adapters/matrix/` may touch
 `window` or `document`. Without a shared worker the page runs the client.
 A worker that lost its network while it lists a running session is replaced at boot: `reloadIfWorkerDead` (`running()` bounded at 10 s, probe and page fetch together, `start` bounded at 60 s) probes it, then `stopAll`, a new worker name (`workerGeneration`) and a reload, once per tab session (the mark is cleared on a healthy boot), also after the start of the only account failed (`reloadIfStartFailed`); a boot that fails ends on the sign-in screen, never the splash (D676, issue #1210). A silent `running()` is inconclusive and probed (recovery only if the probe fails while the page reaches the server; adding an account waits up to 60 s for `running()`, then fails with `chat_start_failed`); the recovery mark is written before `stopAll` and stays set after a recovery; two tabs may each recover once; the check is awaited before the start of every tab joining a running session (D674).
+The browser may close the IndexedDB of the origin under the running client, and every send then fails: `watchKeysStore` (in the worker, or in the page that runs the client) reports it, the worker sends `'store-closed'`, the page reloads once its call is over, at most once in 10 minutes (`storeClosedReload.ts`), and the next `control.start` replaces the dead client (D781).
 
 `startMatrixChat` starts the Rust crypto: the keys live in IndexedDB
 (`useIndexedDB: false` only in tests), encrypted with a key kept beside the
@@ -388,10 +392,12 @@ is not the one the server knows for the device (`DEVICE_KEYS_DIVERGED`, D282)
 is abandoned at start, as one whose key is lost: a new device signs in. The recovery key is held in memory for
 the time of one verification (`RecoveryKeyHolder`), never stored. Never ask
 sliding sync for less state than `REQUIRED_STATE` of `startMatrixChat.ts`,
-except the room index (`roomIndex.ts`, D503): a connection of its own,
-without extensions, that only reads the `bump_stamp` and the name of every
-room (the search of the list, D504); the rooms it finds come through a
-subscription with the full state.
+except the room index (`roomIndex.ts`, D503, D774): a connection of its own,
+without extensions, fetched for every account once the room list has stopped widening, at once on demand (a click, a search), that
+reads of every room its `bump_stamp`, name, member counts and heroes, and the
+`m.space.child` of the spaces (the search of the list, D504, and the rooms of
+two of a person, D774); the rooms it finds come through a subscription with
+the full state.
 
 ## History and recovery
 

@@ -22,6 +22,7 @@ import {
   mentionRepliedAuthor,
   mentionsOfContent
 } from './mentionContent'
+import { quietLogger } from './quietLogger'
 import { readBody } from './readBody'
 
 const ATTACHMENT_TYPES = ['m.image', 'm.video', 'm.audio', 'm.file']
@@ -50,6 +51,27 @@ function readThumbnail(
     return { url: file.url, file: file as EncryptedFile }
   }
   return typeof url === 'string' ? { url, file: null } : null
+}
+
+/** Least long edge of a thumbnail that stays sharp in the 320 px box. */
+const MIN_IMAGE_THUMBNAIL_EDGE = 600
+
+/** Whether the message has a still worth showing in place of its file. */
+function hasUsableThumbnail(
+  msgtype: unknown,
+  info: Record<string, unknown>
+): boolean {
+  if (readThumbnail(info) === null) return false
+  if (msgtype === 'm.video') return true
+  if (msgtype !== 'm.image') return false
+  // A tiny thumbnail of another client would show blurred in the 320 px box.
+  const size = info.thumbnail_info
+  return (
+    isRecord(size) &&
+    typeof size.w === 'number' &&
+    typeof size.h === 'number' &&
+    Math.max(size.w, size.h) >= MIN_IMAGE_THUMBNAIL_EDGE
+  )
 }
 
 /** Whether the message points at its file: `url`, or `file` when encrypted. */
@@ -94,7 +116,7 @@ export function readAttachment(event: MatrixEvent): Attachment | null {
       isRecord(info) && typeof info.duration === 'number'
         ? info.duration
         : null,
-    ...(msgtype === 'm.video' && isRecord(info) && readThumbnail(info) !== null
+    ...(isRecord(info) && hasUsableThumbnail(msgtype, info)
       ? { hasThumbnail: true }
       : {}),
     ...(msgtype === 'm.audio' && isRecord(content[VOICE_KEY])
@@ -200,14 +222,20 @@ export async function fetchAuthenticatedMedia(
 /**
  * The media URL of the file of an unencrypted message, which the browser
  * can stream once a service worker adds the token. Null for an encrypted
- * file (decrypted here) or a message without one.
+ * file (decrypted here) or a message without one. With `thumbnail`, the one
+ * the sender uploaded (`info.thumbnail_url`), never the file.
  */
 export function attachmentStreamUrl(
   client: MatrixClient,
-  event: MatrixEvent
+  event: MatrixEvent,
+  thumbnail = false
 ): string | null {
-  const { url } = event.getContent()
-  if (typeof url !== 'string' || readEncryptedFile(event.getContent())) {
+  const content = event.getContent()
+  const still =
+    thumbnail && isRecord(content.info) ? readThumbnail(content.info) : null
+  if (thumbnail && (!still || still.file)) return null
+  const url: unknown = still ? still.url : content.url
+  if (typeof url !== 'string' || readEncryptedFile(content)) {
     return null
   }
   return client.mxcUrlToHttp(
@@ -324,7 +352,11 @@ export async function sendAttachment(
   ])
   // Stopped: never send, even when the file landed before the stop
   abortController?.signal.throwIfAborted()
-  if (fileResult.status === 'rejected') throw fileResult.reason
+  if (fileResult.status === 'rejected') {
+    // Only the upload is reported here: the SDK reports the event itself
+    quietLogger.error('Error sending attachment', fileResult.reason)
+    throw fileResult.reason
+  }
   const thumbnail =
     thumbnailResult.status === 'fulfilled' ? thumbnailResult.value : null
   const uploaded = fileResult.value
@@ -386,7 +418,7 @@ async function uploadBytes(
 
 /**
  * The bytes of the file of a message, decrypted when it is encrypted; with
- * `thumbnail`, those of the still of a video.
+ * `thumbnail`, those of the still of a video or an image.
  */
 export async function downloadAttachment(
   client: MatrixClient,

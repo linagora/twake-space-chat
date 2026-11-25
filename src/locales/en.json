@@ -210,6 +210,9 @@
     "replacementFailed": "The new room could not be opened.",
     "continuesOlder": "This chat continues an older one.",
     "openPredecessor": "See older messages",
+    "conversationElsewhere": "Your conversation with %{name} continues in your direct message",
+    "openConversation": "Open",
+    "formerConversations": "Earlier conversations with %{name}",
     "dropToSend": "Drop to send",
     "sendingFile": "Sending the file…",
     "tooLarge": "%{name} is larger than the server accepts (%{limit}).",
@@ -314,6 +317,8 @@
     "bulkDeleteOthersText": "Your own messages and, as a moderator, those of others are deleted, for everyone in the conversation.",
     "phoneCall": "Call %{number}",
     "phoneCopy": "Copy the number",
+    "emailCompose": "Compose an e-mail",
+    "emailOpenInMail": "Open in Mail",
     "previousImage": "Previous",
     "nextImage": "Next",
     "imagePosition": "%{index} of %{count}",
@@ -977,7 +982,8 @@
     "join": "Join the call (%{smart_count} person) |||| Join the call (%{smart_count} people)",
     "preCall": {
       "encrypted": "This call is end-to-end encrypted",
-      "cameraRefused": "Camera access was refused"
+      "cameraRefused": "Camera access was refused",
+      "cameraOff": "Camera off"
     },
     "microphoneDevice": "Microphone device",
     "cameraDevice": "Camera device",
@@ -1199,7 +1205,12 @@
     "attendeesUnavailable": "Attendees could not be added",
     "when": "When",
     "join": "Join",
-    "seeInCalendar": "See in your Calendar"
+    "zone": "%{city} time (%{offset})",
+    "seeInCalendar": "See in your Calendar",
+    "participants": "%{smart_count} participant |||| %{smart_count} participants",
+    "answerLabel": "Will you attend?",
+    "yes": "Yes",
+    "no": "No"
   },
   "status": {
     "set": "Set my status",
@@ -1376,6 +1387,7 @@
     "invalid_contact": "This address or number is not valid.",
     "invitations_disabled": "Invitations are turned off on this server.",
     "connection_failed": "The server cannot be reached, check your connection.",
+    "local_failure": "This browser could not send the message. Reload the page.",
     "not_an_image": "This file is not an image.",
     "not_encrypted": "This conversation is not encrypted.",
     "unknown_command": "This command does not exist. Start with “//” to send a text that starts with “/”.",
@@ -1584,14 +1596,12 @@
   },
   "help": {
     "shortcuts": "Keyboard shortcuts",
-    "search": "Search conversations and messages",
     "regionNext": "Move to the next area of the screen",
     "regionPrevious": "Move to the previous area",
     "send": "Send the message",
     "newline": "New line in the message",
     "editLast": "Edit your last message (empty message box)",
-    "escape": "Close a window or leave the selection",
-    "modKey": "Ctrl or ⌘"
+    "escape": "Close a window or leave the selection"
   },
   "roomLine": {
     "created": "%{actor} created the conversation",
@@ -1604,5 +1614,20 @@
     "changes": "%{count} changes",
     "showMore": "Show more",
     "showLess": "Show less"
+  },
+  "shortcuts": {
+    "title": "Shortcuts",
+    "openSpotchat": "Open Spotchat",
+    "previousRoom": "Previous channel",
+    "nextRoom": "Next channel",
+    "openThread": "Open thread",
+    "closeThread": "Close thread",
+    "change": "Change",
+    "reset": "Reset",
+    "press": "Press the new keys",
+    "noModifier": "Add Ctrl or Alt (⌘ or ⌥ on a Mac)",
+    "reserved": "This key belongs to the browser or the app",
+    "taken": "Already used by %{action}",
+    "help": "These keys work on this device only."
   }
 }

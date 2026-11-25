@@ -1,4 +1,7 @@
-import { type CallMedia } from '@/application/ports/CallMedia'
+import {
+  type CallMedia,
+  type CameraPreviewHandle
+} from '@/application/ports/CallMedia'
 import {
   type CallServer,
   type CallServerResult,
@@ -264,7 +267,49 @@ export class InMemoryCallMedia implements CallMedia {
       return Promise.resolve(false)
     }
     this.kept = effect
+    // The open preview shows the effect at once
+    const preview = this.previews.at(-1)
+    if (preview && !preview.isClosed) preview.effect = effect
     return Promise.resolve(true)
+  }
+
+  /** The browser refuses the camera of the screen before a call. */
+  previewRefused = false
+  /**
+   * Each camera opened for the screen before a call, oldest first: the device
+   * asked, the effect it shows, the elements it plays in and whether it is out.
+   */
+  readonly previews: {
+    deviceId: string | undefined
+    effect: 'none' | 'blur-light' | 'blur-strong'
+    elements: Set<HTMLMediaElement>
+    isClosed: boolean
+  }[] = []
+
+  // As the adapter: one preview at a time, the kept effect on it, null when
+  // the browser refused the camera
+  openCameraPreview(deviceId?: string): Promise<CameraPreviewHandle | null> {
+    if (this.previewRefused) return Promise.resolve(null)
+    const former = this.previews.at(-1)
+    if (former) former.isClosed = true
+    const preview = {
+      deviceId,
+      effect: this.kept,
+      elements: new Set<HTMLMediaElement>(),
+      isClosed: false
+    }
+    this.previews.push(preview)
+    return Promise.resolve({
+      attach: element => {
+        preview.elements.add(element)
+        return () => {
+          preview.elements.delete(element)
+        }
+      },
+      close: () => {
+        preview.isClosed = true
+      }
+    })
   }
 
   /** What the tests put in the grid. */

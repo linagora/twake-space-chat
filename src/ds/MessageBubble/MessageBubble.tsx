@@ -261,8 +261,12 @@ function MessageBubbleView({
   const meta = (
     <Typography
       variant="caption"
-      color="text.secondary"
+      // Paler than the text, in its normal weight (Clément, 2026-11-23).
+      // MUI 9 dropped the system props: Typography only knows the palette
+      // keys (`textDisabled`); a path such as `text.disabled` is ignored.
+      color="textDisabled"
       sx={{
+        fontWeight: 400,
         ml: 'auto',
         display: 'inline-flex',
         alignItems: 'center',
@@ -373,7 +377,7 @@ function MessageBubbleView({
         containIntrinsicSize: 'auto 64px',
         // Containment clips what overflows: the shadow of the bubble, the
         // place of the hover and the quick reactions above its top (up to
-        // 42 px out with their shadow, Dxxx) fit in this margin (D410). Never
+        // 42 px out with their shadow, D781) fit in this margin (D410). Never
         // switched to `visible` on hover or focus: containment draws the
         // message on a whole pixel, without it the text moves by 1 px
         overflowClipMargin: '48px',
@@ -597,14 +601,10 @@ function MessageBubbleView({
                   </Box>
                 </Box>
               ) : null}
-              <Box
-                sx={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'flex-end',
-                  columnGap: 1.5
-                }}
-              >
+              {/* The time always on its own line under the text, on the
+                  right (its `ml: auto`), a one-word message too (Clément,
+                  2026-11-23) */}
+              <Box sx={{ display: 'flex', flexDirection: 'column' }}>
                 <Box
                   // A message in Arabic or Hebrew reads right to left, its
                   // « ! » and numbers on their side; English stays as it is

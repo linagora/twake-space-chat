@@ -13,7 +13,9 @@ import {
   CodeExpandDialog,
   useCodeExpandPre
 } from './CodeExpand'
+import { EmailAddress, type EmailLinks, useEmailLinks } from './EmailLinks'
 import { splitLinks } from './linkify'
+import { modifiedClick } from './modifiedClick'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
 import { Highlight } from '../Highlight/Highlight'
 import { findMatches } from '../Highlight/findMatches'
@@ -64,6 +66,12 @@ export interface RichTextProps {
     copyLabel: string
     onAction?: (action: 'call' | 'copy') => void
   }
+  /**
+   * E-mail addresses, bare or mailto: links, write to the address on a click;
+   * their menu (right click or Shift+F10) composes or opens Mail. Absent:
+   * an address of a plain text is text, a mailto: link an ordinary link.
+   */
+  email?: EmailLinks
   /**
    * The expand button of a code block, shown while the pointer is over it;
    * it opens the code in a windowed full screen. Absent: no button.
@@ -216,18 +224,6 @@ function pillEveryone(html: string): string {
   return template.innerHTML
 }
 
-/**
- * A click that asks for a new tab or window: always left to the browser.
- *
- * Used by: RichText, MeetingCard.
- */
-export const modifiedClick = (event: MouseEvent): boolean =>
-  event.button !== 0 ||
-  event.metaKey ||
-  event.ctrlKey ||
-  event.shiftKey ||
-  event.altKey
-
 /** A link to the web, not to a person, a room or a message opened here. */
 const webLink = (
   target: EventTarget,
@@ -254,6 +250,7 @@ export function RichText({
   parseLink,
   onWebLinkClick,
   phone,
+  email,
   expandCode
 }: RichTextProps): ReactElement {
   // A state, not a ref: the expand button of a code block is placed against
@@ -261,6 +258,7 @@ export function RichText({
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   const codePre = useCodeExpandPre()
   const [expandedCode, setExpandedCode] = useState<string | null>(null)
+  const emails = useEmailLinks(email)
   // The sanitised HTML is React's own string: the marks go in its text nodes
   // once it is in the page, never into the HTML that gets sanitised
   useEffect(() => {
@@ -316,56 +314,67 @@ export function RichText({
     ) {
       event.preventDefault()
     }
+    // Any other link than a mailto: one is left as it is
+    emails.onClick(event)
   }
+  // The menu outside the box: a click in it bubbles through React to the
+  // box, and « Open in Mail » (a mailto: link without Twake Mail) would
+  // compose instead of opening
   if (html === null) {
     return (
-      <Box
-        component="span"
-        sx={theme => ({
-          whiteSpace: 'pre-wrap',
-          overflowWrap: 'anywhere',
-          '& [data-mention-room]': mentionPill(theme)
-        })}
-        onClick={onClick}
-      >
-        {splitLinks(text).map((part, index) =>
-          typeof part === 'string' ? (
-            everyone && EVERYONE_TEST.test(part) ? (
-              part.split(EVERYONE).map((piece, i) =>
-                i % 3 === 2 ? (
-                  <span key={i} data-mention-room="">
-                    {piece}
-                  </span>
-                ) : (
-                  piece
+      <>
+        <Box
+          component="span"
+          sx={theme => ({
+            whiteSpace: 'pre-wrap',
+            overflowWrap: 'anywhere',
+            '& [data-mention-room]': mentionPill(theme)
+          })}
+          onClick={onClick}
+          onContextMenu={emails.onContextMenu}
+        >
+          {splitLinks(text).map((part, index) =>
+            typeof part === 'string' ? (
+              everyone && EVERYONE_TEST.test(part) ? (
+                part.split(EVERYONE).map((piece, i) =>
+                  i % 3 === 2 ? (
+                    <span key={i} data-mention-room="">
+                      {piece}
+                    </span>
+                  ) : (
+                    piece
+                  )
                 )
+              ) : highlight ? (
+                <Highlight key={index} text={part} query={highlight} />
+              ) : (
+                part
               )
-            ) : highlight ? (
-              <Highlight key={index} text={part} query={highlight} />
+            ) : 'email' in part ? (
+              <EmailAddress key={index} address={part.email} email={email} />
+            ) : 'phone' in part ? (
+              phone ? (
+                <PhoneLink key={index} number={part.phone} phone={phone} />
+              ) : (
+                part.phone
+              )
             ) : (
-              part
+              // As the links of a formatted message: outside the app, without
+              // handing it to the target
+              <a
+                key={index}
+                href={part.href}
+                data-testid="message-link"
+                target="_blank"
+                rel="noreferrer noopener"
+              >
+                {part.text}
+              </a>
             )
-          ) : 'phone' in part ? (
-            phone ? (
-              <PhoneLink key={index} number={part.phone} phone={phone} />
-            ) : (
-              part.phone
-            )
-          ) : (
-            // As the links of a formatted message: outside the app, without
-            // handing it to the target
-            <a
-              key={index}
-              href={part.href}
-              data-testid="message-link"
-              target="_blank"
-              rel="noreferrer noopener"
-            >
-              {part.text}
-            </a>
-          )
-        )}
-      </Box>
+          )}
+        </Box>
+        {emails.menu}
+      </>
     )
   }
   const formatted = (
@@ -378,6 +387,7 @@ export function RichText({
         )
       }}
       onClick={onClick}
+      onContextMenu={emails.onContextMenu}
       sx={theme => ({
         ...(highlight && {
           '& mark[data-testid="highlight"]': {
@@ -404,7 +414,13 @@ export function RichText({
       })}
     />
   )
-  if (!expandCode) return formatted
+  if (!expandCode)
+    return (
+      <>
+        {formatted}
+        {emails.menu}
+      </>
+    )
   // The expand button floats over a code block of the message, placed
   // against this wrapper; the window it opens is kept by the message,
   // not by the hover (moving onto it does not unhover the block)
@@ -416,6 +432,7 @@ export function RichText({
       sx={{ position: 'relative' }}
     >
       {formatted}
+      {emails.menu}
       {codePre.pre && root ? (
         <CodeExpandButton
           pre={codePre.pre}

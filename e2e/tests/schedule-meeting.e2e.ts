@@ -11,7 +11,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { bobReads, createRoom } from './rooms'
+import { bobReads, bobReadsLastContent, createRoom } from './rooms'
 import { INTENT, routeTwakeServices } from './twakeServices'
 
 afterEach(async ({ browser }) => {
@@ -165,7 +165,12 @@ test('a user schedules a meeting from the composer, in the form of Twake Calenda
       allDay: false,
       timeZone: 'Europe/Paris',
       videoConferenceUrl: `https://meet.twake.test/${stamp}`,
-      url: `${CALENDAR}/events/uid-${stamp}`
+      url: `${CALENDAR}/events/uid-${stamp}`,
+      // Every attendee, the organizer too (meeting card v2, 2026-11-20)
+      attendees: [
+        { email: 'alice@twake.test', name: 'Alice' },
+        { email: 'bob@twake.test', name: null }
+      ]
     }),
     ENV
   )
@@ -200,6 +205,14 @@ test('a user schedules a meeting from the composer, in the form of Twake Calenda
   await expect(screen.getByTestId('timeline')).toContainText(title, {
     timeout: 15_000
   })
+  // Its card names who Calendar invited; the organizer, who sent it, is
+  // offered no answer (meeting card v2, 2026-11-20)
+  const card = screen.getByTestId('meeting-card').filter({ hasText: title })
+  await expect(card.getByText('2 participants', { exact: true })).toBeVisible()
+  // Alice, whom the address book does not list, by the initials of her name
+  await expect(card.getByText('AL', { exact: true })).toBeVisible()
+  await expect(card.getByRole('button', { name: 'Yes' })).toHaveCount(0)
+  await expect(card.getByRole('button', { name: 'No' })).toHaveCount(0)
   // One message, with the link of the video conference
   await expect
     .poll(
@@ -210,6 +223,18 @@ test('a user schedules a meeting from the composer, in the form of Twake Calenda
   expect((await bobReads(roomId)).find(text => text.includes(title))).toContain(
     `https://meet.twake.test/${stamp}`
   )
+  // Once on the server (the card shows from the local echo before): the
+  // room reads its attendees by their Matrix id, found in the address book
+  // by their address, never that address (orchestrator, 2026-11-20)
+  const key = (await bobReadsLastContent(roomId))['app.twake.chat.meeting']
+  expect(key).toMatchObject({
+    uid: `uid-${stamp}`,
+    attendees: [
+      { user_id: null, name: 'Alice' },
+      { user_id: '@bob:localhost', name: null }
+    ]
+  })
+  expect(JSON.stringify(key)).not.toContain('@twake.test')
 })
 
 test('a user who closes the form of Twake Calendar without saving sends nothing to the room', async fixtures => {

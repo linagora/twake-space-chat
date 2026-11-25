@@ -31,14 +31,21 @@ jest.mock('./useCall', () => ({
   joinChoice: () => null,
   describeCallError: () => ''
 }))
-jest.mock('../chatAppContext', () => ({
-  useChatApp: () => ({
+jest.mock('../chatAppContext', () => {
+  // One app for the whole file, as the real one is stable: a new object at
+  // each render would look like another app to the screen
+  const make = (): unknown => ({
     accountKey: 'a',
     app: {
       rooms: { fetchRoomList: () => Promise.resolve([]) },
       calls: {
         callControls: {
           media: {
+            openCameraPreview: () =>
+              Promise.resolve({
+                attach: () => () => undefined,
+                close: () => undefined
+              }),
             fetchDevices: () =>
               Promise.resolve({ devices: [], activeId: null }),
             supportsBackgroundEffect: () => Promise.resolve(false)
@@ -47,7 +54,9 @@ jest.mock('../chatAppContext', () => ({
       }
     }
   })
-}))
+  let chat: unknown
+  return { useChatApp: () => (chat ??= make()) }
+})
 jest.mock('../useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
@@ -75,6 +84,8 @@ function button(
 }
 
 beforeEach(() => {
+  // The camera choice a test keeps at Join (2026-11-22) stays in that test
+  localStorage.clear()
   mockSearch = new URLSearchParams()
   mockCall = { peopleCount: 0, isJoined: false }
   mockIsInCall = false

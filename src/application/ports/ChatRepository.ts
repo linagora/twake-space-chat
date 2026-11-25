@@ -5,7 +5,7 @@ import {
   type ActivityThread
 } from '@/domain/activity'
 import { type BotCommand } from '@/domain/botCommand'
-import { type CreatedMeeting } from '@/domain/meeting'
+import { type AnnouncedMeeting } from '@/domain/meeting'
 import { type Mention } from '@/domain/mention'
 import { type RoomPins } from '@/domain/message'
 import { type IncomingNotice } from '@/domain/notifications'
@@ -26,6 +26,10 @@ export type SendAttachmentError =
   | 'room_not_found'
   | 'room_not_ready'
   | 'request_failed'
+  /** The server could not be reached. */
+  | 'connection_failed'
+  /** The browser failed before any request (storage wiped, crypto down). */
+  | 'local_failure'
   | 'cancelled'
   | 'too_large'
 
@@ -39,6 +43,10 @@ export type SendMessageError =
   | 'room_not_found'
   | 'room_not_ready'
   | 'request_failed'
+  /** The server could not be reached. */
+  | 'connection_failed'
+  /** The browser failed before any request (storage wiped, crypto down). */
+  | 'local_failure'
   /** Over the size of an event the server takes (65 KB in Synapse). */
   | 'too_large'
 
@@ -59,6 +67,11 @@ export interface RoomListItem {
   lastReaction?: RoomReaction | null
   /** The others typing in the room now. */
   typing?: readonly TypingPerson[]
+  /**
+   * The loaded timeline reaches the creation of the room and holds nothing
+   * that lists it: no message beyond the sync. Absent: not known.
+   */
+  isKnownEmpty?: boolean
 }
 
 /** Someone typing, under their Matrix name. */
@@ -110,7 +123,7 @@ export interface OutgoingMessageOptions {
   /** Sent without sound: the other devices show it, and ring no sound (#1185). */
   isSilent?: boolean
   /** The meeting the text announces, drawn as a card by Twake Chat (D769). */
-  meeting?: CreatedMeeting
+  meeting?: AnnouncedMeeting
 }
 
 export interface ChatRepository {
@@ -166,10 +179,12 @@ export interface ChatRepository {
   /**
    * The homeserver URL of the file of an unencrypted message, which a
    * service worker can stream with the token; null when encrypted or absent.
+   * With `thumbnail`, that of the thumbnail the sender gave, null without one.
    */
   fetchAttachmentStreamUrl(
     roomId: string,
-    messageId: string
+    messageId: string,
+    thumbnail?: boolean
   ): Promise<string | null>
   /** The homeserver and the token of the session, for the media worker. */
   fetchMediaAuth(): Promise<MediaAuth | null>

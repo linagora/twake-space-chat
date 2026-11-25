@@ -69,6 +69,28 @@ describe('Composer', () => {
     expect(onEditLast).toHaveBeenCalledTimes(1)
   })
 
+  // Alt+↑ is the previous room (Settings › Shortcuts), never the edit
+  it.each([
+    ['Alt', { altKey: true }],
+    ['Ctrl', { ctrlKey: true }],
+    ['⌘', { metaKey: true }]
+  ])(
+    'leaves %s+↑ in the empty field to the page: no correction of the last message',
+    (_name, modifier) => {
+      const onEditLast = jest.fn(() => true)
+      renderComposer({ onEditLast })
+      const input = screen.getByRole('textbox', { name: 'Message' })
+
+      const notTaken = fireEvent.keyDown(input, {
+        key: 'ArrowUp',
+        ...modifier
+      })
+
+      expect(onEditLast).not.toHaveBeenCalled()
+      expect(notTaken).toBe(true)
+    }
+  )
+
   it('leaves the Enter that ends a composition to it, and sends on the next', () => {
     const onSend = jest.fn()
     renderComposer({ onSend })
@@ -910,6 +932,43 @@ describe('Composer', () => {
       expect(document.activeElement).toBe(card)
     })
 
+    // Alt+↑/↓ move between rooms (Settings › Shortcuts), the caret stays
+    it('stays in the card on Alt+↓ at the end of its code, and leaves the key to the page', async () => {
+      renderComposer({
+        formatting,
+        initialText: 'see\n```\ncode\n```\nafter'
+      })
+      const card = code()
+      card.focus()
+      card.setSelectionRange(4, 4)
+      const notTaken = fireEvent.keyDown(card, {
+        key: 'ArrowDown',
+        altKey: true
+      })
+      await frame()
+
+      expect(document.activeElement).toBe(card)
+      expect(notTaken).toBe(true)
+    })
+
+    it('stays in the card on Alt+↑ at the start of its code, and leaves the key to the page', async () => {
+      renderComposer({
+        formatting,
+        initialText: 'see\n```\ncode\n```\nafter'
+      })
+      const card = code()
+      card.focus()
+      card.setSelectionRange(0, 0)
+      const notTaken = fireEvent.keyDown(card, {
+        key: 'ArrowUp',
+        altKey: true
+      })
+      await frame()
+
+      expect(document.activeElement).toBe(card)
+      expect(notTaken).toBe(true)
+    })
+
     it('still ends a card at « ``` » typed after a composition in it lost the focus before it ended', async () => {
       renderComposer({ formatting })
       openCardFromToolbar()
@@ -1072,6 +1131,24 @@ describe('Composer', () => {
       }
       expect(selected().textContent).toBe('Eve')
       expectHighlightedBroughtIntoView()
+    })
+
+    // Alt+↑/↓ move between rooms (Settings › Shortcuts), not in the list
+    it('keeps the highlighted person on Alt+↓ and Alt+↑, and leaves the keys to the page', () => {
+      const input = openList()
+
+      const downNotTaken = fireEvent.keyDown(input, {
+        key: 'ArrowDown',
+        altKey: true
+      })
+      const upNotTaken = fireEvent.keyDown(input, {
+        key: 'ArrowUp',
+        altKey: true
+      })
+
+      expect(selected().textContent).toBe('Ada')
+      expect(downNotTaken).toBe(true)
+      expect(upNotTaken).toBe(true)
     })
 
     it('brings the person highlighted by ↑ into view, the last one too once ↑ wraps around', () => {

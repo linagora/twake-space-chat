@@ -37,8 +37,10 @@ jest.mock('./useCall', () => ({
   useCall: () => ({ peopleCount: 0, isJoined: false }),
   useIsInCall: () => false
 }))
-jest.mock('../chatAppContext', () => ({
-  useChatApp: () => ({
+jest.mock('../chatAppContext', () => {
+  // One app for the whole file, as the real one is stable: a new object at
+  // each render would look like another app to the screen
+  const make = (): unknown => ({
     accountKey: '@alice:localhost',
     app: {
       rooms: {
@@ -59,6 +61,11 @@ jest.mock('../chatAppContext', () => ({
           switchDevice: () => Promise.resolve(true),
           setBackgroundEffect: () => Promise.resolve(true),
           media: {
+            openCameraPreview: () =>
+              Promise.resolve({
+                attach: () => () => undefined,
+                close: () => undefined
+              }),
             tiles: () => [],
             supportsBackgroundEffect: () => Promise.resolve(false),
             backgroundEffect: () => 'none',
@@ -68,7 +75,9 @@ jest.mock('../chatAppContext', () => ({
       }
     }
   })
-}))
+  let chat: unknown
+  return { useChatApp: () => (chat ??= make()) }
+})
 jest.mock('@linagora/twake-icons', () => ({ Cross: null, Icon: () => null }))
 
 /** English as the app writes it: the real provider, Polyglot fills `%{…}`. */
@@ -85,6 +94,8 @@ const inEnglish = (ui: ReactElement): ReactElement => (
 )
 
 beforeEach(() => {
+  // The camera choice a test keeps at Join (2026-11-22) stays in that test
+  localStorage.clear()
   Object.defineProperty(navigator, 'mediaDevices', {
     configurable: true,
     value: {

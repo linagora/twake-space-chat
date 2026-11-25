@@ -83,7 +83,7 @@
   },
   "CameraPreview": {
     "status": "no-figma",
-    "note": "The camera of the user as a mirror, before a call"
+    "note": "The camera of the user as a 16:9 mirror tile with its controls over it, before a call (laid out as the pre-join of Meet)"
   },
   "CameraScanner": {
     "status": "no-figma",
@@ -136,6 +136,10 @@
     },
     "note": "Pinned to the bottom of the screen"
   },
+  "Kbd": {
+    "status": "no-figma",
+    "note": "Chat only: the key of a shortcut, from the hints of Spotchat (Spotlight); no component in Library Twake"
+  },
   "PresenceBadge": {
     "status": "no-figma",
     "note": "Presence dot over the corner of an avatar"
@@ -183,6 +187,10 @@
   "EmojiPicker": {
     "status": "todo",
     "note": "Candidate: « emoji » component"
+  },
+  "EqualColumns": {
+    "status": "no-figma",
+    "note": "Layout: blocks of equal widths in a row, stacked when the row is narrow"
   },
   "EmptyConversation": {
     "status": "no-figma",
@@ -562,7 +570,7 @@
   },
   "SettingsSection": {
     "status": "no-figma",
-    "note": "Layout of the Notifications page of Twake [Matrix] (44121:16495)"
+    "note": "Layout of the Notifications page of Twake [Matrix] (44121:16495), plus a 1 px divider line above every group but the first, absent from that page"
   },
   "SidebarHeader": {
     "status": "todo",

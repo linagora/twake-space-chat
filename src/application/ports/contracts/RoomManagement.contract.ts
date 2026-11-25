@@ -145,6 +145,35 @@ export function describeRoomManagementContract(
     })
   })
 
+  // The links of a room of two to the conversation with its person (PR #1379)
+  it('links the direct room to its person, as the conversation with them', async () => {
+    const made = await port.saveDirectRoom(subject.otherUserId)
+    if (!made.ok) throw new Error(made.error)
+    await subject.otherJoins(made.roomId)
+
+    expect(
+      await subject.settle(() => port.fetchConversationOf(made.roomId))
+    ).toEqual({
+      peerId: subject.otherUserId,
+      conversationRoomId: made.roomId,
+      formerRoomIds: []
+    })
+  })
+
+  it('links no named group to a person, even of two', async () => {
+    const roomId = await makeRoomWithOther()
+
+    expect(await port.fetchConversationOf(roomId)).toBeNull()
+  })
+
+  it('never makes a named group of two the conversation when it is opened', async () => {
+    const roomId = await makeRoomWithOther()
+
+    await expect(port.saveConversationAdoption(roomId)).resolves.toBeUndefined()
+    expect(await port.fetchDirectRoomId(subject.otherUserId)).toBeNull()
+    expect(await port.fetchConversationOf(roomId)).toBeNull()
+  })
+
   it('makes no direct room with an account nobody holds', async () => {
     expect(await port.saveDirectRoom(subject.unknownUserId)).toEqual({
       ok: false,

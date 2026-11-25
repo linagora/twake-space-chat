@@ -1,11 +1,46 @@
 import { useId, useState, type KeyboardEvent } from 'react'
 
+import { hasCommandModifier } from '../commandModifier'
 import { type ComposerSuggestion, type ComposerTrigger } from './types'
+
+/**
+ * The word whose list Escape closed: `isDismissed(start)` says whether the
+ * word starting there is that one, `dismiss(start)` closes it.
+ *
+ * It keeps the position and the trigger character (« @ », « # »…) found
+ * there. The dismissal lasts while that character stays in place; once it is
+ * erased or replaced (or the message sent) the state is dropped during
+ * render, so that a trigger typed anew at the same place gets its list.
+ */
+function useDismissal(text: string): {
+  isDismissed: (start: number) => boolean
+  dismiss: (start: number) => void
+} {
+  const [dismissed, setDismissed] = useState<{
+    start: number
+    mark: string
+  } | null>(null)
+  // State adjusted during render, not in an Effect: « @ », emptied, « @ »
+  // ends on the same text as « @ » left alone, only the text in between
+  // tells them apart
+  if (dismissed && text.charAt(dismissed.start) !== dismissed.mark) {
+    setDismissed(null)
+  }
+  return {
+    isDismissed: start => start === dismissed?.start,
+    dismiss: start => {
+      setDismissed({ start, mark: text.charAt(start) })
+    }
+  }
+}
 
 /**
  * The suggestions of the word the caret is in, from the first trigger that
  * finds one. `apply` writes the text with the suggestion in; `onPicked`
- * hears the suggestions of a mention.
+ * hears the suggestions of a mention. Escape closes the list for the word
+ * being typed only (`useDismissal`).
+ *
+ * Used by: Composer.
  */
 export function useSuggestions({
   triggers,
@@ -33,8 +68,7 @@ export function useSuggestions({
   const listId = useId()
   // The text it was moved in: another text puts it back on the first
   const [active, setActive] = useState({ text, index: 0 })
-  // Escape closes the list until another « @ » is typed
-  const [dismissedAt, setDismissedAt] = useState<number | null>(null)
+  const { isDismissed, dismiss } = useDismissal(text)
   let found: {
     trigger: ComposerTrigger
     found: { start: number; query: string }
@@ -49,7 +83,7 @@ export function useSuggestions({
   const trigger = found?.trigger
   const query = found?.found
   const suggestions =
-    trigger && query && query.start !== dismissedAt
+    trigger && query && !isDismissed(query.start)
       ? trigger.suggest(query.query)
       : []
   const index = active.text === text ? active.index : 0
@@ -77,7 +111,11 @@ export function useSuggestions({
     const chosen = suggestions[activeIndex]
     if (!chosen || !query) return false
     const count = suggestions.length
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    // Alt+↑/↓ move between rooms (Settings › Shortcuts), not in the list
+    if (
+      (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
+      !hasCommandModifier(event)
+    ) {
       event.preventDefault()
       setActive({
         text,
@@ -96,7 +134,7 @@ export function useSuggestions({
       // The list alone closes: a dialog around the composer (the caption of
       // a photo) would close on it too, the photo and its caption lost
       event.stopPropagation()
-      setDismissedAt(query.start)
+      dismiss(query.start)
       return true
     }
     return false

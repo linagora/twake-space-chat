@@ -66,6 +66,7 @@ import {
   savedQuery
 } from './queries'
 import { showToast } from './toasts'
+import { toggleReactionAtOnce } from './toggleReactionAtOnce'
 import { useI18n, type Translate } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
 
@@ -222,7 +223,7 @@ export function useMessageActions(
   dialog: ReactElement
 } {
   const { t } = useI18n()
-  const { app, accountKey } = useChatApp()
+  const { app, accountKey, userId } = useChatApp()
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [draftEpoch, setDraftEpoch] = useState(0)
   // Another tab changed the draft: the composer shows it, the last change
@@ -429,15 +430,20 @@ export function useMessageActions(
             .then(reportFailure)
         },
         onReact: key => {
-          void app.messages
-            .toggleReaction(
-              roomId,
-              message.id,
-              key,
-              message.reactions,
-              'pointer'
-            )
-            .then(reportFailure)
+          void toggleReactionAtOnce(
+            queryClient,
+            { accountKey, roomId, userId },
+            message.id,
+            key,
+            () =>
+              app.messages.toggleReaction(
+                roomId,
+                message.id,
+                key,
+                message.reactions,
+                'pointer'
+              )
+          ).then(reportFailure)
         },
         onCopy:
           message.undecryptable || message.text === ''
@@ -574,7 +580,8 @@ export function useMessageActions(
     savedKey,
     scribe,
     toggleSaved,
-    translateText
+    translateText,
+    userId
   ])
 
   const context: ComposerContext | null = editing

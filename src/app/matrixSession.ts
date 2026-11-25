@@ -150,6 +150,8 @@ export async function startMatrixServices(
     openSsoFallback: OpenSsoFallback
     /** The LiveKit server of the calls, from the well-known. */
     liveKitUrl: string | null
+    /** The listener of the suggestions, from the well-known (D74). */
+    suggestionsUserId?: string | null
     /** The room on screen when the page starts. */
     openRoomId?: string | null
     /** Where an unexpected failure of the calls is reported (the worker). */
@@ -175,6 +177,7 @@ export async function startMatrixServices(
     ...(storeKey && { storageKey: storeKey }),
     searchIndex: searchIndex.index,
     ...(options.openRoomId && { openRoomId: options.openRoomId }),
+    suggestionsUserId: options.suggestionsUserId ?? null,
     ...(options.diagnostics && { diagnostics: options.diagnostics }),
     reauthenticate: makeSsoReauthenticate(
       credentials.homeserverUrl,

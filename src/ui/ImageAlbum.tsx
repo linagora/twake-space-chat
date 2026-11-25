@@ -25,7 +25,7 @@ import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { formatTime } from './format'
 import { RoomImageViewer } from './lazyPanels'
-import { useAttachmentPreview } from './useAttachmentPreview'
+import { useSmallPreview } from './useAttachmentPreview'
 import { useAutoplay } from './useAutoplay'
 import { useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
@@ -79,7 +79,7 @@ function AlbumTile({
   const { t } = useI18n()
   const { app } = useChatApp()
   const { attachment } = message
-  const preview = useAttachmentPreview(roomId, message.id, attachment)
+  const preview = useSmallPreview(roomId, message.id, attachment)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
   const isAutoplay = useAutoplay()
   const still = useStillFrame(

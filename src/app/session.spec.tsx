@@ -705,3 +705,147 @@ describe('leaving for the SSO', () => {
     expect(replacePage).not.toHaveBeenCalled()
   })
 })
+
+// chat-ng, 2026-11-21: the browser wiped every IndexedDB of the app (keys,
+// session, search index) under a running session, on a disk nearly full. A
+// page may ask the browser to keep its storage: the app asks once per page
+// load, once an account is signed in, and goes on whatever the answer
+describe('asking the browser to keep the storage of the app', () => {
+  const realFetch = globalThis.fetch
+  let persist: jest.Mock<Promise<boolean>, []>
+  const offerStorage = (storage: unknown): void => {
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: storage
+    })
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+    stored = [A]
+    runningNow = [A]
+    failing = new Set()
+    probeAnswer = true
+    hangStart = false
+    runningNever = false
+    runningDelayMs = 0
+    startDelayMs = 0
+    signedIn = null
+    listener = null
+    replacePage.mockClear()
+    globalThis.fetch = jest
+      .fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>()
+      .mockResolvedValue({ ok: true, status: 200 } as Response)
+    persist = jest.fn<Promise<boolean>, []>().mockResolvedValue(true)
+    offerStorage({ persist })
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+    globalThis.fetch = realFetch
+    Reflect.deleteProperty(navigator, 'storage')
+  })
+
+  // A fresh module each time: the page boots once per load
+  async function boot(): Promise<() => typeof current> {
+    jest.resetModules()
+    process.env.RTL_SKIP_AUTO_CLEANUP = 'true'
+    const { render: renderFresh, act: actFresh } =
+      await import('@testing-library/react')
+    const { SessionProvider: Provider, useSession: useFreshSession } =
+      await import('./session')
+    let latest: typeof current = { status: 'loading' }
+    function Watch(): null {
+      latest = useFreshSession().state as typeof current
+      return null
+    }
+    actFresh(() => {
+      renderFresh(
+        <Provider config={config}>
+          <Watch />
+        </Provider>
+      )
+    })
+    await actFresh(async () => {
+      await jest.advanceTimersByTimeAsync(90_000)
+    })
+    return () => latest
+  }
+
+  it('asks once when the page opens signed in', async () => {
+    const state = await boot()
+
+    expect(state().status).toBe('ready')
+    expect(persist).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks once for the page, not once per account', async () => {
+    stored = [A, B]
+    runningNow = [A, B]
+
+    const state = await boot()
+
+    expect(state().accounts).toHaveLength(2)
+    expect(persist).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not ask again when another account joins the page', async () => {
+    const state = await boot()
+    runningNow = [A, B]
+    const { act: actFresh } = await import('@testing-library/react')
+    await actFresh(async () => {
+      listener?.(B.userId, 'started')
+      await jest.advanceTimersByTimeAsync(1_000)
+    })
+
+    expect(state().accounts).toHaveLength(2)
+    expect(persist).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks nothing while nobody is signed in', async () => {
+    stored = []
+    runningNow = []
+
+    const state = await boot()
+
+    expect(state().status).not.toBe('ready')
+    expect(persist).not.toHaveBeenCalled()
+  })
+
+  it('opens the app the same when the browser says no', async () => {
+    const kept = (await boot())()
+    persist.mockClear()
+    persist.mockResolvedValue(false)
+
+    const refused = (await boot())()
+
+    expect(refused.status).toBe('ready')
+    expect(JSON.stringify(refused)).toBe(JSON.stringify(kept))
+    expect(persist).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens the app when the browser fails to answer, leaving no error behind', async () => {
+    persist.mockRejectedValue(new DOMException('no', 'InvalidStateError'))
+
+    const state = await boot()
+    // Jest fails a test that leaves a rejection without a handler, which
+    // Node tells a turn of its loop later
+    jest.useRealTimers()
+    await new Promise(resolve => setTimeout(resolve, 20))
+
+    expect(persist).toHaveBeenCalledTimes(1)
+    expect(state().status).toBe('ready')
+  })
+
+  it.each([
+    ['has no storage API', undefined],
+    ['has a storage API that cannot persist', {}]
+  ])('opens the app in a browser that %s', async (_case, storage) => {
+    offerStorage(storage)
+
+    const state = await boot()
+
+    expect(state().status).toBe('ready')
+  })
+})

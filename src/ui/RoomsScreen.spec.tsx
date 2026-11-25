@@ -149,6 +149,11 @@ jest.mock('@/ds/IconAction/IconAction', () => ({ IconAction: () => null }))
 jest.mock('@tanstack/react-query', () => ({
   queryOptions: (options: unknown) => options,
   useQuery: () => ({ data: undefined }),
+  // The key of « Open thread » reads the cache at the press (useOpenThreadKey)
+  useQueryClient: () => ({
+    getQueryData: () => undefined,
+    invalidateQueries: () => Promise.resolve()
+  }),
   useQueries: () => [],
   useMutation: () => ({ reset: () => undefined, mutate: () => undefined })
 }))
@@ -252,9 +257,14 @@ jest.mock('./ContactsScreen', () => ({
   ContactsList: () => <div data-testid="contacts" />
 }))
 // Create and its flows, each a chunk of its own
+// The languages the idle prefetch was asked for
+const mockPrefetched: unknown[] = []
 jest.mock('./lazyPanels', () => ({
   ...jest.requireActual<object>('./lazyPanels'),
-  prefetchPanels: () => () => undefined,
+  prefetchPanels: (lang?: unknown) => {
+    mockPrefetched.push(lang)
+    return () => undefined
+  },
   CreatePage: () => <h1>Create</h1>,
   CreateRoomView: ({ kind }: { kind: string }) => <h1>{`Create ${kind}`}</h1>,
   CreateRoomScreen: () => null
@@ -379,6 +389,16 @@ function renderAt(path: string): (next: string) => void {
 beforeEach(() => {
   performance.mark = () => ({}) as PerformanceMark
   performance.clearMarks = () => undefined
+})
+
+// Need of 2026-11-22: the idle prefetch (D534) also fetches the emoji names,
+// those of the language shown: the screen tells it which
+it('asks the idle prefetch for the language of the app', () => {
+  mockPrefetched.length = 0
+
+  renderAt('/rooms/!room:localhost')
+
+  expect(mockPrefetched).toEqual(['en'])
 })
 
 describe('RoomsScreen feedback button', () => {

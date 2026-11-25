@@ -1,12 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useId, useState, type ReactElement } from 'react'
 
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent
-} from '@linagora/twake-mui'
+import { Dialog, DialogActions, DialogContent } from '@linagora/twake-mui'
 
 import { CameraPreview } from '@/ds/CameraPreview/CameraPreview'
 import { Stack } from '@/ds/Stack/Stack'
@@ -17,26 +12,56 @@ import { roomListQuery } from '../queries'
 import { useI18n } from '../useI18n'
 import { PreCallBackground } from './PreCallBackground'
 import {
+  PreCallActions,
   PreCallInfo,
   PreCallPickers,
   PreCallRefused,
   PreCallToggles
 } from './PreCallControls'
+import { readCameraChoice } from './preCallCameraChoice'
 import { useCall } from './useCall'
 import { usePreCallDevices } from './usePreCallDevices'
 import { usePreCallJoin } from './usePreCallJoin'
 import { usePreCallPreview } from './usePreCallPreview'
 
 /**
- * The screen before a call, as the one of Meet: the room as its title, who is
- * in the call, whether it is encrypted (D430, the room decides), the camera
- * preview, the switches of the microphone and the camera, the pickers of the
- * devices, « Cancel » and « Start a call » / « Join the call ». What the
- * switches say is what `join` gets; the devices picked are applied once the
- * call is joined. The camera lights up only while it is turned on here, and
- * goes out before the call opens its own. A failure is a toast, the screen
- * stays. Rendered by usePreCall (CallEntry); a frame of Meet may one day
- * replace the whole of it.
+ * What the dark tile says: nothing while the camera is wanted and not there
+ * yet (opening, changing camera, handed to the call), since it is not off;
+ * « Camera off » otherwise (switch off, refused, no call controls).
+ */
+function offLabelOf(
+  isWanted: boolean,
+  attach: unknown,
+  label: string
+): string | null {
+  return isWanted && !attach ? null : label
+}
+
+/**
+ * The title of the screen: the name of the room, the generic title while the
+ * room is not known and for a room named ''.
+ */
+function titleOf(name: string | undefined, fallback: string): string {
+  return (name ?? '') || fallback
+}
+
+/**
+ * The screen before a call, laid out as the pre-join of Meet: the room as its
+ * title, who is in the call, whether it is encrypted (D430, the room
+ * decides), a large 16:9 camera tile (ds/CameraPreview) with the switches of
+ * the microphone and the camera over its bottom centre and the background
+ * button over its bottom right, the pickers of the devices in one row under
+ * it, « Cancel » and « Start a call » / « Join the call ». A wide dialog
+ * (`large` of twake-mui, full screen on a phone) so the tile is large. What
+ * the switches say is what `join` gets; the camera switch opens as the last
+ * call joined from here left it (preCallCameraChoice); the devices picked are
+ * applied once the call is joined. The camera is the one of the media of calls
+ * (usePreCallPreview), so the tile shows the blur picked; it lights up only
+ * while it is turned on here, once the devices are listed (the camera shown
+ * is the one of the picker, opened once), and goes out before the call opens
+ * its own. A failure is a toast, the screen stays.
+ * Used by: usePreCall (CallEntry); a frame of Meet may one day replace the
+ * whole of it.
  */
 export function PreCallDialog({
   roomId,
@@ -59,15 +84,21 @@ export function PreCallDialog({
     select: rooms => rooms.find(item => item.room.id === roomId)?.room
   })
   const [isMicrophoneOn, setIsMicrophoneOn] = useState(true)
-  const [isCameraOn, setIsCameraOn] = useState(false)
+  // Read once, at opening: the switch as the previous meeting left it
+  const [isCameraOn, setIsCameraOn] = useState(readCameraChoice)
   const devices = usePreCallDevices()
-  const preview = usePreCallPreview(isCameraOn, devices.selected('videoinput'))
+  const preview = usePreCallPreview(
+    // Not before the lists: the camera in use would come after a first one
+    isCameraOn && devices.isListed,
+    devices.selected('videoinput')
+  )
   const isEncrypted = room?.isEncrypted === true
   const withCamera = isCameraOn && !preview.isRefused
   const joinCall = usePreCallJoin({
     roomId,
     isDirect,
     isMicrophoneOn,
+    isCameraOn,
     withCamera,
     preview,
     devices,
@@ -77,30 +108,40 @@ export function PreCallDialog({
     <Dialog
       data-testid="pre-call-dialog"
       open
-      size="small"
+      size="large"
       onClose={onClose}
       aria-labelledby={titleId}
     >
       <ClosableDialogTitle id={titleId} onClose={onClose}>
-        {room?.name ?? t('call.title')}
+        {titleOf(room?.name, t('call.title'))}
       </ClosableDialogTitle>
       <DialogContent>
         <Stack gap={1.5}>
           <PreCallInfo peopleCount={peopleCount} isEncrypted={isEncrypted} />
-          <CameraPreview stream={preview.stream} />
-          <PreCallToggles
-            microphoneLabel={t('call.microphone')}
-            cameraLabel={t('call.camera')}
-            isMicrophoneOn={isMicrophoneOn}
-            isCameraOn={withCamera}
-            isCameraDisabled={preview.isRefused}
-            onMicrophone={() => {
-              setIsMicrophoneOn(on => !on)
-            }}
-            onCamera={() => {
-              setIsCameraOn(on => !on)
-            }}
-          />
+          <CameraPreview
+            data-testid="precall-preview"
+            attach={preview.attach}
+            offLabel={offLabelOf(
+              withCamera,
+              preview.attach,
+              t('call.preCall.cameraOff')
+            )}
+            corner={<PreCallBackground />}
+          >
+            <PreCallToggles
+              microphoneLabel={t('call.microphone')}
+              cameraLabel={t('call.camera')}
+              isMicrophoneOn={isMicrophoneOn}
+              isCameraOn={withCamera}
+              isCameraDisabled={preview.isRefused}
+              onMicrophone={() => {
+                setIsMicrophoneOn(on => !on)
+              }}
+              onCamera={() => {
+                setIsCameraOn(on => !on)
+              }}
+            />
+          </CameraPreview>
           <PreCallRefused isRefused={preview.isRefused} />
           <PreCallPickers
             labels={{
@@ -112,25 +153,18 @@ export function PreCallDialog({
             selected={devices.selected}
             onChoose={devices.choose}
           />
-          <PreCallBackground />
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button data-testid="pre-call-cancel" onClick={onClose}>
-          {t('common.cancel')}
-        </Button>
-        <Button
-          variant="contained"
-          disabled={joinCall.isPending}
-          data-testid="join-call"
-          onClick={() => {
+        <PreCallActions
+          isOngoing={isOngoing}
+          peopleCount={peopleCount}
+          isPending={joinCall.isPending}
+          onCancel={onClose}
+          onJoin={() => {
             joinCall.mutate()
           }}
-        >
-          {isOngoing
-            ? t('call.join', { smart_count: peopleCount })
-            : t('call.start')}
-        </Button>
+        />
       </DialogActions>
     </Dialog>
   )

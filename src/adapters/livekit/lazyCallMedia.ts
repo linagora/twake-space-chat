@@ -38,6 +38,10 @@ export function lazyCallMedia(
   }
 
   return {
+    preload: () => {
+      // eslint-disable-next-line no-restricted-syntax -- expected: connect asks again and reports the failure
+      loaded().catch(() => undefined)
+    },
     connect: (server, choice) =>
       loaded().then(
         loadedMedia => loadedMedia.connect(server, choice),
@@ -72,6 +76,11 @@ export function lazyCallMedia(
       loaded().then(
         loadedMedia => loadedMedia.setBackgroundEffect(effect),
         () => false
+      ),
+    openCameraPreview: deviceId =>
+      loaded().then(
+        loadedMedia => loadedMedia.openCameraPreview(deviceId),
+        () => null
       ),
     tiles: () => media?.tiles() ?? [],
     recordingMode: () => media?.recordingMode() ?? null,

@@ -210,6 +210,9 @@
     "replacementFailed": "Impossibile aprire la nuova stanza.",
     "continuesOlder": "Questa chat continua una precedente.",
     "openPredecessor": "Vedi i messaggi precedenti",
+    "conversationElsewhere": "La tua conversazione con %{name} continua nel tuo messaggio diretto",
+    "openConversation": "Apri",
+    "formerConversations": "Conversazioni precedenti con %{name}",
     "dropToSend": "Rilascia per inviare",
     "sendingFile": "Invio del file…",
     "tooLarge": "%{name} supera la dimensione accettata dal server (%{limit}).",
@@ -314,6 +317,8 @@
     "bulkDeleteOthersText": "Vengono eliminati i tuoi messaggi e, come moderatore, quelli degli altri, per tutti nella conversazione.",
     "phoneCall": "Chiama %{number}",
     "phoneCopy": "Copia il numero",
+    "emailCompose": "Scrivi un'e-mail",
+    "emailOpenInMail": "Apri in Mail",
     "previousImage": "Precedente",
     "nextImage": "Successivo",
     "imagePosition": "%{index} di %{count}",
@@ -977,7 +982,8 @@
     "join": "Partecipa alla chiamata (%{smart_count} persona) |||| Partecipa alla chiamata (%{smart_count} persone)",
     "preCall": {
       "encrypted": "Questa chiamata è cifrata end-to-end",
-      "cameraRefused": "L’accesso alla fotocamera è stato negato"
+      "cameraRefused": "L’accesso alla fotocamera è stato negato",
+      "cameraOff": "Fotocamera spenta"
     },
     "microphoneDevice": "Dispositivo microfono",
     "cameraDevice": "Dispositivo fotocamera",
@@ -1199,7 +1205,12 @@
     "attendeesUnavailable": "Non è stato possibile aggiungere i partecipanti",
     "when": "Quando",
     "join": "Partecipa",
-    "seeInCalendar": "Vedi nel tuo calendario"
+    "zone": "Ora di %{city} (%{offset})",
+    "seeInCalendar": "Vedi nel tuo calendario",
+    "participants": "%{smart_count} partecipante |||| %{smart_count} partecipanti",
+    "answerLabel": "Partecipi?",
+    "yes": "Sì",
+    "no": "No"
   },
   "status": {
     "set": "Imposta il mio stato",
@@ -1376,6 +1387,7 @@
     "invalid_contact": "Questo indirizzo o numero non è valido.",
     "invitations_disabled": "Gli inviti sono disattivati su questo server.",
     "connection_failed": "Il server non è raggiungibile, controlla la connessione.",
+    "local_failure": "Questo browser non è riuscito a inviare il messaggio. Ricarica la pagina.",
     "not_an_image": "Questo file non è un’immagine.",
     "not_encrypted": "Questa conversazione non è cifrata.",
     "unknown_command": "Questo comando non esiste. Inizia con « // » per inviare un testo che inizia con « / ».",
@@ -1584,14 +1596,12 @@
   },
   "help": {
     "shortcuts": "Scorciatoie da tastiera",
-    "search": "Cerca conversazioni e messaggi",
     "regionNext": "Vai all'area successiva dello schermo",
     "regionPrevious": "Vai all'area precedente",
     "send": "Invia il messaggio",
     "newline": "Nuova riga nel messaggio",
     "editLast": "Modifica il tuo ultimo messaggio (casella messaggio vuota)",
-    "escape": "Chiudi una finestra o esci dalla selezione",
-    "modKey": "Ctrl o ⌘"
+    "escape": "Chiudi una finestra o esci dalla selezione"
   },
   "roomLine": {
     "created": "%{actor} ha creato la conversazione",
@@ -1604,5 +1614,20 @@
     "changes": "%{count} modifiche",
     "showMore": "Mostra di più",
     "showLess": "Mostra meno"
+  },
+  "shortcuts": {
+    "title": "Scorciatoie",
+    "openSpotchat": "Apri Spotchat",
+    "previousRoom": "Canale precedente",
+    "nextRoom": "Canale successivo",
+    "openThread": "Apri thread",
+    "closeThread": "Chiudi thread",
+    "change": "Modifica",
+    "reset": "Ripristina",
+    "press": "Premi i nuovi tasti",
+    "noModifier": "Aggiungi Ctrl o Alt (⌘ o ⌥ su un Mac)",
+    "reserved": "Questo tasto appartiene al browser o all’app",
+    "taken": "Già usato da «%{action}»",
+    "help": "Questi tasti valgono solo su questo dispositivo."
   }
 }

@@ -23,7 +23,7 @@ permissions:
 jobs:
   check:
     runs-on: linagora
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       # A runner has 2 GiB in all (cgroup): a 2 GB heap got Node killed
       # (exit 137). The lint runs Oxlint (type-aware, in Go), then ESLint

@@ -1,5 +1,7 @@
 import {
+  type MeetingAnswer,
   type MeetingDraft,
+  type MeetingPartstat,
   type MeetingScheduleEvents,
   type MeetingScheduler
 } from '@/application/ports/MeetingScheduler'
@@ -20,7 +22,19 @@ export type SignInOutcome = 'signsIn' | 'fails' | 'staysSignedOut'
 export class InMemoryMeetingScheduler implements MeetingScheduler {
   /** Every form asked for: where it was shown and with whom. */
   readonly scheduled: { container: HTMLElement; draft: MeetingDraft }[] = []
-  /** How many times Chat removed the form. */
+  /**
+   * Every event opened for an answer: where, which event, which answer, and
+   * the title and start the card showed (which Calendar checks before it
+   * sends).
+   */
+  readonly opened: {
+    container: HTMLElement
+    uid: string
+    partstat: MeetingAnswer
+    title: string
+    start: string
+  }[] = []
+  /** How many times Chat removed the form or the event. */
   stopCount = 0
   /** How many times Chat asked for the sign-in. */
   signInCount = 0
@@ -29,6 +43,7 @@ export class InMemoryMeetingScheduler implements MeetingScheduler {
   #isSignedIn: boolean
   #events: MeetingScheduleEvents | null = null
   #resolve: (meeting: CreatedMeeting | null) => void = () => undefined
+  #answer: (partstat: MeetingPartstat | null) => void = () => undefined
   #reject: (error: Error) => void = () => undefined
 
   constructor({
@@ -65,8 +80,31 @@ export class InMemoryMeetingScheduler implements MeetingScheduler {
     })
   }
 
+  openEvent(
+    container: HTMLElement,
+    request: {
+      uid: string
+      partstat: MeetingAnswer
+      title: string
+      start: string
+    },
+    events: MeetingScheduleEvents
+  ): Promise<MeetingPartstat | null> {
+    this.opened.push({ container, ...request })
+    this.#events = events
+    return new Promise((resolve, reject) => {
+      this.#answer = resolve
+      this.#reject = reject
+    })
+  }
+
   stop(): void {
     this.stopCount += 1
+  }
+
+  /** Calendar closed the event, the user's answer then this one. */
+  answer(partstat: MeetingPartstat | null): void {
+    this.#answer(partstat)
   }
 
   /** Calendar shows its form (`readyToUse`). */
@@ -89,7 +127,10 @@ export class InMemoryMeetingScheduler implements MeetingScheduler {
     this.#resolve(null)
   }
 
-  /** Calendar failed: its session ended, the intent refused, or never ready. */
+  /**
+   * Calendar failed: its session ended, the intent refused (a stack or a
+   * Calendar without OPEN), or never ready.
+   */
   fail(reason = 'not_ready'): void {
     this.#reject(new Error(reason))
   }

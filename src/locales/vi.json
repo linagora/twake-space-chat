@@ -210,6 +210,9 @@
     "replacementFailed": "Không thể mở phòng mới.",
     "continuesOlder": "Cuộc trò chuyện này tiếp nối một cuộc cũ hơn.",
     "openPredecessor": "Xem tin nhắn cũ hơn",
+    "conversationElsewhere": "Cuộc trò chuyện của bạn với %{name} tiếp tục trong tin nhắn trực tiếp",
+    "openConversation": "Mở",
+    "formerConversations": "Các cuộc trò chuyện trước với %{name}",
     "dropToSend": "Thả để gửi",
     "sendingFile": "Đang gửi tệp…",
     "tooLarge": "%{name} vượt quá kích thước máy chủ chấp nhận (%{limit}).",
@@ -314,6 +317,8 @@
     "bulkDeleteOthersText": "Tin nhắn của bạn và, với tư cách người điều hành, của người khác sẽ bị xóa với mọi người trong cuộc trò chuyện.",
     "phoneCall": "Gọi %{number}",
     "phoneCopy": "Sao chép số",
+    "emailCompose": "Soạn email",
+    "emailOpenInMail": "Mở trong Mail",
     "previousImage": "Trước",
     "nextImage": "Tiếp theo",
     "imagePosition": "%{index} / %{count}",
@@ -977,7 +982,8 @@
     "join": "Tham gia cuộc gọi (%{smart_count} người)",
     "preCall": {
       "encrypted": "Cuộc gọi này được mã hóa đầu cuối",
-      "cameraRefused": "Quyền truy cập máy ảnh bị từ chối"
+      "cameraRefused": "Quyền truy cập máy ảnh bị từ chối",
+      "cameraOff": "Máy ảnh đang tắt"
     },
     "microphoneDevice": "Thiết bị micrô",
     "cameraDevice": "Thiết bị máy ảnh",
@@ -1199,7 +1205,12 @@
     "attendeesUnavailable": "Không thể thêm người tham dự",
     "when": "Thời gian",
     "join": "Tham gia",
-    "seeInCalendar": "Xem trong lịch"
+    "zone": "Giờ %{city} (%{offset})",
+    "seeInCalendar": "Xem trong lịch",
+    "participants": "%{smart_count} người tham gia",
+    "answerLabel": "Bạn sẽ tham gia?",
+    "yes": "Có",
+    "no": "Không"
   },
   "status": {
     "set": "Đặt trạng thái của tôi",
@@ -1376,6 +1387,7 @@
     "invalid_contact": "Địa chỉ hoặc số này không hợp lệ.",
     "invitations_disabled": "Lời mời đã bị tắt trên máy chủ này.",
     "connection_failed": "Không thể kết nối máy chủ, hãy kiểm tra kết nối.",
+    "local_failure": "Trình duyệt này không gửi được tin nhắn. Hãy tải lại trang.",
     "not_an_image": "Tệp này không phải là hình ảnh.",
     "not_encrypted": "Cuộc trò chuyện này không được mã hóa.",
     "unknown_command": "Lệnh này không tồn tại. Bắt đầu bằng “//” để gửi văn bản bắt đầu bằng “/”.",
@@ -1584,14 +1596,12 @@
   },
   "help": {
     "shortcuts": "Phím tắt",
-    "search": "Tìm cuộc trò chuyện và tin nhắn",
     "regionNext": "Chuyển đến vùng tiếp theo của màn hình",
     "regionPrevious": "Quay lại vùng trước",
     "send": "Gửi tin nhắn",
     "newline": "Xuống dòng trong tin nhắn",
     "editLast": "Sửa tin nhắn cuối của bạn (ô tin nhắn trống)",
-    "escape": "Đóng cửa sổ hoặc thoát chế độ chọn",
-    "modKey": "Ctrl hoặc ⌘"
+    "escape": "Đóng cửa sổ hoặc thoát chế độ chọn"
   },
   "roomLine": {
     "created": "%{actor} đã tạo cuộc trò chuyện",
@@ -1604,5 +1614,20 @@
     "changes": "%{count} thay đổi",
     "showMore": "Xem thêm",
     "showLess": "Thu gọn"
+  },
+  "shortcuts": {
+    "title": "Phím tắt",
+    "openSpotchat": "Mở Spotchat",
+    "previousRoom": "Kênh trước",
+    "nextRoom": "Kênh sau",
+    "openThread": "Mở chuỗi",
+    "closeThread": "Đóng chuỗi",
+    "change": "Đổi",
+    "reset": "Đặt lại",
+    "press": "Nhấn tổ hợp phím mới",
+    "noModifier": "Thêm Ctrl hoặc Alt (⌘ hoặc ⌥ trên Mac)",
+    "reserved": "Phím này thuộc về trình duyệt hoặc ứng dụng",
+    "taken": "Đã dùng cho “%{action}”",
+    "help": "Các phím này chỉ áp dụng trên thiết bị này."
   }
 }

@@ -39,11 +39,30 @@ jest.mock('./useCall', () => ({
   joinChoice: () => ({ withMicrophone: false, withCamera: false }),
   describeCallError: () => 'the error'
 }))
-jest.mock('../chatAppContext', () => ({
-  useChatApp: () => ({
-    app: { calls: { callControls: { join: mockJoin } } }
+jest.mock('../chatAppContext', () => {
+  // One app for the whole file, as the real one is stable: a new object at
+  // each render would look like another app to the screen
+  const make = (): unknown => ({
+    app: {
+      calls: {
+        callControls: {
+          join: mockJoin,
+          media: {
+            // No camera here: the frame of Meet opens its own
+            openCameraPreview: () => Promise.resolve(null),
+            tiles: () => [],
+            fetchDevices: () =>
+              Promise.resolve({ devices: [], activeId: null }),
+            supportsBackgroundEffect: () => Promise.resolve(false),
+            backgroundEffect: () => 'none'
+          }
+        }
+      }
+    }
   })
-}))
+  let chat: unknown
+  return { useChatApp: () => (chat ??= make()) }
+})
 jest.mock('../useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
@@ -74,6 +93,8 @@ async function pressStart(): Promise<void> {
 }
 
 beforeEach(() => {
+  // The camera choice a test keeps at Join (2026-11-22) stays in that test
+  localStorage.clear()
   mockFrame.state = 'none'
   mockFrame.listeners.clear()
   mockJoin.mockReset()

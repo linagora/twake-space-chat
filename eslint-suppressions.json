@@ -50,9 +50,6 @@
     }
   },
   "src/adapters/matrix/MatrixChatRepository.ts": {
-    "complexity": {
-      "count": 1
-    },
     "max-lines": {
       "count": 1
     },
@@ -81,12 +78,12 @@
       "count": 1
     },
     "no-restricted-syntax": {
-      "count": 3
+      "count": 2
     }
   },
   "src/adapters/matrix/MatrixNotificationSettings.ts": {
     "no-restricted-syntax": {
-      "count": 5
+      "count": 4
     }
   },
   "src/adapters/matrix/MatrixOwnProfile.ts": {

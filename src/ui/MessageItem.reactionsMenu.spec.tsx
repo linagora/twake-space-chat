@@ -2,7 +2,7 @@
 // Messenger-like reactions (2026-11-19): the « … » menu of a message with
 // reactions has a « Reactions » row under « Seen » (direct room too),
 // which opens on hover a row per person with their emojis at the end.
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { I18n } from 'twake-i18n'
 
@@ -41,7 +41,8 @@ const reaction = (key: string, names: string[]): Reaction => ({
 
 function renderToolbar(
   reactions: readonly Reaction[] | undefined,
-  kind: 'discussion' | 'direct' = 'discussion'
+  kind: 'discussion' | 'direct' = 'discussion',
+  pictures: readonly string[] = []
 ): void {
   stubMediaBrowser()
   const actions: MessageActions = {
@@ -67,8 +68,24 @@ function renderToolbar(
         reactions={reactions}
       />
     </I18n>,
-    new InMemoryChatRepository({ rooms: [aRoom({ id: ROOM, kind })] })
+    repositoryWith(kind, pictures)
   )
+}
+
+/** The fake homeserver, serving a PNG for each of these mxc URLs. */
+function repositoryWith(
+  kind: 'discussion' | 'direct',
+  pictures: readonly string[]
+): InMemoryChatRepository {
+  const repository = new InMemoryChatRepository({
+    rooms: [aRoom({ id: ROOM, kind })]
+  })
+  for (const mxc of pictures)
+    repository.media.set(mxc, {
+      data: new Uint8Array([137, 80, 78, 71]),
+      mimeType: 'image/png'
+    })
+  return repository
 }
 
 const openMenu = async (): Promise<void> => {
@@ -132,5 +149,84 @@ describe('the « Reactions » row of the menu of a message', () => {
     expect(screen.getAllByTestId('message-reaction-row')).toHaveLength(2)
     expect(screen.queryByTestId('message-seen-row')).toBeNull()
     jest.useRealTimers()
+  })
+
+  // Bug (Clément, 2026-11-25): the rows of « Reactions » had no avatar,
+  // while those of « Seen » show one per person (24 px, before the name)
+  describe('shows the avatar of each person, as « Seen » does', () => {
+    const ALICE_PICTURE = 'mxc://t/alice'
+    const openReactions = async (): Promise<void> => {
+      jest.useFakeTimers()
+      renderToolbar(
+        [
+          {
+            key: '😲',
+            count: 2,
+            ownReactionId: null,
+            senders: [
+              {
+                userId: '@alice:t',
+                name: 'Alice Martin',
+                avatarUrl: ALICE_PICTURE
+              },
+              { userId: '@bob:t', name: 'Bob Lee', avatarUrl: null }
+            ]
+          }
+        ],
+        'discussion',
+        [ALICE_PICTURE]
+      )
+      await openMenu()
+      fireEvent.mouseEnter(screen.getByTestId('message-reactions'))
+      act(() => {
+        jest.advanceTimersByTime(300)
+      })
+    }
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('the picture of a person who has one, before their name', async () => {
+      await openReactions()
+
+      const alice = screen.getByRole('menuitem', { name: /Alice Martin/ })
+      await waitFor(() => {
+        expect(alice.querySelector('img')?.getAttribute('src')).toBe(
+          'blob:image/png'
+        )
+      })
+      const picture = alice.querySelector('img')
+      const name = within(alice).getByText('Alice Martin')
+      expect(
+        picture &&
+          picture.compareDocumentPosition(name) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    })
+
+    it('the initials of a person with no picture', async () => {
+      await openReactions()
+
+      const bob = screen.getByRole('menuitem', { name: /Bob Lee/ })
+      expect(within(bob).getByText('BL')).toBeTruthy()
+      expect(bob.querySelector('img')).toBeNull()
+    })
+
+    it('an avatar of 24 px, the size of the ones of « Seen »', async () => {
+      await openReactions()
+
+      const bob = screen.getByRole('menuitem', { name: /Bob Lee/ })
+      const disc = within(bob).getByText('BL').parentElement
+      if (!disc) throw new Error('no avatar around the initials')
+      expect(getComputedStyle(disc).width).toBe('24px')
+      expect(getComputedStyle(disc).height).toBe('24px')
+    })
+
+    it('keeps the name of the row the name of the person alone', async () => {
+      await openReactions()
+
+      // Initials and emojis are decoration: the row is read « Bob Lee »
+      expect(screen.getByRole('menuitem', { name: 'Bob Lee' })).toBeTruthy()
+    })
   })
 })

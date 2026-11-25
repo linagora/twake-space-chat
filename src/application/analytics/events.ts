@@ -16,6 +16,7 @@ import {
   type PageAccess
 } from '@/domain/roomManagement'
 import { type ScribePrompt } from '@/domain/scribe'
+import { type ShortcutAction } from '@/domain/shortcuts'
 import { type StatusPreset } from '@/domain/text'
 import { type TextFormat } from '@/domain/textFormat'
 import { type ThreadPref } from '@/domain/threadFollow'
@@ -132,6 +133,12 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'email_address_used'
+      roomId: string
+      action: 'compose' | 'open_in_mail'
+      input: InputMethod
+    }
+  | {
       name: 'shared_media_opened'
       roomId: string
       input: InputMethod
@@ -156,6 +163,12 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'search_result_opened'; roomId: string; input: InputMethod }
+  | {
+      name: 'direct_conversation_opened_from_banner'
+      roomId: string
+      input: InputMethod
+    }
+  | { name: 'former_conversation_opened'; roomId: string; input: InputMethod }
   | { name: 'drive_picker_opened'; roomId: string; input: InputMethod }
   | { name: 'gif_picker_opened'; roomId: string; input: InputMethod }
   | {
@@ -234,6 +247,7 @@ export type UiActionEvent =
         | 'accounts'
         | 'notifications'
         | 'appearance'
+        | 'shortcuts'
         | 'archive'
         | 'folders'
         | 'assistant'
@@ -285,6 +299,10 @@ export type UiActionEvent =
       source: 'help_menu' | 'quick_search'
       input: InputMethod
     }
+  /** A key of Settings › Shortcuts pressed, and it acted (Spotchat sends quick_switcher_opened). */
+  | { name: 'shortcut_used'; action: ShortcutAction; input: InputMethod }
+  | { name: 'shortcut_changed'; action: ShortcutAction; input: InputMethod }
+  | { name: 'shortcut_reset'; action: ShortcutAction; input: InputMethod }
   | { name: 'account_added'; method: 'sso' | 'password'; input: InputMethod }
   | { name: 'account_switched'; input: InputMethod }
   | {
@@ -331,6 +349,16 @@ export type UiActionEvent =
        */
       attendeeCount: number
       missingCount: number
+    }
+  | {
+      /**
+       * « Yes » or « No » on the card of a meeting, by a reader it invites
+       * (D775): the event in Twake Calendar, in a dialog of Chat or, when
+       * it cannot show there, in a tab; tracked at the click.
+       */
+      name: 'meeting_answer_opened'
+      roomId: string
+      answer: 'accepted' | 'declined'
     }
   | {
       name: 'profile_email_opened'

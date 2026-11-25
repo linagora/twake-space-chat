@@ -545,3 +545,50 @@ describe('transition: unknown event', () => {
     expect(result.effects).toEqual([])
   })
 })
+
+// chat-ng, 2026-11-21, evening: the browser closed the keys store under the
+// running client and every send failed until the user reloaded. Decided on
+// 2026-11-22: the page reloads by itself, after the call of the tab if one is
+// going on, and never twice in a short time (no reload loop).
+describe('transition: the browser closed the keys store', () => {
+  const state = ready(['@a:hs.test', '@b:hs.test'], '@a:hs.test')
+  // The reason and its two facts are not in the types of the machine yet
+  const closed = (facts: {
+    isInCall: boolean
+    hasReloaded: boolean
+  }): SessionEvent =>
+    ({
+      type: 'session-ended',
+      reason: 'store-closed',
+      isLeaving: false,
+      isRunning: true,
+      ...facts
+    }) as never
+  const cases: [string, SessionEvent, unknown[]][] = [
+    [
+      'reloads the page',
+      closed({ isInCall: false, hasReloaded: false }),
+      [{ kind: 'reload' }]
+    ],
+    [
+      'during a call of the tab: reloads once the call is over',
+      closed({ isInCall: true, hasReloaded: false }),
+      [{ kind: 'reload-after-call' }]
+    ],
+    [
+      'already reloaded for it a moment ago: the page stays',
+      closed({ isInCall: false, hasReloaded: true }),
+      []
+    ],
+    [
+      'already reloaded for it a moment ago, during a call: the page stays',
+      closed({ isInCall: true, hasReloaded: true }),
+      []
+    ]
+  ]
+  it.each(cases)('%s', (_name, event, effects) => {
+    const result = transition(state, event)
+    expect(result.effects).toEqual(effects)
+    expect(result.state).toBe(state)
+  })
+})

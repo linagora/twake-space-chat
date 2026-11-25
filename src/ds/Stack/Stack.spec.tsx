@@ -29,4 +29,31 @@ describe('Stack', () => {
     expect(css).toMatch(/padding-bottom:\s*calc\(4 \*/)
     expect(css).not.toMatch(/padding-bottom:\s*var\(--twake-spacing\)/)
   })
+
+  // A column of a row that wraps: from 12rem it takes the free space, and
+  // never shrinks under its content (no min-width: 0 as with `grow`), so that
+  // what follows goes to the next line instead of overlapping it
+  it('takes the free space from its basis, never shrinking under its content', () => {
+    renderWithTheme(
+      <Stack data-testid="stack" basis="12rem">
+        <p>Body</p>
+      </Stack>
+    )
+
+    const css = emittedCss(screen.getByTestId('stack'))
+    expect(css).toMatch(/flex:\s*1 1 12rem/)
+    expect(css).not.toMatch(/min-width:\s*0/)
+  })
+
+  // A column of a fixed width: it keeps it, whatever room its row has
+  it('keeps its width, neither growing nor shrinking', () => {
+    renderWithTheme(
+      <Stack data-testid="stack" width="14rem">
+        <p>Body</p>
+      </Stack>
+    )
+
+    const css = emittedCss(screen.getByTestId('stack'))
+    expect(css).toMatch(/flex:\s*0 0 14rem/)
+  })
 })

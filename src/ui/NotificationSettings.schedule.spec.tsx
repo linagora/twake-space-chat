@@ -553,7 +553,7 @@ describe('the notification schedule in Settings › Notifications', () => {
     expect(startTime().value).toBe('08:30')
   })
 
-  it('never touches « Do not disturb »: the moon is the master rule, the module flips it', async () => {
+  it('never touches « Do not disturb »: the bell is the master rule, the module flips it', async () => {
     const { repository } = await renderOffice()
     const saveDoNotDisturb = jest.spyOn(repository, 'saveDoNotDisturb')
 
@@ -569,7 +569,7 @@ describe('the notification schedule in Settings › Notifications', () => {
 })
 
 describe('what the section says under the switch, in the zone of the schedule', () => {
-  // It describes the schedule, never a state: the module or a moon set by
+  // It describes the schedule, never a state: the module or a bell set by
   // hand may differ (D768)
   it('within the hours: the schedule pauses notifications at the end', async () => {
     // Mon 16/11/2026 10:00 Paris (04:00 in Montreal, the browser)

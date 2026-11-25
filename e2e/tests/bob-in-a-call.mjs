@@ -77,8 +77,8 @@ try {
   await page.getByTestId('start-call').click({ timeout: 60_000 })
   await page.getByTestId('join-call').click()
   await page.getByTestId('call-stage').waitFor({ timeout: 60_000 })
-  // The microphone comes by itself; the camera on demand, in the call
-  await page.getByTestId('call-camera').click()
+  // The microphone and the camera come by themselves: the screen before the
+  // call has both on
   await page
     .locator('[data-testid="call-camera"][aria-pressed="true"]')
     .waitFor({ timeout: 30_000 })

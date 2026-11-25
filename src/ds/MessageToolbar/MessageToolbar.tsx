@@ -33,6 +33,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { hasCommandModifier } from '@/ds/commandModifier'
 import { ExpandMore } from '@/ds/icons'
 import { EASE_OUT, MENU_TIMEOUT } from '@/ds/motion'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
@@ -46,7 +47,16 @@ export interface MessageToolbarAction {
   onClick: (anchor: HTMLElement, isPointer: boolean) => void
   /** Opens a menu: whether it is open, which keeps the toolbar shown. */
   isExpanded?: boolean
+  /** A toggle (a quick reaction): whether it is on, drawn selected. */
+  isPressed?: boolean
   'data-testid'?: string
+}
+
+/** A button that is on: the primary tint of a reaction the user gave
+ * (ReactionChips), opaque over the menu. */
+const PRESSED = {
+  backgroundColor: (theme: Theme): string =>
+    `color-mix(in srgb, ${theme.vars.palette.primary.main} 16%, ${theme.vars.palette.background.paper})`
 }
 
 /** The look of the toolbar, shared by the menu that holds it. */
@@ -146,7 +156,8 @@ export function MessageToolbar({
 
   const move = (event: KeyboardEvent): void => {
     const step = KEY_STEPS[event.key]
-    if (!step) return
+    // A modified arrow is a shortcut of the page (Settings › Shortcuts)
+    if (!step || hasCommandModifier(event)) return
     event.preventDefault()
     // The arrows of the toolbar are not those of the timeline
     event.stopPropagation()
@@ -185,13 +196,17 @@ export function MessageToolbar({
                 'aria-haspopup': 'menu' as const,
                 'aria-expanded': action.isExpanded
               })}
+          aria-pressed={action.isPressed}
           onFocus={() => {
             setActive(index)
           }}
           onClick={event => {
             action.onClick(event.currentTarget, event.detail > 0)
           }}
-          sx={{ width: 32, height: 32, fontSize: 18 }}
+          sx={[
+            { width: 32, height: 32, fontSize: 18 },
+            action.isPressed === true && PRESSED
+          ]}
         >
           {action.icon}
         </IconAction>

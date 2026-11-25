@@ -19,13 +19,21 @@ import { Box } from '@linagora/twake-mui'
  */
 export function KeyScope({
   onKeyDown,
-  children
+  children,
+  'data-thread-id': threadId
 }: {
   onKeyDown: KeyboardEventHandler<HTMLElement>
   children: ReactNode
+  /** The thread it shows: the key that closes a thread finds the one
+   *  holding the keyboard by it (useRoomsScreenKeys). */
+  'data-thread-id'?: string
 }): ReactElement {
   return (
-    <Box sx={{ display: 'contents' }} onKeyDown={onKeyDown}>
+    <Box
+      sx={{ display: 'contents' }}
+      onKeyDown={onKeyDown}
+      data-thread-id={threadId}
+    >
       {children}
     </Box>
   )

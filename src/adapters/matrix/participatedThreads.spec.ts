@@ -910,3 +910,174 @@ describe('mayHaveUnreadReply', () => {
     }
   )
 })
+
+/**
+ * `count` rooms with something unread, each with a gap in the same response
+ * of the sync. The server answers a request only when the spec says so, with
+ * an empty page: no thread to make or load, the requests alone are counted.
+ */
+const crowd = (
+  count: number
+): {
+  ids: string[]
+  watch: ReturnType<typeof watchParticipatedThreads>
+  onLoaded: jest.Mock<undefined, [string]>
+  /** The rooms asked so far, one entry per request. */
+  asked: () => string[]
+  /** The rooms whose request has not come back. */
+  inFlight: () => string[]
+  /** The most requests the server had at once. */
+  mostAtOnce: () => number
+  gaps: (roomIds: string[]) => Promise<void>
+  answer: (roomId: string) => Promise<void>
+  fail: (roomId: string) => Promise<void>
+  /** Answers every request, those it lets leave too, until none is left. */
+  answerAll: () => Promise<void>
+} => {
+  const client = makeClient()
+  const ids = Array.from(
+    { length: count },
+    (_, i) => `!room${String(i)}:twake.app`
+  )
+  const rooms = new Map(ids.map(id => [id, new Room(id, client, ME)]))
+  jest
+    .spyOn(client, 'getRoom')
+    .mockImplementation(roomId => rooms.get(roomId ?? '') ?? null)
+  const pending: { roomId: string; answer: ReturnType<typeof defer<Page>> }[] =
+    []
+  let most = 0
+  const request = jest
+    .spyOn(client, 'createThreadListMessagesRequest')
+    .mockImplementation(roomId => {
+      const answer = defer<Page>()
+      pending.push({ roomId, answer })
+      most = Math.max(most, pending.length)
+      return answer.promise
+    })
+  const onLoaded = jest.fn<undefined, [string]>()
+  const watch = watchParticipatedThreads(client, onLoaded, () => true)
+  const take = (roomId: string): ReturnType<typeof defer<Page>> => {
+    const at = pending.findIndex(entry => entry.roomId === roomId)
+    const [entry] = pending.splice(at, at < 0 ? 0 : 1)
+    if (!entry) throw new Error(`No request in flight for ${roomId}`)
+    return entry.answer
+  }
+  const answer = async (roomId: string): Promise<void> => {
+    take(roomId).resolve(page())
+    await settle()
+  }
+  return {
+    ids,
+    watch,
+    onLoaded,
+    asked: () => request.mock.calls.map(([roomId]) => roomId),
+    inFlight: () => pending.map(entry => entry.roomId),
+    mostAtOnce: () => most,
+    gaps: async roomIds => {
+      for (const roomId of roomIds)
+        watch.noteRoomData(roomId, { limited: true })
+      watch.flush()
+      await settle()
+    },
+    answer,
+    fail: async roomId => {
+      take(roomId).reject(new Error('M_LIMIT_EXCEEDED'))
+      await settle()
+    },
+    answerAll: async () => {
+      for (let i = 0; i < 50 && pending[0]; i += 1) {
+        await answer(pending[0].roomId)
+      }
+    }
+  }
+}
+
+const times = (roomId: string, asked: string[]): number =>
+  asked.filter(id => id === roomId).length
+
+describe('many rooms with a gap at once, as at a start-up', () => {
+  it('sends two requests, the other rooms waiting their turn', async () => {
+    const { ids, asked, inFlight, gaps, answerAll } = crowd(5)
+
+    await gaps(ids)
+
+    expect(asked()).toHaveLength(2)
+    expect(inFlight()).toHaveLength(2)
+    await answerAll()
+  })
+
+  it('asks a room that waited as soon as a request comes back, without another response of the sync', async () => {
+    const { ids, asked, inFlight, gaps, answer, answerAll } = crowd(5)
+    await gaps(ids)
+    const [first = ''] = inFlight()
+
+    await answer(first)
+
+    expect(asked()).toHaveLength(3)
+    expect(inFlight()).toHaveLength(2)
+    await answerAll()
+  })
+
+  it('asks every room once in the end, never more than two at once, and says each one loaded', async () => {
+    const { ids, asked, mostAtOnce, onLoaded, gaps, answerAll } = crowd(7)
+    await gaps(ids)
+
+    await answerAll()
+
+    expect(asked().toSorted()).toEqual(ids.toSorted())
+    expect(onLoaded.mock.calls.map(([roomId]) => roomId).toSorted()).toEqual(
+      ids.toSorted()
+    )
+    expect(mostAtOnce()).toBe(2)
+  })
+
+  it('counts the requests of an earlier response still in flight', async () => {
+    const { ids, asked, gaps, answer, answerAll } = crowd(3)
+    const [first = '', second = '', third = ''] = ids
+    await gaps([first, second])
+
+    await gaps([third])
+
+    expect(asked()).not.toContain(third)
+    await answer(first)
+    expect(times(third, asked())).toBe(1)
+    await answerAll()
+  })
+
+  it('asks once for a room whose gap comes again while it waits its turn', async () => {
+    const { ids, asked, inFlight, gaps, answer, answerAll } = crowd(3)
+    await gaps(ids)
+    const [flying = ''] = inFlight()
+    const waiting = ids.find(id => !asked().includes(id)) ?? ''
+    expect(waiting).not.toBe('')
+
+    await gaps([waiting])
+
+    expect(times(waiting, asked())).toBe(0)
+    await answer(flying)
+    expect(times(waiting, asked())).toBe(1)
+    await answerAll()
+    expect(times(waiting, asked())).toBe(1)
+  })
+
+  it('gives the turn of a request that fails to the next room, and asks the failed room again at its next gap only', async () => {
+    const { ids, asked, inFlight, onLoaded, gaps, fail, answerAll } = crowd(3)
+    await gaps(ids)
+    // One room waits behind the two requests
+    expect(asked()).toHaveLength(2)
+    const [failed = ''] = inFlight()
+
+    await fail(failed)
+
+    expect(asked().toSorted()).toEqual(ids.toSorted())
+    expect(unhandled).not.toHaveBeenCalled()
+    await answerAll()
+    expect(times(failed, asked())).toBe(1)
+    expect(onLoaded.mock.calls.map(([roomId]) => roomId)).not.toContain(failed)
+
+    await gaps([failed])
+    expect(times(failed, asked())).toBe(2)
+    await answerAll()
+    expect(onLoaded.mock.calls.map(([roomId]) => roomId)).toContain(failed)
+  })
+})

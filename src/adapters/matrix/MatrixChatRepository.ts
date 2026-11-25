@@ -1,5 +1,6 @@
 import {
   ClientEvent,
+  EventType,
   MatrixEventEvent,
   ReceiptType,
   type MatrixClient,
@@ -46,6 +47,7 @@ import {
 import { MatrixScheduledMessages } from './MatrixScheduledMessages'
 import { MatrixTimelines } from './MatrixTimelines'
 import { readRing } from './callRing'
+import { CLICK_DEADLINE_MS, withinDeadline } from './directWorld'
 import { feedSearchIndex } from './feedSearchIndex'
 import { readLinkPreview } from './linkPreview'
 import {
@@ -64,9 +66,18 @@ import {
   fetchRoomIndex,
   findIndexedRooms,
   pickCatchUpRooms,
-  type IndexedRoom
+  type IndexedRoomPeople
 } from './roomIndex'
 import { subscribeToIncoming } from './subscribeToIncoming'
+
+/** Rooms a caller waits for: `pending` until the sync has brought them. */
+interface RoomWait {
+  /** Every room of the wait: subscribed to until the wait ends. */
+  rooms: readonly string[]
+  pending: Set<string>
+  resolve: () => void
+  reject: (error: Error) => void
+}
 
 /** After the end of a ring: its end must have passed when the screens read it. */
 const RING_END_MARGIN_MS = 1000
@@ -108,10 +119,25 @@ export class MatrixChatRepository implements ChatRepository {
   #searched = new Set<string>()
   /** Read again after the first response and after the sync starts over. */
   #isIndexStale = true
-  /** Every room of the account, once the window cannot hold them all. */
-  #index: Promise<ReadonlyMap<string, IndexedRoom>> | null = null
+  /** The recent rooms are caught up once per index, the window widened. */
+  #isCaughtUp = false
+  /**
+   * Every room of the account, asked once the list stopped widening, at once
+   * for whoever needs it (PR #1379).
+   */
+  #index: Promise<ReadonlyMap<string, IndexedRoomPeople>> | null = null
+  /** How many rooms the account has; null before the first response. */
+  #count: number | null = null
+  /** Those asking for the index before the first response. */
+  #indexWaiters: (() => void)[] = []
+  /** Those waiting for the index to be asked, who ask none (links, adoption). */
+  #backgroundWaiters: (() => void)[] = []
   /** How many rooms the account has, past the window; 0 while all fit. */
   #countPastWindow = 0
+  /** Rooms forgotten here: no choice waits for them. */
+  readonly #forgotten = new Set<string>()
+  /** Who waits for rooms to come in a response read whole (D518). */
+  readonly #waits = new Set<RoomWait>()
 
   constructor(
     client: MatrixClient,
@@ -168,16 +194,19 @@ export class MatrixChatRepository implements ChatRepository {
     })
     slidingSync.on(SlidingSyncEvent.Lifecycle, (state, response, error) => {
       // An error may have lost updates, or the server dropped the connection
-      if (error) this.#isIndexStale = true
-      if (state !== SlidingSyncState.Complete || !this.#isIndexStale) return
-      const count = response?.lists[ROOM_LIST]?.count ?? 0
-      const [, end = 0] = slidingSync.getListParams(ROOM_LIST)?.ranges[0] ?? []
-      // The small first window (D559) widens by itself: asked after that
-      if (end + 1 < Math.min(count, ROOM_LIST_STEP)) return
-      this.#isIndexStale = false
-      // Every room is in the window already: nothing to catch up
-      this.#countPastWindow = count > end + 1 ? count : 0
-      if (this.#countPastWindow > 0) void this.#catchUpRooms(count)
+      if (error) {
+        this.#isIndexStale = true
+        this.#failWaits(error)
+      }
+      if (state !== SlidingSyncState.Complete) return
+      const count = this.#countRooms(response?.lists[ROOM_LIST]?.count)
+      if (this.#isIndexStale) {
+        this.#isIndexStale = false
+        this.#isCaughtUp = false
+        // Whoever waited for this response is not held until the list settled
+        if (this.#indexWaiters.length > 0) this.#askIndex(count)
+      }
+      this.#catchUpOnceWidened(count)
     })
     // What the client holds changes outside the sliding sync room data too:
     // timelines (thread replies too), receipts, redactions, and a message
@@ -212,13 +241,26 @@ export class MatrixChatRepository implements ChatRepository {
     client.on(RoomEvent.Redaction, (_event, room) => {
       note('timeline', room.roomId)
     })
+    client.on(RoomEvent.RedactionCancelled, (_event, room) => {
+      note('timeline', room.roomId)
+    })
     // A thread marked resolved by someone else (D56)
     client.on(RoomStateEvent.Events, event => {
       note('state', event.getRoomId())
     })
     // Push rules (mute) and room account data (marked unread)
-    client.on(ClientEvent.AccountData, () => {
-      note('account')
+    client.on(ClientEvent.AccountData, (event, previous) => {
+      // Another device changed a level: the open room shows it too. The first
+      // sync of a page load sends the rules too, with nothing held before
+      const changed =
+        event.getType() === (EventType.PushRules as string) &&
+        previous !== undefined &&
+        JSON.stringify(previous.getContent()) !==
+          JSON.stringify(event.getContent())
+      note(changed ? 'all' : 'account')
+    })
+    client.on(ClientEvent.DeleteRoom, roomId => {
+      this.#forgotten.add(roomId)
     })
     client.on(RoomEvent.AccountData, (_event, room) => {
       note('account', room.roomId)
@@ -257,10 +299,14 @@ export class MatrixChatRepository implements ChatRepository {
           client.getSafeUserId(),
           this.#readMarks.get(room.roomId)?.get(MAIN_TIMELINE) ?? null,
           userId => this.accountPrefs.isIgnored(userId)
-        ).unreadCount > 0
+        ).unreadCount > 0,
+      () => this.roomList.isWidening(),
+      roomId => roomId === this.#openRoomId
     )
     this.#flushParticipated = participated.flush
     slidingSync.on(SlidingSyncEvent.RoomData, (roomId, roomData) => {
+      this.#forgotten.delete(roomId)
+      for (const wait of this.#waits) wait.pending.delete(roomId)
       participated.noteRoomData(roomId, roomData)
       this.#snapshots.set(
         roomId,
@@ -339,12 +385,13 @@ export class MatrixChatRepository implements ChatRepository {
 
   fetchAttachmentStreamUrl(
     roomId: string,
-    messageId: string
+    messageId: string,
+    thumbnail?: boolean
   ): Promise<string | null> {
     const event = this.#client.getRoom(roomId)?.findEventById(messageId)
     return Promise.resolve(
       event && !event.isEncrypted()
-        ? attachmentStreamUrl(this.#client, event)
+        ? attachmentStreamUrl(this.#client, event, thumbnail)
         : null
     )
   }
@@ -434,8 +481,10 @@ export class MatrixChatRepository implements ChatRepository {
         this.#isOpening = false
         this.#syncState = 'ready'
         this.roomList.continueFilling()
+        this.#askIndexOnceSettled()
         this.#scheduleNotify({ kind: 'sync' })
         this.#flushParticipated()
+        this.#releaseWaits()
         return Promise.resolve()
       }
     })
@@ -446,21 +495,131 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   saveOpenRoom(roomId: string): Promise<void> {
-    if (roomId !== this.#openRoomId) this.#isOpening = true
+    // Already open: the subscriptions stand, a resend would abort the sync
+    // request in flight
+    if (roomId === this.#openRoomId) return Promise.resolve()
+    this.#isOpening = true
     this.#openRoomId = roomId
     this.#saveSubscriptions()
     return Promise.resolve()
   }
 
   /**
+   * The index is asked for every account once the list stopped widening (see
+   * `#askIndexOnceSettled`), or at once by a click on « Message » or a search;
+   * the links and the adoption of an opened room wait for the background one
+   * (D774). The conversation with a person is found there, whatever the list
+   * loaded. A failure is told to those who ask, and asked again.
+   */
+  #askIndex(count: number): void {
+    const request: Promise<ReadonlyMap<string, IndexedRoomPeople>> =
+      count > 0
+        ? fetchRoomIndex(this.#client, count)
+        : Promise.resolve(new Map())
+    this.#index = request
+    for (const wake of this.#indexWaiters.splice(0)) wake()
+    for (const wake of this.#backgroundWaiters.splice(0)) wake()
+    if (this.#countPastWindow > 0) void this.#catchUpRooms()
+    // eslint-disable-next-line no-restricted-syntax -- expected: the callers of the index get the failure, this only asks again
+    request.catch(() => {
+      // ponytail: asked again at the next response of the sync, about every 30 s
+      if (this.#index === request) this.#index = null
+      this.#isIndexStale = true
+    })
+  }
+
+  /** A room joined or left elsewhere: the index read lacks it, read again. */
+  #countRooms(count: number | undefined): number {
+    if (count !== undefined && this.#count !== null && count !== this.#count)
+      this.#index = null
+    this.#count = count ?? 0
+    return this.#count
+  }
+
+  /**
+   * The last index failed and the list no longer widens: a background reader
+   * asks again at once rather than wait for the next response of the sync
+   * (up to its long poll), as nothing competes with it any more.
+   */
+  #isRetryDue(): boolean {
+    return (
+      this.#isIndexStale && this.#count !== null && !this.roomList.isWidening()
+    )
+  }
+
+  /**
+   * Perf: never while a step of the list is in flight, it would slow it. No
+   * catch-up below the automatic maximum: the list holds every room.
+   */
+  #askIndexOnceSettled(): void {
+    if (
+      this.#index === null &&
+      this.#count !== null &&
+      !this.#isIndexStale &&
+      !this.roomList.isWidening()
+    )
+      this.#askIndex(this.#count)
+  }
+
+  /**
+   * No index yet: a background reader waits for the one the list asks (or
+   * asks again after a failure, `#isRetryDue`); a forced one waits for the
+   * first response, `until` at the latest, or asks it at once.
+   */
+  async #startIndex(until: number, isForced: boolean): Promise<void> {
+    if (!isForced && !this.#isRetryDue()) {
+      await new Promise<void>(resolve => this.#backgroundWaiters.push(resolve))
+    } else if (this.#count === null) {
+      await withinDeadline(
+        new Promise<void>(resolve => this.#indexWaiters.push(resolve)),
+        until
+      )
+    } else {
+      this.#askIndex(this.#count)
+    }
+  }
+
+  /**
+   * The index of the rooms: waits for the first response, then for the
+   * request, `until` at the latest; asks again after a failure or a delay.
+   * Not forced, it asks none and has no deadline of its own: it follows the
+   * one the list asks, answering or failing with it (D774).
+   */
+  async fetchIndex(
+    until = Date.now() + CLICK_DEADLINE_MS,
+    isForced = true
+  ): Promise<ReadonlyMap<string, IndexedRoomPeople>> {
+    if (this.#index === null) await this.#startIndex(until, isForced)
+    const request = this.#index ?? this.fetchIndex(until, isForced)
+    try {
+      return await (isForced ? withinDeadline(request, until) : request)
+    } catch (error) {
+      if (this.#index === request) this.#index = null
+      throw error
+    }
+  }
+
+  /**
    * The server keeps in its window the rooms of the last event, of any type:
    * the rooms of the last messages it left out are subscribed to, and come
-   * to the list as any other (D503).
+   * to the list as any other (D503). Once the small first window (D559) has
+   * widened by itself.
    */
-  async #catchUpRooms(count: number): Promise<void> {
-    this.#index = fetchRoomIndex(this.#client, count)
+  #catchUpOnceWidened(count: number): void {
+    const [, end = 0] =
+      this.#slidingSync.getListParams(ROOM_LIST)?.ranges[0] ?? []
+    if (this.#isCaughtUp || end + 1 < Math.min(count, ROOM_LIST_STEP)) return
+    this.#isCaughtUp = true
+    // Every room is in the window already: nothing to catch up
+    this.#countPastWindow = count > end + 1 ? count : 0
+    // Once the index is asked: the catch-up waits for its delay
+    if (this.#countPastWindow > 0 && this.#index !== null)
+      void this.#catchUpRooms()
+  }
+
+  async #catchUpRooms(): Promise<void> {
     try {
-      const index = await this.#index
+      const index = await this.fetchIndex()
       const missing = pickCatchUpRooms(
         index,
         roomId => this.#snapshots.has(roomId) || this.#caughtUp.has(roomId)
@@ -470,10 +629,64 @@ export class MatrixChatRepository implements ChatRepository {
       this.#saveSubscriptions()
       // eslint-disable-next-line no-restricted-syntax -- expected: the list stays as the window left it, and the index is asked again
     } catch {
-      // ponytail: asked again at the next response of the sync, about every 30 s
-      this.#isIndexStale = true
-      this.#index = null
+      // Nothing to report
     }
+  }
+
+  /**
+   * Subscribes to the rooms and answers once a response that brings them has
+   * been read whole (D518): the choice of the conversation is made on them.
+   * Rejects when the sync fails meanwhile, or when they have not all come by
+   * `until` (left meanwhile, never sent): the deadline only ends the wait in
+   * an error, it never decides a room, and the index is read again, so the
+   * next click no longer waits for a room it no longer lists. The rooms are
+   * subscribed to for the wait alone.
+   */
+  saveCandidateRooms(
+    roomIds: readonly string[],
+    until = Date.now() + CLICK_DEADLINE_MS
+  ): Promise<void> {
+    const rooms = roomIds.filter(roomId => !this.#forgotten.has(roomId))
+    if (rooms.length === 0) return Promise.resolve()
+    const wait: RoomWait = {
+      rooms,
+      pending: new Set(rooms),
+      resolve: () => undefined,
+      reject: () => undefined
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const done = new Promise<void>((resolve, reject) => {
+      wait.resolve = resolve
+      wait.reject = reject
+      this.#waits.add(wait)
+      timer = setTimeout(
+        () => {
+          this.#waits.delete(wait)
+          if (this.#count !== null) this.#askIndex(this.#count)
+          reject(new Error('Candidate rooms did not arrive in time'))
+        },
+        Math.max(until - Date.now(), 0)
+      )
+    })
+    this.#saveSubscriptions()
+    return done.finally(() => {
+      clearTimeout(timer)
+      this.#waits.delete(wait)
+      this.#saveSubscriptions()
+    })
+  }
+
+  #releaseWaits(): void {
+    for (const wait of this.#waits) {
+      if (wait.pending.size > 0) continue
+      this.#waits.delete(wait)
+      wait.resolve()
+    }
+  }
+
+  #failWaits(error: Error): void {
+    for (const wait of this.#waits) wait.reject(error)
+    this.#waits.clear()
   }
 
   async saveRoomSearch(query: string): Promise<void> {
@@ -486,14 +699,12 @@ export class MatrixChatRepository implements ChatRepository {
   /** The rooms named so that the search finds them, the sync has not brought. */
   async #findPastWindow(query: string): Promise<string[]> {
     if (query.trim() === '' || this.#countPastWindow === 0) return []
-    this.#index ??= fetchRoomIndex(this.#client, this.#countPastWindow)
     try {
-      return findIndexedRooms(await this.#index, query, roomId =>
+      return findIndexedRooms(await this.fetchIndex(), query, roomId =>
         this.#snapshots.has(roomId)
       )
       // eslint-disable-next-line no-restricted-syntax -- expected: the search keeps the rooms already synced, and the index is asked again next time
     } catch {
-      this.#index = null
       return []
     }
   }
@@ -504,6 +715,7 @@ export class MatrixChatRepository implements ChatRepository {
       new Set([
         ...this.#caughtUp,
         ...this.#searched,
+        ...[...this.#waits].flatMap(wait => wait.rooms),
         ...(this.#openRoomId ? [this.#openRoomId] : [])
       ])
     )

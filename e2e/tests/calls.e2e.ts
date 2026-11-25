@@ -904,6 +904,14 @@ describe('calls', { serial: true }, () => {
           timeout: 15_000
         })
         await browser.keyboard.press('Escape')
+        // The call started with the camera on (the screen before the call
+        // has it on by default): turned off first
+        await screen.getByTestId('call-camera').click()
+        await expect(screen.getByTestId('call-camera')).toHaveAttribute(
+          'aria-pressed',
+          'false',
+          { timeout: 15_000 }
+        )
         // A camera the browser refuses: said, never silent, and still off
         await browser.evaluate(() => {
           navigator.mediaDevices.getUserMedia = () =>

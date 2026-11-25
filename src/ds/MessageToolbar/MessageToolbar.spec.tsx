@@ -760,4 +760,35 @@ describe('MessageToolbar, its keyboard', () => {
 
     expect(timelineKeys).not.toHaveBeenCalled()
   })
+
+  // Alt+↑/↓ and the like are shortcuts of the page (Settings › Shortcuts)
+  it.each([
+    ['Alt+→', { key: 'ArrowRight', altKey: true }],
+    ['Alt+←', { key: 'ArrowLeft', altKey: true }],
+    ['Ctrl+End', { key: 'End', ctrlKey: true }],
+    ['⌘+Home', { key: 'Home', metaKey: true }]
+  ])(
+    'leaves %s to the page: the keyboard stays on the action',
+    (_name, init) => {
+      const pageKeys = jest.fn()
+      renderWithTheme(
+        <div onKeyDown={pageKeys}>
+          <MessageToolbar label="Quick reactions" actions={quickActions()} />
+        </div>
+      )
+      const toolbar = screen.getByRole('toolbar', { name: 'Quick reactions' })
+      const heart = within(toolbar).getByRole('button', {
+        name: 'React with ❤️'
+      })
+      act(() => {
+        heart.focus()
+      })
+
+      const allowed = fireEvent.keyDown(heart, init)
+
+      expect(allowed).toBe(true)
+      expect(pageKeys).toHaveBeenCalledTimes(1)
+      expect(document.activeElement).toBe(heart)
+    }
+  )
 })

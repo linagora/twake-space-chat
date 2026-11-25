@@ -2,7 +2,7 @@
 // of allowed tags before it is rendered.
 import DOMPurify from 'dompurify'
 
-import { splitLinks } from './linkify'
+import { splitLinks, type TextPart } from './linkify'
 
 const ALLOWED_TAGS = [
   'a',
@@ -34,17 +34,25 @@ const ALLOWED_TAGS = [
 ]
 const ALLOWED_ATTR = ['href']
 const MESSAGE_LINK = 'message-link'
+const MESSAGE_EMAIL = 'message-email'
 
-// Links open outside the app, without handing it to the target, under one
-// static test id: the analytics name a click by it, never by the href the
-// sender wrote (D651). A spoiler
+/**
+ * A web link opens outside the app in a new tab, without handing it to the
+ * target; a mailto: link opens no tab (one in a new tab leaves a blank tab
+ * behind). Each under one static test id: the analytics name a click by it,
+ * never by the href the sender wrote (D651).
+ */
+function markLink(a: Element): void {
+  const isEmail = (a.getAttribute('href') ?? '').startsWith('mailto:')
+  if (!isEmail) a.setAttribute('target', '_blank')
+  a.setAttribute('rel', 'noreferrer noopener')
+  a.setAttribute('data-testid', isEmail ? MESSAGE_EMAIL : MESSAGE_LINK)
+}
+
+// The links of the sender are marked as those of the text. A spoiler
 // (`data-mx-spoiler`) is hidden until clicked or reached by the keyboard
 DOMPurify.addHook('afterSanitizeAttributes', node => {
-  if (node.tagName === 'A') {
-    node.setAttribute('target', '_blank')
-    node.setAttribute('rel', 'noreferrer noopener')
-    node.setAttribute('data-testid', MESSAGE_LINK)
-  }
+  if (node.tagName === 'A') markLink(node)
   if (node.hasAttribute('data-mx-spoiler')) {
     node.setAttribute('tabindex', '0')
   }
@@ -75,7 +83,26 @@ function unwrapFalseAliases(root: DocumentFragment): void {
   }
 }
 
-/** Bare web addresses in the text of the HTML become links, as in plain text. */
+/** A link as the sanitiser leaves those of the sender. */
+function link(href: string, text: string): HTMLAnchorElement {
+  const a = document.createElement('a')
+  a.setAttribute('href', href)
+  a.textContent = text
+  markLink(a)
+  return a
+}
+
+/** A part of a text as a node: a web or e-mail address becomes a link. */
+function nodeOf(part: TextPart): string | HTMLAnchorElement {
+  if (typeof part === 'string') return part
+  // Phone numbers are linked in plain text only
+  if ('phone' in part) return part.phone
+  return 'email' in part
+    ? link(`mailto:${part.email}`, part.email)
+    : link(part.href, part.text)
+}
+
+/** Bare web and e-mail addresses in the text of the HTML become links, as in plain text. */
 function linkifyText(html: string): string {
   const template = document.createElement('template')
   template.innerHTML = html
@@ -94,20 +121,7 @@ function linkifyText(html: string): string {
   for (const node of texts) {
     const parts = splitLinks(node.data)
     if (parts.length === 1 && typeof parts[0] === 'string') continue
-    node.replaceWith(
-      ...parts.map(part => {
-        if (typeof part === 'string') return part
-        // Phone numbers are linked in plain text only
-        if ('phone' in part) return part.phone
-        const a = document.createElement('a')
-        a.setAttribute('href', part.href)
-        a.textContent = part.text
-        a.target = '_blank'
-        a.rel = 'noreferrer noopener'
-        a.dataset.testid = MESSAGE_LINK
-        return a
-      })
-    )
+    node.replaceWith(...parts.map(nodeOf))
   }
   return template.innerHTML
 }

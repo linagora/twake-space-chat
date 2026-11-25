@@ -123,6 +123,12 @@ export class InMemoryChatRepository
   }[] = []
   /** Bytes served for a message id. */
   readonly attachmentContents = new Map<string, Uint8Array>()
+  /**
+   * Bytes of the thumbnail the sender gave with a message, by message id.
+   * As the adapter: a thumbnail asked for a message without one is not found,
+   * never the file.
+   */
+  readonly thumbnailContents = new Map<string, Uint8Array>()
   readonly sentMessages: {
     roomId: string
     text: string
@@ -520,9 +526,12 @@ export class InMemoryChatRepository
 
   fetchAttachmentContent(
     _roomId: string,
-    messageId: string
+    messageId: string,
+    thumbnail = false
   ): Promise<AttachmentContentResult> {
-    const data = this.attachmentContents.get(messageId)
+    const data = (
+      thumbnail ? this.thumbnailContents : this.attachmentContents
+    ).get(messageId)
     return Promise.resolve(
       data ? { ok: true, data } : { ok: false, error: 'not_found' }
     )
@@ -530,12 +539,18 @@ export class InMemoryChatRepository
 
   /** Set by the tests: the media URLs of unencrypted messages. */
   readonly streamUrls = new Map<string, string>()
+  /** Set by the tests: the media URLs of the thumbnails of unencrypted messages. */
+  readonly thumbnailStreamUrls = new Map<string, string>()
 
   fetchAttachmentStreamUrl(
     _roomId: string,
-    messageId: string
+    messageId: string,
+    thumbnail = false
   ): Promise<string | null> {
-    return Promise.resolve(this.streamUrls.get(messageId) ?? null)
+    return Promise.resolve(
+      (thumbnail ? this.thumbnailStreamUrls : this.streamUrls).get(messageId) ??
+        null
+    )
   }
 
   fetchMediaAuth(): Promise<MediaAuth | null> {
@@ -1244,14 +1259,26 @@ export class InMemoryChatRepository
 
   fetchRoomListProgress(): Promise<RoomListProgress> {
     const total = this.#rooms.length
-    return Promise.resolve({ shown: total, total, isLoadingMore: false })
+    // ponytail: `isSynced` read by nothing; kept apart so the fake types
+    // before and after RoomListProgress drops it, then removed
+    const legacy = { isSynced: true }
+    return Promise.resolve({
+      ...legacy,
+      shown: total,
+      total,
+      isLoadingMore: false
+    })
   }
 
   fetchRoomList(): Promise<readonly RoomListItem[]> {
     return Promise.resolve(
       this.#rooms.map((room): RoomListItem => {
         const last = this.#messages[room.id]?.at(-1)
+        // The fake holds the whole history: a room with no message is known
+        // empty (D774). Built apart so it types before and after the field.
+        const known = last ? {} : { isKnownEmpty: true }
         return {
+          ...known,
           room,
           lastActivityAt: last?.sentAt ?? 0,
           lastMessage: last

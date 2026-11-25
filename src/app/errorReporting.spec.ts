@@ -1,3 +1,4 @@
+import * as errorReporting from './errorReporting'
 import {
   resetErrorReporting,
   getFeedbackService,
@@ -10,6 +11,13 @@ const config = {
   dsn: 'https://key@sentry.test/7',
   environment: 'production',
   isFeedbackEnabled: true
+}
+
+// Not written yet: read by its name, so that the older cases still compile.
+// Once it exists, a plain import replaces this.
+const flushErrorReporting = (timeoutMs: number): Promise<void> => {
+  const flush: unknown = Reflect.get(errorReporting, 'flushErrorReporting')
+  return (flush as (timeoutMs: number) => Promise<void>)(timeoutMs)
 }
 
 const fakeSentry = (): {
@@ -140,5 +148,95 @@ describe('error reporting', () => {
       'error',
       cause
     )
+  })
+
+  // chat-ng, 2026-11-21: the page reloads by itself when the browser closed
+  // the keys store (D781), and the report of that closure is the only thing
+  // that will say what closes it. Sentry sends on its own time: the page
+  // asks it to send what it holds, and waits, before it reloads.
+  describe('asked to send what it holds before the page goes', () => {
+    const sentryWithFlush = (flush: jest.Mock): { startSentry: jest.Mock } => ({
+      startSentry: jest.fn(() => ({
+        handlers: {},
+        attach: jest.fn(),
+        setColorScheme: jest.fn(),
+        report: jest.fn(),
+        flush
+      }))
+    })
+    /** Whether the promise settled, once what was ready has run. */
+    const isSettled = (promise: Promise<void>): Promise<boolean> =>
+      Promise.race([
+        promise.then(() => true),
+        new Promise<boolean>(resolve =>
+          setTimeout(() => {
+            resolve(false)
+          }, 0)
+        )
+      ])
+
+    it('asks the started Sentry, for the time given, and waits for its answer', async () => {
+      let answer = (_sent: boolean): void => undefined
+      const flush = jest.fn(
+        () =>
+          new Promise<boolean>(resolve => {
+            answer = resolve
+          })
+      )
+      await startErrorReporting(config, () =>
+        Promise.resolve(sentryWithFlush(flush) as never)
+      )
+
+      const flushed = flushErrorReporting(2000)
+
+      expect(flush).toHaveBeenCalledTimes(1)
+      expect(flush).toHaveBeenCalledWith(2000)
+      expect(await isSettled(flushed)).toBe(false)
+      answer(true)
+      await expect(flushed).resolves.toBeUndefined()
+    })
+
+    it('is done as well when Sentry could not send everything in time', async () => {
+      const flush = jest.fn().mockResolvedValue(false)
+      await startErrorReporting(config, () =>
+        Promise.resolve(sentryWithFlush(flush) as never)
+      )
+
+      await expect(flushErrorReporting(2000)).resolves.toBeUndefined()
+    })
+
+    it('never rejects: a Sentry that fails to send does not stop the page', async () => {
+      const flush = jest.fn().mockRejectedValue(new Error('network'))
+      await startErrorReporting(config, () =>
+        Promise.resolve(sentryWithFlush(flush) as never)
+      )
+
+      await expect(flushErrorReporting(2000)).resolves.toBeUndefined()
+    })
+
+    it('never throws either, when Sentry throws instead of answering', async () => {
+      const flush = jest.fn(() => {
+        throw new Error('closed')
+      })
+      await startErrorReporting(config, () =>
+        Promise.resolve(sentryWithFlush(flush) as never)
+      )
+
+      await expect(flushErrorReporting(2000)).resolves.toBeUndefined()
+    })
+
+    it('is done at once without a DSN: there is nothing to send', async () => {
+      await startErrorReporting(null, jest.fn())
+
+      await expect(flushErrorReporting(2000)).resolves.toBeUndefined()
+    })
+
+    it('is done at once when the SDK could not load', async () => {
+      await startErrorReporting(config, () =>
+        Promise.reject(new Error('chunk'))
+      )
+
+      await expect(flushErrorReporting(2000)).resolves.toBeUndefined()
+    })
   })
 })

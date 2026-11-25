@@ -30,7 +30,12 @@ const KEY = {
   all_day: false,
   time_zone: 'Europe/Paris',
   video_conference_url: 'https://meet.twake.test/abc-defg-hij',
-  url: 'https://twake.test/calendar/events/uid-1'
+  url: 'https://twake.test/calendar/events/uid-1',
+  // By their Matrix id, never their address (meeting card v2)
+  attendees: [
+    { user_id: '@pierre:twake.app', name: 'Pierre Dupont' },
+    { user_id: null, name: 'Carol' }
+  ]
 }
 
 const MEETING = {
@@ -41,7 +46,11 @@ const MEETING = {
   allDay: false,
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
-  url: 'https://twake.test/calendar/events/uid-1'
+  url: 'https://twake.test/calendar/events/uid-1',
+  attendees: [
+    { userId: '@pierre:twake.app', name: 'Pierre Dupont' },
+    { userId: null, name: 'Carol' }
+  ]
 }
 
 /** Pierre announces a meeting, its key as given. */
@@ -75,6 +84,15 @@ describe('readMessages, a meeting of Twake Calendar', () => {
 
     expect(message?.calendarEvent).toEqual(MEETING)
     expect(message?.text).toBe(BODY)
+  })
+
+  // Sent before the attendees were carried (D769, v1): still a card
+  it('reads a meeting whose key lists no attendees as nobody listed', async () => {
+    const { attendees: _attendees, ...v1 } = KEY
+
+    const [message] = await read(announced('$v1', v1))
+
+    expect(message?.calendarEvent).toEqual({ ...MEETING, attendees: [] })
   })
 
   it('reads no meeting in a message without the key', async () => {
@@ -188,5 +206,58 @@ describe('toForwardedContent, a meeting of Twake Calendar', () => {
       'm.mentions': {},
       'app.twake.chat.forwarded': {}
     })
+  })
+
+  /*
+   * Any member, with any client, writes the key: a key holding addresses
+   * (attendees by e-mail, a field of its own) is forwarded as the meeting
+   * Twake Chat reads, never as written: no address goes to the other room
+   * (meeting card v2, D775: the key carries no address).
+   */
+  const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/
+
+  it('forwards the meeting as read, never an address written by another client', () => {
+    const written = {
+      ...KEY,
+      organizer_email: 'pierre@twake.app',
+      attendees: [
+        {
+          user_id: '@pierre:twake.app',
+          name: 'Pierre Dupont',
+          email: 'pierre@twake.app'
+        },
+        { user_id: 'carol@twake.test', name: 'carol@twake.test' },
+        { user_id: 'not an id', name: 'Dan <dan@twake.test>' },
+        { email: 'erin@twake.test' }
+      ]
+    }
+
+    const copy = toForwardedContent({
+      msgtype: 'm.text',
+      body: BODY,
+      [MEETING_KEY]: written
+    })
+
+    expect(copy[MEETING_KEY]).toEqual({
+      ...KEY,
+      attendees: [
+        { user_id: '@pierre:twake.app', name: 'Pierre Dupont' },
+        { user_id: null, name: null },
+        { user_id: null, name: null },
+        { user_id: null, name: null }
+      ]
+    })
+    expect(JSON.stringify(copy[MEETING_KEY])).not.toMatch(EMAIL)
+  })
+
+  it('copies nothing of a key that is no meeting, an address in it', () => {
+    const copy = toForwardedContent({
+      msgtype: 'm.text',
+      body: BODY,
+      [MEETING_KEY]: { title: 'Sprint review', email: 'pierre@twake.app' }
+    })
+
+    expect(copy[MEETING_KEY]).toBeUndefined()
+    expect(JSON.stringify(copy)).not.toMatch(EMAIL)
   })
 })

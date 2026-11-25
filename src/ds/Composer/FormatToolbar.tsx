@@ -17,9 +17,11 @@ import { type FormatShortcut, type TextFormat } from './applyFormat'
 import { FORMAT_ICONS } from './formatIcons'
 import { ROW_ICON, rowButtonSx } from './rowButton'
 import { type ComposerLayout } from './types'
-import { IS_MAC, type Formatting } from './useFormatting'
+import { type Formatting } from './useFormatting'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
+import { hasCommandModifier } from '../commandModifier'
 import { unfolding } from '../motion'
+import { IS_MAC } from '../platform'
 
 /** What the toolbar says; the `formatting` prop of the composer. */
 export interface FormattingLabels {
@@ -105,7 +107,8 @@ export function FormatToolbar({
       data-testid="composer-formatting"
       onKeyDown={event => {
         const step = KEY_STEPS[event.key]
-        if (!step) return
+        // A modified arrow is a shortcut of the page (Settings › Shortcuts)
+        if (!step || hasCommandModifier(event)) return
         event.preventDefault()
         const next = step(activeFormat, shownFormats.length)
         setActiveFormat(next)

@@ -11,6 +11,7 @@ import { type ArchivedRoom } from '@/domain/roomArchive'
 import {
   type ActionLevels,
   type CreateRoomResult,
+  type ConversationLink,
   type FollowRequest,
   type JoinRuleChoice,
   type NewRoom,
@@ -27,7 +28,13 @@ import {
 
 import { AssistantRequests } from './AssistantRequests'
 import { RoomArchiveKeeper } from './RoomArchiveKeeper'
-import { createDirectRoom, readDirectRoomId } from './directRooms'
+import {
+  adoptConversation,
+  createDirectRoom,
+  readConversationOf,
+  readDirectRoomId,
+  type DirectScope
+} from './directRooms'
 import {
   readAllPublicRooms,
   readPublicPages,
@@ -80,9 +87,22 @@ export class MatrixRoomManagement implements RoomManagement {
   readonly #client: MatrixClient
   readonly #archive: RoomArchiveKeeper
   readonly #assistant: AssistantRequests
+  /** `suggestions_user_id` of the well-known: no person (D74); the repository. */
+  readonly #direct: DirectScope
 
-  constructor(client: MatrixClient) {
+  constructor(
+    client: MatrixClient,
+    options: {
+      suggestionsUserId?: string | null
+      /** The repository of the same client. */
+      repository?: DirectScope['discovery']
+    } = {}
+  ) {
     this.#client = client
+    this.#direct = {
+      listenerId: options.suggestionsUserId ?? null,
+      discovery: options.repository
+    }
     this.#archive = new RoomArchiveKeeper(client)
     this.#assistant = new AssistantRequests(client)
   }
@@ -110,14 +130,22 @@ export class MatrixRoomManagement implements RoomManagement {
   }
 
   fetchDirectRoomId(userId: string): Promise<string | null> {
-    return Promise.resolve(readDirectRoomId(this.#client, userId))
+    return readDirectRoomId(this.#client, userId, this.#direct.listenerId)
+  }
+
+  fetchConversationOf(roomId: string): Promise<ConversationLink | null> {
+    return readConversationOf(this.#client, roomId, this.#direct)
+  }
+
+  saveConversationAdoption(roomId: string): Promise<void> {
+    return adoptConversation(this.#client, roomId, this.#direct)
   }
 
   saveDirectRoom(
     userId: string,
     options: { isEncrypted?: boolean } = {}
   ): Promise<CreateRoomResult<RoomManagementError>> {
-    return createDirectRoom(this.#client, userId, options)
+    return createDirectRoom(this.#client, userId, options, this.#direct)
   }
 
   fetchInvites(): Promise<readonly RoomInvite[]> {

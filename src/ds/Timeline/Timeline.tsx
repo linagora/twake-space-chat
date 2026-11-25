@@ -12,8 +12,13 @@ import {
 
 import { Badge, Box } from '@linagora/twake-mui'
 
+import { hasCommandModifier } from '@/ds/commandModifier'
 import { CANNOT_HOVER } from '@/ds/hover'
 
+import {
+  FLOATING_WINDOWS_GAP,
+  FloatingWindowsGap
+} from '../FloatingWindow/FloatingWindowsGap'
 import { IconAction } from '../IconAction/IconAction'
 import { LiveStatus } from '../LiveStatus/LiveStatus'
 import { ExpandMore } from '../icons'
@@ -82,9 +87,11 @@ function pin(element: HTMLElement): number {
 function moveBetweenMessages(event: KeyboardEvent<HTMLDivElement>): void {
   const step = MESSAGE_STEPS[event.key]
   const target = event.target as HTMLElement
-  // Typing, menus and toolbars keep their own arrows
+  // Typing, menus and toolbars keep their own arrows; Alt+↓ is a shortcut
+  // of the page (the next room), not a step
   if (
     !step ||
+    hasCommandModifier(event) ||
     target.closest(
       'input, textarea, [role="textbox"], [role="menu"], [role="toolbar"]'
     )
@@ -223,6 +230,9 @@ export function Timeline({
           composer */}
         <Box ref={content} sx={{ flexShrink: 0, pb: 1 }}>
           {children}
+          {/* Inside the observed content: a reader at the bottom stays
+            there when the tabs of the thread windows take their room */}
+          <FloatingWindowsGap />
         </Box>
         {isCentered ? <Box sx={{ flex: 1 }} /> : null}
         <LiveStatus text={announcement ?? ''} />
@@ -232,7 +242,8 @@ export function Timeline({
         <Box
           sx={{
             position: 'absolute',
-            bottom: 16,
+            // Above the tabs of the thread windows, when they cover the list
+            bottom: `calc(16px + var(${FLOATING_WINDOWS_GAP}, 0px))`,
             right: 16
           }}
         >

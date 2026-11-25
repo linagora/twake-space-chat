@@ -12,6 +12,11 @@ export interface DiagnosticCause {
   errcode?: string
   httpStatus?: number
   errorClass?: string
+  /**
+   * How much storage the browser had left when it closed the keys store, as
+   * a coarse class (`StorageLeft` of `watchKeysStore`), never the amounts.
+   */
+  storageLeft?: string
 }
 
 export interface DiagnosticContext {

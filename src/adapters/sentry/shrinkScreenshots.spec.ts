@@ -157,4 +157,22 @@ describe('makeShrinkingTransport', () => {
     await expect(transport.flush(2000)).resolves.toBe(true)
     expect(inner.flush).toHaveBeenCalledWith(2000)
   })
+
+  // The page flushes Sentry before it reloads for a closed keys store
+  // (D781). Sentry flushes its transport a timer tick after it handed it the
+  // event (`_isClientDoneProcessing`, read in @sentry/core 11.12): by then
+  // the report, which has no screenshot, must be with the fetch transport,
+  // or the flush would find nothing to wait for and the reload would cut it.
+  it('has handed a report without screenshot to the fetch transport by the next tick, before a flush', async () => {
+    const transport = makeShrinkingTransport(options, jest.fn())
+
+    void transport.send(envelopeWith(feedbackItem))
+    await new Promise(resolve => setTimeout(resolve, 0))
+    await transport.flush(2000)
+
+    expect(inner.send).toHaveBeenCalledTimes(1)
+    expect(inner.send.mock.invocationCallOrder[0]).toBeLessThan(
+      inner.flush.mock.invocationCallOrder[0] ?? 0
+    )
+  })
 })

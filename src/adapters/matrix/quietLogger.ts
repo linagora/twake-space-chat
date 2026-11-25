@@ -10,7 +10,7 @@ let onError: (message: string, cause?: DiagnosticCause) => void = () =>
  * Where the errors of the SDK go besides the console (the shared worker sets
  * it to its diagnostics). Only the first argument, when it is a text, and the
  * errcode, status and class of a MatrixError / HTTPError, or the class alone
- * of a ConnectionError, among the rest: the
+ * of any other error, among the rest: the
  * rest carries ids and data.
  */
 export function setSdkErrorSink(
@@ -23,15 +23,39 @@ export function setSdkErrorSink(
 export const isMatrixErrcode = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Z][A-Z0-9_.]{0,63}$/.test(value)
 
+/** The name of an Error or a DOMException (which is no Error in every realm). */
+export const errorName = (value: unknown): string | undefined =>
+  value instanceof Error ||
+  (typeof DOMException !== 'undefined' && value instanceof DOMException)
+    ? value.name
+    : undefined
+
+/**
+ * The browser closed the IndexedDB under the client: the Rust crypto turns
+ * the DOMException into a plain Error, so only the static part of its message
+ * says it (measured on Chrome 156). The message itself never leaves.
+ */
+const isKeysStoreClosed = (value: unknown): boolean =>
+  value instanceof Error &&
+  value.message.includes('database connection is closing')
+
+/** The cause of what is no answer of the server. */
+function findLocalCause(args: unknown[]): DiagnosticCause | undefined {
+  if (args.some(a => a instanceof ConnectionError))
+    return { errorClass: 'ConnectionError' }
+  if (args.some(isKeysStoreClosed)) return { errorClass: 'KeysStoreClosed' }
+  // A plain error: its class name when it has the shape of one, never its message.
+  const name = args.map(errorName).find(n => n !== undefined)
+  return name && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(name)
+    ? { errorClass: name }
+    : undefined
+}
+
 // instanceof, never a name: the build minifies class names. The errcode is
 // written by the server, so only its shape is kept.
 function findCause(args: unknown[]): DiagnosticCause | undefined {
   const error = args.find(a => a instanceof HTTPError)
-  if (!(error instanceof HTTPError)) {
-    return args.some(a => a instanceof ConnectionError)
-      ? { errorClass: 'ConnectionError' }
-      : undefined
-  }
+  if (!(error instanceof HTTPError)) return findLocalCause(args)
   const errcode = error instanceof MatrixError ? error.errcode : undefined
   return {
     ...(isMatrixErrcode(errcode) && { errcode }),

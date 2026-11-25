@@ -250,7 +250,7 @@ the background, after the first page of the list.
 
 | Budget | Measure | Reference | Ceiling |
 | --- | --- | --- | --- |
-| Room list, first sign-in | mark `twake-chat:room-list` from the navigation (the first page of 100 rooms) | 653 ms | 1 000 ms |
+| Room list, first sign-in | mark `twake-chat:room-list` from the navigation (the first sliding-sync page: 30 rooms, `FIRST_WINDOW_END = 29`) | 653 ms | 1 000 ms |
 | Every room on screen | scrolling the list to its end, pages of 100 | 3 283 ms more | 5 000 ms |
 | JS heap after 10 s at rest | `performance.memory.usedJSHeapSize` | 125 MB | 190 MB |
 | Main thread at rest, 5 s | long tasks (> 50 ms) added up; the lag of a 50 ms timer is logged | 0 ms (lag 34 ms) | 100 ms |
@@ -335,3 +335,51 @@ request. Scrolling down by hand from 5 000 messages back to the live ones
 loads every page on the way (166 `/messages`, about 2.5 GB of heap), as
 scrolling up does: the list is not windowed. `tests/perf-pin-jump.e2e.ts`
 (tag `perf`) checks 1 500 ms and a heap under 190 MB at the latest view.
+
+## Every action, under load
+
+`scripts/perf-bench/` times every page and action of the app in a real
+browser while a load generator writes to the Synapse of the e2e stack. One
+row per user action (calls, mean, p99, long tasks, failures), at three
+levels: idle, a load the server holds, a load that saturates it. Thresholds
+as in a twake-hotspot run: mean ≤ 500 ms, p99 ≤ 2 s.
+
+```bash
+SEED_LARGE=1 e2e/scripts/start.sh        # the stack, with the account `perf`
+node scripts/perf-bench/seed.mjs         # 100 load accounts, load rooms, media room
+# the production image on :3100 (e2e/scripts/e2e-image.sh), then:
+LEVELS="held:60:6 saturated:100:20" scripts/perf-bench/run.sh
+node scripts/perf-bench/seed.mjs --clean # the account `perf` leaves what was added
+```
+
+- `bench.mjs` signs in once as `perf` and runs `scenarios/*.mjs`. A measure
+  is taken in the page: the clock starts at the timestamp of the real
+  pointer or key event and stops at the painted frame where the result shows
+  (`measure` of `lib.mjs`). Never the latency of the driver. A scenario that
+  cannot run on the stack keeps its row, with the reason (`skip`).
+- `load.mjs` is an open loop: N accounts in a sliding sync long poll, and
+  actions fired at a fixed rate whatever is still in flight. A level is
+  valid when 95 % of what was fired was answered, with at most 1 % of
+  failures; the report gives the rate delivered.
+- `run.sh` runs the load in a container of the Docker network of the stack.
+  From the host, a high rate goes through the port forwards of the Docker VM
+  and measures them, not Synapse (and Colima loses them at 150 requests/s).
+- `report.mjs` writes `results/report.md`: the levels, the server-side
+  actions, then one table per area. A row measured while the machine load
+  (1 min) was above `BENCH_MAX_LOAD` is flagged, never dropped.
+  `report.mjs <before> <after>` writes `compare.md` instead: before → after per
+  action and level (mean, p99, failures); under 20 % or 30 ms is « unchanged ».
+  `--no-write` only prints.
+- Flags of `bench.mjs`: `--resume` skips the scenarios already in
+  `<out>/<level>.jsonl` (`RESUME=1 run.sh` does the same and keeps the files);
+  `BENCH_MAX_LOAD` (default 12) makes a scenario wait up to 5 min for the load
+  average to fall below it; `BENCH_SCENARIO_TIMEOUT_MS` (default 10 min) ends a
+  scenario that hangs. A failed `reset` writes a `resetFailed` row and does
+  not fail the run. The log says why the pass ended (exception, signal, exit
+  code). « First opening in the page » scenarios reload the page before each
+  run (`ctx.newPageLoad`, which waits for the idle prefetch of the lazy chunks).
+
+Limits: Synapse, the generator and Chromium share one machine, so the
+saturated level also measures the machine; the Matrix client runs in a
+shared worker the page cannot see; with 10 runs the p99 is the maximum; the
+call scenarios time the stage and the own tile, not the media.

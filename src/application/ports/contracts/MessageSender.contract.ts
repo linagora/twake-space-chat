@@ -166,6 +166,20 @@ export function describeMessageSenderContract(
     expect(gone.text).not.toBe('delete me')
   })
 
+  // Measured 2026-11-21: on a saturated server the deletion showed after
+  // 2.8 s. The room shows it before the server answers; no `settle` here, the
+  // read is made while the request is still out
+  it('shows a message as deleted at once, before the server answers', async () => {
+    const doomed = await sendText('delete me now')
+
+    const deleting = sender.saveRedaction(subject.roomId, doomed.id)
+    await new Promise(resolve => setTimeout(resolve, 0))
+    const atOnce = (await messages()).find(message => message.id === doomed.id)
+
+    expect(atOnce?.notice).toBe('deleted')
+    expect(await deleting).toEqual({ ok: true })
+  })
+
   it('tells the subscribers when a message is deleted', async () => {
     const doomed = await sendText('delete and tell')
 
@@ -282,7 +296,13 @@ export function describeMessageSenderContract(
       allDay: false,
       timeZone: 'Europe/Paris',
       videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
-      url: 'https://twake.test/calendar/events/uid-contract'
+      url: 'https://twake.test/calendar/events/uid-contract',
+      // Every attendee, the organizer too, by their Matrix id (v2)
+      attendees: [
+        { userId: '@alice:twake.test', name: 'Alice Martin' },
+        { userId: null, name: 'Carol' },
+        { userId: null, name: null }
+      ]
     }
     const text = '📅 Contract review'
 
@@ -306,7 +326,8 @@ export function describeMessageSenderContract(
       allDay: false,
       timeZone: 'Europe/Paris',
       videoConferenceUrl: null,
-      url: 'https://twake.test/calendar/events/uid-forward'
+      url: 'https://twake.test/calendar/events/uid-forward',
+      attendees: [{ userId: '@carol:twake.test', name: null }]
     }
     const text = '📅 Forwarded review'
     await sender.saveMessage(subject.roomId, text, { meeting })

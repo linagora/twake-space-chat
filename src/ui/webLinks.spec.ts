@@ -15,4 +15,14 @@ describe('web links', () => {
     )
     expect(extractLinks(text)).toEqual(drawn)
   })
+
+  // An e-mail is clickable in the timeline, but no web link: no preview, not
+  // in the Links tab (Clément, 2026-11-25)
+  it('leave the e-mails out of the Links tab', () => {
+    expect(
+      extractLinks(
+        'write to bob.smith+x@linagora.com, ann@twake.test or https://user@host.com/x'
+      )
+    ).toEqual(['https://user@host.com/x'])
+  })
 })
