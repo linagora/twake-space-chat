@@ -5,7 +5,7 @@ import { Icon, Plus, Previous } from '@linagora/twake-icons'
 import { Button, List } from '@linagora/twake-mui'
 
 import { type AnnouncedMeeting } from '@/domain/meeting'
-import { upcomingMeetings } from '@/domain/roomMeetings'
+import { allMeetings, upcomingMeetings } from '@/domain/roomMeetings'
 import { DetailPage } from '@/ds/DetailPage/DetailPage'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
@@ -161,7 +161,9 @@ function useAssociateNewMeeting(
 
 /**
  * « See all »: every meeting of the room in the side pane, the upcoming ones
- * soonest first, then those already ended, as Media is a view of the pane;
+ * soonest first, then those already ended, the most recently ended first,
+ * then those whose details cannot be read (`allMeetings`), as Media is a
+ * view of the pane;
  * « Back » goes back to the info. Used by: InfoPanel.
  */
 export function RoomMeetingsView({
@@ -174,10 +176,7 @@ export function RoomMeetingsView({
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const { data } = useQuery(roomMeetingsQuery(app, accountKey, roomId))
-  const meetings = data?.meetings ?? []
   const now = Date.now()
-  const upcoming = upcomingMeetings(meetings, now)
-  const ended = meetings.filter(entry => !upcoming.includes(entry))
   return (
     <DetailPage
       data-testid="info-panel"
@@ -200,7 +199,7 @@ export function RoomMeetingsView({
       }
     >
       <List data-testid="room-meetings-view">
-        {[...upcoming, ...ended].map(entry => (
+        {allMeetings(data?.meetings ?? [], now).map(entry => (
           <RoomMeetingRow
             key={entry.id}
             roomId={roomId}

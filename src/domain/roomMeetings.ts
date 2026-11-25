@@ -17,6 +17,32 @@ export interface RoomMeetings {
   canChange: boolean
 }
 
+/** A meeting whose details can be read. */
+type ReadableMeeting = RoomMeeting & { meeting: AnnouncedMeeting }
+
+function isReadable(entry: RoomMeeting): entry is ReadableMeeting {
+  return entry.meeting !== null
+}
+
+const endOf = (entry: ReadableMeeting): number => Date.parse(entry.meeting.end)
+
+/** The readable meetings not yet ended at `now`, the soonest first. */
+function notEnded(
+  meetings: readonly RoomMeeting[],
+  now: number
+): ReadableMeeting[] {
+  return meetings
+    .filter(isReadable)
+    .filter(entry => endOf(entry) > now)
+    .toSorted(
+      (a, b) => Date.parse(a.meeting.start) - Date.parse(b.meeting.start)
+    )
+}
+
+/** Those whose details cannot be read, in the order of the room. */
+const unreadable = (meetings: readonly RoomMeeting[]): RoomMeeting[] =>
+  meetings.filter(entry => !isReadable(entry))
+
 /**
  * The meetings not yet ended at `now`, the soonest first; those whose details
  * cannot be read come last, in the order of the room.
@@ -25,16 +51,23 @@ export function upcomingMeetings(
   meetings: readonly RoomMeeting[],
   now: number
 ): RoomMeeting[] {
-  const dated = meetings.filter(
-    (entry): entry is { id: string; meeting: AnnouncedMeeting } =>
-      entry.meeting !== null && Date.parse(entry.meeting.end) > now
-  )
-  return [
-    ...dated.toSorted(
-      (a, b) => Date.parse(a.meeting.start) - Date.parse(b.meeting.start)
-    ),
-    ...meetings.filter(entry => entry.meeting === null)
-  ]
+  return [...notEnded(meetings, now), ...unreadable(meetings)]
+}
+
+/**
+ * Every meeting, as « See all » lists them: those not yet ended at `now`, the
+ * soonest first, then those ended, the most recently ended first, then those
+ * whose details cannot be read, in the order of the room.
+ */
+export function allMeetings(
+  meetings: readonly RoomMeeting[],
+  now: number
+): RoomMeeting[] {
+  const ended = meetings
+    .filter(isReadable)
+    .filter(entry => endOf(entry) <= now)
+    .toSorted((a, b) => endOf(b) - endOf(a))
+  return [...notEnded(meetings, now), ...ended, ...unreadable(meetings)]
 }
 
 /** Whether the meeting is on at `now`: from its start, until its end. */
