@@ -255,7 +255,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `gif_sent` | A GIF is picked; then `attachment_sent` and its outcome, with `kind`: `image`; never what was searched | `roomId`, `input` |
 | `gif_download_failed` | The GIF picked could not be downloaded (`expired`, `download_failed`) | `roomId`, `errorCode` |
 | `thread_opened` | A thread is opened | `roomId`, `input` |
-| `thread_reply_sent` | A reply in a thread | `roomId`, `input`, `mentionCount`: number, `isBotCommand`: boolean |
+| `thread_reply_sent` | A reply in a thread | `roomId`, `input`, `isReply`: boolean, `mentionCount`: number, `isBotCommand`: boolean |
 | `thread_reply_succeeded` | | `roomId` |
 | `thread_reply_failed` | | `roomId`, `errorCode` |
 | `thread_resolved_changed` | A thread is marked resolved or open again | `roomId`, `isResolved`, `input` |

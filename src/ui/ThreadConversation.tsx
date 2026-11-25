@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router'
 import { Alert } from '@linagora/twake-mui'
 
 import { shownUnreadCount } from '@/domain/readState'
+import { canPost, type Room } from '@/domain/room'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { MessagesSkeleton } from '@/ds/MessagesSkeleton/MessagesSkeleton'
 import { Stack } from '@/ds/Stack/Stack'
@@ -17,7 +18,12 @@ import { useOffersScribe } from './RoomScribeSection'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey } from './drafts'
-import { chatKeys, LOCAL_READ, roomListQuery } from './queries'
+import {
+  chatKeys,
+  LOCAL_READ,
+  permissionsQuery,
+  roomListQuery
+} from './queries'
 import { useCommandSuggestions } from './useCommandSuggestions'
 import { useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
@@ -28,6 +34,13 @@ import { useReadOnScreen } from './useReadOnScreen'
 /**
  * The replies of a thread and its composer: in the window of a thread (D3),
  * or beside the call it is the chat of (D105).
+ *
+ * How it works: reads the thread with TanStack Query and hands its messages
+ * to `useMessageActions`, whose « Reply » quotes a message as in the room,
+ * where the user may post; the reply and the files sent meanwhile go into the
+ * thread with that quote.
+ *
+ * Used by: ThreadPanel (the window), CallThreadBand (beside the call).
  */
 export function ThreadConversation({
   roomId,
@@ -100,15 +113,17 @@ export function ThreadConversation({
     target.scrollIntoView({ block: 'center' })
   }, [focusEventId, isLoaded, linkKey])
 
-  // Replies of a thread follow each other: no quote inside it
+  // A reply quotes the message it answers, as in the room (reverses D88)
+  const mayPost = useMayPost(roomId, listed?.room)
   const botCommands = useCommandSuggestions(roomId)
   const messageActions = useMessageActions(
     roomId,
     onProblem,
-    async (text, _replyToId, mentions) => {
+    async (text, replyToId, mentions) => {
       onProblem(null)
       const result = await app.threads.replyInThread(roomId, threadId, text, {
         input: 'keyboard',
+        replyToId,
         mentions,
         commands: botCommands.commands
       })
@@ -118,7 +133,7 @@ export function ThreadConversation({
       )
       return result.error === 'unknown_command' ? 'refused' : undefined
     },
-    false,
+    mayPost,
     draftKey(roomId, threadId)
   )
 
@@ -126,7 +141,8 @@ export function ThreadConversation({
     roomId,
     threadId,
     report: onProblem,
-    isReady: messages !== undefined
+    isReady: messages !== undefined,
+    reply: messageActions.composer.reply
   })
   const { attachments } = uploads
 
@@ -198,4 +214,17 @@ export function ThreadConversation({
       </Stack>
     </DropZone>
   )
+}
+
+/**
+ * The user may post in the room, so reply in its threads: their power level
+ * reaches the one needed to post (`canPost`). Not known yet (the room or the
+ * level not read): allowed, as `mayPostIn` does for the room.
+ */
+function useMayPost(roomId: string, room: Room | undefined): boolean {
+  const { app, accountKey } = useChatApp()
+  const { data: permissions } = useQuery(
+    permissionsQuery(app, accountKey, roomId)
+  )
+  return !room || !permissions || canPost(room, permissions.ownPowerLevel)
 }

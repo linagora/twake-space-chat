@@ -43,6 +43,7 @@ export const aThread = (
   title: '$root',
   replyCount: 1,
   lastReply: { senderId: '@a:t', senderName: 'A', text: 'hi', sentAt: 1 },
+  repliers: [{ userId: '@a:t', name: 'A', avatarUrl: null }],
   unread: { unreadCount: 0, mentionCount: 0 },
   isParticipating: true,
   ...overrides
