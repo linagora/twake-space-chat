@@ -387,7 +387,30 @@ test('an undecryptable message gives a help line that fits the device', async fi
   )
 })
 
-test('a bubble keeps its width and grows 12 px at its foot when a reaction comes, the pill clear of its time', async fixtures => {
+interface Box {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+const intersects = (a: Box, b: Box): boolean =>
+  a.x < b.x + b.width &&
+  b.x < a.x + a.width &&
+  a.y < b.y + b.height &&
+  b.y < a.y + a.height
+
+// The pill sits in the last row of the bubble, on its left, 12 px in from its
+// left edge, and straddles its bottom edge: 12 px over it, 12 px under it
+// (Clément, 2026-11-25; updates D746)
+const expectPillOnTheFoot = (pill: Box, bubble: Box): void => {
+  const bottom = bubble.y + bubble.height
+  expect(Math.abs(pill.x - (bubble.x + 12))).toBeLessThanOrEqual(1)
+  expect(Math.abs(pill.y - (bottom - 12))).toBeLessThanOrEqual(1)
+  expect(Math.abs(pill.y + pill.height - (bottom + 12))).toBeLessThanOrEqual(1)
+}
+
+test('a reaction on an own wide message straddles the foot of the bubble on its left, beside its time: the bubble keeps its size', async fixtures => {
   const { screen } = fixtures
   const name = `React size ${String(Date.now())}`
   const roomId = await createRoom(name, 'First')
@@ -398,18 +421,47 @@ test('a bubble keeps its width and grows 12 px at its foot when a reaction comes
   const message = screen.getByTestId('message').filter({ hasText: text })
   const bubble = message.getByTestId('message-bubble')
   await expect(bubble).toBeVisible({ timeout: 30_000 })
-  const before = await bubble.boundingBox()
+  const before = (await bubble.boundingBox())!
 
   await bobReacts(roomId, own, '😂')
   await expect(message.getByTestId('reactions')).toBeVisible({
     timeout: 30_000
   })
-  // The pill stands 12 px up over the foot of the bubble: the bubble keeps
-  // its width and gets those 12 px under its time and ticks (updates D738)
-  const after = await bubble.boundingBox()
-  expect(after?.width).toBe(before?.width)
-  expect(after?.height).toBe((before?.height ?? 0) + 12)
-  const pill = await message.getByTestId('reactions').boundingBox()
-  const time = await bubble.getByText(/^\d{1,2}:\d{2}/).boundingBox()
-  expect((time?.y ?? 0) + (time?.height ?? 0)).toBeLessThanOrEqual(pill?.y ?? 0)
+  // The bubble keeps its bottom padding: neither taller nor wider
+  const after = (await bubble.boundingBox())!
+  expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(1)
+  expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1)
+  const pill = (await message.getByTestId('reactions').boundingBox())!
+  const time = (await bubble.getByText(/^\d{1,2}:\d{2}/).boundingBox())!
+  // On the left, an own message too
+  expectPillOnTheFoot(pill, after)
+  // The time stays inside the bubble, in the band of the pill, uncovered
+  expect(time.y + time.height).toBeLessThanOrEqual(after.y + after.height)
+  expect(pill.y).toBeLessThan(time.y + time.height)
+  expect(intersects(pill, time)).toBe(false)
+})
+
+test('a reaction on a short message of someone else straddles the foot of the bubble on its left and never covers its time', async fixtures => {
+  const { screen } = fixtures
+  const name = `React short ${String(Date.now())}`
+  const roomId = await createRoom(name, 'First')
+  const short = await bobSays(roomId, 'ok')
+  await bobReacts(roomId, short, '😂')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({ hasText: 'ok' })
+  await expect(message.getByTestId('reactions')).toBeVisible({
+    timeout: 30_000
+  })
+  const bubble = message.getByTestId('message-bubble')
+  const bubbleBox = (await bubble.boundingBox())!
+  const pill = (await message.getByTestId('reactions').boundingBox())!
+  const time = (await bubble.getByText(/^\d{1,2}:\d{2}/).boundingBox())!
+  expectPillOnTheFoot(pill, bubbleBox)
+  // The bubble widens, or the time goes on the line above: inside, uncovered
+  expect(time.x + time.width).toBeLessThanOrEqual(bubbleBox.x + bubbleBox.width)
+  expect(time.y + time.height).toBeLessThanOrEqual(
+    bubbleBox.y + bubbleBox.height
+  )
+  expect(intersects(pill, time)).toBe(false)
 })
