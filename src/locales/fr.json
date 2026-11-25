@@ -165,7 +165,7 @@
       "canceled": "Annulé"
     },
     "thread": "Fil de discussion",
-    "messageCount": "%{smart_count} message |||| %{smart_count} messages",
+    "commentCount": "%{smart_count} commentaire |||| %{smart_count} commentaires",
     "download": "Télécharger %{name}",
     "openImage": "Ouvrir %{name}",
     "openAttachment": "Ouvrir %{name}",
