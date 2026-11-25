@@ -154,18 +154,35 @@ export class MatrixMessageSender implements MessageSender {
   ): Promise<SendMessageResult> {
     // Chosen here, to find the message the timeline keeps if it fails
     const txnId = this.#client.makeTxnId()
-    const result = await this.#send(roomId, () =>
-      this.#client.sendMessage(
-        roomId,
-        buildOutgoingContent(this.#client, roomId, text, options) as never,
-        txnId
-      )
-    )
-    if (result.ok) return result
+    const result = await this.saveMessageWithId(roomId, text, options, txnId)
+    if (result.ok) return { ok: true }
     const unsent = this.#client.getRoom(roomId)?.getEventForTxnId(txnId)
     const unsentId =
       unsent?.status === EventStatus.NOT_SENT ? unsent.getId() : undefined
     return unsentId ? { ...result, unsentId } : result
+  }
+
+  /**
+   * Sends a message as `saveMessage` does and gives its server id: the
+   * pointer of a meeting in an encrypted room (MatrixRoomMeetings).
+   */
+  async saveMessageWithId(
+    roomId: string,
+    text: string,
+    options: OutgoingMessageOptions = {},
+    txnId = this.#client.makeTxnId()
+  ): Promise<
+    { ok: true; eventId: string } | { ok: false; error: SendMessageError }
+  > {
+    let eventId = ''
+    const result = await this.#send(roomId, async () => {
+      ;({ event_id: eventId } = await this.#client.sendMessage(
+        roomId,
+        buildOutgoingContent(this.#client, roomId, text, options) as never,
+        txnId
+      ))
+    })
+    return result.ok ? { ok: true, eventId } : result
   }
 
   /**
