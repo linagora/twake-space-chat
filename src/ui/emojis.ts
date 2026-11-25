@@ -3,19 +3,68 @@ import {
   type EmojiCatalog,
   type RawEmoji
 } from '@/domain/emojiCatalog'
-import { matchEmojis } from '@/domain/emojiShortcode'
+import {
+  buildShortcodeTable,
+  matchEmojis,
+  type ShortcodeTable
+} from '@/domain/emojiShortcode'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 
 import { isDrawable } from './emojiSupport'
 
+let shortcodes: ShortcodeTable | undefined
+let shortcodesLoad: Promise<void> | undefined
+
+interface Shortcodes {
+  default: Record<string, string | string[]>
+}
+
+/**
+ * The names of every emoji of the picker (gemoji of GitHub, then those of
+ * emojibase), loaded once; a failed load is tried again on the next call.
+ *
+ * Used by: emojiSuggestions, at its first call.
+ */
+export function loadShortcodes(): Promise<void> {
+  shortcodesLoad ??= Promise.all([
+    import('emojibase-data/en/compact.json'),
+    import('emojibase-data/en/shortcodes/github.json') as Promise<Shortcodes>,
+    import('emojibase-data/en/shortcodes/emojibase.json') as Promise<Shortcodes>
+  ]).then(
+    ([compact, github, emojibase]) => {
+      const emojis = (
+        compact.default as (RawEmoji & { hexcode: string })[]
+      ).filter(
+        ({ group, unicode }) => group !== undefined && isDrawable(unicode)
+      )
+      shortcodes = buildShortcodeTable(
+        emojis,
+        github.default,
+        emojibase.default
+      )
+      return undefined
+    },
+    (error: unknown) => {
+      shortcodesLoad = undefined
+      throw error
+    }
+  )
+  return shortcodesLoad
+}
+
 /** The emojis offered after « :sm » in the composer: 😄 :smile:… */
 export function emojiSuggestions(query: string): ComposerSuggestion[] {
-  return matchEmojis(query, isDrawable).map(({ shortcode, emoji }) => ({
-    id: shortcode,
-    label: `:${shortcode}:`,
-    avatar: emoji,
-    insert: emoji
-  }))
+  // ponytail: the favourites until the names arrive (one keystroke later in
+  // practice); a list that updates itself on arrival if a user ever sees it
+  if (!shortcodes) loadShortcodes().catch(() => undefined)
+  return matchEmojis(query, isDrawable, shortcodes).map(
+    ({ shortcode, emoji }) => ({
+      id: shortcode,
+      label: `:${shortcode}:`,
+      avatar: emoji,
+      insert: emoji
+    })
+  )
 }
 
 // The names and tags of the emojis in each language of the app (emojibase,

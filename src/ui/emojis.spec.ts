@@ -59,3 +59,62 @@ test('emoji names asked twice before they arrive are fetched once', async () => 
   expect(second).toBe(first)
   expect(fetches()).toBe(1)
 })
+
+/*
+ * Need of 2026-11-25 (Clément): every emoji the picker offers is also found
+ * by « :name » in the composer; `:clown` offers 🤡. The device draws every
+ * emoji here: jsdom has no canvas to test it.
+ */
+describe('emoji names typed after « : »', () => {
+  const allNames = async (): Promise<{
+    suggest: (query: string) => { label: string; avatar?: unknown }[]
+    pickerEmojis: string[]
+    namesOf: (emoji: string) => string[]
+  }> => {
+    jest.resetModules()
+    jest.doMock('./emojiSupport', () => ({ isDrawable: () => true }))
+    const { emojiSuggestions, loadShortcodes, loadEmojiCatalog } =
+      await import('./emojis')
+    await loadShortcodes()
+    const catalog = await loadEmojiCatalog('en')
+    const compact = (await import('emojibase-data/en/compact.json'))
+      .default as { hexcode: string; unicode: string }[]
+    const sources = [
+      (await import('emojibase-data/en/shortcodes/github.json')).default,
+      (await import('emojibase-data/en/shortcodes/emojibase.json')).default
+    ] as Record<string, string | string[]>[]
+    const hexOf = new Map(compact.map(each => [each.unicode, each.hexcode]))
+    return {
+      suggest: emojiSuggestions,
+      pickerEmojis: catalog.groups.flatMap(group => group.emojis),
+      namesOf: emoji =>
+        sources.flatMap(source => [source[hexOf.get(emoji) ?? ''] ?? []].flat())
+    }
+  }
+
+  afterEach(() => {
+    jest.dontMock('./emojiSupport')
+  })
+
+  test(':clown offers 🤡', async () => {
+    const { suggest } = await allNames()
+
+    const clown = suggest('clown').find(each => each.avatar === '🤡')
+
+    expect([':clown_face:', ':clown:']).toContain(clown?.label)
+  })
+
+  test('every emoji of the picker is found by one of its names', async () => {
+    const { suggest, pickerEmojis, namesOf } = await allNames()
+
+    expect(pickerEmojis.length).toBeGreaterThan(1000)
+    const unreachable = pickerEmojis.filter(
+      emoji =>
+        !namesOf(emoji).some(name =>
+          suggest(name).some(each => each.avatar === emoji)
+        )
+    )
+
+    expect(unreachable).toEqual([])
+  })
+})

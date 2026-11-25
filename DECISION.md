@@ -11245,7 +11245,28 @@ The plan of « Meetings in Chat » (`docs/meetings-in-chat-plan.md`, lot 3, « E
 - Analytics: `meeting_associated` (`source`: `new` or `card`), `meeting_associate_failed`, `meeting_shared_again`, `meeting_share_failed`, `meeting_removed`, `meeting_remove_failed`, `room_meetings_opened`.
 - `src/domain/roomMeetings.ts`, `src/adapters/matrix/MatrixRoomMeetings.ts` (with `roomEventFinder.ts`, shared with `MatrixPins`), `ChatRepository` (`fetchRoomMeetings`, `saveNewRoomMeeting`, `saveRoomMeeting`, `saveMeetingShared`, `saveMeetingRemoved`; contract `ChatRepository.contract.ts`), `app.meetings` (`src/application/useCases/roomMeetings.ts`), `src/ui/RoomMeetings.tsx`, `src/ui/RoomMeetingRow.tsx`, `src/ui/useMessageActions.tsx`; specs beside them, `e2e/tests/room-meetings.e2e.ts` (nightly).
 
-## D811. The eye of the preview is a setting, beside the other tools (asked by Clément, 2026-11-25; reverses D807, updates D803)
+## D812. Every emoji of the picker has its name after « : » (asked by Clément, 2026-11-25)
+
+Clément: « tous les emoji disponible dans l'app doivent etre accessible via :: par exemple :clown: n'est pas dans la commande :clown: mais il est dans le selecteur ».
+
+- The names after « : » were a table of about 70 written by hand. Every emoji of the picker (the English data of emojibase, groups of the picker, drawn by the device) now has its names: those of GitHub (gemoji, `emojibase-data/en/shortcodes/github.json`) then those of emojibase (`shortcodes/emojibase.json`), which together cover the 1 923 emojis; a name is taken once.
+- The hand table stays first: `:smi` still offers 😃 then 😄, and it is the only list until the full one arrives.
+- Each emoji shows once in the list, under its best name (👍 has `thumbsup`, `+1`, `thumbs_up`).
+- The names are a chunk of their own (with the English data of the picker), loaded at the first « : » typed; the list counts them from the next keystroke. A load that fails is tried again at the next « : ».
+- `src/domain/emojiShortcode.ts` (`buildShortcodeTable`, `matchEmojis`), `src/ui/emojis.ts` (`loadShortcodes`); specs `emojiShortcode.spec.ts`, `emojis.spec.ts`; e2e `chat.e2e.ts` (nightly).
+
+## D813. A room of two is the conversation with a person only when one of the two made it and its history stays among its members (security, #1445, 2026-11-25)
+
+Reported by rezk2ll (audit): someone on the same server makes an unnamed invite-only room readable by anyone (`world_readable`), invites two people, writes and leaves; the invitations are joined at once (D248) and « Message » opened that room as the conversation of the two, written to `m.direct`, read by its maker from outside.
+
+- A room of two with no `m.direct` entry nor `is_direct` invitation counts as the conversation with a person only when the sender of its `m.room.create` is the user or that person, and its `m.room.history_visibility` is `shared`, `invited` or `joined` (no event reads as `shared`, per the spec).
+- The sender, not the `creator` of the content: the auth rules bind the sender, and `creator` is gone from room version 11.
+- Rooms of `m.direct` and of an `is_direct` invitation keep their rules: an invitation counts only when its sender and its target are the two people (`hasDirectInvitation`), which nobody else can forge.
+- Matrix spec (D418): no deviation, only state of the spec is read.
+- Risk: a real conversation made by a third party (a bridge, an admin) and named nowhere is no longer found by « Message »; it stays in the room list, and `m.direct` or an `is_direct` invitation still adopts it.
+- `src/adapters/matrix/directPairs.ts` (`isUnnamedPairWith`, shared by `directSelection.ts` and `directRooms.ts`); spec `directRooms.spec.ts`.
+
+## D814. The eye of the preview is a setting, beside the other tools (asked by Clément, 2026-11-25; reverses D807, updates D803)
 
 Clément: « L'œil de preview du markdown […] désactivé par défaut, le mettre dans les options de personnalisation », then « je le veux à côté des autres boutons » and, after #1444 was merged, « on maintient la décision de le mettre avec le reste ».
 
