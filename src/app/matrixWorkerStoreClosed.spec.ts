@@ -1,4 +1,5 @@
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
+import { type DiagnosticContext } from '@/application/ports/Diagnostics'
 
 import {
   type SharedSessionControl,
@@ -38,7 +39,11 @@ interface FakeClient {
   stop: jest.Mock
   messageSender: object
   calls: object
+  /** Its sync stopped for good (D-sync-stopped): the session tells it. */
+  syncStops: (cause: 'loop-ended' | 'no-response') => void
 }
+// What the worker sent the tab to report, in order
+let tabReports: [Error, DiagnosticContext][] = []
 // Every client started, in order
 let clients: FakeClient[] = []
 let lockHolders = new Map<string, () => void>()
@@ -75,17 +80,28 @@ const port: { served: ((target: string) => object | undefined) | null } = {
 jest.mock('./matrixSession', () => ({
   openDeviceSearchIndex: () => Promise.resolve({}),
   startMatrixServices: (each: MatrixCredentials) => {
+    const syncListeners = new Set<(cause: string) => void>()
     const client: FakeClient = {
       userId: each.userId,
       stop: jest.fn(),
       messageSender: {},
-      calls: {}
+      calls: {},
+      syncStops: cause => {
+        for (const listener of syncListeners) listener(cause)
+      }
     }
     clients.push(client)
     return Promise.resolve({
       messageSender: client.messageSender,
       calls: client.calls,
-      session: { stop: client.stop, subscribeEnd: () => () => undefined }
+      session: {
+        stop: client.stop,
+        subscribeEnd: () => () => undefined,
+        subscribeSyncStopped: (listener: (cause: string) => void) => {
+          syncListeners.add(listener)
+          return () => syncListeners.delete(listener)
+        }
+      }
     })
   }
 }))
@@ -124,7 +140,12 @@ jest.mock('./rpc', () => ({
   connectRpc: (_port: unknown, serve: (target: string) => object) => {
     port.served = serve
     return {
-      remote: () => ({ report: () => Promise.resolve() }),
+      remote: () => ({
+        report: (error: Error, context: DiagnosticContext) => {
+          tabReports.push([error, context])
+          return Promise.resolve()
+        }
+      }),
       dispose: () => undefined
     }
   }
@@ -157,6 +178,7 @@ async function workerWith(...accounts: MatrixCredentials[]): Promise<Worker> {
   losses = []
   lossesTold = 0
   watches = []
+  tabReports = []
   forgetPort()
   // The scope of a shared worker: what the module listens on
   const listeners = new Map<string, ((event: unknown) => void)[]>()
@@ -410,3 +432,131 @@ describe.each(['told-while-starting', 'told-once-running'] as const)(
     })
   }
 )
+
+// Dia, v0.17.2, 2026-11-25: a tab came back after a while without the new
+// messages; a reload showed them. The sliding sync of the client had stopped
+// for good, silently: the screens stopped updating while sends still went
+// out. The worker repairs it the way of D781: it tells the tabs of that
+// account (`sync-stopped`), which reload, and the start of the tab that comes
+// back replaces the client by a fresh one, whose sync starts again. It says
+// once which way the sync stopped, with no id.
+const SYNC_STOPPED = 'sync-stopped' as SharedSessionEvent
+
+describe('the shared worker whose client stopped syncing', () => {
+  const syncReports = (): DiagnosticContext[] =>
+    tabReports
+      .map(([, context]) => context)
+      .filter(context => context.operation === 'sync-stopped')
+
+  it('tells the tabs of that account, not those of the other', async () => {
+    const worker = await workerWith(A, B)
+
+    clients[0]?.syncStops('loop-ended')
+
+    expect(worker.events).toContainEqual([A.userId, SYNC_STOPPED])
+    expect(worker.events).not.toContainEqual([B.userId, SYNC_STOPPED])
+  })
+
+  it.each([
+    ['its loop ended', 'loop-ended', 'SyncLoopEnded'],
+    ['no response came for too long', 'no-response', 'SyncNoResponse']
+  ] as const)(
+    'reports once that %s, with no id',
+    async (_name, cause, errorClass) => {
+      await workerWith(A)
+
+      clients[0]?.syncStops(cause)
+
+      expect(syncReports()).toEqual([
+        { area: 'worker', operation: 'sync-stopped', cause: { errorClass } }
+      ])
+      const sent = JSON.stringify(
+        tabReports.map(([error, context]) => [error.message, context])
+      )
+      expect(sent).not.toContain(A.userId)
+      expect(sent).not.toContain('hs.test')
+    }
+  )
+
+  it('tells and reports a stopped sync once, though both signs come', async () => {
+    const worker = await workerWith(A)
+
+    clients[0]?.syncStops('loop-ended')
+    clients[0]?.syncStops('no-response')
+
+    expect(
+      worker.events.filter(([, event]) => event === SYNC_STOPPED)
+    ).toHaveLength(1)
+    expect(syncReports()).toHaveLength(1)
+  })
+
+  it('gives the tab that comes back a fresh client, the stopped one stopped', async () => {
+    const worker = await workerWith(A)
+    const [stopped] = clients
+    stopped?.syncStops('no-response')
+
+    expect(await worker.control.start(A, START)).toEqual(A)
+
+    expect(clients).toHaveLength(2)
+    expect(stopped?.stop).toHaveBeenCalledTimes(1)
+    expect(worker.portOf('messageSender', A.userId)).toBe(
+      clients[1]?.messageSender
+    )
+    expect(worker.events).not.toContainEqual([A.userId, 'taken-over'])
+  })
+
+  it('makes one fresh client when two tabs come back at the same time', async () => {
+    const worker = await workerWith(A)
+    clients[0]?.syncStops('loop-ended')
+
+    await Promise.all([
+      worker.control.start(A, START),
+      worker.control.start(A, START)
+    ])
+
+    expect(clients).toHaveLength(2)
+    expect(clients[1]?.stop).not.toHaveBeenCalled()
+  })
+
+  it('keeps the client of the other account running', async () => {
+    const worker = await workerWith(A, B)
+    clients[0]?.syncStops('loop-ended')
+
+    await worker.control.start(A, START)
+    await worker.control.start(B, START)
+
+    expect(clients).toHaveLength(3)
+    expect(clients[1]?.stop).not.toHaveBeenCalled()
+  })
+
+  it('repairs the fresh client too when its sync stops in turn', async () => {
+    const worker = await workerWith(A)
+    clients[0]?.syncStops('loop-ended')
+    await worker.control.start(A, START)
+    const told = worker.events.length
+
+    clients[1]?.syncStops('no-response')
+    await worker.control.start(A, START)
+
+    expect(worker.events.slice(told)).toContainEqual([A.userId, SYNC_STOPPED])
+    expect(syncReports()).toHaveLength(2)
+    expect(clients).toHaveLength(3)
+  })
+
+  it('ignores a late sign of the client it already replaced', async () => {
+    const worker = await workerWith(A)
+    const [old] = clients
+    old?.syncStops('loop-ended')
+    await worker.control.start(A, START)
+    const told = worker.events.length
+
+    old?.syncStops('no-response')
+    await worker.control.start(A, START)
+
+    expect(worker.events.slice(told)).not.toContainEqual([
+      A.userId,
+      SYNC_STOPPED
+    ])
+    expect(clients).toHaveLength(2)
+  })
+})
