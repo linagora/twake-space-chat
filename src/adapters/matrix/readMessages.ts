@@ -57,7 +57,12 @@ import { liveState } from './liveState'
 import { mainEventsOf } from './mainTimeline'
 import { hasMediaFile, readAttachment, readCaption } from './matrixAttachments'
 import { authorOf, displayNameOf } from './members'
-import { lastReadersOf, readersOf, toReader } from './messageReaders'
+import {
+  lastReadersOf,
+  lastThreadReadersOf,
+  readersOf,
+  toReader
+} from './messageReaders'
 import { START_TYPES, isPollStart, readPoll, readPollStart } from './polls'
 import { readBody } from './readBody'
 import { makeReadLookup, type ReadLookup } from './readLookup'
@@ -712,9 +717,14 @@ export function readThreadMessages(
         isDeletedMessage(event) ||
         isUnsupportedMessage(event))
   )
-  return [...(root ? [root] : []), ...replies].map(event =>
-    toMessage(event, room, userId, null, isIgnored)
-  )
+  const readers = lastThreadReadersOf(room, replies, userId, isIgnored)
+  return [...(root ? [root] : []), ...replies].map(event => {
+    const message = toMessage(event, room, userId, null, isIgnored)
+    const ids = readers.get(message.id)
+    return ids
+      ? { ...message, lastReadBy: ids.map(id => toReader(room, id)) }
+      : message
+  })
 }
 
 /** The one who left a room where no one else is (or is invited); null otherwise. */
