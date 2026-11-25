@@ -13,6 +13,7 @@ import { type MatrixMessageSender } from './MatrixMessageSender'
 import { liveState } from './liveState'
 import { localEcho, sameJson } from './localEcho'
 import { readPinnedIds, toMessage } from './readMessages'
+import { threadOfReply } from './threadRoot'
 
 /** The pinned messages of a room, and the events fetched out of the timeline. */
 export class MatrixPins {
@@ -86,14 +87,11 @@ export class MatrixPins {
         .filter(
           (event): event is MatrixEvent => event !== null && !event.isRedacted()
         )
-        .map(event => {
-          // A reply in a thread opens in the window of its thread
-          const threadId = event.threadRootId
-          return {
-            ...toMessage(event, room, userId, null),
-            ...(threadId && threadId !== event.getId() ? { threadId } : {})
-          }
-        }),
+        // A reply in a thread opens in the window of its thread
+        .map(event => ({
+          ...toMessage(event, room, userId, null),
+          ...threadOfReply(event)
+        })),
       canChange:
         state?.maySendStateEvent(EventType.RoomPinnedEvents, userId) ?? false
     }

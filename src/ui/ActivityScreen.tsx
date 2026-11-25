@@ -41,10 +41,10 @@ const FILTERS: FeedFilter[] = ['all', 'unread', 'mentions', 'replies', 'saved']
 
 const roomPath = (item: FeedItem): string => {
   const base = `/rooms/${encodeURIComponent(item.roomId)}`
-  if (item.target === null) return base
-  return 'event' in item.target
-    ? `${base}?event=${encodeURIComponent(item.target.event)}`
-    : `${base}?thread=${encodeURIComponent(item.target.thread)}`
+  // The keys of the target are the query: `event`, `thread`, or both (a reply in a thread)
+  return item.target === null
+    ? base
+    : `${base}?${new URLSearchParams(item.target).toString()}`
 }
 
 /** Opens the screen before the call of the room: nothing rings before a press there (D91). */
