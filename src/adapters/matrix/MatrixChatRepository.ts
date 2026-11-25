@@ -26,13 +26,16 @@ import {
   type SyncState,
   type SaveReadReceiptsError,
   type RoomRequestError,
+  type SendMessageError,
   type Change
 } from '@/application/ports/ChatRepository'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
+import { type AnnouncedMeeting } from '@/domain/meeting'
 import { type RoomPins } from '@/domain/message'
 import { type IncomingNotice } from '@/domain/notifications'
 import { MAIN_TIMELINE, type ReceiptTarget } from '@/domain/readState'
 import { type Result } from '@/domain/result'
+import { type RoomMeetings } from '@/domain/roomMeetings'
 import { type ThreadSummary } from '@/domain/thread'
 
 import { MatrixAccountPrefs } from './MatrixAccountPrefs'
@@ -44,6 +47,7 @@ import {
   ROOM_LIST,
   ROOM_LIST_STEP
 } from './MatrixRoomListReader'
+import { MatrixRoomMeetings } from './MatrixRoomMeetings'
 import { MatrixScheduledMessages } from './MatrixScheduledMessages'
 import { MatrixTimelines } from './MatrixTimelines'
 import { readRing } from './callRing'
@@ -97,6 +101,7 @@ export class MatrixChatRepository implements ChatRepository {
   readonly accountPrefs: MatrixAccountPrefs
   readonly timelines: MatrixTimelines
   readonly #pins: MatrixPins
+  readonly #meetings: MatrixRoomMeetings
   readonly roomList: MatrixRoomListReader
   #syncState: SyncState = 'initial'
   readonly #listeners = new Set<(changes: readonly Change[]) => void>()
@@ -169,6 +174,9 @@ export class MatrixChatRepository implements ChatRepository {
       }
     )
     this.#pins = new MatrixPins(client, this.messageSender, () => {
+      this.#scheduleNotify()
+    })
+    this.#meetings = new MatrixRoomMeetings(client, this.messageSender, () => {
       this.#scheduleNotify()
     })
     this.roomList = new MatrixRoomListReader(
@@ -419,6 +427,39 @@ export class MatrixChatRepository implements ChatRepository {
     isPinned: boolean
   ): Promise<Result<RoomRequestError>> {
     return this.#pins.savePinned(roomId, messageIds, isPinned)
+  }
+
+  fetchRoomMeetings(roomId: string): Promise<RoomMeetings> {
+    return this.#meetings.fetchRoomMeetings(roomId)
+  }
+
+  saveNewRoomMeeting(
+    roomId: string,
+    text: string,
+    meeting: AnnouncedMeeting
+  ): Promise<Result<SendMessageError>> {
+    return this.#meetings.saveNewRoomMeeting(roomId, text, meeting)
+  }
+
+  saveRoomMeeting(
+    roomId: string,
+    messageId: string
+  ): Promise<Result<RoomRequestError>> {
+    return this.#meetings.saveRoomMeeting(roomId, messageId)
+  }
+
+  saveMeetingShared(
+    roomId: string,
+    id: string
+  ): Promise<Result<SendMessageError>> {
+    return this.#meetings.saveMeetingShared(roomId, id)
+  }
+
+  saveMeetingRemoved(
+    roomId: string,
+    id: string
+  ): Promise<Result<RoomRequestError>> {
+    return this.#meetings.saveMeetingRemoved(roomId, id)
   }
 
   async fetchMedia(

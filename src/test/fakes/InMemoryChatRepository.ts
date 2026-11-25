@@ -38,6 +38,7 @@ import {
   type DismissedQuestions
 } from '@/domain/dismissedQuestions'
 import { type Folder } from '@/domain/folders'
+import { type AnnouncedMeeting, meetingMessageText } from '@/domain/meeting'
 import { type Mention } from '@/domain/mention'
 import {
   type Message,
@@ -64,6 +65,7 @@ import {
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
 import { type RoomEvent } from '@/domain/roomLine'
+import { type RoomMeeting, type RoomMeetings } from '@/domain/roomMeetings'
 import {
   type SavedMessage,
   type SavedRef,
@@ -384,6 +386,88 @@ export class InMemoryChatRepository
       id => !messageIds.includes(id)
     )
     this.pinnedIds.set(roomId, isPinned ? [...others, ...messageIds] : others)
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  /**
+   * The meetings associated with each room, as the adapter reads them from
+   * the state (lot 3 of Meetings in Chat); who may change them.
+   */
+  readonly roomMeetings = new Map<string, RoomMeeting[]>()
+  canChangeMeetings = true
+  #meetingCount = 0
+
+  fetchRoomMeetings(roomId: string): Promise<RoomMeetings> {
+    return Promise.resolve({
+      meetings: [...(this.roomMeetings.get(roomId) ?? [])],
+      canChange: this.canChangeMeetings
+    })
+  }
+
+  /** As the adapter: the card goes to the room, then its meeting is kept. */
+  async saveNewRoomMeeting(
+    roomId: string,
+    text: string,
+    meeting: AnnouncedMeeting
+  ): Promise<Result<SendMessageError>> {
+    if (!this.canChangeMeetings) return { ok: false, error: 'request_failed' }
+    const sent = await this.saveMessage(roomId, text, { meeting })
+    if (!sent.ok) return { ok: false, error: sent.error }
+    return this.#associate(roomId, meeting)
+  }
+
+  saveRoomMeeting(
+    roomId: string,
+    messageId: string
+  ): Promise<Result<RoomRequestError>> {
+    const meeting = (this.#messages[roomId] ?? []).find(
+      message => message.id === messageId
+    )?.calendarEvent
+    if (this.#sendError || !this.canChangeMeetings || !meeting) {
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    }
+    return this.#associate(roomId, meeting)
+  }
+
+  #associate(roomId: string, meeting: AnnouncedMeeting): Promise<{ ok: true }> {
+    this.#meetingCount += 1
+    this.roomMeetings.set(roomId, [
+      ...(this.roomMeetings.get(roomId) ?? []),
+      { id: `meeting${String(this.#meetingCount)}`, meeting }
+    ])
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  /** The card again; in the clear, the association stays as it is. */
+  async saveMeetingShared(
+    roomId: string,
+    id: string
+  ): Promise<Result<SendMessageError>> {
+    const meeting = this.roomMeetings
+      .get(roomId)
+      ?.find(entry => entry.id === id)?.meeting
+    if (!meeting) return { ok: false, error: 'request_failed' }
+    const sent = await this.saveMessage(
+      roomId,
+      meetingMessageText(meeting, 'en', 'UTC'),
+      { meeting }
+    )
+    return sent.ok ? { ok: true } : { ok: false, error: sent.error }
+  }
+
+  saveMeetingRemoved(
+    roomId: string,
+    id: string
+  ): Promise<Result<RoomRequestError>> {
+    if (this.#sendError || !this.canChangeMeetings) {
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    }
+    this.roomMeetings.set(
+      roomId,
+      (this.roomMeetings.get(roomId) ?? []).filter(entry => entry.id !== id)
+    )
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }

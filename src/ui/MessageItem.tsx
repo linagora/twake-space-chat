@@ -372,6 +372,12 @@ export function MessageToolbarFor({
         'message-pin',
         actions.pin?.onToggle
       ),
+      ...item(
+        t('meeting.associateCard'),
+        CalendarToday,
+        'message-associate-meeting',
+        actions.onAssociateMeeting
+      ),
       ...item(t('chat.forward'), Forward, 'message-forward', actions.onForward),
       ...item(
         t('chat.downloadFile'),

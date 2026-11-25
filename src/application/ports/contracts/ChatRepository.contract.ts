@@ -5,9 +5,31 @@
 // What the user pins shows in the pins of the room, the last pinned first,
 // and the subscribers are told (issue #740). Messages are made through
 // `MessageSender`, which has its own suite.
+//
+// The meetings associated with a room (lot 3 of « Meetings in Chat »,
+// Clément, 2026-11-20 and 2026-11-25): a new one goes to the room as its card
+// and is associated; a card already in the room is associated without a new
+// message; « Share in the room » sends the card again; « Remove » takes it
+// out. Here in a room in the clear: the pointer of an encrypted room is the
+// adapter's (MatrixRoomMeetings.spec.ts).
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type Timelines } from '@/application/ports/Timelines'
+import { type AnnouncedMeeting } from '@/domain/meeting'
+
+/** A meeting far ahead, so that it is never ended when the suite runs. */
+const MEETING: AnnouncedMeeting = {
+  uid: 'uid-contract',
+  title: 'Contract review',
+  start: '2099-01-05T10:00:00.000Z',
+  end: '2099-01-05T11:00:00.000Z',
+  allDay: false,
+  timeZone: 'Europe/Paris',
+  videoConferenceUrl: null,
+  url: 'https://twake.test/calendar/events/uid-contract',
+  attendees: []
+}
+const MEETING_TEXT = '📅 Contract review'
 
 export interface ChatRepositorySubject {
   chatRepository: ChatRepository
@@ -87,6 +109,116 @@ export function describeChatRepositoryContract(
     })
     try {
       await port.savePinned(subject.roomId, [id], true)
+      await subject.settle(() => Promise.resolve(told > 0))
+    } finally {
+      stop()
+    }
+
+    expect(told).toBeGreaterThan(0)
+  })
+
+  const meetingTitles = async (): Promise<(string | null)[]> =>
+    (await port.fetchRoomMeetings(subject.roomId)).meetings.map(
+      entry => entry.meeting?.title ?? null
+    )
+
+  /** The cards of meetings in the timeline, by title. */
+  const cardTitles = async (): Promise<string[]> =>
+    (await subject.timelines.fetchRoomMessages(subject.roomId)).flatMap(
+      message => (message.calendarEvent ? [message.calendarEvent.title] : [])
+    )
+
+  async function sendCard(): Promise<string> {
+    await subject.messageSender.saveMessage(subject.roomId, MEETING_TEXT, {
+      meeting: MEETING
+    })
+    const sent = await subject.settle(async () =>
+      (await subject.timelines.fetchRoomMessages(subject.roomId)).find(
+        message => message.calendarEvent?.title === MEETING.title
+      )
+    )
+    return sent.id
+  }
+
+  /** The one meeting of the room, once associated. */
+  async function theMeeting(): Promise<{
+    id: string
+    meeting: AnnouncedMeeting | null
+  }> {
+    await subject.settle(async () => (await meetingTitles()).length === 1)
+    const [associated] = (await port.fetchRoomMeetings(subject.roomId)).meetings
+    if (!associated) throw new Error('No meeting associated')
+    return associated
+  }
+
+  it('has no meeting in a new room, and lets its owner associate one', async () => {
+    const meetings = await port.fetchRoomMeetings(subject.roomId)
+
+    expect(meetings.meetings).toEqual([])
+    expect(meetings.canChange).toBe(true)
+  })
+
+  it('sends a new meeting to the room as its card, and associates it', async () => {
+    expect(
+      await port.saveNewRoomMeeting(subject.roomId, MEETING_TEXT, MEETING)
+    ).toEqual({ ok: true })
+
+    const associated = await theMeeting()
+    expect(associated.meeting).toMatchObject({
+      title: MEETING.title,
+      start: MEETING.start,
+      end: MEETING.end,
+      url: MEETING.url
+    })
+    await subject.settle(async () => (await cardTitles()).length === 1)
+    expect(await cardTitles()).toEqual([MEETING.title])
+  })
+
+  it('associates a meeting card already in the room, and sends nothing new', async () => {
+    const cardId = await sendCard()
+
+    expect(await port.saveRoomMeeting(subject.roomId, cardId)).toEqual({
+      ok: true
+    })
+
+    await theMeeting()
+    expect(await meetingTitles()).toEqual([MEETING.title])
+    expect(await cardTitles()).toEqual([MEETING.title])
+  })
+
+  it('removes an associated meeting', async () => {
+    await port.saveNewRoomMeeting(subject.roomId, MEETING_TEXT, MEETING)
+    const { id } = await theMeeting()
+
+    expect(await port.saveMeetingRemoved(subject.roomId, id)).toEqual({
+      ok: true
+    })
+
+    await subject.settle(async () => (await meetingTitles()).length === 0)
+    expect(await meetingTitles()).toEqual([])
+  })
+
+  it('shares an associated meeting again as a new card, still one meeting', async () => {
+    await port.saveNewRoomMeeting(subject.roomId, MEETING_TEXT, MEETING)
+    const { id } = await theMeeting()
+    await subject.settle(async () => (await cardTitles()).length === 1)
+
+    expect(await port.saveMeetingShared(subject.roomId, id)).toEqual({
+      ok: true
+    })
+
+    await subject.settle(async () => (await cardTitles()).length === 2)
+    expect(await cardTitles()).toEqual([MEETING.title, MEETING.title])
+    expect(await meetingTitles()).toEqual([MEETING.title])
+  })
+
+  it('tells the subscribers when a meeting is associated', async () => {
+    let told = 0
+    const stop = port.subscribe(() => {
+      told += 1
+    })
+    try {
+      await port.saveNewRoomMeeting(subject.roomId, MEETING_TEXT, MEETING)
       await subject.settle(() => Promise.resolve(told > 0))
     } finally {
       stop()

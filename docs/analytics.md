@@ -166,6 +166,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `attachment_stepped` | The viewer moves to the previous (older) or next (newer) image or video of the room, by its arrows or the keys ← → | `roomId`, `direction`: `previous`, `next`, `input` |
 | `saved_message_opened` | A message opened from the saved messages of the activity view | `roomId`, `input` |
 | `pinned_message_opened` | A pinned message shown from the banner or the info panel | `roomId`, `input` |
+| `room_meetings_opened` | « See all » of the meetings of a room, in its info pane | `roomId`, `input` |
 | `quoted_message_opened` | The message a reply answers, shown from its quote | `roomId`, `input` |
 | `assistant_privacy_opened` | « Invite the assistant » in an encrypted direct conversation opens the warning before the request to the other member (D128, D132) | `roomId`, `input` |
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
@@ -220,6 +221,12 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_ask_assistant_failed` | | `roomId`, `errorCode` |
 | `message_pinned` | A message pinned or unpinned for every member | `roomId`, `isPinned`: boolean, `count`: number, `input` |
 | `message_pin_failed` | | `roomId`, `errorCode` |
+| `meeting_associated` | A meeting associated with a room (`app.twake.chat.meeting`, lot 3 of Meetings in Chat): a new one from the form of Twake Calendar, or a card already in the room | `roomId`, `source`: `new` or `card`, `input` |
+| `meeting_associate_failed` | | `roomId`, `errorCode` |
+| `meeting_shared_again` | « Share in the room » of an associated meeting: its card sent again | `roomId`, `input` |
+| `meeting_share_failed` | | `roomId`, `errorCode` |
+| `meeting_removed` | An associated meeting taken out of the room | `roomId`, `input` |
+| `meeting_remove_failed` | | `roomId`, `errorCode` |
 | `message_saved` | A message saved for the user alone, or forgotten | `roomId`, `isSaved`: boolean, `input` |
 | `message_save_failed` | | `roomId`, `errorCode` |
 | `message_history_opened` | The earlier versions of a corrected message | `roomId`, `versionCount`: number, `input` |

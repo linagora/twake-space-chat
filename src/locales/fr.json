@@ -1215,7 +1215,17 @@
     "participants": "%{smart_count} participant |||| %{smart_count} participants",
     "answerLabel": "Participer ?",
     "yes": "Oui",
-    "no": "Non"
+    "no": "Non",
+    "section": "Réunions",
+    "associate": "Associer une réunion",
+    "seeAll": "Tout voir",
+    "allTitle": "Réunions du salon",
+    "share": "Partager dans le salon",
+    "remove": "Retirer",
+    "detailsUnavailable": "Détails indisponibles",
+    "actionsOf": "Actions de %{title}",
+    "associateCard": "Associer au salon",
+    "associatedToast": "Réunion ajoutée aux infos du salon"
   },
   "status": {
     "set": "Définir mon statut",

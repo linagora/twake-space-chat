@@ -1577,6 +1577,33 @@ export async function readRoomState(
   ).catch(() => null)) as Record<string, unknown> | null
 }
 
+/**
+ * The meetings associated with a room (`app.twake.chat.meeting`, one state
+ * event per meeting), as bob reads them from the server: each state key and
+ * content, the removed ones (empty content) left out.
+ */
+export async function bobReadsRoomMeetings(
+  roomId: string
+): Promise<{ stateKey: string; content: Record<string, unknown> }[]> {
+  const bob = await login('bob')
+  const events = (await call(
+    'GET',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state`,
+    bob
+  )) as unknown as {
+    type: string
+    state_key: string
+    content: Record<string, unknown>
+  }[]
+  return events
+    .filter(
+      event =>
+        event.type === 'app.twake.chat.meeting' &&
+        Object.keys(event.content).length > 0
+    )
+    .map(event => ({ stateKey: event.state_key, content: event.content }))
+}
+
 /** The membership of a user in a room, as alice reads it; null for none. */
 export async function membershipOf(
   roomId: string,

@@ -13,6 +13,7 @@ import { type MatrixMessageSender } from './MatrixMessageSender'
 import { liveState } from './liveState'
 import { localEcho, sameJson } from './localEcho'
 import { readPinnedIds, toMessage } from './readMessages'
+import { RoomEventFinder } from './roomEventFinder'
 import { threadOfReply } from './threadRoot'
 
 /** The pinned messages of a room, and the events fetched out of the timeline. */
@@ -29,29 +30,14 @@ export class MatrixPins {
     this.#client = client
     this.#sender = sender
     this.#notify = notify
+    this.#events = new RoomEventFinder(client)
   }
 
-  /** Pinned or quoted events out of the timeline, fetched once. */
-  readonly #fetchedEvents = new Map<string, MatrixEvent>()
+  readonly #events: RoomEventFinder
 
-  async findEvent(
-    roomId: string,
-    eventId: string
-  ): Promise<MatrixEvent | null> {
-    const held =
-      this.#client.getRoom(roomId)?.findEventById(eventId) ??
-      this.#fetchedEvents.get(eventId)
-    if (held) return held
-    try {
-      const event = this.#client.getEventMapper()(
-        await this.#client.fetchRoomEvent(roomId, eventId)
-      )
-      await this.#client.decryptEventIfNeeded(event)
-      this.#fetchedEvents.set(eventId, event)
-      return event
-    } catch {
-      return null
-    }
+  /** A pinned or quoted event, from the timeline or fetched once. */
+  findEvent(roomId: string, eventId: string): Promise<MatrixEvent | null> {
+    return this.#events.find(roomId, eventId)
   }
 
   /** The pins written here, until the sync brings the same list back. */

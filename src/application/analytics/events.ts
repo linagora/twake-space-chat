@@ -325,6 +325,8 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'pinned_message_opened'; roomId: string; input: InputMethod }
+  /** « See all » of the meetings of a room, in its info pane. */
+  | { name: 'room_meetings_opened'; roomId: string; input: InputMethod }
   | { name: 'quoted_message_opened'; roomId: string; input: InputMethod }
   | { name: 'assistant_privacy_opened'; roomId: string; input: InputMethod }
   | { name: 'saved_message_opened'; roomId: string; input: InputMethod }
@@ -723,6 +725,21 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | { name: 'message_pin_failed'; roomId: string; errorCode: string }
+  | {
+      /**
+       * A meeting associated with a room (lot 3 of Meetings in Chat): a new
+       * one from the form of Twake Calendar, or a card already in the room.
+       */
+      name: 'meeting_associated'
+      roomId: string
+      source: 'new' | 'card'
+      input: InputMethod
+    }
+  | { name: 'meeting_associate_failed'; roomId: string; errorCode: string }
+  | { name: 'meeting_shared_again'; roomId: string; input: InputMethod }
+  | { name: 'meeting_share_failed'; roomId: string; errorCode: string }
+  | { name: 'meeting_removed'; roomId: string; input: InputMethod }
+  | { name: 'meeting_remove_failed'; roomId: string; errorCode: string }
   | {
       name: 'message_saved'
       roomId: string

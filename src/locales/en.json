@@ -1215,7 +1215,17 @@
     "participants": "%{smart_count} participant |||| %{smart_count} participants",
     "answerLabel": "Will you attend?",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "section": "Meetings",
+    "associate": "Associate a meeting",
+    "seeAll": "See all",
+    "allTitle": "Meetings of the room",
+    "share": "Share in the room",
+    "remove": "Remove",
+    "detailsUnavailable": "Details unavailable",
+    "actionsOf": "Actions of %{title}",
+    "associateCard": "Associate with the room",
+    "associatedToast": "Meeting added to the room info"
   },
   "status": {
     "set": "Set my status",

@@ -63,6 +63,7 @@ import { PinnedMessages } from './PinnedMessages'
 import { PinnedView } from './PinnedView'
 import { ReasonDialog } from './ReasonDialog'
 import { RoomEditPanel } from './RoomEditPanel'
+import { RoomMeetings, RoomMeetingsView } from './RoomMeetings'
 import { RoomMembers } from './RoomMembers'
 import { RoomNotificationPrefsDialog } from './RoomNotificationPrefsDialog'
 import { RoomSearch } from './RoomSearch'
@@ -148,6 +149,7 @@ export function InfoPanel({
   const [tab, setTab] = useState<InfoTab>(initialTab)
   const [isSearching, setIsSearching] = useState(startsSearching)
   const [isShowingPins, setIsShowingPins] = useState(startsWithPins)
+  const [isShowingMeetings, setIsShowingMeetings] = useState(false)
   const { isCopied, copy } = useCopy()
   const publicLink = usePublicLink(roomId)
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null)
@@ -343,6 +345,17 @@ export function InfoPanel({
         onShown={isPaneAlone ? onClose : () => undefined}
         onBack={() => {
           setIsShowingPins(false)
+        }}
+      />
+    )
+  }
+  // « See all » of the meetings: a view of the pane, as the pins
+  if (isShowingMeetings) {
+    return (
+      <RoomMeetingsView
+        roomId={roomId}
+        onBack={() => {
+          setIsShowingMeetings(false)
         }}
       />
     )
@@ -588,6 +601,14 @@ export function InfoPanel({
           </PanelCard>
         )}
         <PinnedMessages roomId={roomId} onShown={onClose} />
+        {isSpace ? null : (
+          <RoomMeetings
+            roomId={roomId}
+            onSeeAll={() => {
+              setIsShowingMeetings(true)
+            }}
+          />
+        )}
         {isSpace ? <SpaceChannels spaceId={roomId} /> : null}
       </DetailHero>
       {/* Tabs and their content on the paper, apart from the info above (D-Swann #19) */}
