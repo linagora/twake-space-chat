@@ -1140,6 +1140,7 @@
     "quote": "Citation",
     "code": "Code",
     "code_block": "Bloc de code",
+    "preview": "Aperçu",
     "codeField": "Code",
     "removeCode": "Repasser le bloc de code en texte",
     "linkDialog": {

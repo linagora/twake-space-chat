@@ -291,6 +291,17 @@ export function SettingsScreen(): ReactElement {
         : sections[0]
       : sections.find(section => section.id === param)
   if (param !== undefined && !shown) return <Navigate to="/settings" replace />
+  const open = (id: string): void => {
+    const section = sections.find(found => found.id === id)
+    if (!section) return
+    dev.onSelect(id)
+    app.tracking.trackUiAction({
+      name: 'settings_opened',
+      what: section.id,
+      input: 'pointer'
+    })
+    void navigate(`/settings/${id}`)
+  }
 
   return (
     <FramedShell
@@ -315,27 +326,21 @@ export function SettingsScreen(): ReactElement {
             name: profile.name,
             id: userId
           }}
-          sections={sections.map(({ id, label, icon }) => ({
-            id,
-            label,
-            icon,
-            'data-testid': `open-${id}`
-          }))}
+          // Profile has no row: the block of the user at the top opens it
+          sections={sections
+            .filter(({ id }) => id !== 'account')
+            .map(({ id, label, icon }) => ({
+              id,
+              label,
+              icon,
+              'data-testid': `open-${id}`
+            }))}
           selectedId={shown?.id ?? null}
-          onSelect={id => {
-            const section = sections.find(found => found.id === id)
-            if (!section) return
-            dev.onSelect(id)
-            app.tracking.trackUiAction({
-              name: 'settings_opened',
-              what: section.id,
-              input: 'pointer'
-            })
-            void navigate(`/settings/${id}`)
-          }}
+          onSelect={open}
           onOpenProfile={() => {
-            void navigate('/settings/account')
+            open('account')
           }}
+          isProfileSelected={shown?.id === 'account'}
           signOutLabel={t('rooms.signOut')}
           signOutIcon={<Icon icon={Logout} />}
           onSignOut={() => {

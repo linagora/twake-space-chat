@@ -1,3 +1,4 @@
+import { escapeHtml, markdownToHtml } from '@/domain/markdown'
 import {
   EVERYONE_MENTION,
   isEveryoneMention,
@@ -7,8 +8,6 @@ import {
   type Mention
 } from '@/domain/mention'
 import { roomPermalink, userPermalink } from '@/domain/permalink'
-
-import { escapeHtml, markdownToHtml } from './markdown'
 
 const permalinkOf = (userId: string, name: string): string =>
   isRoomMention({ userId, name })

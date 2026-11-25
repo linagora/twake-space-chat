@@ -349,6 +349,34 @@ export async function bobReadsUpToLast(roomId: string): Promise<void> {
   )
 }
 
+/** Alice read the room up to its last event, on another device of hers. */
+export async function aliceReadsUpToLast(roomId: string): Promise<void> {
+  const alice = await login('alice')
+  const page = await call(
+    'GET',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/messages?dir=b&limit=1`,
+    alice
+  )
+  const [event] = page.chunk as { event_id: string }[]
+  if (!event) throw new Error(`No event in ${roomId}`)
+  await call(
+    'POST',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/receipt/m.read/${encodeURIComponent(event.event_id)}`,
+    alice,
+    { thread_id: 'main' }
+  )
+}
+
+/** Alice hears of the room's messages only when mentioned (« Mentions only »). */
+export async function aliceHearsMentionsOnly(roomId: string): Promise<void> {
+  await call(
+    'PUT',
+    `/_matrix/client/v3/pushrules/global/room/${encodeURIComponent(roomId)}`,
+    await login('alice'),
+    { actions: [] }
+  )
+}
+
 /** Bob types in the room for `timeoutMs`, as his client would say. */
 export async function bobTypes(
   roomId: string,

@@ -25,8 +25,9 @@ export function HoverActionItem({
       secondaryAction={action}
       sx={{
         // The row keeps its width: the action takes the place of what the
-        // row marks `data-gives-way` (its time), only while it shows
-        '& > .MuiListItemButton-root': { pr: 1 },
+        // row marks `data-gives-way` (its time), only while it shows; the
+        // padding of `ListRowButton`, which the secondary action would widen
+        '& > .MuiListItemButton-root': { pr: 2 },
         // Opacity, not visibility: the action stays in the tab order
         '& .MuiListItemSecondaryAction-root': {
           opacity: 0,

@@ -11,7 +11,7 @@ and the skills it lists. This file only adds what is specific to this app.
 
 Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
-messages on the right) (hover, with a mouse only: the quick reactions over its top right, the ones the user gave highlighted (D782), Reply, « Start a thread » where the menu offers it (D766) and « … »; the menu of the « … », also opened by a right click at the pointer or a long press at the finger (D634), holds the same reactions, the row of the hover hidden while it is open (D489), « Seen » and « Reactions » (who gave what, also in a direct room, D738), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), « Move to thread » on an own message, a copy in the thread of the quoted message, or in one chosen in a dialog, then the original deleted (D771, D???), Delete last (D201, D234, D274); the reactions are one pill per emoji at the foot of the bubble, a number from two people on, toggled at once (D782); the time sits under the text, paler; a pinned message shows a pin; an e-mail address of a message opens the Mail composer, its menu « Open in Mail » (D795); a forwarded one says « Forwarded message » at the top of its bubble (D745); ticked messages show a dark bar at the top, D183), the composer (the text on top, the reply and the files above it, and under it one row of small tools (D675): « + », Scribe, « Aa », the smiley, then the microphone while there is nothing to send, the blue Send once there is; « Aa » unfolds the formats, no lists, and the Scribe its options, to their right in the same row, one at a time, the row scrolling sideways when narrow, `ds/Composer/ComposerBar`; Settings › Appearance lets each user choose the classic composer instead, the formats bar over the text and the round Send button outside the field, `app.twake.chat.composer_style`, `Composer`'s `layout`, `ds/Composer/ClassicBar`, D681; a right click or a long press on Send opens its menu: « Send without sound », D714, and « Schedule message », D763, whose clock in the composer opens the scheduled messages of the room in place of the conversation) and the
+messages on the right) (hover, with a mouse only: the quick reactions over its top right, the ones the user gave highlighted (D782), Reply, « Start a thread » where the menu offers it (D766) and « … »; the menu of the « … », also opened by a right click at the pointer or a long press at the finger (D634), holds the same reactions, the row of the hover hidden while it is open (D489), « Seen » and « Reactions » (who gave what, also in a direct room, D738), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), « Move to thread » on an own message, a copy in the thread of the quoted message, or in one chosen in a dialog, then the original deleted (D771, D???), Delete last (D201, D234, D274); the reactions are one pill per emoji at the foot of the bubble, a number from two people on, toggled at once (D782); the time sits under the text, paler; a pinned message shows a pin; an e-mail address of a message opens the Mail composer, its menu « Open in Mail » (D795); a forwarded one says « Forwarded message » at the top of its bubble (D745); ticked messages show a dark bar at the top, D183), the composer (the text on top, the reply and the files above it, and under it one row of small tools (D675): « + », Scribe, « Aa », the eye that shows the message rendered in place of its Markdown (D803), the smiley, then the microphone while there is nothing to send, the blue Send once there is; « Aa » unfolds the formats, no lists (« / » at the start of a line offers them with the code block and the quote, D803), and the Scribe its options, to their right in the same row, one at a time, the row scrolling sideways when narrow, `ds/Composer/ComposerBar`; Settings › Appearance lets each user choose the classic composer instead, the formats bar over the text and the round Send button outside the field, `app.twake.chat.composer_style`, `Composer`'s `layout`, `ds/Composer/ClassicBar`, D681; a right click or a long press on Send opens its menu: « Send without sound », D714, and « Schedule message », D763, whose clock in the composer opens the scheduled messages of the room in place of the conversation) and the
 info of the room, opened by its header beside the conversation (D192)
 (the header has a « … » menu of the room or of the person (Report, Room info, Delete chat, Leave room; for a direct message Contact info, Report, Block user, Delete chat), with Delete chat, which
 hides the history for the user alone in the account data
@@ -195,14 +195,14 @@ settled in silence (D620).
   Every call is a bubble of the conversation (D682): the caller writes
   `app.twake.chat.call` on leaving (intent, answer, end); without it, the
   inferred missed line stays. In a channel that bubble is the root of the
-  call thread (D802, `withCallCards`): « Join » while anyone is in the call,
+  call thread (D806, `withCallCards`): « Join » while anyone is in the call,
   then missed or answered with the duration; a channel call is missed once
   over, not at the end of its ring. A ring whose `sender_ts` lies more than
   20 s before `origin_server_ts` (a slow caller clock) counts from the latter.
 - **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
   commands in the room (`org.matrix.msc4332.commands`, read by
   `adapters/matrix/botCommands.ts`) or whose id starts with `@bot_` /
-  `@hermes_` (the demo bot of the e2e stack). The composer offers them after
+  `@hermes_` (the demo bot of the e2e stack). The composer offers them after the block formats (D803), after
   « / » and sends a known one as `!command` with the MSC4332 content; `/me` and `/shrug` are those of the
   client, any other `/word` is refused and `//` sends one « / »
   (`prepareCommandText`). `/discardsession` runs on the device and sends
@@ -330,7 +330,7 @@ choice), every screen and its visible time, every dialog closed
 Space as well (`ui/analyticsCapture.ts`, `ui/watchDialogs.ts`, D651). Every
 control and every `<Dialog>` carries its own static `data-testid` (the shared
 dialogs by a required prop), built from enums only, never a name or an id.
-No `identify()`: the server knows the user by the token. The consent lives in
+No `identify()`: the token authenticates the batch, and no event says who did it (D805): a random visit id, the same in every tab, and the deployment, nothing else. The consent lives in
 the account data (`app.twake.chat.analytics_consent`) and is checked by the
 app: nothing is kept before it. It covers the analytics alone: the error
 reports of Sentry ask none, are scrubbed (`adapters/sentry/scrub.ts`), carry

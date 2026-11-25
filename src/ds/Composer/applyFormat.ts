@@ -85,7 +85,7 @@ export interface FormatChange {
 
 type Mark = 'bold' | 'italic' | 'underline' | 'strike' | 'code'
 
-// What markdownToHtml reads back (adapters/matrix/markdown.ts)
+// What markdownToHtml reads back (domain/markdown.ts)
 const MARKS: Record<Mark, readonly [string, string]> = {
   bold: ['**', '**'],
   italic: ['_', '_'],

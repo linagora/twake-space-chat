@@ -9,7 +9,7 @@ import { canPost, type Room } from '@/domain/room'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { MessagesSkeleton } from '@/ds/MessagesSkeleton/MessagesSkeleton'
 import { Stack } from '@/ds/Stack/Stack'
-import { Timeline } from '@/ds/Timeline/Timeline'
+import { moveToBottom, Timeline } from '@/ds/Timeline/Timeline'
 
 import { ConversationComposer } from './ConversationComposer'
 import { MessageRun } from './MessageRun'
@@ -76,8 +76,7 @@ export function ThreadConversation({
   useEffect(() => {
     const element = scroller.current
     if (element && (atBottom.current || isLastOwn)) {
-      atBottom.current = true
-      element.scrollTop = element.scrollHeight
+      moveToBottom(element, atBottom)
     }
   }, [lastId])
 

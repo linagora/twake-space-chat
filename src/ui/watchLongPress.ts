@@ -4,13 +4,18 @@ const DELAY_MS = 500
 const MOVE_PX = 10
 // The click that ends a press comes right after it
 const CLICK_WINDOW_MS = 400
+// The presses a watched element already took: one press, one menu. The event
+// reaches the innermost watched element first (an image of an album before
+// the album around it), which keeps it
+const taken = new WeakSet<Event>()
 
 /**
  * A finger or pen held on `element` for half a second: `onLongPress` gets the
  * place. iOS Safari sends no `contextmenu` on a long press, hence pointer
  * events. The click that ends the press is stopped wherever it lands (on the
  * row, or on the backdrop of the menu just opened), so that it opens and
- * closes nothing. Returns the way to stop watching.
+ * closes nothing. Of nested watched elements, only the innermost takes a
+ * press. Returns the way to stop watching.
  */
 export function watchLongPress(
   element: HTMLElement,
@@ -41,7 +46,8 @@ export function watchLongPress(
     }
   }
   const down = (event: PointerEvent): void => {
-    if (event.pointerType === 'mouse') return
+    if (event.pointerType === 'mouse' || taken.has(event)) return
+    taken.add(event)
     stopSwallowing()
     start = { x: event.clientX, y: event.clientY }
     cancel()

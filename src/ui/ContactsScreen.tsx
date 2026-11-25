@@ -215,7 +215,8 @@ export function ContactsList(): ReactElement {
           }
         }}
       />
-      <Stack grow scroll>
+      {/* The scroller of the room list: same gutters, so the same margins */}
+      <Stack grow scroll barOnScroll scrollbarGutter="stable both-edges">
         {/* The count of a search, said when it changes (WCAG 4.1.3) */}
         <LiveStatus
           text={
@@ -256,7 +257,7 @@ export function ContactsList(): ReactElement {
             </Typography>
           </Stack>
         ) : (
-          <ListRows>
+          <ListRows hasAvatars>
             {shown.map(contact => (
               <ContactRow
                 key={contact.userId}
