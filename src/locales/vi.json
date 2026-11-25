@@ -162,7 +162,9 @@
       "outgoing": "Cuộc gọi đi",
       "outgoingVideo": "Cuộc gọi video đi",
       "missed": "Nhỡ",
-      "canceled": "Đã hủy"
+      "canceled": "Đã hủy",
+      "ongoing": "Đang diễn ra",
+      "join": "Tham gia"
     },
     "thread": "Chuỗi",
     "commentCount": "%{smart_count} bình luận",

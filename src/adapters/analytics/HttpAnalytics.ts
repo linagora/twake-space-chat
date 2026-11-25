@@ -2,6 +2,8 @@ import { type OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { type AnalyticsEvent } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 
+import { forgetVisit, touchVisit, type Visit } from './visit'
+
 /** One event on the wire (twake-react-app §12, docs/analytics.md). */
 interface WireEvent {
   name: string
@@ -35,6 +37,7 @@ export class HttpAnalytics implements Analytics {
   readonly #config: HttpAnalyticsConfig
   #queue: WireEvent[] = []
   #isGranted = false
+  #visit: Visit | null = null
   #timer: ReturnType<typeof setTimeout> | null = null
 
   constructor(config: HttpAnalyticsConfig) {
@@ -48,7 +51,11 @@ export class HttpAnalytics implements Analytics {
 
   setConsent(isGranted: boolean): void {
     this.#isGranted = isGranted
-    if (!isGranted) this.reset()
+    if (!isGranted) {
+      this.reset()
+      this.#visit = null
+      forgetVisit()
+    }
   }
 
   track(event: AnalyticsEvent): void {
@@ -86,7 +93,7 @@ export class HttpAnalytics implements Analytics {
       .fetch(`${url}/events`, {
         method: 'POST',
         keepalive: isLeaving,
-        body: { app, version, events }
+        body: { app, version, visit: this.#visit?.id, events }
       })
       .catch((error: unknown) => {
         console.warn('[analytics] the events could not be sent', error)
@@ -96,6 +103,7 @@ export class HttpAnalytics implements Analytics {
   #push(event: WireEvent): void {
     // Before a yes, nothing is kept either: a later yes sends nothing older
     if (!this.#isGranted) return
+    this.#visit = touchVisit(Date.now(), this.#visit)
     this.#queue.push(event)
     this.#timer ??= setTimeout(() => {
       this.flush()

@@ -194,7 +194,11 @@ settled in silence (D620).
   until read, and shows in the activity and as a line of the conversation.
   Every call is a bubble of the conversation (D682): the caller writes
   `app.twake.chat.call` on leaving (intent, answer, end); without it, the
-  inferred missed line stays.
+  inferred missed line stays. In a channel that bubble is the root of the
+  call thread (D806, `withCallCards`): « Join » while anyone is in the call,
+  then missed or answered with the duration; a channel call is missed once
+  over, not at the end of its ring. A ring whose `sender_ts` lies more than
+  20 s before `origin_server_ts` (a slow caller clock) counts from the latter.
 - **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
   commands in the room (`org.matrix.msc4332.commands`, read by
   `adapters/matrix/botCommands.ts`) or whose id starts with `@bot_` /
@@ -326,7 +330,7 @@ choice), every screen and its visible time, every dialog closed
 Space as well (`ui/analyticsCapture.ts`, `ui/watchDialogs.ts`, D651). Every
 control and every `<Dialog>` carries its own static `data-testid` (the shared
 dialogs by a required prop), built from enums only, never a name or an id.
-No `identify()`: the server knows the user by the token. The consent lives in
+No `identify()`: the token authenticates the batch, and no event says who did it (D805): a random visit id, the same in every tab, and the deployment, nothing else. The consent lives in
 the account data (`app.twake.chat.analytics_consent`) and is checked by the
 app: nothing is kept before it. It covers the analytics alone: the error
 reports of Sentry ask none, are scrubbed (`adapters/sentry/scrub.ts`), carry

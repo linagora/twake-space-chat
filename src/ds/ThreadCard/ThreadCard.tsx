@@ -40,7 +40,8 @@ export interface ThreadCardProps {
  * Its ring around each face takes `--bubble-color`, set by `MessageBubble`,
  * so that the overlap reads as a cut on the light blue of own messages too.
  *
- * Used by: MessageItem (through the `thread` slot of MessageBubble).
+ * Used by: MessageThreadCard, under a message (the `thread` slot of
+ * MessageBubble) and under the call card of a call thread root (CallLine).
  */
 export function ThreadCard({
   countLabel,

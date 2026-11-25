@@ -6,6 +6,8 @@ import { liveState } from './liveState'
 
 /** A ring lasts at most this long, whatever the sender says (MSC4075); same cap in public/push-display.js. */
 const MAX_RING_MS = 120_000
+/** A sender date this far behind the server is a slow clock, not a delay. */
+const MAX_CLOCK_SKEW_MS = 20_000
 /** The ring of a call (MSC4075), and its earlier name. */
 export const RING_EVENT_TYPES: ReadonlySet<string> = new Set([
   EventType.RTCNotification,
@@ -23,6 +25,17 @@ export function readDeclinedRing(event: MatrixEvent): string | null {
     { event_id?: unknown } | undefined
   return typeof target?.event_id === 'string' ? target.event_id : null
 }
+/**
+ * When a ring starts: the date its sender wrote, unless it is ahead of the
+ * server (it would ring for ever) or more than 20 s behind it (a slow clock of
+ * the caller: MSC4075 falls back to the server on larger deviations).
+ */
+function ringStart(senderTs: unknown, serverTs: number): number {
+  if (typeof senderTs !== 'number') return serverTs
+  return serverTs - senderTs > MAX_CLOCK_SKEW_MS
+    ? serverTs
+    : Math.min(senderTs, serverTs)
+}
 /** The ring of a call (MSC4075), as the one who starts the call sends it. */
 export function readRing(event: MatrixEvent): { until: number } | null {
   if (!RING_EVENT_TYPES.has(event.getType())) return null
@@ -35,11 +48,7 @@ export function readRing(event: MatrixEvent): { until: number } | null {
   if ((content.notification_type ?? content.notify_type) !== 'ring') {
     return null
   }
-  // Written by the caller: a date to come would ring for ever
-  const sentAt =
-    typeof content.sender_ts === 'number'
-      ? Math.min(content.sender_ts, event.getTs())
-      : event.getTs()
+  const sentAt = ringStart(content.sender_ts, event.getTs())
   const lifetime =
     typeof content.lifetime === 'number' ? content.lifetime : MAX_RING_MS
   return { until: sentAt + Math.min(lifetime, MAX_RING_MS) }

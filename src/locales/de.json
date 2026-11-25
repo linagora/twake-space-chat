@@ -162,7 +162,9 @@
       "outgoing": "Ausgehender Anruf",
       "outgoingVideo": "Ausgehender Videoanruf",
       "missed": "Verpasst",
-      "canceled": "Abgebrochen"
+      "canceled": "Abgebrochen",
+      "ongoing": "Läuft",
+      "join": "Beitreten"
     },
     "thread": "Thread",
     "commentCount": "%{smart_count} Kommentar |||| %{smart_count} Kommentare",

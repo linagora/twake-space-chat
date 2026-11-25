@@ -121,11 +121,18 @@ export function readMissedCalls(
   const isDirect = Object.values(readDirectRooms(room.client))
     .flat()
     .includes(room.roomId)
-  const isOver = ({ last }: RungCall): boolean => !isCallOn || last.until <= now
+  // A direct room rings for its lifetime (D579); a channel, until its call is
+  // over or a later call starts (call card, 2026-11-25)
+  const isOver = (
+    { last }: RungCall,
+    index: number,
+    all: RungCall[]
+  ): boolean =>
+    !isCallOn || (isDirect ? last.until <= now : index < all.length - 1)
   const declinedAt = readOwnDeclineAt(room, userId)
   const actedAt = Math.max(readOwnCallAt(room, userId), declinedAt)
   return groupByCall(rings, declinedAt)
-    .filter(call => isOver(call) && actedAt < call.startedAt)
+    .filter((call, i, all) => isOver(call, i, all) && actedAt < call.startedAt)
     .map(({ last }) => ({
       event: last.event,
       canCallBack: isDirect || isCallOn
