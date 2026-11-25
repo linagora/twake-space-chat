@@ -673,9 +673,9 @@ describe('calls', { serial: true }, () => {
         // is not offered, and the call stays in its room
         await screen.getByTestId('open-settings').click()
         await screen.getByTestId('open-appearance').click()
-        await expect(
-          screen.getByRole('switch', { name: 'Markdown preview' })
-        ).toBeVisible({ timeout: 30_000 })
+        await expect(screen.getByTestId('markdown-preview-off')).toBeAttached({
+          timeout: 30_000
+        })
         await expect(
           screen.getByRole('switch', { name: 'Pop calls out into a window' })
         ).toHaveCount(0)

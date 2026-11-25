@@ -20,7 +20,7 @@ import { saveDisplayPreferences } from './displayPreferences'
 /*
  * The eye of the Markdown preview of the composer (D803) is hidden by
  * default (Clément, 2026-11-25). The user turns it on from Settings ›
- * Appearance: one switch, « Markdown preview » (FR « Aperçu Markdown »), off
+ * Appearance: « Markdown preview » (FR « Aperçu Markdown »), off
  * by default, kept on this device with the other display choices. On, the
  * composer of the room shows the eye as before; off, no eye and no preview.
  * A change of the switch is a user action: it is counted.
