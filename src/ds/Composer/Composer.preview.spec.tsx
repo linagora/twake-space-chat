@@ -3,8 +3,9 @@
 // field shows the raw Markdown (« Salut **ça va** ? »); the eye button
 // (aria-pressed) replaces it with the message rendered read-only, as the
 // bubble will show it. Pressed again, or a click on the preview, goes back
-// to editing, the text unchanged and the focus in the field. Beside « Aa »
-// in the new layout, at the end of the formats bar in the classic one.
+// to editing, the text unchanged and the focus in the field. In the
+// top-right corner of the field, above Send, in both layouts (Clément,
+// 2026-11-25, replaces « after Aa » / « last of the classic bar » of D803).
 // Disabled while the text is empty; off after a send; absent without
 // `toHtml`.
 import { act, fireEvent, screen, within } from '@testing-library/react'
@@ -186,32 +187,55 @@ describe('Composer, the Markdown preview', () => {
 })
 
 describe('Composer, where the eye button is', () => {
-  it('sits in the row of tools beside « Aa », visible while the formats are folded', () => {
+  // Clément, 2026-11-25: « L'oeil doit être dans le coin en haut à droite,
+  // au-dessus du bouton bleu d'envoi. » In the rounded field, on its top
+  // edge, out of the row of tools and of the formats bar. jsdom has no
+  // layout: the pixels are checked by composer-preview.e2e.ts.
+  const fieldBox = (): HTMLElement => screen.getByTestId('composer-field')
+
+  it('sits in the field, out of the row of tools, no longer after « Aa »', () => {
     renderComposer()
 
-    const bar = screen.getByTestId('composer-bar')
-    const formats = screen.getByTestId('composer-formatting-toggle')
-    expect(bar.contains(eye())).toBe(true)
-    expect(isBefore(formats, eye())).toBe(true)
-    expect(isBefore(eye(), screen.getByTestId('composer-emoji'))).toBe(true)
-    expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
+    expect(fieldBox().contains(eye())).toBe(true)
+    expect(screen.getByTestId('composer-bar').contains(eye())).toBe(false)
   })
 
-  it('stays visible once « Aa » has unfolded the formats', () => {
+  it('comes before the text, at the top of the field', () => {
+    renderComposer()
+
+    expect(isBefore(eye(), field())).toBe(true)
+  })
+
+  it('stays out of the formats once « Aa » has unfolded them', () => {
     renderComposer()
 
     fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
 
-    expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy()
-    expect(screen.getByTestId('composer-bar').contains(eye())).toBe(true)
+    const formats = screen.getByRole('toolbar', { name: 'Formatting' })
+    expect(formats.contains(eye())).toBe(false)
+    expect(screen.getByTestId('composer-bar').contains(eye())).toBe(false)
+    expect(fieldBox().contains(eye())).toBe(true)
   })
 
-  it('ends the formats bar of the classic layout', () => {
+  it('stays in the same place while the preview shows, before it, to go back', () => {
+    renderComposer()
+    typeInto('Salut **ça va** ?')
+
+    fireEvent.click(eye())
+
+    expect(fieldBox().contains(eye())).toBe(true)
+    expect(fieldBox().contains(preview())).toBe(true)
+    expect(isBefore(eye(), preview())).toBe(true)
+    expect(screen.getByTestId('composer-bar').contains(eye())).toBe(false)
+  })
+
+  it('sits in the field of the classic layout too, out of its formats bar', () => {
     renderComposer({ layout: 'classic' })
 
-    const bar = screen.getByRole('toolbar', { name: 'Formatting' })
-    const buttons = within(bar).getAllByRole('button')
-    expect(buttons.at(-1)).toBe(eye())
+    const formats = screen.getByRole('toolbar', { name: 'Formatting' })
+    expect(formats.contains(eye())).toBe(false)
+    expect(fieldBox().contains(eye())).toBe(true)
+    expect(isBefore(eye(), field())).toBe(true)
   })
 
   it('renders the message in the classic layout too', () => {

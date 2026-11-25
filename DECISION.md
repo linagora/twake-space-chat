@@ -11187,3 +11187,12 @@ Clément: the time took a whole line and the reactions another one under it, wit
 - **Reason**: the request above; the band under the time looked empty.
 - **Risk**: on a short message the bubble now widens when a reaction comes (D746 kept its width and grew its height). The first reaction still moves the list down by 16 px, the place of the pills under the bubble, 12 px less than before.
 - `src/ds/MessageBubble/MessageBubble.tsx`; spec `MessageBubble.spec.tsx`; e2e `message-stable.e2e.ts` (nightly).
+
+## Dxxx. The eye of the preview in the top right corner of the field (asked by Clément, 2026-11-25; updates D803)
+
+Clément: « L'oeil doit être dans le coin en haut à droite au-dessus du bouton bleu d'envoi ».
+
+- The eye of D803 leaves the row of tools (after « Aa ») and the classic formats bar: it sits at the top right of the row of the text, inside the field: above the blue Send button in the compact layout; under the formats bar in the classic one, whose Send is outside the field. It takes its own room beside the text, which never runs under it.
+- It stays in that place while the preview shows, so the field does not move when it is turned on or off.
+- Nothing else of D803 changes.
+- `src/ds/Composer/Composer.tsx`, `Preview.tsx`, `ComposerBar.tsx`, `ClassicBar.tsx`, `FormatToolbar.tsx`; spec `Composer.preview.spec.tsx`; e2e `composer-preview.e2e.ts` (nightly).
