@@ -100,6 +100,8 @@ export interface Encryption {
    * (a new device, a new master key); returns the unsubscribe function.
    */
   subscribeIdentityChange(userId: string, listener: () => void): () => void
+  /** Whether the crypto verified this device; false when it is unknown or the crypto fails. */
+  fetchDeviceVerified(userId: string, deviceId: string): Promise<boolean>
   /**
    * Marks a device of another user verified without a verification flow,
    * on the word of a party trusted for it (ToM, for the assistant of the

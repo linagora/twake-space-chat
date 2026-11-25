@@ -22,7 +22,24 @@ describe('MatrixEncryption', () => {
       currentDeviceId: me.chat.client.getDeviceId() ?? '',
       plainRoomId: await makeSharedRoom(me, other, false),
       encryptedRoomId: await makeSharedRoom(me, other, true),
-      settle: waitFor
+      settle: waitFor,
+      otherMember: {
+        userId: other.chat.client.getUserId() ?? '',
+        deviceId: other.chat.client.getDeviceId() ?? '',
+        // Cross-signing set up signs the device with the new identity
+        publishIdentity: async () => {
+          const encryption = other.chat.encryption
+          const set = await encryption.saveRecoverySetup(
+            await encryption.createRecoveryKey()
+          )
+          if (!set.ok) throw new Error(set.error)
+          const masterKey = await other.chat.client
+            .getCrypto()
+            ?.getCrossSigningKeyId()
+          if (!masterKey) throw new Error('No master key')
+          return masterKey
+        }
+      }
     }
   })
 })

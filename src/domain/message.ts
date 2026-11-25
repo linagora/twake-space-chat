@@ -78,6 +78,12 @@ export interface Message {
   reactions: readonly Reaction[]
   /** A message of the user on its way: shown at once, then sent or failed. */
   sendStatus: SendStatus
+  /**
+   * What the encryption did not vouch for (#1448): it arrived in the clear in
+   * an encrypted room, or from a device its owner did not sign. Absent when
+   * it vouches.
+   */
+  shield?: 'not_encrypted' | 'unverified_device'
 }
 
 /** An action of the sender, as it is drawn: « * alice waves ». */
@@ -307,6 +313,9 @@ export function groupAlbums(
       // An album says it is forwarded as a whole (D745)
       previous.isForwarded === message.isForwarded &&
       previous.senderId === message.senderId &&
+      // An album shows no shield: a marked image stays alone (#1448)
+      previous.shield === undefined &&
+      message.shield === undefined &&
       message.sentAt - previous.sentAt <= ALBUM_GAP_MS &&
       !startsDay(messages, index)
     if (joins) run.push(message)

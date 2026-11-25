@@ -11282,3 +11282,15 @@ Reported by rezk2ll (audit): adding an account sends the popup to the SSO of the
 - Matrix spec (D418): no deviation; `m.login.token` of the spec, nothing new.
 - Limit: an account on a server that is not in this browser stays unprotected; the client cannot know of it (as the issue expects).
 - `src/app/loginTokenGuard.ts` (`refuseForeignLoginToken`), `src/app/session.tsx` (`addAccountWithSso`); spec `loginTokenGuard.spec.ts`.
+
+## D818. What the encryption did not vouch for is marked, and an encrypted room stays encrypted (security, #1448, 2026-11-25)
+
+Reported by rezk2ll (audit), reproduced on ng: in an encrypted room a message sent in the clear showed like any other, a room whose `m.room.encryption` the sync left out got attachments, scheduled messages and calls sent in the clear, and « Verified by Twake » showed on the assistant's user id alone.
+
+- **Mark** (`Message.shield`): a message in the clear in an encrypted room reads « Not encrypted »; an encrypted one whose shield reason is an unsigned or unknown device, or a sender that does not match (`UNSIGNED_DEVICE`, `UNKNOWN_DEVICE`, `MISMATCHED_SENDER` of `getEncryptionInfoForEvent`), reads « Sent from an unverified device ». In the bubble, beside « Forwarded », and in the name of the message after its author. No mark for an identity not verified by the user, keys from backup or forwarded (`AUTHENTICITY_NOT_GUARANTEED`, frequent), a verification violation, a message being sent or redacted, nor a row built from state. A marked image stays out of an album, which shows no mark.
+- **Encrypted for good**: `isRoomEncrypted` is the state, or the crypto store (`isEncryptionEnabledInRoom`, kept even when the event leaves the state); a crypto that cannot tell counts as encrypted. Attachments, scheduled messages, link previews, calls, polls, meetings and the room info read it.
+- **Assistant**: « Verified by Twake » shows only when the encryption says its device is verified (`app.encryption.fetchDeviceVerified`). `saveTrustedDevice` checks the master key of the harness on the identity the crypto tracks, the one that signs the device, with no second `/keys/query`.
+- **Not done (Clément, 2026-11-25)**: no device isolation mode; room keys still go to devices their owner did not sign. A decision of its own if wanted.
+- Matrix spec (D418): no deviation, the shields and the persisted encryption setting are those of matrix-js-sdk.
+- Risk: the nightly e2e whose people post through the API in an encrypted room now show « Not encrypted » on those messages.
+- `src/adapters/matrix/roomEncryption.ts`, `messageShield.ts`, `MatrixEncryption.ts`, `MatrixTimelines.ts`, `src/domain/message.ts` (`shield`, `groupAlbums`), `src/ui/PersonHero.tsx`, `src/ds/MessageBubble/ForwardedMark.tsx`; specs beside them, contract `Encryption.contract.ts`; e2e `message-shield.e2e.ts` (nightly).

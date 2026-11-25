@@ -39,6 +39,7 @@ function callsWith(diagnostics: InMemoryDiagnostics): MatrixCalls {
     isInitialSyncComplete: () => false,
     matrixRTC: { on: jest.fn() },
     getRoom: () => null,
+    getCrypto: () => undefined,
     getUserId: () => '@alice:server',
     getDeviceId: () => 'DEVICESECRET',
     getOpenIdToken: () => Promise.resolve(OPENID)

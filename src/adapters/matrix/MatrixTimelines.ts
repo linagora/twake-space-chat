@@ -29,6 +29,7 @@ import { decryptShown } from './decryptShown'
 import { liveState } from './liveState'
 import { eventsOf } from './mainTimeline'
 import { readersOf, toReader } from './messageReaders'
+import { withShields } from './messageShield'
 import { readMessageVersions } from './messageVersions'
 import {
   fetchFirstMessage,
@@ -94,13 +95,14 @@ export class MatrixTimelines implements Timelines {
     if (!room || !userId) return []
     const events = eventsOf(await this.#chains.of(room, anchorEventId))
     decryptShown(this.#client, events)
-    return readMessages(
+    const messages = readMessages(
       room,
       userId,
       this.#prefs.threadPrefs(roomId),
       id => this.#prefs.isIgnored(id),
       events
     ).filter(message => !this.#prefs.isIgnored(message.senderId))
+    return withShields(this.#client, roomId, messages, events)
   }
 
   async fetchRoomEvents(
@@ -305,11 +307,15 @@ export class MatrixTimelines implements Timelines {
         .catch(() => undefined)
     }
     if (thread) decryptShown(this.#client, thread.liveTimeline.getEvents())
-    return (
-      readThreadMessages(room, threadId, userId, id =>
-        this.#prefs.isIgnored(id)
-      )?.filter(message => !this.#prefs.isIgnored(message.senderId)) ?? null
-    )
+    const messages = readThreadMessages(room, threadId, userId, id =>
+      this.#prefs.isIgnored(id)
+    )?.filter(message => !this.#prefs.isIgnored(message.senderId))
+    return messages
+      ? withShields(this.#client, roomId, messages, [
+          ...(thread?.rootEvent ? [thread.rootEvent] : []),
+          ...(thread?.events ?? [])
+        ])
+      : null
   }
 
   fetchBotCommands(roomId: string): Promise<readonly BotCommand[]> {

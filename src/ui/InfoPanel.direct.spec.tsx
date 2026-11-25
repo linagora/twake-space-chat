@@ -4,7 +4,7 @@
 // the profile of an author (one person card, Clément, 2026-11-09); the
 // « today it is missing » specs are at the end.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -104,6 +104,8 @@ interface Setup {
   isEncrypted?: boolean
   /** The assistant of the user (D27). */
   myBot?: boolean
+  /** This device verified the device of the assistant (D212). */
+  isBotDeviceVerified?: boolean
   /** A group Bob is in too. */
   sharedGroup?: boolean
   isSide?: boolean
@@ -167,10 +169,15 @@ function renderDirect(setup: Setup = {}): Rendered {
       lastActiveAt: null
     })
   }
+  const encryption = new InMemoryEncryption({ validKey: 'k' })
+  // What opening the room of the assistant does (D98, D212)
+  if (setup.isBotDeviceVerified) {
+    void encryption.saveTrustedDevice(BOT, 'BOTDEVICE', 'master')
+  }
   const app = createChatApp({
     ...chatPorts(repository),
     roomManagement: rooms,
-    encryption: new InMemoryEncryption({ validKey: 'k' }),
+    encryption,
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
     presence,
@@ -552,9 +559,26 @@ describe('Contact info of a direct message, as the profile of a person', () => {
     ).toBeTruthy()
   })
 
-  it('marks the assistant of the user as verified by Twake', async () => {
+  // Issue #1448: the badge follows the encryption, not the user id
+  it('does not mark the assistant verified by Twake while its device is not verified', async () => {
     renderDirect({
       myBot: true,
+      roomId: `!dm-${BOT}`,
+      other: member(BOT, 'Assistant', { isBot: true })
+    })
+
+    const panel = await shown('Assistant')
+    await waitFor(() => {
+      expect(saidTimes(panel, 'profile.bot')).toBe(1)
+    })
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+    expect(within(panel).queryByTestId('verified-by-twake')).toBeNull()
+  })
+
+  it('marks the assistant of the user as verified by Twake once its device is verified', async () => {
+    renderDirect({
+      myBot: true,
+      isBotDeviceVerified: true,
       roomId: `!dm-${BOT}`,
       other: member(BOT, 'Assistant', { isBot: true })
     })

@@ -1,4 +1,4 @@
-import { MatrixError, Method, type MatrixClient } from 'matrix-js-sdk'
+import { MatrixError, type MatrixClient } from 'matrix-js-sdk'
 import {
   CryptoEvent,
   type CryptoApi,
@@ -313,22 +313,11 @@ export class MatrixEncryption implements Encryption {
     const crypto = this.#client.getCrypto()
     if (!crypto) return { ok: false, error: 'request_failed' }
     try {
-      // The keys the user publishes, from the server: the device, and the
-      // master key the trusted party vouches for
       await crypto.getUserDeviceInfo([userId], true)
-      const keys = await this.#client.http.authedRequest<{
-        master_keys?: Record<string, { keys?: Record<string, string> }>
-      }>(Method.Post, '/keys/query', undefined, {
-        device_keys: { [userId]: [] }
-      })
-      const published = Object.values(keys.master_keys?.[userId]?.keys ?? {})
-      if (!published.includes(masterKey)) {
-        return { ok: false, error: 'identity_mismatch' }
-      }
       // The crypto only trusts a device it tracks, which starts with the
       // membership of the user in a shared room: wait for the sync. The
       // device must also be signed by the self-signing key of the user,
-      // itself signed by the master key checked above: a device that key
+      // itself signed by the master key checked below: a device that key
       // never vouched for is not trusted, whoever the server says it is
       for (let attempt = 0; ; attempt += 1) {
         const tracked = await crypto.getUserDeviceInfo([userId])
@@ -345,6 +334,12 @@ export class MatrixEncryption implements Encryption {
         }
         await wait(TRACKING_POLL_MS)
       }
+      // The master key is the one the crypto holds, the one that signed the
+      // device: one answer of the server, not a second query
+      const held = await crypto.getUserCrossSigningKeys(userId)
+      if (!Object.values(held?.master_key?.keys ?? {}).includes(masterKey)) {
+        return { ok: false, error: 'identity_mismatch' }
+      }
       // Trusted again at each change of the keys of the user: a device
       // already verified is not written again, which would be a change too
       const status = await crypto.getDeviceVerificationStatus(userId, deviceId)
@@ -353,6 +348,21 @@ export class MatrixEncryption implements Encryption {
       return { ok: true }
     } catch {
       return { ok: false, error: 'request_failed' }
+    }
+  }
+
+  async fetchDeviceVerified(
+    userId: string,
+    deviceId: string
+  ): Promise<boolean> {
+    try {
+      const status = await this.#client
+        .getCrypto()
+        ?.getDeviceVerificationStatus(userId, deviceId)
+      return status?.isVerified() === true
+      // eslint-disable-next-line no-restricted-syntax -- expected: a crypto that fails vouches for nothing, so the device is not verified
+    } catch {
+      return false
     }
   }
 

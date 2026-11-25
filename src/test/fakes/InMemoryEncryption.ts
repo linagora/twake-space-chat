@@ -309,6 +309,14 @@ export class InMemoryEncryption implements Encryption, Verification {
   /** The devices (`userId/deviceId`) their owner did not sign. */
   readonly unsignedDevices = new Set<string>()
 
+  fetchDeviceVerified(userId: string, deviceId: string): Promise<boolean> {
+    return Promise.resolve(
+      this.trustedDevices.some(
+        device => device.userId === userId && device.deviceId === deviceId
+      )
+    )
+  }
+
   saveTrustedDevice(
     userId: string,
     deviceId: string,

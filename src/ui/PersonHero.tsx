@@ -1,5 +1,6 @@
 // The head of the card of a person, the same in the profile of an author and
 // in the Contact info of a direct message (Clément, 2026-11-09).
+import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
 import { Typography } from '@linagora/twake-mui'
@@ -12,6 +13,7 @@ import { HERO_AVATAR_SIZE } from '@/ds/heroAvatar'
 
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
 import { useIsMyAssistant, useMyBot } from './useMyBot'
@@ -140,6 +142,27 @@ function HeroAvatar({
   )
 }
 
+/**
+ * Whether a person is the assistant of the user AND the encryption of this
+ * device verified the device the harness attests for it (D212, issue
+ * #1448): never on the user id alone. A TanStack query under the
+ * `user-trust` keys, read again at each sync; false while it loads or when
+ * it fails.
+ */
+function useIsVerifiedAssistant(userId: string | null): boolean {
+  const { app, accountKey } = useChatApp()
+  const myBot = useMyBot()
+  const isAssistant = myBot?.userId === userId
+  const botId = userId ?? ''
+  const deviceId = isAssistant ? myBot.deviceId : ''
+  const { data: isVerified = false } = useQuery({
+    queryKey: chatKeys.deviceVerified(accountKey, botId, deviceId),
+    queryFn: () => app.encryption.fetchDeviceVerified(botId, deviceId),
+    enabled: isAssistant
+  })
+  return isAssistant && isVerified
+}
+
 /** After the name: « Bot », and « Verified by Twake » for the assistant. */
 function PersonBadges({
   userId,
@@ -150,14 +173,14 @@ function PersonBadges({
 }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
-  const myBot = useMyBot()
+  const isVerifiedAssistant = useIsVerifiedAssistant(userId)
   // The listener of the suggestions is a bot to the eye, though no command
   // says so (D74)
   const isShownAsBot = isBot || userId === app.rooms.channelSuggestions?.userId
   return (
     <>
       {isShownAsBot ? <BotBadge label={t('profile.bot')} /> : null}
-      {myBot !== null && myBot.userId === userId ? (
+      {isVerifiedAssistant ? (
         <span data-testid="verified-by-twake">
           <BotBadge label={t('assistant.verifiedByTwake')} />
         </span>

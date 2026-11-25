@@ -65,6 +65,7 @@ function setup(): {
     matrixRTC: { on: jest.fn(), getRoomSession: () => session },
     getRoom: () => room,
     getRooms: () => [room],
+    getCrypto: () => undefined,
     getUserId: () => ME,
     getDeviceId: () => 'DEVICE',
     makeTxnId: () => 'txn',
