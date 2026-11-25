@@ -7,6 +7,7 @@ import {
 } from 'react'
 
 import { type Message } from '@/domain/message'
+import { moveToBottom } from '@/ds/Timeline/Timeline'
 
 import {
   chooseOpening,
@@ -70,10 +71,10 @@ export function useTimelinePlace({
   const { scroller, atBottomRef, placeRef } = refs
   const lastId = lastIdOf(messages)
   const toBottom = useCallback((): void => {
-    atBottomRef.current = true
     placeRef.current = null
     const element = scroller.current
-    if (element) element.scrollTop = element.scrollHeight
+    if (element) moveToBottom(element, atBottomRef)
+    else atBottomRef.current = true
   }, [scroller, atBottomRef, placeRef])
   // Stay at the bottom while new messages arrive, unless the user scrolled
   // up. Before the opening: a room opened at its first unread stays there

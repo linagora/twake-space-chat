@@ -145,3 +145,25 @@ export function lastReadersOf(
   }
   return placed
 }
+
+/**
+ * As `lastReadersOf`, for the replies of a thread: each joined member, other
+ * than the user, under the newest reply they have read, keyed by reply id.
+ * Left out when that reply is their own. The root is the room's, not here.
+ */
+export function lastThreadReadersOf(
+  room: Room,
+  replies: readonly MatrixEvent[],
+  userId: string | null,
+  isIgnored: (userId: string) => boolean = () => false
+): Map<string, string[]> {
+  const placed = new Map<string, string[]>()
+  for (const { userId: id } of room.getJoinedMembers()) {
+    if (id === userId || isIgnored(id)) continue
+    const stop = replies[furthestRead(room, replies, id)]
+    const stopId = stop?.getId()
+    if (!stop || !stopId || stop.getSender() === id) continue
+    placed.set(stopId, [...(placed.get(stopId) ?? []), id])
+  }
+  return placed
+}

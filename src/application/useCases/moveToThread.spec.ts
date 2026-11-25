@@ -216,6 +216,128 @@ describe('moveToThread', () => {
     })
   })
 
+  // Clément, 2026-11-25: any message of the user may move, into a thread
+  // chosen in a dialog among those of the room
+  describe('into a thread the user chose', () => {
+    const plain = aMessage({
+      id: '$m',
+      senderId: '@me:test',
+      senderName: 'Me',
+      text: REPLY_TEXT,
+      isOwn: true,
+      sentAt: 3
+    })
+    const tripRoot = aMessage({ id: '$root', text: 'trip plan', sentAt: 1 })
+    const train = aMessage({ id: '$t', text: 'train at nine', sentAt: 2 })
+
+    const setupWithThread = (moving: Message = plain): Deps => {
+      const deps = setup([tripRoot, moving])
+      deps.chatRepository.seedThread('$root', [tripRoot, train])
+      return deps
+    }
+
+    const moveInto = (
+      deps: Deps,
+      threadId: string
+    ): ReturnType<ReturnType<typeof makeMoveToThread>> =>
+      makeMoveToThread(deps)(ROOM, '$m', 'pointer', threadId)
+
+    it('copies a message that answers nothing at the end of that thread, then deletes the original', async () => {
+      const deps = setupWithThread()
+
+      const result = await moveInto(deps, '$root')
+
+      expect(result).toEqual({ ok: true, threadId: '$root' })
+      expect((await thread(deps, '$root')).map(m => m.text)).toEqual([
+        'trip plan',
+        'train at nine',
+        REPLY_TEXT
+      ])
+      expect((await original(deps))?.notice).toBe('deleted')
+    })
+
+    it('copies a reply into the thread chosen, not into one of the message it quotes', async () => {
+      const deps = setupWithThread({
+        ...replyTo('$q', ''),
+        replyTo: {
+          messageId: '$q',
+          senderName: 'Bob',
+          senderId: '@bob:t',
+          text: '',
+          isDeleted: true
+        }
+      })
+
+      const result = await moveInto(deps, '$root')
+
+      expect(result).toEqual({ ok: true, threadId: '$root' })
+      expect((await thread(deps, '$root')).map(m => m.text)).toContain(
+        REPLY_TEXT
+      )
+      expect(await deps.timelines.fetchThreadMessages(ROOM, '$q')).toBeNull()
+    })
+
+    it('deletes nothing when the copy into the chosen thread fails', async () => {
+      const deps = setupWithThread()
+      deps.chatRepository.failSendingWith('request_failed')
+
+      const result = await moveInto(deps, '$root')
+
+      expect(result).toEqual({ ok: false, error: 'request_failed' })
+      expect(deps.chatRepository.redactions).toEqual([])
+      expect((await thread(deps, '$root')).map(m => m.text)).toEqual([
+        'trip plan',
+        'train at nine'
+      ])
+      expect(await original(deps)).toMatchObject({
+        text: REPLY_TEXT,
+        notice: null
+      })
+    })
+
+    it('says the original was kept when it cannot be deleted, the copy staying in the chosen thread', async () => {
+      const deps = setupWithThread()
+      deps.chatRepository.failRedactingWith('request_failed')
+
+      const result = await moveInto(deps, '$root')
+
+      expect(result).toEqual({
+        ok: false,
+        error: 'original_kept',
+        threadId: '$root'
+      })
+      expect((await thread(deps, '$root')).map(m => m.text)).toContain(
+        REPLY_TEXT
+      )
+    })
+
+    it('refuses a message that answers nothing when no thread was chosen, sending and deleting nothing', async () => {
+      const deps = setupWithThread()
+
+      const result = await move(deps)
+
+      expect(result).toEqual({ ok: false, error: 'cannot_thread' })
+      expect(deps.chatRepository.redactions).toEqual([])
+      expect((await thread(deps, '$root')).map(m => m.text)).toEqual([
+        'trip plan',
+        'train at nine'
+      ])
+    })
+
+    it('tracks the move as any other, with its room and input only', async () => {
+      const deps = setupWithThread()
+
+      await moveInto(deps, '$root')
+
+      expect(deps.analytics.events).toContainEqual({
+        name: 'message_moved_to_thread',
+        roomId: ROOM,
+        input: 'pointer'
+      })
+      expect(JSON.stringify(deps.analytics.events)).not.toContain('$root')
+    })
+  })
+
   it('tracks the move with its room and input, never the text', async () => {
     const deps = setup()
 

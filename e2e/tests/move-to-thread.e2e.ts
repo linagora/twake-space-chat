@@ -63,7 +63,52 @@ test('a reply moved to a thread leaves the conversation for the thread of the me
   await expect(timeline.getByTestId('thread-card')).toContainText(answer)
 })
 
-test('a message that answers nothing, or of someone else, offers no move to a thread', async fixtures => {
+// Clément, 2026-11-25: widened to any message of the user; one that quotes
+// nothing goes into the thread chosen in the dialog « Move to thread »
+test('a message that answers nothing moves into the thread chosen in the dialog', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const room = `Move pick ${stamp}`
+  const root = `Trip plan ${stamp}`
+  const mine = `I book the seats ${stamp}`
+  await createRoom(room, root, [`Train at nine ${stamp}`])
+  await signIn(fixtures)
+  await openRoom(fixtures, room)
+  await screen.getByTestId('composer-input').fill(mine)
+  await screen.getByTestId('composer-send').click()
+  const message = screen.getByTestId('message').filter({ hasText: mine })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-move-to-thread').click()
+
+  // The dialog lists the threads of the room; alice picks bob's
+  const dialog = screen.getByTestId('move-to-thread-dialog')
+  await expect(dialog).toBeVisible()
+  const option = dialog
+    .getByTestId('move-to-thread-option')
+    .filter({ hasText: root })
+  await expect(option).toBeVisible({ timeout: 30_000 })
+  await option.click()
+  await expect(dialog).toHaveCount(0)
+
+  // The window of that thread opens, the message at its end, as written
+  const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
+  await expect(threadWindow).toContainText(root, { timeout: 30_000 })
+  await expect(threadWindow).toContainText(mine)
+  await expect(threadWindow.getByTestId('message-forwarded-mark')).toHaveCount(
+    0
+  )
+
+  // The conversation no longer holds it
+  const timeline = screen.getByTestId('timeline').first()
+  await expect(
+    timeline.getByTestId('message').filter({ hasText: mine })
+  ).toHaveCount(0, { timeout: 30_000 })
+})
+
+test('a message of someone else offers no move to a thread, one of the user does', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
   const room = `No move ${stamp}`
@@ -75,12 +120,17 @@ test('a message that answers nothing, or of someone else, offers no move to a th
   await screen.getByTestId('composer-input').fill(mine)
   await screen.getByTestId('composer-send').click()
 
-  for (const text of [root, mine]) {
+  for (const [text, offered] of [
+    [root, 0],
+    [mine, 1]
+  ] as const) {
     const message = screen.getByTestId('message').filter({ hasText: text })
     await message.getByTestId('message-hover').hover({ timeout: 30_000 })
     await message.getByTestId('message-more').click()
     await expect(screen.getByTestId('message-copy-link')).toBeVisible()
-    await expect(screen.getByTestId('message-move-to-thread')).toHaveCount(0)
+    await expect(screen.getByTestId('message-move-to-thread')).toHaveCount(
+      offered
+    )
     await browser.keyboard.press('Escape')
   }
 })

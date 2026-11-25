@@ -59,7 +59,8 @@ test('the settings offer no switch where the harness cannot answer', async fixtu
   )
   await signIn(fixtures)
   await screen.getByTestId('open-settings').click()
-  await expect(screen.getByTestId('open-account')).toBeVisible({
+  // The list is up: the block of the user, Profile no longer a row of it
+  await expect(screen.getByTestId('open-notifications')).toBeVisible({
     timeout: 30_000
   })
   await expect(screen.getByTestId('open-assistant')).toHaveCount(0)

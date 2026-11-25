@@ -60,6 +60,7 @@ import {
 import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
 import { TRANSLATE_PROMPTS, type ScribePrompt } from '@/domain/scribe'
 import { extractLinks } from '@/domain/sharedContent'
+import { TILE } from '@/ds/AlbumGrid/AlbumGrid'
 import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
 import { CallLine } from '@/ds/CallLine/CallLine'
@@ -101,12 +102,7 @@ import { QuestionAnswers } from './QuestionAnswers'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
-import {
-  formatAge,
-  formatCallDuration,
-  formatFileSize,
-  formatTime
-} from './format'
+import { formatCallDuration, formatFileSize, formatTime } from './format'
 import { EmojiPickerPanel, RoomImageViewer, RoomPdfViewer } from './lazyPanels'
 import { messageLabel, shortQuote } from './messageLabel'
 import { moveToThreadItems, useMoveToThread } from './moveToThreadItem'
@@ -237,7 +233,7 @@ export function MessageToolbarFor({
    * both « Start a thread » of the menu and its button on the hover. */
   onStartThread?: () => void
   /** « Move to thread », from `useMoveToThread`: absent where not offered. */
-  onMoveToThread?: (event: MouseEvent) => void
+  onMoveToThread?: (event: MouseEvent, trigger: HTMLElement | null) => void
   onOpenProfile?: (userId: string, source: 'author') => void
   /** Translates the bubble: only where `actions.translate` exists. */
   onTranslate?: (prompt: ScribePrompt) => void
@@ -258,8 +254,9 @@ export function MessageToolbarFor({
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
   const moreButton = useRef<HTMLButtonElement>(null)
   // A touch screen has no hover and iOS sends no contextmenu: a finger held
-  // on the message opens this menu where it is (D634), as on a room row
-  useLongPressAround(moreButton, '[data-message-hover]', place => {
+  // on the message opens this menu where it is (D634), as on a room row; the
+  // menu of an image of an album, on its tile alone
+  useLongPressAround(moreButton, `${TILE}, [data-message-hover]`, place => {
     setPoint(place)
     setMoreAnchor(moreButton.current)
   })
@@ -391,7 +388,14 @@ export function MessageToolbarFor({
         'message-start-thread',
         onStartThread
       ),
-      ...moveToThreadItems(t, onMoveToThread),
+      // The « … » goes with it: the dialog it may open gives the focus back there
+      ...moveToThreadItems(
+        t,
+        onMoveToThread &&
+          (event => {
+            onMoveToThread(event, moreButton.current)
+          })
+      ),
       ...item(t('chat.edit'), Pen, 'message-edit', actions.onEdit)
     ],
     [...translateItems(t, onTranslate), ...assistantItems],
@@ -877,6 +881,31 @@ function MessageItemView({
           isOwn={message.isOwn}
         />
       }
+      thread={
+        thread && onOpenThread ? (
+          <ThreadCard
+            data-testid="thread-card"
+            countLabel={t('chat.commentCount', {
+              smart_count: thread.replyCount
+            })}
+            avatars={thread.repliers.map(replier => (
+              <PersonAvatar
+                key={replier.userId}
+                name={replier.name}
+                mxcUrl={replier.avatarUrl}
+                size={24}
+              />
+            ))}
+            isUnread={thread.unread.unreadCount > 0}
+            unreadLabel={t('rooms.unread', {
+              smart_count: thread.unread.unreadCount
+            })}
+            onClick={() => {
+              onOpenThread(thread.threadId)
+            }}
+          />
+        ) : null
+      }
       isOwn={message.isOwn}
       isFirstOfGroup={isFirstOfGroup}
       isLastOfGroup={isLastOfGroup}
@@ -1009,32 +1038,37 @@ function MessageItemView({
         !selection &&
         message.sendStatus === 'sent' &&
         message.notice !== 'deleted' ? (
-          <MessageToolbarFor
-            roomId={roomId}
-            messageId={message.id}
-            actions={actions}
-            hoverAlign={
-              isOnRight(message.isOwn, display.bubbleAlign)
-                ? 'bubble'
-                : 'safe-bubble'
-            }
-            reactions={message.reactions}
-            onOpenProfile={onOpenProfile}
-            onStartThread={
-              // A thread starts where one may answer, and opens from its
-              // card once it has replies
-              onOpenThread &&
-              actions.onReply &&
-              !thread &&
-              !message.undecryptable
-                ? () => {
-                    onOpenThread(message.id)
-                  }
-                : undefined
-            }
-            onMoveToThread={moveToThread}
-            onTranslate={translation.pick}
-          />
+          <>
+            <MessageToolbarFor
+              roomId={roomId}
+              messageId={message.id}
+              actions={actions}
+              hoverAlign={
+                isOnRight(message.isOwn, display.bubbleAlign)
+                  ? 'bubble'
+                  : 'safe-bubble'
+              }
+              reactions={message.reactions}
+              onOpenProfile={onOpenProfile}
+              onStartThread={
+                // A thread starts where one may answer, and opens from its
+                // card once it has replies
+                onOpenThread &&
+                actions.onReply &&
+                !thread &&
+                !message.undecryptable
+                  ? () => {
+                      onOpenThread(message.id)
+                    }
+                  : undefined
+              }
+              onMoveToThread={moveToThread.onMove}
+              onTranslate={translation.pick}
+            />
+            {/* Portalled to the body (or the overlay of Space): the hidden
+              toolbar around it never hides it */}
+            {moveToThread.dialog}
+          </>
         ) : null
       }
       isPinned={actions?.isPinned}
@@ -1267,28 +1301,6 @@ function MessageItemView({
           alt={message.text || attachment.name}
           onClose={() => {
             setIsViewerOpen(false)
-          }}
-        />
-      ) : null}
-      {thread && onOpenThread ? (
-        <ThreadCard
-          data-testid="thread-card"
-          countLabel={t('chat.messageCount', {
-            smart_count: thread.replyCount
-          })}
-          lastAuthor={thread.lastReply?.senderName ?? null}
-          lastText={thread.lastReply?.text ?? null}
-          lastWhen={
-            thread.lastReply
-              ? formatAge(thread.lastReply.sentAt, Date.now(), lang)
-              : null
-          }
-          isUnread={thread.unread.unreadCount > 0}
-          unreadLabel={t('rooms.unread', {
-            smart_count: thread.unread.unreadCount
-          })}
-          onClick={() => {
-            onOpenThread(thread.threadId)
           }}
         />
       ) : null}

@@ -1105,6 +1105,8 @@ export class InMemoryChatRepository
     mentions: readonly Mention[]
     command: BotCommand | null
     isEmote: boolean
+    /** The message the reply quotes; null for none. */
+    replyToId: string | null
   }[] = []
   readonly #threadMessages = new Map<string, Message[]>()
   readonly media = new Map<string, MediaContent>()
@@ -1138,6 +1140,22 @@ export class InMemoryChatRepository
           text: sent.text,
           sentAt: sent.sentAt
         },
+        // As the adapter: each person who replied once, most recent first
+        repliers: [
+          ...new Map(
+            thread
+              .slice(1)
+              .reverse()
+              .map(reply => [
+                reply.senderId,
+                {
+                  userId: reply.senderId,
+                  name: reply.senderName,
+                  avatarUrl: reply.senderAvatarUrl
+                }
+              ])
+          ).values()
+        ],
         unread: message.thread?.unread ?? { unreadCount: 0, mentionCount: 0 },
         isParticipating: true
       }
@@ -1149,6 +1167,13 @@ export class InMemoryChatRepository
    * edit, a reference), which the server refuses as a root. Set by the tests.
    */
   readonly cannotRootThread = new Set<string>()
+
+  /** The thread a reply goes to: that of the message it quotes, if any. */
+  #quotedThreadOf(message: Message): string | null {
+    const quotedId = message.replyTo?.messageId
+    if (!quotedId || this.cannotRootThread.has(quotedId)) return null
+    return this.#threadRootOf(quotedId) ?? quotedId
+  }
 
   /** The root of the thread a message answers in; null: the main timeline. */
   #threadRootOf(messageId: string): string | null {
@@ -1162,7 +1187,8 @@ export class InMemoryChatRepository
 
   saveCopyToThread(
     roomId: string,
-    messageId: string
+    messageId: string,
+    chosenThreadId?: string
   ): Promise<
     | { ok: true; threadId: string }
     | { ok: false; error: SendMessageError | 'cannot_thread' }
@@ -1174,11 +1200,8 @@ export class InMemoryChatRepository
       candidate => candidate.id === messageId
     )
     if (!message) return Promise.resolve({ ok: false, error: 'room_not_found' })
-    const quotedId = message.replyTo?.messageId
-    if (!quotedId || this.cannotRootThread.has(quotedId)) {
-      return Promise.resolve({ ok: false, error: 'cannot_thread' })
-    }
-    const threadId = this.#threadRootOf(quotedId) ?? quotedId
+    const threadId = chosenThreadId ?? this.#quotedThreadOf(message)
+    if (!threadId) return Promise.resolve({ ok: false, error: 'cannot_thread' })
     // Its latest text and its file, no quote, no forward mark
     this.#showInThread(roomId, threadId, {
       ...this.#echo(roomId, message.text, null),
@@ -1203,8 +1226,9 @@ export class InMemoryChatRepository
     {
       mentions = [],
       command = null,
-      isEmote = false
-    }: Omit<OutgoingMessageOptions, 'replyToId'> = {}
+      isEmote = false,
+      replyToId = null
+    }: OutgoingMessageOptions = {}
   ): Promise<Result<SendMessageError>> {
     if (this.#sendError) {
       return Promise.resolve({ ok: false, error: this.#sendError })
@@ -1215,9 +1239,11 @@ export class InMemoryChatRepository
       text,
       mentions,
       command,
-      isEmote
+      isEmote,
+      replyToId
     })
-    this.#showInThread(roomId, threadId, this.#echo(roomId, text, null))
+    // A reply inside a thread quotes what it answers, as in the room
+    this.#showInThread(roomId, threadId, this.#echo(roomId, text, replyToId))
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }
