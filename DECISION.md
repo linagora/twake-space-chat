@@ -11272,3 +11272,13 @@ While the picker loads, the dialog of Drive (D36) shows `DrivePickerSkeleton` of
 
 - `IntentDialog` takes a `placeholder`, drawn over the service as a sibling of the box cozy-interapp fills; `useDrivePicker` passes the skeleton until the picker is ready. Mail compose and the meeting form pass none.
 - Spec `useDrivePicker.spec.tsx`; e2e `drive.e2e.ts` (nightly).
+
+## D815. A login token goes to a new server only after every server of the browser refused it (security, #1447, 2026-11-25)
+
+Reported by rezk2ll (audit): adding an account sends the popup to the SSO of the new server H; H can send it on to the SSO of another server C where the user already has an account and a live session, and the token of C comes back to Chat. Only the deployment's server was asked whether the token was its own, so the token of C was posted to H, which could redeem it at C.
+
+- Before `loginWithToken` on the new server, the token is offered to the deployment's server and to the server of every account already in the browser, one server once (`sameHomeserver`), the new server skipped. The first that accepts it has that session signed out, and the sign-in ends with `sign_in_hijacked`, as for the deployment before.
+- A server that gives no clear refusal (an error, not a 403) stops the sign-in: the token is never handed on without a clear « no ».
+- Matrix spec (D418): no deviation; `m.login.token` of the spec, nothing new.
+- Limit: an account on a server that is not in this browser stays unprotected; the client cannot know of it (as the issue expects).
+- `src/app/loginTokenGuard.ts` (`refuseForeignLoginToken`), `src/app/session.tsx` (`addAccountWithSso`); spec `loginTokenGuard.spec.ts`.
