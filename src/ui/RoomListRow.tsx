@@ -23,11 +23,8 @@ export interface RoomListRowActions {
   select: (roomId: string, isRange: boolean) => void
   left: (roomId: string) => void
   fold: (spaceId: string, isOpen: boolean) => void
-  /**
-   * The « + » of a space: its Create page. Still named after the subspace it
-   * once made, as its specs call it (2026-11-25).
-   */
-  addSubspace: (spaceId: string) => void
+  /** The « + » of a space: its Create page, to add a room to it. */
+  addTo: (spaceId: string) => void
 }
 
 export const RoomListRow = memo(function RoomListRow({
@@ -42,7 +39,7 @@ export const RoomListRow = memo(function RoomListRow({
   isChecked,
   isAssistant = false,
   isOpen,
-  canAddSubspace = false,
+  canAddTo = false,
   voice,
   actions
 }: {
@@ -60,7 +57,7 @@ export const RoomListRow = memo(function RoomListRow({
   isAssistant?: boolean
   /** A space with rooms under it: whether they show. */
   isOpen?: boolean
-  canAddSubspace?: boolean
+  canAddTo?: boolean
   voice?: CallView
   actions: RoomListRowActions
 }): ReactElement {
@@ -138,13 +135,13 @@ export const RoomListRow = memo(function RoomListRow({
       action={
         // The Create page of a space, left of its menu, for whoever may add
         // a room to it (`m.space.child`): never a refusal at the end
-        canAddSubspace ? (
+        canAddTo ? (
           <IconAction
             size="small"
             label={t('rooms.addTo', { name: room.name || id })}
-            data-testid="add-subspace"
+            data-testid="add-to"
             onClick={() => {
-              actions.addSubspace(id)
+              actions.addTo(id)
             }}
           >
             <Icon icon={Plus} size={14} />

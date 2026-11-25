@@ -459,7 +459,7 @@ export function RoomList(): ReactElement {
         input: 'pointer'
       })
     },
-    addSubspace: spaceId => {
+    addTo: spaceId => {
       void navigate(createHubPath(pathname, spaceId))
     }
   }
@@ -480,8 +480,8 @@ export function RoomList(): ReactElement {
     fold: (...args) => {
       latestRowHandlers.current.fold(...args)
     },
-    addSubspace: (...args) => {
-      latestRowHandlers.current.addSubspace(...args)
+    addTo: (...args) => {
+      latestRowHandlers.current.addTo(...args)
     }
   }))
 
@@ -490,7 +490,7 @@ export function RoomList(): ReactElement {
     depth: number,
     // `time`: the one of a space, told by all it holds. A space with no
     // time has none of its own either, so the fallback shows nothing new
-    space: { isOpen?: boolean; canAddSubspace?: boolean; time?: string } = {},
+    space: { isOpen?: boolean; canAddTo?: boolean; time?: string } = {},
     isAssistant = false,
     parent?: RoomListEntry
   ): ReactElement => (
@@ -515,7 +515,7 @@ export function RoomList(): ReactElement {
       isChecked={selected ? selected.has(entry.room.id) : undefined}
       isAssistant={isAssistant}
       isOpen={space.isOpen}
-      canAddSubspace={space.canAddSubspace}
+      canAddTo={space.canAddTo}
       voice={voiceCalls.get(entry.room.id)}
       actions={rowActions}
     />
@@ -552,7 +552,7 @@ export function RoomList(): ReactElement {
     return [
       renderRow(isOpen ? node.item : foldedEntry(node), depth, {
         isOpen: canFold ? isOpen : undefined,
-        canAddSubspace: depth === 0 && addableSpaces.has(id),
+        canAddTo: depth === 0 && addableSpaces.has(id),
         time: describeSpaceTime(node, lang, display.clock)
       }),
       // What it holds folds and unfolds under it (D34): an item of the list
