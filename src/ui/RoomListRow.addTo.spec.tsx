@@ -1,8 +1,8 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen } from '@testing-library/react'
 
-import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { I18nProvider } from '@/app/i18n'
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { aRoom } from '@/test/builders'
 import { stubMediaBrowser } from '@/test/renderInChatApp'
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -26,11 +26,11 @@ const space: RoomListEntry = {
   notificationLevel: 'all'
 }
 
-const addSubspace = jest.fn()
+const addTo = jest.fn()
 
 function renderSpaceRow(lang: 'en' | 'fr'): void {
   stubMediaBrowser()
-  addSubspace.mockClear()
+  addTo.mockClear()
   renderWithTheme(
     <I18nProvider lang={lang}>
       <RoomListRow
@@ -42,65 +42,75 @@ function renderSpaceRow(lang: 'en' | 'fr'): void {
         clock="24h"
         detail={undefined}
         isSelected={false}
-        canAddSubspace
+        canAddTo
         actions={{
           open: () => undefined,
           select: () => undefined,
           left: () => undefined,
           fold: () => undefined,
-          addSubspace
+          addTo
         }}
       />
     </I18nProvider>
   )
 }
 
+/**
+ * The tooltip of the « + », once the theme opens it (after a second of
+ * hover). jsdom lays nothing out, so Popper marks it reference-hidden and
+ * it is out of the accessibility tree: found with `hidden`.
+ */
+async function tooltipOf(plus: HTMLElement): Promise<string | null> {
+  fireEvent.focus(plus)
+  fireEvent.mouseOver(plus)
+  const tooltip = await screen.findByRole(
+    'tooltip',
+    { hidden: true },
+    { timeout: 3000 }
+  )
+  return tooltip.textContent
+}
+
 describe('the « + » of a space row', () => {
-  it('is named « Add to Alpha »', () => {
+  it('is named « Add to Alpha »', async () => {
     renderSpaceRow('en')
 
-    expect(screen.getByRole('button', { name: 'Add to Alpha' })).toBeTruthy()
+    expect(
+      await screen.findByRole('button', { name: 'Add to Alpha' })
+    ).toBeTruthy()
   })
 
-  it('is named « Ajouter dans Alpha » in French', () => {
+  it('is named « Ajouter dans Alpha » in French', async () => {
     renderSpaceRow('fr')
 
     expect(
-      screen.getByRole('button', { name: 'Ajouter dans Alpha' })
+      await screen.findByRole('button', { name: 'Ajouter dans Alpha' })
     ).toBeTruthy()
   })
 
   it('no longer speaks of a subspace, in its name or its tooltip', async () => {
     renderSpaceRow('en')
-    const plus = screen.getByRole('button', { name: 'Add to Alpha' })
+    const plus = await screen.findByRole('button', { name: 'Add to Alpha' })
 
-    fireEvent.focus(plus)
-    fireEvent.mouseOver(plus)
-
-    expect((await screen.findByRole('tooltip')).textContent).toBe(
-      'Add to Alpha'
-    )
+    expect(await tooltipOf(plus)).toBe('Add to Alpha')
     expect(screen.queryByText(/subspace/i)).toBeNull()
   })
 
   it('in French, its tooltip reads « Ajouter dans Alpha »', async () => {
     renderSpaceRow('fr')
-    const plus = screen.getByRole('button', { name: 'Ajouter dans Alpha' })
+    const plus = await screen.findByRole('button', {
+      name: 'Ajouter dans Alpha'
+    })
 
-    fireEvent.focus(plus)
-    fireEvent.mouseOver(plus)
-
-    expect((await screen.findByRole('tooltip')).textContent).toBe(
-      'Ajouter dans Alpha'
-    )
+    expect(await tooltipOf(plus)).toBe('Ajouter dans Alpha')
     expect(screen.queryByText(/sous-espace/i)).toBeNull()
   })
 
-  it('a press asks for the Create page of that space', () => {
+  it('a press asks for the Create page of that space', async () => {
     renderSpaceRow('en')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add to Alpha' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to Alpha' }))
 
-    expect(addSubspace).toHaveBeenCalledWith('!alpha:x')
+    expect(addTo).toHaveBeenCalledWith('!alpha:x')
   })
 })

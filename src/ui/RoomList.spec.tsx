@@ -688,7 +688,7 @@ describe('a space in the room list, by its most recent room', () => {
         aChannel('Dev', now - MINUTE, 'Projet')
       ])
 
-      fireEvent.click(await screen.findByTestId('add-subspace'))
+      fireEvent.click(await screen.findByTestId('add-to'))
 
       expect(lastNavigation()).toEqual({
         path: '/rooms/!room0/new',
@@ -700,7 +700,7 @@ describe('a space in the room list, by its most recent room', () => {
       mockRoute.path = '/'
       await renderRooms([aSpace('Projet', now - DAY)])
 
-      fireEvent.click(await screen.findByTestId('add-subspace'))
+      fireEvent.click(await screen.findByTestId('add-to'))
 
       expect(lastNavigation()).toEqual({ path: '/new', parent: '!Projet' })
     })
