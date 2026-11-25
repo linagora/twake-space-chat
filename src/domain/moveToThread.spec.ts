@@ -8,7 +8,7 @@
 import { type Message } from '@/domain/message'
 import { aMessage } from '@/test/builders'
 
-import { canMoveToThread } from './moveToThread'
+import { canMoveToThread, movesWithItsQuote } from './moveToThread'
 
 /** A reply of the user to « $q », sent: the message that can move. */
 const aMovableReply = (overrides: Partial<Message> = {}): Message =>
@@ -105,5 +105,32 @@ describe('canMoveToThread', () => {
     ]
   ])('offers nothing for %s', (_case, overrides) => {
     expect(canMoveToThread(aMovableReply(overrides))).toBe(false)
+  })
+})
+
+// D771, Clément, 2026-11-25: a reply whose quoted message still stands goes
+// at once into the thread of that message; any other movable message waits
+// for the user to choose a thread in the dialog.
+describe('movesWithItsQuote', () => {
+  it('moves a reply at once when its quoted message still stands', () => {
+    expect(movesWithItsQuote(aMovableReply())).toBe(true)
+  })
+
+  it.each<[string, Partial<Message>]>([
+    ['a message that quotes nothing', { replyTo: null }],
+    [
+      'a reply whose quoted message was deleted',
+      {
+        replyTo: {
+          messageId: '$q',
+          senderName: 'Bob',
+          senderId: '@bob:t',
+          text: '',
+          isDeleted: true
+        }
+      }
+    ]
+  ])('lets the user choose the thread for %s', (_case, overrides) => {
+    expect(movesWithItsQuote(aMovableReply(overrides))).toBe(false)
   })
 })

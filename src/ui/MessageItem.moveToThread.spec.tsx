@@ -107,6 +107,18 @@ function renderReply({
   stubMediaBrowser()
   const repository = new InMemoryChatRepository({
     rooms: [aRoom({ id: ROOM })],
+    // A joined room always has its info: the view of the room reads it
+    infos: [
+      {
+        roomId: ROOM,
+        name: 'Lunch',
+        avatarUrl: null,
+        memberCount: 3,
+        description: null,
+        shareAlias: null,
+        notificationLevel: 'all'
+      }
+    ],
     messages: { [ROOM]: [...roots, question, message] },
     threads: { [ROOM]: threads }
   })
