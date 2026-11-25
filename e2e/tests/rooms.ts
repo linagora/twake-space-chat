@@ -786,6 +786,36 @@ export async function bobReplies(
   })
 }
 
+/**
+ * `user` writes a formatted message that names people by their matrix.to
+ * links, as the clients send mentions (pills); the id of the message.
+ */
+export async function saysMentioning(
+  user: 'alice' | 'bob',
+  roomId: string,
+  text: string,
+  mentioned: readonly string[]
+): Promise<string> {
+  sequence += 1
+  const link = (localpart: string): string =>
+    `<a href="https://matrix.to/#/${encodeURIComponent(`@${localpart}:localhost`)}">${localpart}</a>`
+  const json = await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/e2e${String(Date.now())}${String(sequence)}`,
+    await login(user),
+    {
+      msgtype: 'm.text',
+      body: `${mentioned.join(' ')} ${text}`,
+      format: 'org.matrix.custom.html',
+      formatted_body: `${mentioned.map(link).join(' ')} ${text}`,
+      'm.mentions': {
+        user_ids: mentioned.map(localpart => `@${localpart}:localhost`)
+      }
+    }
+  )
+  return json.event_id as string
+}
+
 /** Bob names alice (or `user`) in the room, as a mention (m.mentions). */
 export async function bobMentionsAlice(
   roomId: string,
