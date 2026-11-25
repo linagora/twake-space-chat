@@ -344,6 +344,94 @@ describe('ActivityScreen, its rows', () => {
     })
   })
 
+  /** The room and the query the screen navigated to, whatever their order. */
+  function openedAddress(): { path: string; query: Record<string, string> } {
+    const [to] = mockNavigate.mock.calls.at(-1) as [string]
+    const [path = '', search = ''] = to.split('?')
+    return { path, query: Object.fromEntries(new URLSearchParams(search)) }
+  }
+
+  it('opens a mention in a thread in that thread, at the message', () => {
+    renderScreen({
+      activity: {
+        mentions: [Object.assign(mention('$reply'), { threadId: '$root' })],
+        threads: [],
+        reactions: [],
+        missedCalls: []
+      }
+    })
+
+    fireEvent.click(
+      within(screen.getByTestId('activity-mention')).getByRole('button')
+    )
+
+    expect(openedAddress()).toEqual({
+      path: '/rooms/!r',
+      query: { thread: '$root', event: '$reply' }
+    })
+  })
+
+  it('opens a reaction on a thread reply in that thread, at the message', () => {
+    renderScreen({
+      activity: {
+        missedCalls: [],
+        mentions: [],
+        threads: [],
+        reactions: [
+          Object.assign(
+            {
+              roomId: '!r',
+              roomName: 'Room',
+              key: '👍',
+              senderName: 'Ann',
+              reactedAt: NOW,
+              message: aMessage({ id: '$mine', text: 'mine' })
+            },
+            { threadId: '$root' }
+          )
+        ]
+      }
+    })
+
+    fireEvent.click(
+      within(screen.getByTestId('activity-reaction')).getByRole('button')
+    )
+
+    expect(openedAddress()).toEqual({
+      path: '/rooms/!r',
+      query: { thread: '$root', event: '$mine' }
+    })
+  })
+
+  it('opens a reaction on a main message at that message alone', () => {
+    renderScreen({
+      activity: {
+        missedCalls: [],
+        mentions: [],
+        threads: [],
+        reactions: [
+          {
+            roomId: '!r',
+            roomName: 'Room',
+            key: '👍',
+            senderName: 'Ann',
+            reactedAt: NOW,
+            message: aMessage({ id: '$mine', text: 'mine' })
+          }
+        ]
+      }
+    })
+
+    fireEvent.click(
+      within(screen.getByTestId('activity-reaction')).getByRole('button')
+    )
+
+    expect(openedAddress()).toEqual({
+      path: '/rooms/!r',
+      query: { event: '$mine' }
+    })
+  })
+
   describe('a missed call', () => {
     const missed = {
       roomId: '!r',
