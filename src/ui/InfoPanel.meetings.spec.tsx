@@ -676,16 +676,23 @@ describe('the meetings of a room in its info pane', () => {
       }
     )
 
-    it('offers no « See in your Calendar » where the deployment has no Twake Calendar', async () => {
-      renderPane({ calendarUrl: null, meetings: [associated('r', REVIEW)] })
+    // A broken address in the configuration must not break the pane
+    it.each([
+      ['has no Twake Calendar', null],
+      ['gives a broken address for Twake Calendar', 'not an address']
+    ])(
+      'offers no « See in your Calendar » where the deployment %s',
+      async (_case, calendarUrl) => {
+        renderPane({ calendarUrl, meetings: [associated('r', REVIEW)] })
 
-      const menu = await openActionsOf(REVIEW.title)
+        const menu = await openActionsOf(REVIEW.title)
 
-      expect(
-        within(menu).queryByRole('menuitem', { name: SEE_IN_CALENDAR })
-      ).toBeNull()
-      expect(within(menu).getByRole('menuitem', { name: SHARE })).toBeTruthy()
-    })
+        expect(
+          within(menu).queryByRole('menuitem', { name: SEE_IN_CALENDAR })
+        ).toBeNull()
+        expect(within(menu).getByRole('menuitem', { name: SHARE })).toBeTruthy()
+      }
+    )
 
     it('sends the card of the meeting again with « Share in the room »', async () => {
       const { repository, analytics } = renderPane({
