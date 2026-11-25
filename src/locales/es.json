@@ -960,7 +960,9 @@
     "accessibility": "Accesibilidad",
     "grayscale": "Escala de grises (daltonismo)",
     "highContrast": "Alto contraste",
-    "markdownPreview": "Vista previa de Markdown"
+    "markdownPreview": "Vista previa de Markdown",
+    "calls": "Llamadas",
+    "popOutCalls": "Abrir las llamadas en una ventana"
   },
   "frame": {
     "offline": "Estás sin conexión. El chat se actualizará cuando vuelva la conexión.",

@@ -7,7 +7,7 @@ import { showToast } from '../toasts'
 import { useI18n } from '../useI18n'
 import { keepCameraChoice } from './preCallCameraChoice'
 import { describeCallError, joinChoice } from './useCall'
-import { useJoinCall } from './useJoinCall'
+import { useCallWindowAtClick, useJoinCall } from './useJoinCall'
 import { type usePreCallDevices } from './usePreCallDevices'
 import { type usePreCallPreview } from './usePreCallPreview'
 
@@ -18,7 +18,9 @@ import { type usePreCallPreview } from './usePreCallPreview'
  * A failure is a toast, the preview comes back and the screen stays, so the
  * user can try again; `isPending` blocks a second press meanwhile. The press
  * also keeps the camera switch for the next meeting (preCallCameraChoice);
- * closing the screen any other way keeps nothing.
+ * closing the screen any other way keeps nothing. With « Pop calls out into
+ * a window » on, the press asks for the window of the call first: the
+ * mutation runs after a few microtasks, too late for the browser.
  * Used by: PreCallDialog.
  */
 export function usePreCallJoin({
@@ -46,7 +48,8 @@ export function usePreCallJoin({
   const { clock } = useDisplayPreferences()
   const { app } = useChatApp()
   const join = useJoinCall()
-  return useMutation({
+  const openCallWindow = useCallWindowAtClick()
+  const mutation = useMutation({
     mutationFn: async () => {
       // The wish of the switch, not `withCamera`: a camera the browser
       // refused this time is asked for again at the next meeting
@@ -82,4 +85,11 @@ export function usePreCallJoin({
       })
     }
   })
+  return {
+    mutate: () => {
+      openCallWindow()
+      mutation.mutate()
+    },
+    isPending: mutation.isPending
+  }
 }

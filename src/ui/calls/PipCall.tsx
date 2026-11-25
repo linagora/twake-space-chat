@@ -19,6 +19,7 @@ import {
   pictureInPicture,
   popOutCall,
   setPopOutOpener,
+  takeCallWindow,
   type DocumentPictureInPicture,
   type PopOutInput
 } from './popOut'
@@ -87,6 +88,18 @@ function watchClose(
   return back
 }
 
+/**
+ * Hands the window the click that joined asked for (« Pop calls out into a
+ * window », `takeCallWindow`) to `show`, once the browser gave it. None, or
+ * closed by the user meanwhile: the call stays in the page.
+ *
+ * Used by: usePoppedOutWindow.
+ */
+async function adoptAskedWindow(show: (opened: Window) => void): Promise<void> {
+  const opened = await takeCallWindow()
+  if (opened && !opened.closed) show(opened)
+}
+
 interface PoppedOut {
   window: Window
   /** Emotion inserts there the styles of what is first drawn in the window. */
@@ -97,7 +110,9 @@ interface PoppedOut {
 
 /**
  * Opens the window when the user leaves the tab or asks for it from the menu
- * of the window of the call (`popOutCall`), while a call lasts: at the
+ * of the window of the call (`popOutCall`), while a call lasts, or fills the
+ * one the click that joined asked for (`takeCallWindow`, « Pop calls out into
+ * a window »): at the
  * size of the window of the call, styled as the page. One way back in,
  * `watchClose`, whatever ends the window: the return to the tab, the band of
  * the page (`bringBack`) and the end of the call go through it too.
@@ -158,17 +173,7 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
     // The way back in of the window open now, for the end of the call
     let back: ((input: PopOutInput) => void) | null = null
     let isOver = false
-    const open = async (input: PopOutInput): Promise<void> => {
-      const { width, height } = readWindow()
-      let opened: Window
-      try {
-        // Asked before any wait: the browser lets the window open only during
-        // the event (the tab switch, or the click on Firefox)
-        opened = await pip.requestWindow({ width, height })
-      } catch {
-        // ponytail: refused (no permission, a frame): the call stays put
-        return
-      }
+    const show = (opened: Window, input: PopOutInput): void => {
       if (isOver) {
         opened.close()
         return
@@ -181,6 +186,23 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
         backOnce('pointer')
       })
     }
+    const open = async (input: PopOutInput): Promise<void> => {
+      const { width, height } = readWindow()
+      let opened: Window
+      try {
+        // Asked before any wait: the browser lets the window open only during
+        // the event (the tab switch, or the click on Firefox)
+        opened = await pip.requestWindow({ width, height })
+      } catch {
+        // ponytail: refused (no permission, a frame): the call stays put
+        return
+      }
+      show(opened, input)
+    }
+    // The window asked by the click that joined: filled now, never a second one
+    void adoptAskedWindow(opened => {
+      show(opened, 'pointer')
+    })
     setPopOutOpener(input => {
       if (!pip.window) void open(input)
     })
