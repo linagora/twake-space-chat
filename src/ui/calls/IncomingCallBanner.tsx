@@ -19,7 +19,7 @@ import {
   useRingAlert,
   useRingingRoom
 } from './useIncomingRing'
-import { useJoinCall } from './useJoinCall'
+import { useCallWindowAtClick, useJoinCall } from './useJoinCall'
 
 /**
  * Whether a call rings for the user: not declined, not the one they are in,
@@ -145,6 +145,7 @@ export function IncomingCallBanner({
   const { app, userId } = useChatApp()
   const controls = app.calls.callControls
   const join = useJoinCall()
+  const openCallWindow = useCallWindowAtClick()
   const navigate = useNavigate()
   // The master push rule of the account (D652); unknown yet, a ring would
   // show for a moment and go: silent until it is read
@@ -213,7 +214,13 @@ export function IncomingCallBanner({
       isInCall={ringing.isInCall}
       isAnswering={isAnswering}
       answerError={answerError}
-      onAnswer={answer}
+      onAnswer={() => {
+        // The click alone may open the window: the answer from the
+        // notification of the system (answerOnArrival) has no gesture. Another
+        // account answers on its own screen: no window from here
+        if (!onAnswer) openCallWindow()
+        answer()
+      }}
       onDecline={decline}
     />
   )
