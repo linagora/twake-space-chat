@@ -162,6 +162,45 @@ describe('a missed call', () => {
     ])
   })
 
+  /** Alice called, Bob took it, Alice left and wrote the line of her call (D682). */
+  const aliceLeftBobStays = (ring: MatrixEvent): MatrixEvent[] => [
+    makeMembership(ALICE, { at: RING_AT, isIn: true }),
+    ring,
+    makeMembership(BOB, { at: RING_AT + 2000, isIn: true }),
+    makeMembership(ALICE, { at: RING_AT + LIFETIME * 3, isIn: false }),
+    new MatrixEvent({
+      event_id: '$line',
+      room_id: ROOM_ID,
+      sender: ALICE,
+      type: 'app.twake.chat.call',
+      origin_server_ts: RING_AT + LIFETIME * 3,
+      content: {
+        intent: 'video',
+        started_ts: RING_AT,
+        answered_ts: RING_AT + 2000,
+        ended_ts: RING_AT + LIFETIME * 3,
+        'm.relates_to': { rel_type: 'm.reference', event_id: ring.getId() }
+      }
+    })
+  ]
+
+  // The call goes on while anyone is in it (Clément, 2026-11-25)
+  it('is not one in a channel while someone is still in a call its caller left', async () => {
+    const events = aliceLeftBobStays(makeRing())
+    expect(await missedIds(events, RING_AT + LIFETIME * 4)).toEqual([])
+  })
+
+  it('is one in a channel once the last one left a call its caller left', async () => {
+    const ring = makeRing()
+    const events = [
+      ...aliceLeftBobStays(ring),
+      makeMembership(BOB, { at: RING_AT + LIFETIME * 5, isIn: false })
+    ]
+    expect(await missedIds(events, RING_AT + LIFETIME * 6)).toEqual([
+      ring.getId()
+    ])
+  })
+
   it('keeps an earlier call of a channel missed while a later call goes on', async () => {
     const earlier = makeRing()
     const events = [

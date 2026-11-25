@@ -122,6 +122,27 @@ const pierreStarted = (ago: number): MatrixEvent[] => {
 const shown = (room: Room): { id: string; call: unknown }[] =>
   readMessages(room, ME).map(({ id, call }) => ({ id, call }))
 
+const TEN_MINUTES = 10 * 60_000
+/** When Pierre left his call, 5 minutes after he started it. */
+const PIERRE_LEFT = 5 * 60_000
+
+/**
+ * Pierre started a call 10 minutes ago, Bob took it, Pierre left 5 minutes
+ * later and wrote its line (D682); Bob is still in the call.
+ */
+const pierreLeftBobStays = (start: number): MatrixEvent[] => [
+  callRoot('$root', PIERRE, start),
+  member(PIERRE, start + 500, true),
+  ring('$ring', PIERRE, start + 1_000),
+  member(BOB, start + 3_000, true),
+  member(PIERRE, start + PIERRE_LEFT, false),
+  callLine('$line', PIERRE, '$ring', {
+    started_ts: start + 1_000,
+    answered_ts: start + 3_000,
+    ended_ts: start + PIERRE_LEFT
+  })
+]
+
 describe('the card of a call, root of its thread, while the call goes on', () => {
   it('says the call goes on, incoming, to one who is not the caller', async () => {
     const room = await channelWith(...pierreStarted(90_000))
@@ -237,6 +258,8 @@ describe('the card of a call, root of its thread, once the call is over', () => 
       member(PIERRE, start + 500, true),
       ring('$ring', PIERRE, start + 1_000),
       member(BOB, start + 3_000, true),
+      // Bob leaves too: nobody is left in the call, it is over
+      member(BOB, start + 5 * 60_000 - 1_000, false),
       ended(start),
       callLine('$line', PIERRE, '$ring', {
         started_ts: start + 1_000,
@@ -358,6 +381,99 @@ describe('the card of a call, root of its thread, once the call is over', () => 
   })
 })
 
+// The call goes on while anyone is in it (Clément, 2026-11-25): the line the
+// caller writes when leaving does not end it for the others
+describe('the card of a call whose caller left, someone still in it', () => {
+  it('still says the call goes on, incoming, to one who never joined, the line not listed of its own', async () => {
+    const room = await channelWith(
+      ...pierreLeftBobStays(Date.now() - TEN_MINUTES)
+    )
+
+    expect(shown(room)).toEqual([
+      {
+        id: '$root',
+        call: { direction: 'incoming', isVideo: true, outcome: 'ongoing' }
+      }
+    ])
+  })
+
+  it('still says the call goes on to one who joined and left, not its duration', async () => {
+    const start = Date.now() - TEN_MINUTES
+    const room = await channelWith(
+      ...pierreLeftBobStays(start),
+      member(ME, start + 4_000, true),
+      member(ME, start + 2 * 60_000, false)
+    )
+
+    expect(shown(room)).toEqual([
+      {
+        id: '$root',
+        call: { direction: 'incoming', isVideo: true, outcome: 'ongoing' }
+      }
+    ])
+  })
+
+  it('still says the call goes on, outgoing, to the caller who left it', async () => {
+    const start = Date.now() - TEN_MINUTES
+    const room = await channelWith(
+      callRoot('$root', ME, start),
+      member(ME, start + 500, true),
+      ring('$ring', ME, start + 1_000),
+      member(PIERRE, start + 4_000, true),
+      member(ME, start + PIERRE_LEFT, false),
+      callLine('$line', ME, '$ring', {
+        started_ts: start + 1_000,
+        answered_ts: start + 4_000,
+        ended_ts: start + PIERRE_LEFT
+      })
+    )
+
+    expect(shown(room)).toEqual([
+      {
+        id: '$root',
+        call: { direction: 'outgoing', isVideo: true, outcome: 'ongoing' }
+      }
+    ])
+  })
+
+  it('is « Missed » for one who never joined once the last one left too', async () => {
+    const start = Date.now() - TEN_MINUTES
+    const room = await channelWith(
+      ...pierreLeftBobStays(start),
+      member(BOB, start + 7 * 60_000, false)
+    )
+
+    expect(shown(room)).toEqual([
+      {
+        id: '$root',
+        call: { direction: 'incoming', isVideo: true, outcome: 'missed' }
+      }
+    ])
+  })
+
+  it('is incoming with the duration of the line for one who joined, once the last one left too', async () => {
+    const start = Date.now() - TEN_MINUTES
+    const room = await channelWith(
+      ...pierreLeftBobStays(start),
+      member(ME, start + 4_000, true),
+      member(ME, start + 2 * 60_000, false),
+      member(BOB, start + 7 * 60_000, false)
+    )
+
+    expect(shown(room)).toEqual([
+      {
+        id: '$root',
+        call: {
+          direction: 'incoming',
+          isVideo: true,
+          outcome: 'answered',
+          durationMs: PIERRE_LEFT - 3_000
+        }
+      }
+    ])
+  })
+})
+
 describe('the card of a call: which root is the root of which ring', () => {
   const START = (): number => Date.now() - 10 * 60_000
 
@@ -376,6 +492,51 @@ describe('the card of a call: which root is the root of which ring', () => {
     const room = await channelWith(
       callRoot('$root', PIERRE, start),
       ring('$ring', BOB, start + 1_000)
+    )
+
+    expect(shown(room)).toEqual([
+      { id: '$root', call: undefined },
+      {
+        id: '$ring',
+        call: { direction: 'incoming', isVideo: true, outcome: 'missed' }
+      }
+    ])
+  })
+
+  it('leaves a ring to itself next to a plain message of its caller: only a call thread root carries a call', async () => {
+    const start = START()
+    const room = await channelWith(
+      makeEvent('$said', PIERRE, 'Calling you now', undefined, start),
+      member(PIERRE, start + 500, true),
+      ring('$ring', PIERRE, start + 1_000),
+      member(PIERRE, start + 5 * 60_000, false)
+    )
+
+    expect(shown(room)).toEqual([
+      { id: '$said', call: undefined },
+      {
+        id: '$ring',
+        call: { direction: 'incoming', isVideo: true, outcome: 'missed' }
+      }
+    ])
+  })
+
+  it('leaves the ring of a deleted root to itself, as before the call card', async () => {
+    const start = START()
+    const room = await channelWith(
+      callRoot('$root', PIERRE, start),
+      member(PIERRE, start + 500, true),
+      ring('$ring', PIERRE, start + 1_000),
+      member(PIERRE, start + 5 * 60_000, false),
+      new MatrixEvent({
+        event_id: '$redaction',
+        room_id: ROOM_ID,
+        sender: PIERRE,
+        type: EventType.RoomRedaction,
+        redacts: '$root',
+        origin_server_ts: start + 6 * 60_000,
+        content: { redacts: '$root' }
+      })
     )
 
     expect(shown(room)).toEqual([
@@ -431,6 +592,26 @@ describe('readMainState and the card of a call', () => {
       mentionCount: 0
     })
   })
+
+  it('counts no mention while someone is still in a call its caller left', async () => {
+    const room = await channelWith(
+      ...pierreLeftBobStays(Date.now() - TEN_MINUTES)
+    )
+
+    expect(readMainState(room, ME)).toMatchObject({ mentionCount: 0 })
+  })
+
+  it('counts no mention for a call over that the reader took', async () => {
+    const start = Date.now() - TEN_MINUTES
+    const room = await channelWith(
+      ...pierreLeftBobStays(start),
+      member(ME, start + 4_000, true),
+      member(ME, start + 2 * 60_000, false),
+      member(BOB, start + 7 * 60_000, false)
+    )
+
+    expect(readMainState(room, ME)).toMatchObject({ mentionCount: 0 })
+  })
 })
 
 describe('readActivity and the card of a call', () => {
@@ -467,5 +648,35 @@ describe('readActivity and the card of a call', () => {
     expect(missedCalls).toMatchObject([
       { eventId: '$root', callerId: PIERRE, calledAt: start + 1_000 }
     ])
+  })
+
+  it('lists no missed call while someone is still in a call its caller left', async () => {
+    const { missedCalls } = await activityOf(
+      ...pierreLeftBobStays(Date.now() - TEN_MINUTES)
+    )
+
+    expect(missedCalls).toEqual([])
+  })
+
+  it('lists the missed call, opening the root, once the last one left too', async () => {
+    const start = Date.now() - TEN_MINUTES
+    const { missedCalls } = await activityOf(
+      ...pierreLeftBobStays(start),
+      member(BOB, start + 7 * 60_000, false)
+    )
+
+    expect(missedCalls).toMatchObject([{ eventId: '$root', callerId: PIERRE }])
+  })
+
+  it('lists no missed call for a call over that the reader took', async () => {
+    const start = Date.now() - TEN_MINUTES
+    const { missedCalls } = await activityOf(
+      ...pierreLeftBobStays(start),
+      member(ME, start + 4_000, true),
+      member(ME, start + 2 * 60_000, false),
+      member(BOB, start + 7 * 60_000, false)
+    )
+
+    expect(missedCalls).toEqual([])
   })
 })
