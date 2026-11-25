@@ -1,7 +1,7 @@
 // The formats of the composer (bold, italic, link, quote, code…): the tools
 // « Aa » unfolds to its right in the row under the text, or, in the classic
 // composer, the bar over the text.
-import { type ReactElement, type ReactNode } from 'react'
+import { type ReactElement } from 'react'
 
 import {
   Box,
@@ -83,8 +83,7 @@ export function FormatToolbar({
   disabled,
   layout = 'new',
   unfoldProps,
-  rootSx = UNFOLDED_SX,
-  children
+  rootSx = UNFOLDED_SX
 }: {
   /** From `useUnfold`: marks the toolbar while it folds. */
   unfoldProps?: object
@@ -94,8 +93,6 @@ export function FormatToolbar({
   labels: FormattingLabels
   formatting: Formatting
   disabled: boolean
-  /** After the formats, off the arrows: the eye of the classic bar. */
-  children?: ReactNode
 }): ReactElement {
   const theme = useTheme()
   const palette = theme.vars.palette
@@ -198,7 +195,6 @@ export function FormatToolbar({
           </Box>
         )
       })}
-      {children}
     </Box>
   )
 }

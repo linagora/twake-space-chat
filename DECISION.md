@@ -11212,3 +11212,11 @@ Asked by Clément: in a channel the call left two items, the root of its thread 
 - **Limits.** The push worker (`public/push-display.js`) keeps the rule of MSC4075: the push carries no `origin_server_ts`, so a closed tab still drops such a ring. Other clients (Element, the mobile app) drop it too: the fix there is the clock of the caller. The phone rings as a call only with CallKit/PushKit in the mobile app (twake-on-matrix), which has neither. A call started by another client without a root within 12 h of an earlier one shows that root « Ongoing » (D105's known limit).
 - Analytics: no new event; « Join » is a control captured by its test id (`call-line-join`).
 
+## D807. The eye of the preview in the top right corner of the field (asked by Clément, 2026-11-25; updates D803)
+
+Clément: « L'oeil doit être dans le coin en haut à droite au-dessus du bouton bleu d'envoi ».
+
+- The eye of D803 leaves the row of tools (after « Aa ») and the classic formats bar: it sits at the top right of the row of the text, inside the field: above the blue Send button in the compact layout; under the formats bar in the classic one, whose Send is outside the field. It takes its own room beside the text, which never runs under it.
+- It stays in that place while the preview shows, so the field does not move when it is turned on or off.
+- Nothing else of D803 changes.
+- `src/ds/Composer/Composer.tsx`, `Preview.tsx`, `ComposerBar.tsx`, `ClassicBar.tsx`, `FormatToolbar.tsx`; spec `Composer.preview.spec.tsx`; e2e `composer-preview.e2e.ts` (nightly).

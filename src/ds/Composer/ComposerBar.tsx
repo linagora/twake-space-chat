@@ -3,7 +3,7 @@
 // the microphone while there is nothing to send, Send once there is. « Aa »
 // and the Scribe unfold their tools to their right, one at a time, so the
 // row never changes height; a narrow row scrolls sideways.
-import { type ReactElement, type ReactNode } from 'react'
+import { type ReactElement } from 'react'
 
 import { Box, type SxProps, type Theme } from '@linagora/twake-mui'
 
@@ -130,7 +130,6 @@ export function ComposerBar({
   formats,
   scribe,
   isTextEmpty,
-  preview,
   emoji,
   onEmoji,
   voice,
@@ -143,8 +142,6 @@ export function ComposerBar({
   scribe?: ScribeProps
   /** No text to work on: the Scribe waits. */
   isTextEmpty: boolean
-  /** The eye of the Markdown preview, right after « Aa »; null: none. */
-  preview?: ReactNode
   emoji?: EmojiProps
   onEmoji: (emoji: string) => void
   voice?: Parameters<typeof Trailing>[0]['voice']
@@ -197,7 +194,6 @@ export function ComposerBar({
             disabled={disabled}
           />
         ) : null}
-        {preview}
         {emoji ? (
           <EmojiButton emoji={emoji} disabled={disabled} onInsert={onEmoji} />
         ) : null}

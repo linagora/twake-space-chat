@@ -213,7 +213,7 @@ export interface ComposerProps {
   mentionPattern?: (names: readonly string[]) => RegExp | null
   /**
    * The HTML the message will be sent as (null: a plain text). With it, an
-   * eye beside « Aa » (at the end of the formats bar, classic) shows the
+   * eye at the top right of the text (above Send in the new layout) shows the
    * message rendered, read-only, in place of the field; absent: no eye.
    */
   toHtml?: (markdown: string) => string | null
@@ -684,7 +684,6 @@ export function Composer({
               formats={formats}
               disabled={disabled}
               isTextEmpty={message.trim() === ''}
-              preview={eye}
             />
           ) : null}
           <Box
@@ -709,6 +708,8 @@ export function Composer({
                   }
             }
           >
+            {/* First, so it comes before the text; drawn at the top right */}
+            {eye}
             {isClassic ? (
               <AttachMenu {...attachProps} layout="classic" />
             ) : null}
@@ -884,7 +885,6 @@ export function Composer({
               formats={formats}
               scribe={formatting && scribe ? scribe : undefined}
               isTextEmpty={message.trim() === ''}
-              preview={eye}
               emoji={emoji}
               onEmoji={insertEmoji}
               voice={voice}
