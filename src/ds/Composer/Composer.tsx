@@ -213,7 +213,7 @@ export interface ComposerProps {
   mentionPattern?: (names: readonly string[]) => RegExp | null
   /**
    * The HTML the message will be sent as (null: a plain text). With it, an
-   * eye at the top right of the text (above Send in the new layout) shows the
+   * eye beside « Aa » (at the end of the formats bar, classic) shows the
    * message rendered, read-only, in place of the field; absent: no eye.
    */
   toHtml?: (markdown: string) => string | null
@@ -303,6 +303,9 @@ export function Composer({
     element?.setSelectionRange(element.value.length, element.value.length)
   }
   const preview = usePreview(focusEnd)
+  // The eye can go while the preview shows (« Markdown preview » turned off
+  // in the settings): the text is back at once, as it was
+  const isPreviewing = preview.isOn && toHtml !== undefined
   // The edge of the field, as the typing bar of Figma (« Input typing bar »,
   // border/main): the divider colour
   const edge = theme.vars.palette.divider
@@ -564,7 +567,7 @@ export function Composer({
     <PreviewToggle
       layout={layout}
       label={previewLabel}
-      isOn={preview.isOn}
+      isOn={isPreviewing}
       disabled={disabled || message.trim() === ''}
       onToggle={preview.toggle}
     />
@@ -684,6 +687,7 @@ export function Composer({
               formats={formats}
               disabled={disabled}
               isTextEmpty={message.trim() === ''}
+              preview={eye}
             />
           ) : null}
           <Box
@@ -708,8 +712,6 @@ export function Composer({
                   }
             }
           >
-            {/* First, so it comes before the text; drawn at the top right */}
-            {eye}
             {isClassic ? (
               <AttachMenu {...attachProps} layout="classic" />
             ) : null}
@@ -722,7 +724,7 @@ export function Composer({
                 gap: 0.5
               }}
             >
-              {preview.isOn && toHtml ? (
+              {isPreviewing ? (
                 <ComposerPreview
                   html={toHtml(message)}
                   text={message}
@@ -731,7 +733,7 @@ export function Composer({
                 />
               ) : null}
               {/* The fields leave while the preview shows */}
-              {(preview.isOn ? [] : segments).map((segment, index) =>
+              {(isPreviewing ? [] : segments).map((segment, index) =>
                 segment.kind === 'code' ? (
                   <CodeCard
                     key={`code-${String(index)}`}
@@ -885,6 +887,7 @@ export function Composer({
               formats={formats}
               scribe={formatting && scribe ? scribe : undefined}
               isTextEmpty={message.trim() === ''}
+              preview={eye}
               emoji={emoji}
               onEmoji={insertEmoji}
               voice={voice}

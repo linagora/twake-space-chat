@@ -2,7 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { type Fixtures, openRoom, signIn } from './flows'
 import { createRoom } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -10,14 +10,79 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
+/**
+ * Settings › Appearance › « Markdown preview » (Clément, 2026-11-25): the eye
+ * of the composer shows only once this switch is on, a choice of the device,
+ * off by default. Each test that turns it on turns it off again before it
+ * ends: the browser keeps it for the tests that follow.
+ */
+async function setMarkdownPreview(
+  { screen }: Fixtures,
+  on: boolean
+): Promise<void> {
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  const toggle = screen.getByRole('switch', { name: 'Markdown preview' })
+  await expect(toggle).toBeVisible({ timeout: 30_000 })
+  await toggle.click()
+  if (on) await expect(toggle).toBeChecked()
+  else await expect(toggle).not.toBeChecked()
+}
+
+// Hidden by default (Clément, 2026-11-25): no eye until the user turns
+// « Markdown preview » on in Settings › Appearance, then the eye is there
+// without a reload; off again, it leaves.
+test('the eye of the preview shows only once « Markdown preview » is on in the settings', async fixtures => {
+  const { screen } = fixtures
+  const name = `Preview setting ${String(Date.now())}`
+  await createRoom(name, 'Is the eye there?')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const input = screen.getByTestId('composer-input')
+
+  // Off on a device that never chose: no eye, even with Markdown typed
+  await input.click()
+  await input.pressSequentially('Salut **ça va** ?')
+  await expect(screen.getByTestId('composer-formatting-toggle')).toBeVisible()
+  await expect(screen.getByTestId('composer-preview-toggle')).toHaveCount(0)
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  const toggle = screen.getByRole('switch', { name: 'Markdown preview' })
+  await expect(toggle).toBeVisible({ timeout: 30_000 })
+  await expect(toggle).not.toBeChecked()
+  await toggle.click()
+  await expect(toggle).toBeChecked()
+
+  await screen.getByTestId('nav-chat').click()
+  await openRoom(fixtures, name)
+  const eye = screen.getByTestId('composer-preview-toggle')
+  await expect(eye).toBeVisible()
+  // The draft typed before may come back: the field holds this alone
+  await screen.getByTestId('composer-input').fill('**oui**')
+  await eye.click()
+  await expect(screen.getByTestId('composer-preview')).toHaveText('oui')
+
+  // Off again: the eye leaves
+  await setMarkdownPreview(fixtures, false)
+  await screen.getByTestId('nav-chat').click()
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('composer-input')).toBeVisible()
+  await expect(screen.getByTestId('composer-preview-toggle')).toHaveCount(0)
+  await expect(screen.getByTestId('composer-preview')).toHaveCount(0)
+})
+
 // The Markdown preview of the composer (asked by Clément, 2026-11-25): the
-// eye in the top-right corner of the field shows the message as the bubble will, read-only; pressed
-// again, the raw Markdown is back, unchanged, the caret in the field.
+// eye, once « Markdown preview » is on, shows the message as the bubble
+// will, read-only; pressed again, the raw Markdown is back, unchanged, the
+// caret in the field.
 test('the eye shows the message rendered, then gives the raw Markdown back to edit', async fixtures => {
   const { browser, screen } = fixtures
   const name = `Composer preview ${String(Date.now())}`
   await createRoom(name, 'Preview before sending')
   await signIn(fixtures)
+  await setMarkdownPreview(fixtures, true)
+  await screen.getByTestId('nav-chat').click()
   await openRoom(fixtures, name)
   const input = screen.getByTestId('composer-input')
   const eye = screen.getByTestId('composer-preview-toggle')
@@ -72,49 +137,87 @@ test('the eye shows the message rendered, then gives the raw Markdown back to ed
   await expect(screen.getByTestId('composer-preview')).toHaveCount(0)
   await expect(eye).toHaveAttribute('aria-pressed', 'false')
   await expect(eye).toBeDisabled()
+
+  await setMarkdownPreview(fixtures, false)
 })
 
-// « L'oeil doit être dans le coin en haut à droite, au-dessus du bouton bleu
-// d'envoi » (Clément, 2026-11-25): on the top edge of the field, at its
-// right, over Send; it keeps that place while the preview shows.
-test('the eye sits in the top-right corner of the field, above Send', async fixtures => {
+// Clément, 2026-11-25 (reverses D807, back to D803): the eye sits in the row
+// of the tool buttons, right after « Aa », before the smiley, under the
+// text; nothing at the top right of the text any more. The classic layout
+// has no « Aa »: the eye ends its formats bar, over the text.
+test('the eye sits in the row of tools right after « Aa », and ends the formats bar of the classic composer', async fixtures => {
   const { screen } = fixtures
   const name = `Preview eye ${String(Date.now())}`
   await createRoom(name, 'Where the eye is')
   await signIn(fixtures)
+  await setMarkdownPreview(fixtures, true)
+  await screen.getByTestId('nav-chat').click()
   await openRoom(fixtures, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
   await input.pressSequentially('Salut **ça va** ?')
   const eye = screen.getByTestId('composer-preview-toggle')
   await expect(eye).toBeEnabled()
-  await expect(screen.getByTestId('composer-send')).toBeVisible()
 
-  const field = (await screen.getByTestId('composer-field').boundingBox())!
-  const send = (await screen.getByTestId('composer-send').boundingBox())!
+  const aa = (await screen
+    .getByTestId('composer-formatting-toggle')
+    .boundingBox())!
+  const emoji = (await screen.getByTestId('composer-emoji').boundingBox())!
+  const text = (await input.boundingBox())!
   const before = (await eye.boundingBox())!
-  // Top-right corner of the field: inside it, close to its right and top edges
-  expect(before.x).toBeGreaterThanOrEqual(field.x)
-  expect(before.x + before.width).toBeLessThanOrEqual(field.x + field.width + 1)
-  expect(field.x + field.width - (before.x + before.width)).toBeLessThan(16)
-  expect(before.y).toBeGreaterThanOrEqual(field.y - 1)
-  expect(before.y - field.y).toBeLessThan(16)
-  // Above Send: over the text, its centre within the span of Send
-  expect(before.y + before.height).toBeLessThanOrEqual(send.y + 1)
-  const centre = before.x + before.width / 2
-  expect(centre).toBeGreaterThanOrEqual(send.x)
-  expect(centre).toBeLessThanOrEqual(send.x + send.width)
+  // One row with « Aa »: same middle line, under the text
+  const middle = (box: { y: number; height: number }): number =>
+    box.y + box.height / 2
+  expect(Math.abs(middle(before) - middle(aa))).toBeLessThanOrEqual(2)
+  expect(before.y).toBeGreaterThanOrEqual(text.y + text.height - 1)
+  // Right after « Aa », before the smiley, nothing between them
+  expect(before.x).toBeGreaterThanOrEqual(aa.x + aa.width - 1)
+  expect(before.x - (aa.x + aa.width)).toBeLessThan(12)
+  expect(before.x + before.width).toBeLessThanOrEqual(emoji.x + 1)
 
-  // On: the eye has not moved, the field has not jumped
+  // On: the eye stays in its place, to go back
   await eye.click()
   await expect(screen.getByTestId('composer-preview')).toBeVisible()
   const during = (await eye.boundingBox())!
   expect(Math.abs(during.x - before.x)).toBeLessThanOrEqual(1)
-  expect(Math.abs(during.y - before.y)).toBeLessThanOrEqual(1)
-  const fieldDuring = (await screen
-    .getByTestId('composer-field')
+  await eye.click()
+  await expect(screen.getByTestId('composer-input')).toBeVisible()
+
+  // The classic composer: the eye at the end of the formats bar, over the text
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('composer-style-classic').click()
+  await expect(screen.getByTestId('composer-style-classic')).toBeChecked()
+  await screen.getByTestId('nav-chat').click()
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('composer-formatting')).toBeVisible()
+  const classicEye = (await screen
+    .getByTestId('composer-preview-toggle')
     .boundingBox())!
-  expect(Math.abs(fieldDuring.y - field.y)).toBeLessThanOrEqual(1)
+  const lastFormat = (await screen
+    .getByTestId('format-code_block')
+    .boundingBox())!
+  const classicText = (await screen
+    .getByTestId('composer-input')
+    .boundingBox())!
+  expect(classicEye.x).toBeGreaterThanOrEqual(
+    lastFormat.x + lastFormat.width - 1
+  )
+  expect(Math.abs(middle(classicEye) - middle(lastFormat))).toBeLessThanOrEqual(
+    2
+  )
+  expect(classicEye.y + classicEye.height).toBeLessThanOrEqual(
+    classicText.y + 1
+  )
+
+  // Back to the defaults for the tests that follow in this browser
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('composer-style-new').click()
+  await expect(screen.getByTestId('composer-style-new')).toBeChecked()
+  const toggle = screen.getByRole('switch', { name: 'Markdown preview' })
+  await toggle.click()
+  await expect(toggle).not.toBeChecked()
 })
 
 // « / » at the start of a line lists the block formats (Quentin, 2026-11-25):

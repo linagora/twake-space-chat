@@ -954,7 +954,8 @@
     },
     "accessibility": "Barrierefreiheit",
     "grayscale": "Graustufen (Farbenblindheit)",
-    "highContrast": "Hoher Kontrast"
+    "highContrast": "Hoher Kontrast",
+    "markdownPreview": "Markdown-Vorschau"
   },
   "frame": {
     "offline": "Sie sind offline. Der Chat wird aktualisiert, sobald die Verbindung wieder da ist.",
