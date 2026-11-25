@@ -240,8 +240,9 @@ interface Screen {
  * for a channel where only moderators post.
  */
 async function openThread({
-  mayPost = true
-}: { mayPost?: boolean } = {}): Promise<Screen> {
+  mayPost = true,
+  levelPending = false
+}: { mayPost?: boolean; levelPending?: boolean } = {}): Promise<Screen> {
   mockPath = `/rooms/${ROOM}`
   mockSearch = new URLSearchParams(`thread=${ROOT}`)
   mockLocationState = null
@@ -294,6 +295,10 @@ async function openThread({
   ])
   const roomManagement = new InMemoryRoomManagement(ME)
   roomManagement.permissions.set(ROOM, NO_PERMISSIONS)
+  if (levelPending) {
+    // The power level of the user is never answered
+    roomManagement.fetchPermissions = () => new Promise(() => undefined)
+  }
   roomManagement.members.set(ROOM, [
     member(ME, 'Me'),
     member(BOB, 'Bob'),
@@ -455,8 +460,10 @@ describe('Reply inside a thread, as in the room (D88 reversed)', () => {
     const menu = await openMenuOf('Why not')
 
     expect(
-      within(menu).getByRole('menuitem', { name: 'chat.reply' })
-    ).toHaveAttribute('data-testid', 'message-reply')
+      within(menu)
+        .getByRole('menuitem', { name: 'chat.reply' })
+        .getAttribute('data-testid')
+    ).toBe('message-reply')
   })
 
   it('offers « Reply » in the menu of a message of the user too', async () => {
@@ -490,10 +497,10 @@ describe('Reply inside a thread, as in the room (D88 reversed)', () => {
     await openThread()
 
     expect(
-      within(threadReply('Why not')).getByRole('button', {
-        name: 'chat.reply'
-      })
-    ).toHaveAttribute('data-testid', 'message-reply-quick')
+      within(threadReply('Why not'))
+        .getByRole('button', { name: 'chat.reply' })
+        .getAttribute('data-testid')
+    ).toBe('message-reply-quick')
   })
 
   it('shows « Replying to » the author in the thread composer once « Reply » is pressed', async () => {
@@ -532,7 +539,8 @@ describe('Reply inside a thread, as in the room (D88 reversed)', () => {
     await waitFor(() => {
       expect(
         within(threadReply('Count me in')).getByTestId('message-quote')
-      ).toHaveTextContent('Why not')
+          .textContent
+      ).toContain('Why not')
     })
     expect(repository.threadReplies).toEqual([
       expect.objectContaining({
@@ -596,6 +604,17 @@ describe('Reply inside a thread, as in the room (D88 reversed)', () => {
     expect(
       within(menu).queryByRole('menuitem', { name: 'chat.reply' })
     ).toBeNull()
+  })
+
+  it('offers « Reply » while the power level of the user is not read yet, as the room does', async () => {
+    // Where only moderators post, the level not known yet does not hide it
+    await openThread({ mayPost: false, levelPending: true })
+
+    expect(
+      within(threadReply('Why not')).queryByRole('button', {
+        name: 'chat.reply'
+      })
+    ).not.toBeNull()
   })
 })
 
