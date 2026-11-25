@@ -160,7 +160,6 @@ import {
   makeSetSaved
 } from '@/application/useCases/messageExtras'
 import { makeMoveToSpace } from '@/application/useCases/moveToSpace'
-import { makeRoomMeetings } from '@/application/useCases/roomMeetings'
 import { makeMoveToThread } from '@/application/useCases/moveToThread'
 import {
   makeFetchSyncState,
@@ -266,6 +265,7 @@ import {
   makeFetchConversationOf,
   makeAdoptConversation
 } from '@/application/useCases/roomManagement'
+import { makeRoomMeetings } from '@/application/useCases/roomMeetings'
 import {
   makeFetchRoomNotificationPrefs,
   makeSetRoomNotificationPrefs

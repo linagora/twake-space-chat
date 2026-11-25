@@ -93,7 +93,7 @@
   },
   "src/adapters/matrix/MatrixPins.ts": {
     "no-restricted-syntax": {
-      "count": 2
+      "count": 1
     }
   },
   "src/adapters/matrix/MatrixPolls.ts": {
