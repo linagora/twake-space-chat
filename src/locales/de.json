@@ -760,6 +760,7 @@
     "identityChanged": "%{name} hat neue Sicherheitsschlüssel (neues Gerät oder neue Anmeldung). Sie schützen Ihre Nachrichten: Prüfen Sie, ob es wirklich diese Person ist. Wenn Sie es erwartet haben, tippen Sie auf OK; sonst fragen Sie nach, bevor Sie schreiben.",
     "identityLine": "%{name} hat neue Sicherheitsschlüssel (neues Gerät oder neue Anmeldung).",
     "bot": "Bot",
+    "botNote": "Automatisiertes Konto: keine Anrufe oder Direktnachrichten",
     "ignore": "Nutzer blockieren",
     "unignore": "Nutzer entsperren",
     "ignoreTitle": "%{name} blockieren?",

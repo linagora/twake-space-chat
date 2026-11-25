@@ -40,7 +40,8 @@ export function PersonHero({
   avatarUrl,
   isBot,
   component,
-  isInDetailHero = false
+  isInDetailHero = false,
+  note
 }: {
   /** Null while the other person of a direct room is not known yet. */
   userId: string | null
@@ -52,6 +53,8 @@ export function PersonHero({
   component: 'h2' | 'h3'
   /** In the grey head of a detail page, which gives the space around it. */
   isInDetailHero?: boolean
+  /** A line under the name, before the status (the note of a bot). */
+  note?: string
 }): ReactElement {
   const { t } = useI18n()
   const [isPhotoLarge, setIsPhotoLarge] = useState(false)
@@ -95,6 +98,15 @@ export function PersonHero({
       <HeroName name={name} component={component}>
         <PersonBadges userId={userId} isBot={isBot} />
       </HeroName>
+      {note ? (
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          data-testid="profile-bot-note"
+        >
+          {note}
+        </Typography>
+      ) : null}
       <StatusLines userId={userId} />
     </PanelHero>
   )
@@ -163,6 +175,36 @@ function useIsVerifiedAssistant(userId: string | null): boolean {
   return isAssistant && isVerified
 }
 
+/**
+ * Whether a person is drawn as a bot: a member the commands mark as one
+ * (D27), or the listener of the suggestions, though no command says so (D74).
+ *
+ * Used by: PersonBadges (the « Bot » badge), useBotKind.
+ */
+function useIsShownAsBot(userId: string | null, isBot: boolean): boolean {
+  const { app } = useChatApp()
+  return isBot || userId === app.rooms.channelSuggestions?.userId
+}
+
+/** A person, the user's own assistant (whom they write to), or another bot. */
+export type BotKind = 'person' | 'myAssistant' | 'bot'
+
+/**
+ * What a person is for the actions of a profile: a bot takes no call, and
+ * only the user's own assistant takes their messages (Clément, 2026-11-25).
+ *
+ * How it works: the bot test of the « Bot » badge, then the assistant ToM
+ * gives (useIsMyAssistant, a TanStack query): `bot` until that is read.
+ *
+ * Used by: ProfilePanel (its note and its tiles).
+ */
+export function useBotKind(userId: string, isBot: boolean): BotKind {
+  const isShownAsBot = useIsShownAsBot(userId, isBot)
+  const isMyAssistant = useIsMyAssistant().isUser(userId)
+  if (!isShownAsBot) return 'person'
+  return isMyAssistant ? 'myAssistant' : 'bot'
+}
+
 /** After the name: « Bot », and « Verified by Twake » for the assistant. */
 function PersonBadges({
   userId,
@@ -172,11 +214,8 @@ function PersonBadges({
   isBot: boolean
 }): ReactElement {
   const { t } = useI18n()
-  const { app } = useChatApp()
   const isVerifiedAssistant = useIsVerifiedAssistant(userId)
-  // The listener of the suggestions is a bot to the eye, though no command
-  // says so (D74)
-  const isShownAsBot = isBot || userId === app.rooms.channelSuggestions?.userId
+  const isShownAsBot = useIsShownAsBot(userId, isBot)
   return (
     <>
       {isShownAsBot ? <BotBadge label={t('profile.bot')} /> : null}

@@ -111,6 +111,23 @@ describe('readMessages', () => {
     ])
   })
 
+  // « IA de Clément » is @cguyon-bot: its messages carry the « Bot » badge
+  it('marks a message of an account whose id ends in « -bot » as from a bot, not one of a person', async () => {
+    const room = makeRoom()
+    await room.addLiveEvents(
+      [
+        makeEvent('$1', '@cguyon-bot:linagora.com', 'Bonjour', undefined, 1),
+        makeEvent('$2', '@robot:linagora.com', 'hi', undefined, 2)
+      ],
+      { addToState: false }
+    )
+
+    expect(readMessages(room, ME).map(message => message.isFromBot)).toEqual([
+      true,
+      false
+    ])
+  })
+
   it('names the author of an event outside the timeline by its room member', () => {
     const room = makeRoom()
     setPierre(room, '$join', { displayname: 'Pierre' })
