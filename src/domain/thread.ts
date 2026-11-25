@@ -10,12 +10,22 @@ export interface ThreadReply {
   sentAt: number
 }
 
+/** A person who replied in a thread: an avatar of its row. */
+export interface ThreadReplier {
+  userId: string
+  name: string
+  /** `mxc://` picture, null when the person has none. */
+  avatarUrl: string | null
+}
+
 /** What the card of a thread shows under its root message (DECISION.md, D3). */
 export interface ThreadSummary {
   threadId: string
   title: string
   replyCount: number
   lastReply: ThreadReply | null
+  /** Each person who replied once, the most recent replier first. */
+  repliers: ThreadReplier[]
   unread: UnreadCount
   /** The user wrote in the thread or follows it. */
   isParticipating: boolean

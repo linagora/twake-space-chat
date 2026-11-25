@@ -165,7 +165,7 @@
       "canceled": "Отменён"
     },
     "thread": "Ветка",
-    "messageCount": "%{smart_count} сообщение |||| %{smart_count} сообщения |||| %{smart_count} сообщений",
+    "commentCount": "%{smart_count} комментарий |||| %{smart_count} комментария |||| %{smart_count} комментариев",
     "download": "Скачать %{name}",
     "openImage": "Открыть %{name}",
     "openAttachment": "Открыть %{name}",
@@ -299,6 +299,8 @@
     "moveToThread": "Переместить в ветку",
     "moveToThreadFailed": "Не удалось переместить сообщение.",
     "moveToThreadOriginalKept": "Перемещено в ветку, но оригинал не удалось удалить.",
+    "moveToThreadNoThreads": "В этой беседе нет веток",
+    "moveToThreadLoadFailed": "Не удалось загрузить ветки.",
     "noMessagesHint": "Отправьте сообщение или нажмите на приветствие",
     "pinned": "Закреплённое сообщение",
     "pinnedAll": "Все закреплённые сообщения",

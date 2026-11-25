@@ -212,4 +212,53 @@ describe('quietLogger', () => {
       expect(console.error).toHaveBeenCalledWith('Error sending event', error)
     })
   })
+
+  // A tab came back after a while and showed no new message (Dia, v0.17.2,
+  // 2026-11-25): something threw while the SDK read a sliding sync response,
+  // the loop ended for good and the SDK said so at the info level only. The
+  // end of the sync is an error of the SDK: it reaches the sink as one.
+  describe('the end of the sync, which the SDK logs as info (client.js startClient)', () => {
+    const ABORTED = 'Sync startup aborted with an error:'
+    let sink: jest.Mock<undefined, [string, DiagnosticCause?]>
+    beforeEach(() => {
+      sink = jest.fn<undefined, [string, DiagnosticCause?]>()
+      setSdkErrorSink(sink)
+    })
+    afterEach(() => {
+      setSdkErrorSink(() => undefined)
+      jest.restoreAllMocks()
+    })
+
+    it('is reported with the class of what ended it, never its message', () => {
+      quietLogger.info(ABORTED, new TypeError(`no room ${SECRET}`))
+
+      expect(sink).toHaveBeenCalledTimes(1)
+      expect(sink).toHaveBeenCalledWith(ABORTED, { errorClass: 'TypeError' })
+      expect(JSON.stringify(sink.mock.calls)).not.toContain(SECRET)
+    })
+
+    it('carries the code of a server error that ended it', () => {
+      quietLogger.info(ABORTED, forbidden())
+
+      expect(sink).toHaveBeenCalledWith(ABORTED, {
+        errcode: 'M_FORBIDDEN',
+        httpStatus: 403,
+        errorClass: 'MatrixError'
+      })
+    })
+
+    it('is reported from a child logger too', () => {
+      quietLogger.getChild('sync').info(ABORTED, new Error('x'))
+
+      expect(sink).toHaveBeenCalledTimes(1)
+    })
+
+    it('leaves every other info message of the SDK silent', () => {
+      quietLogger.info('Sync startup', new Error('x'))
+      quietLogger.info(`Joined ${SECRET}`)
+      quietLogger.info(new Error('x'))
+
+      expect(sink).not.toHaveBeenCalled()
+    })
+  })
 })

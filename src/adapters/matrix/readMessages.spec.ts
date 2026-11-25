@@ -41,6 +41,41 @@ const setPierre = (room: Room, eventId: string, content: object): void =>
       })
     ])
 
+/** A reply (`m.in_reply_to`), in a thread only when `relatesTo` says so. */
+const makeReply = (
+  eventId: string,
+  sender: string,
+  answeredId: string,
+  ts: number,
+  relatesTo: object = {}
+): MatrixEvent =>
+  new MatrixEvent({
+    event_id: eventId,
+    room_id: ROOM_ID,
+    sender,
+    type: EventType.RoomMessage,
+    origin_server_ts: ts,
+    content: {
+      msgtype: 'm.text',
+      body: `reply ${eventId}`,
+      'm.relates_to': {
+        'm.in_reply_to': { event_id: answeredId },
+        ...relatesTo
+      }
+    }
+  })
+
+/** Pierre's message `$A` starts a thread: one reply in it, by Pierre. */
+async function roomWithThreadOnA(): Promise<Room> {
+  const room = makeRoom()
+  const root = makeEvent('$A', PIERRE, 'shall we ship?', undefined, 1)
+  await room.addLiveEvents([root], { addToState: false })
+  room
+    .createThread('$A', root, [], false)
+    .addEvents([makeEvent('$inThread', PIERRE, 'friday', '$A', 2)], false)
+  return room
+}
+
 /** Pierre wrote as « Pierre », no picture, then set a picture and a new name. */
 async function roomWherePierreChangedAfterWriting(): Promise<Room> {
   const room = makeRoom()
@@ -142,6 +177,50 @@ describe('readMessages', () => {
       title: 'azdazdzad',
       replyCount: 1
     })
+  })
+
+  // Thread membership is the m.thread relation (spec): a plain reply to a
+  // thread root is a message of the main timeline, and so is a reply to it
+  it('shows a plain reply to the root of a thread in the conversation, and the reply quoting it', async () => {
+    const room = await roomWithThreadOnA()
+    await room.addLiveEvents([makeReply('$B', ME, '$A', 3)], {
+      addToState: false
+    })
+    await room.addLiveEvents([makeReply('$C', PIERRE, '$B', 4)], {
+      addToState: false
+    })
+
+    const messages = readMessages(room, ME)
+
+    expect(messages.map(message => message.id)).toEqual(['$A', '$B', '$C'])
+    expect(messages[2]?.replyTo?.messageId).toBe('$B')
+  })
+
+  it('keeps a plain reply to the root of a thread out of the thread window', async () => {
+    const room = await roomWithThreadOnA()
+    await room.addLiveEvents([makeReply('$B', ME, '$A', 3)], {
+      addToState: false
+    })
+
+    expect(
+      readThreadMessages(room, '$A', ME)?.map(message => message.id)
+    ).toEqual(['$A', '$inThread'])
+  })
+
+  it('keeps a reply sent in the thread of a root out of the conversation, with its reply fallback', async () => {
+    const room = await roomWithThreadOnA()
+    await room.addLiveEvents(
+      [
+        makeReply('$inThread2', ME, '$inThread', 3, {
+          rel_type: 'm.thread',
+          event_id: '$A',
+          is_falling_back: true
+        })
+      ],
+      { addToState: false }
+    )
+
+    expect(readMessages(room, ME).map(message => message.id)).toEqual(['$A'])
   })
 
   it('shows an edited message once, with its new text', async () => {

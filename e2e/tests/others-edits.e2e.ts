@@ -128,21 +128,22 @@ test("in a thread, bob's edit and deletion of a reply update the thread window a
   await signIn(fixtures)
   await openRoom(fixtures, name)
 
-  // The card shows the last reply; the window opens from it. One thread,
-  // one card: not the order of the timelines, which the window adds to
+  // The card counts the replies (no preview since the Figma row of
+  // 2026-11-25); the window opens from it. One thread, one card: not the
+  // order of the timelines, which the window adds to
   const card = screen.getByTestId('thread-card')
-  await expect(card).toContainText(original, { timeout: 30_000 })
+  await expect(card).toContainText('2 comments', { timeout: 30_000 })
   await card.click()
   const thread = screen.getByTestId('thread-panel').getByTestId('timeline')
   await expect(thread).toContainText(original, { timeout: 30_000 })
 
-  // The edit: in the window and on the card
+  // The edit: in the window; on the card, no new comment
   await bobEdits(roomId, replyId, fixed)
   await expect(
     thread.getByTestId('message').filter({ hasText: fixed })
   ).toContainText('(edited)', { timeout: 30_000 })
   await expect(thread).not.toContainText(original)
-  await expect(card).toContainText(fixed)
+  await expect(card).toContainText('2 comments')
   await expect(card).not.toContainText(original)
 
   // The deletion: a notice in the window, the text gone from both
