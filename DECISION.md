@@ -11165,7 +11165,7 @@ In a thread window, the menu of a message (right click, « … ») and its hover
 - **Reactions on a tile**: no plate under the pills, already opaque; the « +N » alone gets the paper.
 - `src/ui/SettingsScreen.tsx`, `src/ds/SettingsList`, `src/ds/ListRow`, `src/ds/RoomRow`, `src/ds/HoverActionItem`, `src/ui/ContactsScreen.tsx`, `ActivityScreen.tsx`, `ContactSections.tsx`, `ChatRows.tsx`, `src/ds/AlbumGrid`, `src/ui/watchLongPress.ts`, `MessageItem.tsx`, `src/ds/MessageToolbar`; specs `SettingsScreen.profileEntry.spec.tsx`, `ImageAlbum.longPress.spec.tsx`; e2e `settings-profile-album-touch.e2e.ts` (nightly).
 
-## Dxxx. A preview of the Markdown in the composer, and the block formats after « / » (asked by Clément and Quentin, 2026-11-25; updates D35, D675)
+## D803. A preview of the Markdown in the composer, and the block formats after « / » (asked by Clément and Quentin, 2026-11-25; updates D35, D675)
 
 Clément was asked for a preview of the Markdown from the field itself: an eye button that renders « Salut **ça va** ? » in place. Quentin asked for a menu of blocks after « / », as in BlockNote or Notion. Both keep the Markdown as the model of the composer (D35): the eye changes what the field shows, « / » writes Markdown.
 
