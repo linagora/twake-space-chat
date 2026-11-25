@@ -29,6 +29,70 @@ function renderTimeline(count: number | null, onClick = jest.fn()): void {
   )
 }
 
+/** A ResizeObserver whose report the test sends; returns that report. */
+function observeResizes(): () => void {
+  let resized = (): void => undefined
+  globalThis.ResizeObserver = class {
+    constructor(callback: ResizeObserverCallback) {
+      resized = () => {
+        callback([], this)
+      }
+    }
+    observe = jest.fn()
+    unobserve = jest.fn()
+    disconnect = jest.fn()
+  }
+  return () => {
+    resized()
+  }
+}
+
+/**
+ * A timeline laid out at `layout` (jsdom lays nothing out), its scrollTop
+ * held between 0 and the bottom as a browser does.
+ */
+function renderLaidOut(
+  isAtBottom: boolean,
+  layout: { scrollHeight: number; clientHeight: number }
+): {
+  element: HTMLDivElement
+  size: { scrollHeight: number; clientHeight: number; scrollTop: number }
+  atBottom: { current: boolean }
+  onScroll: jest.Mock
+  resized: () => void
+} {
+  const resized = observeResizes()
+  const onScroll = jest.fn()
+  const scroller = createRef<HTMLDivElement>()
+  const atBottom = { current: isAtBottom }
+  renderWithTheme(
+    <Timeline
+      label="Messages"
+      scroller={scroller}
+      atBottom={atBottom}
+      onScroll={onScroll}
+    >
+      <p>hello</p>
+    </Timeline>
+  )
+  const element = scroller.current
+  if (!element) throw new Error('no scroller')
+  const size = { ...layout, scrollTop: 0 }
+  for (const key of ['scrollHeight', 'clientHeight'] as const) {
+    Object.defineProperty(element, key, { get: () => size[key] })
+  }
+  Object.defineProperty(element, 'scrollTop', {
+    get: () => size.scrollTop,
+    set: (value: number) => {
+      size.scrollTop = Math.max(
+        0,
+        Math.min(value, size.scrollHeight - size.clientHeight)
+      )
+    }
+  })
+  return { element, size, atBottom, onScroll, resized }
+}
+
 describe('Timeline', () => {
   // jsdom lays nothing out: a list 100 px high (0 is a list put away)
   beforeAll(() => {
@@ -64,17 +128,7 @@ describe('Timeline', () => {
   })
 
   it('tells the reader the bottom came to them when the list shrinks', () => {
-    let resized = (): void => undefined
-    globalThis.ResizeObserver = class {
-      constructor(callback: ResizeObserverCallback) {
-        resized = () => {
-          callback([], this)
-        }
-      }
-      observe = jest.fn()
-      unobserve = jest.fn()
-      disconnect = jest.fn()
-    }
+    const resized = observeResizes()
     const onScroll = jest.fn()
     const scroller = createRef<HTMLDivElement>()
     renderWithTheme(
@@ -95,17 +149,7 @@ describe('Timeline', () => {
   })
 
   it('does not take a list put away for a reader at the bottom', () => {
-    let resized = (): void => undefined
-    globalThis.ResizeObserver = class {
-      constructor(callback: ResizeObserverCallback) {
-        resized = () => {
-          callback([], this)
-        }
-      }
-      observe = jest.fn()
-      unobserve = jest.fn()
-      disconnect = jest.fn()
-    }
+    const resized = observeResizes()
     const onScroll = jest.fn()
     const scroller = createRef<HTMLDivElement>()
     renderWithTheme(
@@ -127,41 +171,9 @@ describe('Timeline', () => {
   })
 
   it('stays at the bottom when its content grows before the scroll event of its own pin', () => {
-    let resized = (): void => undefined
-    globalThis.ResizeObserver = class {
-      constructor(callback: ResizeObserverCallback) {
-        resized = () => {
-          callback([], this)
-        }
-      }
-      observe = jest.fn()
-      unobserve = jest.fn()
-      disconnect = jest.fn()
-    }
-    const onScroll = jest.fn()
-    const scroller = createRef<HTMLDivElement>()
-    const atBottom = { current: true }
-    renderWithTheme(
-      <Timeline
-        label="Messages"
-        scroller={scroller}
-        atBottom={atBottom}
-        onScroll={onScroll}
-      >
-        <p>hello</p>
-      </Timeline>
-    )
-    const element = scroller.current
-    if (!element) throw new Error('no scroller')
-    const size = { scrollHeight: 1000, clientHeight: 500, scrollTop: 0 }
-    for (const key of ['scrollHeight', 'clientHeight'] as const) {
-      Object.defineProperty(element, key, { get: () => size[key] })
-    }
-    Object.defineProperty(element, 'scrollTop', {
-      get: () => size.scrollTop,
-      set: (value: number) => {
-        size.scrollTop = Math.min(value, size.scrollHeight - size.clientHeight)
-      }
+    const { element, size, atBottom, onScroll, resized } = renderLaidOut(true, {
+      scrollHeight: 1000,
+      clientHeight: 500
     })
     // The window widened: the list goes down to the bottom
     resized()
@@ -192,41 +204,9 @@ describe('Timeline', () => {
   // 61 px more before the scroll event, which took the reader for gone: the
   // unread message stayed below the edge and was never read
   it('stays at the bottom when its content grows before the scroll event of a move to the bottom made by its owner', () => {
-    let resized = (): void => undefined
-    globalThis.ResizeObserver = class {
-      constructor(callback: ResizeObserverCallback) {
-        resized = () => {
-          callback([], this)
-        }
-      }
-      observe = jest.fn()
-      unobserve = jest.fn()
-      disconnect = jest.fn()
-    }
-    const onScroll = jest.fn()
-    const scroller = createRef<HTMLDivElement>()
-    const atBottom = { current: true }
-    renderWithTheme(
-      <Timeline
-        label="Messages"
-        scroller={scroller}
-        atBottom={atBottom}
-        onScroll={onScroll}
-      >
-        <p>hello</p>
-      </Timeline>
-    )
-    const element = scroller.current
-    if (!element) throw new Error('no scroller')
-    const size = { scrollHeight: 1572, clientHeight: 663, scrollTop: 0 }
-    for (const key of ['scrollHeight', 'clientHeight'] as const) {
-      Object.defineProperty(element, key, { get: () => size[key] })
-    }
-    Object.defineProperty(element, 'scrollTop', {
-      get: () => size.scrollTop,
-      set: (value: number) => {
-        size.scrollTop = Math.min(value, size.scrollHeight - size.clientHeight)
-      }
+    const { element, size, atBottom, onScroll, resized } = renderLaidOut(true, {
+      scrollHeight: 1572,
+      clientHeight: 663
     })
 
     // The room opens at its bottom: its owner says so, then goes down
@@ -246,32 +226,10 @@ describe('Timeline', () => {
   })
 
   it('lets the reader leave the bottom after a move to the bottom made by its owner', () => {
-    const onScroll = jest.fn()
-    const scroller = createRef<HTMLDivElement>()
-    const atBottom = { current: true }
-    renderWithTheme(
-      <Timeline
-        label="Messages"
-        scroller={scroller}
-        atBottom={atBottom}
-        onScroll={onScroll}
-      >
-        <p>hello</p>
-      </Timeline>
-    )
-    const element = scroller.current
-    if (!element) throw new Error('no scroller')
-    const size = { scrollHeight: 1572, clientHeight: 663, scrollTop: 0 }
-    for (const key of ['scrollHeight', 'clientHeight'] as const) {
-      Object.defineProperty(element, key, { get: () => size[key] })
-    }
-    Object.defineProperty(element, 'scrollTop', {
-      get: () => size.scrollTop,
-      set: (value: number) => {
-        size.scrollTop = Math.min(value, size.scrollHeight - size.clientHeight)
-      }
+    const { element, size, atBottom, onScroll } = renderLaidOut(true, {
+      scrollHeight: 1572,
+      clientHeight: 663
     })
-    atBottom.current = true
     element.scrollTop = element.scrollHeight
     fireEvent.scroll(element)
 
@@ -281,6 +239,54 @@ describe('Timeline', () => {
 
     expect(atBottom.current).toBe(false)
     expect(onScroll).toHaveBeenLastCalledWith(false)
+    // Not brought back down: they read where they went
+    expect(size.scrollTop).toBe(600)
+  })
+
+  it('stays at the bottom through two moves of its owner there in a row', () => {
+    const { element, size, atBottom, onScroll } = renderLaidOut(true, {
+      scrollHeight: 1572,
+      clientHeight: 663
+    })
+    // The room opens at its bottom; the separator comes before the event
+    element.scrollTop = element.scrollHeight
+    size.scrollHeight = 1633
+    fireEvent.scroll(element)
+    expect(size.scrollTop).toBe(970)
+    // The event of the list going down to the new bottom
+    fireEvent.scroll(element)
+
+    // The reader sends a message: their owner goes down to it, and the
+    // message grows by 16 px before the event of that move
+    size.scrollHeight = 1700
+    element.scrollTop = element.scrollHeight
+    size.scrollHeight = 1716
+    fireEvent.scroll(element)
+
+    expect(atBottom.current).toBe(true)
+    expect(onScroll).toHaveBeenLastCalledWith(true)
+    expect(size.scrollTop).toBe(1716 - 663)
+  })
+
+  it('is at the bottom again for a reader who scrolls back to less than 16 px from it', () => {
+    const { element, size, atBottom, onScroll } = renderLaidOut(false, {
+      scrollHeight: 1000,
+      clientHeight: 500
+    })
+    size.scrollTop = 200
+    fireEvent.scroll(element)
+    expect(atBottom.current).toBe(false)
+
+    // 16 px above the bottom: the last message is not on screen whole
+    size.scrollTop = 484
+    fireEvent.scroll(element)
+    expect(atBottom.current).toBe(false)
+    expect(onScroll).toHaveBeenLastCalledWith(false)
+
+    size.scrollTop = 485
+    fireEvent.scroll(element)
+    expect(atBottom.current).toBe(true)
+    expect(onScroll).toHaveBeenLastCalledWith(true)
   })
 
   // Clément, 2026-11-19 (reverses the timeline part of D255): the bar of the
