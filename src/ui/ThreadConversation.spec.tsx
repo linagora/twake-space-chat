@@ -167,6 +167,60 @@ describe('ThreadConversation', () => {
     reply.remove()
   })
 
+  // Bug of 2026-11-25 (unread not cleared): the thread pins itself down
+  // (848), its replies come and it goes down to them (909), the last one
+  // grows 61 px before the one scroll event. The move is the thread's, not
+  // the reader's: it goes through the Timeline (moveToBottom), which keeps
+  // the reader at the bottom
+  it('keeps the reader at the bottom when its replies grow before the scroll event of its move down to them', async () => {
+    let resized = (): void => undefined
+    const stub = globalThis.ResizeObserver
+    globalThis.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        resized = () => {
+          callback([], this)
+        }
+      }
+      observe = jest.fn()
+      unobserve = jest.fn()
+      disconnect = jest.fn()
+    }
+    document.elementFromPoint = () => null
+    const replies = Promise.withResolvers<Message[]>()
+    mockThread.mockReturnValueOnce(replies.promise)
+    renderThread()
+    const list = screen.getByRole('log', { name: 'chat.threadTimeline' })
+    const size = { scrollHeight: 1511, clientHeight: 663, scrollTop: 0 }
+    for (const key of ['scrollHeight', 'clientHeight'] as const) {
+      Object.defineProperty(list, key, { get: () => size[key] })
+    }
+    Object.defineProperty(list, 'scrollTop', {
+      get: () => size.scrollTop,
+      set: (value: number) => {
+        size.scrollTop = Math.max(
+          0,
+          Math.min(value, size.scrollHeight - size.clientHeight)
+        )
+      }
+    })
+    resized()
+    expect(size.scrollTop).toBe(848)
+
+    size.scrollHeight = 1572
+    replies.resolve([
+      aMessage({ id: '$root', isOwn: false }),
+      aMessage({ id: '$reply', isOwn: false })
+    ])
+    await waitFor(() => {
+      expect(size.scrollTop).toBe(909)
+    })
+    size.scrollHeight = 1633
+    fireEvent.scroll(list)
+
+    expect(size.scrollTop).toBe(1633 - 663)
+    globalThis.ResizeObserver = stub
+  })
+
   describe('a file dragged over the thread (D93, D737)', () => {
     const photo = new File(['x'], 'shot.png', { type: 'image/png' })
     const dragged = { dataTransfer: { types: ['Files'], files: [photo] } }
