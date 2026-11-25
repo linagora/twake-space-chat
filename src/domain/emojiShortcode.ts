@@ -4,11 +4,13 @@ export interface EmojiShortcode {
   emoji: string
 }
 
-// ponytail: the names of gemoji (GitHub, Slack) for the emojis of the picker
-// and a few more, written by hand; the full set (emojibase-data) when users
-// ask for one
+/** Shortcode and emoji, in the order they are offered. */
+export type ShortcodeTable = readonly (readonly [string, string])[]
+
+// The favourites, written by hand: offered first, and the only names until
+// the full set (`buildShortcodeTable`) is loaded
 // prettier-ignore
-const SHORTCODES: readonly (readonly [string, string])[] = [
+const SHORTCODES: ShortcodeTable = [
   ['grinning', '😀'], ['smiley', '😃'], ['smile', '😄'], ['grin', '😁'],
   ['laughing', '😆'], ['sweat_smile', '😅'], ['joy', '😂'], ['rofl', '🤣'],
   ['slightly_smiling_face', '🙂'], ['upside_down_face', '🙃'],
@@ -35,24 +37,47 @@ const SHORTCODES: readonly (readonly [string, string])[] = [
 const LIMIT = 8
 
 /**
+ * The favourites, then every emoji of `emojis` (the order of the picker) with
+ * its names in each source (emojibase-data `shortcodes/*.json`, keyed by
+ * hexcode), a name taken once.
+ */
+export function buildShortcodeTable(
+  emojis: readonly { hexcode: string; unicode: string }[],
+  ...sources: readonly Record<string, string | readonly string[]>[]
+): ShortcodeTable {
+  const taken = new Set(SHORTCODES.map(([shortcode]) => shortcode))
+  const table = [...SHORTCODES]
+  for (const { hexcode, unicode } of emojis)
+    for (const source of sources)
+      for (const shortcode of [source[hexcode] ?? []].flat())
+        if (!taken.has(shortcode)) {
+          taken.add(shortcode)
+          table.push([shortcode, unicode])
+        }
+  return table
+}
+
+/**
  * The emojis whose name holds `query`: the one it names first (`smile`
  * before `smiley`), then those it starts, then the others, in the order of
- * the table; at most 8. Those `keep` refuses (not drawn by the device) leave
- * their slot to the next.
+ * the table; each emoji once, under its best name; at most 8. Those `keep`
+ * refuses (not drawn by the device) leave their slot to the next.
  */
 export function matchEmojis(
   query: string,
-  keep: (emoji: string) => boolean = () => true
+  keep: (emoji: string) => boolean = () => true,
+  table: ShortcodeTable = SHORTCODES
 ): EmojiShortcode[] {
   const wanted = query.toLowerCase()
   if (wanted === '') return []
   const rank = (shortcode: string): number =>
     shortcode === wanted ? 0 : shortcode.startsWith(wanted) ? 1 : 2
-  return SHORTCODES.filter(
-    ([shortcode, emoji]) => shortcode.includes(wanted) && keep(emoji)
-  )
+  const seen = new Set<string>()
+  return table
+    .filter(([shortcode, emoji]) => shortcode.includes(wanted) && keep(emoji))
     .map(([shortcode, emoji]) => ({ shortcode, emoji }))
     .sort((a, b) => rank(a.shortcode) - rank(b.shortcode))
+    .filter(({ emoji }) => !seen.has(emoji) && Boolean(seen.add(emoji)))
     .slice(0, LIMIT)
 }
 

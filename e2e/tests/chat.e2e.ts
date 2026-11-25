@@ -267,6 +267,14 @@ test('a user writes an emoji by its name after « : »', async fixtures => {
   await expect(
     screen.getByTestId('message').filter({ hasText: `Salut ${stamp} 😄` })
   ).toBeVisible()
+
+  // Every emoji of the picker has its name, not only a short list: the
+  // full list loads on the first « : », then a keystroke reads it again
+  await input.fill(':clow')
+  await input.press('n')
+  await expect(options.first()).toContainText(/:clown(_face)?:/)
+  await input.press('Enter')
+  await expect(input).toHaveText('🤡')
 })
 
 test('the tools of the message field sit in one row under the text, in a fixed order', async fixtures => {
