@@ -35,7 +35,7 @@ export function MessageThreadCard({
           key={replier.userId}
           name={replier.name}
           mxcUrl={replier.avatarUrl}
-          size={24}
+          size={20}
         />
       ))}
       isUnread={thread.unread.unreadCount > 0}

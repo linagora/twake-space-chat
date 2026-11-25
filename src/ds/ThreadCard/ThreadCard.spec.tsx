@@ -53,11 +53,11 @@ describe('ThreadCard, the row of a thread under its root message', () => {
     expect(row().textContent).not.toContain('›')
   })
 
-  it('writes the count in 14 px, medium weight', () => {
+  // Its size, 13 px scaled with the settings (D261): src/app/textScaleThreadCard.spec.tsx
+  it('writes the count in medium weight', () => {
     renderCard()
 
     const count = within(row()).getByText('3 comments')
-    expect(getComputedStyle(count).fontSize).toBe('14px')
     expect(getComputedStyle(count).fontWeight).toBe('500')
   })
 

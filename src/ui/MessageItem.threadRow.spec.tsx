@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 // Need (Clément, 2026-11-25, Figma « voici le design exact »): under a root
 // message, its thread is one row at the very bottom of the bubble, under the
-// time: the avatars of the people who replied (3 at most, 24 px, most recent
+// time: the avatars of the people who replied (3 at most, 20 px, most recent
 // replier first), the thread icon and « N comments » (« N commentaires » in
 // French). The last reply (author: text · age) is no longer shown. Unread
 // stays said; the whole row is one button that opens the thread.
@@ -167,15 +167,15 @@ describe('MessageItem, the row of the thread of a root message', () => {
     expect(avatars[1]?.querySelector('img')).toBeNull()
   })
 
-  it('draws each avatar at 24 px', async () => {
+  it('draws each avatar at 20 px', async () => {
     renderRoot({ replyCount: 2, repliers: [replier('Ben'), replier('Cid')] })
 
     await screen.findByRole('button', { name: /2 comments/ })
     for (const avatar of within(card()).getAllByTestId('thread-replier')) {
       const disc = avatar.firstElementChild
       if (!disc) throw new Error('no avatar in its place')
-      expect(getComputedStyle(disc).width).toBe('24px')
-      expect(getComputedStyle(disc).height).toBe('24px')
+      expect(getComputedStyle(disc).width).toBe('20px')
+      expect(getComputedStyle(disc).height).toBe('20px')
     }
   })
 
