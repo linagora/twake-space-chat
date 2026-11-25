@@ -1,10 +1,10 @@
 # Meetings in Chat plan
 
-**Status (2026-11-20)**: proposal. Clément validated its outline the same day
-(« OK j'aime tes idées go ») and decided the table below; everything marked
-**to decide** is not decided. Lot 1 is being built (branch
-`feat/meeting-card-v2`, Twake Calendar branch `feat/chat-intents-v2`). Lots
-2 to 4 are not built. The request is recorded in DECISION.md (Dxxx of this
+**Status (2026-11-25)**: decided. Clément validated its outline on
+2026-11-20 (« OK j'aime tes idées go ») and decided the two tables below on
+2026-11-20 and 2026-11-25. Lot 1 is built in Chat (D769, D775); its Twake
+Calendar side is linagora/twake-calendar-frontend#2218 and
+cozy/cozy-twakecalendar#22. Lots 2 to 4 are not built. The request is recorded in DECISION.md (Dxxx of this
 pull request); each lot records its own Dnn when built.
 
 Goal (Clément, 2026-11-20): « pas avoir besoin d'aller sur Calendar pour
@@ -29,17 +29,14 @@ proposals).
 | App closed | no reminder in v1 (no push) |
 | Calendar side | we write the pull requests (intents) and tell the Calendar team |
 
-## To decide (Clément)
+## Decided (Clément, 2026-11-25)
 
-1. **Storage in an encrypted room**: the proposal of « Encrypted rooms »
-   below (a state pointer to an encrypted event).
-2. **A public room** (`world_readable`, public page): the association, its
-   Meet link included, would be as public as any message of the room;
-   alternatives: refuse the association there, or leave the link out.
-3. **A direct room**: both people are at power level 100, so both may
-   associate a meeting.
-4. **« Share again »** for a moderator, when later members cannot read an
-   encrypted association.
+| Topic | Decision |
+|---|---|
+| Encrypted room | the state points to an encrypted event that holds the meeting (« Encrypted rooms » below) |
+| Public room (`world_readable`, public page) | the association is allowed, as public as any message of the room, its Meet link included |
+| Direct room | both people (power level 100) may associate a meeting |
+| « Share again » | yes: a moderator sends the meeting again for members who cannot read an encrypted association |
 
 ## Matrix spec (D418)
 
@@ -188,10 +185,10 @@ The card of D769 shows the attendees and lets each invited member answer.
 - **Live answers** in the banner: « 4 yes, 2 waiting ».
 - **« My meetings today »** in Activity, across rooms.
 
-## Encrypted rooms — proposal (to decide)
+## Encrypted rooms (decided 2026-11-25)
 
-The state of a room is never encrypted in Matrix. Proposal (analysis of
-2026-11-20, five options compared): in an encrypted room the state only
+The state of a room is never encrypted in Matrix. Decided (analysis of
+2026-11-20, five options compared; chosen by Clément on 2026-11-25): in an encrypted room the state only
 points to an encrypted event, as `m.room.pinned_events` does. The state
 content is `{ "event_id": "$…" }`; the target is an encrypted `m.text`
 whose readable `body` serves other clients and whose key
