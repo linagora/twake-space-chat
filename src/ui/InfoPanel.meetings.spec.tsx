@@ -504,6 +504,56 @@ describe('the meetings of a room in its info pane', () => {
       ])
     })
 
+    it('shows the ended meetings after the upcoming ones, the most recently ended first, and one unreadable last', async () => {
+      const ONBOARDING = meeting(
+        'Onboarding',
+        '2019-03-04T09:00:00Z',
+        '2019-03-04T10:00:00Z'
+      )
+      const WRAP_UP = meeting(
+        'Wrap-up',
+        '2021-06-07T09:00:00Z',
+        '2021-06-07T10:00:00Z'
+      )
+      // The room state gives them in no order of time
+      renderPane({
+        meetings: [
+          associated('k', KICKOFF),
+          associated('x', null),
+          associated('o', ONBOARDING),
+          associated('d', DEMO),
+          associated('w', WRAP_UP),
+          associated('r', REVIEW),
+          associated('p', PLANNING),
+          associated('t', RETRO)
+        ]
+      })
+      const section = await meetingsSection()
+
+      fireEvent.click(
+        await within(section).findByRole('button', { name: SEE_ALL })
+      )
+
+      await screen.findByRole('button', { name: 'Back' })
+      expect(
+        titlesIn(screen.getByTestId('info-panel'), [
+          ...ALL_TITLES,
+          ONBOARDING.title,
+          WRAP_UP.title,
+          UNAVAILABLE
+        ])
+      ).toEqual([
+        REVIEW.title,
+        RETRO.title,
+        PLANNING.title,
+        DEMO.title,
+        WRAP_UP.title,
+        KICKOFF.title,
+        ONBOARDING.title,
+        UNAVAILABLE
+      ])
+    })
+
     it('goes back to the info of the room with « Back »', async () => {
       renderPane({ meetings: many })
       const section = await meetingsSection()
