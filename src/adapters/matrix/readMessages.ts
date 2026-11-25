@@ -655,7 +655,8 @@ export function readMessages(
     ])
   )
   // A call that has its line is not missed a second time
-  const { lines, missed: missedCalls } = readCallCover(room, userId, timeline)
+  const cover = readCallCover(room, userId, timeline)
+  const { lines, cards, missed: missedCalls } = cover
   const events = timeline.filter(
     event =>
       isMessage(event) ||
@@ -674,7 +675,7 @@ export function readMessages(
   )
   const lookup = makeReadLookup(room, userId, timeline)
   return events.map(event => {
-    const line = lines.get(event)
+    const line = lines.get(event) ?? cards.get(event)
     const read = toMessage(
       event,
       room,

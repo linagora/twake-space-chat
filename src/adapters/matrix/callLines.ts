@@ -3,6 +3,7 @@ import { type MatrixEvent, type Room } from 'matrix-js-sdk'
 import { toCallLine, type CallLine } from '@/domain/callLine'
 import { CALL_LINE_TYPE } from '@/domain/extensions'
 
+import { readCallRing, withCallCards } from './callCard'
 import { RING_EVENT_TYPES, readRing } from './callRing'
 import { readMissedCalls, type MissedCall } from './missedCalls'
 
@@ -10,13 +11,6 @@ import { readMissedCalls, type MissedCall } from './missedCalls'
 export function readCallEvent(event: MatrixEvent): CallLine | null {
   if (event.getType() !== CALL_LINE_TYPE || event.isRedacted()) return null
   return toCallLine(event.getContent(), false)
-}
-
-/** The ring a call event refers to (`m.reference`), null without. */
-function readCallRing(event: MatrixEvent): string | null {
-  const target: unknown = event.getContent()['m.relates_to']
-  const id = (target as { event_id?: unknown } | undefined)?.event_id
-  return typeof id === 'string' ? id : null
 }
 
 /** What the call events of a timeline change for the reader (D682). */
@@ -29,6 +23,8 @@ export interface CallCover {
    * a mention, and the Activity lists them.
    */
   missed: ReadonlyMap<MatrixEvent, MissedCall>
+  /** The call of each call thread root, which then carries its line or ring. */
+  cards: ReadonlyMap<MatrixEvent, CallLine>
 }
 
 /** The ring a call event answers, when it is that of the same sender, in the room. */
@@ -69,6 +65,19 @@ export function readCallCover(
   userId: string,
   events: readonly MatrixEvent[]
 ): CallCover {
+  return withCallCards(
+    room,
+    userId,
+    events,
+    readLineCover(room, userId, events)
+  )
+}
+
+function readLineCover(
+  room: Room,
+  userId: string,
+  events: readonly MatrixEvent[]
+): CallCover {
   const inferred = new Map(
     readMissedCalls(room, userId).map(call => [call.event.getId(), call])
   )
@@ -89,7 +98,7 @@ export function readCallCover(
   for (const call of inferred.values()) {
     if (!covered.has(call.event.getId() ?? '')) missed.set(call.event, call)
   }
-  return { lines, missed }
+  return { lines, missed, cards: new Map() }
 }
 
 /**
