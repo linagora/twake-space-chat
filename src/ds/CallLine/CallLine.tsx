@@ -49,24 +49,28 @@ export interface CallLineProps {
 
 /**
  * « Join » of a call that goes on: the green of the theme, one word on one
- * line, a target above the 24 px of WCAG 2.2. Its static test id names the
- * click in the analytics (`ui_clicked`).
+ * line. The small twake-mui Button is drawn as twake-mui draws it (36 px
+ * high, above the 24 px target of WCAG 2.2); the Box around it carries the
+ * layout alone: it never shrinks and its label never wraps, even the long
+ * Russian « Присоединиться ». Its static test id names the click in the
+ * analytics (`ui_clicked`).
  */
 function JoinButton({
   label,
   onClick
 }: NonNullable<CallLineProps['join']>): ReactElement {
   return (
-    <Button
-      size="small"
-      variant="contained"
-      color="success"
-      data-testid="call-line-join"
-      onClick={onClick}
-      sx={{ flexShrink: 0, whiteSpace: 'nowrap', minHeight: 28 }}
-    >
-      {label}
-    </Button>
+    <Box sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
+      <Button
+        size="small"
+        variant="contained"
+        color="success"
+        data-testid="call-line-join"
+        onClick={onClick}
+      >
+        {label}
+      </Button>
+    </Box>
   )
 }
 
