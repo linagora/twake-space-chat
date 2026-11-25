@@ -1,7 +1,6 @@
 import { type MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { type CallLine } from '@/domain/callLine'
-import { CALL_LINE_TYPE } from '@/domain/extensions'
 
 import type { CallCover } from './callLines'
 import { liveMemberEvents, RING_EVENT_TYPES } from './callRing'
@@ -61,14 +60,11 @@ function missedLine(ring: MatrixEvent | undefined): CallLine {
 interface CallFacts {
   isOn: boolean
   latestAt: number
-  endedRings: ReadonlySet<string | null>
 }
 
-/** The call is the current one, someone is in it and its caller did not end it. */
+/** The call is the current one and someone is in it. */
 const isGoingOn = (own: readonly MatrixEvent[], facts: CallFacts): boolean =>
-  facts.isOn &&
-  own.some(ring => ring.getTs() === facts.latestAt) &&
-  !own.some(ring => facts.endedRings.has(ring.getId() ?? null))
+  facts.isOn && own.some(ring => ring.getTs() === facts.latestAt)
 
 /** Moves the line or the missed ring of one call onto its root, as its card. */
 function coverRoot(
@@ -124,12 +120,7 @@ export function withCallCards(
   )
   const facts: CallFacts = {
     isOn: liveMemberEvents(room, now).length > 0,
-    latestAt: Math.max(...rings.map(ring => ring.getTs())),
-    endedRings: new Set(
-      events
-        .filter(event => event.getType() === CALL_LINE_TYPE)
-        .map(readCallRing)
-    )
+    latestAt: Math.max(...rings.map(ring => ring.getTs()))
   }
   const result = {
     lines: new Map(cover.lines),

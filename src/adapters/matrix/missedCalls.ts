@@ -1,9 +1,7 @@
 import { EventType, type MatrixEvent, type Room } from 'matrix-js-sdk'
 
-import { CALL_LINE_TYPE } from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 
-import { readCallRing } from './callCard'
 import { liveMemberEvents, readDeclinedRing, readRing } from './callRing'
 import { liveState } from './liveState'
 import { pushActionsWithoutMaster } from './pushActionsWithoutMaster'
@@ -105,17 +103,6 @@ function readOwnDeclineAt(room: Room, userId: string): number {
   )
 }
 
-/** The rings its caller wrote the end of (D682): their call is over. */
-function readEndedRings(room: Room): Set<string | null> {
-  return new Set(
-    room
-      .getLiveTimeline()
-      .getEvents()
-      .filter(event => event.getType() === CALL_LINE_TYPE)
-      .map(readCallRing)
-  )
-}
-
 /**
  * The calls of a room the user did not answer: no event says so (MSC4075), so
  * the client infers it from the rings, the memberships of the call and the
@@ -136,16 +123,12 @@ export function readMissedCalls(
     .includes(room.roomId)
   // A direct room rings for its lifetime (D579); a channel, until its call is
   // over or a later call starts (call card, 2026-11-25)
-  const ended = readEndedRings(room)
   const isOver = (
     { last }: RungCall,
     index: number,
     all: RungCall[]
   ): boolean =>
-    !isCallOn ||
-    (isDirect
-      ? last.until <= now
-      : index < all.length - 1 || ended.has(last.event.getId() ?? null))
+    !isCallOn || (isDirect ? last.until <= now : index < all.length - 1)
   const declinedAt = readOwnDeclineAt(room, userId)
   const actedAt = Math.max(readOwnCallAt(room, userId), declinedAt)
   return groupByCall(rings, declinedAt)

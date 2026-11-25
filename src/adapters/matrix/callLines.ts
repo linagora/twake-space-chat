@@ -85,20 +85,33 @@ function readLineCover(
   const missed = new Map<MatrixEvent, MissedCall>()
   const covered = new Set<string>()
   for (const event of events) {
-    const ringId = readTrustedRing(room, event)
-    const line = readCallEvent(event)
-    if (!ringId || !line) continue
-    covered.add(ringId)
-    const call = inferred.get(ringId)
-    const own = event.getSender() === userId
-    const shown = readLineFor(event, line, own, call)
-    if (shown) lines.set(event, shown)
-    if (call && !own) missed.set(event, call)
+    const ringId = coverLine(room, userId, event, inferred, lines, missed)
+    if (ringId) covered.add(ringId)
   }
   for (const call of inferred.values()) {
     if (!covered.has(call.event.getId() ?? '')) missed.set(call.event, call)
   }
   return { lines, missed, cards: new Map() }
+}
+
+/** Covers one call event by its trusted ring; returns that ring's id. */
+function coverLine(
+  room: Room,
+  userId: string,
+  event: MatrixEvent,
+  inferred: ReadonlyMap<string | undefined, MissedCall>,
+  lines: Map<MatrixEvent, CallLine>,
+  missed: Map<MatrixEvent, MissedCall>
+): string | null {
+  const ringId = readTrustedRing(room, event)
+  const line = readCallEvent(event)
+  if (!ringId || !line) return null
+  const call = inferred.get(ringId)
+  const own = event.getSender() === userId
+  const shown = readLineFor(event, line, own, call)
+  if (shown) lines.set(event, shown)
+  if (call && !own) missed.set(event, call)
+  return ringId
 }
 
 /**
