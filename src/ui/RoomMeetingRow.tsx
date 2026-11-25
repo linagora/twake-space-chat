@@ -15,8 +15,10 @@ import { type InputMethod } from '@/application/analytics/events'
 import { meetingCardWhen, meetingTile } from '@/domain/meeting'
 import { type Result } from '@/domain/result'
 import { isMeetingOn, type RoomMeeting } from '@/domain/roomMeetings'
+import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { DateTile, JoinLink } from '@/ds/MeetingCard/MeetingCardParts'
+import { MenuAction } from '@/ds/MenuAction/MenuAction'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { labelled } from './MeetingMessage'
@@ -146,6 +148,7 @@ function MeetingMenu({
   const { t } = useI18n()
   const { app, accountKey, twakeCalendarUrl } = useChatApp()
   const queryClient = useQueryClient()
+  const isDense = useDense()
   const { meeting } = entry
   const calendarLink = calendarLinkOf(meeting?.url, twakeCalendarUrl)
   const run =
@@ -168,8 +171,10 @@ function MeetingMenu({
   return (
     <Menu anchorEl={anchor} open={anchor !== null} onClose={onClose}>
       {calendarLink ? (
+        // A link, which MenuAction does not draw: its density by hand
         <MenuItem
           component="a"
+          dense={isDense}
           data-testid="room-meeting-calendar"
           href={calendarLink}
           target="_blank"
@@ -184,26 +189,21 @@ function MeetingMenu({
       ) : null}
       {/* In an encrypted room a share moves the pointer: a state write */}
       {canChange && meeting ? (
-        <MenuItem
+        <MenuAction
+          icon={<Icon icon={Share} />}
+          label={t('meeting.share')}
           data-testid="room-meeting-share"
           onClick={run(app.meetings.shareMeeting)}
-        >
-          <ListItemIcon>
-            <Icon icon={Share} />
-          </ListItemIcon>
-          <ListItemText primary={t('meeting.share')} />
-        </MenuItem>
+        />
       ) : null}
       {canChange ? (
-        <MenuItem
+        <MenuAction
+          icon={<Icon icon={Trash} />}
+          label={t('meeting.remove')}
+          isDestructive
           data-testid="room-meeting-remove"
           onClick={run(app.meetings.removeMeeting)}
-        >
-          <ListItemIcon>
-            <Icon icon={Trash} />
-          </ListItemIcon>
-          <ListItemText primary={t('meeting.remove')} />
-        </MenuItem>
+        />
       ) : null}
     </Menu>
   )
