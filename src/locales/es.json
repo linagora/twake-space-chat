@@ -965,7 +965,9 @@
       "off": "Desactivado",
       "on": "Activado"
     },
-    "markdownPreviewSample": "**negrita** y _cursiva_"
+    "markdownPreviewSample": "**negrita** y _cursiva_",
+    "calls": "Llamadas",
+    "popOutCalls": "Abrir las llamadas en una ventana"
   },
   "frame": {
     "offline": "Estás sin conexión. El chat se actualizará cuando vuelva la conexión.",

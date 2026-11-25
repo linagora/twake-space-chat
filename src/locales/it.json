@@ -965,7 +965,9 @@
       "off": "Disattivata",
       "on": "Attivata"
     },
-    "markdownPreviewSample": "**grassetto** e _corsivo_"
+    "markdownPreviewSample": "**grassetto** e _corsivo_",
+    "calls": "Chiamate",
+    "popOutCalls": "Apri le chiamate in una finestra"
   },
   "frame": {
     "offline": "Sei offline. La chat si aggiornerà al ritorno della connessione.",

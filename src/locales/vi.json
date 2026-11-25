@@ -965,7 +965,9 @@
       "off": "Tắt",
       "on": "Bật"
     },
-    "markdownPreviewSample": "**đậm** và _nghiêng_"
+    "markdownPreviewSample": "**đậm** và _nghiêng_",
+    "calls": "Cuộc gọi",
+    "popOutCalls": "Mở cuộc gọi trong một cửa sổ"
   },
   "frame": {
     "offline": "Bạn đang ngoại tuyến. Cuộc trò chuyện sẽ cập nhật khi có kết nối lại.",

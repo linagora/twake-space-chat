@@ -965,7 +965,9 @@
       "off": "Aus",
       "on": "An"
     },
-    "markdownPreviewSample": "**fett** und _kursiv_"
+    "markdownPreviewSample": "**fett** und _kursiv_",
+    "calls": "Anrufe",
+    "popOutCalls": "Anrufe in einem Fenster öffnen"
   },
   "frame": {
     "offline": "Sie sind offline. Der Chat wird aktualisiert, sobald die Verbindung wieder da ist.",

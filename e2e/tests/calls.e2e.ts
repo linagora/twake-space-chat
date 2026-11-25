@@ -630,6 +630,93 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
+    'with « Pop calls out into a window » on, the click that starts a call opens it in its window',
+    { timeout: 300_000 },
+    async fixtures => {
+      // Settings › Personalization (Clément, 2026-11-25), off by default: on,
+      // the call opens in its window of the system (D618/D619) at the click
+      // of « Start a call », a gesture Playwright gives as a user would. The
+      // browser keeps the choice: the test turns it off again before it ends
+      const { app, browser, screen } = fixtures
+      const popped = (): Promise<string[] | null> =>
+        browser.evaluate(() => {
+          const shown = (
+            window as unknown as {
+              documentPictureInPicture?: { window: Window | null }
+            }
+          ).documentPictureInPicture?.window?.document
+          if (!shown) return null
+          return ['call-stage', 'leave-call'].filter(
+            id => shown.querySelector(`[data-testid="${id}"]`) !== null
+          )
+        })
+      const setPopOutCalls = async (on: boolean): Promise<void> => {
+        await screen.getByTestId('open-settings').click()
+        await screen.getByTestId('open-appearance').click()
+        const toggle = screen.getByRole('switch', {
+          name: 'Pop calls out into a window'
+        })
+        await expect(toggle).toBeVisible({ timeout: 30_000 })
+        if ((await toggle.isChecked()) !== on) await toggle.click()
+        if (on) await expect(toggle).toBeChecked()
+        else await expect(toggle).not.toBeChecked()
+      }
+
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Auto pop out ${stamp}`, 'Hello')
+      await signedIn(fixtures)
+      const hasWindow = await browser.evaluate(
+        () => 'documentPictureInPicture' in window
+      )
+      if (!hasWindow) {
+        // A browser without the window: the switch could do nothing, so it
+        // is not offered, and the call stays in its room
+        await screen.getByTestId('open-settings').click()
+        await screen.getByTestId('open-appearance').click()
+        await expect(
+          screen.getByRole('switch', { name: 'Markdown preview' })
+        ).toBeVisible({ timeout: 30_000 })
+        await expect(
+          screen.getByRole('switch', { name: 'Pop calls out into a window' })
+        ).toHaveCount(0)
+        return
+      }
+      await setPopOutCalls(true)
+
+      // The click of « Start a call »: the call in its window, at once
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect
+        .poll(popped, { timeout: 60_000 })
+        .toEqual(['call-stage', 'leave-call'])
+      // Drawn once: the page says the call is out, with its way back
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+      await expect(screen.getByTestId('call-popped-out')).toBeVisible()
+      await expect(screen.getByTestId('composer')).toBeVisible()
+
+      // Brought back from the page: the call goes on in its room
+      await screen.getByTestId('call-bring-back').click()
+      await expect.poll(popped, { timeout: 15_000 }).toBeNull()
+      await expect(screen.getByTestId('call-stage')).toBeVisible()
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+
+      // Off again: the next call stays in its room
+      await setPopOutCalls(false)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 60_000
+      })
+      expect(await popped()).toBeNull()
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+    }
+  )
+
+  test(
     'the room list brought back during a call folds again for the next call (D591)',
     { timeout: 300_000 },
     async fixtures => {

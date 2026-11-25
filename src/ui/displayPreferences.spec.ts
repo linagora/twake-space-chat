@@ -112,3 +112,50 @@ describe('readDisplayPreferences, the Markdown preview', () => {
     expect(prefs.readDisplayPreferences().markdownPreview).toBe(true)
   })
 })
+
+// « Pop calls out into a window » (Clément, 2026-11-25): a choice of this
+// device, off by default; anything but a stored yes reads as off.
+describe('readDisplayPreferences, the pop out of calls', () => {
+  const popOutCalls = (prefs: object): unknown =>
+    (prefs as Record<string, unknown>).popOutCalls
+
+  beforeEach(() => {
+    jest.resetModules()
+    localStorage.clear()
+  })
+
+  it('is off on a device that never chose', async () => {
+    const { readDisplayPreferences } = await import('./displayPreferences')
+
+    expect(popOutCalls(readDisplayPreferences())).toBe(false)
+  })
+
+  it('keeps a stored yes', async () => {
+    localStorage.setItem(
+      'twake-chat.display',
+      JSON.stringify({ popOutCalls: true })
+    )
+    const { readDisplayPreferences } = await import('./displayPreferences')
+
+    expect(popOutCalls(readDisplayPreferences())).toBe(true)
+  })
+
+  it.each([['yes'], [1], ['true'], [null]])('reads %p as off', async stored => {
+    localStorage.setItem(
+      'twake-chat.display',
+      JSON.stringify({ popOutCalls: stored })
+    )
+    const { readDisplayPreferences } = await import('./displayPreferences')
+
+    expect(popOutCalls(readDisplayPreferences())).toBe(false)
+  })
+
+  it('is kept on the device once turned on, and read back after a reload', async () => {
+    let prefs = await import('./displayPreferences')
+    prefs.saveDisplayPreferences({ ...({ popOutCalls: true } as object) })
+
+    jest.resetModules()
+    prefs = await import('./displayPreferences')
+    expect(popOutCalls(prefs.readDisplayPreferences())).toBe(true)
+  })
+})

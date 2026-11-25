@@ -965,7 +965,9 @@
       "off": "Off",
       "on": "On"
     },
-    "markdownPreviewSample": "**bold** and _italic_"
+    "markdownPreviewSample": "**bold** and _italic_",
+    "calls": "Calls",
+    "popOutCalls": "Pop calls out into a window"
   },
   "frame": {
     "offline": "You are offline. The chat will update when the connection is back.",
