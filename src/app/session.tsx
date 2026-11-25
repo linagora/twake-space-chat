@@ -51,6 +51,7 @@ import { type AppConfig } from './config'
 import { type ChatApp } from './createChatApp'
 import { reportCspBlock } from './cspBlocked'
 import {
+  probeWorkerOnShow,
   reloadIfStartFailed,
   reloadIfWorkerDead,
   runningWithin,
@@ -352,8 +353,9 @@ async function onSessionEvent(
   credentials: MatrixCredentials,
   reason: Exclude<SharedSessionEvent, 'started'>
 ): Promise<void> {
-  // Nothing ended: the account stays, the page loads again
-  if (reason === 'store-closed') {
+  // Nothing ended: the account stays, the page loads again (one window of
+  // 10 minutes for both)
+  if (reason === 'store-closed' || reason === 'sync-stopped') {
     onStoreClosed()
     return
   }
@@ -510,6 +512,7 @@ async function startAccountNow(
     workerAccounts.set(started.userId, started)
     if (!isListeningToWorker) {
       isListeningToWorker = true
+      probeWorkerOnShow(shared.control, () => [...workerAccounts.values()])
       shared.control.subscribeEvents((userId, event) => {
         if (event === 'started') {
           void joinStartedElsewhere(config, userId)
@@ -536,6 +539,9 @@ async function startAccountNow(
     matrix.session.subscribeEnd(event => {
       void onSessionEvent(config, credentials, event)
     })
+    // ponytail: a stopped sync is not watched here (subscribeSyncStopped):
+    // a page runs the client only without a shared worker. Wire it as the
+    // worker does if reports show it.
     watchPageStore()
     saveDeviceId(localStorage, credentials)
   }
