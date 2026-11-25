@@ -126,17 +126,23 @@ function cryptoAwaitingKeys(
 ): { arrive: () => Promise<void> } {
   let hasKeys = false
   const waiting: MatrixEvent[] = []
-  const crypto = {
+  const decrypting: Pick<Crypto, 'decryptEvent'> = {
     decryptEvent: () =>
       hasKeys
         ? Promise.resolve({
             clearEvent: {
               type: EventType.RoomMessage,
-              content: card('$any', key).content
+              content: {
+                msgtype: 'm.text',
+                body: `📅 ${key.title}`,
+                [MEETING_KEY]: key
+              }
             }
           })
         : Promise.reject(new Error('The sender has not sent the keys'))
-  } as unknown as Crypto
+  }
+  // An event asks its crypto for nothing else
+  const crypto = decrypting as Crypto
   jest.spyOn(client, 'decryptEventIfNeeded').mockImplementation(async event => {
     waiting.push(event)
     await event.attemptDecryption(crypto)
