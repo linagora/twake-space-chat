@@ -44,6 +44,8 @@ export interface DisplayPreferences {
   grayscale: boolean
   /** `null`: as the system (`prefers-contrast: more`, forced colours). */
   highContrast: boolean | null
+  /** The eye of the Markdown preview in the composer (D803), off by default. */
+  markdownPreview: boolean
 }
 
 const KEY = STORAGE_KEYS.display
@@ -58,7 +60,8 @@ const DEFAULTS: DisplayPreferences = {
   wallpaper: 'default',
   seenStyle: 'ticks',
   grayscale: false,
-  highContrast: null
+  highContrast: null,
+  markdownPreview: false
 }
 
 const listeners = new Set<() => void>()
@@ -103,7 +106,8 @@ export function readDisplayPreferences(): DisplayPreferences {
         ? true
         : value.highContrast === false
           ? false
-          : null
+          : null,
+    markdownPreview: value.markdownPreview === true
   }
   return cached
 }

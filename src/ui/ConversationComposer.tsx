@@ -17,6 +17,7 @@ import { isInCodeBlock } from '@/ds/Composer/isInCodeBlock'
 import { ComposerPicker } from './ComposerPicker'
 import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
+import { useDisplayPreferences } from './displayPreferences'
 import { emojiSuggestions } from './emojis'
 import { rememberEmoji } from './recentEmojis'
 import { type useCommandSuggestions } from './useCommandSuggestions'
@@ -179,6 +180,7 @@ export function ConversationComposer({
   const { t } = useI18n()
   const { app } = useChatApp()
   const composerStyle = useComposerStyle()
+  const { markdownPreview } = useDisplayPreferences()
   const scribe = useScribe(roomId, report)
   const { composer } = messageActions
   const triggers = useComposerTriggers(roomId, botCommands)
@@ -220,7 +222,9 @@ export function ConversationComposer({
         triggers={triggers}
         mentionPattern={mentionPattern}
         formatting={composerFormatting(t, app, roomId)}
-        toHtml={markdownToHtml}
+        // The eye shows only once « Markdown preview » is on (Settings ›
+        // Appearance); without toHtml the composer draws none
+        toHtml={markdownPreview ? markdownToHtml : undefined}
         previewLabel={t('format.preview')}
         scribe={hasScribe ? scribe : undefined}
         emoji={{

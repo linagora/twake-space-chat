@@ -457,6 +457,28 @@ describe('RoomsScreen and the ring of calls', () => {
   })
 })
 
+// Issue #1446: an address with a broken escape, from a link of a message,
+// names no room the app knows; it never takes the app to its crash screen
+describe('RoomsScreen at an address with a broken escape (#1446)', () => {
+  it('keeps the frame of Chat at /rooms/%E0', () => {
+    expect(() => renderAt('/rooms/%E0')).not.toThrow()
+
+    expect(screen.getByTestId('quick-switcher')).not.toBe(null)
+  })
+
+  it('keeps the room of Twake Space at /embed/rooms/%E0', () => {
+    expect(() => renderAt('/embed/rooms/%E0')).not.toThrow()
+  })
+
+  it('opens a room again once the address names one', () => {
+    const goTo = renderAt('/rooms/%E0')
+
+    goTo('/rooms/!room:localhost')
+
+    expect(screen.getByTestId('chat-pane').dataset.room).toBe('!room:localhost')
+  })
+})
+
 describe('RoomsScreen during a call (D195)', () => {
   afterEach(() => {
     mockCallRoomId = null

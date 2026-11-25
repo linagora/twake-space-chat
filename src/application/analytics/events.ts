@@ -277,6 +277,7 @@ export type UiActionEvent =
         | 'seen_style'
         | 'grayscale'
         | 'high_contrast'
+        | 'markdown_preview'
       value: string
       input: InputMethod
     }

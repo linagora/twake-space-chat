@@ -215,6 +215,17 @@ describe('RoomList', () => {
     expect(mockDrawn).toEqual([])
   })
 
+  // Issue #1446: the address of a link with a broken escape names no room;
+  // the list still shows every room
+  it('shows its rooms at /rooms/%E0, an address with a broken escape', async () => {
+    mockRoute.path = '/rooms/%E0'
+    try {
+      await renderList()
+    } finally {
+      mockRoute.path = '/rooms/!room0'
+    }
+  })
+
   it('shows a skeleton, no row, until the first sync is read (D518)', async () => {
     const client = new QueryClient({
       defaultOptions: { queries: { staleTime: Infinity } }

@@ -219,6 +219,7 @@
     "sendingFile": "Invio del file…",
     "tooLarge": "%{name} supera la dimensione accettata dal server (%{limit}).",
     "tooLargeNoLimit": "%{name} supera la dimensione accettata dal server.",
+    "messageUnshown": "Questo messaggio non può essere mostrato.",
     "newMessages": "Nuovi messaggi",
     "downloadFile": "Scarica",
     "copyMessage": "Copia messaggio",
@@ -957,7 +958,8 @@
     },
     "accessibility": "Accessibilità",
     "grayscale": "Scala di grigi (daltonismo)",
-    "highContrast": "Contrasto elevato"
+    "highContrast": "Contrasto elevato",
+    "markdownPreview": "Anteprima Markdown"
   },
   "frame": {
     "offline": "Sei offline. La chat si aggiornerà al ritorno della connessione.",

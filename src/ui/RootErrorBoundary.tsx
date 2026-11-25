@@ -44,17 +44,20 @@ function CrashScreen(): ReactElement {
 }
 
 /**
- * Catches an error thrown while rendering any part of the app and offers a
- * reload instead of a white page.
+ * Catches an error thrown while rendering its children and shows `fallback`
+ * in their place: by default the crash screen, which offers a reload instead
+ * of a white page.
  *
  * How it works: an error boundary must be a class, since only a class has
  * `getDerivedStateFromError`. It reports nothing itself: React 19 already
  * hands a caught error to `onCaughtError` of `createRoot`, which feeds Sentry.
  *
- * Used by: `app/main.tsx`, inside the I18nProvider.
+ * Used by: `app/main.tsx`, inside the I18nProvider (the whole app);
+ * MessageRun, around each message, so that one that fails to render leaves
+ * the rest of the conversation usable (#1446).
  */
 export class RootErrorBoundary extends Component<
-  { children: ReactNode },
+  { children: ReactNode; fallback?: ReactNode },
   { hasCrashed: boolean }
 > {
   override state = { hasCrashed: false }
@@ -64,6 +67,7 @@ export class RootErrorBoundary extends Component<
   }
 
   override render(): ReactNode {
-    return this.state.hasCrashed ? <CrashScreen /> : this.props.children
+    if (!this.state.hasCrashed) return this.props.children
+    return this.props.fallback ?? <CrashScreen />
   }
 }

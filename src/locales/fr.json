@@ -219,6 +219,7 @@
     "sendingFile": "Envoi du fichier…",
     "tooLarge": "%{name} dépasse la taille acceptée par le serveur (%{limit}).",
     "tooLargeNoLimit": "%{name} dépasse la taille acceptée par le serveur.",
+    "messageUnshown": "Ce message ne peut pas être affiché.",
     "newMessages": "Nouveaux messages",
     "downloadFile": "Télécharger",
     "copyMessage": "Copier le message",
@@ -957,7 +958,8 @@
     },
     "accessibility": "Accessibilité",
     "grayscale": "Nuances de gris (daltonisme)",
-    "highContrast": "Contraste élevé"
+    "highContrast": "Contraste élevé",
+    "markdownPreview": "Aperçu Markdown"
   },
   "frame": {
     "offline": "Vous êtes hors ligne. La conversation se mettra à jour au retour de la connexion.",

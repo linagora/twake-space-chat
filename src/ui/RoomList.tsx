@@ -38,6 +38,7 @@ import {
   type RoomListView
 } from '@/domain/roomListView'
 import { type PublicRoom, type SpaceChild } from '@/domain/roomManagement'
+import { safeDecode } from '@/domain/safeDecode'
 import { isClosedQuery, normalizeForSearch } from '@/domain/search'
 import {
   arrangeRooms,
@@ -155,8 +156,9 @@ export function RoomList(): ReactElement {
   // The direct room with the assistant: kept at the top of the list (D27)
   const assistantRoomId = useMyAssistantRoomId()
   const match = useMatch('/rooms/:roomId')
+  // A broken escape in the address names no room (#1446)
   const selectedId = match?.params.roomId
-    ? decodeURIComponent(match.params.roomId)
+    ? safeDecode(match.params.roomId)
     : null
   const [filter, setFilter] = useState('')
   // The list is drawn from the filter a render behind: typing stays smooth
