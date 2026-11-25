@@ -23,18 +23,13 @@ import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type Mention } from '@/domain/mention'
 import { type Result } from '@/domain/result'
 
-import { buildCommandContent } from './botCommands'
 import { liveState } from './liveState'
 import {
   buildCaptionEdit,
   readAttachment,
   sendAttachment
 } from './matrixAttachments'
-import {
-  buildEditContent,
-  buildTextContent,
-  newlyMentioned
-} from './mentionContent'
+import { buildEditContent, newlyMentioned } from './mentionContent'
 import { buildOutgoingContent } from './outgoingContent'
 import { toCopiedContent, toForwardedContent } from './readMessages'
 import { sendFailureReason } from './sendFailureReason'
@@ -383,23 +378,22 @@ export class MatrixMessageSender implements MessageSender {
     roomId: string,
     threadId: string,
     text: string,
-    {
-      mentions = [],
-      command = null,
-      isEmote = false
-    }: Omit<OutgoingMessageOptions, 'replyToId'> = {}
+    options: OutgoingMessageOptions = {}
   ): Promise<Result<SendMessageError>> {
-    return this.#send(roomId, () =>
-      this.#sendInThread(
+    return this.#send(roomId, async () => {
+      const replyToId = options.replyToId
+        ? await this.sentEventId(roomId, options.replyToId)
+        : undefined
+      return this.#sendInThread(
         roomId,
         threadId,
-        {
-          ...buildTextContent(text, mentions, isEmote),
-          ...(command ? buildCommandContent(text, command) : {})
-        },
+        buildOutgoingContent(this.#client, roomId, text, {
+          ...options,
+          replyToId
+        }),
         this.#client.makeTxnId()
       )
-    )
+    })
   }
 
   /** The SDK adds the m.thread relation (with its reply fallback). */

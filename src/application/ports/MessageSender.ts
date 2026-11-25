@@ -41,7 +41,7 @@ export interface MessageSender {
     roomId: string,
     threadId: string,
     text: string,
-    options?: Omit<OutgoingMessageOptions, 'replyToId'>
+    options?: OutgoingMessageOptions
   ): Promise<Result<SendMessageError>>
   /** Sends again a message of the user that failed. */
   saveResend(
