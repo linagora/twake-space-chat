@@ -5,7 +5,7 @@ import { createRef, Profiler } from 'react'
 import { itShowsItsBarWhileScrolling } from '@/test/barShownOnScroll'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
-import { Timeline } from './Timeline'
+import { moveToBottom, Timeline } from './Timeline'
 
 function renderTimeline(count: number | null, onClick = jest.fn()): void {
   renderWithTheme(
@@ -209,9 +209,8 @@ describe('Timeline', () => {
       clientHeight: 663
     })
 
-    // The room opens at its bottom: its owner says so, then goes down
-    atBottom.current = true
-    element.scrollTop = element.scrollHeight
+    // The room opens at its bottom: its owner goes down through the list
+    moveToBottom(element, atBottom)
     expect(size.scrollTop).toBe(909)
     // The separator and the author's name come above the last message,
     // then the scroll event of that move, then the resize
@@ -226,10 +225,12 @@ describe('Timeline', () => {
   })
 
   // Same bug, the list pinning itself first: its ResizeObserver brings it
-  // down, and in the same frame, before the scroll event of that pin, the
-  // last message takes its height and the owner moves to the bottom
-  // (useTimelinePlace.toBottom). The one scroll event lands lower than the
-  // pin left the list
+  // down to 848, and in the same frame, before the scroll event of that pin,
+  // the last message grows 61 px and the owner moves to the bottom (909,
+  // useTimelinePlace.toBottom). The one scroll event lands lower than the
+  // pin left the list: from inside, a reader's scroll down would look the
+  // same, so the owner says it through moveToBottom (orchestrator,
+  // 2026-11-25)
   it('stays at the bottom when its owner moves there before the scroll event of its own pin', () => {
     const { element, size, atBottom, onScroll, resized } = renderLaidOut(true, {
       scrollHeight: 1511,
@@ -239,8 +240,8 @@ describe('Timeline', () => {
     expect(size.scrollTop).toBe(1511 - 663)
 
     size.scrollHeight = 1572
-    atBottom.current = true
-    element.scrollTop = element.scrollHeight
+    moveToBottom(element, atBottom)
+    expect(atBottom.current).toBe(true)
     expect(size.scrollTop).toBe(909)
     // The « New messages » separator and the author's name, then the event
     size.scrollHeight = 1633
@@ -273,7 +274,7 @@ describe('Timeline', () => {
       scrollHeight: 1572,
       clientHeight: 663
     })
-    element.scrollTop = element.scrollHeight
+    moveToBottom(element, atBottom)
     fireEvent.scroll(element)
 
     // The reader goes up by themselves
@@ -292,7 +293,7 @@ describe('Timeline', () => {
       clientHeight: 663
     })
     // The room opens at its bottom; the separator comes before the event
-    element.scrollTop = element.scrollHeight
+    moveToBottom(element, atBottom)
     size.scrollHeight = 1633
     fireEvent.scroll(element)
     expect(size.scrollTop).toBe(970)
@@ -302,7 +303,7 @@ describe('Timeline', () => {
     // The reader sends a message: their owner goes down to it, and the
     // message grows by 16 px before the event of that move
     size.scrollHeight = 1700
-    element.scrollTop = element.scrollHeight
+    moveToBottom(element, atBottom)
     size.scrollHeight = 1716
     fireEvent.scroll(element)
 
