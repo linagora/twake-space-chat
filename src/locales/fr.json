@@ -960,7 +960,14 @@
     "accessibility": "Accessibilité",
     "grayscale": "Nuances de gris (daltonisme)",
     "highContrast": "Contraste élevé",
-    "markdownPreview": "Aperçu Markdown"
+    "markdownPreview": "Aperçu Markdown",
+    "markdownPreviewChoice": {
+      "off": "Désactivé",
+      "on": "Activé"
+    },
+    "markdownPreviewSample": "**gras** et _italique_",
+    "calls": "Appels",
+    "popOutCalls": "Ouvrir les appels dans une fenêtre"
   },
   "frame": {
     "offline": "Vous êtes hors ligne. La conversation se mettra à jour au retour de la connexion.",

@@ -1,3 +1,5 @@
+import { readWindow } from './callWindowStorage'
+
 // Document Picture-in-Picture (Chrome 116, not in the DOM types yet): one
 // always-on-top window of the browser per page, with a document of its own
 export interface DocumentPictureInPicture {
@@ -48,3 +50,38 @@ export function setPopOutOpener(
 
 /** Whether the browser can open the call in a window of its own. Used by: FloatingCall. */
 export const canPopOutCall = (): boolean => pictureInPicture() !== null
+
+// The window asked at the click that joins a call, until PipCall takes it:
+// one at a time, a promise because the browser answers later
+let pending: Promise<Window | null> | null = null
+
+/**
+ * Asks the browser for the window of the call at once, for a call not up
+ * yet (« Pop calls out into a window », D???): `requestWindow` needs the user
+ * activation of the click, gone after the waits of a join. PipCall then fills
+ * that window once the call is up (`takeCallWindow`), or the join closes it
+ * when it fails (`dropCallWindow`). A refusal (no permission) leaves the call
+ * in the page. Nothing without the API.
+ *
+ * Used by: useCallWindowAtClick (useJoinCall).
+ */
+export function requestCallWindow(): void {
+  const pip = pictureInPicture()
+  if (!pip) return
+  // One asked at a time: one left by a join whose call never came up goes
+  dropCallWindow()
+  const { width, height } = readWindow()
+  pending = pip.requestWindow({ width, height }).catch(() => null)
+}
+
+/** The window asked at the click, handed over once. Used by: PipCall. */
+export function takeCallWindow(): Promise<Window | null> | null {
+  const taken = pending
+  pending = null
+  return taken
+}
+
+/** Closes the window asked at the click: the join failed. Used by: useJoinCall, answerRing. */
+export function dropCallWindow(): void {
+  void takeCallWindow()?.then(opened => opened?.close())
+}

@@ -6,7 +6,7 @@ import { type MouseEvent, type ReactElement, useEffect, useState } from 'react'
 import { Copy, Icon, Telephone } from '@linagora/twake-icons'
 import { Box, ListItemIcon, Menu, MenuItem } from '@linagora/twake-mui'
 
-import { mentionLink, mentionPill } from '@/ds/mentionPill'
+import { mentionLink, mentionPill, ownMentionLink } from '@/ds/mentionPill'
 
 import {
   CodeExpandButton,
@@ -14,6 +14,7 @@ import {
   useCodeExpandPre
 } from './CodeExpand'
 import { EmailAddress, type EmailLinks, useEmailLinks } from './EmailLinks'
+import { linkPills } from './linkPill'
 import { splitLinks } from './linkify'
 import { modifiedClick } from './modifiedClick'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
@@ -33,6 +34,8 @@ export interface RichTextProps {
    * text the sender wrote; undefined keeps that text. Needs `parseLink`.
    */
   personName?: (userId: string) => string | undefined
+  /** The reader: their own pills are orange; unknown, all are blue. */
+  ownUserId?: string
   /** « @room » is the pill of everyone in the room: set when it was meant. */
   everyone?: boolean
   /** A click on a link to a room or a message, with their Matrix ids. */
@@ -161,15 +164,22 @@ const isMention = (link: Element, target: LinkTarget): boolean =>
   (target.kind === 'user' || target.eventId === null) &&
   !/^https?:\/\//.test(link.textContent)
 
-/** A link marked as a pill, a person the reader named under that name. */
-function markPill(
-  link: Element,
-  target: LinkTarget,
-  personName: RichTextProps['personName']
-): void {
+type Reader = Pick<RichTextProps, 'personName' | 'ownUserId'>
+
+/**
+ * A link marked as a pill, a person the reader named under that name, the
+ * reader themself marked `data-mention-self` (drawn orange).
+ */
+function markPill(link: Element, target: LinkTarget, reader: Reader): void {
   // On the text the sender wrote, before a name of the reader replaces it
-  link.toggleAttribute('data-mention', isMention(link, target))
-  const name = target?.kind === 'user' ? personName?.(target.userId) : undefined
+  const mention = isMention(link, target)
+  link.toggleAttribute('data-mention', mention)
+  const userId = target?.kind === 'user' ? target.userId : undefined
+  link.toggleAttribute(
+    'data-mention-self',
+    mention && userId !== undefined && userId === reader.ownUserId
+  )
+  const name = userId === undefined ? undefined : reader.personName?.(userId)
   if (name) link.textContent = name
 }
 
@@ -177,14 +187,14 @@ function markPill(
 function markPills(
   html: string,
   parseLink: RichTextProps['parseLink'],
-  personName: RichTextProps['personName']
+  reader: Reader
 ): string {
   if (!parseLink || !html.includes('<a')) return html
   // A template parses without running or loading anything
   const template = document.createElement('template')
   template.innerHTML = html
   for (const link of template.content.querySelectorAll('a[href]')) {
-    markPill(link, parseLink(link.getAttribute('href') ?? ''), personName)
+    markPill(link, parseLink(link.getAttribute('href') ?? ''), reader)
   }
   return template.innerHTML
 }
@@ -246,6 +256,7 @@ export function RichText({
   everyone = false,
   onUserLinkClick,
   personName,
+  ownUserId,
   onRoomLinkClick,
   parseLink,
   onWebLinkClick,
@@ -328,6 +339,7 @@ export function RichText({
           sx={theme => ({
             whiteSpace: 'pre-wrap',
             overflowWrap: 'anywhere',
+            ...linkPills(theme),
             '& [data-mention-room]': mentionPill(theme)
           })}
           onClick={onClick}
@@ -383,7 +395,10 @@ export function RichText({
       ref={expandCode ? undefined : setRoot}
       dangerouslySetInnerHTML={{
         __html: (everyone ? pillEveryone : (h: string) => h)(
-          markPills(sanitizeMessageHtml(html), parseLink, personName)
+          markPills(sanitizeMessageHtml(html), parseLink, {
+            personName,
+            ownUserId
+          })
         )
       }}
       onClick={onClick}
@@ -397,9 +412,13 @@ export function RichText({
             backgroundColor: theme.alpha(theme.vars.palette.warning.main, 0.15)
           }
         }),
+        // A web link, an address, a number: a pill with its icon
+        ...linkPills(theme),
         // A person or a room to open, its block stronger on hover; it wins
         // over the colour of the links of the bubble
         '& a[data-mention]': mentionLink(theme),
+        // After it, and more specific: wins over the blue, hover included
+        '& a[data-mention][data-mention-self]': ownMentionLink(theme),
         // As a pill of a person, but nothing to open
         '& [data-mention-room]': mentionPill(theme),
         // A spoiler is a block of the colour of the text until revealed

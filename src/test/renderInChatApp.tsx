@@ -28,6 +28,7 @@ export function renderInChatApp(
   services: {
     meetUrl?: string | null
     twakeCalendarUrl?: string | null
+    releaseNotesRoom?: string | null
     twakeMailUrl?: string | null
   } = {},
   /**
@@ -63,6 +64,7 @@ export function renderInChatApp(
           accountKey: '@a:localhost',
           userId: '@a:localhost',
           twakeCalendarUrl: services.twakeCalendarUrl ?? null,
+          releaseNotesRoom: services.releaseNotesRoom ?? null,
           twakeMailUrl: services.twakeMailUrl ?? null
         }}
       >

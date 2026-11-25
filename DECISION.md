@@ -11325,6 +11325,28 @@ The account « IA de Clément » (`@cguyon-bot`) and the bridge `@cs-bridge-bot`
 - Risk: a person whose localpart ends in `-bot` / `_bot` is shown as a bot.
 - `src/domain/botCommand.ts`, `src/ui/ProfilePanel.tsx`; specs `botCommand.spec.ts`, `botCommands.spec.ts`, `readMessages.spec.ts`.
 
+## D820. « Reload » of the new version dialog opens the Release notes room (asked by Clément, 2026-11-25; updates D744)
+
+> « Cette dialog peut être plus large, au moins x1.5, cette dialog doit afficher 4 points importants, faut retirer le Pas maintenant, et après rechargement ils doivent arriver sur la page de Notes de release. Et si ils sont pas dedans, ils doivent avoir la preview du salon avec le bouton pour rejoindre »
+
+- **Dialog** (`@linagora/twake-react-new-version`, twake-libs #93): 720 px wide instead of 480, still a small dialog on a phone; « Reload » alone, « Not now » removed. Escape and a click outside still decline the build for the tab.
+- **Notes**: `release-notes.json` holds the 4 points that matter most; the whole note stays in the Release notes rooms.
+- **Landing**: `RELEASE_NOTES_ROOM` (run time, `!id:server` or `#alias:server`) names the room of the deployment. « Reload » loads `/rooms/<room>?via=<server of the room>` (`releaseNotesTarget`); a user not in it gets its preview and « Join » (D581). Without it, and inside Twake Space (`/embed/`, whose frame keeps its one room), the page reloads in place.
+- **Matrix spec** (D418): no deviation, a room link with `via`.
+- **Risk**: a deployment without `RELEASE_NOTES_ROOM` keeps the plain reload; a private room previews as « private or missing ».
+- `src/app/config.ts`, `src/domain/releaseNotes.ts`, `src/ui/RoomsScreen.tsx`, `docker/40-twake-env.sh`, `docs/deploy.md`, `docs/release.md`; e2e `new-version.e2e.ts`.
+
+## D821. A setting pops a call out into its window as soon as it starts (asked by Clément, 2026-11-25; completes D618, D619)
+
+> « Dans les options de personnalisation faut aussi ajouter le décrochage auto des visio dans une fenêtre séparée, si c'est activé (pas par défaut) dès qu'on lance un appel ça décroche la fenêtre »
+
+- **Setting**: Settings › Personalization › « Calls » › « Pop calls out into a window » (`popOutCalls` of `twake-chat.display`), off by default; hidden where the browser has no Document Picture-in-Picture (`canPopOutCall`) and inside Twake Space. Counted as `display_setting_changed` / `pop_out_calls`.
+- **When on**: the click that starts or joins a call (pre-call screen, voice room row, « Answer » of a ring) asks for the window of D618 within that click, since the browser requires a user gesture; `PipCall` fills that same window once the call is up. One pending window at a time (`popOut.ts`); it closes when the join fails or the ring ended.
+- **Not popped out**: an answer from the system notification (no gesture: the call stays in the page, D618's tab switch still applies), inside Twake Space, the `meetIframe` frame (D657). A refused window leaves the call in the page.
+- **Matrix spec** (D418): not concerned, a preference of the device.
+- **Risk**: a slow first click may lose the gesture on some browsers; the call then stays in the page.
+- `src/ui/calls/popOut.ts`, `src/ui/calls/useJoinCall.ts`, `src/ui/calls/PipCall.tsx`, `src/ui/AppearanceSettings.tsx`, `src/ui/displayPreferences.ts`; e2e `calls.e2e.ts`.
+
 ## D822. The « + » of a space opens Create for that space (asked by Clément, 2026-11-25; updates D2b, D187)
 
 > « Quand on hover un Space, on clic sur le + ca fait créer un space mais au clic ça devrait ouvrir le process de création »
@@ -11334,3 +11356,14 @@ The account « IA de Clément » (`@cguyon-bot`) and the bridge `@cs-bridge-bot`
 - **Matrix spec** (D418): unchanged, the new room still goes in with `m.space.child` / `m.space.parent`.
 - **Risk**: none beyond D187.
 - `src/ui/createPath.ts`, `src/ui/CreatePage.tsx`, `src/ui/RoomList.tsx`, `src/ui/RoomListRow.tsx`; e2e `space-tree.e2e.ts`.
+
+## D823. Feedback of 2026-11-25: link pills, orange own mention, Markdown preview cards and alignments (asked by Clément, 2026-11-25; updates D803, D817)
+
+- **Links, e-mails, phone numbers** of a bubble are pills with an icon (link, envelope, phone), the shape and blue of the mention pill, stronger on hover, never underlined (choice « B » of the mockups). The icon is a `::before`, so the HTML of formatted messages gets it too; the accessible name stays the text. `src/ds/RichText/linkPill.ts`.
+- **Own mention**: a pill naming the reader is orange (`warning` palette, darkened in light to reach AA: 5.6 / 4.9 on received / own bubbles light, 6.1 / 5.2 dark), the others stay blue, as Discord does. `RichText` takes `ownUserId`.
+- **Author**: the round avatar is never underlined on hover; the name is no longer underlined either and takes a stronger blue (`primary.dark` light, `primary.light` dark; choice « A »).
+- **Markdown preview** (D803, D817): its switch becomes two cards « Off » / « On », each with an inert composer showing what it does.
+- **Room list**: the time has the size of the line under the name (13 px, 11 px dense).
+- **Members**: the role badges line up at the right edge; the ban / remove actions float over the end of the row on hover or focus instead of keeping their place (on touch screens they stay in the row).
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: the link icons are copies of `@linagora/twake-icons` 3.0.0 paths; a redraw there needs a copy here.

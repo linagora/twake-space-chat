@@ -8,7 +8,7 @@ import { micromark } from 'micromark'
 
 import { ROOMS, assertClearRoom, readConfig } from './release-rooms.mjs'
 
-const body = readFileSync(process.argv[2], 'utf8').trim() + '\n\n— CoolClaude'
+const body = readFileSync(process.argv[2], 'utf8').trim()
 const html = micromark(body)
   .replace(/<(\/?)h2>/g, '<$1h4>')
   .replace(/<(\/?)h3>/g, '<$1h5>')

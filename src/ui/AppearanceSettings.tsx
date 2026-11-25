@@ -11,6 +11,7 @@ import {
   TextField
 } from '@linagora/twake-mui'
 
+import { isEmbedded } from '@/app/embedSignIn'
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
 import { useDense } from '@/ds/Density/Density'
 import { OptionCards } from '@/ds/OptionCards/OptionCards'
@@ -24,7 +25,12 @@ import { Stack } from '@/ds/Stack/Stack'
 import { AutoTranslateSetting } from './AutoTranslateSetting'
 import { ComposerStyleSetting } from './ComposerStyleSetting'
 import { PersonalizePreview } from './PersonalizePreview'
-import { BubbleAlignCards, SeenStyleCards } from './PreferenceCards'
+import {
+  BubbleAlignCards,
+  MarkdownPreviewCards,
+  SeenStyleCards
+} from './PreferenceCards'
+import { canPopOutCall } from './calls/popOut'
 import { useChatApp } from './chatAppContext'
 import {
   saveDisplayPreferences,
@@ -64,8 +70,8 @@ function PreferenceSwitch({
   preference,
   label
 }: {
-  setting: 'grayscale' | 'high_contrast' | 'markdown_preview'
-  preference: 'grayscale' | 'highContrast' | 'markdownPreview'
+  setting: 'grayscale' | 'high_contrast' | 'pop_out_calls'
+  preference: 'grayscale' | 'highContrast' | 'popOutCalls'
   label: string
 }): ReactElement {
   const { app } = useChatApp()
@@ -363,13 +369,21 @@ export function AppearanceSettings(): ReactElement {
       <SettingsSection title={t('display.seenStyle')}>
         <SeenStyleCards testIdPrefix="seen-style" />
       </SettingsSection>
-      <ComposerStyleSetting>
-        <PreferenceSwitch
-          setting="markdown_preview"
-          preference="markdownPreview"
-          label={t('display.markdownPreview')}
-        />
-      </ComposerStyleSetting>
+      <ComposerStyleSetting />
+      <SettingsSection title={t('display.markdownPreview')}>
+        <MarkdownPreviewCards />
+      </SettingsSection>
+      {/* A browser without the window could do nothing with it (Firefox,
+          Safari); inside Twake Space a call never leaves the frame (D618) */}
+      {canPopOutCall() && !isEmbedded() && (
+        <SettingsSection title={t('display.calls')}>
+          <PreferenceSwitch
+            setting="pop_out_calls"
+            preference="popOutCalls"
+            label={t('display.popOutCalls')}
+          />
+        </SettingsSection>
+      )}
       <SettingsSection title={t('display.textSize')}>
         <ProfileChoices
           label={t('display.textSize')}

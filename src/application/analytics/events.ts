@@ -278,6 +278,7 @@ export type UiActionEvent =
         | 'grayscale'
         | 'high_contrast'
         | 'markdown_preview'
+        | 'pop_out_calls'
       value: string
       input: InputMethod
     }

@@ -162,7 +162,7 @@ function AuthorButton({
         tabIndex={isPointerOnly ? -1 : undefined}
         data-testid="message-author"
         onClick={onClick}
-        sx={{
+        sx={theme => ({
           borderRadius: isRound ? '50%' : 1,
           // The name gives way inside the bubble, cut by its ellipsis (its
           // tooltip says it whole); the avatar keeps its size
@@ -172,9 +172,21 @@ function AuthorButton({
           minWidth: 24,
           minHeight: 24,
           textAlign: 'left',
-          [CAN_HOVER]: { '&:hover': { textDecoration: 'underline' } },
+          // Nothing underlines on hover (Clément, 2026-11-25): the name,
+          // `primary.main` at rest, takes a stronger blue; the round avatar
+          // keeps its look, the whole circle is the target
+          ...(!isRound && {
+            [CAN_HOVER]: {
+              '&:hover > *': {
+                color: theme.vars.palette.primary.dark,
+                ...theme.applyStyles('dark', {
+                  color: theme.vars.palette.primary.light
+                })
+              }
+            }
+          }),
           '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
-        }}
+        })}
       >
         {children}
       </ButtonBase>

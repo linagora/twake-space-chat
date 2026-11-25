@@ -1364,3 +1364,39 @@ test('a panel that does not load says so, the app stays, and Retry brings it bac
   await expect(screen.getByTestId('emoji-picker')).toBeVisible()
   await browser.keyboard.press('Escape')
 })
+
+// Clément, 2026-11-25: on hover, the initials of the avatar of an author got
+// underlined. The round avatar is the target as a whole: nothing of it is
+// underlined. The name keeps its own hover for now (a new design is coming):
+// this test says nothing of it.
+test('the avatar of an author under the pointer underlines nothing', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const name = `Avatar hover ${stamp}`
+  await createRoom(name, `Hello ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: `Hello ${stamp}` })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+
+  // The avatar comes first in the row, before the name
+  await message.getByTestId('message-author').first().hover()
+
+  const underlined = await browser.evaluate(text => {
+    const row = [...document.querySelectorAll('[data-testid="message"]')].find(
+      each => each.textContent?.includes(text)
+    )
+    const avatar = row?.querySelector(
+      '[data-testid="message-author"][aria-hidden="true"]'
+    )
+    if (!avatar) return null
+    // The avatar is the one under the pointer
+    if (!avatar.matches(':hover')) return null
+    return [avatar, ...avatar.querySelectorAll('*')].some(element =>
+      getComputedStyle(element).textDecorationLine.includes('underline')
+    )
+  }, `Hello ${stamp}`)
+  expect(underlined).toBe(false)
+})

@@ -159,7 +159,12 @@ settled in silence (D620).
   (Document Picture-in-Picture, `ui/calls/PipCall`, D618), Chromium only and
   never inside Twake Space; meanwhile the page shows only a band, « Bring back » and hang up (D646), and the return to the
   tab closes it, whatever the browser (D646); « Pop out of the tab » of the window menu
-  opens it by hand (Firefox 151, D619).
+  opens it by hand (Firefox 151, D619). With « Pop calls out into a window »
+  of Settings › Personalization (off by default, D821), the click that starts,
+  joins or answers a call asks for that window at once (`requestCallWindow`,
+  decided by `useCallWindowAtClick`), which `PipCall` fills once the call is
+  up and a failed join closes; never inside Twake Space nor in the frame of
+  Meet, and an answer from the notification of the system joins in the page.
 - **Calls**: MatrixRTC with LiveKit, own UI. No Element Call. `MatrixCalls`
   (signalling, token service of the well-known) and `LiveKitCallMedia`
   (media); only `adapters/livekit/` touches `livekit-client`. The media is
@@ -496,6 +501,8 @@ the GitHub interface.
 Each build has its own id (`BUILD_ID`, the commit in CI) in the bundle and in
 `/version.json`: a tab that reads another id there offers a reload
 (`@linagora/twake-react-new-version`, D594, D684; its panda banner, D698).
+« Reload » opens the Release notes room of `RELEASE_NOTES_ROOM`, with its
+preview and « Join » for a non-member (D820).
 The dialog shows the release notes of `release-notes.json` (one text per
 language, copied into `/version.json` by the build, D744): update that file by
 a pull request before the image is built.
