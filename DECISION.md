@@ -11347,6 +11347,16 @@ The account « IA de Clément » (`@cguyon-bot`) and the bridge `@cs-bridge-bot`
 - **Risk**: a slow first click may lose the gesture on some browsers; the call then stays in the page.
 - `src/ui/calls/popOut.ts`, `src/ui/calls/useJoinCall.ts`, `src/ui/calls/PipCall.tsx`, `src/ui/AppearanceSettings.tsx`, `src/ui/displayPreferences.ts`; e2e `calls.e2e.ts`.
 
+## D822. The « + » of a space opens Create for that space (asked by Clément, 2026-11-25; updates D2b, D187)
+
+> « Quand on hover un Space, on clic sur le + ca fait créer un space mais au clic ça devrait ouvrir le process de création »
+
+- The « + » shown on hover of a space row of the room list (top-level spaces, as before) is « Add to <space> » / « Ajouter dans <space> ». It opens the Create page (`createHubPath(pathname, spaceId)`, `?parent=`), titled « Create in <space> », instead of the « New space » form (D2b's « Add subspace »).
+- The four kinds (group, feed, space, broadcast) open their form with that space chosen. No contacts and no search there: a direct room is never in a space. A space not known yet keeps the plain « Create » title. Inside Twake Space, the same under `/embed/`.
+- **Matrix spec** (D418): unchanged, the new room still goes in with `m.space.child` / `m.space.parent`.
+- **Risk**: none beyond D187.
+- `src/ui/createPath.ts`, `src/ui/CreatePage.tsx`, `src/ui/RoomList.tsx`, `src/ui/RoomListRow.tsx`; e2e `space-tree.e2e.ts`.
+
 ## D823. Feedback of 2026-11-25: link pills, orange own mention, Markdown preview cards and alignments (asked by Clément, 2026-11-25; updates D803, D817)
 
 - **Links, e-mails, phone numbers** of a bubble are pills with an icon (link, envelope, phone), the shape and blue of the mention pill, stronger on hover, never underlined (choice « B » of the mockups). The icon is a `::before`, so the HTML of formatted messages gets it too; the accessible name stays the text. `src/ds/RichText/linkPill.ts`.

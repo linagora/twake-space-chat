@@ -75,8 +75,7 @@
     "version": "Versión %{version}",
     "fold": "Ocultar las salas de %{name}",
     "unfold": "Mostrar las salas de %{name}",
-    "addSubspace": "Añadir subespacio",
-    "addSubspaceTo": "Añadir subespacio a %{name}",
+    "addTo": "Añadir a %{name}",
     "favourites": "Favoritos",
     "lowPriority": "Prioridad baja",
     "pin": "Fijar",
@@ -576,6 +575,7 @@
       "addressTaken": "Esta dirección ya está en uso: elige otra."
     },
     "hub": "Crear",
+    "hubIn": "Crear en %{name}",
     "addPeople": "Añadir personas",
     "groupTitle": "Crear un grupo",
     "groupName": "Nombre del grupo",

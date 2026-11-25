@@ -1,6 +1,6 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import { Icon, Peoples, Previous, type IconProps } from '@linagora/twake-icons'
 import {
@@ -22,6 +22,7 @@ import { Campaign, Space } from '@/ds/icons'
 import { ContactSections } from './ContactSections'
 import { useChatApp } from './chatAppContext'
 import { createBase, createPath, type CreateKind } from './createPath'
+import { roomListQuery } from './queries'
 import { useContactChoices, useRecentPeople } from './useContactChoices'
 import { useI18n } from './useI18n'
 
@@ -37,14 +38,63 @@ const ENTRIES: readonly {
 ]
 
 /**
+ * The title: « Create in <space> » once the room list knows the space,
+ * « Create » otherwise.
+ */
+function useHubTitle(parent: string | undefined): string {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
+  const name = entries.find(({ room }) => room.id === parent)?.room.name
+  return name ? t('create.hubIn', { name }) : t('create.hub')
+}
+
+/** What can be created, each opening its form, in `parent` when given. */
+function CreateKinds({ parent }: { parent?: string }): ReactElement {
+  const { t } = useI18n()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  return (
+    <List dense>
+      {ENTRIES.map(({ kind, icon }) => (
+        <ListItem key={kind} disablePadding>
+          <ListItemButton
+            data-testid={`create-${kind}`}
+            onClick={() => {
+              void navigate(createPath(kind, pathname, { parent }))
+            }}
+          >
+            <TintedIcon>
+              <Icon icon={icon} size={18} />
+            </TintedIcon>
+            <ListItemText
+              primary={t(`create.new.${kind}`)}
+              secondary={t(`create.desc.${kind}`)}
+            />
+          </ListItemButton>
+        </ListItem>
+      ))}
+    </List>
+  )
+}
+
+/**
  * The Create page, in the main view beside the room list (D326): what can be
  * created, then the contacts A to Z, each opening its direct conversation.
+ * With `?parent=` (the « + » of a space row), the one of that space: its
+ * kinds open their form with that parent, and no contact nor search shows,
+ * a direct room being never in a space. Reads the room list query for the
+ * name of the space, the « Create » title while it is unknown.
+ * Used by: the `/new` routes of RoomsScreen.
  */
 export function CreatePage(): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const [searchParams] = useSearchParams()
+  const parent = searchParams.get('parent') ?? undefined
+  const title = useHubTitle(parent)
   const [query, setQuery] = useState('')
   const needle = normalizeForSearch(query.trim())
   const shown = useContactChoices(query)
@@ -65,7 +115,7 @@ export function CreatePage(): ReactElement {
       <PaneHeader
         level={1}
         focusKey="create"
-        title={t('create.hub')}
+        title={title}
         navigation={
           <IconAction
             label={t('regions.back')}
@@ -86,59 +136,42 @@ export function CreatePage(): ReactElement {
             : t('contacts.openFailed')}
         </Alert>
       ) : null}
-      <Stack paddingX={2} paddingY={1}>
-        <SearchField
-          size="small"
-          placeholder={t('rooms.search')}
-          value={query}
-          onChange={event => {
-            setQuery(event.target.value)
-          }}
-          onClear={() => {
-            setQuery('')
-          }}
-          componentsProps={{
-            inputBase: { inputProps: { 'data-testid': 'create-search' } }
-          }}
-        />
-      </Stack>
+      {parent ? null : (
+        <Stack paddingX={2} paddingY={1}>
+          <SearchField
+            size="small"
+            placeholder={t('rooms.search')}
+            value={query}
+            onChange={event => {
+              setQuery(event.target.value)
+            }}
+            onClear={() => {
+              setQuery('')
+            }}
+            componentsProps={{
+              inputBase: { inputProps: { 'data-testid': 'create-search' } }
+            }}
+          />
+        </Stack>
+      )}
       <Stack grow scroll>
-        {needle === '' ? (
-          <List dense>
-            {ENTRIES.map(({ kind, icon }) => (
-              <ListItem key={kind} disablePadding>
-                <ListItemButton
-                  data-testid={`create-${kind}`}
-                  onClick={() => {
-                    void navigate(createPath(kind, pathname))
-                  }}
-                >
-                  <TintedIcon>
-                    <Icon icon={icon} size={18} />
-                  </TintedIcon>
-                  <ListItemText
-                    primary={t(`create.new.${kind}`)}
-                    secondary={t(`create.desc.${kind}`)}
-                  />
-                </ListItemButton>
-              </ListItem>
-            ))}
-          </List>
-        ) : null}
-        <ContactSections
-          contacts={shown}
-          recent={recent}
-          query={query}
-          rowProps={contact => ({
-            'data-testid': 'create-contact',
-            // The row being opened alone: a server that never answers
-            // must not hold the whole list (D365)
-            disabled: open.isPending && open.variables === contact.userId,
-            onClick: () => {
-              open.mutate(contact.userId)
-            }
-          })}
-        />
+        {needle === '' ? <CreateKinds parent={parent} /> : null}
+        {parent ? null : (
+          <ContactSections
+            contacts={shown}
+            recent={recent}
+            query={query}
+            rowProps={contact => ({
+              'data-testid': 'create-contact',
+              // The row being opened alone: a server that never answers
+              // must not hold the whole list (D365)
+              disabled: open.isPending && open.variables === contact.userId,
+              onClick: () => {
+                open.mutate(contact.userId)
+              }
+            })}
+          />
+        )}
       </Stack>
     </Stack>
   )

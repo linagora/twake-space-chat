@@ -32,7 +32,7 @@ const actions = {
   select: () => undefined,
   left: () => undefined,
   fold: () => undefined,
-  addSubspace: () => undefined
+  addTo: () => undefined
 }
 
 function renderRow(room: ReturnType<typeof aRoom>): void {

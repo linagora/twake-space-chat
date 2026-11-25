@@ -75,8 +75,7 @@
     "version": "Version %{version}",
     "fold": "Hide the rooms of %{name}",
     "unfold": "Show the rooms of %{name}",
-    "addSubspace": "Add subspace",
-    "addSubspaceTo": "Add subspace to %{name}",
+    "addTo": "Add to %{name}",
     "favourites": "Favourites",
     "lowPriority": "Low priority",
     "pin": "Pin",
@@ -576,6 +575,7 @@
       "addressTaken": "This address is taken: choose another one."
     },
     "hub": "Create",
+    "hubIn": "Create in %{name}",
     "addPeople": "Add people",
     "groupTitle": "Create a group",
     "groupName": "Group name",
