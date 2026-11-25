@@ -11265,3 +11265,13 @@ Reported by rezk2ll (audit): someone on the same server makes an unnamed invite-
 - Matrix spec (D418): no deviation, only state of the spec is read.
 - Risk: a real conversation made by a third party (a bridge, an admin) and named nowhere is no longer found by « Message »; it stays in the room list, and `m.direct` or an `is_direct` invitation still adopts it.
 - `src/adapters/matrix/directPairs.ts` (`isUnnamedPairWith`, shared by `directSelection.ts` and `directRooms.ts`); spec `directRooms.spec.ts`.
+
+## D815. A broken escape in a link or an address names nothing, and a message that fails to render takes only its own row (security, #1446, 2026-11-25)
+
+Reported by rezk2ll (audit), reproduced on ng: a link such as `https://matrix.to/#/%40%E0` or `<origin>/rooms/%E0`, typed or sent by any member, made `decodeURIComponent` throw while its bubble rendered; the only error boundary was the root one, so the whole app showed the crash screen, again after a reload, for everyone who opened the room.
+
+- `safeDecode` (`src/domain/safeDecode.ts`): null where an escape does not decode. `parsePermalink` (and `parseRoomAddress`) return null for such a link, which shows as a plain web link.
+- The room id of an address (`/rooms/:roomId`, `/embed/rooms/:roomId`) goes through it in `RoomsScreen`, `RoomList`, `AppFrame`, `NotificationsWatcher` and `useShortcutKeys`: an id that does not decode opens no room.
+- Each message (and each album) of a conversation has its own error boundary (`RootErrorBoundary` with a `fallback`, in `MessageRun`): a message that fails to render shows « This message cannot be shown. » in its row (`ds/RoomLine`), the rest of the conversation and the composer stay.
+- Matrix spec (D418): no deviation.
+- `src/domain/safeDecode.ts`, `src/domain/permalink.ts`, `src/ui/MessageRun.tsx`, `src/ui/RootErrorBoundary.tsx`; specs `safeDecode.spec.ts`, `permalink.spec.ts`, `ChatPane.brokenMessage.spec.tsx`, `RoomsScreen.spec.tsx`, `RoomList.spec.tsx`, `AppFrame.spec.tsx`; e2e `broken-link.e2e.ts` (nightly).

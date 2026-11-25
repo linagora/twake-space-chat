@@ -30,6 +30,7 @@ import { type Sdk } from '@linagora/twake-sdk'
 import { APP_VERSION } from '@/app/config'
 import { useSession } from '@/app/session'
 import { computeTotalUnread } from '@/domain/readState'
+import { safeDecode } from '@/domain/safeDecode'
 import { AppBar } from '@/ds/AppBar/AppBar'
 import { BottomNav } from '@/ds/BottomNav/BottomNav'
 import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
@@ -322,9 +323,8 @@ function AccountMenu({
   const { signOut } = useSession()
   const [, setSearchParams] = useSearchParams()
   const match = useMatch('/rooms/:roomId')
-  const roomId = match?.params.roomId
-    ? decodeURIComponent(match.params.roomId)
-    : null
+  // A broken escape in the address names no room (#1446)
+  const roomId = match?.params.roomId ? safeDecode(match.params.roomId) : null
   const [isStatusOpen, setIsStatusOpen] = useState(false)
   const [isAddingAccount, setIsAddingAccount] = useState(false)
   return (

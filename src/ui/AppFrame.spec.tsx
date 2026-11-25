@@ -425,6 +425,20 @@ describe('the menus and dialogs of the frame', () => {
     ).not.toBe('true')
   })
 
+  // Issue #1446: an address with a broken escape names no room, and the
+  // frame around it still works
+  it('open the account menu at /rooms/%E0, an address with a broken escape', () => {
+    expect(() => {
+      renderAt('/rooms/%E0')
+    }).not.toThrow()
+
+    pick('app-bar-account')
+
+    expect(
+      screen.getByTestId('app-bar-account').getAttribute('aria-expanded')
+    ).toBe('true')
+  })
+
   it('say that the account menu is open', () => {
     renderAt('/')
 

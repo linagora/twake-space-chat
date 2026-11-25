@@ -64,6 +64,27 @@ describe('permalink', () => {
   })
 })
 
+// Issue #1446: any member may send a link whose escapes cannot be decoded;
+// it is a plain web link, never a crash of every reader's app
+describe('parsePermalink, a link with a broken escape', () => {
+  it.each([
+    ['a person', 'https://matrix.to/#/%40%E0'],
+    ['a room id', 'https://matrix.to/#/%21%E0'],
+    ['a room alias', 'https://matrix.to/#/%23%E0'],
+    ['a message', 'https://matrix.to/#/!a:t/%24%E0'],
+    ['a room of Twake Chat', `${CHAT}/rooms/%E0`],
+    ['a message of Twake Chat', `${CHAT}/rooms/%E0?event=%24b`]
+  ])('reads a link to %s as no permalink', (_, href) => {
+    expect(parsePermalink(href, CHAT)).toBeNull()
+  })
+
+  it('offers no room to join for such an address', () => {
+    expect(
+      parseRoomAddress('https://matrix.to/#/%21%E0', 'twake.app')
+    ).toBeNull()
+  })
+})
+
 describe('parsePermalink, a room alias', () => {
   it('reads an alias, raw or encoded', () => {
     expect(parsePermalink('https://matrix.to/#/#general:t', CHAT)).toEqual({
