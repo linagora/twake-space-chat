@@ -13,6 +13,7 @@ import { type ReceiptTarget } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
 import { type RoomPreview, type RoomReaction } from '@/domain/roomPreview'
+import { type RoomMeetings } from '@/domain/roomMeetings'
 import { type ThreadSummary } from '@/domain/thread'
 
 export type SaveReadReceiptsError = 'event_not_found' | 'request_failed'
@@ -194,6 +195,32 @@ export interface ChatRepository {
     roomId: string,
     messageIds: readonly string[],
     isPinned: boolean
+  ): Promise<Result<RoomRequestError>>
+  /**
+   * The meetings associated with the room (lot 3 of Meetings in Chat), and
+   * whether the user may change them.
+   */
+  fetchRoomMeetings(roomId: string): Promise<RoomMeetings>
+  /** Sends a new meeting to the room as its card, and associates it. */
+  saveNewRoomMeeting(
+    roomId: string,
+    text: string,
+    meeting: AnnouncedMeeting
+  ): Promise<Result<SendMessageError>>
+  /** Associates the meeting of a card already in the room: nothing is sent. */
+  saveRoomMeeting(
+    roomId: string,
+    messageId: string
+  ): Promise<Result<RoomRequestError>>
+  /** « Share in the room »: the card of an associated meeting again. */
+  saveMeetingShared(
+    roomId: string,
+    id: string
+  ): Promise<Result<SendMessageError>>
+  /** Takes an associated meeting out of the room. */
+  saveMeetingRemoved(
+    roomId: string,
+    id: string
   ): Promise<Result<RoomRequestError>>
   fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]>
   /**
