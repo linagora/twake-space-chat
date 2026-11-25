@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react'
+import { useRef, useState, type ReactElement } from 'react'
 
 import { Icon, Moveto } from '@linagora/twake-icons'
 
@@ -29,7 +29,8 @@ import { type MessageActions } from './useMessageActions'
  * absent inside a thread), where the user may post (`onReply`) and delete it
  * (`onDelete`). A failure says so in the toast of the design system; an
  * original that could not be deleted still opens the thread, the copy being
- * there.
+ * there. Closed without a move, the dialog gives the focus back to the « … »
+ * of the message, handed to `onMove` by the menu and kept in a ref.
  *
  * Used by: MessageItem (the « … » menu of a message, `MessageToolbarFor`).
  */
@@ -39,12 +40,15 @@ export function useMoveToThread(
   actions: MessageActions | undefined,
   onOpenThread: ((threadId: string) => void) | undefined
 ): {
-  onMove: ((event: MouseEvent) => void) | undefined
+  onMove: ((event: MouseEvent, trigger: HTMLElement | null) => void) | undefined
   dialog: ReactElement | null
 } {
   const { app } = useChatApp()
   const { t } = useI18n()
   const [isChoosing, setIsChoosing] = useState(false)
+  // The « … » of the message: the menu, opened with the pointer, gave the
+  // focus back to nothing, so the dialog has nothing to restore by itself
+  const trigger = useRef<HTMLElement | null>(null)
   if (
     !onOpenThread ||
     !actions?.onReply ||
@@ -57,8 +61,9 @@ export function useMoveToThread(
       settleMove(await moving, onOpenThread, t)
     })()
   }
-  const onMove = (event: MouseEvent): void => {
+  const onMove = (event: MouseEvent, from: HTMLElement | null): void => {
     if (!movesWithItsQuote(message)) {
+      trigger.current = from
       setIsChoosing(true)
       return
     }
@@ -69,6 +74,10 @@ export function useMoveToThread(
   const close = (): void => {
     setIsChoosing(false)
   }
+  const cancel = (): void => {
+    close()
+    focusOnceClosed(trigger.current)
+  }
   const dialog = isChoosing ? (
     <MoveToThreadDialog
       roomId={roomId}
@@ -77,10 +86,19 @@ export function useMoveToThread(
         close()
         settle(app.messages.moveToThread(roomId, message.id, input, threadId))
       }}
-      onClose={close}
+      onClose={cancel}
     />
   ) : null
   return { onMove, dialog }
+}
+
+/**
+ * Focuses `element` at the next frame: once the focus trap of the closed
+ * dialog is gone, or it takes the focus back (as RoomHeaderMenuItems waits
+ * for its menu).
+ */
+function focusOnceClosed(element: HTMLElement | null): void {
+  requestAnimationFrame(() => element?.focus())
 }
 
 /** Opens the thread the copy went to, and says in a toast what failed. */

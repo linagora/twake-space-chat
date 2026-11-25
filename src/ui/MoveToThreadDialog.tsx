@@ -3,20 +3,20 @@ import { useId, type ReactElement } from 'react'
 
 import {
   Button,
-  DialogActions,
   DialogContent,
   DialogContentText,
-  DialogTitle,
   ListItem,
   ListItemText
 } from '@linagora/twake-mui'
 
 import { type InputMethod } from '@/application/analytics/events'
 import { type ThreadSummary } from '@/domain/thread'
+import { EmptyState } from '@/ds/EmptyState/EmptyState'
 import { ListDialog } from '@/ds/ListDialog/ListDialog'
 import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
 import { Loading } from '@/ds/Loading/Loading'
 
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { channelThreadsQuery, chatViewQuery } from './queries'
 import { type Translate, useI18n } from './useI18n'
@@ -25,8 +25,8 @@ import { type Translate, useI18n } from './useI18n'
  * The dialog « Move to thread » of a message that has no thread to go to by
  * itself (it quotes nothing, or a deleted message): it lists the threads of
  * the room, most recently active first, the one rooted on the message itself
- * left out, and hands the one chosen to `onPick`. Cancel, Escape and a click
- * outside move nothing.
+ * left out, and hands the one chosen to `onPick`. The cross of its title (as
+ * its sibling MoveToSpaceDialog), Escape and a click outside move nothing.
  *
  * How it works: the threads come from the TanStack Query cache of the room
  * (`channelThreadsQuery`, shared with the open question of the room), so a
@@ -60,15 +60,12 @@ export function MoveToThreadDialog({
       aria-labelledby={titleId}
       onClose={onClose}
     >
-      <DialogTitle id={titleId}>{t('chat.moveToThread')}</DialogTitle>
-      <DialogContent>
+      <ClosableDialogTitle id={titleId} onClose={onClose}>
+        {t('chat.moveToThread')}
+      </ClosableDialogTitle>
+      <DialogContent dividers>
         <ThreadChoices roomId={roomId} messageId={messageId} onPick={onPick} />
       </DialogContent>
-      <DialogActions>
-        <Button data-testid="move-to-thread-cancel" onClick={onClose}>
-          {t('common.cancel')}
-        </Button>
-      </DialogActions>
     </ListDialog>
   )
 }
@@ -112,7 +109,12 @@ function ThreadChoices({
   const choices = threads.data.filter(thread => thread.threadId !== messageId)
   if (choices.length === 0)
     return (
-      <DialogContentText>{t('chat.moveToThreadNoThreads')}</DialogContentText>
+      <EmptyState
+        data-testid="move-to-thread-empty"
+        image="/images/empty-chat.svg"
+        title={t('chat.moveToThreadNoThreads')}
+        isInline
+      />
     )
   const authorOf = (threadId: string): string | undefined =>
     view.data?.messages.find(message => message.id === threadId)?.senderName
