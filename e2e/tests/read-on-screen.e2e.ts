@@ -4,9 +4,11 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { type Fixtures, openRoom, signIn } from './flows'
 import {
+  aliceHearsMentionsOnly,
   aliceMainReceiptEvent,
+  aliceReadsUpToLast,
   aliceSays,
   aliceThreadReceipt,
   bobSays,
@@ -182,4 +184,79 @@ test('a thread window over the conversation leaves it read', async fixtures => {
   await expect
     .poll(() => aliceThreadReceipt(roomId, beside), { timeout: 15_000 })
     .toBe('main')
+})
+
+// Bug of 2026-11-25 (Clément, ng 0.17.2): a room opened on its unread
+// messages, all on screen, kept its badge until a scroll. Its « New
+// messages » separator came above them after the room went to its bottom,
+// and pushed the last one below the edge: nothing read, the pointer at rest
+// read nothing more
+const READ_BEFORE = 30
+
+/** A room of bob's messages that alice read; she is in another room. */
+async function readRoomThenElsewhere(
+  fixtures: Fixtures,
+  name: string,
+  elsewhere: string
+): Promise<string> {
+  const roomId = await createRoom(name, `Read ${name}`)
+  for (let index = 0; index < READ_BEFORE; index += 1) {
+    await bobSays(roomId, `Already read ${String(index)}`)
+  }
+  await aliceReadsUpToLast(roomId)
+  await createRoom(elsewhere, `Hello ${elsewhere}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, elsewhere)
+  return roomId
+}
+
+test('a room opened on its one unread message reads it at once, the pointer at rest', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Opened on unread ${stamp}`
+  const roomId = await readRoomThenElsewhere(
+    fixtures,
+    name,
+    `Elsewhere ${stamp}`
+  )
+  const last = await bobSays(roomId, `The new one ${stamp}`)
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row.getByTestId('unread-badge')).toHaveText('1', {
+    timeout: 30_000
+  })
+
+  await openRoom(fixtures, name)
+
+  await expect
+    .poll(() => aliceThreadReceipt(roomId, last), { timeout: 5_000 })
+    .toBe('main')
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0)
+})
+
+test('a « mentions only » room opened on its unread messages, all on screen, reads them at once', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Quiet on unread ${stamp}`
+  const roomId = await readRoomThenElsewhere(
+    fixtures,
+    name,
+    `Elsewhere quiet ${stamp}`
+  )
+  await aliceHearsMentionsOnly(roomId)
+  let last = ''
+  for (let index = 0; index < 3; index += 1) {
+    last = await bobSays(roomId, `New ${String(index)} ${stamp}`)
+  }
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row.getByTestId('room-muted')).toBeVisible({ timeout: 30_000 })
+  await expect(row.getByTestId('unread-badge')).toHaveText('3', {
+    timeout: 30_000
+  })
+
+  await openRoom(fixtures, name)
+
+  await expect
+    .poll(() => aliceThreadReceipt(roomId, last), { timeout: 5_000 })
+    .toBe('main')
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0)
 })
