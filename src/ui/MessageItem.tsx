@@ -609,25 +609,33 @@ function useMessageReaders(
   })
 }
 
-/** One row per person, their emojis at its end (one person may give several). */
+/**
+ * One row per person, their avatar first and their emojis at its end (one
+ * person may give several), as the rows of « Seen » (`readerRows`).
+ */
 function reactionRows(
   reactions: readonly Reaction[]
 ): MessageToolbarSubmenuRow[] {
-  const byPerson = new Map<string, { name: string; emojis: string[] }>()
+  const byPerson = new Map<
+    string,
+    { name: string; avatarUrl: string | null; emojis: string[] }
+  >()
   for (const reaction of reactions)
     for (const sender of reaction.senders) {
       // A sender with no id is told apart by name
       const id = sender.userId ?? sender.name
       const person = byPerson.get(id) ?? {
         name: sender.name,
+        avatarUrl: sender.avatarUrl,
         emojis: []
       }
       person.emojis.push(reaction.key)
       byPerson.set(id, person)
     }
-  return [...byPerson].map(([userId, { name, emojis }]) => ({
+  return [...byPerson].map(([userId, { name, avatarUrl, emojis }]) => ({
     key: userId,
     label: name,
+    avatar: <PersonAvatar name={name} mxcUrl={avatarUrl} size={24} />,
     trailing: <span aria-hidden>{emojis.join('')}</span>,
     'data-testid': 'message-reaction-row',
     onClick: () => undefined

@@ -933,6 +933,34 @@ test('reactions are one pill per emoji: two emojis two pills with no count, the 
     .filter({ hasText: 'Bob' })
   await expect(bob).toContainText('😲')
   await expect(bob).toContainText('👍')
+  // Each row shows the avatar of the person, 24 px before the name, as the
+  // rows of « Seen » do (Clément, 2026-11-25); Bob has no picture: initials
+  await expect
+    .poll(() =>
+      browser.evaluate(() => {
+        const row = [
+          ...document.querySelectorAll('[data-testid="message-reaction-row"]')
+        ].find(element => /bob/i.test(element.textContent ?? ''))
+        const name = row
+          ? [...row.querySelectorAll('*')].find(
+              element =>
+                element.children.length === 0 &&
+                /bob/i.test(element.textContent ?? '')
+            )
+          : undefined
+        if (!row || !name) return false
+        const nameLeft = name.getBoundingClientRect().left
+        return [...row.querySelectorAll('*')].some(element => {
+          const box = element.getBoundingClientRect()
+          return (
+            Math.round(box.width) === 24 &&
+            Math.round(box.height) === 24 &&
+            box.right <= nameLeft
+          )
+        })
+      })
+    )
+    .toBe(true)
   await expectNoAxeViolations(browser)
 })
 
