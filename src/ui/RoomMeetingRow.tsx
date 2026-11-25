@@ -48,29 +48,9 @@ export function RoomMeetingRow({
   canChange: boolean
 }): ReactElement {
   const { t, lang } = useI18n()
-  const { app, accountKey, twakeCalendarUrl } = useChatApp()
-  const queryClient = useQueryClient()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const { meeting } = entry
   const title = meeting?.title ?? t('meeting.detailsUnavailable')
-  const calendarLink = calendarLinkOf(meeting?.url, twakeCalendarUrl)
-  const run =
-    (
-      write: (
-        roomId: string,
-        id: string,
-        input: InputMethod
-      ) => Promise<Result<string>>
-    ): ((event: MouseEvent) => void) =>
-    event => {
-      setAnchor(null)
-      void write(roomId, entry.id, inputOf(event.nativeEvent)).then(result => {
-        if (!result.ok) showActionFailed(t, result.error)
-        return queryClient.invalidateQueries({
-          queryKey: chatKeys.roomMeetings(accountKey, roomId)
-        })
-      })
-    }
   const readerZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   return (
     <ListItem
@@ -100,54 +80,95 @@ export function RoomMeetingRow({
           slotProps={{ primary: { noWrap: true } }}
         />
       </Stack>
-      <Menu
-        anchorEl={anchor}
-        open={anchor !== null}
+      <MeetingMenu
+        roomId={roomId}
+        entry={entry}
+        canChange={canChange}
+        anchor={anchor}
         onClose={() => {
           setAnchor(null)
         }}
-      >
-        {calendarLink ? (
-          <MenuItem
-            component="a"
-            href={calendarLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => {
-              setAnchor(null)
-            }}
-          >
-            <ListItemIcon>
-              <Icon icon={CalendarToday} />
-            </ListItemIcon>
-            <ListItemText primary={t('meeting.seeInCalendar')} />
-          </MenuItem>
-        ) : null}
-        {/* In an encrypted room a share moves the pointer: a state write */}
-        {canChange && meeting ? (
-          <MenuItem
-            data-testid="room-meeting-share"
-            onClick={run(app.meetings.shareMeeting)}
-          >
-            <ListItemIcon>
-              <Icon icon={Share} />
-            </ListItemIcon>
-            <ListItemText primary={t('meeting.share')} />
-          </MenuItem>
-        ) : null}
-        {canChange ? (
-          <MenuItem
-            data-testid="room-meeting-remove"
-            onClick={run(app.meetings.removeMeeting)}
-          >
-            <ListItemIcon>
-              <Icon icon={Trash} />
-            </ListItemIcon>
-            <ListItemText primary={t('meeting.remove')} />
-          </MenuItem>
-        ) : null}
-      </Menu>
+      />
     </ListItem>
+  )
+}
+
+/** The « … » of a meeting: what the user may do with it. */
+function MeetingMenu({
+  roomId,
+  entry,
+  canChange,
+  anchor,
+  onClose
+}: {
+  roomId: string
+  entry: RoomMeeting
+  canChange: boolean
+  anchor: HTMLElement | null
+  onClose: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey, twakeCalendarUrl } = useChatApp()
+  const queryClient = useQueryClient()
+  const { meeting } = entry
+  const calendarLink = calendarLinkOf(meeting?.url, twakeCalendarUrl)
+  const run =
+    (
+      write: (
+        roomId: string,
+        id: string,
+        input: InputMethod
+      ) => Promise<Result<string>>
+    ): ((event: MouseEvent) => void) =>
+    event => {
+      onClose()
+      void write(roomId, entry.id, inputOf(event.nativeEvent)).then(result => {
+        if (!result.ok) showActionFailed(t, result.error)
+        return queryClient.invalidateQueries({
+          queryKey: chatKeys.roomMeetings(accountKey, roomId)
+        })
+      })
+    }
+  return (
+    <Menu anchorEl={anchor} open={anchor !== null} onClose={onClose}>
+      {calendarLink ? (
+        <MenuItem
+          component="a"
+          href={calendarLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={onClose}
+        >
+          <ListItemIcon>
+            <Icon icon={CalendarToday} />
+          </ListItemIcon>
+          <ListItemText primary={t('meeting.seeInCalendar')} />
+        </MenuItem>
+      ) : null}
+      {/* In an encrypted room a share moves the pointer: a state write */}
+      {canChange && meeting ? (
+        <MenuItem
+          data-testid="room-meeting-share"
+          onClick={run(app.meetings.shareMeeting)}
+        >
+          <ListItemIcon>
+            <Icon icon={Share} />
+          </ListItemIcon>
+          <ListItemText primary={t('meeting.share')} />
+        </MenuItem>
+      ) : null}
+      {canChange ? (
+        <MenuItem
+          data-testid="room-meeting-remove"
+          onClick={run(app.meetings.removeMeeting)}
+        >
+          <ListItemIcon>
+            <Icon icon={Trash} />
+          </ListItemIcon>
+          <ListItemText primary={t('meeting.remove')} />
+        </MenuItem>
+      ) : null}
+    </Menu>
   )
 }
 

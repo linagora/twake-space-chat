@@ -47,13 +47,11 @@ export function RoomMeetings({
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const { data } = useQuery(roomMeetingsQuery(app, accountKey, roomId))
-  const associate = useAssociateNewMeeting(roomId)
-  const canAssociate =
-    data?.canChange === true &&
-    app.meetingScheduler !== null &&
-    associate.action !== undefined
+  const canChange = data?.canChange === true
+  const associate = useAssociateNewMeeting(roomId, canChange)
+  const { onAssociate } = associate
   const meetings = data?.meetings ?? []
-  if (meetings.length === 0 && !canAssociate) return null
+  if (meetings.length === 0 && !onAssociate) return null
   const shown = upcomingMeetings(meetings, Date.now()).slice(0, SHOWN)
   return (
     <PanelSurface isEdgeToEdge data-testid="room-meetings">
@@ -64,42 +62,65 @@ export function RoomMeetings({
             key={entry.id}
             roomId={roomId}
             entry={entry}
-            canChange={data?.canChange === true}
+            canChange={canChange}
           />
         ))}
       </List>
-      <Stack direction="row" gap={1} paddingX={1} paddingY={0.5}>
-        {meetings.length > shown.length ? (
-          <Button
-            size="small"
-            data-testid="room-meetings-see-all"
-            onClick={event => {
-              app.tracking.trackUiAction({
-                name: 'room_meetings_opened',
-                roomId,
-                input: inputOf(event.nativeEvent)
-              })
-              onSeeAll()
-            }}
-          >
-            {t('meeting.seeAll')}
-          </Button>
-        ) : null}
-        {canAssociate ? (
-          <Button
-            size="small"
-            startIcon={<Icon icon={Plus} />}
-            data-testid="room-meetings-associate"
-            onClick={event => {
-              associate.action?.onClick(event.nativeEvent)
-            }}
-          >
-            {t('meeting.associate')}
-          </Button>
-        ) : null}
-      </Stack>
+      <SectionButtons
+        onSeeAll={
+          meetings.length > shown.length
+            ? event => {
+                app.tracking.trackUiAction({
+                  name: 'room_meetings_opened',
+                  roomId,
+                  input: inputOf(event)
+                })
+                onSeeAll()
+              }
+            : undefined
+        }
+        onAssociate={onAssociate}
+      />
       {associate.dialog}
     </PanelSurface>
+  )
+}
+
+/** « See all » and « Associate a meeting » under the rows; an absent one is hidden. */
+function SectionButtons({
+  onSeeAll,
+  onAssociate
+}: {
+  onSeeAll: ((event: MouseEvent) => void) | undefined
+  onAssociate: ((event: MouseEvent) => void) | undefined
+}): ReactElement {
+  const { t } = useI18n()
+  return (
+    <Stack direction="row" gap={1} paddingX={1} paddingY={0.5}>
+      {onSeeAll ? (
+        <Button
+          size="small"
+          data-testid="room-meetings-see-all"
+          onClick={event => {
+            onSeeAll(event.nativeEvent)
+          }}
+        >
+          {t('meeting.seeAll')}
+        </Button>
+      ) : null}
+      {onAssociate ? (
+        <Button
+          size="small"
+          startIcon={<Icon icon={Plus} />}
+          data-testid="room-meetings-associate"
+          onClick={event => {
+            onAssociate(event.nativeEvent)
+          }}
+        >
+          {t('meeting.associate')}
+        </Button>
+      ) : null}
+    </Stack>
   )
 }
 
@@ -108,12 +129,17 @@ export function RoomMeetings({
  * whose event goes to the room as its card and is associated with it.
  */
 function useAssociateNewMeeting(
-  roomId: string
-): ReturnType<typeof useScheduleMeeting> {
+  roomId: string,
+  canChange: boolean
+): {
+  /** Absent for who may not change the meetings, or without the form in Chat. */
+  onAssociate: ((event: MouseEvent) => void) | undefined
+  dialog: ReactElement | null
+} {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  return useScheduleMeeting(
+  const { action, dialog } = useScheduleMeeting(
     roomId,
     (text: string, meeting: AnnouncedMeeting) => {
       void app.meetings
@@ -126,6 +152,9 @@ function useAssociateNewMeeting(
         })
     }
   )
+  // Only where the form shows in Chat: a tab of Calendar associates nothing
+  const isOffered = canChange && app.meetingScheduler !== null
+  return { onAssociate: isOffered ? action?.onClick : undefined, dialog }
 }
 
 /**
