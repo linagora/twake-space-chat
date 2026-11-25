@@ -943,7 +943,7 @@ code block, each with its shortcut (⌘ or Ctrl: B, I, U, ⇧X, ⇧U, ⇧7, ⇧8
 (no rich editor; inline code shows as a chip, D332): a button writes the syntax around the selection and takes
 it off on a second press; underline is `<u>…</u>`, the one tag the
 Markdown of the app reads. The message is sent as `org.matrix.custom.html`
-(`adapters/matrix/markdown.ts`). A code block is shown as in Slack: a
+(`domain/markdown.ts`). A code block is shown as in Slack: a
 bordered grey block in a monospace font that keeps every space and scrolls
 sideways instead of wrapping. Each use sends `text_formatted`.
 In the composer a code block is a card of its own, as in Slack (the code
@@ -9067,7 +9067,7 @@ Feedback with a screenshot: hovering a reaction showed a raw list of every name 
 
 ## D584. Fences typed on one line make a code block, as in Slack (asked by Clément, 2026-11-06)
 
-```` ```code``` ```` on one line, or ```` ```a ```` … ```` b``` ```` across lines, is sent as a code block (`<pre><code>`), as Slack and Discord do: people type it that way, and the toolbar button already makes one. A line that opens and closes a fence is a block of its own; otherwise a later fence line closes it, as before (```` ```js ```` keeps dropping its language); a block closed by text glued to the fence needs text after the opening fence too, so a bare ```` ``` ```` never swallows the lines below it. Risk: CommonMark makes an inline code span of ```` ```code``` ````; another client shows the body as typed, the HTML as a block. `src/adapters/matrix/markdown.ts`, `findFence`.
+```` ```code``` ```` on one line, or ```` ```a ```` … ```` b``` ```` across lines, is sent as a code block (`<pre><code>`), as Slack and Discord do: people type it that way, and the toolbar button already makes one. A line that opens and closes a fence is a block of its own; otherwise a later fence line closes it, as before (```` ```js ```` keeps dropping its language); a block closed by text glued to the fence needs text after the opening fence too, so a bare ```` ``` ```` never swallows the lines below it. Risk: CommonMark makes an inline code span of ```` ```code``` ````; another client shows the body as typed, the HTML as a block. `src/domain/markdown.ts`, `findFence`.
 
 ## D585. The forward list names the space of a channel beside it (asked by Clément, 2026-11-06; adds to D234; updated by D729: a channel named like its space reads once)
 
@@ -11139,3 +11139,15 @@ Asked whether to widen it « to any of your messages, choosing the thread », Cl
 - **Limits**: the author of a root older than the loaded history of the room is not shown (only the count). The list is the threads the client knows for the room, as the threads of the room info.
 - Analytics unchanged: `message_moved_to_thread`, `message_move_to_thread_failed`, with neither the thread nor the text.
 - `MessageSender.saveCopyToThread(roomId, messageId, threadId?)` (port, `MatrixMessageSender`, fake), `app.messages.moveToThread(roomId, messageId, input, threadId?)`, `src/domain/moveToThread.ts`, `src/ui/moveToThreadItem.tsx`, `src/ui/MoveToThreadDialog.tsx`; specs beside them, contract `MessageSender.contract.ts`, `e2e/tests/move-to-thread.e2e.ts` (nightly).
+
+## Dxxx. A preview of the Markdown in the composer, and the block formats after « / » (asked by Clément and Quentin, 2026-11-25; updates D35, D675)
+
+Clément was asked for a preview of the Markdown from the field itself: an eye button that renders « Salut **ça va** ? » in place. Quentin asked for a menu of blocks after « / », as in BlockNote or Notion. Both keep the Markdown as the model of the composer (D35): the eye changes what the field shows, « / » writes Markdown.
+
+- **Eye**: an icon button « Preview » (FR « Aperçu »), after « Aa » in the compact row and last in the classic formats bar, pressed (primary) while on, disabled while the text is empty. On, the field shows the message read-only as its bubble will (`RichText` of `markdownToHtml`); the eye again, or a click on the preview, goes back to the text, unchanged, the caret at its end. Send works from the preview; a send turns it off. Its state is not kept.
+- **Raw mode unchanged**: code blocks stay cards and inline code a chip (D35, D332); only the other marks show their Markdown.
+- **« / »** at the start of a line, outside a code block, offers Code block, Quote, Bulleted list and Numbered list, filtered by what follows the « / ». At the start of the message, the commands of the bots (D27) follow them in the same list. A pick removes « /… » and applies the format as its button does: the code block opens its card. Nothing is sent. The lists, out of the compact row since D675, come back here only.
+- **Not taken**: BlockNote, a block editor on ProseMirror whose Markdown export loses information, would replace `MarkdownField` and break D332 (no editor library). An editable preview that hides the marks except under the caret is left for later.
+- `markdownToHtml` moves to `src/domain/markdown.ts` (pure): the screens may read it, never an adapter.
+- Analytics: the eye is a click captured by its test id; a format picked after « / » sends `text_formatted` as its button does.
+- `src/ds/Composer/` (`Composer`, `ComposerBar`, `ClassicBar`, new preview and « / » hooks), `src/domain/markdown.ts`, `src/ui/ConversationComposer.tsx`; specs `Composer.preview.spec.tsx`, `Composer.slashFormats.spec.tsx`, `markdown.spec.ts`; e2e `composer-preview.e2e.ts` (nightly).

@@ -30,6 +30,7 @@ import { EmojiButton, ScheduledButton, Trailing } from './ComposerTools'
 import { type FormattingLabels, type ScribeProps } from './FormatToolbar'
 import { LinkDialog, type LinkDialogLabels } from './LinkDialog'
 import { MarkdownField, type FieldHandle } from './MarkdownField'
+import { ComposerPreview, PreviewToggle, usePreview } from './Preview'
 import { SuggestionList } from './SuggestionList'
 import { pasteLink, type TextFormat } from './applyFormat'
 import { isInCodeBlock } from './isInCodeBlock'
@@ -42,6 +43,7 @@ import {
   writeCode,
   type Segment
 } from './segments'
+import { withSlashFormats } from './slashFormats'
 import { closedFence, fenceClosing } from './typedFence'
 import {
   type ComposerLayout,
@@ -209,6 +211,14 @@ export interface ComposerProps {
    * as they will be sent and erased whole by Backspace; absent: no mark.
    */
   mentionPattern?: (names: readonly string[]) => RegExp | null
+  /**
+   * The HTML the message will be sent as (null: a plain text). With it, an
+   * eye beside « Aa » (at the end of the formats bar, classic) shows the
+   * message rendered, read-only, in place of the field; absent: no eye.
+   */
+  toHtml?: (markdown: string) => string | null
+  /** Names the eye: « Preview ». */
+  previewLabel?: string
 }
 
 // The `id` of each insertion done, for the life of the page
@@ -248,6 +258,9 @@ export function Composer({
   focusKey,
   focusRef,
   mentionPattern,
+  toHtml,
+  // ponytail: the screens always name it; the default keeps the eye named
+  previewLabel = 'Preview',
   layout = 'new'
 }: ComposerProps): ReactElement {
   const theme = useTheme()
@@ -283,6 +296,13 @@ export function Composer({
       element?.setSelectionRange(from, to)
     })
   }
+  // The caret at the end of the message, whose last segment is text
+  const focusEnd = (): void => {
+    const element = fieldRefs.current[segments.length - 1]
+    element?.focus()
+    element?.setSelectionRange(element.value.length, element.value.length)
+  }
+  const preview = usePreview(focusEnd)
   // The edge of the field, as the typing bar of Figma (« Input typing bar »,
   // border/main): the divider colour
   const edge = theme.vars.palette.divider
@@ -393,8 +413,12 @@ export function Composer({
     openCard,
     replaceText
   })
+  // « / » at the start of a line offers the block formats first
+  const allTriggers = formatting
+    ? withSlashFormats(triggers, formatting, formats.format, text, caret)
+    : triggers
   const suggestions = useSuggestions({
-    triggers,
+    triggers: allTriggers,
     text,
     caret,
     apply: (next, position) => {
@@ -459,6 +483,7 @@ export function Composer({
     setEditing(0)
     setPicked(() => [])
     setCaret(0)
+    preview.reset()
   }
   const send = (): void => {
     submit()
@@ -535,6 +560,15 @@ export function Composer({
     }
   }
 
+  const eye = toHtml ? (
+    <PreviewToggle
+      layout={layout}
+      label={previewLabel}
+      isOn={preview.isOn}
+      disabled={disabled || message.trim() === ''}
+      onToggle={preview.toggle}
+    />
+  ) : null
   const attachProps = {
     attachLabel,
     computerLabel,
@@ -650,6 +684,7 @@ export function Composer({
               formats={formats}
               disabled={disabled}
               isTextEmpty={message.trim() === ''}
+              preview={eye}
             />
           ) : null}
           <Box
@@ -686,7 +721,16 @@ export function Composer({
                 gap: 0.5
               }}
             >
-              {segments.map((segment, index) =>
+              {preview.isOn && toHtml ? (
+                <ComposerPreview
+                  html={toHtml(message)}
+                  text={message}
+                  isCompact={!isClassic}
+                  onEdit={preview.edit}
+                />
+              ) : null}
+              {/* The fields leave while the preview shows */}
+              {(preview.isOn ? [] : segments).map((segment, index) =>
                 segment.kind === 'code' ? (
                   <CodeCard
                     key={`code-${String(index)}`}
@@ -746,7 +790,7 @@ export function Composer({
                       // A text box that offers people after « @ », commands
                       // after « / » or emojis after « : »; the list and its
                       // active option are linked while it shows
-                      ...(triggers.length > 0 && {
+                      ...(allTriggers.length > 0 && {
                         'aria-autocomplete': 'list',
                         ...(suggestions.suggestions.length > 0 && {
                           'aria-controls': suggestions.listId,
@@ -840,6 +884,7 @@ export function Composer({
               formats={formats}
               scribe={formatting && scribe ? scribe : undefined}
               isTextEmpty={message.trim() === ''}
+              preview={eye}
               emoji={emoji}
               onEmoji={insertEmoji}
               voice={voice}

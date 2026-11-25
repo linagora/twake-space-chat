@@ -175,9 +175,11 @@ function select(root: HTMLElement, start: number, end: number): void {
  * The field grows with the text up to 60% of the window, then scrolls (see DECISION.md, the message field cap);
  * a container shorter than the window (the thread window) sets a lower cap.
  */
-const FIELD_MAX_HEIGHT = `var(${FIELD_MAX_VAR}, 60dvh)`
+export const FIELD_MAX_HEIGHT = `var(${FIELD_MAX_VAR}, 60dvh)`
 
-const fieldPadding = (isCompact: boolean): Record<string, string | number> =>
+export const fieldPadding = (
+  isCompact: boolean
+): Record<string, string | number> =>
   isCompact
     ? { pt: '10px', pb: '6px', minHeight: 36 }
     : { py: '10px', minHeight: 40 }
