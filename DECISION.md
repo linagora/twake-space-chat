@@ -11128,7 +11128,7 @@ On chat-ng, a row « mentioned you » whose message was a reply in a thread open
 - A call detached to its floating window (D571) or popped out of the tab (D618) no longer shows beside the conversation: the band of the room is drawn again.
 - `src/ui/ChatPaneTop.tsx` (`isInCall`), `ChatPane.tsx`; spec `ChatPane.spec.tsx`; e2e `pinned-bar-in-call.e2e.ts` (nightly).
 
-## D???. « Move to thread » on any message of the user, into a thread chosen (asked by Clément, 2026-11-25; updates D771)
+## D799. « Move to thread » on any message of the user, into a thread chosen (asked by Clément, 2026-11-25; updates D771)
 
 Asked whether to widen it « to any of your messages, choosing the thread », Clément: « Oui je pense ». D771 offered it on a reply alone; a message that quotes nothing had no thread to go to.
 
