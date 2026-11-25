@@ -8,7 +8,8 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
-  type ReactElement
+  type ReactElement,
+  type ReactNode
 } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
@@ -30,6 +31,11 @@ export interface IntentDialogProps {
    * the service for (the attendees of a meeting); the service comes after.
    */
   loadingLabel?: string
+  /**
+   * Drawn over the service while it loads (the skeleton of the Drive
+   * picker), under the close button; the box of the service is busy.
+   */
+  placeholder?: ReactNode
   /**
    * Prefix of its test ids: another intent in the same dialog. A closed
    * set, so that no caller names it after a service, a file or a person.
@@ -56,7 +62,8 @@ export function IntentDialog({
   name = 'drive',
   isClosedByService = false,
   closeButton,
-  loadingLabel
+  loadingLabel,
+  placeholder
 }: IntentDialogProps): ReactElement {
   const container = useRef<HTMLDivElement | null>(null)
   // The ref callback below has one identity, so React calls it only when the
@@ -125,6 +132,7 @@ export function IntentDialog({
       <Box
         ref={attachContainer}
         data-testid={`${name}-picker`}
+        aria-busy={placeholder ? true : undefined}
         // cozy-interapp writes the size the service asks for (`resize`) on
         // this box, over these: 900 × 800 as Twake Calendar and the dialog
         // of Drive
@@ -153,6 +161,10 @@ export function IntentDialog({
       >
         {loadingLabel ? <Loading label={loadingLabel} /> : null}
       </Box>
+      {/* A sibling of the box: cozy-interapp owns what is inside it */}
+      {placeholder ? (
+        <Box sx={{ position: 'absolute', inset: 0 }}>{placeholder}</Box>
+      ) : null}
       {closeButton?.isShown ? (
         <IconAction
           label={closeButton.label}
