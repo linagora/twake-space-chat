@@ -30,6 +30,7 @@ import { stubMediaBrowser } from '@/test/renderInChatApp'
 import { withToasts } from '@/test/withToasts'
 
 import { InfoPanel } from './InfoPanel'
+import { LiveUpdates } from './LiveUpdates'
 import { ChatAppProvider } from './chatAppContext'
 
 /*
@@ -146,6 +147,8 @@ interface Seed {
   room?: Room
   /** The form of Calendar in Chat; null: no stack of the workplace. */
   scheduler?: InMemoryMeetingScheduler | null
+  /** The Twake Calendar of the deployment; null: none. */
+  calendarUrl?: string | null
 }
 
 interface Pane {
@@ -158,7 +161,8 @@ function renderPane({
   meetings = [],
   canChange = true,
   room = aRoom({ id: ROOM, name: 'General' }),
-  scheduler = new InMemoryMeetingScheduler()
+  scheduler = new InMemoryMeetingScheduler(),
+  calendarUrl = CALENDAR
 }: Seed = {}): Pane {
   stubMediaBrowser()
   const repository = new InMemoryChatRepository({
@@ -196,10 +200,16 @@ function renderPane({
               app,
               accountKey: ME,
               userId: ME,
-              twakeCalendarUrl: CALENDAR
+              twakeCalendarUrl: calendarUrl
             }}
           >
-            {withToasts(<InfoPanel roomId={ROOM} onClose={() => undefined} />)}
+            {/* As the app: the changes of the account reach the screens */}
+            {withToasts(
+              <>
+                <LiveUpdates />
+                <InfoPanel roomId={ROOM} onClose={() => undefined} />
+              </>
+            )}
           </ChatAppProvider>
         </QueryClientProvider>
       </I18nProvider>
@@ -397,6 +407,22 @@ describe('the meetings of a room in its info pane', () => {
       expect(await within(section).findByText(UNAVAILABLE)).toBeTruthy()
     })
 
+    // The rule of the plan: a card that failed to decrypt is read again when
+    // its keys arrive; the repository then tells the screens
+    it('shows the meeting in place of « Details unavailable » once its keys arrive', async () => {
+      const { repository } = renderPane({ meetings: [associated('x', null)] })
+      const section = await meetingsSection()
+      await within(section).findByText(UNAVAILABLE)
+
+      act(() => {
+        repository.roomMeetings.set(ROOM, [associated('x', REVIEW)])
+        repository.notifyChange()
+      })
+
+      expect(await within(section).findByText(REVIEW.title)).toBeTruthy()
+      expect(within(section).queryByText(UNAVAILABLE)).toBeNull()
+    })
+
     it('is there in a direct room too', async () => {
       renderPane({
         room: aRoom({ id: ROOM, name: 'Bob', kind: 'direct' }),
@@ -457,6 +483,40 @@ describe('the meetings of a room in its info pane', () => {
 
       expect(await meetingsSection()).toBeTruthy()
       expect(screen.getByTestId('info-search')).toBeTruthy()
+    })
+
+    /** The « … » of a meeting of the view « See all », open. */
+    async function openActionsInView(title: string): Promise<HTMLElement> {
+      const section = await meetingsSection()
+      fireEvent.click(
+        await within(section).findByRole('button', { name: SEE_ALL })
+      )
+      await screen.findByRole('button', { name: 'Back' })
+      fireEvent.click(
+        await screen.findByRole('button', { name: actionsOf(title) })
+      )
+      return screen.findByRole('menu')
+    }
+
+    it('offers « Share in the room » and « Remove » to a member allowed', async () => {
+      renderPane({ canChange: true, meetings: many })
+
+      const menu = await openActionsInView(DEMO.title)
+
+      expect(within(menu).getByRole('menuitem', { name: SHARE })).toBeTruthy()
+      expect(within(menu).getByRole('menuitem', { name: REMOVE })).toBeTruthy()
+    })
+
+    it('offers neither « Share in the room » nor « Remove » to a member who may not change them', async () => {
+      renderPane({ canChange: false, meetings: many })
+
+      const menu = await openActionsInView(DEMO.title)
+
+      expect(
+        within(menu).getByRole('menuitem', { name: SEE_IN_CALENDAR })
+      ).toBeTruthy()
+      expect(within(menu).queryByRole('menuitem', { name: SHARE })).toBeNull()
+      expect(within(menu).queryByRole('menuitem', { name: REMOVE })).toBeNull()
     })
   })
 
@@ -576,6 +636,44 @@ describe('the meetings of a room in its info pane', () => {
         within(menu).queryByRole('menuitem', { name: SEE_IN_CALENDAR })
       ).toBeNull()
       expect(within(menu).getByRole('menuitem', { name: REMOVE })).toBeTruthy()
+    })
+
+    // « See in your Calendar » vouches for the link: a page of the Calendar
+    // of the deployment only
+    it.each([
+      ['another site', 'https://calendar.evil.test/events/uid-1'],
+      [
+        'a site named like it',
+        'https://twake.test.evil.test/calendar/events/1'
+      ],
+      ['the same host without https', 'http://twake.test/calendar/events/1']
+    ])(
+      'offers no « See in your Calendar » for a link to %s',
+      async (_case, url) => {
+        renderPane({ meetings: [associated('r', { ...REVIEW, url })] })
+
+        const menu = await openActionsOf(REVIEW.title)
+
+        expect(
+          within(menu).queryByRole('menuitem', { name: SEE_IN_CALENDAR })
+        ).toBeNull()
+        expect(within(menu).getByRole('menuitem', { name: SHARE })).toBeTruthy()
+      }
+    )
+
+    it('offers no « See in your Calendar » where the deployment has no Twake Calendar', async () => {
+      renderPane({
+        calendarUrl: null,
+        scheduler: null,
+        meetings: [associated('r', REVIEW)]
+      })
+
+      const menu = await openActionsOf(REVIEW.title)
+
+      expect(
+        within(menu).queryByRole('menuitem', { name: SEE_IN_CALENDAR })
+      ).toBeNull()
+      expect(within(menu).getByRole('menuitem', { name: SHARE })).toBeTruthy()
     })
 
     it('sends the card of the meeting again with « Share in the room »', async () => {

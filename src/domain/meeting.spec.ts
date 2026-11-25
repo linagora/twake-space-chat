@@ -3,6 +3,7 @@ import { type MeetingContent } from './extensions'
 import {
   MAX_PREFILLED_ATTENDEES,
   meetingMessageText,
+  meetingTile,
   meetingWhen,
   newEventUrl,
   pickAttendees,
@@ -529,5 +530,47 @@ describe('when a meeting is', () => {
     const text = meetingMessageText(allDay, 'en', 'Asia/Tokyo')
 
     expect(text.split('\n')[1]).toBe(meetingWhen(allDay, 'en', 'Asia/Tokyo'))
+  })
+})
+
+/*
+ * The date tile of a meeting in the « Meetings » of a room (lot 3): the
+ * short month and the day it starts, for the reader; an all-day meeting is
+ * the same day everywhere.
+ */
+describe('the date tile of a meeting', () => {
+  // 23:30 UTC on 31 January: already 1 February in Tokyo
+  const lateEvening = {
+    start: '2099-01-31T23:30:00.000Z',
+    allDay: false
+  }
+
+  it('gives the short month and the day it starts', () => {
+    expect(meetingTile(lateEvening, 'en', 'UTC')).toEqual({
+      month: 'Jan',
+      day: '31'
+    })
+  })
+
+  it('gives the month and the day in the zone of the reader', () => {
+    expect(meetingTile(lateEvening, 'en', 'Asia/Tokyo')).toEqual({
+      month: 'Feb',
+      day: '1'
+    })
+  })
+
+  it('gives the same day of an all-day meeting in any zone', () => {
+    const allDay = { start: '2099-01-05T00:00:00.000Z', allDay: true }
+
+    for (const zone of ['America/New_York', 'Asia/Tokyo', 'UTC']) {
+      expect(meetingTile(allDay, 'en', zone)).toEqual({
+        month: 'Jan',
+        day: '5'
+      })
+    }
+  })
+
+  it('names the month in the language of the reader', () => {
+    expect(meetingTile(lateEvening, 'fr', 'UTC').month).toBe('janv.')
   })
 })
