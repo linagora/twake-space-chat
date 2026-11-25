@@ -1,4 +1,9 @@
-import { EventType, MatrixEvent, type IEvent } from 'matrix-js-sdk'
+import {
+  EventType,
+  MatrixEvent,
+  type IEvent,
+  type MatrixClient
+} from 'matrix-js-sdk'
 
 import { MEETING_KEY, type MeetingContent } from '@/domain/extensions'
 
@@ -105,10 +110,21 @@ interface Seed {
   timeline?: Partial<IEvent>[]
 }
 
+/** A spy of the client, read for the arguments it was called with. */
+interface SentCalls {
+  mock: { calls: readonly (readonly unknown[])[] }
+}
+
+/** The spy of a method of the client, typed as the method. */
+type SpyOf<K extends 'sendStateEvent' | 'sendEvent'> = jest.SpyInstance<
+  ReturnType<MatrixClient[K]>,
+  Parameters<MatrixClient[K]>
+>
+
 interface Subject {
   meetings: MatrixRoomMeetings
-  sendStateEvent: jest.SpyInstance
-  sendEvent: jest.SpyInstance
+  sendStateEvent: SpyOf<'sendStateEvent'>
+  sendEvent: SpyOf<'sendEvent'>
 }
 
 async function setup({
@@ -179,14 +195,14 @@ async function setup({
 
 /** The state events of the type sent: content and state key. */
 const statesSent = (
-  sendStateEvent: jest.SpyInstance
+  sendStateEvent: SentCalls
 ): { content: unknown; stateKey: unknown }[] =>
   sendStateEvent.mock.calls
     .filter(([roomId, type]) => roomId === ROOM_ID && type === TYPE)
     .map(([, , content, stateKey]) => ({ content, stateKey }))
 
 /** The meetings of the messages sent, in order. */
-const cardsSent = (sendEvent: jest.SpyInstance): unknown[] =>
+const cardsSent = (sendEvent: SentCalls): unknown[] =>
   sendEvent.mock.calls.flatMap(args => {
     const content = args.find(
       (arg: unknown): arg is Record<string, unknown> =>
@@ -370,7 +386,7 @@ describe('MatrixRoomMeetings', () => {
                   }
                 }
               }
-            } as never
+            }
           })
         }
       })
@@ -404,7 +420,7 @@ describe('MatrixRoomMeetings', () => {
                   content: {},
                   unsigned: {}
                 }
-              } as never
+              }
             }),
             $undecryptable: {
               event_id: '$undecryptable',

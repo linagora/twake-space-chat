@@ -159,8 +159,8 @@ function renderPane({ canChange = true }: { canChange?: boolean } = {}): Pane {
 /** The menu of the « … » of the message showing `text`, open. */
 async function openMenuOf(text: string): Promise<HTMLElement> {
   await screen.findByText(PLAIN_TEXT)
-  const message = (await screen.findAllByTestId('message')).find(
-    candidate => candidate.textContent?.includes(text) ?? false
+  const message = (await screen.findAllByTestId('message')).find(candidate =>
+    candidate.textContent.includes(text)
   )
   if (!message) throw new Error(`No message « ${text} »`)
   fireEvent.click(within(message).getByTestId('message-more'))

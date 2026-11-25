@@ -230,7 +230,7 @@ async function meetingsSection(): Promise<HTMLElement> {
 
 /** The titles among `titles` the element shows, in the order it shows them. */
 function titlesIn(element: HTMLElement, titles: readonly string[]): string[] {
-  const text = element.textContent ?? ''
+  const text = element.textContent
   return titles
     .filter(title => text.includes(title))
     .sort((a, b) => text.indexOf(a) - text.indexOf(b))

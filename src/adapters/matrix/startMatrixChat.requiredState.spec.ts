@@ -1,4 +1,5 @@
 import { MatrixClient, MatrixHttpApi } from 'matrix-js-sdk'
+import type * as SlidingSyncModule from 'matrix-js-sdk/lib/sliding-sync'
 
 import { InMemoryDiagnostics } from '@/adapters/memory/InMemoryDiagnostics'
 
@@ -17,9 +18,9 @@ import { startMatrixChat } from './startMatrixChat'
 const mockRequiredStates: unknown[] = []
 
 jest.mock('matrix-js-sdk/lib/sliding-sync', () => {
-  const actual = jest.requireActual<
-    typeof import('matrix-js-sdk/lib/sliding-sync')
-  >('matrix-js-sdk/lib/sliding-sync')
+  const actual = jest.requireActual<typeof SlidingSyncModule>(
+    'matrix-js-sdk/lib/sliding-sync'
+  )
   class RecordedSlidingSync extends actual.SlidingSync {
     constructor(...args: ConstructorParameters<typeof actual.SlidingSync>) {
       super(...args)
