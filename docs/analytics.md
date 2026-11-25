@@ -30,6 +30,7 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
   {
     "app": "twake-chat",
     "version": "1.4.0",
+    "visit": "3f2b8c1e-5a4d-4e6f-9b7a-1c2d3e4f5a6b",
     "events": [
       { "name": "message_sent", "properties": { "roomId": "!a:x", "input": "keyboard", "isReply": false, "mentionCount": 0 }, "at": "2026-10-05T10:00:00.000Z" },
       { "name": "page_viewed", "properties": {}, "view": "/rooms/:roomId", "at": "2026-10-05T10:00:01.000Z" }
@@ -37,6 +38,11 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
   }
   ```
 
+- **Visit**: `visit` is a random UUID v4, the same in every tab, kept in
+  `localStorage` (`app.twake.chat.analytics_visit`, `{ id, lastAt }`). A new one
+  after 30 minutes without an event, or when the key is missing or invalid;
+  removed on a no; in memory where the storage refuses. Events carry no user:
+  the side service adds `deployment`.
 - **Batching**: events wait at most 5 s and leave together; when the page is
   hidden they leave at once (`fetch` with `keepalive`). A failure is logged
   and dropped: it never reaches the action it reports.
