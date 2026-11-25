@@ -184,6 +184,105 @@ describe('Timeline', () => {
     expect(atBottom.current).toBe(false)
   })
 
+  // Bug of 2026-11-25 (Clément, ng 0.17.2): a room opened on its last
+  // message, unread, is sent to the bottom by its owner (atBottom set first,
+  // as the prop asks); its « New messages » separator and the name of the
+  // author come above that message before the scroll event of that move.
+  // Measured on the e2e stack: 1572 px high, 663 shown, 909 down, then
+  // 61 px more before the scroll event, which took the reader for gone: the
+  // unread message stayed below the edge and was never read
+  it('stays at the bottom when its content grows before the scroll event of a move to the bottom made by its owner', () => {
+    let resized = (): void => undefined
+    globalThis.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        resized = () => {
+          callback([], this)
+        }
+      }
+      observe = jest.fn()
+      unobserve = jest.fn()
+      disconnect = jest.fn()
+    }
+    const onScroll = jest.fn()
+    const scroller = createRef<HTMLDivElement>()
+    const atBottom = { current: true }
+    renderWithTheme(
+      <Timeline
+        label="Messages"
+        scroller={scroller}
+        atBottom={atBottom}
+        onScroll={onScroll}
+      >
+        <p>hello</p>
+      </Timeline>
+    )
+    const element = scroller.current
+    if (!element) throw new Error('no scroller')
+    const size = { scrollHeight: 1572, clientHeight: 663, scrollTop: 0 }
+    for (const key of ['scrollHeight', 'clientHeight'] as const) {
+      Object.defineProperty(element, key, { get: () => size[key] })
+    }
+    Object.defineProperty(element, 'scrollTop', {
+      get: () => size.scrollTop,
+      set: (value: number) => {
+        size.scrollTop = Math.min(value, size.scrollHeight - size.clientHeight)
+      }
+    })
+
+    // The room opens at its bottom: its owner says so, then goes down
+    atBottom.current = true
+    element.scrollTop = element.scrollHeight
+    expect(size.scrollTop).toBe(909)
+    // The separator and the author's name come above the last message,
+    // then the scroll event of that move, then the resize
+    size.scrollHeight = 1633
+    fireEvent.scroll(element)
+    resized()
+
+    expect(atBottom.current).toBe(true)
+    expect(onScroll).toHaveBeenLastCalledWith(true)
+    // The last message fully on screen: down to the new bottom
+    expect(size.scrollTop).toBe(1633 - 663)
+  })
+
+  it('lets the reader leave the bottom after a move to the bottom made by its owner', () => {
+    const onScroll = jest.fn()
+    const scroller = createRef<HTMLDivElement>()
+    const atBottom = { current: true }
+    renderWithTheme(
+      <Timeline
+        label="Messages"
+        scroller={scroller}
+        atBottom={atBottom}
+        onScroll={onScroll}
+      >
+        <p>hello</p>
+      </Timeline>
+    )
+    const element = scroller.current
+    if (!element) throw new Error('no scroller')
+    const size = { scrollHeight: 1572, clientHeight: 663, scrollTop: 0 }
+    for (const key of ['scrollHeight', 'clientHeight'] as const) {
+      Object.defineProperty(element, key, { get: () => size[key] })
+    }
+    Object.defineProperty(element, 'scrollTop', {
+      get: () => size.scrollTop,
+      set: (value: number) => {
+        size.scrollTop = Math.min(value, size.scrollHeight - size.clientHeight)
+      }
+    })
+    atBottom.current = true
+    element.scrollTop = element.scrollHeight
+    fireEvent.scroll(element)
+
+    // The reader goes up by themselves
+    size.scrollTop = 600
+    fireEvent.scroll(element)
+
+    expect(atBottom.current).toBe(false)
+    expect(onScroll).toHaveBeenLastCalledWith(false)
+  })
+
   // Clément, 2026-11-19 (reverses the timeline part of D255): the bar of the
   // conversation is no longer hidden for good, it shows while it scrolls
   itShowsItsBarWhileScrolling(() => {
