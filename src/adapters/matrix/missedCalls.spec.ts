@@ -139,10 +139,39 @@ describe('a missed call', () => {
     expect(await missedIds(events, RING_AT + 3000)).toEqual([ring.getId()])
   })
 
-  it('is one when the group goes on after the ring', async () => {
+  // Reverses « is one when the group goes on after the ring » (Clément,
+  // 2026-11-25, call card): in a channel, a missed call is inferred only once
+  // the call is over, so it counts nothing while the call goes on
+  it('is not one in a channel while its call goes on after the ring', async () => {
+    const events = [
+      makeMembership(ALICE, { at: RING_AT, isIn: true }),
+      makeRing()
+    ]
+    expect(await missedIds(events)).toEqual([])
+  })
+
+  it('is one in a channel once its call is over, nobody left in it', async () => {
     const ring = makeRing()
-    const events = [makeMembership(ALICE, { at: RING_AT, isIn: true }), ring]
-    expect(await missedIds(events)).toEqual([ring.getId()])
+    const events = [
+      makeMembership(ALICE, { at: RING_AT, isIn: true }),
+      ring,
+      makeMembership(ALICE, { at: RING_AT + LIFETIME * 3, isIn: false })
+    ]
+    expect(await missedIds(events, RING_AT + LIFETIME * 4)).toEqual([
+      ring.getId()
+    ])
+  })
+
+  it('keeps an earlier call of a channel missed while a later call goes on', async () => {
+    const earlier = makeRing()
+    const events = [
+      earlier,
+      makeMembership(BOB, { at: RING_AT + LIFETIME * 10, isIn: true }),
+      makeRing({ sender: BOB, at: RING_AT + LIFETIME * 10 })
+    ]
+    expect(await missedIds(events, RING_AT + LIFETIME * 12)).toEqual([
+      earlier.getId()
+    ])
   })
 
   it('ends with its lifetime in a direct room too, the other still in the call', async () => {
@@ -255,16 +284,67 @@ describe('a missed call', () => {
     ).toEqual([first.getId(), third.getId()])
   })
 
+  // In a direct room, where the lifetime ends a ring whose call goes on (D579);
+  // in a channel the end of the call does (call card, 2026-11-25)
   it('ends at the very end of the lifetime', async () => {
     const ring = makeRing()
     const events = [makeMembership(ALICE, { at: RING_AT, isIn: true }), ring]
-    expect(await missedIds(events, RING_AT + LIFETIME)).toEqual([ring.getId()])
+    const direct = { [EventType.Direct]: { [ALICE]: [ROOM_ID] } }
+    expect(await missedIds(events, RING_AT + LIFETIME, direct)).toEqual([
+      ring.getId()
+    ])
   })
 
   it('ends on time whatever date the sender writes: a ring never lasts for ever', async () => {
     const ring = makeRing({ senderTs: RING_AT + FAR_FUTURE })
     const events = [makeMembership(ALICE, { at: RING_AT, isIn: true }), ring]
-    expect(await missedIds(events)).toEqual([ring.getId()])
+    const direct = { [EventType.Direct]: { [ALICE]: [ROOM_ID] } }
+    expect(await missedIds(events, AFTER_RING, direct)).toEqual([ring.getId()])
+  })
+
+  /*
+   * The caller's clock 72 s slow (matrix.linagora.com, 2026-11-25): the ring
+   * came with a `sender_ts` 72.683 s behind its `origin_server_ts`. Measured
+   * from the sender date it was over on arrival, and the user saw « Missed »
+   * at once while the call was on. More than 20 s behind the server, the
+   * lifetime counts from the server (MSC4075, drift of clocks). In a direct
+   * room, where the lifetime decides (D579).
+   */
+  describe('whose caller clock is slow', () => {
+    const SKEW = 72_683
+    const direct = { [EventType.Direct]: { [ALICE]: [ROOM_ID] } }
+    const slowRing = (): MatrixEvent =>
+      new MatrixEvent({
+        event_id: '$slow',
+        room_id: ROOM_ID,
+        sender: ALICE,
+        type: EventType.RTCNotification,
+        origin_server_ts: RING_AT,
+        content: {
+          notification_type: 'ring',
+          sender_ts: RING_AT - SKEW,
+          lifetime: 60_000,
+          'm.mentions': { room: true }
+        }
+      })
+    const inCall = (): MatrixEvent[] => [
+      makeMembership(ALICE, { at: RING_AT - 1_000, isIn: true }),
+      slowRing()
+    ]
+
+    it('is not one 2 s after the ring reached the server, the caller in the call', async () => {
+      expect(await missedIds(inCall(), RING_AT + 2_000, direct)).toEqual([])
+    })
+
+    it('is not one until a minute after the ring reached the server', async () => {
+      expect(await missedIds(inCall(), RING_AT + 59_999, direct)).toEqual([])
+    })
+
+    it('is one once that minute is over, nobody having answered', async () => {
+      expect(await missedIds(inCall(), RING_AT + 60_000, direct)).toEqual([
+        '$slow'
+      ])
+    })
   })
 
   it('counts an answer or a refusal in the very same millisecond', async () => {
@@ -290,12 +370,19 @@ describe('a missed call', () => {
       expect(await canCallBack([makeRing()], direct)).toBe(true)
     })
 
-    it('in a group whose call goes on', async () => {
+    // A missed call of a channel is listed once its call is over (call card,
+    // 2026-11-25): one that goes on is a later call
+    it('in a group where a later call goes on', async () => {
+      const later = RING_AT + LIFETIME * 10
       const events = [
-        makeMembership(ALICE, { at: RING_AT, isIn: true }),
-        makeRing()
+        makeRing(),
+        makeMembership(BOB, { at: later, isIn: true }),
+        makeRing({ sender: BOB, at: later })
       ]
-      expect(await canCallBack(events)).toBe(true)
+      expect(
+        readMissedCalls(await makeRoom(events), ME, later + LIFETIME * 2)[0]
+          ?.canCallBack
+      ).toBe(true)
     })
 
     it('not in a group whose call is over: it would ring everyone', async () => {
