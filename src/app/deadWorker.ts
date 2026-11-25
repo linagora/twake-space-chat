@@ -10,6 +10,8 @@ import { bumpWorkerGeneration } from './workerGeneration'
 /** How long the worker may take to start a session before the boot fails (cold starts are slow). */
 export const START_TIMEOUT_MS = 60_000
 const PROBE_TIMEOUT_MS = 10_000
+/** How long a worker may take to answer when the tab shows again. */
+const SHOWN_PROBE_MS = 5000
 
 /** Rejects with `message` when `work` has not settled after `ms`. */
 export async function withTimeout<T>(
@@ -186,4 +188,33 @@ export async function reloadIfStartFailed(
   credentials: MatrixCredentials
 ): Promise<boolean> {
   return await recoverDeadWorker(control, credentials.homeserverUrl, true)
+}
+
+/**
+ * The browser may freeze the shared worker with a hidden tab and not bring
+ * it back (Dia, 2026-11-25): only the boot probed it. Each time the tab shows
+ * again, the page asks the worker what it runs, for `SHOWN_PROBE_MS`; no
+ * answer is the recovery of the boot (a new worker and one reload, once per
+ * tab session). One probe at a time.
+ * Used by: startOwnedAccount of session.tsx.
+ *
+ * @param accounts the accounts the page runs in the worker, read at each show
+ */
+export function probeWorkerOnShow(
+  control: SharedSessionControl,
+  accounts: () => readonly MatrixCredentials[]
+): void {
+  let isProbing = false
+  document.addEventListener('visibilitychange', () => {
+    const [first] = accounts()
+    if (document.visibilityState !== 'visible' || isProbing || !first) return
+    isProbing = true
+    void runningWithin(control, SHOWN_PROBE_MS)
+      .then(running =>
+        running ? false : recoverDeadWorker(control, first.homeserverUrl, true)
+      )
+      .finally(() => {
+        isProbing = false
+      })
+  })
 }

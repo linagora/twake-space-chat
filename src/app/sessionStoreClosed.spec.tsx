@@ -31,6 +31,21 @@ let stored: MatrixCredentials[] = []
 // A browser without a shared worker: the page runs the client itself
 let hasSharedWorker = true
 const reload = jest.fn()
+/**
+ * The worker as the tab reaches it: answering, answering late (ms), or not
+ * at all (frozen with the tab by the browser and never back).
+ */
+let workerAnswers: 'at-once' | 'never' | number = 'at-once'
+function answer<T>(value: T): Promise<T> {
+  if (workerAnswers === 'never') return new Promise<T>(() => undefined)
+  const delay = workerAnswers === 'at-once' ? 0 : workerAnswers
+  if (delay === 0) return Promise.resolve(value)
+  return new Promise<T>(resolve => {
+    setTimeout(() => {
+      resolve(value)
+    }, delay)
+  })
+}
 
 /** The call of the tab, as the screens read it. */
 interface FakeCall {
@@ -77,9 +92,9 @@ jest.mock('./sharedSession', () => ({
     hasSharedWorker
       ? {
           control: {
-            running: () => Promise.resolve(stored),
-            probe: () => Promise.resolve(true),
-            stopAll: () => Promise.resolve(),
+            running: () => answer(stored),
+            probe: () => answer(true),
+            stopAll: () => answer(undefined),
             start: (each: MatrixCredentials) => Promise.resolve(each),
             subscribeEvents: (each: Listener) => {
               listener = each
@@ -221,6 +236,26 @@ function storeClosesNow(accounts: readonly MatrixCredentials[] = stored): void {
   for (const each of accounts) listener?.(each.userId, STORE_CLOSED)
 }
 
+/** The browser shows or hides the tab, and tells the page. */
+function pageIs(state: 'visible' | 'hidden'): void {
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    get: () => state
+  })
+  Object.defineProperty(document, 'hidden', {
+    configurable: true,
+    get: () => state === 'hidden'
+  })
+}
+function tabShown(): void {
+  pageIs('visible')
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+function tabHidden(): void {
+  pageIs('hidden')
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+
 const realFetch = globalThis.fetch
 
 beforeEach(() => {
@@ -229,6 +264,8 @@ beforeEach(() => {
   sessionStorage.clear()
   stored = [A]
   hasSharedWorker = true
+  workerAnswers = 'at-once'
+  pageIs('visible')
   call = { roomId: null, frameRoomId: null, listeners: new Set() }
   reporting = { answer: Promise.resolve() }
   globalThis.fetch = jest
@@ -536,5 +573,131 @@ describe('the keys store taken by another owner', () => {
     await page.later(0)
 
     expect(reload).toHaveBeenCalledTimes(1)
+  })
+})
+
+// Dia, v0.17.2, 2026-11-25: back to the tab after a while, the new messages
+// were missing, a message sent showed and vanished; a reload showed it all.
+// The sync of the client had stopped for good, silently. The worker tells
+// the page (`sync-stopped`), which reloads as for a closed keys store: once
+// the report has left, after the call of the tab, at most once in 10
+// minutes, the one window of both.
+const SYNC_STOPPED = 'sync-stopped' as SharedSessionEvent
+
+describe('the page told that the sync of its client stopped', () => {
+  it('reloads by itself', async () => {
+    const page = await load()
+
+    listener?.(A.userId, SYNC_STOPPED)
+    await page.later(SECOND)
+
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(page.status()).toBe('ready')
+  })
+
+  it('waits for the report to leave first', async () => {
+    const { sent } = reportingStillSends()
+    const page = await load()
+
+    listener?.(A.userId, SYNC_STOPPED)
+    await page.later(SECOND)
+    expect(reload).not.toHaveBeenCalled()
+
+    sent()
+    await page.later(0)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits for the end of the call of the tab', async () => {
+    call.roomId = '!call:hs.test'
+    const page = await load()
+
+    listener?.(A.userId, SYNC_STOPPED)
+    await page.later(SECOND)
+    expect(reload).not.toHaveBeenCalled()
+
+    call.roomId = null
+    callChanged()
+    await page.later(SECOND)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not reload again right after a reload: the app stays open', async () => {
+    const first = await load()
+    listener?.(A.userId, SYNC_STOPPED)
+    await first.later(SECOND)
+    expect(reload).toHaveBeenCalledTimes(1)
+    const reloaded = await load()
+
+    await reloaded.later(10 * SECOND)
+    listener?.(A.userId, SYNC_STOPPED)
+    await reloaded.later(SECOND)
+    // Nor for a closed store: one window for both
+    await storeCloses(reloaded)
+
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(reloaded.status()).toBe('ready')
+  })
+})
+
+// The same report: the page stayed open while the browser froze the tab, and
+// the shared worker may not come back with it. Each time the tab shows
+// again, the page asks the worker what it runs, briefly; no answer is the
+// recovery of a dead worker at boot (deadWorker.ts): a new worker and one
+// reload, never a loop.
+describe('the tab shown again while its worker no longer answers', () => {
+  it('reloads once onto a new worker', async () => {
+    const page = await load()
+    tabHidden()
+    await page.later(HOUR)
+
+    workerAnswers = 'never'
+    tabShown()
+    await page.later(60 * SECOND)
+
+    expect(reload).toHaveBeenCalledTimes(1)
+    // The reload meets a new worker, not the frozen one again
+    const { readWorkerGeneration } = await import('./workerGeneration')
+    expect(readWorkerGeneration(localStorage)).toBe(1)
+  })
+
+  it('leaves the page as it is when the worker answers, even after a few seconds', async () => {
+    const page = await load()
+    tabHidden()
+    await page.later(HOUR)
+
+    workerAnswers = 2 * SECOND
+    tabShown()
+    await page.later(60 * SECOND)
+
+    expect(reload).not.toHaveBeenCalled()
+    expect(page.status()).toBe('ready')
+  })
+
+  it('reloads once however often the tab shows again meanwhile', async () => {
+    const page = await load()
+    workerAnswers = 'never'
+
+    tabHidden()
+    tabShown()
+    await page.later(SECOND)
+    tabHidden()
+    tabShown()
+    await page.later(60 * SECOND)
+    tabHidden()
+    tabShown()
+    await page.later(60 * SECOND)
+
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks nothing when the tab is hidden', async () => {
+    const page = await load()
+    workerAnswers = 'never'
+
+    tabHidden()
+    await page.later(60 * SECOND)
+
+    expect(reload).not.toHaveBeenCalled()
   })
 })

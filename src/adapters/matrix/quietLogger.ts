@@ -64,14 +64,30 @@ function findCause(args: unknown[]): DiagnosticCause | undefined {
   }
 }
 
+/** Reports a message of the SDK, the safe facts of its other arguments with it. */
+function reportToSink(message: string, args: unknown[]): void {
+  const cause = findCause(args)
+  if (cause) onError(message.slice(0, 200), cause)
+  else onError(message.slice(0, 200))
+}
+
+/**
+ * The SDK logs the end of its sync loop at the info level (client.js,
+ * `startClient`): the sync is over for good, an error to report.
+ */
+const SYNC_ABORTED = 'Sync startup aborted with an error:'
+
 /**
  * A logger of the SDK that keeps warnings and errors only: the default one
- * writes everything, ids and message data included, at the debug level.
+ * writes everything, ids and message data included, at the debug level. One
+ * info message goes to the sink as an error: the end of the sync.
  */
 export const quietLogger: Logger = {
   trace: () => undefined,
   debug: () => undefined,
-  info: () => undefined,
+  info: (...msg: unknown[]) => {
+    if (msg[0] === SYNC_ABORTED) reportToSink(SYNC_ABORTED, msg.slice(1))
+  },
   warn: (...msg: unknown[]) => {
     console.warn(...msg)
   },
@@ -83,9 +99,7 @@ export const quietLogger: Logger = {
       typeof msg[0] === 'string' &&
       !msg[0].startsWith('Got room state event for unknown room')
     ) {
-      const cause = findCause(msg.slice(1))
-      if (cause) onError(msg[0].slice(0, 200), cause)
-      else onError(msg[0].slice(0, 200))
+      reportToSink(msg[0], msg.slice(1))
     }
   },
   getChild: () => quietLogger
