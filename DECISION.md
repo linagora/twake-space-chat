@@ -11244,3 +11244,13 @@ The plan of « Meetings in Chat » (`docs/meetings-in-chat-plan.md`, lot 3, « E
 - **Not in v1**: « Pick from my calendar » (the intent `PICK` is not in Calendar yet), recurrence (`CREATE` gives none), reading the meeting again in Calendar for its changes (endpoint and CORS unknown: the section shows the meeting as associated), the reminders at the time of a meeting (lot 4).
 - Analytics: `meeting_associated` (`source`: `new` or `card`), `meeting_associate_failed`, `meeting_shared_again`, `meeting_share_failed`, `meeting_removed`, `meeting_remove_failed`, `room_meetings_opened`.
 - `src/domain/roomMeetings.ts`, `src/adapters/matrix/MatrixRoomMeetings.ts` (with `roomEventFinder.ts`, shared with `MatrixPins`), `ChatRepository` (`fetchRoomMeetings`, `saveNewRoomMeeting`, `saveRoomMeeting`, `saveMeetingShared`, `saveMeetingRemoved`; contract `ChatRepository.contract.ts`), `app.meetings` (`src/application/useCases/roomMeetings.ts`), `src/ui/RoomMeetings.tsx`, `src/ui/RoomMeetingRow.tsx`, `src/ui/useMessageActions.tsx`; specs beside them, `e2e/tests/room-meetings.e2e.ts` (nightly).
+
+## D812. Every emoji of the picker has its name after « : » (asked by Clément, 2026-11-25)
+
+Clément: « tous les emoji disponible dans l'app doivent etre accessible via :: par exemple :clown: n'est pas dans la commande :clown: mais il est dans le selecteur ».
+
+- The names after « : » were a table of about 70 written by hand. Every emoji of the picker (the English data of emojibase, groups of the picker, drawn by the device) now has its names: those of GitHub (gemoji, `emojibase-data/en/shortcodes/github.json`) then those of emojibase (`shortcodes/emojibase.json`), which together cover the 1 923 emojis; a name is taken once.
+- The hand table stays first: `:smi` still offers 😃 then 😄, and it is the only list until the full one arrives.
+- Each emoji shows once in the list, under its best name (👍 has `thumbsup`, `+1`, `thumbs_up`).
+- The names are a chunk of their own (with the English data of the picker), loaded at the first « : » typed; the list counts them from the next keystroke. A load that fails is tried again at the next « : ».
+- `src/domain/emojiShortcode.ts` (`buildShortcodeTable`, `matchEmojis`), `src/ui/emojis.ts` (`loadShortcodes`); specs `emojiShortcode.spec.ts`, `emojis.spec.ts`; e2e `chat.e2e.ts` (nightly).
