@@ -11379,3 +11379,11 @@ The account « IA de Clément » (`@cguyon-bot`) and the bridge `@cs-bridge-bot`
 - **Unit**: the browser, not the person (D805): someone on two browsers counts twice, as the display options are kept per browser anyway.
 - **Risk**: the combination of about twenty values is close to a fingerprint of the browser; it carries no id and shares the visit id of D805 only. `room_opened` reads the whole room list for one kind (not measured; a port reading one room if the open of a large account slows down).
 - `src/ui/settingsSnapshot.ts`, `src/ui/useSettingsSnapshot.ts`, `src/ui/analyticsCapture.ts` (`createRageDetector`), `src/ui/usePageCapture.ts`, `src/application/useCases/navigation.ts`; `docs/analytics.md`, `docs/analytics-plan.md`.
+
+## D825. Contacts and Activity rows have the pill of the room list (asked by Clément, 2026-11-26; completes D205)
+
+Clément: « Les hover dans activity et contact doivent avoir le même hover et border radius que dans chat list. » The hover and selected fill of these rows was a square block, 8 px in, while a row of the room list is a pill of 12 px.
+
+- **Rows**: `ListRowButton` takes the corners of the room row, one constant for both (`ROW_PILL` of `ds/RoomRow`). Every list drawn with it follows: Contacts, Activity, the chats of a folder, « Move to thread ».
+- **Colours**: unchanged, they were already those of the room list (D230).
+- `src/ds/RoomRow/RoomRow.tsx`, `src/ds/ListRow/ListRow.tsx`, `src/ds/ListRow/ListRow.spec.tsx`.

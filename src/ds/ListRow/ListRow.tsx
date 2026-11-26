@@ -1,7 +1,8 @@
 // Local design system: the rows of the other tabs of the left column
 // (Contacts, Activity) drawn as those of the room list (D191): 8 px around
-// and between, the content 24 px from the edges, 48 px high, a line between
-// two rows. Candidate for twake-ui.
+// and between, the content 24 px from the edges, 48 px high, the same pill
+// of 12 px under the pointer and when selected, a line between two rows.
+// Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import {
@@ -12,7 +13,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
-import { ROW_LINE } from '@/ds/RoomRow/RoomRow'
+import { ROW_LINE, ROW_PILL } from '@/ds/RoomRow/RoomRow'
 import { CAN_HOVER } from '@/ds/hover'
 
 /** The inset of the content of a row from each edge of the list, in px. */
@@ -65,6 +66,7 @@ export function ListRowButton(props: ListItemButtonProps): ReactElement {
         py: isDense ? 0.25 : 0.5,
         gap: 1,
         minHeight: isDense ? 36 : 48,
+        ...ROW_PILL,
         '& .MuiListItemText-root': { my: 0, minWidth: 0 },
         // Selected: the grey tokens of the room list (D230)
         '&.Mui-selected': { backgroundColor: 'action.selected' },
