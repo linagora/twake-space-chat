@@ -135,7 +135,9 @@ export const announceJoin = async (
   if (call.isStale?.()) return frameFailed()
   const joined = await d.calls.saveJoin(roomId, call.focusUrl, {
     isVideo: call.choice.withCamera,
-    isRinging: !isVoice,
+    // Whoever starts the call rings, never who joins it: the SDK alone may
+    // take a call for empty (its people not loaded as members of the room)
+    isRinging: isStarting && !isVoice,
     isEncrypted: call.encrypted
   })
   if (!joined.ok) return joined

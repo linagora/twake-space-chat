@@ -112,6 +112,31 @@ describe('call controls: camera and screen share', () => {
   })
 })
 
+// MSC4075: a call rings the room once, by whoever starts it. The voice room
+// that never rings is in calls.spec.ts.
+describe('call controls: who rings the room', () => {
+  it('asks for a ring when the user starts the call', async () => {
+    const { calls, controls } = setup()
+
+    await controls.join('!team', DEFAULT_CALL_CHOICE, false, 'pointer')
+
+    expect(calls.joined).toEqual([
+      expect.objectContaining({ roomId: '!team', isRinging: true })
+    ])
+  })
+
+  it('asks for no ring when the user joins a call someone else is already in', async () => {
+    const { calls, controls } = setup()
+    calls.members.set('!team', [{ userId: '@bob:t', deviceId: 'B' }])
+
+    await controls.join('!team', DEFAULT_CALL_CHOICE, false, 'pointer')
+
+    expect(calls.joined).toEqual([
+      expect.objectContaining({ roomId: '!team', isRinging: false })
+    ])
+  })
+})
+
 describe('call controls: lists of calls', () => {
   it('lists the rooms with a call going on', async () => {
     const { calls, controls } = setup()
