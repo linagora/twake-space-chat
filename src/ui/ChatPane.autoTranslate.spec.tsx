@@ -94,13 +94,17 @@ const open = async (
 const asked = (pane: AutoTranslatePane): string[] =>
   pane.scribe?.asked.map(({ text }) => text) ?? []
 
-const SHOWN_AS_TRANSLATED = 'Translated by Scribe'
+/** The sign of a translated bubble: its button back to the original. */
+const shownAsTranslated = (): HTMLElement[] =>
+  screen.queryAllByRole('button', {
+    name: 'Translated by Scribe · Show original'
+  })
 
 beforeEach(setUpPage)
 afterEach(tearDownPage)
 
 describe('a message of someone else in another language', () => {
-  it('is translated into the language chosen once on screen, said to come from the Scribe', async () => {
+  it('is translated into the language chosen once on screen, shown as « Translate » shows it', async () => {
     const message = fromPeer(FRENCH)
     const pane = await open([message])
 
@@ -112,8 +116,12 @@ describe('a message of someone else in another language', () => {
     ])
     // In place of the text, as « Translate » shows it (D588)
     expect(screen.queryByText(FRENCH)).toBeNull()
-    expect(screen.getByText(SHOWN_AS_TRANSLATED)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Show original' })).toBeTruthy()
+    // Upright, its one mark « Original » in the row of the time, and no
+    // line under the text (Clément, 2026-11-26)
+    expect(screen.getByText(englishOf(FRENCH)).closest('em, i')).toBeNull()
+    expect(shownAsTranslated()).toHaveLength(1)
+    expect(shownAsTranslated()[0]?.textContent).toBe('Original')
+    expect(screen.queryByText('Translated by Scribe')).toBeNull()
     expect(pane.analytics.events).toContainEqual({
       name: 'message_auto_translated',
       roomId: ROOM,
@@ -129,7 +137,7 @@ describe('a message of someone else in another language', () => {
 
     await pane.settled()
     expect(asked(pane)).toEqual([])
-    expect(screen.queryByText(SHOWN_AS_TRANSLATED)).toBeNull()
+    expect(shownAsTranslated()).toEqual([])
 
     show(message.id)
     expect(await screen.findByText(englishOf(FRENCH))).toBeTruthy()
@@ -156,10 +164,14 @@ describe('a message of someone else in another language', () => {
     show(message.id)
     await screen.findByText(englishOf(FRENCH))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show original' }))
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Translated by Scribe · Show original'
+      })
+    )
 
     expect(await screen.findByText(FRENCH)).toBeTruthy()
-    expect(screen.queryByText(SHOWN_AS_TRANSLATED)).toBeNull()
+    expect(shownAsTranslated()).toEqual([])
     // Scrolled away and back: still the original, the Scribe not asked again
     hide(message.id)
     show(message.id)
@@ -180,7 +192,7 @@ describe('what is never sent to the Scribe by itself', () => {
 
     expect(asked(pane)).toEqual([])
     expect(screen.getByText(FRENCH)).toBeTruthy()
-    expect(screen.queryByText(SHOWN_AS_TRANSLATED)).toBeNull()
+    expect(shownAsTranslated()).toEqual([])
   })
 
   it.each<[string, Partial<Message>]>([
@@ -202,7 +214,7 @@ describe('what is never sent to the Scribe by itself', () => {
     expect(await screen.findByText(englishOf(FRENCH))).toBeTruthy()
     await pane.settled()
     expect(asked(pane)).toEqual([FRENCH])
-    expect(screen.getAllByText(SHOWN_AS_TRANSLATED)).toHaveLength(1)
+    expect(shownAsTranslated()).toHaveLength(1)
   })
 
   it.each<[string, Partial<Room>]>([
@@ -224,10 +236,10 @@ describe('what is never sent to the Scribe by itself', () => {
 
     expect(asked(pane)).toEqual([])
     expect(screen.getByText(FRENCH)).toBeTruthy()
-    expect(screen.queryByText(SHOWN_AS_TRANSLATED)).toBeNull()
+    expect(shownAsTranslated()).toEqual([])
   })
 
-  it('leaves « Translate » in the menu of an encrypted channel whose owner turned the Scribe on', async () => {
+  it('leaves « Translate with Scribe » in the menu of an encrypted channel whose owner turned the Scribe on', async () => {
     const message = fromPeer(FRENCH)
     await open([message], {
       room: channel({ isEncrypted: true, scribeOn: true })
@@ -236,7 +248,7 @@ describe('what is never sent to the Scribe by itself', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Message actions' }))
 
     expect(
-      await screen.findByRole('menuitem', { name: 'Translate' })
+      await screen.findByRole('menuitem', { name: 'Translate with Scribe' })
     ).toBeTruthy()
   })
 
@@ -248,7 +260,7 @@ describe('what is never sent to the Scribe by itself', () => {
     await pane.settled()
 
     expect(screen.getByText(FRENCH)).toBeTruthy()
-    expect(screen.queryByText(SHOWN_AS_TRANSLATED)).toBeNull()
+    expect(shownAsTranslated()).toEqual([])
   })
 
   it('a message while the user is not signed in to the Scribe: no sign-in popup either', async () => {
@@ -262,7 +274,7 @@ describe('what is never sent to the Scribe by itself', () => {
     expect(scribe.asked).toEqual([])
     expect(scribe.signIns).toBe(0)
     expect(screen.getByText(FRENCH)).toBeTruthy()
-    expect(screen.queryByText(SHOWN_AS_TRANSLATED)).toBeNull()
+    expect(shownAsTranslated()).toEqual([])
   })
 })
 
@@ -356,7 +368,7 @@ describe('the brakes on the Scribe', () => {
     await pane.settled()
 
     expect(screen.getByText(FRENCH)).toBeTruthy()
-    expect(screen.queryByText(SHOWN_AS_TRANSLATED)).toBeNull()
+    expect(shownAsTranslated()).toEqual([])
     // No toast, no line of error: the user asked nothing
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByText(/could not translate/i)).toBeNull()

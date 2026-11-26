@@ -1271,9 +1271,10 @@
     "failed": "Twake Assistant không thể viết lại tin nhắn. Hãy thử lại.",
     "outside": "Gửi ra ngoài mã hóa tới %{host}",
     "outsideUnknown": "Gửi ra ngoài mã hóa",
-    "translating": "Đang dịch…",
-    "translatedBy": "Được dịch bởi Scribe",
-    "showOriginal": "Xem bản gốc",
+    "translating": "Scribe đang dịch…",
+    "original": "Bản gốc",
+    "originalTooltip": "Dịch bởi Scribe · Xem bản gốc",
+    "translateWith": "Dịch bằng Scribe",
     "translateFailed": "Không thể dịch tin nhắn.",
     "option": {
       "correct-grammar": "Sửa lỗi",
@@ -1299,10 +1300,10 @@
     }
   },
   "autoTranslate": {
-    "title": "Dịch tự động",
+    "title": "Dịch tự động bằng Scribe",
     "label": "Tự động dịch tin nhắn nhận được",
     "language": "Ngôn ngữ",
-    "help": "Nội dung tin nhắn nhận được sẽ gửi đến Scribe của không gian làm việc, không bao giờ trong phòng được mã hóa. Lần “Dịch” đầu tiên trên một tin nhắn sẽ đăng nhập bạn vào Scribe.",
+    "help": "Nội dung tin nhắn nhận được sẽ gửi đến Scribe của không gian làm việc, không bao giờ trong phòng được mã hóa. Lần “Dịch bằng Scribe” đầu tiên trên một tin nhắn sẽ đăng nhập bạn vào Scribe.",
     "failed": "Không thể lưu dịch tự động. Hãy thử lại."
   },
   "composerStyle": {

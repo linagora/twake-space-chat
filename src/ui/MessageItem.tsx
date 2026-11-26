@@ -96,7 +96,11 @@ import { useMessageEmails } from './MailCompose'
 import { MeetingMessage } from './MeetingMessage'
 import { notifyMessageFailed } from './MessageDialogs'
 import { MessageThreadCard } from './MessageThreadCard'
-import { TranslatedText, useMessageTranslation } from './MessageTranslation'
+import {
+  OriginalMark,
+  TranslatedText,
+  useMessageTranslation
+} from './MessageTranslation'
 import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
 import { QuestionAnswers } from './QuestionAnswers'
@@ -178,9 +182,9 @@ function useRoomFacts(roomId: string): {
 }
 
 /**
- * « Translate » and its languages, those of the Scribe (D53): a language
- * picked shows the message translated in its bubble, for the reader alone.
- * Nothing without `onTranslate`.
+ * « Translate with Scribe » (the product is named, D826) and its languages,
+ * those of the Scribe (D53): a language picked shows the message translated
+ * in its bubble, for the reader alone. Nothing without `onTranslate`.
  */
 function translateItems(
   t: Translate,
@@ -189,12 +193,12 @@ function translateItems(
   if (!onTranslate) return []
   return [
     {
-      label: t('scribe.option.translate'),
+      label: t('scribe.translateWith'),
       icon: <Icon icon={Globe} size={16} />,
       'data-testid': 'message-translate',
       onClick: () => undefined,
       submenu: {
-        label: t('scribe.option.translate'),
+        label: t('scribe.translateWith'),
         rows: TRANSLATE_PROMPTS.map(prompt => ({
           key: prompt,
           label: t(`scribe.option.${prompt}`),
@@ -947,6 +951,12 @@ function MessageItemView({
           presenceOf={isDirectRoom ? null : message.senderId}
         />
       }
+      beforeTime={
+        <OriginalMark
+          translation={translation.shown}
+          onShowOriginal={translation.showOriginal}
+        />
+      }
       content={
         // A poll draws its question in its card, a meeting its own (D769)
         message.undecryptable ||
@@ -960,10 +970,7 @@ function MessageItemView({
               text={shown.text}
               onOpen={openRoomLink}
             >
-              <TranslatedText
-                translation={translation.shown}
-                onShowOriginal={translation.showOriginal}
-              >
+              <TranslatedText translation={translation.shown}>
                 <RichText
                   html={shown.html}
                   everyone={message.mentionsRoom === true}

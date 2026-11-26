@@ -6,11 +6,12 @@ import {
   type ReactNode
 } from 'react'
 
-import { Button, Typography } from '@linagora/twake-mui'
+import { Assistant, Icon } from '@linagora/twake-icons'
+import { Typography } from '@linagora/twake-mui'
 
 import { type ScribePrompt } from '@/domain/scribe'
+import { TimeMark } from '@/ds/MessageBubble/TimeMark'
 import { RichText } from '@/ds/RichText/RichText'
-import { Stack } from '@/ds/Stack/Stack'
 
 import {
   keepOriginal,
@@ -145,9 +146,9 @@ export function useMessageTranslation(
 }
 
 /**
- * The text of a bubble, or its translation: in italics in place of the text,
- * « Translated by Scribe » and a button back to the original under it; while
- * the Scribe works, the original with « Translating… » under it.
+ * The text of a bubble, or its translation: upright, in place of the text, as
+ * any message (its way back is `OriginalMark`, in the row of the time); while
+ * the Scribe works, the original with « Scribe is translating… » under it.
  *
  * Used by: MessageItem, around its RichText.
  *
@@ -155,52 +156,58 @@ export function useMessageTranslation(
  */
 export function TranslatedText({
   translation,
-  onShowOriginal,
   children
 }: {
   translation: MessageTranslationState | null
-  onShowOriginal: () => void
   children: ReactNode
 }): ReactElement {
   const { t } = useI18n()
-  if (translation?.status !== 'done') {
-    return (
-      <>
-        {children}
-        {translation ? (
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            role="status"
-            component="div"
-          >
-            {t('scribe.translating')}
-          </Typography>
-        ) : null}
-      </>
-    )
+  if (translation?.status === 'done') {
+    // Its lines and web links as those of a text; never its HTML
+    return <RichText html={null} text={translation.translation} />
   }
   return (
     <>
-      {/* A bare <em>, italics, as a browser shows a page it translated: the
-          `inherit` variant of Typography sets `font: inherit`, which would
-          take the italics back */}
-      <em>
-        {/* Its lines and web links as those of a text; never its HTML */}
-        <RichText html={null} text={translation.translation} />
-      </em>
-      <Stack direction="row" align="center" gap={1} wrap>
-        <Typography variant="caption" color="text.secondary">
-          {t('scribe.translatedBy')}
-        </Typography>
-        <Button
-          size="small"
-          data-testid="message-show-original"
-          onClick={onShowOriginal}
+      {children}
+      {translation ? (
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          role="status"
+          component="div"
         >
-          {t('scribe.showOriginal')}
-        </Button>
-      </Stack>
+          {t('scribe.translating')}
+        </Typography>
+      ) : null}
     </>
+  )
+}
+
+/**
+ * The mark of a translated message: the icon of the Scribe (the one of the
+ * composer, in its primary blue) and « Original », one button named
+ * « Translated by Scribe · Show original » (its tooltip too, D826) that brings
+ * the original back. Nothing while the message is not translated.
+ *
+ * Used by: MessageItem, as the `beforeTime` of its MessageBubble.
+ */
+export function OriginalMark({
+  translation,
+  onShowOriginal
+}: {
+  translation: MessageTranslationState | null
+  onShowOriginal: () => void
+}): ReactElement | null {
+  const { t } = useI18n()
+  if (translation?.status !== 'done') return null
+  return (
+    <TimeMark
+      label={t('scribe.originalTooltip')}
+      icon={<Icon icon={Assistant} size={14} />}
+      data-testid="message-show-original"
+      onClick={onShowOriginal}
+    >
+      {t('scribe.original')}
+    </TimeMark>
   )
 }
