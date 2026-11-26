@@ -91,6 +91,7 @@ import { useOpenedOnce } from '@/ds/useOpenedOnce'
 
 import { CallMessage } from './CallMessage'
 import { LinkPreview } from './LinkPreview'
+import { findMessageLink, LinkedMessage } from './LinkedMessage'
 import { useMessageEmails } from './MailCompose'
 import { MeetingMessage } from './MeetingMessage'
 import { notifyMessageFailed } from './MessageDialogs'
@@ -806,9 +807,25 @@ function MessageItemView({
             )
         }
       : { text: message.text, html: message.html }
-  const previewHref = extractLinks(shown.text).find(
+  const links = extractLinks(shown.text)
+  const linkedMessage = findMessageLink(links, parseLink)
+  const previewHref = links.find(
     href => !href.startsWith('https://matrix.to/') && parseLink(href) === null
   )
+  // The servers of the link join a room of another server
+  const openRoomLink = (
+    roomId: string,
+    eventId: string | null,
+    via: readonly string[]
+  ): void => {
+    const query = new URLSearchParams([
+      ...(eventId ? [['event', eventId]] : []),
+      ...via.map(server => ['via', server])
+    ]).toString()
+    void navigate(
+      `/rooms/${encodeURIComponent(roomId)}` + (query ? `?${query}` : '')
+    )
+  }
   // A GIF of a room that has them off (D146): a notice, never downloaded
   const isHiddenGif =
     gifsOff && message.attachment !== null && isGif(message.attachment)
@@ -937,65 +954,65 @@ function MessageItemView({
         message.poll ||
         message.calendarEvent ? null : (
           <>
-            <TranslatedText
-              translation={translation.shown}
-              onShowOriginal={translation.showOriginal}
+            {/* A link to a message: its quote card under the text */}
+            <LinkedMessage
+              link={linkedMessage}
+              text={shown.text}
+              onOpen={openRoomLink}
             >
-              <RichText
-                html={shown.html}
-                everyone={message.mentionsRoom === true}
-                text={shown.text}
-                highlight={highlight}
-                expandCode={{
-                  buttonLabel: t('chat.expandCode'),
-                  title: t('chat.codeBlock'),
-                  closeLabel: t('common.close'),
-                  copyLabel: t('chat.copyCode'),
-                  copiedLabel: t('chat.codeCopied'),
-                  onCopyRefused: () => {
-                    notifyMessageFailed(t('chat.copyRefused'))
+              <TranslatedText
+                translation={translation.shown}
+                onShowOriginal={translation.showOriginal}
+              >
+                <RichText
+                  html={shown.html}
+                  everyone={message.mentionsRoom === true}
+                  text={shown.text}
+                  highlight={highlight}
+                  expandCode={{
+                    buttonLabel: t('chat.expandCode'),
+                    title: t('chat.codeBlock'),
+                    closeLabel: t('common.close'),
+                    copyLabel: t('chat.copyCode'),
+                    copiedLabel: t('chat.codeCopied'),
+                    onCopyRefused: () => {
+                      notifyMessageFailed(t('chat.copyRefused'))
+                    }
+                  }}
+                  onWebLinkClick={href =>
+                    openCallInTwakeSpace(href, app.meetUrl)
                   }
-                }}
-                onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
-                parseLink={parseLink}
-                personName={userId => contactNames?.get(userId)}
-                ownUserId={ownUserId}
-                phone={{
-                  callLabel: number => t('chat.phoneCall', { number }),
-                  copyLabel: t('chat.phoneCopy'),
-                  onAction: action => {
-                    app.tracking.trackUiAction({
-                      name: 'phone_number_used',
-                      roomId,
-                      action,
-                      input: 'pointer'
-                    })
+                  parseLink={parseLink}
+                  personName={userId => contactNames?.get(userId)}
+                  ownUserId={ownUserId}
+                  phone={{
+                    callLabel: number => t('chat.phoneCall', { number }),
+                    copyLabel: t('chat.phoneCopy'),
+                    onAction: action => {
+                      app.tracking.trackUiAction({
+                        name: 'phone_number_used',
+                        roomId,
+                        action,
+                        input: 'pointer'
+                      })
+                    }
+                  }}
+                  email={emails}
+                  onUserLinkClick={
+                    onOpenProfile
+                      ? userId => {
+                          onOpenProfile(userId, 'mention')
+                        }
+                      : undefined
                   }
-                }}
-                email={emails}
-                onUserLinkClick={
-                  onOpenProfile
-                    ? userId => {
-                        onOpenProfile(userId, 'mention')
-                      }
-                    : undefined
-                }
-                onRoomLinkClick={(roomId, eventId, via) => {
-                  // The servers of the link join a room of another server
-                  const query = new URLSearchParams([
-                    ...(eventId ? [['event', eventId]] : []),
-                    ...via.map(server => ['via', server])
-                  ]).toString()
-                  void navigate(
-                    `/rooms/${encodeURIComponent(roomId)}` +
-                      (query ? `?${query}` : '')
-                  )
-                }}
-              />
-            </TranslatedText>
+                  onRoomLinkClick={openRoomLink}
+                />
+              </TranslatedText>
+            </LinkedMessage>
             {/* The first web link, previewed as in the links of the info
-              (#568); an encrypted room never asks the homeserver (D211) */}
-            {previewHref && !isEncryptedRoom ? (
+              (#568); an encrypted room never asks the homeserver (D211). The
+              card of a linked message wins: one card per message */}
+            {previewHref && !isEncryptedRoom && !linkedMessage ? (
               <LinkPreview roomId={roomId} href={previewHref} />
             ) : null}
           </>

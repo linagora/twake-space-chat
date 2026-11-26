@@ -195,6 +195,7 @@
     "edited": "(đã chỉnh sửa)",
     "quoteUnavailable": "Tin nhắn chưa được tải",
     "quotedMessage": "Trả lời %{name}: %{text}",
+    "linkedMessage": { "open": "Mở tin nhắn của %{name} trong %{room}" },
     "deleteTitle": "Xóa tin nhắn này?",
     "deleteText": "Tin nhắn sẽ bị xóa đối với mọi người trong cuộc trò chuyện.",
     "actionFailed": "Thao tác không thành công. %{reason}",

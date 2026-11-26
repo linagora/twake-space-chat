@@ -195,6 +195,7 @@
     "edited": "(изменено)",
     "quoteUnavailable": "Сообщение не загружено",
     "quotedMessage": "В ответ на сообщение %{name}: %{text}",
+    "linkedMessage": { "open": "Открыть сообщение от %{name} в %{room}" },
     "deleteTitle": "Удалить это сообщение?",
     "deleteText": "Оно будет удалено для всех участников беседы.",
     "actionFailed": "Не удалось выполнить действие. %{reason}",

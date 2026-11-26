@@ -309,6 +309,10 @@
     },
     "note": "Page ❖ Chat / File type list, Style=Links"
   },
+  "LinkedMessageCard": {
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake: the quote card of a linked message, from the mock-up Clément chose (2026-11-26, option A)"
+  },
   "ListDialog": {
     "status": "no-figma",
     "note": "Dialog whose one long list scrolls by itself, candidate for twake-ui"

@@ -227,6 +227,62 @@ export function describeChatRepositoryContract(
     expect(told).toBeGreaterThan(0)
   })
 
+  // The message a link points at (Clément, 2026-11-26): read with the rights
+  // of the reader, null when they cannot read it.
+  it('reads the message a link points at: its room, sender, date and text', async () => {
+    const id = await sendText('the linked one')
+
+    const linked = await port.fetchLinkedMessage(subject.roomId, id)
+
+    expect(linked).toMatchObject({
+      roomId: subject.roomId,
+      eventId: id,
+      text: 'the linked one',
+      isDeleted: false,
+      attachment: null
+    })
+    expect(typeof linked?.roomName).toBe('string')
+    expect(linked?.senderId).toMatch(/^@/)
+    expect(linked?.senderName).toBeTruthy()
+    expect(linked?.sentAt).toBeGreaterThan(0)
+  })
+
+  it('says a linked message was deleted, without its text', async () => {
+    const id = await sendText('soon deleted')
+    expect(
+      await subject.messageSender.saveRedaction(subject.roomId, id)
+    ).toEqual({ ok: true })
+
+    const linked = await subject.settle(async () => {
+      const read = await port.fetchLinkedMessage(subject.roomId, id)
+      return read?.isDeleted ? read : null
+    })
+
+    expect(linked).toMatchObject({
+      roomId: subject.roomId,
+      eventId: id,
+      text: '',
+      isDeleted: true,
+      attachment: null
+    })
+    expect(linked.senderId).toMatch(/^@/)
+    expect(linked.sentAt).toBeGreaterThan(0)
+  })
+
+  it('reads no linked message the room does not hold', async () => {
+    expect(
+      await port.fetchLinkedMessage(subject.roomId, '$nowhere-to-be-found')
+    ).toBeNull()
+  })
+
+  it('reads no linked message of a room the user is not in', async () => {
+    const id = await sendText('elsewhere')
+
+    expect(
+      await port.fetchLinkedMessage('!not-joined:localhost', id)
+    ).toBeNull()
+  })
+
   it('stops telling a listener that unsubscribed', async () => {
     let told = 0
     port.subscribe(() => {

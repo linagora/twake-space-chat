@@ -7,7 +7,7 @@ import {
 import { type BotCommand } from '@/domain/botCommand'
 import { type AnnouncedMeeting } from '@/domain/meeting'
 import { type Mention } from '@/domain/mention'
-import { type RoomPins } from '@/domain/message'
+import { type LinkedMessage, type RoomPins } from '@/domain/message'
 import { type IncomingNotice } from '@/domain/notifications'
 import { type ReceiptTarget } from '@/domain/readState'
 import { type Result } from '@/domain/result'
@@ -190,6 +190,11 @@ export interface ChatRepository {
   /** The homeserver and the token of the session, for the media worker. */
   fetchMediaAuth(): Promise<MediaAuth | null>
   fetchPins(roomId: string): Promise<RoomPins>
+  /** The message a link points at; null when the reader cannot read it. */
+  fetchLinkedMessage(
+    roomId: string,
+    eventId: string
+  ): Promise<LinkedMessage | null>
   /** Pins or unpins the messages in one update of the pinned list. */
   savePinned(
     roomId: string,
