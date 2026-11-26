@@ -1,9 +1,12 @@
 /** @jest-environment jsdom */
-import { fireEvent, screen } from '@testing-library/react'
+import createCache from '@emotion/cache'
+import { CacheProvider } from '@emotion/react'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { createPortal } from 'react-dom'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
-import { CallStage } from './CallStage'
+import { CallStage, tileWidth } from './CallStage'
 
 jest.mock('@linagora/twake-icons', () => ({ Icon: () => null }))
 
@@ -134,6 +137,144 @@ describe('the tiles of a call in a small window', () => {
 
     expect(getComputedStyle(screen.getByTestId('call-grid')).alignContent).toBe(
       'safe center'
+    )
+  })
+})
+
+describe('the tiles of a call that fills its window', () => {
+  type Observer = typeof ResizeObserver
+
+  /**
+   * The ResizeObserver of one window of the browser: it measures the grid
+   * `width` × `height` when observed, and again on `resize`.
+   */
+  function observerOf(
+    width: number,
+    height: number
+  ): { Observer: Observer; resize: (width: number, height: number) => void } {
+    const reports: ((width: number, height: number) => void)[] = []
+    class Observer {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe = (target: Element): void => {
+        const report = (w: number, h: number): void => {
+          const box = [{ inlineSize: w, blockSize: h }]
+          const entry: ResizeObserverEntry = {
+            target,
+            contentRect: {
+              ...{ x: 0, y: 0, top: 0, left: 0, right: w, bottom: h },
+              width: w,
+              height: h,
+              toJSON: () => ({})
+            },
+            contentBoxSize: box,
+            borderBoxSize: box,
+            devicePixelContentBoxSize: []
+          }
+          this.callback([entry], this)
+        }
+        reports.push(report)
+        report(width, height)
+      }
+      unobserve = (): void => undefined
+      disconnect = (): void => undefined
+    }
+    return {
+      Observer,
+      resize: (w, h) => {
+        act(() => {
+          for (const report of reports) report(w, h)
+        })
+      }
+    }
+  }
+
+  const stage = (
+    <CallStage
+      label="Call"
+      controlsLabel="Controls"
+      fills="always"
+      controls={[]}
+      tiles={['a', 'b', 'c', 'd'].map(id => ({
+        id,
+        name: id,
+        video: null,
+        avatar: null,
+        isSpeaking: false,
+        statusLabel: null
+      }))}
+    />
+  )
+
+  function widths(body: HTMLElement): number[] {
+    const view = body.ownerDocument.defaultView ?? window
+    return within(body)
+      .getAllByTestId('call-tile')
+      .map(tile => parseFloat(view.getComputedStyle(tile).width))
+  }
+
+  /**
+   * Another window of the browser (the one a call pops out into), with its
+   * own ResizeObserver; the stage is drawn into its document as PipCall
+   * does, by a portal, its styles in the head of that document.
+   */
+  function renderInAnotherWindow(Observer: Observer): HTMLElement {
+    const frame = document.createElement('iframe')
+    document.body.append(frame)
+    const other = frame.contentWindow as (Window & typeof globalThis) | null
+    if (!other) throw new Error('jsdom gave the frame no window')
+    other.ResizeObserver = Observer
+    const cache = createCache({
+      key: 'pip',
+      container: other.document.head
+    })
+    renderWithTheme(
+      <>
+        {createPortal(
+          <CacheProvider value={cache}>{stage}</CacheProvider>,
+          other.document.body
+        )}
+      </>
+    )
+    return other.document.body
+  }
+
+  afterEach(() => {
+    // The portal leaves the other window before that window goes
+    cleanup()
+    for (const frame of document.querySelectorAll('iframe')) frame.remove()
+  })
+
+  test('in the page, they take the largest size that fits its grid', () => {
+    globalThis.ResizeObserver = observerOf(640, 480).Observer
+
+    renderWithTheme(stage)
+
+    expect(widths(document.body)).toEqual(
+      Array.from({ length: 4 }, () => tileWidth(4, 640, 480))
+    )
+  })
+
+  test('in another window, they take the largest size that fits the grid of that window', () => {
+    // The page measures nothing useful: its tab is hidden, its one measure
+    // was taken while the window was still tiny
+    globalThis.ResizeObserver = observerOf(200, 60).Observer
+
+    const body = renderInAnotherWindow(observerOf(640, 480).Observer)
+
+    expect(widths(body)).toEqual(
+      Array.from({ length: 4 }, () => tileWidth(4, 640, 480))
+    )
+  })
+
+  test('in another window, they follow the resizing of that window', () => {
+    globalThis.ResizeObserver = observerOf(200, 60).Observer
+    const ofWindow = observerOf(640, 480)
+    const body = renderInAnotherWindow(ofWindow.Observer)
+
+    ofWindow.resize(900, 300)
+
+    expect(widths(body)).toEqual(
+      Array.from({ length: 4 }, () => tileWidth(4, 900, 300))
     )
   })
 })
