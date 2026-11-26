@@ -187,6 +187,8 @@ describe('the weekly settings snapshot', () => {
       grayscale: true,
       bubbleAlign: 'left',
       clock: '24h',
+      // Never stored on this device: the default of D821, off
+      popOutCalls: false,
       isAutoplay: false,
       composerStyle: 'classic',
       autoTranslate: 'translate-french',
