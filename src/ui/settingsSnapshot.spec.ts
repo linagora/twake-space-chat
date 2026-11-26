@@ -111,7 +111,8 @@ const DISPLAY: DisplayPreferences = {
   seenStyle: 'avatars',
   grayscale: true,
   highContrast: true,
-  markdownPreview: true
+  markdownPreview: true,
+  popOutCalls: true
 }
 
 const input = (
