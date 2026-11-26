@@ -1270,9 +1270,10 @@
     "failed": "Twake Assistant non è riuscito a riscrivere il messaggio. Riprova.",
     "outside": "Inviato fuori dalla crittografia a %{host}",
     "outsideUnknown": "Inviato fuori dalla crittografia",
-    "translating": "Traduzione in corso…",
-    "translatedBy": "Tradotto da Scribe",
-    "showOriginal": "Mostra l’originale",
+    "translating": "Scribe sta traducendo…",
+    "original": "Originale",
+    "originalTooltip": "Tradotto da Scribe · Mostra l’originale",
+    "translateWith": "Traduci con Scribe",
     "translateFailed": "Impossibile tradurre il messaggio.",
     "option": {
       "correct-grammar": "Correggi",
@@ -1298,10 +1299,10 @@
     }
   },
   "autoTranslate": {
-    "title": "Traduzione automatica",
+    "title": "Traduzione automatica di Scribe",
     "label": "Traduci automaticamente i messaggi ricevuti",
     "language": "Lingua",
-    "help": "Il testo dei messaggi ricevuti va allo Scribe del tuo spazio di lavoro, mai nelle stanze cifrate. Il tuo primo «Traduci» su un messaggio ti collega allo Scribe.",
+    "help": "Il testo dei messaggi ricevuti va allo Scribe del tuo spazio di lavoro, mai nelle stanze cifrate. Il tuo primo «Traduci con Scribe» su un messaggio ti collega allo Scribe.",
     "failed": "Impossibile salvare la traduzione automatica. Riprova."
   },
   "composerStyle": {

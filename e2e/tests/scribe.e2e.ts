@@ -160,32 +160,96 @@ test('a reader translates a message of someone else with the Scribe, then reads 
   const bubble = messages.first()
   // A right click opens the menu of the message at the pointer (D234)
   await bubble.getByTestId('message-hover').click({ button: 'right' })
-  await screen.getByRole('menuitem', { name: 'Translate' }).click()
+  await screen.getByRole('menuitem', { name: 'Translate with Scribe' }).click()
   await screen.getByRole('menuitem', { name: 'Into Russian' }).click()
 
-  // The answer of the AI of the stack, in place of the text, marked as such
+  // The answer of the AI of the stack, in place of the text
   await expect(bubble).toContainText('Hello everyone.')
   await expect(bubble).not.toContainText('Who comes tomorrow?')
-  await expect(bubble).toContainText('Translated by Scribe')
   expect(services.asked).toContain('Who comes tomorrow?')
   expect(services.asked).toContain('Translate the text to Russian')
-  // In italics, as Chrome shows a translated page
+  // No line under the text any more (Clément, 2026-11-26)
+  await expect(bubble).not.toContainText('Translated by Scribe')
+  // Upright, as any message
   expect(
     await browser.evaluate(() => {
       const label = [
         ...document.querySelectorAll('[data-testid="message"] *')
       ].find(node => node.textContent === 'Hello everyone.')
+      if (!label) return 'no translation'
       for (let node = label; node; node = node.parentElement ?? undefined) {
-        if (getComputedStyle(node).fontStyle === 'italic') return true
-        if (node.getAttribute('data-testid') === 'message') return false
+        if (getComputedStyle(node).fontStyle === 'italic') return 'italic'
+        if (node.getAttribute('data-testid') === 'message') break
       }
-      return false
+      return 'upright'
     })
-  ).toBe(true)
+  ).toBe('upright')
 
-  await bubble.getByRole('button', { name: /original/i }).click()
+  // Its mark: the icon of the Scribe and « Original », one button named
+  // « Translated by Scribe · Show original » (Clément, 2026-11-26)
+  const mark = bubble.getByRole('button', {
+    name: 'Translated by Scribe · Show original'
+  })
+  await expect(mark).toHaveCount(1)
+  await expect(mark).toBeVisible()
+  await expect(mark).toHaveText('Original')
+  await expect(bubble.getByTestId('message-show-original')).toHaveCount(1)
+  // On the line of the time, just before it, under the translation
+  expect(
+    await browser.evaluate(() => {
+      const bubble = document.querySelector('[data-testid="message"]')
+      const mark = bubble?.querySelector(
+        '[data-testid="message-show-original"]'
+      )
+      if (!bubble || !mark) return 'no mark'
+      if (!mark.querySelector('svg')) return 'no icon'
+      const walker = document.createTreeWalker(bubble, NodeFilter.SHOW_TEXT)
+      let time: Node | null = null
+      let translation: Node | null = null
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent ?? ''
+        if (/^\d{1,2}:\d{2}/.test(text)) time = node
+        if (text === 'Hello everyone.') translation = node
+      }
+      if (!time || !translation) return 'no time or no translation'
+      const boxOf = (node: Node): DOMRect => {
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        return range.getBoundingClientRect()
+      }
+      const [at, timeAt, textAt] = [
+        boxOf(mark),
+        boxOf(time),
+        boxOf(translation)
+      ]
+      if (at.top < textAt.bottom) return 'not under the translation'
+      if (at.bottom <= timeAt.top || at.top >= timeAt.bottom)
+        return 'not on the line of the time'
+      if (at.right > timeAt.left) return 'not before the time'
+      return 'before the time'
+    })
+  ).toBe('before the time')
+  // Its tooltip names the Scribe and says what the click does
+  await mark.hover()
+  const tooltip = screen.getByRole('tooltip')
+  await expect(tooltip).toBeVisible({ timeout: 5_000 })
+  await expect(tooltip).toHaveText('Translated by Scribe · Show original')
+  // Away, then by the keyboard: the same tip on focus
+  await screen.getByTestId('composer-input').hover()
+  await expect(tooltip).toHaveCount(0)
+  await browser.keyboard.press('Tab')
+  await mark.focus()
+  await expect(tooltip).toBeVisible({ timeout: 5_000 })
+  await expect(tooltip).toHaveText('Translated by Scribe · Show original')
+  await browser.keyboard.press('Escape')
+  await expect(tooltip).toHaveCount(0)
+
+  await mark.click()
   await expect(bubble).toContainText('Who comes tomorrow?')
-  await expect(bubble).not.toContainText('Translated by Scribe')
+  await expect(bubble).not.toContainText('Hello everyone.')
+  await expect(
+    bubble.getByRole('button', { name: 'Translated by Scribe · Show original' })
+  ).toHaveCount(0)
   // Local only: nothing went to the room
   await expect(messages).toHaveCount(1)
 })
@@ -206,7 +270,7 @@ test('a reader translates a message of someone else into one of the languages ad
   await expect(messages).toHaveCount(1)
   const bubble = messages.first()
   await bubble.getByTestId('message-hover').click({ button: 'right' })
-  await screen.getByRole('menuitem', { name: 'Translate' }).click()
+  await screen.getByRole('menuitem', { name: 'Translate with Scribe' }).click()
   // The eight languages of the catalogue, the four added after the others
   for (const language of [
     'French',
@@ -223,6 +287,9 @@ test('a reader translates a message of someone else into one of the languages ad
     ).toBeVisible()
   await screen.getByRole('menuitem', { name: 'Into Mongolian' }).click()
 
-  await expect(bubble).toContainText('Translated by Scribe')
+  // Translated: its mark back to the original is there
+  await expect(
+    bubble.getByRole('button', { name: 'Translated by Scribe · Show original' })
+  ).toBeVisible()
   expect(services.asked).toContain('Translate the text to Mongolian')
 })

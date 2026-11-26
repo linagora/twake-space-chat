@@ -35,7 +35,7 @@ const ACCOUNT = '@me:twake.app'
 
 /** The help under the language: where the text of the messages goes. */
 const HELP =
-  'The text of the messages you receive goes to the Scribe of your workplace, never in encrypted rooms. Your first “Translate” on a message signs you in to the Scribe.'
+  'The text of the messages you receive goes to the Scribe of your workplace, never in encrypted rooms. Your first “Translate with Scribe” on a message signs you in to the Scribe.'
 
 beforeAll(() => {
   // jsdom has no media queries: none matches
@@ -266,11 +266,22 @@ describe('the automatic translation in Settings › Appearance', () => {
     expect(screen.queryByTestId('auto-translate-language')).toBeNull()
   })
 
+  // The Scribe is named in the title of the setting (Clément, 2026-11-26)
+  it.each<[SupportedLanguage, string]>([
+    ['en', 'Automatic translation by Scribe'],
+    ['fr', 'Traduction automatique par Scribe']
+  ])('is titled after the Scribe (%s)', async (lang, title) => {
+    renderSettings({ lang })
+    await theSwitch()
+    expect(screen.getByRole('heading', { name: title })).toBeTruthy()
+  })
+
   it('is not offered where the workplace has no Scribe', async () => {
     renderSettings({ scribe: null })
     // The page is drawn: its other settings are there
     expect(await screen.findByTestId('toggle-autoplay')).toBeTruthy()
     expect(screen.queryByTestId('toggle-auto-translate')).toBeNull()
+    expect(screen.queryByRole('heading', { name: /scribe/i })).toBeNull()
     expect(screen.queryByTestId('auto-translate-language')).toBeNull()
     expect(screen.queryByText(HELP)).toBeNull()
   })

@@ -1270,9 +1270,10 @@
     "failed": "Twake Assistant could not rewrite the message. Try again.",
     "outside": "Sent outside the encryption to %{host}",
     "outsideUnknown": "Sent outside the encryption",
-    "translating": "Translating…",
-    "translatedBy": "Translated by Scribe",
-    "showOriginal": "Show original",
+    "translating": "Scribe is translating…",
+    "original": "Original",
+    "originalTooltip": "Translated by Scribe · Show original",
+    "translateWith": "Translate with Scribe",
     "translateFailed": "Could not translate the message.",
     "option": {
       "correct-grammar": "Correct",
@@ -1298,10 +1299,10 @@
     }
   },
   "autoTranslate": {
-    "title": "Automatic translation",
+    "title": "Automatic translation by Scribe",
     "label": "Translate received messages automatically",
     "language": "Language",
-    "help": "The text of the messages you receive goes to the Scribe of your workplace, never in encrypted rooms. Your first “Translate” on a message signs you in to the Scribe.",
+    "help": "The text of the messages you receive goes to the Scribe of your workplace, never in encrypted rooms. Your first “Translate with Scribe” on a message signs you in to the Scribe.",
     "failed": "The automatic translation could not be saved. Try again."
   },
   "composerStyle": {
