@@ -25,7 +25,11 @@ import { Stack } from '@/ds/Stack/Stack'
 import { AutoTranslateSetting } from './AutoTranslateSetting'
 import { ComposerStyleSetting } from './ComposerStyleSetting'
 import { PersonalizePreview } from './PersonalizePreview'
-import { BubbleAlignCards, SeenStyleCards } from './PreferenceCards'
+import {
+  BubbleAlignCards,
+  MarkdownPreviewCards,
+  SeenStyleCards
+} from './PreferenceCards'
 import { canPopOutCall } from './calls/popOut'
 import { useChatApp } from './chatAppContext'
 import {
@@ -66,8 +70,8 @@ function PreferenceSwitch({
   preference,
   label
 }: {
-  setting: 'grayscale' | 'high_contrast' | 'markdown_preview' | 'pop_out_calls'
-  preference: 'grayscale' | 'highContrast' | 'markdownPreview' | 'popOutCalls'
+  setting: 'grayscale' | 'high_contrast' | 'pop_out_calls'
+  preference: 'grayscale' | 'highContrast' | 'popOutCalls'
   label: string
 }): ReactElement {
   const { app } = useChatApp()
@@ -365,13 +369,10 @@ export function AppearanceSettings(): ReactElement {
       <SettingsSection title={t('display.seenStyle')}>
         <SeenStyleCards testIdPrefix="seen-style" />
       </SettingsSection>
-      <ComposerStyleSetting>
-        <PreferenceSwitch
-          setting="markdown_preview"
-          preference="markdownPreview"
-          label={t('display.markdownPreview')}
-        />
-      </ComposerStyleSetting>
+      <ComposerStyleSetting />
+      <SettingsSection title={t('display.markdownPreview')}>
+        <MarkdownPreviewCards />
+      </SettingsSection>
       {/* A browser without the window could do nothing with it (Firefox,
           Safari); inside Twake Space a call never leaves the frame (D618) */}
       {canPopOutCall() && !isEmbedded() && (

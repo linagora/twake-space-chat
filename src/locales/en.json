@@ -75,8 +75,7 @@
     "version": "Version %{version}",
     "fold": "Hide the rooms of %{name}",
     "unfold": "Show the rooms of %{name}",
-    "addSubspace": "Add subspace",
-    "addSubspaceTo": "Add subspace to %{name}",
+    "addTo": "Add to %{name}",
     "favourites": "Favourites",
     "lowPriority": "Low priority",
     "pin": "Pin",
@@ -576,6 +575,7 @@
       "addressTaken": "This address is taken: choose another one."
     },
     "hub": "Create",
+    "hubIn": "Create in %{name}",
     "addPeople": "Add people",
     "groupTitle": "Create a group",
     "groupName": "Group name",
@@ -961,6 +961,11 @@
     "grayscale": "Shades of grey (colour blindness)",
     "highContrast": "High contrast",
     "markdownPreview": "Markdown preview",
+    "markdownPreviewChoice": {
+      "off": "Off",
+      "on": "On"
+    },
+    "markdownPreviewSample": "**bold** and _italic_",
     "calls": "Calls",
     "popOutCalls": "Pop calls out into a window"
   },

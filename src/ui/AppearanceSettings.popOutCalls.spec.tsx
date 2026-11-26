@@ -156,8 +156,8 @@ describe('« Pop calls out into a window » in Settings › Personalization', ()
     Reflect.deleteProperty(window, 'documentPictureInPicture')
     renderSettings()
 
-    // The page is drawn: another switch of the same screen is there
-    await screen.findByRole('switch', { name: 'Markdown preview' })
+    // The page is drawn: another choice of the same screen is there
+    await screen.findByRole('radiogroup', { name: 'Markdown preview' })
     expect(screen.queryByRole('switch', { name: LABEL })).toBeNull()
   })
 })

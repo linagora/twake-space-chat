@@ -415,6 +415,9 @@ export function RoomRow({
   // A folded space: its count goes beside its chevron, outside the row
   // button, as the chevron is a button of its own (D625)
   const isBesideChevron = Boolean(expander && !expander.isOpen && !selection)
+  // The line under the name, and the time: 13 px, 11 px in compact so the
+  // name stands out (D589, D599); rem() keeps the text size setting (D261)
+  const detailSize = isDense ? rem(11) : rem(13)
   const badge = isUnread ? (
     <UnreadBadge
       count={unreadCount}
@@ -606,6 +609,8 @@ export function RoomRow({
                 ml: 'auto',
                 fontWeight: 500,
                 color: palette.text.secondary,
+                // The size of the line under the name (Clément, 2026-11-25)
+                fontSize: detailSize,
                 // The times line up at the right edge of the list
                 ...tabularNums
               }}
@@ -651,9 +656,7 @@ export function RoomRow({
                   sx={{
                     fontWeight: 500,
                     color: palette.text.secondary,
-                    // 13 px, 11 px in compact so the name stands out (D589,
-                    // D599); rem() keeps the text size setting (D261)
-                    fontSize: isDense ? rem(11) : rem(13)
+                    fontSize: detailSize
                   }}
                 >
                   {sender ? (

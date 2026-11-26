@@ -2,7 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { type Fixtures, openRoom, signIn } from './flows'
 import {
   bobMentionsAlice,
   bobReadsLastContent,
@@ -10,7 +10,8 @@ import {
   inviteAs,
   joinAs,
   login,
-  registerStranger
+  registerStranger,
+  saysMentioning
 } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -206,4 +207,141 @@ test('the person highlighted by the arrows after « @ » stays in view', async f
     await expect(options.nth(step)).toHaveAttribute('aria-selected', 'true')
     await expect.poll(highlightedInView).toBe(true)
   }
+})
+
+interface PillLook {
+  /** The hue of the name, in degrees. */
+  hue: number
+  /** The contrast of the name over its block over the bubble (WCAG). */
+  contrast: number
+}
+
+/**
+ * How the pills of a message look: the one of alice (the reader) and the one
+ * of bob, read in the page. The block of a pill is translucent: it is laid
+ * over the colour of the bubble before the contrast is measured.
+ */
+async function pillsOf(
+  browser: Fixtures['browser'],
+  stamp: string
+): Promise<{ alice: PillLook; bob: PillLook } | null> {
+  return browser.evaluate(
+    ({ stamp }) => {
+      type Rgba = [number, number, number, number]
+      // rgb(), rgba() or color(srgb …), as Chrome resolves color-mix()
+      const parse = (colour: string): Rgba => {
+        const n = (colour.match(/[\d.]+/g) ?? []).map(Number)
+        if (colour.startsWith('color(')) {
+          return [n[0] * 255, n[1] * 255, n[2] * 255, n[3] ?? 1] as Rgba
+        }
+        return [n[0], n[1], n[2], n[3] ?? 1] as Rgba
+      }
+      const over = (top: Rgba, under: Rgba): Rgba => [
+        top[0] * top[3] + under[0] * (1 - top[3]),
+        top[1] * top[3] + under[1] * (1 - top[3]),
+        top[2] * top[3] + under[2] * (1 - top[3]),
+        1
+      ]
+      const luminance = ([r, g, b]: Rgba): number => {
+        const [lr, lg, lb] = [r, g, b].map(value => {
+          const c = value / 255
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb
+      }
+      const hue = ([r, g, b]: Rgba): number => {
+        const [cr, cg, cb] = [r / 255, g / 255, b / 255]
+        const max = Math.max(cr, cg, cb)
+        const d = max - Math.min(cr, cg, cb)
+        if (d === 0) return NaN
+        const h =
+          max === cr
+            ? ((cg - cb) / d) % 6
+            : max === cg
+              ? (cb - cr) / d + 2
+              : (cr - cg) / d + 4
+        return (h * 60 + 360) % 360
+      }
+      const message = [
+        ...document.querySelectorAll('[data-testid="message"]')
+      ].find(each => each.textContent?.includes(stamp))
+      if (!message) return null
+      const look = (localpart: string): PillLook | null => {
+        const link = message.querySelector(
+          `a[data-mention][href*="${encodeURIComponent(`@${localpart}:`)}"]`
+        )
+        if (!link) return null
+        // The bubble: the first box behind the pill with a colour of its own
+        let bubble: Rgba = [255, 255, 255, 1]
+        for (let el = link.parentElement; el; el = el.parentElement) {
+          const background = parse(getComputedStyle(el).backgroundColor)
+          if (background[3] > 0.99) {
+            bubble = background
+            break
+          }
+        }
+        const style = getComputedStyle(link)
+        const name = parse(style.color)
+        const block = over(parse(style.backgroundColor), bubble)
+        const [a, b] = [luminance(name), luminance(block)]
+        return {
+          hue: hue(name),
+          contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+        }
+      }
+      const alice = look('alice')
+      const bob = look('bob')
+      return alice && bob ? { alice, bob } : null
+    },
+    { stamp }
+  )
+}
+
+// Clément, 2026-11-25: a mention of the reader stands out, as in Discord:
+// orange / yellow (the warning palette), readable at WCAG AA (4.5:1) on the
+// received and the own bubbles, light and dark; a mention of anyone else
+// keeps the blue pill.
+test('a mention of the reader is orange, the others stay blue, readable in both themes', async fixtures => {
+  const { screen, browser, app } = fixtures
+  const stamp = String(Date.now())
+  const name = `Own mention ${stamp}`
+  const roomId = await createRoom(name, 'Hello')
+  await saysMentioning('bob', roomId, `received ${stamp}`, ['alice', 'bob'])
+  await saysMentioning('alice', roomId, `own ${stamp}`, ['alice', 'bob'])
+  await signIn(fixtures)
+
+  const check = async (): Promise<void> => {
+    await openRoom(fixtures, name)
+    await expect(
+      screen.getByTestId('message').filter({ hasText: `own ${stamp}` })
+    ).toBeVisible({ timeout: 30_000 })
+    // A received bubble, then an own one
+    for (const text of [`received ${stamp}`, `own ${stamp}`]) {
+      const pills = await pillsOf(browser, text)
+      expect(pills).not.toBeNull()
+      if (!pills) return
+      // Orange to yellow for the reader, blue for bob
+      expect(pills.alice.hue).toBeGreaterThanOrEqual(15)
+      expect(pills.alice.hue).toBeLessThanOrEqual(60)
+      expect(pills.bob.hue).toBeGreaterThanOrEqual(180)
+      expect(pills.bob.hue).toBeLessThanOrEqual(260)
+      expect(pills.alice.contrast).toBeGreaterThanOrEqual(4.5)
+      expect(pills.bob.contrast).toBeGreaterThanOrEqual(4.5)
+    }
+  }
+
+  await check()
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('theme-dark').click()
+  await app.open('/')
+  await check()
+
+  // Back to the theme of the system for the tests that follow
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('theme-system').click()
+  await screen.getByTestId('nav-chat').click()
+  await openRoom(fixtures, name)
 })
