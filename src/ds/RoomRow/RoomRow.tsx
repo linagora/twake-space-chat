@@ -156,8 +156,17 @@ export interface RoomRowProps {
 
 /** The indent of one level of spaces, in theme units (24 px). */
 const LEVEL_INDENT = 3
-/** Corner radius of the row, as a pill. */
-const PILL = '12px'
+/**
+ * The corners of a row of the left column, a pill of 12 px: spread into the
+ * `sx` of its button. Four longhand properties, each a string: a number
+ * would be scaled by the theme. Used by: RoomRow, ListRowButton.
+ */
+export const ROW_PILL = {
+  borderTopLeftRadius: '12px',
+  borderTopRightRadius: '12px',
+  borderBottomLeftRadius: '12px',
+  borderBottomRightRadius: '12px'
+}
 /** The room a small button of the row takes, with a few pixels to spare. */
 const MENU_BUTTON_WIDTH = 32
 /**
@@ -476,11 +485,7 @@ export function RoomRow({
         // Compact keeps a little air between two rooms (Clément, 2026-10-28)
         py: 0.5,
         minHeight: isDense ? 36 : depth > 0 ? 36 : 48,
-        // A pill of 12 px (a string: a number would be scaled by the theme)
-        borderTopLeftRadius: PILL,
-        borderTopRightRadius: PILL,
-        borderBottomLeftRadius: PILL,
-        borderBottomRightRadius: PILL,
+        ...ROW_PILL,
         alignItems: 'center',
         // A long press opens the menu: no callout or selection of iOS
         WebkitTouchCallout: 'none',
