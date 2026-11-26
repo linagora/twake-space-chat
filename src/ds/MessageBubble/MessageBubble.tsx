@@ -124,6 +124,12 @@ export interface MessageBubbleProps {
    * bubble, under the time, edge to edge (Figma 40528:51342).
    */
   thread?: ReactNode
+  /**
+   * The time beside the content, on its line, for a content of a few words (a
+   * deleted message); it goes under it where both do not fit. `children` stay
+   * under that line. It takes no `reactions`: that line does not draw them.
+   */
+  isOneLine?: boolean
   /** Compact layout: less space around and inside the bubble. */
   isDense?: boolean
   /**
@@ -267,6 +273,7 @@ function MessageBubbleView({
   footer,
   children,
   thread,
+  isOneLine = false,
   isDense = false,
   selection,
   bubbleRef,
@@ -288,7 +295,7 @@ function MessageBubbleView({
     : palette.background.paper
   // Under an image, a GIF or a poll, the time closes the bubble
   const hasChildren = Children.toArray(children).length > 0
-  const hasBottomRow = hasChildren
+  const hasBottomRow = hasChildren && !isOneLine
   // A thread row takes the foot of the bubble: the reactions go under it
   // (`ThreadSlot`), the time stays alone
   const timeReactions = thread ? undefined : reactions
@@ -653,7 +660,18 @@ function MessageBubbleView({
               {/* The time always on its own line under the text, on the
                   right (its `ml: auto`), a one-word message too (Clément,
                   2026-11-23) */}
-              <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+              <Box
+                sx={
+                  isOneLine
+                    ? {
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        columnGap: 1
+                      }
+                    : { display: 'flex', flexDirection: 'column' }
+                }
+              >
                 <Box
                   // A message in Arabic or Hebrew reads right to left, its
                   // « ! » and numbers on their side; English stays as it is
@@ -738,7 +756,9 @@ function MessageBubbleView({
                 >
                   {content}
                 </Box>
-                {hasBottomRow ? null : (
+                {isOneLine ? (
+                  meta
+                ) : hasBottomRow ? null : (
                   <MessageFoot reactions={timeReactions} isDense={isDense}>
                     {meta}
                   </MessageFoot>

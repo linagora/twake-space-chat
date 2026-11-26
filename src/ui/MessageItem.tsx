@@ -22,6 +22,7 @@ import {
   Download,
   File,
   Flag,
+  Forbidden,
   Globe,
   History,
   Icon,
@@ -870,6 +871,8 @@ function MessageItemView({
     actions?.autoTranslate
   )
   const time = formatTime(message.sentAt, lang, display.clock)
+  // One line in its bubble, with no send or read state
+  const isDeleted = message.notice === 'deleted'
   // Shown in the bubble and read by a screen reader, right after the author
   const forwardedLabel = message.isForwarded ? t('chat.forwardedMessage') : null
   const shieldLabel = shieldLabelOf(message, t)
@@ -891,7 +894,7 @@ function MessageItemView({
             .join(', '),
     time,
     status:
-      message.isOwn && message.sendStatus === 'sent'
+      !isDeleted && message.isOwn && message.sendStatus === 'sent'
         ? t(message.isReadByOthers ? 'chat.read' : 'chat.sent')
         : null,
     quote: replyTo
@@ -957,12 +960,19 @@ function MessageItemView({
           onShowOriginal={translation.showOriginal}
         />
       }
+      isOneLine={isDeleted}
       content={
-        // A poll draws its question in its card, a meeting its own (D769)
+        isDeleted ? (
+          <Notice
+            icon={Forbidden}
+            title={t('chat.notice.deleted')}
+            testId="notice-deleted"
+          />
+        ) : // A poll draws its question in its card, a meeting its own (D769)
         message.undecryptable ||
-        message.notice ||
-        message.poll ||
-        message.calendarEvent ? null : (
+          message.notice ||
+          message.poll ||
+          message.calendarEvent ? null : (
           <>
             {/* A link to a message: its quote card under the text */}
             <LinkedMessage
@@ -1057,10 +1067,7 @@ function MessageItemView({
       // A message not on the server yet takes no action but its own
       toolbar={
         // A deleted message takes no action
-        actions &&
-        !selection &&
-        message.sendStatus === 'sent' &&
-        message.notice !== 'deleted' ? (
+        actions && !selection && message.sendStatus === 'sent' && !isDeleted ? (
           <>
             <MessageToolbarFor
               roomId={roomId}
@@ -1130,7 +1137,7 @@ function MessageItemView({
         isJumboEmoji(shown.text)
       }
       status={
-        message.sendStatus === 'sending' ? (
+        isDeleted ? null : message.sendStatus === 'sending' ? (
           // No wrapper: an inline one takes the height of a line, and the
           // bubble shrank once the clock became a tick
           <ReadTicks
@@ -1187,7 +1194,7 @@ function MessageItemView({
           testId="undecryptable"
         />
       ) : null}
-      {message.notice ? (
+      {message.notice && !isDeleted ? (
         <Notice
           title={t(`chat.notice.${message.notice}`)}
           testId={`notice-${message.notice}`}
