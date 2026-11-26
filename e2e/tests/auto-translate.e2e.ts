@@ -55,6 +55,10 @@ test('a reader turns on the automatic translation and reads a French message in 
   await screen.getByTestId('open-appearance').click()
   const toggle = screen.getByTestId('toggle-auto-translate')
   await expect(toggle).toBeVisible()
+  // Its title names the Scribe (Clément, 2026-11-26)
+  await expect(
+    screen.getByRole('heading', { name: 'Automatic translation by Scribe' })
+  ).toBeVisible()
   await expect(toggle).not.toBeChecked()
   await expect(screen.getByTestId('auto-translate-language')).toHaveCount(0)
   await expect(
@@ -95,7 +99,9 @@ test('a reader turns on the automatic translation and reads a French message in 
   await expect(bubble).not.toContainText(french)
   // Its mark « Original » in the row of the time, no line under the text
   // (Clément, 2026-11-26)
-  const mark = bubble.getByRole('button', { name: 'Show original' })
+  const mark = bubble.getByRole('button', {
+    name: 'Translated by Scribe · Show original'
+  })
   await expect(mark).toBeVisible()
   await expect(mark).toHaveText('Original')
   await expect(bubble).not.toContainText('Translated by Scribe')
@@ -107,7 +113,7 @@ test('a reader turns on the automatic translation and reads a French message in 
   await expect(bubble).toContainText(french)
   await expect(bubble).not.toContainText('Hello everyone.')
   await expect(
-    bubble.getByRole('button', { name: 'Show original' })
+    bubble.getByRole('button', { name: 'Translated by Scribe · Show original' })
   ).toHaveCount(0)
   // For the reader alone: nothing went to the room
   await expect(screen.getByTestId('message')).toHaveCount(1)

@@ -6,13 +6,12 @@ import {
   type ReactNode
 } from 'react'
 
-import { Icon } from '@linagora/twake-icons'
+import { Assistant, Icon } from '@linagora/twake-icons'
 import { Typography } from '@linagora/twake-mui'
 
 import { type ScribePrompt } from '@/domain/scribe'
 import { TimeMark } from '@/ds/MessageBubble/TimeMark'
 import { RichText } from '@/ds/RichText/RichText'
-import { Translate } from '@/ds/icons'
 
 import {
   keepOriginal,
@@ -149,7 +148,7 @@ export function useMessageTranslation(
 /**
  * The text of a bubble, or its translation: upright, in place of the text, as
  * any message (its way back is `OriginalMark`, in the row of the time); while
- * the Scribe works, the original with « Translating… » under it.
+ * the Scribe works, the original with « Scribe is translating… » under it.
  *
  * Used by: MessageItem, around its RichText.
  *
@@ -185,9 +184,10 @@ export function TranslatedText({
 }
 
 /**
- * The mark of a translated message: a translate icon and « Original », one
- * button named « Show original » (its tooltip too) that brings the original
- * back. Nothing while the message is not translated.
+ * The mark of a translated message: the icon of the Scribe (the one of the
+ * composer, in its primary blue) and « Original », one button named
+ * « Translated by Scribe · Show original » (its tooltip too, D826) that brings
+ * the original back. Nothing while the message is not translated.
  *
  * Used by: MessageItem, as the `beforeTime` of its MessageBubble.
  */
@@ -202,8 +202,8 @@ export function OriginalMark({
   if (translation?.status !== 'done') return null
   return (
     <TimeMark
-      label={t('scribe.showOriginal')}
-      icon={<Icon icon={Translate} size={14} />}
+      label={t('scribe.originalTooltip')}
+      icon={<Icon icon={Assistant} size={14} />}
       data-testid="message-show-original"
       onClick={onShowOriginal}
     >

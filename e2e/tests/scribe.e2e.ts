@@ -160,7 +160,7 @@ test('a reader translates a message of someone else with the Scribe, then reads 
   const bubble = messages.first()
   // A right click opens the menu of the message at the pointer (D234)
   await bubble.getByTestId('message-hover').click({ button: 'right' })
-  await screen.getByRole('menuitem', { name: 'Translate' }).click()
+  await screen.getByRole('menuitem', { name: 'Translate with Scribe' }).click()
   await screen.getByRole('menuitem', { name: 'Into Russian' }).click()
 
   // The answer of the AI of the stack, in place of the text
@@ -185,8 +185,11 @@ test('a reader translates a message of someone else with the Scribe, then reads 
     })
   ).toBe('upright')
 
-  // Its mark: an icon and « Original », one button named « Show original »
-  const mark = bubble.getByRole('button', { name: 'Show original' })
+  // Its mark: the icon of the Scribe and « Original », one button named
+  // « Translated by Scribe · Show original » (Clément, 2026-11-26)
+  const mark = bubble.getByRole('button', {
+    name: 'Translated by Scribe · Show original'
+  })
   await expect(mark).toHaveCount(1)
   await expect(mark).toBeVisible()
   await expect(mark).toHaveText('Original')
@@ -226,18 +229,18 @@ test('a reader translates a message of someone else with the Scribe, then reads 
       return 'before the time'
     })
   ).toBe('before the time')
-  // Its tooltip says what the click does
+  // Its tooltip names the Scribe and says what the click does
   await mark.hover()
   const tooltip = screen.getByRole('tooltip')
   await expect(tooltip).toBeVisible({ timeout: 5_000 })
-  await expect(tooltip).toContainText('Show original')
+  await expect(tooltip).toHaveText('Translated by Scribe · Show original')
   // Away, then by the keyboard: the same tip on focus
   await screen.getByTestId('composer-input').hover()
   await expect(tooltip).toHaveCount(0)
   await browser.keyboard.press('Tab')
   await mark.focus()
   await expect(tooltip).toBeVisible({ timeout: 5_000 })
-  await expect(tooltip).toContainText('Show original')
+  await expect(tooltip).toHaveText('Translated by Scribe · Show original')
   await browser.keyboard.press('Escape')
   await expect(tooltip).toHaveCount(0)
 
@@ -245,7 +248,7 @@ test('a reader translates a message of someone else with the Scribe, then reads 
   await expect(bubble).toContainText('Who comes tomorrow?')
   await expect(bubble).not.toContainText('Hello everyone.')
   await expect(
-    bubble.getByRole('button', { name: 'Show original' })
+    bubble.getByRole('button', { name: 'Translated by Scribe · Show original' })
   ).toHaveCount(0)
   // Local only: nothing went to the room
   await expect(messages).toHaveCount(1)
@@ -267,7 +270,7 @@ test('a reader translates a message of someone else into one of the languages ad
   await expect(messages).toHaveCount(1)
   const bubble = messages.first()
   await bubble.getByTestId('message-hover').click({ button: 'right' })
-  await screen.getByRole('menuitem', { name: 'Translate' }).click()
+  await screen.getByRole('menuitem', { name: 'Translate with Scribe' }).click()
   // The eight languages of the catalogue, the four added after the others
   for (const language of [
     'French',
@@ -286,7 +289,7 @@ test('a reader translates a message of someone else into one of the languages ad
 
   // Translated: its mark back to the original is there
   await expect(
-    bubble.getByRole('button', { name: 'Show original' })
+    bubble.getByRole('button', { name: 'Translated by Scribe · Show original' })
   ).toBeVisible()
   expect(services.asked).toContain('Translate the text to Mongolian')
 })

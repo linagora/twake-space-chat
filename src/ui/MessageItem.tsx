@@ -181,9 +181,9 @@ function useRoomFacts(roomId: string): {
 }
 
 /**
- * « Translate » and its languages, those of the Scribe (D53): a language
- * picked shows the message translated in its bubble, for the reader alone.
- * Nothing without `onTranslate`.
+ * « Translate with Scribe » (the product is named, D826) and its languages,
+ * those of the Scribe (D53): a language picked shows the message translated
+ * in its bubble, for the reader alone. Nothing without `onTranslate`.
  */
 function translateItems(
   t: Translate,
@@ -192,12 +192,12 @@ function translateItems(
   if (!onTranslate) return []
   return [
     {
-      label: t('scribe.option.translate'),
+      label: t('scribe.translateWith'),
       icon: <Icon icon={Globe} size={16} />,
       'data-testid': 'message-translate',
       onClick: () => undefined,
       submenu: {
-        label: t('scribe.option.translate'),
+        label: t('scribe.translateWith'),
         rows: TRANSLATE_PROMPTS.map(prompt => ({
           key: prompt,
           label: t(`scribe.option.${prompt}`),

@@ -3,11 +3,12 @@
 // Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Box, ButtonBase, Tooltip } from '@linagora/twake-mui'
+import { ButtonBase, Tooltip } from '@linagora/twake-mui'
 
 /**
  * A small button for the row of the time of a `MessageBubble` (its
- * `beforeTime`): a grey icon, then one word in the primary blue.
+ * `beforeTime`): an icon, then one word, both in the primary blue (the icon
+ * inherits the colour of the button).
  *
  * How it works: the twake-mui `Tooltip` names the button with `label` (its
  * `aria-label`, which should hold the word shown) and says it in a tip on
@@ -16,7 +17,8 @@ import { Box, ButtonBase, Tooltip } from '@linagora/twake-mui'
  *
  * Used by: `OriginalMark` of `ui/MessageTranslation`.
  *
- * @param label What the button does: its name and its tooltip.
+ * @param label What the button is and does (« Translated by Scribe · Show
+ * original »): its name and its tooltip.
  * @param children The word shown.
  */
 export function TimeMark({
@@ -57,12 +59,7 @@ export function TimeMark({
           }
         }}
       >
-        <Box
-          component="span"
-          sx={{ display: 'inline-flex', color: 'text.secondary' }}
-        >
-          {icon}
-        </Box>
+        {icon}
         {children}
       </ButtonBase>
     </Tooltip>

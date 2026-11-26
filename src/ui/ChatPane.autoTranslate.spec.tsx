@@ -96,7 +96,9 @@ const asked = (pane: AutoTranslatePane): string[] =>
 
 /** The sign of a translated bubble: its button back to the original. */
 const shownAsTranslated = (): HTMLElement[] =>
-  screen.queryAllByRole('button', { name: 'Show original' })
+  screen.queryAllByRole('button', {
+    name: 'Translated by Scribe · Show original'
+  })
 
 beforeEach(setUpPage)
 afterEach(tearDownPage)
@@ -162,7 +164,11 @@ describe('a message of someone else in another language', () => {
     show(message.id)
     await screen.findByText(englishOf(FRENCH))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show original' }))
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Translated by Scribe · Show original'
+      })
+    )
 
     expect(await screen.findByText(FRENCH)).toBeTruthy()
     expect(shownAsTranslated()).toEqual([])
@@ -233,7 +239,7 @@ describe('what is never sent to the Scribe by itself', () => {
     expect(shownAsTranslated()).toEqual([])
   })
 
-  it('leaves « Translate » in the menu of an encrypted channel whose owner turned the Scribe on', async () => {
+  it('leaves « Translate with Scribe » in the menu of an encrypted channel whose owner turned the Scribe on', async () => {
     const message = fromPeer(FRENCH)
     await open([message], {
       room: channel({ isEncrypted: true, scribeOn: true })
@@ -242,7 +248,7 @@ describe('what is never sent to the Scribe by itself', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Message actions' }))
 
     expect(
-      await screen.findByRole('menuitem', { name: 'Translate' })
+      await screen.findByRole('menuitem', { name: 'Translate with Scribe' })
     ).toBeTruthy()
   })
 
