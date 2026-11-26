@@ -146,6 +146,7 @@ describe('the settings snapshot', () => {
       grayscale: true,
       bubbleAlign: 'left',
       clock: '24h',
+      popOutCalls: true,
       isAutoplay: false,
       composerStyle: 'classic',
       autoTranslate: 'translate-french',
@@ -193,6 +194,14 @@ describe('the settings snapshot', () => {
     expect(JSON.stringify(snapshot).includes('away')).toBe(false)
   })
 
+  it('says calls are not popped out when the option is off', () => {
+    const snapshot = buildSettingsSnapshot(
+      input({ display: { ...DISPLAY, popOutCalls: false } })
+    )
+
+    expect(snapshot).toHaveProperty('popOutCalls', false)
+  })
+
   it.each([
     [0, 1],
     [1, 1],
@@ -202,5 +211,46 @@ describe('the settings snapshot', () => {
     expect(
       buildSettingsSnapshot(input({ accountCount: given })).accountCount
     ).toBe(sent)
+  })
+})
+
+/*
+ * Check of 2026-11-26 (Clément): « Pop calls out into a window » (D821) was
+ * added to Personalization while the snapshot (D824) was written, and the
+ * snapshot never told it. Every option of DisplayPreferences is told by the
+ * snapshot, under the property named here, or left out for the reason
+ * written beside it. `Record<keyof DisplayPreferences, …>`: a new option
+ * fails the typecheck until it is named here; DISPLAY, typed the same way,
+ * gives it a value.
+ */
+const TOLD_AS: Record<keyof DisplayPreferences, string | null> = {
+  clock: 'clock',
+  density: 'density',
+  roomOrder: 'roomOrder',
+  textSize: 'textSize',
+  bubbleAlign: 'bubbleAlign',
+  language: 'language',
+  wallpaper: 'wallpaper',
+  seenStyle: 'seenStyle',
+  grayscale: 'grayscale',
+  // Told under the same name, as `on` / `off` / `system`
+  highContrast: 'highContrast',
+  markdownPreview: 'markdownPreview',
+  popOutCalls: 'popOutCalls',
+  // Never told: the status is a choice of the person, not of the screen (D805)
+  statusPreset: null
+}
+
+describe('the settings snapshot, every option of Personalization', () => {
+  it('names every option, told or left out with its reason', () => {
+    expect(Object.keys(DISPLAY).filter(key => !(key in TOLD_AS))).toEqual([])
+  })
+
+  it.each(
+    Object.entries(TOLD_AS).flatMap(([option, property]) =>
+      property === null ? [] : [[option, property]]
+    )
+  )('tells the option %s as %s', (_, property) => {
+    expect(buildSettingsSnapshot(input())).toHaveProperty(property)
   })
 })

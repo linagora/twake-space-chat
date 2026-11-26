@@ -11408,3 +11408,12 @@ Clément: a link copied with « Copy link » (D157) showed in the bubble as a ba
 - **Choices made without Clément**: (1) a message with a link to a message shows no web preview (D336): one card per message, the message card wins; (2) a matrix.to link to a message gets the card too; (3) the sender is named as the address book names them, as on the pins; (4) the card shows the day, not the time; (5) its border, radius and paper are those of `LinkPreviewCard`.
 - **Risk**: a card does not follow a later edit or deletion of the linked message until the page is reloaded. A linked message out of the timeline shows what the server answers for the event, which may be the text before an edit (not checked on Synapse). The link shows for an instant before the card takes its place. A link written only in the HTML of a formatted message gets no card. Not looked at in a real browser before the merge: the port of the e2e stack was held by another session.
 - `src/domain/message.ts` (`LinkedMessage`), `src/application/useCases/fetchLinkedMessage.ts`, `src/adapters/matrix/MatrixPins.ts`, `src/ds/LinkedMessageCard/LinkedMessageCard.tsx`, `src/ui/LinkedMessage.tsx`, `src/ui/MessageItem.tsx`, `src/ui/queries.ts`; e2e `e2e/tests/message-link-card.e2e.ts`.
+
+## D828. The weekly snapshot tells « Pop calls out into a window » (asked by Clément, 2026-11-26; completes D824, D821)
+
+D824 says the `settings_snapshot` event carries every option of Settings › Personalization. D821 added « Pop calls out into a window » (`popOutCalls`) there the same day, and the two pull requests crossed (#1461, #1464): the snapshot never told it, and the fixture of its spec broke the typecheck of `main` (fixed in #1472).
+
+- **Behaviour**: `settings_snapshot` carries `popOutCalls: boolean` (`SettingsSnapshotEvent`, `buildSettingsSnapshot`, `docs/analytics.md`).
+- **Check**: `settingsSnapshot.spec.ts` keeps a table typed `Record<keyof DisplayPreferences, …>` that names how each option is told, or why it is left out (`statusPreset` alone, D805). A new option of `DisplayPreferences` breaks the typecheck until it is named there, and a named option the snapshot does not carry fails the spec. `snapshotDocs.spec.ts` fails when a field of the event is missing from `docs/analytics.md`.
+- The comments that still said « D??? » for D821 now say D821 (`popOut.ts`, `useJoinCall.ts`, `displayPreferences.ts`).
+- **Risk**: none for the user; past snapshots have no `popOutCalls`, so the weekly report reads it as unknown before this version.

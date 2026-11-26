@@ -46,7 +46,7 @@ export interface DisplayPreferences {
   highContrast: boolean | null
   /** The eye of the Markdown preview in the composer (D803), off by default. */
   markdownPreview: boolean
-  /** The click that starts or joins a call opens it in its own window (D???), off by default. */
+  /** The click that starts or joins a call opens it in its own window (D821), off by default. */
   popOutCalls: boolean
 }
 

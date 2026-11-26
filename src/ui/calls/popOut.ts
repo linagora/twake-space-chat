@@ -57,7 +57,7 @@ let pending: Promise<Window | null> | null = null
 
 /**
  * Asks the browser for the window of the call at once, for a call not up
- * yet (« Pop calls out into a window », D???): `requestWindow` needs the user
+ * yet (« Pop calls out into a window », D821): `requestWindow` needs the user
  * activation of the click, gone after the waits of a join. PipCall then fills
  * that window once the call is up (`takeCallWindow`), or the join closes it
  * when it fails (`dropCallWindow`). A refusal (no permission) leaves the call

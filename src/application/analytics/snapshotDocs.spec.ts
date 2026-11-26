@@ -27,6 +27,7 @@ describe('the analytics catalogue, the snapshot of the settings', () => {
     'grayscale',
     'bubbleAlign',
     'clock',
+    'popOutCalls',
     'isAutoplay',
     'composerStyle',
     'autoTranslate',
@@ -39,6 +40,22 @@ describe('the analytics catalogue, the snapshot of the settings', () => {
 
   it('has settings_snapshot in the catalogue', () => {
     expect(read('events.ts').includes("name: 'settings_snapshot'")).toBe(true)
+  })
+
+  // Every field of SettingsSnapshotEvent, read from events.ts, so a field
+  // added to the event cannot skip docs/analytics.md (2026-11-26).
+  it('documents every field of SettingsSnapshotEvent', () => {
+    const body =
+      /interface SettingsSnapshotEvent \{([^}]*)\}/.exec(
+        read('events.ts')
+      )?.[1] ?? ''
+    const fields = [...body.matchAll(/^ {2}(\w+):/gm)]
+      .map(match => match[1] ?? '')
+      .filter(field => field !== 'name')
+    const row = rowsOf('settings_snapshot')[0] ?? ''
+
+    expect(fields.length).toBeGreaterThan(0)
+    expect(fields.filter(field => !row.includes(`\`${field}\``))).toEqual([])
   })
 
   it.each(FIELDS)('documents the field %s of settings_snapshot', field => {

@@ -116,6 +116,7 @@ export function buildSettingsSnapshot(
     grayscale: display.grayscale,
     bubbleAlign: display.bubbleAlign,
     clock: display.clock,
+    popOutCalls: display.popOutCalls,
     isAutoplay: input.isAutoplay,
     composerStyle: input.composerStyle,
     autoTranslate: input.autoTranslate ?? 'off',

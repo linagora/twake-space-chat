@@ -50,6 +50,8 @@ export interface SettingsSnapshotEvent {
   grayscale: boolean
   bubbleAlign: 'own-right' | 'left'
   clock: 'auto' | '12h' | '24h'
+  /** Calls open in their own window (D821). */
+  popOutCalls: boolean
   isAutoplay: boolean
   composerStyle: 'new' | 'classic'
   /** The prompt of the automatic translation, or `off`. */
