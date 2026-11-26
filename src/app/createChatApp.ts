@@ -563,7 +563,7 @@ export function createChatApp(deps: {
         contactNames: contactNames.readQuick
       }),
       fetchSyncState: makeFetchSyncState({ chatRepository }),
-      openRoom: makeOpenRoom({ chatRepository, analytics }),
+      openRoom: makeOpenRoom({ chatRepository, roomList, analytics }),
       loadMoreRooms: makeLoadMoreRooms({ roomList, analytics }),
       fetchRoomListProgress: makeFetchRoomListProgress({ roomList }),
       searchAllRooms: makeSearchAllRooms({ chatRepository }),

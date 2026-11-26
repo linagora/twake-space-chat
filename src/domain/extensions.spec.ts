@@ -74,7 +74,8 @@ describe('the registry of extensions', () => {
       mediaTokenRequest: 'twake-chat.media-token-request',
       thumbnailCache: 'twake-chat.thumbnails:',
       ring: 'twake-chat.ring',
-      analyticsVisit: 'twake-chat.analytics-visit'
+      analyticsVisit: 'twake-chat.analytics-visit',
+      analyticsSnapshot: 'twake-chat.analytics-snapshot'
     })
   })
 

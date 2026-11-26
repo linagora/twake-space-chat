@@ -1,5 +1,4 @@
 import {
-  createContext,
   useContext,
   useEffect,
   useMemo,
@@ -74,6 +73,7 @@ import { assignPage, replacePage } from './navigatePage'
 import { roomIdOfPath } from './openRoom'
 import { reloadPage } from './reloadPage'
 import { toLocalPath } from './returnTo'
+import { SessionContext } from './sessionContext'
 import {
   transition,
   type ReadyAccount,
@@ -122,7 +122,7 @@ const sessionVault = indexedDbSessionVault()
 
 export type { ReadyAccount } from './sessionMachine'
 
-interface SessionApi {
+export interface SessionApi {
   state: SessionState
   signIn: () => void
   /** Signs the account on screen out; the others stay. */
@@ -151,8 +151,6 @@ interface SessionApi {
     password: string
   ) => Promise<void>
 }
-
-const SessionContext = createContext<SessionApi | null>(null)
 
 // What signs each account out, and its app, by user id
 const stops = new Map<string, () => Promise<void>>()
