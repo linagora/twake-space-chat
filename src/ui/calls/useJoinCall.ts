@@ -92,7 +92,7 @@ function refused(
 /**
  * The one place that decides whether the click that starts or joins a call
  * opens it in the window of the browser (« Pop calls out into a window »,
- * D???, D618): the switch of Settings › Personalization is on, the page is
+ * D821, D618): the switch of Settings › Personalization is on, the page is
  * not inside Twake Space (`/embed/`) and the call is not drawn in the frame
  * of Meet (D657). It gives back a function to call within the click, before
  * anything is awaited: it asks for the window there (`requestCallWindow`),
