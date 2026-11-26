@@ -153,6 +153,22 @@ export function messageTarget(
   return threadId ? { thread: threadId, event: eventId } : { event: eventId }
 }
 
+/** The message a link points at, for its quote card. */
+export interface LinkedMessage {
+  roomId: string
+  eventId: string
+  roomName: string
+  senderId: string
+  senderName: string
+  /** `mxc://` URI of the avatar of the sender. */
+  senderAvatarUrl: string | null
+  sentAt: number
+  /** Empty for a deleted message. */
+  text: string
+  isDeleted: boolean
+  attachment: Attachment | null
+}
+
 /** The messages pinned in a room, the most recently pinned first. */
 export interface RoomPins {
   messages: readonly PinnedMessage[]

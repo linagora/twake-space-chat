@@ -132,6 +132,8 @@ export const chatKeys = {
     ['identityWarnings', accountKey, roomId] as const,
   linkPreview: (accountKey: string, roomId: string, href: string) =>
     ['link-preview', accountKey, roomId, href] as const,
+  linkedMessage: (accountKey: string, roomId: string, eventId: string) =>
+    ['linked-message', accountKey, roomId, eventId] as const,
   botCommands: (accountKey: string, roomId: string) =>
     ['botCommands', accountKey, roomId] as const,
   activity: (accountKey: string) => ['activity', accountKey] as const,
@@ -279,6 +281,9 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   messageVersions: true,
   identityWarnings: true,
   'link-preview': false,
+  // A message of another room, maybe asked to the server: once per page, as
+  // the preview of a web link, never one request per card at each sync
+  'linked-message': false,
   botCommands: true,
   activity: true,
   followRequests: true,

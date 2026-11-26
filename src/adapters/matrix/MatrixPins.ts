@@ -6,13 +6,13 @@ import {
 } from 'matrix-js-sdk'
 
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
-import { type RoomPins } from '@/domain/message'
+import { type LinkedMessage, type RoomPins } from '@/domain/message'
 import { type Result } from '@/domain/result'
 
 import { type MatrixMessageSender } from './MatrixMessageSender'
 import { liveState } from './liveState'
 import { localEcho, sameJson } from './localEcho'
-import { readPinnedIds, toMessage } from './readMessages'
+import { readPinnedIds, readRoomName, toMessage } from './readMessages'
 import { RoomEventFinder } from './roomEventFinder'
 import { threadOfReply } from './threadRoot'
 
@@ -80,6 +80,32 @@ export class MatrixPins {
         })),
       canChange:
         state?.maySendStateEvent(EventType.RoomPinnedEvents, userId) ?? false
+    }
+  }
+
+  /** The message a link points at; null when the reader cannot read it. */
+  async fetchLinkedMessage(
+    roomId: string,
+    eventId: string
+  ): Promise<LinkedMessage | null> {
+    const room = this.#client.getRoom(roomId)
+    const userId = this.#client.getUserId()
+    if (!room || !userId) return null
+    const event = await this.findEvent(roomId, eventId)
+    if (!event) return null
+    const message = toMessage(event, room, userId, null)
+    if (message.undecryptable) return null
+    return {
+      roomId,
+      eventId,
+      roomName: readRoomName(room, room.name),
+      senderId: message.senderId,
+      senderName: message.senderName,
+      senderAvatarUrl: message.senderAvatarUrl,
+      sentAt: event.getTs(),
+      text: message.text,
+      isDeleted: message.notice === 'deleted',
+      attachment: message.attachment
     }
   }
 

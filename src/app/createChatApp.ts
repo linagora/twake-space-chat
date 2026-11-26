@@ -125,6 +125,7 @@ import { makeDiscardRoomSession } from '@/application/useCases/discardRoomSessio
 import { makeFetchChannelThreads } from '@/application/useCases/fetchChannelThreads'
 import { makeFetchChatView } from '@/application/useCases/fetchChatView'
 import { makeFetchFirstMessageId } from '@/application/useCases/fetchFirstMessageId'
+import { makeFetchLinkedMessage } from '@/application/useCases/fetchLinkedMessage'
 import { makeFetchRoomList } from '@/application/useCases/fetchRoomList'
 import { makeFetchSpaceRoomSummaries } from '@/application/useCases/fetchSpaceRoomSummaries'
 import { makeFetchUnreadThreads } from '@/application/useCases/fetchUnreadThreads'
@@ -652,6 +653,14 @@ export function createChatApp(deps: {
         ...pins,
         messages: renameSenders(pins.messages, names)
       })),
+      fetchLinkedMessage: named(
+        makeFetchLinkedMessage({ chatRepository }),
+        (linked, names) =>
+          linked && {
+            ...linked,
+            senderName: nameOf(names, linked.senderId, linked.senderName)
+          }
+      ),
       setPinned: makeSetPinned({ chatRepository, analytics }),
       fetchSavedMessages: named(
         makeFetchSavedMessages({ accountPrefs }),

@@ -31,7 +31,7 @@ import {
 } from '@/application/ports/ChatRepository'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type AnnouncedMeeting } from '@/domain/meeting'
-import { type RoomPins } from '@/domain/message'
+import { type LinkedMessage, type RoomPins } from '@/domain/message'
 import { type IncomingNotice } from '@/domain/notifications'
 import { MAIN_TIMELINE, type ReceiptTarget } from '@/domain/readState'
 import { type Result } from '@/domain/result'
@@ -420,6 +420,13 @@ export class MatrixChatRepository implements ChatRepository {
 
   fetchPins(roomId: string): Promise<RoomPins> {
     return this.#pins.fetchPins(roomId)
+  }
+
+  fetchLinkedMessage(
+    roomId: string,
+    eventId: string
+  ): Promise<LinkedMessage | null> {
+    return this.#pins.fetchLinkedMessage(roomId, eventId)
   }
 
   savePinned(

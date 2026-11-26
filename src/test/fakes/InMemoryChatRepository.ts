@@ -46,6 +46,7 @@ import {
   type MessageVersion,
   type QuotedMessage,
   type RoomInfo,
+  type LinkedMessage,
   type RoomPins
 } from '@/domain/message'
 import {
@@ -308,6 +309,27 @@ export class InMemoryChatRepository
         .map(id => messages.find(message => message.id === id))
         .filter(message => message !== undefined),
       canChange: this.canChangePins
+    })
+  }
+
+  fetchLinkedMessage(
+    roomId: string,
+    eventId: string
+  ): Promise<LinkedMessage | null> {
+    const message = this.#messages[roomId]?.find(m => m.id === eventId)
+    if (!message || message.undecryptable) return Promise.resolve(null)
+    const isDeleted = message.notice === 'deleted'
+    return Promise.resolve({
+      roomId,
+      eventId,
+      roomName: this.#rooms.find(r => r.id === roomId)?.name ?? '',
+      senderId: message.senderId,
+      senderName: message.senderName,
+      senderAvatarUrl: message.senderAvatarUrl,
+      sentAt: message.sentAt,
+      text: isDeleted ? '' : message.text,
+      isDeleted,
+      attachment: isDeleted ? null : message.attachment
     })
   }
 

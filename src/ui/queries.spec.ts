@@ -107,6 +107,10 @@ describe('the registry of keys and the sync', () => {
     // Set by the poll of LiveUpdates; a preview does not change (D531)
     'presence',
     'link-preview',
+    // The card of a message a link points at: a message the reader cannot
+    // read is asked to the server each time, one GET per card on screen at
+    // each sync otherwise; read once, as the preview of a web link (D531)
+    'linked-message',
     // A room the user is not in: read once, maybe from another server
     'roomPreview',
     // Lives through subscribeDoNotDisturb: a refetch at each sync would

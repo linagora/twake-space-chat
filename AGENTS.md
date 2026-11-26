@@ -438,7 +438,11 @@ in is previewed (MSC3266 summary) and joined (D581; Spotchat offers « Join » f
 origin that may frame `/embed/`; there is no arrow back to Space in the
 room list (Clément, 2026-10-07). The search of a room reads the local index (`SearchIndex`, D21),
 encrypted on the device with a key derived from the one of the crypto store
-(D218) and served by a worker: never send its content anywhere.
+(D218) and served by a worker: never send its content anywhere. A link to a
+message, in a bubble, draws the quote card of that message (`ui/LinkedMessage`,
+`ds/LinkedMessageCard`, D827): each reader reads it with their own rights
+(`app.messages.fetchLinkedMessage`), nothing of it is copied into the sent
+event, and a reader who cannot read it keeps the plain link.
 
 ## Twake services
 
