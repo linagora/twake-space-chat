@@ -1,11 +1,12 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useState, type ReactElement } from 'react'
 
-import { Icon, MagicTrick } from '@linagora/twake-icons'
+import { Icon } from '@linagora/twake-icons'
 import { Menu } from '@linagora/twake-mui'
 
 import { type CallBackgroundEffect } from '@/domain/call'
 import { CameraPreviewButton } from '@/ds/CameraPreview/CameraPreview'
+import { ImageCircleAi } from '@/ds/icons'
 
 import { useChatApp } from '../chatAppContext'
 import { showToast } from '../toasts'
@@ -79,7 +80,7 @@ function BackgroundButton(): ReactElement {
           setAnchor(event.currentTarget)
         }}
       >
-        <Icon icon={MagicTrick} />
+        <Icon icon={ImageCircleAi} />
       </CameraPreviewButton>
       <Menu
         anchorEl={anchor}

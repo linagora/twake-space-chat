@@ -7,7 +7,7 @@ import { Box, Typography } from '@linagora/twake-mui'
 import { IconAction, type IconActionProps } from '@/ds/IconAction/IconAction'
 
 /** The space between the controls and the edge of the tile, in px. */
-const EDGE = 12
+const EDGE = 16
 /**
  * What a dialog shows around the tile (title, device pickers, actions), in
  * px: the tile gives it up from the height of the window, so that the dialog
@@ -96,7 +96,8 @@ export function CameraPreview({
           right: 0,
           display: 'flex',
           justifyContent: 'center',
-          gap: 1,
+          // As the pre-join of Meet: 16 px between its two round buttons
+          gap: 2,
           // The band is as wide as the tile: only its buttons take the pointer
           pointerEvents: 'none',
           '& > *': { pointerEvents: 'auto' }
@@ -114,15 +115,15 @@ export function CameraPreview({
 }
 
 /**
- * A round button drawn over the camera: a white icon on a dark backing that
- * stays legible over any picture, red when `isDanger` (a microphone or a
- * camera that is off), 40 px wide (targets of 24 px at least, WCAG 2.2).
- * A light border draws its edge on the dark tile, where the dark backing
- * alone would vanish. A disabled one keeps its backing and a fainter border:
- * the disabled style of the theme would vanish on the tile.
+ * A round button drawn over the camera, as the `whiteCircle` buttons of the
+ * pre-join of Meet: 56 px wide (targets of 24 px at least, WCAG 2.2), a 1 px
+ * white border, no backing, a white 24 px icon; white at 20 % under the
+ * pointer, at 50 % while pressed. Red when `isDanger` (a microphone or a
+ * camera that is off). A disabled one keeps a fainter border and icon: the
+ * disabled style of the theme would vanish on the tile.
  * Keyboard focus: the theme gives an icon button no ring (only the ripple of
- * MUI, hardly seen on the dark backing), so it gets a white one, with a black
- * one under it so that it shows over a bright picture too.
+ * MUI, hardly seen on the tile), so it gets a white one, with a black one
+ * under it so that it shows over a bright picture too.
  * Used by: PreCallToggles, PreCallBackground.
  */
 export function CameraPreviewButton({
@@ -134,22 +135,27 @@ export function CameraPreviewButton({
       {...props}
       sx={theme => {
         const { common, error } = theme.vars.palette
-        const backing = isDanger ? error.main : theme.alpha(common.black, 0.6)
         return {
-          width: 40,
-          height: 40,
+          width: 56,
+          height: 56,
           color: common.white,
-          backgroundColor: backing,
-          border: `1px solid ${theme.alpha(common.white, 0.5)}`,
+          backgroundColor: isDanger ? error.main : 'transparent',
+          border: `1px solid ${common.white}`,
+          // The Icon of twake-icons sets its size as attributes: CSS wins
+          '& svg': { width: 24, height: 24 },
           '&:hover': {
             backgroundColor: isDanger
               ? error.dark
-              : theme.alpha(common.black, 0.8)
+              : theme.alpha(common.white, 0.2)
+          },
+          '&:active': {
+            backgroundColor: isDanger
+              ? error.dark
+              : theme.alpha(common.white, 0.5)
           },
           '&.Mui-disabled': {
             color: theme.alpha(common.white, 0.6),
-            backgroundColor: theme.alpha(common.black, 0.6),
-            borderColor: theme.alpha(common.white, 0.3)
+            borderColor: theme.alpha(common.white, 0.4)
           },
           '&.Mui-focusVisible': {
             outline: `2px solid ${common.white}`,
