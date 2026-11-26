@@ -85,7 +85,20 @@ function LinkedThumbnail({
   return <Icon icon={File} size={24} />
 }
 
-/** The card of a linked message that was read. */
+/**
+ * The word of the room list for a file with no text (`rooms.preview.<kind>`):
+ * a voice message is `voice`, any other file its kind. The same choice as
+ * the last message of a row (`readMessages.ts`, in the adapter, which the
+ * UI may not import).
+ */
+function previewKind(attachment: Attachment): 'voice' | Attachment['kind'] {
+  return attachment.voice ? 'voice' : attachment.kind
+}
+
+/**
+ * The card of a linked message that was read. A file with no text says the
+ * word of the room list (« Photo », « Voice message »…), never an empty line.
+ */
 function LinkedMessageView({
   linked,
   isBelowText,
@@ -115,7 +128,12 @@ function LinkedMessageView({
       // « Yesterday », « Friday 14 March », the year when it is not this one
       date={formatDay(linked.sentAt, Date.now(), lang)}
       text={
-        linked.isDeleted ? t('chat.notice.deleted') : toPlainText(linked.text)
+        linked.isDeleted
+          ? t('chat.notice.deleted')
+          : toPlainText(linked.text) ||
+            (linked.attachment
+              ? t(`rooms.preview.${previewKind(linked.attachment)}`)
+              : '')
       }
       isDeleted={linked.isDeleted}
       thumbnail={

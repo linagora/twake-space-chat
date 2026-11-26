@@ -278,6 +278,70 @@ describe('a link to a message in a message', () => {
     expect(screen.queryByTestId('linked-message-thumbnail')).toBeNull()
   })
 
+  // D827: a file sent with no text left a blank in the middle of the card. It
+  // says what the message is, in the word of the room list
+  // (`rooms.preview.<kind>`, a voice message under `voice`).
+  it.each([
+    ['an image', 'image' as const, 'image/png', undefined, 'Image'],
+    ['a video', 'video' as const, 'video/mp4', undefined, 'Video'],
+    ['an audio file', 'audio' as const, 'audio/mpeg', undefined, 'Audio'],
+    [
+      'a voice message',
+      'audio' as const,
+      'audio/ogg',
+      { waveform: [1, 2, 3] },
+      'Voice message'
+    ],
+    ['a file', 'file' as const, 'application/pdf', undefined, 'File']
+  ])(
+    'says what the linked message is when it is %s with no text',
+    async (_case, kind, mimeType, voice, word) => {
+      renderMessage(LINK, {
+        inDesign: [
+          linked({
+            text: '',
+            attachment: {
+              kind,
+              name: 'upload',
+              mimeType,
+              size: 4,
+              isEncrypted: false,
+              dimensions: null,
+              duration: null,
+              ...(voice ? { voice } : {})
+            }
+          })
+        ]
+      })
+
+      const shown = within(await card())
+      expect(shown.getByTestId('linked-message-text').textContent).toBe(word)
+    }
+  )
+
+  it('keeps the text of a linked message that carries a file and a text', async () => {
+    renderMessage(LINK, {
+      inDesign: [
+        linked({
+          attachment: {
+            kind: 'image',
+            name: 'mockup.png',
+            mimeType: 'image/png',
+            size: 4,
+            isEncrypted: false,
+            dimensions: null,
+            duration: null
+          }
+        })
+      ]
+    })
+
+    const shown = within(await card())
+    expect(shown.getByTestId('linked-message-text').textContent).toBe(
+      LINKED_TEXT
+    )
+  })
+
   it('says a deleted message is deleted, still with its sender, room and date', async () => {
     renderMessage(LINK, {
       inDesign: [linked({ text: '', notice: 'deleted' })]
