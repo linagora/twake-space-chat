@@ -1271,7 +1271,7 @@
     "outside": "Отправлено вне шифрования на %{host}",
     "outsideUnknown": "Отправлено вне шифрования",
     "translating": "Перевод…",
-    "translatedBy": "Переведено Scribe",
+    "original": "Оригинал",
     "showOriginal": "Показать оригинал",
     "translateFailed": "Не удалось перевести сообщение.",
     "option": {

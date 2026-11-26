@@ -94,8 +94,13 @@ export interface MessageBubbleProps {
    * unverified device », issue #1448): a line at the top, above « Forwarded ».
    */
   shieldLabel?: string | null
-  /** « edited », after the time. */
+  /** « edited », before the time. */
   editedLabel?: string | null
+  /**
+   * What marks the message, in the row of the time, just before the time and
+   * after « edited » (« Original » of a translated message).
+   */
+  beforeTime?: ReactNode
   /**
    * Actions shown while the pointer is on the message or focus is in it.
    * Null keeps their place: the bubble does not move once they come.
@@ -254,6 +259,7 @@ function MessageBubbleView({
   forwardedLabel,
   shieldLabel,
   editedLabel,
+  beforeTime,
   toolbar,
   reactions,
   isPinned = false,
@@ -298,7 +304,13 @@ function MessageBubbleView({
         ml: 'auto',
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 0.5
+        gap: 0.5,
+        // Too narrow for the pin, « edited », a mark and the time on one
+        // line: the row wraps between them, on the right, and none of them
+        // breaks inside itself (a time on two lines, half a word)
+        flexWrap: 'wrap',
+        justifyContent: 'flex-end',
+        whiteSpace: 'nowrap'
       }}
     >
       {isPinned ? (
@@ -313,8 +325,15 @@ function MessageBubbleView({
         </Box>
       ) : null}
       {editedLabel ? <span>{editedLabel}</span> : null}
-      {time}
-      {status}
+      {beforeTime}
+      {/* One item: the status never wraps away from its time */}
+      <Box
+        component="span"
+        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
+      >
+        {time}
+        {status}
+      </Box>
     </Typography>
   )
 
@@ -703,7 +722,18 @@ function MessageBubbleView({
                     },
                     '& ul, & ol': { my: 0.5, pl: 3 },
                     // dark: links stay readable on the blue of own bubbles (AA)
-                    '& a': { color: 'primary.dark' }
+                    '& a': {
+                      color: 'primary.dark',
+                      // Over a mark of the row of the time (`TimeMark`), whose
+                      // 24 px target hangs 8 px above its row, onto the last
+                      // line of the text: a link there takes its own click.
+                      // The message row is a stacking context (the paint
+                      // containment of `content-visibility`), so this 1 stays
+                      // inside the message, under the reactions and the
+                      // toolbar, which come later at the same level
+                      position: 'relative',
+                      zIndex: 1
+                    }
                   }}
                 >
                   {content}

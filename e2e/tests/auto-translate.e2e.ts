@@ -93,14 +93,22 @@ test('a reader turns on the automatic translation and reads a French message in 
   const bubble = screen.getByTestId('message').first()
   await expect(bubble).toContainText('Hello everyone.', { timeout: 30_000 })
   await expect(bubble).not.toContainText(french)
-  await expect(bubble).toContainText('Translated by Scribe')
+  // Its mark « Original » in the row of the time, no line under the text
+  // (Clément, 2026-11-26)
+  const mark = bubble.getByRole('button', { name: 'Show original' })
+  await expect(mark).toBeVisible()
+  await expect(mark).toHaveText('Original')
+  await expect(bubble).not.toContainText('Translated by Scribe')
   expect(services.asked).toContain('Translate the text to English')
   expect(services.asked).toContain('Est-ce que vous venez demain')
 
   // The original on demand, for that message
-  await bubble.getByRole('button', { name: /original/i }).click()
+  await mark.click()
   await expect(bubble).toContainText(french)
-  await expect(bubble).not.toContainText('Translated by Scribe')
+  await expect(bubble).not.toContainText('Hello everyone.')
+  await expect(
+    bubble.getByRole('button', { name: 'Show original' })
+  ).toHaveCount(0)
   // For the reader alone: nothing went to the room
   await expect(screen.getByTestId('message')).toHaveCount(1)
 

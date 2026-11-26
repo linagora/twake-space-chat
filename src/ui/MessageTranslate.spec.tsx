@@ -1,6 +1,12 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor
+} from '@testing-library/react'
 import { useState, type ReactElement } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
@@ -185,6 +191,32 @@ const isItalic = (element: HTMLElement): boolean => {
   return false
 }
 
+/** The mark of a translated bubble: its one button back to the original. */
+const originalButtons = (): HTMLElement[] =>
+  screen.queryAllByRole('button', { name: 'Show original' })
+
+/** The time of the one bubble, as written (« 1:00 AM », « 01:00 »). */
+const timeText = (): Text => {
+  const walker = document.createTreeWalker(
+    screen.getByTestId('message'),
+    NodeFilter.SHOW_TEXT
+  )
+  for (let node = walker.nextNode(); node; node = walker.nextNode())
+    if (/^\d{1,2}:\d{2}/.test(node.textContent ?? '')) return node as Text
+  throw new Error('no time in the bubble')
+}
+
+// `hidden`: jsdom lays nothing out, so a tip may be told its button is off
+// screen; whether it is drawn is checked by the e2e. The theme opens a tip
+// after a second of hover or focus: waited for longer than that
+const tooltip = (): Promise<HTMLElement> =>
+  screen.findByRole('tooltip', { hidden: true }, { timeout: 3000 })
+
+const comesBefore = (first: Node, second: Node): boolean =>
+  Boolean(
+    first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING
+  )
+
 describe('the Scribe translates a message for the reader alone', () => {
   // The first render of the app, its menu and its submenu costs several
   // seconds under the full parallel run: paid here, outside each test's 5 s
@@ -261,18 +293,92 @@ describe('the Scribe translates a message for the reader alone', () => {
     expect(screen.queryByRole('menuitem', { name: 'Translate' })).toBeNull()
   })
 
-  it('shows the Russian of the message in italics, said to come from the Scribe', async () => {
+  it('shows the Russian of the message in place of the text', async () => {
     const { scribe } = await renderConversation()
     await translateInto('Into Russian')
 
-    const translation = await screen.findByText(RUSSIAN)
+    expect(await screen.findByText(RUSSIAN)).toBeTruthy()
     expect(scribe?.asked).toEqual([
       { roomId: ROOM, prompt: 'translate-russian', text: ORIGINAL }
     ])
     // In place of the text, not beside it
     expect(screen.queryByText(ORIGINAL)).toBeNull()
-    expect(isItalic(translation)).toBe(true)
-    expect(screen.getByText('Translated by Scribe')).toBeTruthy()
+  })
+
+  // Clément, 2026-11-26 (updates D588): upright, as any message
+  it('writes the translation upright, not in italics', async () => {
+    await renderConversation()
+    await translateInto('Into Russian')
+
+    expect(isItalic(await screen.findByText(RUSSIAN))).toBe(false)
+  })
+
+  it('writes no « Translated by Scribe » in the bubble', async () => {
+    await renderConversation()
+    await translateInto('Into Russian')
+    await screen.findByText(RUSSIAN)
+
+    expect(screen.queryByText('Translated by Scribe')).toBeNull()
+  })
+
+  it('marks the translated message just before its time: an icon and « Original », one button named « Show original »', async () => {
+    await renderConversation()
+    await translateInto('Into Russian')
+    const translation = await screen.findByText(RUSSIAN)
+
+    expect(originalButtons()).toHaveLength(1)
+    const mark = screen.getByRole('button', { name: 'Show original' })
+    // What is read on it: the one word, after its icon
+    expect(mark.textContent).toBe('Original')
+    const icon = mark.querySelector('svg')
+    expect(icon).not.toBeNull()
+    const word = [...mark.querySelectorAll('*'), mark]
+      .flatMap(element => [...element.childNodes])
+      .find(node => node.nodeType === Node.TEXT_NODE)
+    expect(comesBefore(icon as Node, word as Node)).toBe(true)
+    // In the bubble, under the translation, before the time
+    expect(screen.getByTestId('message').contains(mark)).toBe(true)
+    expect(comesBefore(translation, mark)).toBe(true)
+    expect(comesBefore(mark, timeText())).toBe(true)
+    // The id the clicks are counted under stays
+    expect(screen.getByTestId('message-show-original')).toBe(mark)
+  })
+
+  it('says « Show original » in a tooltip when the pointer is on the mark, never in a native title', async () => {
+    await renderConversation()
+    await translateInto('Into Russian')
+    await screen.findByText(RUSSIAN)
+    const mark = screen.getByRole('button', { name: 'Show original' })
+
+    expect(mark.getAttribute('title')).toBeNull()
+    fireEvent.mouseOver(mark)
+
+    expect((await tooltip()).textContent).toBe('Show original')
+    expect(mark.getAttribute('title')).toBeNull()
+  })
+
+  it('says « Show original » in a tooltip when the keyboard focuses the mark', async () => {
+    await renderConversation()
+    await translateInto('Into Russian')
+    await screen.findByText(RUSSIAN)
+    const mark = screen.getByRole('button', { name: 'Show original' })
+
+    // A key first: the focus that follows is the one of the keyboard
+    fireEvent.keyDown(document.body, { key: 'Tab' })
+    act(() => {
+      mark.focus()
+    })
+
+    expect(document.activeElement).toBe(mark)
+    expect((await tooltip()).textContent).toBe('Show original')
+  })
+
+  it('has no such mark on a message that is not translated', async () => {
+    await renderConversation()
+
+    expect(screen.getByText(ORIGINAL)).toBeTruthy()
+    expect(originalButtons()).toEqual([])
+    expect(screen.queryByText('Original')).toBeNull()
   })
 
   it('says the message is being translated while the Scribe works', async () => {
@@ -288,6 +394,11 @@ describe('the Scribe translates a message for the reader alone', () => {
     await translateInto('Into Russian')
 
     expect(await screen.findByText(/translating/i)).toBeTruthy()
+    // Under the original, which has no mark yet
+    expect(
+      comesBefore(screen.getByText(ORIGINAL), screen.getByText(/translating/i))
+    ).toBe(true)
+    expect(originalButtons()).toEqual([])
     answer(RUSSIAN)
     expect(await screen.findByText(RUSSIAN)).toBeTruthy()
     expect(screen.queryByText(/translating/i)).toBeNull()
@@ -298,11 +409,11 @@ describe('the Scribe translates a message for the reader alone', () => {
     await translateInto('Into Russian')
     await screen.findByText(RUSSIAN)
 
-    fireEvent.click(screen.getByRole('button', { name: /original/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show original' }))
 
     expect(await screen.findByText(ORIGINAL)).toBeTruthy()
     expect(screen.queryByText(RUSSIAN)).toBeNull()
-    expect(screen.queryByText('Translated by Scribe')).toBeNull()
+    expect(originalButtons()).toEqual([])
   })
 
   it('keeps the original and says so in words when the Scribe fails', async () => {
@@ -314,7 +425,7 @@ describe('the Scribe translates a message for the reader alone', () => {
     // The words of the Scribe that could not do it (scribe.failed)
     expect(await screen.findByText(/could not/i)).toBeTruthy()
     expect(screen.getByText(ORIGINAL)).toBeTruthy()
-    expect(screen.queryByText('Translated by Scribe')).toBeNull()
+    expect(originalButtons()).toEqual([])
   })
 
   it('signs in to the Twake SSO first, then translates', async () => {
@@ -337,7 +448,7 @@ describe('the Scribe translates a message for the reader alone', () => {
     })
     expect(scribe.asked).toEqual([])
     expect(screen.getByText(ORIGINAL)).toBeTruthy()
-    expect(screen.queryByText('Translated by Scribe')).toBeNull()
+    expect(originalButtons()).toEqual([])
   })
 
   it('translates nothing when the menu of the languages is left with Escape', async () => {
@@ -377,7 +488,7 @@ describe('the Scribe translates a message for the reader alone', () => {
     await screen.findByText(RUSSIAN)
 
     expect(screen.getByText('Et moi aussi')).toBeTruthy()
-    expect(screen.getAllByText('Translated by Scribe')).toHaveLength(1)
+    expect(originalButtons()).toHaveLength(1)
   })
 
   it('counts each translation in the analytics', async () => {

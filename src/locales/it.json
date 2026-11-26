@@ -1271,7 +1271,7 @@
     "outside": "Inviato fuori dalla crittografia a %{host}",
     "outsideUnknown": "Inviato fuori dalla crittografia",
     "translating": "Traduzione in corso…",
-    "translatedBy": "Tradotto da Scribe",
+    "original": "Originale",
     "showOriginal": "Mostra l’originale",
     "translateFailed": "Impossibile tradurre il messaggio.",
     "option": {

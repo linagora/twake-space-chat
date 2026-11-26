@@ -1271,7 +1271,7 @@
     "outside": "Außerhalb der Verschlüsselung an %{host} gesendet",
     "outsideUnknown": "Außerhalb der Verschlüsselung gesendet",
     "translating": "Wird übersetzt…",
-    "translatedBy": "Von Scribe übersetzt",
+    "original": "Original",
     "showOriginal": "Original anzeigen",
     "translateFailed": "Die Nachricht konnte nicht übersetzt werden.",
     "option": {

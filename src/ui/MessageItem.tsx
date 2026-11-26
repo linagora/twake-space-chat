@@ -95,7 +95,11 @@ import { useMessageEmails } from './MailCompose'
 import { MeetingMessage } from './MeetingMessage'
 import { notifyMessageFailed } from './MessageDialogs'
 import { MessageThreadCard } from './MessageThreadCard'
-import { TranslatedText, useMessageTranslation } from './MessageTranslation'
+import {
+  OriginalMark,
+  TranslatedText,
+  useMessageTranslation
+} from './MessageTranslation'
 import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
 import { QuestionAnswers } from './QuestionAnswers'
@@ -930,6 +934,12 @@ function MessageItemView({
           presenceOf={isDirectRoom ? null : message.senderId}
         />
       }
+      beforeTime={
+        <OriginalMark
+          translation={translation.shown}
+          onShowOriginal={translation.showOriginal}
+        />
+      }
       content={
         // A poll draws its question in its card, a meeting its own (D769)
         message.undecryptable ||
@@ -937,10 +947,7 @@ function MessageItemView({
         message.poll ||
         message.calendarEvent ? null : (
           <>
-            <TranslatedText
-              translation={translation.shown}
-              onShowOriginal={translation.showOriginal}
-            >
+            <TranslatedText translation={translation.shown}>
               <RichText
                 html={shown.html}
                 everyone={message.mentionsRoom === true}

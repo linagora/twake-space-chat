@@ -1271,7 +1271,7 @@
     "outside": "Sent outside the encryption to %{host}",
     "outsideUnknown": "Sent outside the encryption",
     "translating": "Translating…",
-    "translatedBy": "Translated by Scribe",
+    "original": "Original",
     "showOriginal": "Show original",
     "translateFailed": "Could not translate the message.",
     "option": {

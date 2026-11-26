@@ -337,8 +337,8 @@ Chosen by Clément on 2026-10-08 from
   polls [THR-11].
 - Translation by Scribe [MSG-15]: « Translate » with its icon in
   the menu of a message from someone else, then the language; the
-  translation replaces the text in the bubble, in italics, with
-  « Translated by Scribe » and a way back to the original. Through the
+  translation replaces the text in the bubble, upright, with « Original »
+  beside the time as the way back (D826). Through the
   Scribe of the composer (D53); never in a private encrypted conversation
   (D73). Done (D587).
 - Transcription of voice messages [MSG-13]: in unencrypted rooms only;

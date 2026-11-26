@@ -11387,3 +11387,12 @@ Clément: « Les hover dans activity et contact doivent avoir le même hover et 
 - **Rows**: `ListRowButton` takes the corners of the room row, one constant for both (`ROW_PILL` of `ds/RoomRow`). Every list drawn with it follows: Contacts, Activity, the chats of a folder, « Move to thread ».
 - **Colours**: unchanged, they were already those of the room list (D230).
 - `src/ds/RoomRow/RoomRow.tsx`, `src/ds/ListRow/ListRow.tsx`, `src/ds/ListRow/ListRow.spec.tsx`.
+
+## D826. A translated message is upright, its way back beside the time (asked by Clément, 2026-11-26; updates D588, D617)
+
+Clément, on a mock: the translation in italics with a row « Translated by Scribe · Show original » under it weighed on every translated bubble, more so with the automatic translation, where a whole room carried it.
+
+- **Text**: the translation is upright, as any message.
+- **Mark**: in the row of the time, before it (pin, « edited », mark, time, ticks): a translate icon and « Original », one button named « Show original », its tooltip too. It brings the original back, as before (D617: that message is not translated again by itself).
+- **Scribe**: « Translated by Scribe » leaves the bubble. Where the product is named (menu, tooltip, settings) is open, proposals sent to Clément on 2026-11-26.
+- `MessageBubble` takes a `beforeTime`; `src/ds/MessageBubble/TimeMark.tsx`, `src/ui/MessageTranslation.tsx` (`OriginalMark`), `src/ui/MessageItem.tsx`, `scribe.original` in the locales.

@@ -1271,7 +1271,7 @@
     "outside": "Enviado fuera del cifrado a %{host}",
     "outsideUnknown": "Enviado fuera del cifrado",
     "translating": "Traduciendo…",
-    "translatedBy": "Traducido por Scribe",
+    "original": "Original",
     "showOriginal": "Ver el original",
     "translateFailed": "No se pudo traducir el mensaje.",
     "option": {
