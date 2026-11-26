@@ -197,10 +197,14 @@ export function CallStage({
   const [size, setSize] = useState({ width: 0, height: 0 })
   useEffect(() => {
     const element = grid.current
-    if (!element || typeof ResizeObserver === 'undefined') return
+    // The observer of the window that draws the grid, not of the page: a
+    // call popped out (PipCall) lives in another document, and an observer
+    // delivers with the rendering of its own document, late or never there
+    const Observer = element?.ownerDocument.defaultView?.ResizeObserver
+    if (!element || !Observer) return
     // contentRect is fractional: clientWidth rounds 611.7 up to 612, the
     // tiles sized for 612 do not fit and the last one wraps
-    const observer = new ResizeObserver(([entry]) => {
+    const observer = new Observer(([entry]) => {
       if (entry)
         setSize({
           width: entry.contentRect.width,
