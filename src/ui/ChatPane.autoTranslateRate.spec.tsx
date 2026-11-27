@@ -68,6 +68,8 @@ it('translates 20 messages in a minute, drops the 21st, and goes on the next min
   expect(pane.scribe?.asked).toHaveLength(20)
   // The 21st stays as written, and is not kept for later
   expect(screen.getByText(last.text)).toBeTruthy()
+  // Never translated: no way back to a translation either
+  expect(screen.queryByTestId('message-show-translation')).toBeNull()
   expect(pane.scribe?.asked.map(({ text }) => text)).not.toContain(last.text)
 
   // A minute later, a new message is translated: the brake is per minute
