@@ -879,7 +879,15 @@ export function RoomRow({
           '&:hover:has([data-row-menu]) [data-row-text] ~ [data-gives-way]': {
             display: 'none'
           },
-          '&:hover:has([data-row-menu]) [data-row-text]': { pr: menuRoom }
+          '&:hover:has([data-row-menu]) [data-row-text]': { pr: menuRoom },
+          // The thread icon widens the room beside the chevron: given back to
+          // the name while the marks are hidden. Not on a touch screen, where
+          // the action stays left of that room
+          ...(isBesideChevron &&
+            besideRoom > BESIDE_CHEVRON_ROOM && {
+              '&:hover:has([data-row-menu]) .MuiListItemButton-root, &:has([data-row-menu] :focus-visible) .MuiListItemButton-root, &:has([data-row-menu] [data-open="true"]) .MuiListItemButton-root':
+                { pr: BESIDE_CHEVRON_ROOM }
+            })
         }
       }}
     >
