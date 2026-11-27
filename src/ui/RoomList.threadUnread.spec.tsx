@@ -279,6 +279,12 @@ const both = (count: number): ReturnType<typeof countOnly> => ({
   thread: true
 })
 
+/**
+ * The blue or red of the palette. Not `text-primary`: the text colour of a
+ * grey badge (D187).
+ */
+const ACCENT = /palette-(primary|error)-/
+
 /** The colours an indicator is drawn with, what it holds included. */
 const coloursOf = (element: HTMLElement): string =>
   [element, ...element.querySelectorAll('*')]
@@ -461,7 +467,7 @@ describe('a « mentions only » room: the same shapes, in grey', () => {
     const loud = threadIcon(rowOf('Loud'))
     if (!muted || !loud) throw new Error('A thread icon is missing')
 
-    expect(coloursOf(muted)).not.toMatch(/primary|error/)
+    expect(coloursOf(muted)).not.toMatch(ACCENT)
     expect(coloursOf(muted)).not.toBe(coloursOf(loud))
   })
 
@@ -474,7 +480,7 @@ describe('a « mentions only » room: the same shapes, in grey', () => {
     const badge = number.closest<HTMLElement>('[role="img"]') ?? number
 
     expect(coloursOf(badge)).toContain(GREY)
-    expect(coloursOf(badge)).not.toMatch(/primary|error/)
+    expect(coloursOf(badge)).not.toMatch(ACCENT)
   })
 })
 
@@ -647,6 +653,51 @@ describe('a folded space follows the same shapes', () => {
     expect(counts(rowOf('Projet'))).toEqual([])
   })
 
+  it.each<Level>(['none', 'mentions'])(
+    'the replies of a room that counts nothing (level %s) leave the number whole',
+    async level => {
+      await showFolded([
+        { name: 'Annonces', main: 3 },
+        { name: 'Silent', level, threads: [thread('$a', 2)] }
+      ])
+
+      expect(badgesOf(rowOf('Projet'))).toEqual(countOnly(3))
+    }
+  )
+
+  it('thread replies with no grey count leave the grey number of another room whole', async () => {
+    await showFolded([
+      { name: 'Annonces', level: 'mentions', main: 4 },
+      { name: 'Silent', level: 'none', threads: [thread('$a', 2)] }
+    ])
+
+    expect(badgesOf(rowOf('Projet'))).toEqual(countOnly(4))
+  })
+
+  it.each([
+    ['the grey number follows a new message', { main: 5 }, countOnly(5)],
+    [
+      'a grey message that is now a thread reply moves to the icon',
+      { main: 3, threads: [thread('$a', 1)] },
+      both(3)
+    ]
+  ])(
+    'in a « mentions only » room, while folded, %s',
+    async (_, change, expected) => {
+      const muted: Seed = { name: 'Annonces', level: 'mentions', main: 4 }
+      const { shown, repository } = await showFolded([muted])
+      expect(badgesOf(rowOf('Projet'))).toEqual(countOnly(4))
+      const next = repositoryOf([SPACE, channel({ ...muted, ...change })])
+      repository.fetchRoomReadStates = next.fetchRoomReadStates.bind(next)
+
+      await shown.refresh()
+
+      await waitFor(() => {
+        expect(badgesOf(rowOf('Projet'))).toEqual(expected)
+      })
+    }
+  )
+
   it('a reply arriving in a followed thread while folded adds the icon, the number unchanged', async () => {
     const { shown, repository } = await showFolded([
       { name: 'Annonces', main: 3 }
@@ -698,6 +749,36 @@ describe('a folded section follows the same shapes', () => {
     ])
 
     expect(badgesOf(title)).toEqual(both(5))
+  })
+
+  it('one mention: « @ », no number', async () => {
+    const title = await foldedSection([
+      { name: 'Dev', main: 1, mainMentions: 1 }
+    ])
+
+    expect(badgesOf(title)).toEqual({ ...NOTHING, mention: true })
+  })
+
+  it('the replies of a room that counts nothing leave the number whole', async () => {
+    const title = await foldedSection([
+      { name: 'Dev', main: 3 },
+      { name: 'Silent', level: 'none', threads: [thread('$a', 2)] }
+    ])
+
+    expect(badgesOf(title)).toEqual(countOnly(3))
+  })
+
+  it('an open section shows no marks: its rows do', async () => {
+    await show(
+      repositoryOf([
+        filed({ name: 'Dev', main: 3, threads: [thread('$a', 2)] })
+      ])
+    )
+
+    expect(badgesOf(rowOf('Dev'))).toEqual(both(3))
+    expect(
+      badgesOf(screen.getByRole('heading', { name: /low priority/i }))
+    ).toEqual(NOTHING)
   })
 
   it('main timelines only: the number, as today', async () => {
