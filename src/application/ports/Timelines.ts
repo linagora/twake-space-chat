@@ -47,12 +47,6 @@ export interface Timelines {
     roomId: string,
     anchorEventId?: string
   ): Promise<Result<FetchOlderMessagesError>>
-  /**
-   * Loads older messages into the main timeline until it holds where the user
-   * stopped (a read receipt or their own last message), the start of the room
-   * or about 300 messages; nothing when it already does. Subscribers are told.
-   */
-  saveUnreadHistory(roomId: string): Promise<Result<FetchOlderMessagesError>>
   /** Loads the page below the view around a message; it comes with `subscribe`. */
   saveNewerMessages(
     roomId: string,

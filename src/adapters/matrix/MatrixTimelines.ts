@@ -47,8 +47,6 @@ import {
 } from './roomFlags'
 import { readResolvedThreadIds, THREAD_RESOLVED } from './threadResolved'
 import { isDetached, TimelineChains } from './timelineChain'
-import { loadUnreadHistory } from './unreadHistory'
-import { withDirectUser } from './withDirectUser'
 
 const HISTORY_PAGE_SIZE = 30
 
@@ -146,15 +144,6 @@ export class MatrixTimelines implements Timelines {
     anchorEventId?: string
   ): Promise<Result<FetchOlderMessagesError>> {
     return this.#page(roomId, anchorEventId, true)
-  }
-
-  async saveUnreadHistory(
-    roomId: string
-  ): Promise<Result<FetchOlderMessagesError>> {
-    const room = this.#client.getRoom(roomId)
-    return room
-      ? loadUnreadHistory(this.#client, this.#chains, room, this.#notify)
-      : { ok: false, error: 'room_not_found' }
   }
 
   saveNewerMessages(
@@ -332,5 +321,21 @@ export class MatrixTimelines implements Timelines {
   fetchBotCommands(roomId: string): Promise<readonly BotCommand[]> {
     const room = this.#client.getRoom(roomId)
     return Promise.resolve(room ? readRoomBotCommands(room) : [])
+  }
+}
+
+function withDirectUser(
+  info: RoomInfo,
+  userId: string | undefined,
+  room: ClientRoom
+): RoomInfo {
+  if (!userId) return info
+  const name: unknown = liveState(room)
+    ?.getStateEvents('m.room.name', '')
+    ?.getContent().name
+  return {
+    ...info,
+    directUserId: userId,
+    ...(typeof name === 'string' && name !== '' ? { hasName: true } : {})
   }
 }

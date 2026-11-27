@@ -132,7 +132,6 @@ import { makeFetchUnreadThreads } from '@/application/useCases/fetchUnreadThread
 import { makeSendGif } from '@/application/useCases/gifs'
 import { makeLoadNewerMessages } from '@/application/useCases/loadNewerMessages'
 import { makeLoadOlderMessages } from '@/application/useCases/loadOlderMessages'
-import { makeLoadUnreadHistory } from '@/application/useCases/loadUnreadHistory'
 import {
   makeMarkRoomAsRead,
   makeMarkRoomAsUnread,
@@ -651,7 +650,6 @@ export function createChatApp(deps: {
       notifyTyping: makeNotifyTyping({ timelines, now: Date.now }),
       loadOlderMessages: makeLoadOlderMessages({ timelines, analytics }),
       loadNewerMessages: makeLoadNewerMessages({ timelines }),
-      loadUnreadHistory: makeLoadUnreadHistory({ timelines }),
       fetchFirstMessageId: makeFetchFirstMessageId({ timelines }),
       reportMessage: makeReportMessage({ messageSender, analytics }),
       forwardMessage: makeForwardMessage({ messageSender, analytics }),

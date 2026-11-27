@@ -31,10 +31,10 @@ import { useI18n } from './useI18n'
 import { useJumpToMention } from './useJumpToMention'
 import { useLinkedHighlight } from './useLinkedHighlight'
 import { useOpenQuestion } from './useOpenQuestion'
+import { useReadOnOpen } from './useReadOnOpen'
 import { useRoomAssistant } from './useRoomAssistant'
 import { useRoomComposer } from './useRoomComposer'
 import { useTimelineHistory } from './useTimelineHistory'
-import { useRoomOpening } from './useUnreadHistory'
 
 interface ChatPaneProps {
   roomId: string
@@ -113,15 +113,22 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
     room.messages,
     room.isWaiting || !room.view
   )
-  const opening = useRoomOpening(roomId, room, scroller)
+  const { firstNewId, firstUnreadId } = useReadOnOpen({
+    roomId,
+    isLanding: room.isLanding,
+    rowUnread: room.unread,
+    mainUnread: room.mainUnread,
+    isUnreadKnown: room.isUnreadKnown,
+    view: room.view,
+    scroller
+  })
   const history = useTimelineHistory({
     roomId,
     view: room.view,
     focusEventId,
-    firstUnreadId: opening.firstUnreadId,
+    firstUnreadId,
     isHidden: callThread.isShown,
-    isUnreadKnown: opening.isReadyToOpen,
-    isLoadingHistory: opening.isLoadingHistory,
+    isUnreadKnown: room.isUnreadKnown,
     anchorEventId: anchor,
     onAnchor: setAnchor,
     isJumping: room.isJumping,
@@ -298,7 +305,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             // and of a room, the window over what it holds
             messages={history.shown.messages}
             actionsFor={messageActions.actionsFor}
-            firstNewId={opening.firstNewId}
+            firstNewId={firstNewId}
             focusEventId={highlight.highlightedId}
             onOpenThread={onOpenThread}
             onOpenProfile={onOpenProfile}

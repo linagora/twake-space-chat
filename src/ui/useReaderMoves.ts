@@ -94,10 +94,6 @@ function isNearEnd(element: HTMLElement, end: 'top' | 'bottom'): boolean {
     : element.scrollTop > scrollable * PAGE_AT_SCROLLED
 }
 
-/** A scroll now is the reader's own: they moved a moment ago. */
-export const isReaderScroll = (movedByReaderAt: number): boolean =>
-  Date.now() - movedByReaderAt < READER_SCROLL_MS
-
 /**
  * Asks for the next page where the reader's own scroll goes: up past 80 %
  * of the history (`loadOlder`, null when there is none to ask), down past
@@ -112,7 +108,7 @@ export function pageAtReaderScroll(
   loadOlder: (() => void) | null,
   loadNewer: () => void
 ): void {
-  if (!element || !isReaderScroll(movedByReaderAt)) return
+  if (!element || Date.now() - movedByReaderAt >= READER_SCROLL_MS) return
   // Read 80 % of the way up: the next page comes before the top
   if (loadOlder && isNearEnd(element, 'top')) loadOlder()
   // And down, below a message far back

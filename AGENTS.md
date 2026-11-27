@@ -412,9 +412,6 @@ the full state.
 
 ## History and recovery
 
-Opening a room whose read point is not held first loads older messages back to
-it, 300 messages held at most, before any receipt and before the opening place
-(`ui/useUnreadHistory`, 5 s at most; DECISION.md Dxxx).
 `loadOlderMessages` pages the main timeline back (30 events a page) and the
 screen learns about it through `subscribe`. A link to a message not loaded
 (`?event=`: a pin, a search result) never pages back to it: the view takes it

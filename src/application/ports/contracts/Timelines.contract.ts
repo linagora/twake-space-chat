@@ -21,25 +21,6 @@ export interface TimelinesSubject {
    * message (states, joins, name changes): a page of the server holds none.
    */
   noisyRoom: { roomId: string; firstId: string }
-  /** A room of the kind, none of its older pages loaded yet. */
-  unreadRoom: (kind: UnreadKind) => Promise<UnreadRoom>
-}
-
-/**
- * Where the user stopped in the main timeline: a read receipt among the latest
- * messages (`held`) or far back (`receipt`), their own last message far back
- * (`own`), nowhere in a room of less than 300 messages (`never`), or a receipt
- * more than 300 messages back (`deep`).
- */
-export type UnreadKind = 'held' | 'receipt' | 'own' | 'never' | 'deep'
-
-export interface UnreadRoom {
-  port: Timelines
-  roomId: string
-  /** What the user read or wrote last; the first message for `never`. */
-  readPointId: string
-  /** The message that follows it. */
-  firstUnreadId: string
 }
 
 /** More than enough pages to cross any room of the subjects. */
@@ -124,85 +105,5 @@ export function describeTimelinesContract(
     const { roomId, firstId } = subject.noisyRoom
 
     expect(await port.fetchFirstMessageId(roomId)).toBe(firstId)
-  })
-
-  // A mention received while away must be counted and reached: the history
-  // is read back to where the user stopped (Clément, 2026-11-27)
-  describe('the unread history', () => {
-    async function open(kind: UnreadKind): Promise<
-      UnreadRoom & {
-        held: () => Promise<string[]>
-        load: () => Promise<void>
-      }
-    > {
-      const room = await subject.unreadRoom(kind)
-      return {
-        ...room,
-        held: async () =>
-          (await room.port.fetchRoomMessages(room.roomId)).map(
-            message => message.id
-          ),
-        load: async () => {
-          expect(await room.port.saveUnreadHistory(room.roomId)).toEqual({
-            ok: true
-          })
-        }
-      }
-    }
-
-    it('loads nothing when what the user read is already held', async () => {
-      const room = await open('held')
-      const before = await room.held()
-      expect(before).toContain(room.readPointId)
-
-      await room.load()
-
-      expect(await room.held()).toEqual(before)
-    })
-
-    it.each([
-      ['their read receipt', 'receipt' as const],
-      ['their own last message', 'own' as const]
-    ])('loads back to %s, no further, and only once', async (_what, kind) => {
-      const room = await open(kind)
-      expect(await room.held()).not.toContain(room.readPointId)
-
-      await room.load()
-
-      const loaded = await room.held()
-      expect(loaded).toContain(room.readPointId)
-      expect(loaded).toContain(room.firstUnreadId)
-      expect(await room.port.fetchHasOlderMessages(room.roomId)).toBe(true)
-
-      await room.load()
-
-      expect(await room.held()).toEqual(loaded)
-    })
-
-    it('loads to the start of a room the user never read', async () => {
-      const room = await open('never')
-      expect(await room.held()).not.toContain(room.readPointId)
-
-      await room.load()
-
-      expect(await room.held()).toContain(room.readPointId)
-      expect(await room.port.fetchHasOlderMessages(room.roomId)).toBe(false)
-    })
-
-    it('stops at about 300 messages, however often asked', async () => {
-      const room = await open('deep')
-
-      await room.load()
-
-      const loaded = await room.held()
-      expect(loaded.length).toBeGreaterThanOrEqual(270)
-      expect(loaded.length).toBeLessThanOrEqual(330)
-      expect(loaded).not.toContain(room.readPointId)
-      expect(await room.port.fetchHasOlderMessages(room.roomId)).toBe(true)
-
-      await room.load()
-
-      expect(await room.held()).toEqual(loaded)
-    })
   })
 }

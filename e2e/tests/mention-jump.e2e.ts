@@ -71,6 +71,12 @@ test('« @ » goes from the oldest unread mention to the next, then leaves', asy
   const stamp = String(Date.now())
   const name = `Mention jump ${stamp}`
   const roomId = await bobRoomAliceJoined(name)
+  // Sent while the app is open: it holds them all. The sync of a sign-in
+  // brings only the latest messages of a room
+  await signIn(fixtures)
+  await expect(screen.getByText(name, { exact: true })).toBeVisible({
+    timeout: 30_000
+  })
   const say = async (label: string): Promise<void> => {
     for (let index = 0; index < FILLERS; index += 1) {
       await bobSays(roomId, `${label} ${String(index)} ${stamp}`)
@@ -81,7 +87,6 @@ test('« @ » goes from the oldest unread mention to the next, then leaves', asy
   await say('Between')
   const second = await bobMentionsAlice(roomId, `alice, second ${stamp}`)
   await say('After')
-  await signIn(fixtures)
   await openRoom(fixtures, name)
   const button = screen.getByTestId('jump-to-mention')
   await expect(button).toHaveAttribute(
@@ -130,48 +135,6 @@ test('« @ » goes from the oldest unread mention to the next, then leaves', asy
       )
     )
     .toBe(true)
-})
-
-// Received while away: the sync of the sign-in does not bring it, the room
-// reads its history back to where alice stopped, and marks nothing read
-// before (Clément, 2026-11-27)
-test('« @ » counts and reaches a mention sent far back, before sign-in', async fixtures => {
-  const { browser, screen } = fixtures
-  const stamp = String(Date.now())
-  const name = `Mention away ${stamp}`
-  const roomId = await bobRoomAliceJoined(name)
-  // Where alice stopped: her own message
-  await aliceSays(roomId, `Alice leaves ${stamp}`)
-  const firstUnread = `While away 0 ${stamp}`
-  for (let index = 0; index < 20; index += 1) {
-    await bobSays(roomId, `While away ${String(index)} ${stamp}`)
-  }
-  const mention = await bobMentionsAlice(roomId, `alice, far back ${stamp}`)
-  for (let index = 0; index < 90; index += 1) {
-    await bobSays(roomId, `Later ${String(index)} ${stamp}`)
-  }
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-
-  // At the first unread message, not at the first the sync brought
-  await expect(screen.getByText(firstUnread)).toBeVisible({ timeout: 30_000 })
-  await expect(screen.getByText('New messages')).toBeVisible()
-  const button = screen.getByTestId('jump-to-mention')
-  await expect(button).toHaveAttribute(
-    'aria-label',
-    'Jump to mention, 1 unread mention'
-  )
-
-  await button.click()
-
-  await expect
-    .poll(() => browser.evaluate(isMarkedInTimeline, { id: mention }), {
-      timeout: 10_000
-    })
-    .toBe(true)
-  await expect(screen.getByTestId('jump-to-mention')).toHaveCount(0, {
-    timeout: 15_000
-  })
 })
 
 test('« @ » opens the thread of a mention on the reply', async fixtures => {
