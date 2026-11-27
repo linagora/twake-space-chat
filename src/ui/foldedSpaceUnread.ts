@@ -1,6 +1,7 @@
 import {
   computeTotalUnread,
   isUnread,
+  type ThreadUnread,
   type UnreadCount
 } from '@/domain/readState'
 
@@ -9,7 +10,7 @@ interface Node<T> {
   children: readonly Node<T>[]
 }
 
-interface Counted {
+interface Counted extends ThreadUnread {
   room: { id: string; isSpace: boolean }
   tag?: string | null
   unread: UnreadCount
@@ -32,12 +33,14 @@ export function foldedSpaceEntry<T extends Counted>(node: Node<T>): T {
   const isMarkedUnread =
     !isUnread(total) &&
     counted.some(entry => entry.unread.isMarkedUnread === true)
+  const sum = (
+    key: 'silentCount' | 'threadCount' | 'silentThreadCount'
+  ): number => counted.reduce((all, entry) => all + (entry[key] ?? 0), 0)
   return {
     ...node.item,
     unread: isMarkedUnread ? { ...total, isMarkedUnread } : total,
-    silentCount: counted.reduce(
-      (sum, entry) => sum + (entry.silentCount ?? 0),
-      0
-    )
+    silentCount: sum('silentCount'),
+    threadCount: sum('threadCount'),
+    silentThreadCount: sum('silentThreadCount')
   }
 }

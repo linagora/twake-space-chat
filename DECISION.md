@@ -11478,3 +11478,16 @@ Chosen by Clément among four mockups (option B, « bubble above »). It replace
 - **Code**: `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ui/replyCaption.ts`, key `chat.replyTo` in the 7 locales; e2e `e2e/tests/chat.e2e.ts`.
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: a reply takes more height; on a highlighted or ticked message the ring keeps the colour of the plain background.
+
+## D835. A room row tells the unread threads from the main timeline (asked by Clément, 2026-11-27; updates D60, D187, D615; completes D575)
+
+The number of a row added the main timeline and the followed threads. Opening a room reads the main timeline only (D575), so the number stayed and nothing said why.
+
+- **Row**: the number counts the main timeline alone. Unread replies of followed threads show the thread icon, named « Unread thread replies »: in place of the number, or before it when both. « Mentions only »: the same, in grey. « Nothing »: neither, unless « Badge every new message » (D767).
+- **Mention**: the « @ » badge is unchanged; the icon shows beside it when a followed thread is unread. A thread not followed or muted (D60) never shows the icon.
+- **Dot** (D615): « Mark as unread » shows its dot only when no number, « @ » nor icon shows.
+- **Folded space**: the same shapes, summed over its rooms. As its number, the icon tells the counted rooms; those of « mentions only » rooms show only when nothing is counted.
+- **Folded section**: the same shapes, counted rooms only: no grey count nor dot more than before.
+- **Unchanged**: every total (Chat tab, space badges, tab counts) still counts the followed replies; the quick switcher and the Activity; what opening a room reads (D575).
+- **Code**: one split in the domain (`computeThreadUnread`, `splitShownUnread` of `src/domain/readState.ts`), `ThreadBadge` of `src/ds/RoomRow`; e2e `thread-unread-badge.e2e.ts` and `threads.e2e.ts`, written, not run (D616).
+- **Matrix spec** (D418): not concerned, display only.
