@@ -11427,3 +11427,11 @@ A deleted message drew « Message deleted » in italics, then its time and, for 
 - **Choices made without Clément**: the bubble keeps its normal ground (the mockup drew a dimmer one); the icon is 14 px; at 320 px the time goes under the words rather than being clipped.
 - **Risk**: the secondary text on a bubble is under 4.5:1 (about 3.5:1 in light), the palette of twake-mui untouched (D245).
 - `src/ds/Notice/Notice.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`; e2e `e2e/tests/message-deleted.e2e.ts`.
+
+## D830. The Translate menu names the language alone (asked by Clément, 2026-11-27; updates D587)
+
+Every entry of the « Translate » submenu started with the same word (« Into French », « Into English »…), which the title of the menu already says.
+
+- **Behaviour**: an entry is the name of the language, in the seven languages of the app (« French », « Français », « Französisch »…). The menu of Scribe in the composer and the language list of « Automatic translation » in the settings share the same keys and change too.
+- **Check**: `translateLanguageNames.spec.ts` holds the eight names of each locale.
+- `src/locales/*.json` (`translate-*`).
