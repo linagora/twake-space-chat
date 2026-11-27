@@ -128,7 +128,7 @@ function countRoomUnread(state: RoomReadState): UnreadCount {
 
 /**
  * Of what a room counts, the unread replies of the followed threads: a row
- * shows them as an icon, apart from the number of the main timeline (Dxxx).
+ * shows them as an icon, apart from the number of the main timeline (D835).
  */
 export interface ThreadUnread {
   /** Of `UnreadCount.unreadCount`. */

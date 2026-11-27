@@ -11479,7 +11479,7 @@ Chosen by Clément among four mockups (option B, « bubble above »). It replace
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: a reply takes more height; on a highlighted or ticked message the ring keeps the colour of the plain background.
 
-## Dxxx. A room row tells the unread threads from the main timeline (asked by Clément, 2026-11-27; updates D60, D187, D615; completes D575)
+## D835. A room row tells the unread threads from the main timeline (asked by Clément, 2026-11-27; updates D60, D187, D615; completes D575)
 
 The number of a row added the main timeline and the followed threads. Opening a room reads the main timeline only (D575), so the number stayed and nothing said why.
 

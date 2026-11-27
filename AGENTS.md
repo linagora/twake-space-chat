@@ -101,7 +101,7 @@ settled in silence (D620).
   with sliding sync): the count of a room, in the totals, is the main timeline
   plus the threads the user takes part in (`src/domain/readState.ts`); its row
   tells them apart, the number for the main timeline alone and a thread icon
-  for the threads (Dxxx); a thread reply notifies the tab only as it counts
+  for the threads (D835); a thread reply notifies the tab only as it counts
   there (`shouldNotify`, D752). « Mark as read » sends a receipt for
   the main timeline and for every unread thread. On its own a timeline reads
   only what it shows (`useReadOnScreen`, D558, D575): up to the last message
