@@ -338,30 +338,40 @@ export function UnreadMarks({
 }): ReactElement {
   const { count, hasMention, isDot, isMuted, isLarge } = badge
   const size = rem(isLarge ? 20 : 16)
+  const mark =
+    count > 0 || hasMention || isDot ? (
+      <UnreadBadge {...badge} data-testid={testId} />
+    ) : null
+  if (!threadLabel) return <>{mark}</>
   return (
-    <>
-      {threadLabel ? (
-        <Box
-          component="span"
-          // A picture of its own, named: never part of the count
-          role="img"
-          aria-label={threadLabel}
-          data-gives-way
-          sx={{
-            color: isMuted ? 'text.secondary' : 'primary.main',
-            flexShrink: 0,
-            display: 'inline-flex',
-            // Follows the text size setting, as the badge (D261)
-            '& svg': { width: size, height: size }
-          }}
-        >
-          <Icon icon={Thread} />
-        </Box>
-      ) : null}
-      {count > 0 || hasMention || isDot ? (
-        <UnreadBadge {...badge} data-testid={testId} />
-      ) : null}
-    </>
+    // One element of the row with the icon: the row menu rules (hidden,
+    // margin before an action on touch screens) apply to the pair once
+    <Box
+      component="span"
+      data-gives-way
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 0.5,
+        flexShrink: 0
+      }}
+    >
+      <Box
+        component="span"
+        // A picture of its own, named: never part of the count
+        role="img"
+        aria-label={threadLabel}
+        sx={{
+          color: isMuted ? 'text.secondary' : 'primary.main',
+          display: 'inline-flex',
+          // Follows the text size setting, as the badge (D261)
+          '& svg': { width: size, height: size }
+        }}
+      >
+        <Icon icon={Thread} />
+      </Box>
+      {mark}
+    </Box>
   )
 }
 
