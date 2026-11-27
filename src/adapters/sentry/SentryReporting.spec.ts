@@ -178,6 +178,7 @@ describe('report of an error met out of the page', () => {
     httpStatus?: number
     errorClass?: string
     storageLeft?: string
+    eventType?: string
   }): { tags: Record<string, string>; fingerprint: string[] } => {
     jest.mocked(captureException).mockClear()
     startSentry(options).report(
@@ -247,6 +248,55 @@ describe('report of an error met out of the page', () => {
     expect(sent({ errorClass: 'ConnectionError' }).fingerprint).not.toEqual(
       sent({ errorClass: 'HTTPError' }).fingerprint
     )
+  })
+
+  // Sentry ng #363: one « Error sending event » issue for a refused reaction,
+  // message or redaction alike said nothing of which send failed.
+  const refusedSend = {
+    errcode: 'M_FORBIDDEN',
+    httpStatus: 403,
+    errorClass: 'MatrixError'
+  }
+
+  it('tags the kind of event of a refused send', () => {
+    const { tags } = sent({ ...refusedSend, eventType: 'm.reaction' })
+
+    expect(tags).toEqual({
+      area: 'sdk',
+      operation: 'error',
+      errcode: 'M_FORBIDDEN',
+      http_status: '403',
+      error_class: 'MatrixError',
+      event_type: 'm.reaction'
+    })
+  })
+
+  it('makes two event types two issues, and one event type one issue', () => {
+    const reaction = { ...refusedSend, eventType: 'm.reaction' }
+    const redaction = { ...refusedSend, eventType: 'redact' }
+
+    expect(sent(reaction).fingerprint).toContain('m.reaction')
+    expect(sent(reaction).fingerprint).toEqual(
+      sent({ ...reaction }).fingerprint
+    )
+    expect(sent(reaction).fingerprint).not.toEqual(sent(redaction).fingerprint)
+    expect(sent(reaction).fingerprint).not.toEqual(
+      sent(refusedSend).fingerprint
+    )
+  })
+
+  it('groups a cause without event type as before', () => {
+    const { tags, fingerprint } = sent(refusedSend)
+
+    expect(tags).not.toHaveProperty('event_type')
+    expect(fingerprint).toEqual([
+      'sdk',
+      'error',
+      'Error',
+      'M_FORBIDDEN',
+      '403',
+      'MatrixError'
+    ])
   })
 
   // chat-ng, 2026-11-21: the browser closed the keys store under the worker,

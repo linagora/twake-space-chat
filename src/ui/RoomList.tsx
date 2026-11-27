@@ -30,7 +30,11 @@ import {
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { type Folder as ChatFolder } from '@/domain/folders'
-import { computeTotalUnread, isUnread } from '@/domain/readState'
+import {
+  computeTotalUnread,
+  isUnread,
+  splitShownUnread
+} from '@/domain/readState'
 import {
   FOLDER_VIEW,
   folderView,
@@ -146,6 +150,37 @@ function useFolderCreatedToast(folderCreated: string | undefined): void {
     isSaid.current = true
     showToast({ message: t('folders.created') })
   }, [folderCreated, t])
+}
+
+/**
+ * What a folded section says is unread, in the shapes of a row: the number of
+ * the main timelines of its rooms, their « @ » and the thread icon. Counted
+ * rooms only: no grey count on a section.
+ *
+ * Used by: RoomList (the title of a section that folds).
+ */
+function sectionUnread(
+  entries: readonly RoomListEntry[],
+  t: ReturnType<typeof useI18n>['t']
+): NonNullable<SectionTitleProps['unread']> {
+  const total = computeTotalUnread(entries.map(entry => entry.unread))
+  const { mainCount, hasThreadReplies } = splitShownUnread({
+    unread: total,
+    threadCount: entries.reduce(
+      (sum, entry) => sum + (entry.threadCount ?? 0),
+      0
+    )
+  })
+  const hasMention = total.mentionCount > 0
+  return {
+    count: mainCount,
+    hasMention,
+    // « @ » says what waits, replies included
+    label: t('rooms.unread', {
+      smart_count: hasMention ? total.unreadCount : mainCount
+    }),
+    threadLabel: hasThreadReplies ? t('rooms.unreadThreads') : undefined
+  }
 }
 
 export function RoomList(): ReactElement {
@@ -534,7 +569,9 @@ export function RoomList(): ReactElement {
       prev.entry.unread.unreadCount === next.unread.unreadCount &&
       prev.entry.unread.mentionCount === next.unread.mentionCount &&
       prev.entry.unread.isMarkedUnread === next.unread.isMarkedUnread &&
-      prev.entry.silentCount === next.silentCount
+      prev.entry.silentCount === next.silentCount &&
+      prev.entry.threadCount === next.threadCount &&
+      prev.entry.silentThreadCount === next.silentThreadCount
     )
       return prev.entry
     folds.current.set(next.room.id, { base: node.item, entry: next })
@@ -1128,18 +1165,11 @@ export function RoomList(): ReactElement {
             )
           }
           const expander = sectionExpander(fold.section)
-          const total = computeTotalUnread(
-            fold.entries.map(entry => entry.unread)
-          )
           return (
             <Fragment key={title}>
               <SectionTitle
                 expander={expander}
-                unread={{
-                  count: total.unreadCount,
-                  hasMention: total.mentionCount > 0,
-                  label: t('rooms.unread', { smart_count: total.unreadCount })
-                }}
+                unread={sectionUnread(fold.entries, t)}
               >
                 {title}
               </SectionTitle>

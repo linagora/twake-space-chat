@@ -5047,7 +5047,8 @@ Bar web ») and « Bubble message »:
   Twake Space, D164). The hover already shows Reply, not the assistant (D234).
 - Not done: the quoted-reply indicator. Library Twake and the Matrix mockups
   have no quoted reply to copy, so the 3 px primary bar stays until Swann
-  sends its design.
+  sends its design. (Replaced on 2026-11-27 by the ghost bubble of
+  D???.)
 
 ## D252. Bans show only behind a switch of the well-known (asked by Clément, 2026-10-20; updates D248)
 
@@ -11428,7 +11429,70 @@ A deleted message drew « Message deleted » in italics, then its time and, for 
 - **Risk**: the secondary text on a bubble is under 4.5:1 (about 3.5:1 in light), the palette of twake-mui untouched (D245).
 - `src/ds/Notice/Notice.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`; e2e `e2e/tests/message-deleted.e2e.ts`.
 
-## Dxxx. A « @ » button jumps to the unread mentions of a room (asked by Clément, 2026-11-27; completes D575, D605, D692)
+## D830. A bare address stays on one line in its pill (asked by Clément, 2026-11-27; updates D823)
+
+Clément, on a long Figma address: the pill wrapped over two lines and left its icon alone at the end of a third.
+
+- **Which links**: a web link whose text is its own address, `https://` left out or not, in plain and formatted messages (`bareLink`). A link with a label of its author, a mention, an e-mail address and a phone number are unchanged.
+- **Display**: one line, as wide as the bubble at most, its end cut with « … » by CSS. The pointer shows the whole address (`title`).
+- **Unchanged**: the text and the `href`, so a copy and the accessible name keep the whole address. The sender cannot set the mark (`data-bare-link` is removed from a formatted message).
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: a touch screen has no hover: the end of a long address shows only once the link is opened or copied.
+- `src/ds/RichText/linkPill.ts`, `src/ds/RichText/sanitizeMessageHtml.ts`, `src/ds/RichText/RichText.tsx`.
+
+## D831. The Translate menu names the language alone (asked by Clément, 2026-11-27; updates D587)
+
+Every entry of the « Translate » submenu started with the same word (« Into French », « Into English »…), which the title of the menu already says.
+
+- **Behaviour**: an entry is the name of the language, in the seven languages of the app (« French », « Français », « Französisch »…). The menu of Scribe in the composer and the language list of « Automatic translation » in the settings share the same keys and change too.
+- **Check**: `translateLanguageNames.spec.ts` holds the eight names of each locale.
+- `src/locales/*.json` (`translate-*`).
+
+## D832. « Translate » shows a translation again after « Original » (2026-11-27; completes D588, D617, D826)
+
+After « Original » the translation was thrown away and the button disappeared: reading it again meant the menu and a new request to the Scribe.
+
+- **Behaviour**: « Original » only puts the translation aside. At the same place, a button « Translate » (« Translate · Show translation by Scribe », its tooltip too) shows the same translation again, with no new request, as often as wanted. A message edited since drops it.
+- **Defaults chosen without Clément**: (1) automatic translation: the reader's last choice, original or translation, is kept for the message across remounts in the tab (the store of D617), and a translation is never applied again by itself after « Original »; (2) a translation asked by hand is still gone with its bubble (D588), except what that store already keeps; (3) when a language picked after « Original » fails, the previous translation stays offered.
+- **Code**: `MessageTranslationState` gets the status `original`; in the store, a message without a translation is `none`. `src/ui/MessageTranslation.tsx` (`TranslationMark`, formerly `OriginalMark`), `src/ui/autoTranslate.ts` (`keepChoice`), `scribe.translateAgain` and `scribe.translateAgainTooltip` in the locales; e2e `e2e/tests/scribe.e2e.ts`.
+
+## D833. A refused send tells Sentry which kind of event it was (reported through Sentry, TWAKE-CHAT-2S, 2026-11-27; updates D723)
+
+A send answered `403 M_FORBIDDEN` reached Sentry with nothing to say whether a message, a reaction, a redaction or another event was refused.
+
+- `quietLogger` reads the URL of a `MatrixError`: for `PUT …/rooms/{roomId}/send/{eventType}/{txnId}` (client-server API of the Matrix spec) the cause gets the event type, for `…/redact/{eventId}/{txnId}` it gets `redact`. `SentryReporting` adds it as the tag `event_type` and to the fingerprint, so two kinds are two issues. A report without it keeps its fingerprint.
+- **Not sent**: the room, event and transaction ids, the query, the URL and the message of the server (D40). The type is written by whoever sends: only a name of at most 128 characters that starts with a letter and holds letters, digits, `_`, `.` and `-` is kept.
+- **Limit**: in an encrypted room the type is `m.room.encrypted`, whatever it holds. The cause of the refusal of 2026-11-27 stays unknown: the next one will name its kind.
+- `src/adapters/matrix/quietLogger.ts`, `src/adapters/sentry/SentryReporting.ts`, `src/application/ports/Diagnostics.ts`.
+
+## D834. A reply shows what it answers above its bubble (asked by Clément, 2026-11-27; replaces the quoted-reply bar of D251)
+
+Chosen by Clément among four mockups (option B, « bubble above »). It replaces the « Not done: the quoted-reply indicator » of D251: the 3 px primary bar inside the bubble is gone.
+
+- **Display**: above the bubble, a caption « ↩ Reply to {name} » (12 px, secondary text, the quoted name never blue), then a pale « ghost » bubble with the quoted text (13 px, secondary, one line cut by « … », radius 16, 460 px at most). The bubble of the message covers its foot by 12 px, with a 2 px ring of the background of the conversation. The ghost lines up with the bubble: past the avatar for others, on the right edge for own messages. The name of the sender stays in the bubble.
+- **Unchanged**: a click on the caption or the ghost goes to the quoted message (D138), one button for the keyboard; the accessible label « In reply to {name}: {text} »; an album quote takes no click and says « Message not loaded » for a deleted one.
+- **No name known**: the caption is « Reply » alone.
+- **Emoji only** (no bubble): no overlap and no ring.
+- **Hover**: the quick reactions go above the quote, never over it.
+- **Choices made without Clément**: the ghost has a 1 px divider line, as paper on paper (Twake Space, a thread, no wallpaper) would hide it; the ring is one colour close to the wallpaper (`--conversation-ground`, set by `wallpaper`), as a ring cannot show its gradient.
+- **Code**: `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ui/replyCaption.ts`, key `chat.replyTo` in the 7 locales; e2e `e2e/tests/chat.e2e.ts`.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: a reply takes more height; on a highlighted or ticked message the ring keeps the colour of the plain background.
+
+## D835. A room row tells the unread threads from the main timeline (asked by Clément, 2026-11-27; updates D60, D187, D615; completes D575)
+
+The number of a row added the main timeline and the followed threads. Opening a room reads the main timeline only (D575), so the number stayed and nothing said why.
+
+- **Row**: the number counts the main timeline alone. Unread replies of followed threads show the thread icon, named « Unread thread replies »: in place of the number, or before it when both. « Mentions only »: the same, in grey. « Nothing »: neither, unless « Badge every new message » (D767).
+- **Mention**: the « @ » badge is unchanged; the icon shows beside it when a followed thread is unread. A thread not followed or muted (D60) never shows the icon.
+- **Dot** (D615): « Mark as unread » shows its dot only when no number, « @ » nor icon shows.
+- **Folded space**: the same shapes, summed over its rooms. As its number, the icon tells the counted rooms; those of « mentions only » rooms show only when nothing is counted.
+- **Folded section**: the same shapes, counted rooms only: no grey count nor dot more than before.
+- **Unchanged**: every total (Chat tab, space badges, tab counts) still counts the followed replies; the quick switcher and the Activity; what opening a room reads (D575).
+- **Code**: one split in the domain (`computeThreadUnread`, `splitShownUnread` of `src/domain/readState.ts`), `ThreadBadge` of `src/ds/RoomRow`; e2e `thread-unread-badge.e2e.ts` and `threads.e2e.ts`, written, not run (D616).
+- **Matrix spec** (D418): not concerned, display only.
+
+## D836. A « @ » button jumps to the unread mentions of a room (asked by Clément, 2026-11-27; completes D575, D605, D692)
 
 « When someone tags me, I need to scroll all messages to find the message. »
 

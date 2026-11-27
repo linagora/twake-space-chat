@@ -576,7 +576,7 @@ test('a user opens a thread from its card and replies in it', async fixtures => 
 })
 
 test('a user replies to, reacts to, edits and deletes their message', async fixtures => {
-  const { screen } = fixtures
+  const { browser, screen } = fixtures
   const stamp = String(Date.now())
   const original = `typo ${stamp}`
   const fixed = `fixed ${stamp}`
@@ -619,6 +619,32 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
   await screen.getByTestId('composer-send').click()
   const reply = screen.getByTestId('message').filter({ hasText: answer })
   await expect(reply.getByTestId('message-quote')).toContainText(fixed)
+  // Reply design B: the caption and the quoted text stand above the bubble,
+  // outside it, and the bubble laid over the ghost hides no quoted word
+  await expect(reply.getByTestId('message-quote')).toContainText(
+    /Reply to\s+alice/i
+  )
+  await expect(reply.getByTestId('message-bubble')).not.toContainText(fixed)
+  expect(
+    await browser.evaluate((text: string) => {
+      const quote = [
+        ...document.querySelectorAll('[data-testid="message-quote"]')
+      ].find(node => node.textContent?.includes(text))
+      const message = quote?.closest('[data-testid="message"]')
+      const bubble = message?.querySelector('[data-testid="message-bubble"]')
+      const words = [...(quote?.querySelectorAll('*') ?? [])]
+        .filter(node => node.textContent === text)
+        .at(-1)
+      if (!quote || !bubble || !words) return null
+      const top = bubble.getBoundingClientRect().top
+      return {
+        isOutside: !bubble.contains(quote),
+        startsAbove: quote.getBoundingClientRect().top < top,
+        // A pixel of rounding
+        wordsClear: words.getBoundingClientRect().bottom <= top + 1
+      }
+    }, fixed)
+  ).toEqual({ isOutside: true, startsAbove: true, wordsClear: true })
   // A click on the quote goes to the message answered
   await reply.getByTestId('message-quote').click()
   await expect(mine).toHaveAttribute('data-highlighted', 'true')

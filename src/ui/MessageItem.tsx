@@ -98,8 +98,8 @@ import { MeetingMessage } from './MeetingMessage'
 import { notifyMessageFailed } from './MessageDialogs'
 import { MessageThreadCard } from './MessageThreadCard'
 import {
-  OriginalMark,
   TranslatedText,
+  TranslationMark,
   useMessageTranslation
 } from './MessageTranslation'
 import { PersonAvatar } from './PersonAvatar'
@@ -119,6 +119,7 @@ import {
   roomListQuery
 } from './queries'
 import { readRecentEmojis, rememberEmoji } from './recentEmojis'
+import { replyCaption } from './replyCaption'
 import { useSendTiming } from './sendTiming'
 import { useSmallPreview, useVideoPoster } from './useAttachmentPreview'
 import { useAutoplay } from './useAutoplay'
@@ -955,9 +956,10 @@ function MessageItemView({
         />
       }
       beforeTime={
-        <OriginalMark
+        <TranslationMark
           translation={translation.shown}
           onShowOriginal={translation.showOriginal}
+          onShowTranslation={translation.showTranslation}
         />
       }
       isOneLine={isDeleted}
@@ -1038,7 +1040,7 @@ function MessageItemView({
       quote={
         replyTo
           ? {
-              author: replyTo.senderName ?? '',
+              ...replyCaption(t, replyTo.senderName ?? ''),
               text:
                 replyTo.text ||
                 t(

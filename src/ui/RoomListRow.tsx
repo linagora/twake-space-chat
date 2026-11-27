@@ -4,7 +4,7 @@ import { Icon, Plus } from '@linagora/twake-icons'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type CallView } from '@/application/useCases/calls'
-import { shownUnreadCount } from '@/domain/readState'
+import { splitShownUnread, shownUnreadCount } from '@/domain/readState'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 
@@ -71,7 +71,8 @@ export const RoomListRow = memo(function RoomListRow({
   // A voice room: its row joins and leaves the call, and shows who is in it
   const isVoice = room.isVoice === true
   const isSelecting = isChecked !== undefined
-  const unreadCount = shownUnreadCount(entry)
+  const { mainCount, hasThreadReplies } = splitShownUnread(entry)
+  const hasMention = entry.unread.mentionCount > 0
   return (
     <RoomRow
       data-testid="room-row"
@@ -88,14 +89,18 @@ export const RoomListRow = memo(function RoomListRow({
       assistantLabel={
         room.hasAssistant === true ? t('rooms.hasAssistant') : undefined
       }
-      unreadCount={unreadCount}
-      hasMention={entry.unread.mentionCount > 0}
+      unreadCount={mainCount}
+      threadLabel={hasThreadReplies ? t('rooms.unreadThreads') : undefined}
+      hasMention={hasMention}
       isMarkedUnread={entry.unread.isMarkedUnread}
       unreadLabel={
         // The dot of a room marked unread, nothing counted (D615)
-        entry.unread.isMarkedUnread && unreadCount === 0
+        entry.unread.isMarkedUnread && mainCount === 0 && !hasMention
           ? t('rooms.markedUnread')
-          : t('rooms.unread', { smart_count: unreadCount })
+          : // « @ » says what waits, replies included
+            t('rooms.unread', {
+              smart_count: hasMention ? shownUnreadCount(entry) : mainCount
+            })
       }
       isSelected={isSelected}
       kind={isAssistant ? undefined : roomBadgeKind(room)}

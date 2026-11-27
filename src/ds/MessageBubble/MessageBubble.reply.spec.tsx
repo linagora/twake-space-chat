@@ -1,0 +1,121 @@
+/** @jest-environment jsdom */
+// Reply design B, asked by Clément, 2026-11-27: what a message answers is no
+// longer inside its bubble. A caption and a ghost bubble with the quoted text
+// stand above it; the name of the sender stays inside.
+import { fireEvent, screen, within } from '@testing-library/react'
+
+import { renderWithTheme } from '@/test/renderWithTheme'
+
+import { MessageBubble, type MessageBubbleProps } from './MessageBubble'
+
+const QUOTED = 'Who brings the cake?'
+const ANSWER = 'Count me in'
+
+const renderBubble = (props: Partial<MessageBubbleProps> = {}): void => {
+  renderWithTheme(
+    <MessageBubble
+      isOwn={false}
+      author="Alice"
+      content={ANSWER}
+      time="10:31"
+      isFirstOfGroup
+      {...props}
+    />
+  )
+}
+
+const bubble = (): HTMLElement => screen.getByTestId('message-bubble')
+const quote = (): HTMLElement => screen.getByTestId('message-quote')
+
+const isBefore = (first: Node, second: Node): boolean =>
+  (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !==
+  0
+
+describe.each([
+  ['of someone else', false],
+  ['of the user', true]
+])('a reply %s', (_, isOwn) => {
+  const reply = (onClick?: () => void): void => {
+    renderBubble({
+      isOwn,
+      quote: { author: 'Bob', text: QUOTED, ...(onClick ? { onClick } : {}) }
+    })
+  }
+
+  it('shows what it answers outside its bubble, before it', () => {
+    reply()
+
+    expect(within(quote()).getByText(QUOTED)).toBeTruthy()
+    expect(quote().textContent).toContain('Bob')
+    expect(bubble().contains(quote())).toBe(false)
+    expect(quote().contains(bubble())).toBe(false)
+    expect(isBefore(quote(), bubble())).toBe(true)
+  })
+
+  it('keeps nothing of the quoted message inside its bubble', () => {
+    reply()
+
+    expect(within(bubble()).getByText(ANSWER)).toBeTruthy()
+    expect(bubble().textContent).not.toContain(QUOTED)
+    expect(bubble().textContent).not.toContain('Bob')
+  })
+
+  it('is one button when it has a click action, reached by keyboard', () => {
+    const onClick = jest.fn()
+    reply(onClick)
+
+    expect(screen.getAllByTestId('message-quote')).toHaveLength(1)
+    const button = screen.getByRole('button', { name: /Who brings the cake/ })
+    expect(button).toBe(quote())
+    expect(button.textContent).toContain('Bob')
+    expect(button.tabIndex).toBe(0)
+    expect(within(button).queryByRole('button')).toBeNull()
+    expect(bubble().contains(button)).toBe(false)
+
+    fireEvent.click(within(button).getByText(QUOTED))
+    fireEvent.click(within(button).getByText(/Bob/))
+    expect(onClick).toHaveBeenCalledTimes(2)
+  })
+
+  it('is no button without a click action', () => {
+    reply()
+
+    expect(
+      screen.queryByRole('button', { name: /Who brings the cake/ })
+    ).toBeNull()
+    expect(bubble().contains(quote())).toBe(false)
+  })
+})
+
+describe('the name of the sender of a reply', () => {
+  it('stays inside the bubble, not with the quote', () => {
+    renderBubble({ quote: { author: 'Bob', text: QUOTED } })
+
+    expect(within(bubble()).getByText('Alice')).toBeTruthy()
+    expect(within(quote()).queryByText('Alice')).toBeNull()
+  })
+})
+
+describe('a reply made of emoji only', () => {
+  it('keeps what it answers outside its bubble, before it', () => {
+    renderBubble({ content: '🎂', quote: { author: 'Bob', text: QUOTED } })
+
+    expect(within(quote()).getByText(QUOTED)).toBeTruthy()
+    expect(bubble().contains(quote())).toBe(false)
+    expect(isBefore(quote(), bubble())).toBe(true)
+  })
+})
+
+describe('a message that answers nothing', () => {
+  it.each([
+    ['no quote', undefined],
+    ['a null quote', null]
+  ])('shows no quote and no « Reply to » with %s', (_, none) => {
+    renderBubble(none === undefined ? {} : { quote: none })
+
+    expect(screen.queryByTestId('message-quote')).toBeNull()
+    expect(screen.queryByText(/Reply to/)).toBeNull()
+    expect(within(bubble()).getByText('Alice')).toBeTruthy()
+    expect(within(bubble()).getByText(ANSWER)).toBeTruthy()
+  })
+})

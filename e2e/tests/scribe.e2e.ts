@@ -161,7 +161,7 @@ test('a reader translates a message of someone else with the Scribe, then reads 
   // A right click opens the menu of the message at the pointer (D234)
   await bubble.getByTestId('message-hover').click({ button: 'right' })
   await screen.getByRole('menuitem', { name: 'Translate with Scribe' }).click()
-  await screen.getByRole('menuitem', { name: 'Into Russian' }).click()
+  await screen.getByRole('menuitem', { name: 'Russian' }).click()
 
   // The answer of the AI of the stack, in place of the text
   await expect(bubble).toContainText('Hello everyone.')
@@ -250,6 +250,26 @@ test('a reader translates a message of someone else with the Scribe, then reads 
   await expect(
     bubble.getByRole('button', { name: 'Translated by Scribe · Show original' })
   ).toHaveCount(0)
+
+  // « Translate » in the same place brings the same translation back,
+  // without asking the Scribe again, and « Original » with it
+  services.asked = ''
+  const again = bubble.getByRole('button', {
+    name: 'Translate · Show translation by Scribe'
+  })
+  await expect(again).toBeVisible()
+  await expect(again).toHaveText('Translate')
+  await expect(bubble.getByTestId('message-show-translation')).toHaveCount(1)
+  // By the keyboard
+  await again.focus()
+  await browser.keyboard.press('Enter')
+  await expect(bubble).toContainText('Hello everyone.')
+  await expect(bubble).not.toContainText('Who comes tomorrow?')
+  await expect(bubble.getByTestId('message-show-translation')).toHaveCount(0)
+  await mark.click()
+  await expect(bubble).toContainText('Who comes tomorrow?')
+  await expect(again).toBeVisible()
+  expect(services.asked).toBe('')
   // Local only: nothing went to the room
   await expect(messages).toHaveCount(1)
 })
@@ -283,9 +303,9 @@ test('a reader translates a message of someone else into one of the languages ad
     'Mongolian'
   ])
     await expect(
-      screen.getByRole('menuitem', { name: `Into ${language}` })
+      screen.getByRole('menuitem', { name: language, exact: true })
     ).toBeVisible()
-  await screen.getByRole('menuitem', { name: 'Into Mongolian' }).click()
+  await screen.getByRole('menuitem', { name: 'Mongolian' }).click()
 
   // Translated: its mark back to the original is there
   await expect(

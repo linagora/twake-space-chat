@@ -100,6 +100,18 @@ const shownAsTranslated = (): HTMLElement[] =>
     name: 'Translated by Scribe · Show original'
   })
 
+/** The way back to a translation, after « Original » (2026-11-27). */
+const AGAIN = 'Translate · Show translation by Scribe'
+
+const translateAgainButtons = (): HTMLElement[] =>
+  screen.queryAllByTestId('message-show-translation')
+
+const pressOriginal = (): void => {
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Translated by Scribe · Show original' })
+  )
+}
+
 beforeEach(setUpPage)
 afterEach(tearDownPage)
 
@@ -178,6 +190,83 @@ describe('a message of someone else in another language', () => {
     await pane.settled()
     expect(screen.getByText(FRENCH)).toBeTruthy()
     expect(screen.queryByText(englishOf(FRENCH))).toBeNull()
+    expect(asked(pane)).toEqual([FRENCH])
+  })
+
+  it('after « Original », « Translate » shows the same translation again, as often as wanted, not asked again', async () => {
+    const message = fromPeer(FRENCH)
+    const pane = await open([message])
+    show(message.id)
+    await screen.findByText(englishOf(FRENCH))
+
+    for (let round = 0; round < 2; round += 1) {
+      pressOriginal()
+      fireEvent.click(await screen.findByRole('button', { name: AGAIN }))
+
+      expect(await screen.findByText(englishOf(FRENCH))).toBeTruthy()
+      expect(screen.queryByText(FRENCH)).toBeNull()
+      expect(shownAsTranslated()).toHaveLength(1)
+      expect(translateAgainButtons()).toEqual([])
+    }
+    await pane.settled()
+    expect(asked(pane)).toEqual([FRENCH])
+  })
+
+  it('« Original » on a translation asked by hand, before any automatic one, keeps the message in its language, even after another room', async () => {
+    const message = fromPeer(FRENCH)
+    const pane = await open([message], {
+      otherRoom: [fromPeer('Nothing to see here')]
+    })
+    // Asked from the menu while the message is not on screen yet
+    fireEvent.click(screen.getByRole('button', { name: 'Message actions' }))
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Translate with Scribe' })
+    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'English' }))
+    await screen.findByText(englishOf(FRENCH))
+    pressOriginal()
+    await screen.findByText(FRENCH)
+
+    show(message.id)
+    await pane.settled()
+    expect(asked(pane)).toEqual([FRENCH])
+
+    pane.open(OTHER_ROOM)
+    await screen.findByText('Nothing to see here')
+    pane.open(ROOM)
+    await screen.findByText(FRENCH)
+    show(message.id)
+    await pane.settled()
+    expect(screen.getByText(FRENCH)).toBeTruthy()
+    expect(screen.queryByText(englishOf(FRENCH))).toBeNull()
+    expect(asked(pane)).toEqual([FRENCH])
+  })
+
+  it('after « Original » and another room, the original stays, « Translate » is offered and brings the translation back', async () => {
+    const message = fromPeer(FRENCH)
+    const pane = await open([message], {
+      otherRoom: [fromPeer('Nothing to see here')]
+    })
+    show(message.id)
+    await screen.findByText(englishOf(FRENCH))
+    pressOriginal()
+    await screen.findByText(FRENCH)
+
+    pane.open(OTHER_ROOM)
+    await screen.findByText('Nothing to see here')
+    expect(translateAgainButtons()).toEqual([])
+    pane.open(ROOM)
+    await screen.findByText(FRENCH)
+    show(message.id)
+    await pane.settled()
+
+    // Never re-applied by itself
+    expect(screen.getByText(FRENCH)).toBeTruthy()
+    expect(screen.queryByText(englishOf(FRENCH))).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: AGAIN }))
+    expect(await screen.findByText(englishOf(FRENCH))).toBeTruthy()
+    expect(shownAsTranslated()).toHaveLength(1)
+    await pane.settled()
     expect(asked(pane)).toEqual([FRENCH])
   })
 })
@@ -328,6 +417,31 @@ describe('one request per message', () => {
     expect(screen.queryByText(englishOf(FRENCH_TOO))).toBeNull()
     expect(asked(pane)).toEqual([FRENCH])
   })
+
+  it('a message edited after « Original » drops the old translation: its new text, no « Translate », even after another room', async () => {
+    const message = fromPeer(FRENCH)
+    const pane = await open([message], {
+      otherRoom: [fromPeer('Nothing to see here')]
+    })
+    show(message.id)
+    await screen.findByText(englishOf(FRENCH))
+    pressOriginal()
+    await screen.findByRole('button', { name: AGAIN })
+
+    await pane.receive(ROOM, [{ ...message, text: FRENCH_TOO, isEdited: true }])
+
+    expect(await screen.findByText(FRENCH_TOO)).toBeTruthy()
+    expect(translateAgainButtons()).toEqual([])
+    pane.open(OTHER_ROOM)
+    await screen.findByText('Nothing to see here')
+    pane.open(ROOM)
+    await screen.findByText(FRENCH_TOO)
+    show(message.id)
+    await pane.settled()
+    expect(translateAgainButtons()).toEqual([])
+    expect(screen.queryByText(englishOf(FRENCH))).toBeNull()
+    expect(asked(pane)).toEqual([FRENCH])
+  })
 })
 
 describe('the brakes on the Scribe', () => {
@@ -345,6 +459,7 @@ describe('the brakes on the Scribe', () => {
     await pane.settled()
     // The first is still being answered: the second waits
     expect(asked(pane)).toEqual([FRENCH])
+    expect(translateAgainButtons()).toEqual([])
 
     scribe.release()
 
@@ -369,6 +484,7 @@ describe('the brakes on the Scribe', () => {
 
     expect(screen.getByText(FRENCH)).toBeTruthy()
     expect(shownAsTranslated()).toEqual([])
+    expect(translateAgainButtons()).toEqual([])
     // No toast, no line of error: the user asked nothing
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByText(/could not translate/i)).toBeNull()

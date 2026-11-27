@@ -98,16 +98,18 @@ settled in silence (D620).
   and a room open to the members of its space follows it (a `restricted` rule
   names the new space, or falls back to invite-only out of any space).
 - **Unread**: computed by the client, not by the server (Synapse sends none
-  with sliding sync): one count per room, main timeline plus the threads the user
-  takes part in (`src/domain/readState.ts`); a thread reply notifies the tab
-  only as it counts there (`shouldNotify`, D752). « Mark as read » sends a receipt for
+  with sliding sync): the count of a room, in the totals, is the main timeline
+  plus the threads the user takes part in (`src/domain/readState.ts`); its row
+  tells them apart, the number for the main timeline alone and a thread icon
+  for the threads (D835); a thread reply notifies the tab only as it counts
+  there (`shouldNotify`, D752). « Mark as read » sends a receipt for
   the main timeline and for every unread thread. On its own a timeline reads
   only what it shows (`useReadOnScreen`, D558, D575): up to the last message
   fully on screen, to its latest event at its end, a thread only from its window,
   while the page is visible, used in the last 30 s and focused (in the frame of
   Twake Space, used alone). With unread mentions, a round « @ » button over
   the conversation jumps to the oldest one, in the thread window for a reply
-  (`ui/useJumpToMention`, Dxxx). An unread reply in a thread the user takes part
+  (`ui/useJumpToMention`, D836). An unread reply in a thread the user takes part
   in folds its window at the bottom right, with the count, on every screen
   (D692, `app.threads.fetchUnreadThreads`); what scrolls under the windows ends
   above their tabs while one is there (`FloatingWindowsGap`, D785). The client

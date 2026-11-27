@@ -25,6 +25,7 @@ import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { formatTime } from './format'
 import { RoomImageViewer } from './lazyPanels'
+import { replyCaption } from './replyCaption'
 import { useSmallPreview } from './useAttachmentPreview'
 import { useAutoplay } from './useAutoplay'
 import { useI18n } from './useI18n'
@@ -272,7 +273,7 @@ export function ImageAlbum({
       quote={
         first.replyTo
           ? {
-              author: first.replyTo.senderName ?? '',
+              ...replyCaption(t, first.replyTo.senderName ?? ''),
               text: first.replyTo.text || t('chat.quoteUnavailable')
             }
           : null

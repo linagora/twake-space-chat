@@ -25,11 +25,11 @@ import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { capitalisedName } from '@/ds/capitalisedName'
 import { useMenuAtPointer } from '@/ds/menuAtPointer'
 import { rem } from '@/ds/rem'
-import { oneLine } from '@/ds/text'
 
 import { CAN_HOVER, CANNOT_HOVER } from '../hover'
 import { EASE_OUT } from '../motion'
 import { ForwardedMark, ShieldMark } from './ForwardedMark'
+import { ReplyQuote, bubbleUnderQuote, type Quote } from './ReplyQuote'
 
 /** A stronger tint that settles on the highlight: the eye finds the message after a jump. */
 const settling = keyframes({ from: { opacity: 1 }, to: { opacity: 0 } })
@@ -85,9 +85,9 @@ export interface MessageBubbleProps {
   isLastOfGroup?: boolean
   /** One-to-one room: nobody to tell apart, no name; the avatar stays (D519). */
   isHideAuthor?: boolean
-  /** The message this one answers, shown above the text; a click goes to it. */
-  quote?: { author: string; text: string; onClick?: () => void } | null
-  /** « Forwarded message »: a line at the top of the bubble, above the quote. */
+  /** The message this one answers, shown above the bubble (`ReplyQuote`). */
+  quote?: Quote | null
+  /** « Forwarded message »: a line at the top of the bubble. */
   forwardedLabel?: string | null
   /**
    * What the encryption did not vouch for (« Not encrypted », « Sent from an
@@ -296,6 +296,7 @@ function MessageBubbleView({
   // Under an image, a GIF or a poll, the time closes the bubble
   const hasChildren = Children.toArray(children).length > 0
   const hasBottomRow = hasChildren && !isOneLine
+  const underQuote = bubbleUnderQuote(theme, !!quote, !!jumboEmoji)
   // A thread row takes the foot of the bubble: the reactions go under it
   // (`ThreadSlot`), the time stays alone
   const timeReactions = thread ? undefined : reactions
@@ -541,6 +542,15 @@ function MessageBubbleView({
             gap: 0.5
           }}
         >
+          {quote ? (
+            <ReplyQuote
+              quote={quote}
+              onRight={onRight}
+              // Past the place of the avatar
+              indent={onRight ? 0 : AVATAR_SIZE + AVATAR_GAP}
+              isFlat={!!jumboEmoji}
+            />
+          ) : null}
           {/* The avatar and the « … » stand at the foot of the bubble, never
             of its reactions */}
           <Box
@@ -587,7 +597,12 @@ function MessageBubbleView({
                 // The ring of the faces of the thread row takes it
                 '--bubble-color': bubbleColor,
                 backgroundColor: jumboEmoji ? 'transparent' : bubbleColor,
-                boxShadow: jumboEmoji ? 'none' : '0 1px 1px rgba(0, 0, 0, 0.1)',
+                boxShadow: jumboEmoji
+                  ? 'none'
+                  : [underQuote.ring, '0 1px 1px rgba(0, 0, 0, 0.1)']
+                      .filter(Boolean)
+                      .join(', '),
+                ...underQuote.sx,
                 // Inside Twake Space the page is that paper too: a line sets
                 // the bubble of someone else apart, as its tiles and cards
                 ...(isOwn || jumboEmoji
@@ -596,7 +611,7 @@ function MessageBubbleView({
                       'html[data-embedded] &': {
                         outline: `1px solid ${palette.divider}`,
                         outlineOffset: '-1px',
-                        boxShadow: 'none'
+                        boxShadow: underQuote.ring ?? 'none'
                       }
                     })
               }}
@@ -631,32 +646,6 @@ function MessageBubbleView({
               ) : null}
               <ShieldMark label={shieldLabel} />
               <ForwardedMark label={forwardedLabel} />
-              {quote ? (
-                <Box
-                  data-testid="message-quote"
-                  {...(quote.onClick
-                    ? { component: ButtonBase, onClick: quote.onClick }
-                    : {})}
-                  sx={{
-                    display: 'block',
-                    width: '100%',
-                    textAlign: 'start',
-                    mb: 0.5,
-                    pl: 1,
-                    borderLeft: 3,
-                    borderColor: 'primary.main',
-                    color: 'text.secondary',
-                    typography: 'body2'
-                  }}
-                >
-                  <Box dir="auto" sx={{ fontWeight: 500, ...oneLine }}>
-                    {quote.author}
-                  </Box>
-                  <Box dir="auto" sx={oneLine}>
-                    {quote.text}
-                  </Box>
-                </Box>
-              ) : null}
               {/* The time always on its own line under the text, on the
                   right (its `ml: auto`), a one-word message too (Clément,
                   2026-11-23) */}

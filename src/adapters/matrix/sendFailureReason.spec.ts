@@ -349,7 +349,8 @@ describe('a send that fails reaches the error reporting once, by its codes alone
     expect(reports.mock.calls[0]?.[1]).toEqual({
       errcode: 'M_FORBIDDEN',
       httpStatus: 403,
-      errorClass: 'MatrixError'
+      errorClass: 'MatrixError',
+      eventType: 'm.room.message'
     })
     expect(leaked()).not.toContain(ROOM_ID)
     expect(leaked()).not.toContain('example.org')
@@ -423,7 +424,8 @@ describe('a send that fails reaches the error reporting once, by its codes alone
     expect(reports.mock.calls[0]?.[1]).toEqual({
       errcode: 'M_FORBIDDEN',
       httpStatus: 403,
-      errorClass: 'MatrixError'
+      errorClass: 'MatrixError',
+      eventType: 'm.room.message'
     })
     expect(leaked()).not.toContain(ROOM_ID)
     expect(leaked()).not.toContain(FILE.name)
