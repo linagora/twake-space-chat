@@ -4,7 +4,7 @@ import { type ReactElement } from 'react'
 
 import { Box, Typography } from '@linagora/twake-mui'
 
-import { ThreadBadge, UnreadBadge } from '@/ds/RoomRow/RoomRow'
+import { UnreadMarks } from '@/ds/RoomRow/RoomRow'
 import { ExpandMore } from '@/ds/icons'
 import { CHEVRON_TURN } from '@/ds/motion'
 
@@ -65,16 +65,8 @@ export function SectionTitle({
           <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
             {children}
           </Box>
-          {folded?.threadLabel ? (
-            <ThreadBadge label={folded.threadLabel} />
-          ) : null}
-          {folded && (folded.count > 0 || folded.hasMention) ? (
-            <UnreadBadge
-              count={folded.count}
-              hasMention={folded.hasMention}
-              label={folded.label}
-              data-testid="section-unread"
-            />
+          {folded ? (
+            <UnreadMarks {...folded} data-testid="section-unread" />
           ) : null}
           <ExpandMore
             width={18}

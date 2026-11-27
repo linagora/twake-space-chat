@@ -152,6 +152,37 @@ function useFolderCreatedToast(folderCreated: string | undefined): void {
   }, [folderCreated, t])
 }
 
+/**
+ * What a folded section says is unread, in the shapes of a row: the number of
+ * the main timelines of its rooms, their « @ » and the thread icon. Counted
+ * rooms only: no grey count on a section.
+ *
+ * Used by: RoomList (the title of a section that folds).
+ */
+function sectionUnread(
+  entries: readonly RoomListEntry[],
+  t: ReturnType<typeof useI18n>['t']
+): NonNullable<SectionTitleProps['unread']> {
+  const total = computeTotalUnread(entries.map(entry => entry.unread))
+  const { mainCount, hasThreadReplies } = splitShownUnread({
+    unread: total,
+    threadCount: entries.reduce(
+      (sum, entry) => sum + (entry.threadCount ?? 0),
+      0
+    )
+  })
+  const hasMention = total.mentionCount > 0
+  return {
+    count: mainCount,
+    hasMention,
+    // « @ » says what waits, replies included
+    label: t('rooms.unread', {
+      smart_count: hasMention ? total.unreadCount : mainCount
+    }),
+    threadLabel: hasThreadReplies ? t('rooms.unreadThreads') : undefined
+  }
+}
+
 export function RoomList(): ReactElement {
   const { t, lang } = useI18n()
   const { app, accountKey, userId } = useChatApp()
@@ -1134,33 +1165,11 @@ export function RoomList(): ReactElement {
             )
           }
           const expander = sectionExpander(fold.section)
-          const total = computeTotalUnread(
-            fold.entries.map(entry => entry.unread)
-          )
-          // No grey count on a section: the counted rooms only
-          const { mainCount, hasThreadReplies } = splitShownUnread({
-            unread: total,
-            threadCount: fold.entries.reduce(
-              (sum, entry) => sum + (entry.threadCount ?? 0),
-              0
-            )
-          })
           return (
             <Fragment key={title}>
               <SectionTitle
                 expander={expander}
-                unread={{
-                  count: mainCount,
-                  hasMention: total.mentionCount > 0,
-                  // « @ » says what waits, replies included
-                  label: t('rooms.unread', {
-                    smart_count:
-                      total.mentionCount > 0 ? total.unreadCount : mainCount
-                  }),
-                  threadLabel: hasThreadReplies
-                    ? t('rooms.unreadThreads')
-                    : undefined
-                }}
+                unread={sectionUnread(fold.entries, t)}
               >
                 {title}
               </SectionTitle>

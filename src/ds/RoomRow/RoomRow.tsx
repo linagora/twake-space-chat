@@ -321,39 +321,47 @@ export function UnreadBadge({
 }
 
 /**
- * The thread icon that says followed threads have unread replies, beside or
- * in place of the `UnreadBadge`, as large as it. Blue, grey when muted
- * (D187). A plain render of props.
+ * What a row or a folded section says is unread: the thread icon when
+ * followed threads have unread replies, as large as the badge, then the
+ * `UnreadBadge` of the count, « @ » or the dot. Nothing when none. Blue, grey
+ * when muted (D187). A plain render of props.
  *
  * Used by: RoomRow, SectionTitle.
  */
-export function ThreadBadge({
-  isMuted = false,
-  isLarge = false,
-  label
-}: {
-  isMuted?: boolean
-  isLarge?: boolean
-  /** Its accessible name. */
-  label: string
+export function UnreadMarks({
+  threadLabel,
+  'data-testid': testId,
+  ...badge
+}: Parameters<typeof UnreadBadge>[0] & {
+  /** The thread icon shows, named so; absent: none. */
+  threadLabel?: string
 }): ReactElement {
+  const { count, hasMention, isDot, isMuted, isLarge } = badge
   const size = rem(isLarge ? 20 : 16)
   return (
-    <Box
-      component="span"
-      role="img"
-      aria-label={label}
-      data-gives-way
-      sx={{
-        color: isMuted ? 'text.secondary' : 'primary.main',
-        flexShrink: 0,
-        display: 'inline-flex',
-        // Follows the text size setting, as the badge (D261)
-        '& svg': { width: size, height: size }
-      }}
-    >
-      <Icon icon={Thread} />
-    </Box>
+    <>
+      {threadLabel ? (
+        <Box
+          component="span"
+          // A picture of its own, named: never part of the count
+          role="img"
+          aria-label={threadLabel}
+          data-gives-way
+          sx={{
+            color: isMuted ? 'text.secondary' : 'primary.main',
+            flexShrink: 0,
+            display: 'inline-flex',
+            // Follows the text size setting, as the badge (D261)
+            '& svg': { width: size, height: size }
+          }}
+        >
+          <Icon icon={Thread} />
+        </Box>
+      ) : null}
+      {count > 0 || hasMention || isDot ? (
+        <UnreadBadge {...badge} data-testid={testId} />
+      ) : null}
+    </>
   )
 }
 
@@ -478,26 +486,19 @@ export function RoomRow({
   // The line under the name, and the time: 13 px, 11 px in compact so the
   // name stands out (D589, D599); rem() keeps the text size setting (D261)
   const detailSize = isDense ? rem(11) : rem(13)
-  // Red with a mention, blue otherwise; grey when muted (D187)
-  const isMuted = Boolean(mutedLabel)
-  const badge = (
-    <>
-      {hasThread ? (
-        <ThreadBadge isMuted={isMuted} isLarge={!isDense} label={threadLabel} />
-      ) : null}
-      {isCounted || isDot ? (
-        <UnreadBadge
-          count={unreadCount}
-          hasMention={hasMention}
-          isMuted={isMuted}
-          isDot={isDot}
-          isLarge={!isDense}
-          label={unreadLabel}
-          data-testid={isDot ? 'unread-dot' : 'unread-badge'}
-        />
-      ) : null}
-    </>
-  )
+  const badge = isUnread ? (
+    <UnreadMarks
+      threadLabel={threadLabel}
+      count={unreadCount}
+      hasMention={hasMention}
+      // Red with a mention, blue otherwise; grey when muted (D187)
+      isMuted={Boolean(mutedLabel)}
+      isDot={isDot}
+      isLarge={!isDense}
+      label={unreadLabel}
+      data-testid={isDot ? 'unread-dot' : 'unread-badge'}
+    />
+  ) : null
   const firstLine = preview ? firstPreviewLine(preview) : ''
   // Whether lines show under the name; the height does not depend on it
   const hasDetails =

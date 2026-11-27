@@ -139,7 +139,7 @@ export interface ThreadUnread {
 
 export function computeThreadUnread(
   state: RoomReadState,
-  flags: RoomFlags = NO_FLAGS
+  flags: RoomFlags
 ): ThreadUnread {
   const replies = countRoomUnread(state).unreadCount - state.main.unreadCount
   return {
