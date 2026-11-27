@@ -229,12 +229,15 @@ describe('the ghost bubble of a reply', () => {
     const avatarColumn = there(row.firstElementChild)
     const place = px(styleOf(avatarColumn, 'width')) + px(styleOf(row, 'gap'))
     expect(place).toBeGreaterThan(0)
-    expect(px(styleOf(quoteBox(), 'padding-left'))).toBe(place)
+    // The logical side: with dir=rtl the avatar column is on the right
+    expect(styleOf(quoteBox(), 'padding-left')).toBe('')
+    expect(px(styleOf(quoteBox(), 'padding-inline-start'))).toBe(place)
   })
 
-  it('has no indent on an own reply, on the right', () => {
+  it('has no indent on an own reply, on the far side', () => {
     renderBubble({ ...reply, isOwn: true })
 
     expect(px(styleOf(quoteBox(), 'padding-left'))).toBe(0)
+    expect(px(styleOf(quoteBox(), 'padding-inline-start'))).toBe(0)
   })
 })

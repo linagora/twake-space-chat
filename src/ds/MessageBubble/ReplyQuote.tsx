@@ -82,7 +82,7 @@ export function bubbleUnderQuote(
  *
  * Used by: `MessageBubble` (messages and albums).
  *
- * @param indent The place of the avatar on the left, in px.
+ * @param indent The place of the avatar at the start of the line, in px.
  * @param isFlat No overlap: the message has no bubble to lay over the ghost
  * (emoji only).
  */
@@ -103,7 +103,8 @@ export function ReplyQuote({
   return (
     <Box
       sx={{
-        pl: `${String(indent)}px`,
+        // Logical side: with dir=rtl the avatar column is on the right
+        paddingInlineStart: `${String(indent)}px`,
         maxWidth: '100%',
         minWidth: 0,
         boxSizing: 'border-box',
