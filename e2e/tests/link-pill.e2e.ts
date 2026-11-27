@@ -175,3 +175,46 @@ test('a phone number of a bubble is the pill of the links, with a phone icon, ne
   expect(hovered.decoration).toBe('none')
   expect(hovered.background).not.toBe(atRest.background)
 })
+
+// Clément, 2026-11-27: a bare address wider than the bubble stays on one
+// line, its end cut with « … »; the text stays whole.
+test('a long bare address of a bubble stays on one line, cut at its end', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Long link ${String(Date.now())}`
+  const url = `https://www.figma.com/design/${'6Sf5ux54xWxOjwN3j7gL78'.repeat(8)}?node-id=4521-18973`
+  await createRoom(name, `See ${url} today`)
+  await browser.setViewport({ width: 390, height: 844 })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const link = screen.getByRole('link', { name: url })
+  await expect(link).toBeVisible({ timeout: 30_000 })
+
+  const look = await browser.evaluate(() => {
+    const link = document.querySelector<HTMLElement>(
+      '[data-testid="message-link"]'
+    )!
+    const bubble = link.closest('[data-testid="message-bubble"]')!
+    const box = link.getBoundingClientRect()
+    const around = bubble.getBoundingClientRect()
+    return {
+      text: link.textContent,
+      title: link.title,
+      lines: link.getClientRects().length,
+      height: box.height,
+      lineHeight: parseFloat(getComputedStyle(link).lineHeight),
+      inside: box.left >= around.left && box.right <= around.right,
+      onScreen: around.right <= window.innerWidth,
+      cut: link.scrollWidth > link.clientWidth,
+      textOverflow: getComputedStyle(link).textOverflow
+    }
+  })
+  expect(look.text).toBe(url)
+  expect(look.title).toBe(url)
+  expect(look.lines).toBe(1)
+  expect(look.height).toBeLessThan(look.lineHeight * 1.5)
+  expect(look.inside).toBe(true)
+  expect(look.onScreen).toBe(true)
+  expect(look.cut).toBe(true)
+  expect(look.textOverflow).toBe('ellipsis')
+})
