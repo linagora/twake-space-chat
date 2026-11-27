@@ -1222,6 +1222,12 @@
     "editTitle": "Sửa cuộc thăm dò",
     "save": "Lưu"
   },
+  "task": {
+    "created": "Đã tạo công việc",
+    "open": "Mở công việc",
+    "unavailable": "Không thể mở Twake Tasks tại đây.",
+    "openTasks": "Mở Twake Tasks"
+  },
   "meeting": {
     "schedule": "Lên lịch họp",
     "unavailable": "Không thể mở Twake Calendar tại đây.",

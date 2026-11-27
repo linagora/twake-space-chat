@@ -1,8 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
-import { Button, Snackbar } from '@linagora/twake-mui'
-
 import {
   type AnnouncedMeeting,
   announceMeeting,
@@ -12,12 +10,13 @@ import {
 } from '@/domain/meeting'
 
 import { type MeetingEnd } from './MeetingDialog'
+import { RefusedTabNotice } from './RefusedTabNotice'
 import { inputOf } from './analyticsCapture'
-import { openTab, signInThenOpen } from './calendarTab'
 import { useChatApp } from './chatAppContext'
+import { openTab, signInThenOpen } from './intentTab'
 import { MeetingDialog } from './lazyPanels'
 import { meetingAttendeesQuery, readAddressBookOnce } from './queries'
-import { type Translate, useI18n } from './useI18n'
+import { useI18n } from './useI18n'
 
 /** « Schedule a meeting » in the « + » of the composer, and what it opens. */
 export interface ScheduleMeeting {
@@ -130,7 +129,10 @@ export function useScheduleMeeting(
         {isOpen ? <MeetingDialog roomId={roomId} onClose={end} /> : null}
         {refusedTab ? (
           <RefusedTabNotice
-            t={t}
+            message={t('meeting.unavailable')}
+            openLabel={t('meeting.openCalendar')}
+            testId="meeting-tab-refused"
+            linkTestId="meeting-open-calendar"
             url={refusedTab}
             onClose={() => {
               setRefusedTab(null)
@@ -140,36 +142,4 @@ export function useScheduleMeeting(
       </>
     )
   }
-}
-
-/** The form of Calendar one click away, when the browser refused its tab. */
-function RefusedTabNotice({
-  t,
-  url,
-  onClose
-}: {
-  t: Translate
-  url: string
-  onClose: () => void
-}): ReactElement {
-  return (
-    <Snackbar
-      open
-      message={t('meeting.unavailable')}
-      data-testid="meeting-tab-refused"
-      onClose={onClose}
-      action={
-        <Button
-          component="a"
-          href={url}
-          target="_blank"
-          rel="noopener"
-          data-testid="meeting-open-calendar"
-          onClick={onClose}
-        >
-          {t('meeting.openCalendar')}
-        </Button>
-      }
-    />
-  )
 }

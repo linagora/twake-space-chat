@@ -15,6 +15,8 @@ declare global {
     TWAKE_MAIL_URL?: string
     /** Twake Calendar: « Schedule a meeting » of a room opens its form. */
     TWAKE_CALENDAR_URL?: string
+    /** Twake Tasks: « Create a task » of a message opens its form. */
+    TWAKE_TASKS_URL?: string
     PUBLIC_PAGES_URL?: string
     SSO_URL?: string
     SSO_CLIENT_ID?: string
@@ -48,6 +50,7 @@ export interface AppConfig {
   /** Twake Mail, where « Send an e-mail » of a profile opens; null: none. */
   twakeMailUrl: string | null
   twakeCalendarUrl: string | null
+  twakeTasksUrl: string | null
   /**
    * The Release notes room of the deployment, an id or an alias with its
    * server, where « Reload » of the new version dialog lands; null: none.
@@ -173,6 +176,7 @@ export function readConfig(
     twakeProxyUrl: readServiceUrl(source.TWAKE_PROXY_URL),
     twakeMailUrl: readBaseUrl(source.TWAKE_MAIL_URL),
     twakeCalendarUrl: readBaseUrl(source.TWAKE_CALENDAR_URL),
+    twakeTasksUrl: readBaseUrl(source.TWAKE_TASKS_URL),
     publicPagesUrl: readBaseUrl(source.PUBLIC_PAGES_URL),
     releaseNotesRoom: readRoomIdOrAlias(source.RELEASE_NOTES_ROOM),
     sso:

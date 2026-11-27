@@ -1,4 +1,7 @@
 /** @jest-environment jsdom */
+import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
+import { sso } from '@/adapters/drive/testing'
+import { TwakeTaskCreator } from '@/adapters/tasks/TwakeTaskCreator'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type TwakeServices } from '@/domain/twakeServices'
 
@@ -35,7 +38,8 @@ const consentStore: ConsentStore = {
 
 function wire(
   appConfig: Partial<AppConfig>,
-  twakeServices: Partial<TwakeServices> = {}
+  twakeServices: Partial<TwakeServices> = {},
+  workplace: WorkplaceStack | null = null
 ): ReturnType<typeof wireChatApp>['app'] {
   const { app } = wireChatApp(
     { ...config, ...appConfig } as AppConfig,
@@ -46,7 +50,7 @@ function wire(
     } as never,
     { ...services, ...twakeServices } as TwakeServices,
     {
-      workplace: null,
+      workplace,
       isDeployment: true,
       isLastAccount: () => Promise.resolve(true),
       leaveOtherCalls: () => Promise.resolve()
@@ -69,5 +73,22 @@ describe('the consent of a deployment', () => {
 
     expect(withSentry.settings.analyticsConsent).not.toBeNull()
     expect(without.settings.analyticsConsent).not.toBeNull()
+  })
+})
+
+// ToM-Private#13: the stack of the workplace sends « Create a task » to Tasks
+describe('the form of Twake Tasks', () => {
+  it('is served by the stack of the workplace', () => {
+    const workplace = new WorkplaceStack(
+      'https://{workplaceFqdn}',
+      sso,
+      'alice'
+    )
+
+    expect(wire({}, {}, workplace).taskCreator).toBeInstanceOf(TwakeTaskCreator)
+  })
+
+  it('is none without it: Tasks opens in a tab', () => {
+    expect(wire({}).taskCreator).toBeNull()
   })
 })

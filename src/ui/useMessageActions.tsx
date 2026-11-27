@@ -68,6 +68,7 @@ import {
 } from './queries'
 import { showToast } from './toasts'
 import { toggleReactionAtOnce } from './toggleReactionAtOnce'
+import { useCreateTask } from './useCreateTask'
 import { useI18n, type Translate } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
 
@@ -93,6 +94,8 @@ export interface MessageActions {
   onForwardMany?: (messages: readonly Message[]) => void
   /** Absent without an assistant, and in its own room (D74). */
   onAskAssistant?: (task?: AssistantTask) => void
+  /** The form of Twake Tasks, prefilled with the message (`useCreateTask`). */
+  onCreateTask?: (event: MouseEvent) => void
   onReport?: () => void
   /** Only for a corrected message: its earlier versions. */
   onShowVersions?: () => void
@@ -265,6 +268,7 @@ export function useMessageActions(
     hasAssistant && !isAssistantRoom && !isEmbedded()
       ? app.assistant.askAssistant
       : null
+  const { actionFor: createTaskFor, dialog: taskDialog } = useCreateTask(roomId)
   const { data: saved } = useQuery(savedQuery(app, accountKey))
   // A string: the memo below changes only when the room changes what it
   // lets the Scribe do, not on every change of the room list
@@ -542,6 +546,7 @@ export function useMessageActions(
                   return navigate(`/rooms/${encodeURIComponent(result.roomId)}`)
                 })
               },
+        onCreateTask: createTaskFor(message),
         onReport: message.isOwn
           ? undefined
           : () => {
@@ -609,6 +614,7 @@ export function useMessageActions(
     canRedact,
     copyLink,
     copyText,
+    createTaskFor,
     isScribeReady,
     navigate,
     pinnedKey,
@@ -757,6 +763,7 @@ export function useMessageActions(
     },
     dialog: (
       <>
+        {taskDialog}
         <MessageDialogs
           roomId={roomId}
           dialog={messageDialog}

@@ -1,6 +1,7 @@
 // Local design system: the dialog that holds the picker of Twake Drive, an
 // iframe another script puts in it (cozy-interapp, D36), or another intent
-// (the composer of Twake Mail, D65, the form of Twake Calendar, D672). The
+// (the composer of Twake Mail, D65, the forms of Twake Calendar, D672, and of
+// Twake Tasks). The
 // service draws its own title, and its close button once ready. Candidate
 // for twake-ui.
 import {
@@ -27,8 +28,10 @@ export interface IntentDialogProps {
   /** Where the picker goes, once the dialog is shown. */
   onContainer: (element: HTMLDivElement | null) => void
   /**
-   * A progress bar of that name, centred, while Chat prepares what it asks
-   * the service for (the attendees of a meeting); the service comes after.
+   * A progress bar of that name, centred over the box: while Chat prepares
+   * what it asks the service for (the attendees of a meeting), or while the
+   * service loads (the form of Twake Tasks). Clicks go through it to the
+   * service: one that asks to sign in never says it is ready.
    */
   loadingLabel?: string
   /**
@@ -40,7 +43,7 @@ export interface IntentDialogProps {
    * Prefix of its test ids: another intent in the same dialog. A closed
    * set, so that no caller names it after a service, a file or a person.
    */
-  name?: 'drive' | 'mail-compose' | 'meeting'
+  name?: 'drive' | 'mail-compose' | 'meeting' | 'task'
   /**
    * Only the service closes it (« Save & close » of Twake Mail): a click
    * beside it or Escape would drop what is being written.
@@ -158,10 +161,10 @@ export function IntentDialog({
             border: 0
           }
         }}
-      >
-        {loadingLabel ? <Loading label={loadingLabel} /> : null}
-      </Box>
-      {/* A sibling of the box: cozy-interapp owns what is inside it */}
+      />
+      {/* Siblings of the box: cozy-interapp owns what is inside it, and its
+      iframe, 100% high, would be pushed down by anything above it */}
+      {loadingLabel ? <Loading label={loadingLabel} /> : null}
       {placeholder ? (
         <Box sx={{ position: 'absolute', inset: 0 }}>{placeholder}</Box>
       ) : null}
@@ -179,12 +182,14 @@ export function IntentDialog({
   )
 }
 
-/** A progress bar, centred in the box. */
+/** A progress bar, centred over the dialog, that takes no click. */
 function Loading({ label }: { label: string }): ReactElement {
   return (
     <Box
       sx={{
-        height: '100%',
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: 'none',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center'

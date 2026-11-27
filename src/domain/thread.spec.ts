@@ -36,6 +36,42 @@ describe('computeThreadTitle', () => {
     expect(title.endsWith('…')).toBe(true)
   })
 
+  it.each([
+    ['a Windows line end', 'Release plan  \r\nstep 1'],
+    ['a lone carriage return', 'Release plan\rstep 1'],
+    ['spaces ending the first line', 'Release plan \t \nstep 1']
+  ])('ends with its first line, with %s', (_case, text) => {
+    expect(computeThreadTitle(text)).toBe('Release plan')
+  })
+
+  it('keeps 100 characters whole, spaces after them not counted', () => {
+    const line = 'a'.repeat(100)
+
+    expect(computeThreadTitle(`${line}   \nmore`)).toBe(line)
+  })
+
+  it('cuts 101 characters to 99 and an ellipsis', () => {
+    expect(computeThreadTitle('a'.repeat(101))).toBe(`${'a'.repeat(99)}…`)
+  })
+
+  it('leaves no space before the ellipsis', () => {
+    expect(computeThreadTitle(`${'a'.repeat(98)} bbb`)).toBe(
+      `${'a'.repeat(98)}…`
+    )
+  })
+
+  it('drops an emoji the cut falls inside', () => {
+    expect(computeThreadTitle(`${'a'.repeat(98)}😀bbb`)).toBe(
+      `${'a'.repeat(98)}…`
+    )
+  })
+
+  it('keeps an emoji that ends where the cut falls', () => {
+    expect(computeThreadTitle(`${'a'.repeat(97)}😀bbb`)).toBe(
+      `${'a'.repeat(97)}😀…`
+    )
+  })
+
   it('is empty for an empty root', () => {
     expect(computeThreadTitle('  \n ')).toBe('')
   })
