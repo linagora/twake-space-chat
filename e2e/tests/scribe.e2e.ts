@@ -161,7 +161,7 @@ test('a reader translates a message of someone else with the Scribe, then reads 
   // A right click opens the menu of the message at the pointer (D234)
   await bubble.getByTestId('message-hover').click({ button: 'right' })
   await screen.getByRole('menuitem', { name: 'Translate with Scribe' }).click()
-  await screen.getByRole('menuitem', { name: 'Into Russian' }).click()
+  await screen.getByRole('menuitem', { name: 'Russian' }).click()
 
   // The answer of the AI of the stack, in place of the text
   await expect(bubble).toContainText('Hello everyone.')
@@ -283,9 +283,9 @@ test('a reader translates a message of someone else into one of the languages ad
     'Mongolian'
   ])
     await expect(
-      screen.getByRole('menuitem', { name: `Into ${language}` })
+      screen.getByRole('menuitem', { name: language, exact: true })
     ).toBeVisible()
-  await screen.getByRole('menuitem', { name: 'Into Mongolian' }).click()
+  await screen.getByRole('menuitem', { name: 'Mongolian' }).click()
 
   // Translated: its mark back to the original is there
   await expect(

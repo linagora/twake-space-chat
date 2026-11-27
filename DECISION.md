@@ -11440,7 +11440,15 @@ Clément, on a long Figma address: the pill wrapped over two lines and left its 
 - **Risk**: a touch screen has no hover: the end of a long address shows only once the link is opened or copied.
 - `src/ds/RichText/linkPill.ts`, `src/ds/RichText/sanitizeMessageHtml.ts`, `src/ds/RichText/RichText.tsx`.
 
-## D???. A reply shows what it answers above its bubble (asked by Clément, 2026-11-27; replaces the quoted-reply bar of D251)
+## D831. The Translate menu names the language alone (asked by Clément, 2026-11-27; updates D587)
+
+Every entry of the « Translate » submenu started with the same word (« Into French », « Into English »…), which the title of the menu already says.
+
+- **Behaviour**: an entry is the name of the language, in the seven languages of the app (« French », « Français », « Französisch »…). The menu of Scribe in the composer and the language list of « Automatic translation » in the settings share the same keys and change too.
+- **Check**: `translateLanguageNames.spec.ts` holds the eight names of each locale.
+- `src/locales/*.json` (`translate-*`).
+
+## D832. A reply shows what it answers above its bubble (asked by Clément, 2026-11-27; replaces the quoted-reply bar of D251)
 
 Chosen by Clément among four mockups (option B, « bubble above »). It replaces the « Not done: the quoted-reply indicator » of D251: the 3 px primary bar inside the bubble is gone.
 
