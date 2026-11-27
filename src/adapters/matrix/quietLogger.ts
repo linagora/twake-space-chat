@@ -9,9 +9,9 @@ let onError: (message: string, cause?: DiagnosticCause) => void = () =>
 /**
  * Where the errors of the SDK go besides the console (the shared worker sets
  * it to its diagnostics). Only the first argument, when it is a text, and the
- * errcode, status and class of a MatrixError / HTTPError, or the class alone
- * of any other error, among the rest: the
- * rest carries ids and data.
+ * errcode, status and class of a MatrixError / HTTPError (and the kind of send
+ * of a refused one), or the class alone of any other error, among the rest:
+ * the rest carries ids and data.
  */
 export function setSdkErrorSink(
   sink: (message: string, cause?: DiagnosticCause) => void
@@ -51,16 +51,39 @@ function findLocalCause(args: unknown[]): DiagnosticCause | undefined {
     : undefined
 }
 
+// The path of a send or of a redaction: `[^?#]` keeps the query out of it.
+const SEND_PATH =
+  /^[^?#]*\/_matrix\/client\/[^?#]*\/rooms\/[^/?#]+\/(?:send\/([^/?#]*)|(redact)\/[^/?#]+)\/[^/?#]+(?:[?#]|$)/
+
+/**
+ * Which send the URL of a refused request was: its event type, or `redact`.
+ * Nothing else of the URL leaves, it carries ids. The type is written by
+ * whoever sends, so only its shape is kept: an id starts with a sigil.
+ */
+function readEventType(url = ''): string | undefined {
+  const [, type, redact] = SEND_PATH.exec(url) ?? []
+  if (type === undefined) return redact
+  // ASCII escapes only, which `decodeURIComponent` is not needed for and which
+  // never throws: any other leaves a « % », refused by the shape.
+  const decoded = type.replace(/%([0-7][\da-f])/gi, (_, hex: string) =>
+    String.fromCharCode(Number.parseInt(hex, 16))
+  )
+  return /^[A-Za-z][\w.-]{0,127}$/.test(decoded) ? decoded : undefined
+}
+
 // instanceof, never a name: the build minifies class names. The errcode is
 // written by the server, so only its shape is kept.
 function findCause(args: unknown[]): DiagnosticCause | undefined {
   const error = args.find(a => a instanceof HTTPError)
   if (!(error instanceof HTTPError)) return findLocalCause(args)
-  const errcode = error instanceof MatrixError ? error.errcode : undefined
+  const isMatrix = error instanceof MatrixError
+  const errcode = isMatrix ? error.errcode : undefined
+  const eventType = isMatrix ? readEventType(error.url) : undefined
   return {
     ...(isMatrixErrcode(errcode) && { errcode }),
     ...(error.httpStatus !== undefined && { httpStatus: error.httpStatus }),
-    errorClass: error instanceof MatrixError ? 'MatrixError' : 'HTTPError'
+    errorClass: isMatrix ? 'MatrixError' : 'HTTPError',
+    ...(eventType && { eventType })
   }
 }
 
