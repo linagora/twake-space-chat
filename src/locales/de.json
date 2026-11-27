@@ -1220,6 +1220,8 @@
     "save": "Speichern"
   },
   "task": {
+    "created": "Aufgabe erstellt",
+    "open": "Aufgabe öffnen",
     "unavailable": "Twake Tasks konnte hier nicht geöffnet werden.",
     "openTasks": "Twake Tasks öffnen"
   },

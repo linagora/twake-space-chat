@@ -1220,6 +1220,8 @@
     "save": "Salva"
   },
   "task": {
+    "created": "Attività creata",
+    "open": "Apri attività",
     "unavailable": "Impossibile aprire Twake Tasks qui.",
     "openTasks": "Apri Twake Tasks"
   },

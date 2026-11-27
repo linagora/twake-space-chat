@@ -36,6 +36,7 @@ import { InMemoryTaskCreator } from '@/test/fakes/InMemoryTaskCreator'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { stubMediaBrowser } from '@/test/renderInChatApp'
 import { linkTo, stubTabs } from '@/test/stubTabs'
+import { withToasts } from '@/test/withToasts'
 
 import { ChatPane } from './ChatPane'
 import { ChatAppProvider } from './chatAppContext'
@@ -155,18 +156,20 @@ function renderPane(seed: Seed = {}): {
               twakeTasksUrl: seed.tasksUrl === undefined ? TASKS : seed.tasksUrl
             }}
           >
-            <ChatPane
-              roomId={ROOM}
-              isInfoOpen={false}
-              onToggleInfo={() => undefined}
-              onSearch={() => undefined}
-              onOpenThread={() => undefined}
-              onOpenProfile={() => undefined}
-              focusEventId={null}
-              isListFolded={false}
-              onToggleList={() => undefined}
-              isEmbedded={seed.isEmbedded ?? false}
-            />
+            {withToasts(
+              <ChatPane
+                roomId={ROOM}
+                isInfoOpen={false}
+                onToggleInfo={() => undefined}
+                onSearch={() => undefined}
+                onOpenThread={() => undefined}
+                onOpenProfile={() => undefined}
+                focusEventId={null}
+                isListFolded={false}
+                onToggleList={() => undefined}
+                isEmbedded={seed.isEmbedded ?? false}
+              />
+            )}
           </ChatAppProvider>
         </QueryClientProvider>
       </I18nProvider>
@@ -405,6 +408,37 @@ describe('« Create a task » on a message', () => {
       expect(creator.signInCount).toBe(0)
     })
 
+    // The bubble gives a name its capital on screen (D209, D383): the task
+    // says the author as the user read it
+    it.each([
+      ['a name typed without a capital', 'bob', 'Bob'],
+      [
+        'a name that starts with an accented letter',
+        'élodie martin',
+        'Élodie martin'
+      ]
+    ])(
+      'names the author as the bubble shows %s',
+      async (_case, name, shown) => {
+        const { creator } = renderPane({ message: { senderName: name } })
+
+        const { draft } = await openTaskForm(creator)
+
+        expect(draft.description).toContain(`\n\n${shown} · General\n`)
+      }
+    )
+
+    it('leaves a Matrix id shown as the author as it is (D383)', async () => {
+      const { creator } = renderPane({ message: { senderName: BOB } })
+
+      const { draft } = await openTaskForm(creator)
+
+      // Its punctuation escaped as in any name
+      expect(draft.description).toContain(
+        '\n\n\\@bob\\:twake\\.test · General\n'
+      )
+    })
+
     it('takes the name of the file of a message without text', async () => {
       const { creator } = renderPane({
         message: {
@@ -601,6 +635,157 @@ describe('« Create a task » on a message', () => {
       })
 
       expect(within(dialog).queryByRole('button', { name: 'Close' })).toBeNull()
+    })
+  })
+
+  describe('while the form is not ready', () => {
+    const loading = (dialog: HTMLElement): HTMLElement | null =>
+      within(dialog).queryByRole('progressbar', { name: 'Loading…' })
+
+    it('says it is loading, the dialog still closable', async () => {
+      const { creator } = renderPane()
+
+      const { dialog } = await openTaskForm(creator)
+
+      expect(loading(dialog)).toBeTruthy()
+      expect(within(dialog).getByRole('button', { name: 'Close' })).toBeTruthy()
+    })
+
+    it('says so no more once Tasks shows its form', async () => {
+      const { creator } = renderPane()
+      const { dialog } = await openTaskForm(creator)
+      expect(loading(dialog)).toBeTruthy()
+
+      await fromTasks(() => {
+        creator.ready()
+      })
+
+      expect(loading(dialog)).toBeNull()
+    })
+  })
+
+  describe('once the task is saved', () => {
+    const CONFIRMATION = /task (created|saved)/i
+    const openTask = (): HTMLElement | null =>
+      screen.queryByRole('link', { name: 'Open task' })
+
+    async function saveTask(
+      url: string,
+      seed: Seed = {}
+    ): Promise<ReturnType<typeof renderPane>> {
+      const pane = renderPane(seed)
+      await openTaskForm(pane.creator)
+      await fromTasks(() => {
+        pane.creator.ready()
+      })
+      await fromTasks(() => {
+        pane.creator.save({ ...TASK, url })
+      })
+      await isClosed()
+      return pane
+    }
+
+    it('confirms it, with « Open task » to the task in a new tab', async () => {
+      const tabs = stubTabs()
+      const url = `${TASKS}/boards/b1?task=CHAT-12`
+
+      const { repository } = await saveTask(url)
+
+      expect(await screen.findByText(CONFIRMATION)).toBeTruthy()
+      const link = screen.getByRole('link', { name: 'Open task' })
+      expect(link.getAttribute('href')).toBe(url)
+      expect(link.getAttribute('target')).toBe('_blank')
+      expect(link.getAttribute('rel')).toMatch(/noopener|noreferrer/)
+      // The user opens it, never Chat, and the room hears nothing
+      await settle()
+      expect(tabs.opened()).toEqual([])
+      expect(repository.sentMessages).toEqual([])
+    })
+
+    it('keeps the confirmation until it is closed', async () => {
+      await saveTask(TASK.url)
+      await screen.findByRole('link', { name: 'Open task' })
+
+      fireEvent.click(
+        within(screen.getByRole('alert')).getByRole('button', { name: 'Close' })
+      )
+
+      await waitFor(() => {
+        expect(openTask()).toBeNull()
+      })
+    })
+
+    it.each([
+      [
+        'a path, resolved against Twake Tasks',
+        TASKS,
+        '/boards/b1?task=CHAT-12',
+        `${TASKS}/boards/b1?task=CHAT-12`
+      ],
+      [
+        'on the origin of a Twake Tasks served under a path',
+        `${TASKS}/app`,
+        `${TASKS}/boards/b1?task=CHAT-12`,
+        `${TASKS}/boards/b1?task=CHAT-12`
+      ]
+    ])('links to a task given as %s', async (_case, tasksUrl, url, href) => {
+      await saveTask(url, { tasksUrl })
+
+      const link = await screen.findByRole('link', { name: 'Open task' })
+      expect(link.getAttribute('href')).toBe(href)
+    })
+
+    it.each([
+      ['a script', 'javascript:alert(1)'],
+      ['data', 'data:text/html,<script>alert(1)</script>'],
+      ['a blob of its origin', `blob:${TASKS}/0b6f1c1e`],
+      ['another site', 'https://evil.test/boards/b1'],
+      ['another site, without a scheme', '//evil.test/boards/b1'],
+      ['another site, with backslashes', '/\\evil.test/boards/b1'],
+      ['a look-alike host', `${TASKS}.evil.test/boards/b1`],
+      ['its host as a user name', `${TASKS}@evil.test/boards/b1`],
+      ['plain http', 'http://tasks.twake.test/boards/b1'],
+      ['another port', `${TASKS}:8443/boards/b1`],
+      ['an address no browser reads', 'https://']
+    ])('confirms it without a link when the url is %s', async (_case, url) => {
+      const tabs = stubTabs()
+
+      await saveTask(url)
+
+      expect(await screen.findByText(CONFIRMATION)).toBeTruthy()
+      expect(openTask()).toBeNull()
+      expect(
+        screen.queryAllByRole('link').map(l => l.getAttribute('href'))
+      ).not.toContain(url)
+      expect(tabs.opened()).toEqual([])
+    })
+
+    it.each<[string, (creator: InMemoryTaskCreator) => void]>([
+      [
+        'closed without saving',
+        creator => {
+          creator.cancel()
+        }
+      ],
+      [
+        'lost to a failure of Tasks',
+        creator => {
+          creator.fail()
+        }
+      ]
+    ])('confirms nothing when the form is %s', async (_case, end) => {
+      stubTabs()
+      const { creator } = renderPane()
+      await openTaskForm(creator)
+
+      await fromTasks(() => {
+        end(creator)
+      })
+
+      await isClosed()
+      await settle()
+      expect(screen.queryByText(CONFIRMATION)).toBeNull()
+      expect(openTask()).toBeNull()
     })
   })
 

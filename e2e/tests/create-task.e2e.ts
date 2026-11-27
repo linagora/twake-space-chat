@@ -92,4 +92,7 @@ test('a user without an assistant creates a task from a message, in the form of 
   await tasks.getByRole('button', { name: 'Save' }).click()
 
   await expect(dialog).toHaveCount(0, { timeout: 15_000 })
+  const link = screen.getByRole('link', { name: 'Open task' })
+  await expect(link).toHaveAttribute('href', `${TASKS}/tasks/CHAT-1`)
+  await expect(link).toHaveAttribute('target', '_blank')
 })

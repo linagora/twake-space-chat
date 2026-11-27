@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react'
 
-import { type TaskDraft } from '@/domain/task'
+import { type CreatedTask, type TaskDraft } from '@/domain/task'
 import { IntentDialog } from '@/ds/IntentDialog/IntentDialog'
 
 import { useChatApp } from './chatAppContext'
@@ -16,8 +16,9 @@ export type TaskEnd = 'created' | 'cancelled' | 'unavailable'
  * prefilled with `draft`.
  *
  * How it works: `useIntentForm` asks the port `TaskCreator` for the form in
- * the box of the dialog, and removes it when the dialog goes. The first end
- * reaches `onClose`. Once Tasks shows its form, only its own close ends it:
+ * the box of the dialog, and removes it when the dialog goes; a progress bar
+ * covers the box until Tasks says its form shows. The first end reaches
+ * `onClose`. Once Tasks shows its form, only its own close ends it:
  * a click beside the dialog or Escape would lose what is being written.
  * Inside Twake Space the dialog is on its overlay, as every intent (D111,
  * D158).
@@ -30,8 +31,11 @@ export function TaskDialog({
 }: {
   /** The same object while the dialog is open: a new one asks again. */
   draft: TaskDraft
-  /** Without an end (the panel failed to load): cancelled. */
-  onClose: (end?: TaskEnd) => void
+  /**
+   * Without an end (the panel failed to load): cancelled. `task` comes with
+   * `created`.
+   */
+  onClose: (end?: TaskEnd, task?: CreatedTask) => void
 }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -43,7 +47,8 @@ export function TaskDialog({
     (creator, box, input, events) => creator.create(box, input, events),
     {
       result: task => {
-        onClose(task ? 'created' : 'cancelled')
+        if (task) onClose('created', task)
+        else onClose('cancelled')
       },
       unavailable: () => {
         onClose('unavailable')
@@ -61,6 +66,7 @@ export function TaskDialog({
       }}
       onContainer={setContainer}
       isClosedByService={isReady}
+      loadingLabel={isReady ? undefined : t('common.loading')}
       // Tasks draws its own when it says so
       closeButton={{ label: t('common.close'), isShown: !isCrossHidden }}
     />

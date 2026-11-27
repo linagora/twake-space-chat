@@ -1220,6 +1220,8 @@
     "save": "Сохранить"
   },
   "task": {
+    "created": "Задача создана",
+    "open": "Открыть задачу",
     "unavailable": "Не удалось открыть Twake Tasks здесь.",
     "openTasks": "Открыть Twake Tasks"
   },

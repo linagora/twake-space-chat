@@ -1,10 +1,19 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState, type ReactElement } from 'react'
 
+import { Button } from '@linagora/twake-mui'
+
 import { type TaskCreator } from '@/application/ports/TaskCreator'
 import { type Message } from '@/domain/message'
 import { messageLink } from '@/domain/permalink'
-import { newTaskUrl, type TaskDraft, taskDraftOf } from '@/domain/task'
+import {
+  type CreatedTask,
+  newTaskUrl,
+  type TaskDraft,
+  taskDraftOf,
+  taskLinkOf
+} from '@/domain/task'
+import { capitalisedText } from '@/ds/capitalisedName'
 
 import { RefusedTabNotice } from './RefusedTabNotice'
 import { type TaskEnd } from './TaskDialog'
@@ -13,7 +22,8 @@ import { useChatApp } from './chatAppContext'
 import { openTab, signInThenOpen } from './intentTab'
 import { TaskDialog } from './lazyPanels'
 import { roomListQuery } from './queries'
-import { useI18n } from './useI18n'
+import { showToast } from './toasts'
+import { type Translate, useI18n } from './useI18n'
 
 /** « Create a task » in the menu of a message, and what it opens. */
 export interface CreateTask {
@@ -31,9 +41,10 @@ export interface CreateTask {
  * « Create a task » from a message (ToM-Private#13), only with
  * TWAKE_TASKS_URL: the form of Twake Tasks in a dialog (`TaskDialog`), a
  * cozy-stack intent, prefilled with the message and a link back to it.
- * Nothing is sent to the room nor to an assistant. Not signed in to the
- * Twake SSO in this page, the click signs in first, as « Schedule a
- * meeting » does (D672); without the stack of the workplace, when that
+ * Nothing is sent to the room nor to an assistant; a saved task is confirmed
+ * by a toast, with « Open task » when its address is on Twake Tasks. Not
+ * signed in to the Twake SSO in this page, the click signs in first, as
+ * « Schedule a meeting » does (D672); without the stack of the workplace, when that
  * sign-in fails or when Tasks cannot show its form in Chat, the new task
  * page of Tasks opens in a tab instead, without the prefill. A tab the
  * browser refuses becomes a link.
@@ -48,11 +59,7 @@ export function useCreateTask(roomId: string): CreateTask {
   const { app, accountKey, twakeTasksUrl } = useChatApp()
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<TaskDraft | null>(null)
-  const [refusedTab, setRefusedTab] = useState<string | null>(null)
-
-  const tabOfTasks = useCallback((url: string): void => {
-    openTab(Promise.resolve(newTaskUrl(url)), setRefusedTab)
-  }, [])
+  const { tabOfTasks, refusedNotice } = useTabOfTasks()
   const actionFor = useCallback(
     (message: Message) => {
       if (!twakeTasksUrl || !canBecomeTask(message)) return undefined
@@ -83,31 +90,86 @@ export function useCreateTask(roomId: string): CreateTask {
     [accountKey, app, queryClient, roomId, tabOfTasks, twakeTasksUrl]
   )
 
-  const end = (outcome: TaskEnd = 'cancelled'): void => {
+  const end = (outcome: TaskEnd = 'cancelled', task?: CreatedTask): void => {
     setDraft(null)
     app.tracking.trackUiAction({ name: 'task_form_closed', outcome })
-    if (outcome === 'unavailable' && twakeTasksUrl) tabOfTasks(twakeTasksUrl)
+    if (!twakeTasksUrl) return
+    if (task) notifyCreated(t, taskLinkOf(task.url, twakeTasksUrl))
+    else if (outcome === 'unavailable') tabOfTasks(twakeTasksUrl)
   }
   return {
     actionFor,
     dialog: (
       <>
         {draft ? <TaskDialog draft={draft} onClose={end} /> : null}
-        {refusedTab ? (
-          <RefusedTabNotice
-            message={t('task.unavailable')}
-            openLabel={t('task.openTasks')}
-            testId="task-tab-refused"
-            linkTestId="task-open-tasks"
-            url={refusedTab}
-            onClose={() => {
-              setRefusedTab(null)
-            }}
-          />
-        ) : null}
+        {refusedNotice}
       </>
     )
   }
+}
+
+/**
+ * The new task page of Tasks in a tab (`tabOfTasks`, called with
+ * TWAKE_TASKS_URL), and the link to it (`refusedNotice`) when the browser
+ * refused the tab.
+ *
+ * How it works: keeps the address of the refused tab until its notice is
+ * closed; `tabOfTasks` keeps one identity.
+ *
+ * Used by: useCreateTask.
+ */
+function useTabOfTasks(): {
+  tabOfTasks: (tasksUrl: string) => void
+  refusedNotice: ReactElement | null
+} {
+  const { t } = useI18n()
+  const [refusedTab, setRefusedTab] = useState<string | null>(null)
+  const tabOfTasks = useCallback((tasksUrl: string): void => {
+    openTab(Promise.resolve(newTaskUrl(tasksUrl)), setRefusedTab)
+  }, [])
+  return {
+    tabOfTasks,
+    refusedNotice: refusedTab ? (
+      <RefusedTabNotice
+        message={t('task.unavailable')}
+        openLabel={t('task.openTasks')}
+        testId="task-tab-refused"
+        linkTestId="task-open-tasks"
+        url={refusedTab}
+        onClose={() => {
+          setRefusedTab(null)
+        }}
+      />
+    ) : null
+  }
+}
+
+/**
+ * « Task created », on the toast host, with « Open task » to `link` in a new
+ * tab; the link makes it stay until closed (D636).
+ */
+function notifyCreated(t: Translate, link: string | null): void {
+  showToast({
+    message: t('task.created'),
+    testId: 'task-created',
+    action:
+      link === null
+        ? undefined
+        : close => (
+            <Button
+              component="a"
+              href={link}
+              target="_blank"
+              rel="noopener"
+              size="small"
+              color="inherit"
+              data-testid="task-created-open"
+              onClick={close}
+            >
+              {t('task.open')}
+            </Button>
+          )
+  })
 }
 
 function canBecomeTask(message: Message): boolean {
@@ -124,7 +186,7 @@ function draftOf(
 ): TaskDraft {
   return taskDraftOf({
     text: message.text || (message.attachment?.name ?? ''),
-    author: message.senderName,
+    author: capitalisedText(message.senderName),
     roomName,
     link: messageLink(window.location.origin, roomId, message.id)
   })

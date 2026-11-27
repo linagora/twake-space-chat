@@ -89,3 +89,24 @@ export function readCreatedTask(result: unknown): CreatedTask | null {
 export function newTaskUrl(tasksUrl: string): string {
   return `${tasksUrl}/?new=task`
 }
+
+/**
+ * The link to a saved task, from the address Twake Tasks gives it back with:
+ * that address, resolved against Twake Tasks, when it is http(s) on the
+ * origin of `tasksUrl`; null otherwise. The address is untrusted: a script,
+ * a `blob:` or another site is never linked.
+ *
+ * Used by: useCreateTask.
+ */
+export function taskLinkOf(url: string, tasksUrl: string): string | null {
+  try {
+    const link = new URL(url, tasksUrl)
+    // A `blob:` address has the origin of the page that made it
+    return /^https?:$/.test(link.protocol) &&
+      link.origin === new URL(tasksUrl).origin
+      ? link.href
+      : null
+  } catch {
+    return null
+  }
+}

@@ -1220,6 +1220,8 @@
     "save": "Enregistrer"
   },
   "task": {
+    "created": "Tâche créée",
+    "open": "Ouvrir la tâche",
     "unavailable": "Twake Tasks n’a pas pu s’ouvrir ici.",
     "openTasks": "Ouvrir Twake Tasks"
   },
