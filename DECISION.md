@@ -11491,3 +11491,17 @@ The number of a row added the main timeline and the followed threads. Opening a 
 - **Unchanged**: every total (Chat tab, space badges, tab counts) still counts the followed replies; the quick switcher and the Activity; what opening a room reads (D575).
 - **Code**: one split in the domain (`computeThreadUnread`, `splitShownUnread` of `src/domain/readState.ts`), `ThreadBadge` of `src/ds/RoomRow`; e2e `thread-unread-badge.e2e.ts` and `threads.e2e.ts`, written, not run (D616).
 - **Matrix spec** (D418): not concerned, display only.
+
+## D836. A « @ » button jumps to the unread mentions of a room (asked by Clément, 2026-11-27; completes D575, D605, D692)
+
+« When someone tags me, I need to scroll all messages to find the message. »
+
+- **Behaviour**: a room with unread mentions of the user, main timeline and threads, shows a round « @ » button with their number over the conversation, above « Jump to latest », at the bottom too. A press goes to the oldest one and highlights it; for a thread reply it opens the window of the thread, unfolded, on that reply, a thread the user does not follow too. A press before the read receipt arrived goes to the next one; with all visited, back to the oldest. With none left the button goes, and the keyboard it held goes to the conversation. None in a room that notifies nothing, nor in a muted thread (D60).
+- **Out of scope**: missed calls (D577) and requests of an assistant (D268) keep counting in the mention badge but are not jumped to, so the button may show less than the badge; no « mark all read ».
+- **Mechanism**: the read state lists the mentions behind `mentionCount` (`TimelineReadState.mentions`, computed on the client from the events it holds), ordered by `listUnreadMentions`, read by `app.rooms.fetchUnreadMentions`. The jump is the link the app already follows (`?event=`, `?thread=`), a message far back through the anchor of D605. The jump needs no new port. Nothing is read by the jump itself: the timeline reads what it shows (D575).
+- **Buttons and thread windows**: the « @ » and « Jump to latest » buttons are placed beside the thread windows, which covered them.
+- **« Jump to latest »** still reads everything (D575 kept, as the user asked).
+- **Limit**: only the mentions the client holds are counted and reached (sliding sync brings 20 events per room, and per D750 the threads the user takes part in): a mention far back received while away is neither (found in the real app). Loading history on open was tried and set aside: a visible jump, 1 to 2 s to settle, and a mention marked read after a slow answer.
+- **Risk**: a mention read on screen also reads what came before it in its timeline, so a later one still shows but an earlier one never comes back. The read state of the room on screen is read once more at each of its changes (not measured).
+- **Matrix**: nothing sent beyond `/messages` and the read receipts of the spec; a mention is what the `highlight` tweak of the push rules says, as before.
+- `src/domain/readState.ts`, `src/adapters/matrix/readMainState.ts`, `src/adapters/matrix/readThreadStates.ts`, `src/application/useCases/readRoomUnread.ts`, `src/ui/useJumpToMention.ts`, `src/ds/Timeline/Timeline.tsx`; `docs/analytics.md` (`mention_jumped`); e2e `e2e/tests/mention-jump.e2e.ts`.

@@ -107,9 +107,11 @@ settled in silence (D620).
   only what it shows (`useReadOnScreen`, D558, D575): up to the last message
   fully on screen, to its latest event at its end, a thread only from its window,
   while the page is visible, used in the last 30 s and focused (in the frame of
-  Twake Space, used alone). An unread reply in a thread the user takes part in
-  folds its window at the bottom right, with the count, on every screen (D692,
-  `app.threads.fetchUnreadThreads`); what scrolls under the windows ends
+  Twake Space, used alone). With unread mentions, a round « @ » button over
+  the conversation jumps to the oldest one, in the thread window for a reply
+  (`ui/useJumpToMention`, D836). An unread reply in a thread the user takes part
+  in folds its window at the bottom right, with the count, on every screen
+  (D692, `app.threads.fetchUnreadThreads`); what scrolls under the windows ends
   above their tabs while one is there (`FloatingWindowsGap`, D785). The client
   knows a thread only by the events it holds, and sliding sync brings 20 per room: after a gap on a room
   with unread messages, `adapters/matrix/participatedThreads.ts` asks the

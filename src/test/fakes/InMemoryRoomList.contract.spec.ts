@@ -13,12 +13,18 @@ describe('InMemoryChatRepository as RoomList', () => {
         readStates: [
           {
             roomId: ROOM,
-            main: { unreadCount: 2, mentionCount: 0, latestEventId: '$e' },
+            main: {
+              unreadCount: 2,
+              mentionCount: 1,
+              latestEventId: '$e',
+              mentions: [{ eventId: '$e', at: 1 }]
+            },
             threads: []
           }
         ]
       }),
-      roomId: ROOM
+      roomId: ROOM,
+      mentionId: '$e'
     })
   )
 })

@@ -1539,6 +1539,12 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  /** The sync brings a new read state of a room: a message, a receipt. */
+  receiveReadState(state: RoomReadState): void {
+    this.#readStates.set(state.roomId, state)
+    this.notifyChange([{ kind: 'receipt', roomId: state.roomId }])
+  }
+
   fetchRoomReadState(roomId: string): Promise<RoomReadState | null> {
     return Promise.resolve(this.#readStates.get(roomId) ?? null)
   }

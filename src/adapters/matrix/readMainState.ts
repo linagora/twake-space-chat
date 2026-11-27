@@ -7,7 +7,7 @@ import {
   readAssistantConsent
 } from './assistantConsent'
 import { readCallCover } from './callLines'
-import { isMention, isMessage } from './isShownMessage'
+import { isMention, isMessage, listedMentions } from './isShownMessage'
 import { ownReadEventIds } from './ownReadReceipt'
 
 /**
@@ -82,15 +82,17 @@ export function readMainState(
     )
 
   const requestCount = unread.filter(isPendingRequest).length
+  // Counted as a mention, with no message to jump to
+  const isUnlisted = (event: MatrixEvent): boolean =>
+    isPendingRequest(event) || missedCalls.has(event)
+  const mentions = unread.filter(
+    event => !isUnlisted(event) && isMention(room, event, userId)
+  )
   return {
     unreadCount: unread.length,
-    mentionCount: unread.filter(
-      event =>
-        isPendingRequest(event) ||
-        missedCalls.has(event) ||
-        isMention(room, event, userId)
-    ).length,
+    mentionCount: unread.filter(isUnlisted).length + mentions.length,
     latestEventId: messages.at(-1)?.getId() ?? null,
+    ...listedMentions(mentions),
     ...(requestCount > 0 ? { requestCount } : {})
   }
 }

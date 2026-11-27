@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactElement } from 'react'
 
+import { type InputMethod } from '@/application/analytics/events'
 import {
   emptyCardOf,
   footerOf,
@@ -27,6 +28,7 @@ import { showToast } from './toasts'
 import { useAnnouncement } from './useAnnouncement'
 import { useConversationRoom } from './useConversationRoom'
 import { useI18n } from './useI18n'
+import { useJumpToMention } from './useJumpToMention'
 import { useLinkedHighlight } from './useLinkedHighlight'
 import { useOpenQuestion } from './useOpenQuestion'
 import { useReadOnOpen } from './useReadOnOpen'
@@ -56,7 +58,12 @@ interface ChatPaneProps {
   onSearch: () => void
   /** Several pins: the pinned bar opens them all in the side pane (D494). */
   onShowPins?: () => void
-  onOpenThread: (threadId: string) => void
+  /** Opens the window of a thread, on one of its replies if given. */
+  onOpenThread: (
+    threadId: string,
+    input?: InputMethod,
+    eventId?: string
+  ) => void
   onOpenProfile: (
     userId: string,
     source: 'author' | 'mention' | 'warning' | 'header_menu'
@@ -155,6 +162,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
   const assistant = useRoomAssistant(roomId, room)
   const contact = useAddContact(room, isEmbedded, assistant.isAssistantRoom)
   const newBelow = useJumpToLatest(roomId, history, scroller)
+  const mentionJump = useJumpToMention(roomId, onOpenThread)
 
   const card = (
     <ChatPaneEmptyCard
@@ -278,6 +286,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
           onScroll={history.onScroll}
           onPress={highlight.onPress}
           newBelow={newBelow}
+          mentionJump={mentionJump}
         >
           <TimelineHead
             roomId={roomId}

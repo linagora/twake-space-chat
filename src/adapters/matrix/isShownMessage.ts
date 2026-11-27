@@ -5,6 +5,8 @@ import {
   type Room
 } from 'matrix-js-sdk'
 
+import { type TimelineReadState } from '@/domain/readState'
+
 import { isPollStart } from './polls'
 import { pushActionsWithoutMaster } from './pushActionsWithoutMaster'
 
@@ -66,4 +68,17 @@ function mentionsUser(event: MatrixEvent, userId: string): boolean {
     room?: unknown
   }
   return room === true || (Array.isArray(userIds) && userIds.includes(userId))
+}
+
+/** The unread mentions of a read state, in timeline order; no field for none. */
+export function listedMentions(
+  events: readonly MatrixEvent[]
+): Pick<TimelineReadState, 'mentions'> {
+  if (events.length === 0) return {}
+  return {
+    mentions: events.map(event => ({
+      eventId: event.getId() ?? '',
+      at: event.getTs()
+    }))
+  }
 }
