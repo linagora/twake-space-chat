@@ -11446,6 +11446,7 @@ Every entry of the « Translate » submenu started with the same word (« Into F
 - **Behaviour**: an entry is the name of the language, in the seven languages of the app (« French », « Français », « Französisch »…). The menu of Scribe in the composer and the language list of « Automatic translation » in the settings share the same keys and change too.
 - **Check**: `translateLanguageNames.spec.ts` holds the eight names of each locale.
 - `src/locales/*.json` (`translate-*`).
+
 ## D832. « Translate » shows a translation again after « Original » (2026-11-27; completes D588, D617, D826)
 
 After « Original » the translation was thrown away and the button disappeared: reading it again meant the menu and a new request to the Scribe.

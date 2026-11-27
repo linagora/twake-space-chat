@@ -249,7 +249,7 @@ const expectNoTranslateAgain = (): void => {
 
 /** Translated into Russian, then « Original » pressed. */
 const backToOriginal = async (): Promise<HTMLElement> => {
-  await translateInto('Into Russian')
+  await translateInto('Russian')
   await screen.findByText(RUSSIAN)
   fireEvent.click(screen.getByRole('button', { name: MARK }))
   return screen.findByRole('button', { name: AGAIN })
@@ -567,7 +567,7 @@ describe('the Scribe translates a message for the reader alone', () => {
     fireEvent.click(
       await screen.findByRole('menuitem', { name: 'Traduire avec Scribe' })
     )
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'En russe' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Russe' }))
     fireEvent.click(
       await screen.findByRole('button', {
         name: 'Traduit par Scribe · Voir l’original'
@@ -589,7 +589,7 @@ describe('the Scribe translates a message for the reader alone', () => {
     await renderConversation({ scribe })
     await backToOriginal()
 
-    await translateInto('Into German')
+    await translateInto('German')
 
     expect(await screen.findByText(GERMAN)).toBeTruthy()
     expect(originalButtons()).toHaveLength(1)
@@ -617,7 +617,7 @@ describe('the Scribe translates a message for the reader alone', () => {
     await renderConversation({ scribe })
     await backToOriginal()
 
-    await translateInto('Into German')
+    await translateInto('German')
 
     expect((await screen.findByRole('status')).textContent).toBe(WORKING)
     expectNoTranslateAgain()
@@ -635,10 +635,10 @@ describe('the Scribe translates a message for the reader alone', () => {
       }
     })
     await renderConversation({ scribe })
-    await translateInto('Into Russian')
+    await translateInto('Russian')
     await screen.findByText(RUSSIAN)
 
-    await translateInto('Into German')
+    await translateInto('German')
 
     expect(await screen.findByText(/could not/i)).toBeTruthy()
     const again = await screen.findByRole('button', { name: AGAIN })

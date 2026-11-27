@@ -222,9 +222,7 @@ describe('a message of someone else in another language', () => {
     fireEvent.click(
       await screen.findByRole('menuitem', { name: 'Translate with Scribe' })
     )
-    fireEvent.click(
-      await screen.findByRole('menuitem', { name: 'Into English' })
-    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'English' }))
     await screen.findByText(englishOf(FRENCH))
     pressOriginal()
     await screen.findByText(FRENCH)
