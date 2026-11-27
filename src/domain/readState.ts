@@ -126,6 +126,28 @@ function countRoomUnread(state: RoomReadState): UnreadCount {
   ])
 }
 
+/**
+ * Of what a room counts, the unread replies of the followed threads: a row
+ * shows them as an icon, apart from the number of the main timeline (Dxxx).
+ */
+export interface ThreadUnread {
+  /** Of `UnreadCount.unreadCount`. */
+  threadCount?: number
+  /** Of the grey count of a « mentions only » room (`computeSilentUnread`). */
+  silentThreadCount?: number
+}
+
+export function computeThreadUnread(
+  state: RoomReadState,
+  flags: RoomFlags = NO_FLAGS
+): ThreadUnread {
+  const replies = countRoomUnread(state).unreadCount - state.main.unreadCount
+  return {
+    threadCount: countsMessages(flags) ? replies : 0,
+    silentThreadCount: computeSilentUnread(state, flags) > 0 ? replies : 0
+  }
+}
+
 /** Something waits: a count, a mention, or the mark « unread » (D615). */
 export function isUnread(count: UnreadCount): boolean {
   return (
@@ -185,6 +207,26 @@ export function shownUnreadCount(
 ): number {
   if (!entry) return 0
   return entry.unread.unreadCount || (entry.silentCount ?? 0)
+}
+
+/**
+ * `shownUnreadCount` as a row shows it: the number of the main timelines, and
+ * whether followed threads have unread replies. The replies are those of the
+ * count shown: the grey ones only when nothing is counted.
+ *
+ * Used by: RoomListRow, the folded sections of RoomList.
+ */
+export function splitShownUnread(
+  entry: { unread: UnreadCount; silentCount?: number } & ThreadUnread
+): { mainCount: number; hasThreadReplies: boolean } {
+  const replies =
+    (entry.unread.unreadCount > 0
+      ? entry.threadCount
+      : entry.silentThreadCount) ?? 0
+  return {
+    mainCount: shownUnreadCount(entry) - replies,
+    hasThreadReplies: replies > 0
+  }
 }
 
 /**
