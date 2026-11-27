@@ -47,6 +47,7 @@
     "signOut": "Esci",
     "unread": "%{smart_count} messaggio non letto |||| %{smart_count} messaggi non letti",
     "markedUnread": "Segnato come non letto",
+    "unreadThreads": "Risposte non lette nei thread",
     "spaces": "Spazi",
     "account": "Accesso come %{name}",
     "options": "Opzioni di %{name}",

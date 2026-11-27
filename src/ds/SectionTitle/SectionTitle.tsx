@@ -4,7 +4,7 @@ import { type ReactElement } from 'react'
 
 import { Box, Typography } from '@linagora/twake-mui'
 
-import { UnreadBadge } from '@/ds/RoomRow/RoomRow'
+import { ThreadBadge, UnreadBadge } from '@/ds/RoomRow/RoomRow'
 import { ExpandMore } from '@/ds/icons'
 import { CHEVRON_TURN } from '@/ds/motion'
 
@@ -17,7 +17,13 @@ export interface SectionTitleProps {
    */
   expander?: { isOpen: boolean; onToggle: () => void }
   /** What is unread in the group: shown while it is folded. */
-  unread?: { count: number; hasMention: boolean; label: string }
+  unread?: {
+    count: number
+    hasMention: boolean
+    label: string
+    /** Followed threads have unread replies: an icon, named so. */
+    threadLabel?: string
+  }
 }
 
 export function SectionTitle({
@@ -25,18 +31,7 @@ export function SectionTitle({
   expander,
   unread
 }: SectionTitleProps): ReactElement {
-  const badge =
-    expander &&
-    !expander.isOpen &&
-    unread &&
-    (unread.count > 0 || unread.hasMention) ? (
-      <UnreadBadge
-        count={unread.count}
-        hasMention={unread.hasMention}
-        label={unread.label}
-        data-testid="section-unread"
-      />
-    ) : null
+  const folded = expander && !expander.isOpen ? unread : undefined
   return (
     <Typography
       variant="caption"
@@ -70,7 +65,17 @@ export function SectionTitle({
           <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
             {children}
           </Box>
-          {badge}
+          {folded?.threadLabel ? (
+            <ThreadBadge label={folded.threadLabel} />
+          ) : null}
+          {folded && (folded.count > 0 || folded.hasMention) ? (
+            <UnreadBadge
+              count={folded.count}
+              hasMention={folded.hasMention}
+              label={folded.label}
+              data-testid="section-unread"
+            />
+          ) : null}
           <ExpandMore
             width={18}
             height={18}

@@ -31,6 +31,7 @@ import {
   GroupsFilled,
   Mic,
   PublicFilled,
+  Thread,
   VolumeOff,
   WorkspacesFilled
 } from '@/ds/icons'
@@ -90,6 +91,12 @@ export interface RoomRowProps {
   unreadCount: number
   /** Someone named the user: « @ » alone in the badge, without the count. */
   hasMention: boolean
+  /**
+   * A followed thread has unread replies: a thread icon before the badge, or
+   * in its place with no count nor mention, named so (« Unread thread
+   * replies »).
+   */
+  threadLabel?: string
   /**
    * « Mark as unread »: with nothing counted nor a mention, a dot in place
    * of the badge, no number (D615).
@@ -174,6 +181,8 @@ const MENU_BUTTON_WIDTH = 32
  * the chevron at 8 px from the edge (30 px), then the count, « 99+ » at most.
  */
 const BESIDE_CHEVRON_ROOM = 9
+/** Added to it for the thread icon before a count, in spacing units. */
+const THREAD_ICON_ROOM = 3
 /** The avatar of a row at the top and of a room of a space, airy or compact. */
 const AVATAR_SIZE = { top: 48, child: 32 }
 const DENSE_AVATAR_SIZE = { top: 32, child: 24 }
@@ -312,6 +321,43 @@ export function UnreadBadge({
 }
 
 /**
+ * The thread icon that says followed threads have unread replies, beside or
+ * in place of the `UnreadBadge`, as large as it. Blue, grey when muted
+ * (D187). A plain render of props.
+ *
+ * Used by: RoomRow, SectionTitle.
+ */
+export function ThreadBadge({
+  isMuted = false,
+  isLarge = false,
+  label
+}: {
+  isMuted?: boolean
+  isLarge?: boolean
+  /** Its accessible name. */
+  label: string
+}): ReactElement {
+  const size = rem(isLarge ? 20 : 16)
+  return (
+    <Box
+      component="span"
+      role="img"
+      aria-label={label}
+      data-gives-way
+      sx={{
+        color: isMuted ? 'text.secondary' : 'primary.main',
+        flexShrink: 0,
+        display: 'inline-flex',
+        // Follows the text size setting, as the badge (D261)
+        '& svg': { width: size, height: size }
+      }}
+    >
+      <Icon icon={Thread} />
+    </Box>
+  )
+}
+
+/**
  * The kind of a room (space, channel, public, broadcast, voice) as a small
  * round badge on the bottom-right corner of its avatar, read or unread.
  * A plain render of props: its fill follows the hover, focus and selection
@@ -396,6 +442,7 @@ export function RoomRow({
   assistantLabel,
   unreadCount,
   hasMention,
+  threadLabel,
   isMarkedUnread = false,
   isSelected,
   onOpen,
@@ -418,27 +465,39 @@ export function RoomRow({
   const theme = useTheme()
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
-  const isCounted = unreadCount > 0 || hasMention
-  // The dot takes the place of the badge, the time hiding as for it (D615)
-  const isUnread = isCounted || isMarkedUnread
   // A folded space: its count goes beside its chevron, outside the row
   // button, as the chevron is a button of its own (D625)
   const isBesideChevron = Boolean(expander && !expander.isOpen && !selection)
+  const hasThread = threadLabel !== undefined
+  const isCounted = unreadCount > 0 || hasMention
+  // The dot shows only when nothing else does (D615); the time hides for any
+  const isDot = isMarkedUnread && !isCounted && !hasThread
+  const isUnread = isCounted || hasThread || isDot
+  const besideRoom =
+    BESIDE_CHEVRON_ROOM + (hasThread && isCounted ? THREAD_ICON_ROOM : 0)
   // The line under the name, and the time: 13 px, 11 px in compact so the
   // name stands out (D589, D599); rem() keeps the text size setting (D261)
   const detailSize = isDense ? rem(11) : rem(13)
-  const badge = isUnread ? (
-    <UnreadBadge
-      count={unreadCount}
-      hasMention={hasMention}
-      // Red with a mention, blue otherwise; grey when muted (D187)
-      isMuted={Boolean(mutedLabel)}
-      isDot={!isCounted}
-      isLarge={!isDense}
-      label={unreadLabel}
-      data-testid={isCounted ? 'unread-badge' : 'unread-dot'}
-    />
-  ) : null
+  // Red with a mention, blue otherwise; grey when muted (D187)
+  const isMuted = Boolean(mutedLabel)
+  const badge = (
+    <>
+      {hasThread ? (
+        <ThreadBadge isMuted={isMuted} isLarge={!isDense} label={threadLabel} />
+      ) : null}
+      {isCounted || isDot ? (
+        <UnreadBadge
+          count={unreadCount}
+          hasMention={hasMention}
+          isMuted={isMuted}
+          isDot={isDot}
+          isLarge={!isDense}
+          label={unreadLabel}
+          data-testid={isDot ? 'unread-dot' : 'unread-badge'}
+        />
+      ) : null}
+    </>
+  )
   const firstLine = preview ? firstPreviewLine(preview) : ''
   // Whether lines show under the name; the height does not depend on it
   const hasDetails =
@@ -478,7 +537,7 @@ export function RoomRow({
         // for the count beside it too, « 99+ » included
         pr:
           isBesideChevron && isUnread
-            ? BESIDE_CHEVRON_ROOM
+            ? besideRoom
             : expander && !selection
               ? 6
               : 2,
@@ -798,7 +857,7 @@ export function RoomRow({
           // The action of a folded space stays shown: left of the count
           // beside the chevron, never over it
           '&:has([data-beside-chevron] [data-gives-way]) [data-row-menu]': {
-            right: `${String(BESIDE_CHEVRON_ROOM * 8 + 4)}px`
+            right: `${String(besideRoom * 8 + 4)}px`
           }
         },
         [CAN_HOVER]: {

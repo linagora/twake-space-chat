@@ -47,6 +47,7 @@
     "signOut": "Đăng xuất",
     "unread": "%{smart_count} tin nhắn chưa đọc",
     "markedUnread": "Đã đánh dấu chưa đọc",
+    "unreadThreads": "Câu trả lời chưa đọc trong chuỗi",
     "spaces": "Không gian",
     "account": "Đã đăng nhập: %{name}",
     "options": "Tùy chọn của %{name}",
