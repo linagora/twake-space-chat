@@ -5047,7 +5047,8 @@ Bar web ») and « Bubble message »:
   Twake Space, D164). The hover already shows Reply, not the assistant (D234).
 - Not done: the quoted-reply indicator. Library Twake and the Matrix mockups
   have no quoted reply to copy, so the 3 px primary bar stays until Swann
-  sends its design.
+  sends its design. (Replaced on 2026-11-27 by the ghost bubble of
+  D???.)
 
 ## D252. Bans show only behind a switch of the well-known (asked by Clément, 2026-10-20; updates D248)
 
@@ -11438,3 +11439,17 @@ Clément, on a long Figma address: the pill wrapped over two lines and left its 
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: a touch screen has no hover: the end of a long address shows only once the link is opened or copied.
 - `src/ds/RichText/linkPill.ts`, `src/ds/RichText/sanitizeMessageHtml.ts`, `src/ds/RichText/RichText.tsx`.
+
+## D???. A reply shows what it answers above its bubble (asked by Clément, 2026-11-27; replaces the quoted-reply bar of D251)
+
+Chosen by Clément among four mockups (option B, « bubble above »). It replaces the « Not done: the quoted-reply indicator » of D251: the 3 px primary bar inside the bubble is gone.
+
+- **Display**: above the bubble, a caption « ↩ Reply to {name} » (12 px, secondary text, the quoted name never blue), then a pale « ghost » bubble with the quoted text (13 px, secondary, one line cut by « … », radius 16, 460 px at most). The bubble of the message covers its foot by 12 px, with a 2 px ring of the background of the conversation. The ghost lines up with the bubble: past the avatar for others, on the right edge for own messages. The name of the sender stays in the bubble.
+- **Unchanged**: a click on the caption or the ghost goes to the quoted message (D138), one button for the keyboard; the accessible label « In reply to {name}: {text} »; an album quote takes no click and says « Message not loaded » for a deleted one.
+- **No name known**: the caption is « Reply » alone.
+- **Emoji only** (no bubble): no overlap and no ring.
+- **Hover**: the quick reactions go above the quote, never over it.
+- **Choices made without Clément**: the ghost has a 1 px divider line, as paper on paper (Twake Space, a thread, no wallpaper) would hide it; the ring is one colour close to the wallpaper (`--conversation-ground`, set by `wallpaper`), as a ring cannot show its gradient.
+- **Code**: `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ui/replyCaption.ts`, key `chat.replyTo` in the 7 locales; e2e `e2e/tests/chat.e2e.ts`.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: a reply takes more height; on a highlighted or ticked message the ring keeps the colour of the plain background.

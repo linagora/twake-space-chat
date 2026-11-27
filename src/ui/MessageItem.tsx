@@ -119,6 +119,7 @@ import {
   roomListQuery
 } from './queries'
 import { readRecentEmojis, rememberEmoji } from './recentEmojis'
+import { replyCaption } from './replyCaption'
 import { useSendTiming } from './sendTiming'
 import { useSmallPreview, useVideoPoster } from './useAttachmentPreview'
 import { useAutoplay } from './useAutoplay'
@@ -1038,7 +1039,7 @@ function MessageItemView({
       quote={
         replyTo
           ? {
-              author: replyTo.senderName ?? '',
+              ...replyCaption(t, replyTo.senderName ?? ''),
               text:
                 replyTo.text ||
                 t(
