@@ -212,7 +212,8 @@ export const countsAsUnread = (message: Message): boolean =>
  * The messages held may stop short of where the user stopped reading: every
  * one of others counts as unread and the server holds older ones, or the view
  * is far back and says nothing of it. A cheap test, with no request: a room
- * that holds a read message has nothing to load.
+ * that holds a read message, or the own message of the user with every unread
+ * one after it, has nothing to load.
  */
 export function mayLackReadPoint(
   view: {
@@ -224,6 +225,9 @@ export function mayLackReadPoint(
 ): boolean {
   if (unreadCount <= 0) return false
   if (view.hasNewerMessages) return true
+  const own = view.messages.findLastIndex(message => message.isOwn)
+  const afterOwn = view.messages.slice(own + 1).filter(countsAsUnread)
+  if (own >= 0 && afterOwn.length >= unreadCount) return false
   return (
     view.hasOlderMessages &&
     unreadCount >= view.messages.filter(countsAsUnread).length

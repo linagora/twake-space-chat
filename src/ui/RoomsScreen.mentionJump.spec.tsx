@@ -417,7 +417,8 @@ beforeAll(() => {
   globalThis.ResizeObserver = NoObserver
   globalThis.IntersectionObserver = NoObserver as never
   Element.prototype.scrollTo = () => undefined
-  globalThis.PointerEvent = MouseEvent as never
+  // Its own class: a wheel (a MouseEvent) is no pointer
+  globalThis.PointerEvent = class extends MouseEvent {} as never
 })
 beforeEach(() => {
   scrolledTo = []
@@ -839,11 +840,15 @@ describe('a room opened with unread messages further back than it holds', () => 
 
     // As the client computes it: over the messages it holds, after the
     // receipt, all of them while the receipt is not held (D510)
-    let point = readPoint
+    const points = new Map([
+      [ROOM, readPoint],
+      [OTHER, '$x0']
+    ])
     repository.fetchRoomReadState = async roomId => {
       const held = await repository.fetchRoomMessages(roomId)
-      const from = held.findIndex(message => message.id === point) + 1
-      const unreadHeld = roomId === ROOM ? held.slice(from) : held
+      const from =
+        held.findIndex(message => message.id === points.get(roomId)) + 1
+      const unreadHeld = held.slice(from)
       const mentions = unreadHeld
         .filter(message => [FIRST.id, SECOND.id].includes(message.id))
         .map((message, i) => ({ eventId: message.id, at: i }))
@@ -862,7 +867,7 @@ describe('a room opened with unread messages further back than it holds', () => 
     repository.saveReadReceipts = (roomId, targets) => {
       for (const { eventId } of targets) {
         receipts.push(eventId)
-        point = eventId
+        points.set(roomId, eventId)
       }
       repository.notifyChange([{ kind: 'receipt', roomId }])
       return Promise.resolve({ ok: true })
@@ -877,7 +882,8 @@ describe('a room opened with unread messages further back than it holds', () => 
     const load = repository.saveUnreadHistory.bind(repository)
     repository.saveUnreadHistory = async roomId => {
       asked.push(roomId)
-      await gate
+      // The next room answers at once
+      if (roomId === ROOM) await gate
       if (failure === 'rejected') throw new Error('offline')
       if (failure === 'refused') return { ok: false, error: 'request_failed' }
       return load(roomId)
@@ -898,10 +904,16 @@ describe('a room opened with unread messages further back than it holds', () => 
     }
   }
 
-  /** Longer than the 200 ms a timeline settles before it is read (D575). */
-  const wait = (): Promise<void> =>
+  /** The clock is Jest's: nothing waits for real. */
+  let isClockFaked = false
+  /**
+   * By default longer than the 200 ms a timeline settles before it is read
+   * (D575).
+   */
+  const wait = (ms = 600): Promise<void> =>
     act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 600))
+      if (isClockFaked) await jest.advanceTimersByTimeAsync(ms)
+      else await new Promise(resolve => setTimeout(resolve, ms))
     })
 
   // A list of 500 px of messages of 100 px each: jsdom lays nothing out
@@ -1089,4 +1101,166 @@ describe('a room opened with unread messages further back than it holds', () => 
       })
     }
   )
+
+  describe('while the history is on its way', () => {
+    /** Who watches which sizes, for `resize`. */
+    let watchers: { told: () => void; targets: Element[] }[] = []
+    const stillObserver = globalThis.ResizeObserver
+    beforeEach(() => {
+      jest.useFakeTimers()
+      isClockFaked = true
+      watchers = []
+      globalThis.ResizeObserver = class {
+        readonly #watcher: (typeof watchers)[number]
+        constructor(callback: ResizeObserverCallback) {
+          this.#watcher = {
+            told: () => {
+              callback([], this)
+            },
+            targets: []
+          }
+          watchers.push(this.#watcher)
+        }
+        observe(target: Element): void {
+          this.#watcher.targets.push(target)
+        }
+        unobserve(): void {
+          // nothing to forget
+        }
+        disconnect(): void {
+          this.#watcher.targets = []
+        }
+      }
+    })
+    afterEach(() => {
+      globalThis.ResizeObserver = stillObserver
+      jest.useRealTimers()
+      isClockFaked = false
+    })
+
+    /** What a browser does once messages changed the height of the list. */
+    const resize = (): void => {
+      act(() => {
+        for (const watcher of watchers) {
+          if (watcher.targets.includes(list())) watcher.told()
+        }
+      })
+    }
+    const list = (): HTMLElement => screen.getByTestId('timeline')
+    /** The first message fully on screen, and how far down it stands. */
+    const firstOnScreen = (): { id: string; top: number } => {
+      const found = [...list().querySelectorAll('[data-message]')].find(
+        element => element.getBoundingClientRect().top >= 0
+      )
+      if (!found) throw new Error('no message on screen')
+      return { id: found.id, top: found.getBoundingClientRect().top }
+    }
+
+    it('opens as before after 5 s without an answer, and reads as it shows', async () => {
+      const room = await openAway({ isHeldBack: true })
+      fireEvent.keyDown(window)
+      // 4.5 s since the room opened
+      await wait(3900)
+      expect(room.receipts).toEqual([])
+
+      await wait(600)
+      await wait()
+
+      await expectOpenedAt('$w0', null)
+      expect(room.receipts.length).toBeGreaterThan(0)
+      const onScreen = ['$w0', '$w1', '$w2', '$w3', '$w4']
+      expect(room.receipts.filter(id => !onScreen.includes(id))).toEqual([])
+    })
+
+    it('never moves the reader when the answer comes after 5 s', async () => {
+      const room = await openAway({ isHeldBack: true })
+      await wait(5000)
+      await expectOpenedAt('$w0', null)
+      const before = firstOnScreen()
+      const sent = [...room.receipts]
+
+      await room.release()
+      await wait()
+      resize()
+      await wait()
+
+      expect(await room.held()).toContain('$u0')
+      // The same message first; 20 px: the room kept for « New messages »,
+      // which had none to show above the oldest message held
+      const after = firstOnScreen()
+      expect(after.id).toBe(before.id)
+      expect(after.top - before.top).toBeLessThanOrEqual(20)
+      // Nothing else came on screen: nothing more is read
+      expect(room.receipts).toEqual(sent)
+    })
+
+    it.each([
+      ['the wheel', (target: HTMLElement) => fireEvent.wheel(target)],
+      [
+        'the keyboard',
+        (target: HTMLElement) => fireEvent.keyDown(target, { key: 'PageUp' })
+      ]
+    ])(
+      'does not move a reader who scrolled with %s during the load',
+      async (_how, move) => {
+        const room = await openAway({ isHeldBack: true })
+        move(list())
+        list().scrollTop = 200
+        fireEvent.scroll(list())
+        await wait(100)
+        const before = firstOnScreen()
+        expect(before).toEqual({ id: 'message-$w2', top: 0 })
+
+        await room.release()
+        await wait()
+        resize()
+        await wait()
+
+        expect(await room.held()).toContain('$u0')
+        expect(firstOnScreen()).toEqual(before)
+        const onScreen = ['$w2', '$w3', '$w4', '$w5', '$w6']
+        expect(room.receipts.filter(id => !onScreen.includes(id))).toEqual([])
+      }
+    )
+
+    it.each([
+      ['answers soon after', 0],
+      ['answers more than 5 s later', 6000]
+    ])(
+      'sends no receipt for a room left during the load, which %s, and leaves the next one alone',
+      async (_what, silence) => {
+        const room = await openAway({ isHeldBack: true })
+
+        act(() => {
+          mockNavigate(`/rooms/${OTHER}`)
+        })
+        await wait()
+        await wait()
+
+        // The next room opens on its own history, without waiting: its four
+        // messages fit the screen, « New messages » above the first unread
+        const divider = within(conversation()).getByText('chat.newMessages')
+        expect(row('$x0').compareDocumentPosition(divider)).toBe(
+          Node.DOCUMENT_POSITION_FOLLOWING
+        )
+        expect(divider.compareDocumentPosition(row('$x1'))).toBe(
+          Node.DOCUMENT_POSITION_FOLLOWING
+        )
+        expect(room.asked).toEqual([ROOM, OTHER])
+        const before = firstOnScreen()
+
+        await wait(silence)
+        await room.release()
+        await wait()
+
+        const ofOther = await room.held(OTHER)
+        expect(room.receipts.length).toBeGreaterThan(0)
+        expect(room.receipts.filter(id => !ofOther.includes(id))).toEqual([])
+        expect(firstOnScreen()).toEqual(before)
+        expect(
+          within(conversation()).queryByText(TEXTS.$second ?? '')
+        ).toBeNull()
+      }
+    )
+  })
 })
