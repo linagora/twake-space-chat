@@ -11427,3 +11427,14 @@ A deleted message drew « Message deleted » in italics, then its time and, for 
 - **Choices made without Clément**: the bubble keeps its normal ground (the mockup drew a dimmer one); the icon is 14 px; at 320 px the time goes under the words rather than being clipped.
 - **Risk**: the secondary text on a bubble is under 4.5:1 (about 3.5:1 in light), the palette of twake-mui untouched (D245).
 - `src/ds/Notice/Notice.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`; e2e `e2e/tests/message-deleted.e2e.ts`.
+
+## D830. A bare address stays on one line in its pill (asked by Clément, 2026-11-27; updates D823)
+
+Clément, on a long Figma address: the pill wrapped over two lines and left its icon alone at the end of a third.
+
+- **Which links**: a web link whose text is its own address, `https://` left out or not, in plain and formatted messages (`bareLink`). A link with a label of its author, a mention, an e-mail address and a phone number are unchanged.
+- **Display**: one line, as wide as the bubble at most, its end cut with « … » by CSS. The pointer shows the whole address (`title`).
+- **Unchanged**: the text and the `href`, so a copy and the accessible name keep the whole address. The sender cannot set the mark (`data-bare-link` is removed from a formatted message).
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: a touch screen has no hover: the end of a long address shows only once the link is opened or copied.
+- `src/ds/RichText/linkPill.ts`, `src/ds/RichText/sanitizeMessageHtml.ts`, `src/ds/RichText/RichText.tsx`.
