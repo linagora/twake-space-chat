@@ -50,12 +50,14 @@ export interface ReactErrorHandlers {
 function causeTags(
   errcode?: string,
   status?: string,
-  errorClass?: string
+  errorClass?: string,
+  eventType?: string
 ): Record<string, string> {
   return {
     ...(errcode && { errcode }),
     ...(status && { http_status: status }),
-    ...(errorClass && { error_class: errorClass })
+    ...(errorClass && { error_class: errorClass }),
+    ...(eventType && { event_type: eventType })
   }
 }
 
@@ -66,13 +68,14 @@ function captureDiagnostic(
   operation: string,
   cause?: DiagnosticCause
 ): void {
-  const { errcode, httpStatus, errorClass, storageLeft } = cause ?? {}
+  const { errcode, httpStatus, errorClass, eventType, storageLeft } =
+    cause ?? {}
   const status = httpStatus === undefined ? undefined : String(httpStatus)
   captureException(error, {
     tags: {
       area,
       operation,
-      ...causeTags(errcode, status, errorClass),
+      ...causeTags(errcode, status, errorClass, eventType),
       // A tag only, out of the fingerprint: one issue whatever was left
       ...(storageLeft && { storage_left: storageLeft })
     },
@@ -81,7 +84,9 @@ function captureDiagnostic(
       area,
       operation,
       error.name,
-      ...(cause ? [errcode ?? '', status ?? '', errorClass ?? ''] : [])
+      ...(cause ? [errcode ?? '', status ?? '', errorClass ?? ''] : []),
+      // Added only when known: the other issues keep their fingerprint
+      ...(eventType ? [eventType] : [])
     ]
   })
 }

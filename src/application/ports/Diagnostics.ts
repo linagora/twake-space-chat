@@ -12,6 +12,8 @@ export interface DiagnosticCause {
   errcode?: string
   httpStatus?: number
   errorClass?: string
+  /** The kind of send the server refused: an event type or `redact`, no id. */
+  eventType?: string
   /**
    * How much storage the browser had left when it closed the keys store, as
    * a coarse class (`StorageLeft` of `watchKeysStore`), never the amounts.
