@@ -11438,3 +11438,12 @@ Clément, on a long Figma address: the pill wrapped over two lines and left its 
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: a touch screen has no hover: the end of a long address shows only once the link is opened or copied.
 - `src/ds/RichText/linkPill.ts`, `src/ds/RichText/sanitizeMessageHtml.ts`, `src/ds/RichText/RichText.tsx`.
+
+## D832. A refused send tells Sentry which kind of event it was (reported through Sentry, TWAKE-CHAT-2S, 2026-11-27; updates D723)
+
+A send answered `403 M_FORBIDDEN` reached Sentry with nothing to say whether a message, a reaction, a redaction or another event was refused.
+
+- `quietLogger` reads the URL of a `MatrixError`: for `PUT …/rooms/{roomId}/send/{eventType}/{txnId}` (client-server API of the Matrix spec) the cause gets the event type, for `…/redact/{eventId}/{txnId}` it gets `redact`. `SentryReporting` adds it as the tag `event_type` and to the fingerprint, so two kinds are two issues. A report without it keeps its fingerprint.
+- **Not sent**: the room, event and transaction ids, the query, the URL and the message of the server (D40). The type is written by whoever sends: only a name of at most 128 characters that starts with a letter and holds letters, digits, `_`, `.` and `-` is kept.
+- **Limit**: in an encrypted room the type is `m.room.encrypted`, whatever it holds. The cause of the refusal of 2026-11-27 stays unknown: the next one will name its kind.
+- `src/adapters/matrix/quietLogger.ts`, `src/adapters/sentry/SentryReporting.ts`, `src/application/ports/Diagnostics.ts`.
