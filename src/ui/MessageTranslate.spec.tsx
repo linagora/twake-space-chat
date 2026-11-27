@@ -239,7 +239,7 @@ describe('the Scribe translates a message for the reader alone', () => {
     await renderConversation()
     openMenu()
     fireEvent.click(await screen.findByRole('menuitem', { name: TRANSLATE }))
-    await screen.findByRole('menuitem', { name: 'Into French' })
+    await screen.findByRole('menuitem', { name: 'French' })
     cleanup()
   }, 30_000)
 
@@ -248,14 +248,14 @@ describe('the Scribe translates a message for the reader alone', () => {
     openMenu()
     fireEvent.click(await screen.findByRole('menuitem', { name: TRANSLATE }))
     for (const language of [
-      'Into French',
-      'Into English',
-      'Into Russian',
-      'Into Vietnamese',
-      'Into German',
-      'Into Spanish',
-      'Into Italian',
-      'Into Mongolian'
+      'French',
+      'English',
+      'Russian',
+      'Vietnamese',
+      'German',
+      'Spanish',
+      'Italian',
+      'Mongolian'
     ])
       expect(
         await screen.findByRole('menuitem', { name: language })
@@ -310,7 +310,7 @@ describe('the Scribe translates a message for the reader alone', () => {
 
   it('shows the Russian of the message in place of the text', async () => {
     const { scribe } = await renderConversation()
-    await translateInto('Into Russian')
+    await translateInto('Russian')
 
     expect(await screen.findByText(RUSSIAN)).toBeTruthy()
     expect(scribe?.asked).toEqual([
@@ -323,14 +323,14 @@ describe('the Scribe translates a message for the reader alone', () => {
   // Clément, 2026-11-26 (updates D588): upright, as any message
   it('writes the translation upright, not in italics', async () => {
     await renderConversation()
-    await translateInto('Into Russian')
+    await translateInto('Russian')
 
     expect(isItalic(await screen.findByText(RUSSIAN))).toBe(false)
   })
 
   it('writes no « Translated by Scribe » in the bubble', async () => {
     await renderConversation()
-    await translateInto('Into Russian')
+    await translateInto('Russian')
     await screen.findByText(RUSSIAN)
 
     // The Scribe is named in the tip of the mark, never in the text read
@@ -339,7 +339,7 @@ describe('the Scribe translates a message for the reader alone', () => {
 
   it('marks the translated message just before its time: an icon and « Original », one button named « Translated by Scribe · Show original »', async () => {
     await renderConversation()
-    await translateInto('Into Russian')
+    await translateInto('Russian')
     const translation = await screen.findByText(RUSSIAN)
 
     expect(originalButtons()).toHaveLength(1)
@@ -363,7 +363,7 @@ describe('the Scribe translates a message for the reader alone', () => {
   // The one the composer draws on its Scribe button, not a translate glyph
   it('draws the icon of the Scribe on the mark', async () => {
     await renderConversation()
-    await translateInto('Into Russian')
+    await translateInto('Russian')
     await screen.findByText(RUSSIAN)
 
     const icons = screen
@@ -377,7 +377,7 @@ describe('the Scribe translates a message for the reader alone', () => {
 
   it('says « Translated by Scribe · Show original » in a tooltip when the pointer is on the mark, never in a native title', async () => {
     await renderConversation()
-    await translateInto('Into Russian')
+    await translateInto('Russian')
     await screen.findByText(RUSSIAN)
     const mark = screen.getByRole('button', { name: MARK })
 
@@ -390,7 +390,7 @@ describe('the Scribe translates a message for the reader alone', () => {
 
   it('says « Translated by Scribe · Show original » in a tooltip when the keyboard focuses the mark', async () => {
     await renderConversation()
-    await translateInto('Into Russian')
+    await translateInto('Russian')
     await screen.findByText(RUSSIAN)
     const mark = screen.getByRole('button', { name: MARK })
 
@@ -422,7 +422,7 @@ describe('the Scribe translates a message for the reader alone', () => {
           })
       })
     })
-    await translateInto('Into Russian')
+    await translateInto('Russian')
 
     // Announced as a status, in the name of the Scribe
     const status = await screen.findByRole('status')
@@ -453,7 +453,7 @@ describe('the Scribe translates a message for the reader alone', () => {
     fireEvent.click(
       await screen.findByRole('menuitem', { name: 'Traduire avec Scribe' })
     )
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'En russe' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Russe' }))
 
     expect((await screen.findByRole('status')).textContent).toBe(
       'Scribe traduit…'
@@ -467,7 +467,7 @@ describe('the Scribe translates a message for the reader alone', () => {
 
   it('shows the original again on demand', async () => {
     await renderConversation()
-    await translateInto('Into Russian')
+    await translateInto('Russian')
     await screen.findByText(RUSSIAN)
 
     fireEvent.click(screen.getByRole('button', { name: MARK }))
@@ -481,7 +481,7 @@ describe('the Scribe translates a message for the reader alone', () => {
     await renderConversation({
       scribe: aScribe({ answer: () => Promise.reject(new Error('503')) })
     })
-    await translateInto('Into Russian')
+    await translateInto('Russian')
 
     // The words of the Scribe that could not do it (scribe.failed)
     expect(await screen.findByText(/could not/i)).toBeTruthy()
@@ -492,7 +492,7 @@ describe('the Scribe translates a message for the reader alone', () => {
   it('signs in to the Twake SSO first, then translates', async () => {
     const scribe = aScribe({ isSignedIn: false })
     await renderConversation({ scribe })
-    await translateInto('Into Russian')
+    await translateInto('Russian')
 
     expect(await screen.findByText(RUSSIAN)).toBeTruthy()
     expect(scribe.signIns).toBe(1)
@@ -502,7 +502,7 @@ describe('the Scribe translates a message for the reader alone', () => {
   it('asks the AI nothing while the sign-in did not happen', async () => {
     const scribe = aScribe({ isSignedIn: false, signInWorks: false })
     await renderConversation({ scribe })
-    await translateInto('Into Russian')
+    await translateInto('Russian')
 
     await waitFor(() => {
       expect(scribe.signIns).toBe(1)
@@ -517,14 +517,12 @@ describe('the Scribe translates a message for the reader alone', () => {
     openMenu()
     fireEvent.click(await screen.findByRole('menuitem', { name: TRANSLATE }))
     fireEvent.keyDown(
-      await screen.findByRole('menuitem', { name: 'Into Russian' }),
+      await screen.findByRole('menuitem', { name: 'Russian' }),
       { key: 'Escape' }
     )
 
     await waitFor(() => {
-      expect(
-        screen.queryByRole('menuitem', { name: 'Into Russian' })
-      ).toBeNull()
+      expect(screen.queryByRole('menuitem', { name: 'Russian' })).toBeNull()
     })
     expect(scribe?.asked).toEqual([])
     expect(screen.getByText(ORIGINAL)).toBeTruthy()
@@ -532,7 +530,7 @@ describe('the Scribe translates a message for the reader alone', () => {
 
   it('sends nothing to the room: the translation stays on this screen', async () => {
     const { repository } = await renderConversation()
-    await translateInto('Into Russian')
+    await translateInto('Russian')
     await screen.findByText(RUSSIAN)
 
     expect(repository.sentMessages).toEqual([])
@@ -545,7 +543,7 @@ describe('the Scribe translates a message for the reader alone', () => {
         aMessage({ id: '$2', text: 'Et moi aussi' })
       ]
     })
-    await translateInto('Into Russian', 0)
+    await translateInto('Russian', 0)
     await screen.findByText(RUSSIAN)
 
     expect(screen.getByText('Et moi aussi')).toBeTruthy()
@@ -554,7 +552,7 @@ describe('the Scribe translates a message for the reader alone', () => {
 
   it('counts each translation in the analytics', async () => {
     const { analytics } = await renderConversation()
-    await translateInto('Into Russian')
+    await translateInto('Russian')
     await screen.findByText(RUSSIAN)
 
     expect(analytics.events).toContainEqual({
