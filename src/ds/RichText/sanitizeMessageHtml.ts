@@ -2,6 +2,7 @@
 // of allowed tags before it is rendered.
 import DOMPurify from 'dompurify'
 
+import { bareLink } from './linkPill'
 import { splitLinks, type TextPart } from './linkify'
 
 const ALLOWED_TAGS = [
@@ -102,6 +103,15 @@ function nodeOf(part: TextPart): string | HTMLAnchorElement {
     : link(part.href, part.text)
 }
 
+/** A link that shows its own address is marked, to be drawn on one line. */
+function markBareLinks(root: DocumentFragment): void {
+  for (const a of root.querySelectorAll('a[href]')) {
+    const bare = bareLink(a.getAttribute('href') ?? '', a.textContent)
+    for (const [name, value] of Object.entries(bare ?? {}))
+      a.setAttribute(name, value)
+  }
+}
+
 /** Bare web and e-mail addresses in the text of the HTML become links, as in plain text. */
 function linkifyText(html: string): string {
   const template = document.createElement('template')
@@ -123,6 +133,8 @@ function linkifyText(html: string): string {
     if (parts.length === 1 && typeof parts[0] === 'string') continue
     node.replaceWith(...parts.map(nodeOf))
   }
+  // The links of the sender and those just made, on their sanitised text
+  markBareLinks(template.content)
   return template.innerHTML
 }
 
@@ -135,7 +147,8 @@ export function sanitizeMessageHtml(html: string): string {
       // A test id names a click in the analytics: the sender never chooses
       // one (D651). DOMPurify drops it before `afterSanitizeAttributes`
       // runs, so the hook's own `message-link` stays; `data-mx-*` still pass.
-      FORBID_ATTR: ['data-testid'],
+      // Nor which link is cut to one line.
+      FORBID_ATTR: ['data-testid', 'data-bare-link'],
       ALLOWED_URI_REGEXP: /^(?:https?|mailto):/i
     })
   )

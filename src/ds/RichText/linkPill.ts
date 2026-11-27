@@ -34,6 +34,22 @@ const PILL = 'a[href]:not([data-mention])'
 const MAIL = '[href^="mailto:" i]'
 const TEL = '[href^="tel:" i]'
 
+/**
+ * The attributes of a web link whose text is its own address (`https://`
+ * may be left out of the text): it stays on one line, cut by the CSS of
+ * `linkPills`, and the pointer shows the whole address. Nothing for any other
+ * link.
+ *
+ * Used by: RichText (plain text), sanitizeMessageHtml (formatted).
+ */
+export const bareLink = (
+  href: string,
+  text: string
+): { 'data-bare-link': ''; title: string } | null =>
+  /^https?:\/\//i.test(href) && (text === href || `https://${text}` === href)
+    ? { 'data-bare-link': '', title: href }
+    : null
+
 /** The icon, painted in the colour of the text: hidden from screen readers
  * (an empty `content`), the name of the link stays its text. */
 const icon = (image: string): object => ({
@@ -64,6 +80,17 @@ export const linkPills = (theme: Theme): object => ({
       maskPosition: 'center',
       maskSize: 'contain'
     }
+  },
+  // A bare address: one line, its end cut. `inline-block` for `max-width` to
+  // apply, at the bottom of the row, since hiding the overflow moves its
+  // baseline
+  '& a[data-bare-link]': {
+    display: 'inline-block',
+    maxWidth: '100%',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    verticalAlign: 'bottom'
   },
   // Each kind its own icon, the three selectors apart
   [`& ${PILL}:not(${MAIL}):not(${TEL})`]: icon(LINK),

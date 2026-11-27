@@ -14,7 +14,7 @@ import {
   useCodeExpandPre
 } from './CodeExpand'
 import { EmailAddress, type EmailLinks, useEmailLinks } from './EmailLinks'
-import { linkPills } from './linkPill'
+import { bareLink, linkPills } from './linkPill'
 import { splitLinks } from './linkify'
 import { modifiedClick } from './modifiedClick'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
@@ -376,6 +376,7 @@ export function RichText({
               <a
                 key={index}
                 href={part.href}
+                {...bareLink(part.href, part.text)}
                 data-testid="message-link"
                 target="_blank"
                 rel="noreferrer noopener"
