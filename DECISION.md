@@ -11454,3 +11454,12 @@ After « Original » the translation was thrown away and the button disappeared:
 - **Behaviour**: « Original » only puts the translation aside. At the same place, a button « Translate » (« Translate · Show translation by Scribe », its tooltip too) shows the same translation again, with no new request, as often as wanted. A message edited since drops it.
 - **Defaults chosen without Clément**: (1) automatic translation: the reader's last choice, original or translation, is kept for the message across remounts in the tab (the store of D617), and a translation is never applied again by itself after « Original »; (2) a translation asked by hand is still gone with its bubble (D588), except what that store already keeps; (3) when a language picked after « Original » fails, the previous translation stays offered.
 - **Code**: `MessageTranslationState` gets the status `original`; in the store, a message without a translation is `none`. `src/ui/MessageTranslation.tsx` (`TranslationMark`, formerly `OriginalMark`), `src/ui/autoTranslate.ts` (`keepChoice`), `scribe.translateAgain` and `scribe.translateAgainTooltip` in the locales; e2e `e2e/tests/scribe.e2e.ts`.
+
+## D833. A refused send tells Sentry which kind of event it was (reported through Sentry, TWAKE-CHAT-2S, 2026-11-27; updates D723)
+
+A send answered `403 M_FORBIDDEN` reached Sentry with nothing to say whether a message, a reaction, a redaction or another event was refused.
+
+- `quietLogger` reads the URL of a `MatrixError`: for `PUT …/rooms/{roomId}/send/{eventType}/{txnId}` (client-server API of the Matrix spec) the cause gets the event type, for `…/redact/{eventId}/{txnId}` it gets `redact`. `SentryReporting` adds it as the tag `event_type` and to the fingerprint, so two kinds are two issues. A report without it keeps its fingerprint.
+- **Not sent**: the room, event and transaction ids, the query, the URL and the message of the server (D40). The type is written by whoever sends: only a name of at most 128 characters that starts with a letter and holds letters, digits, `_`, `.` and `-` is kept.
+- **Limit**: in an encrypted room the type is `m.room.encrypted`, whatever it holds. The cause of the refusal of 2026-11-27 stays unknown: the next one will name its kind.
+- `src/adapters/matrix/quietLogger.ts`, `src/adapters/sentry/SentryReporting.ts`, `src/application/ports/Diagnostics.ts`.

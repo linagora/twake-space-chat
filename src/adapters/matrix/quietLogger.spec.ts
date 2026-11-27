@@ -85,7 +85,8 @@ describe('quietLogger', () => {
       expect(sink).toHaveBeenCalledWith('Error sending event', {
         errcode: 'M_FORBIDDEN',
         httpStatus: 403,
-        errorClass: 'MatrixError'
+        errorClass: 'MatrixError',
+        eventType: 'm.room.message'
       })
     })
 
@@ -213,6 +214,166 @@ describe('quietLogger', () => {
     })
   })
 
+  // Sentry ng #363: « Error sending event », M_FORBIDDEN, 403, and nothing
+  // said which send was refused. The URL of the error says it: only the kind
+  // of event leaves, never the URL (D40).
+  describe('says which kind of send the server refused (Sentry « Error sending event » #363)', () => {
+    let sink: jest.Mock<undefined, [string, DiagnosticCause?]>
+    beforeEach(() => {
+      jest.spyOn(console, 'error').mockImplementation(() => undefined)
+      sink = jest.fn<undefined, [string, DiagnosticCause?]>()
+      setSdkErrorSink(sink)
+    })
+    afterEach(() => {
+      setSdkErrorSink(() => undefined)
+      jest.restoreAllMocks()
+    })
+
+    const CLIENT = 'https://hs.test/_matrix/client'
+    const ROOM = encodeURIComponent(SECRET)
+    const EVENT = encodeURIComponent('$secretevent:hs.test')
+    const REFUSAL = {
+      errcode: 'M_FORBIDDEN',
+      httpStatus: 403,
+      errorClass: 'MatrixError'
+    }
+    const send = (eventType: string): string =>
+      `${CLIENT}/v3/rooms/${ROOM}/send/${eventType}/txn1`
+
+    /** The cause the sink gets for a refusal of the request to `url`. */
+    const causeFor = (url?: string): unknown => {
+      sink.mockClear()
+      quietLogger.error(
+        'Error sending event',
+        new MatrixError(
+          { errcode: 'M_FORBIDDEN', error: `You may not post in ${SECRET}` },
+          403,
+          url
+        )
+      )
+      expect(sink).toHaveBeenCalledTimes(1)
+      return sink.mock.calls[0]?.[1]
+    }
+
+    it.each([
+      'm.room.message',
+      'm.reaction',
+      'm.room.encrypted',
+      'org.matrix.msc4075.rtc.notification',
+      'org.matrix.msc3381.poll.response',
+      'm.call.sdp_stream_metadata_changed',
+      'app.twake.chat.call-thread2'
+    ])('names the event type of a refused send: %s', eventType => {
+      expect(causeFor(send(eventType))).toEqual({ ...REFUSAL, eventType })
+    })
+
+    it.each([
+      ['an unstable prefix', `${CLIENT}/unstable/rooms/${ROOM}`],
+      [
+        'an unstable prefix named by its MSC',
+        `${CLIENT}/unstable/org.matrix.msc4140/rooms/${ROOM}`
+      ],
+      [
+        'a homeserver served under a path',
+        `https://hs.test/matrix/_matrix/client/v3/rooms/${ROOM}`
+      ]
+    ])('names the event type of a send through %s', (_where, base) => {
+      expect(causeFor(`${base}/send/m.reaction/txn1`)).toEqual({
+        ...REFUSAL,
+        eventType: 'm.reaction'
+      })
+    })
+
+    it('decodes the event type written in the URL', () => {
+      expect(causeFor(send('m%2Ereaction'))).toEqual({
+        ...REFUSAL,
+        eventType: 'm.reaction'
+      })
+    })
+
+    it('keeps nothing of the query string', () => {
+      const url = `${send('m.room.message')}?org.matrix.msc4140.delay=5000&user_id=%40alice%3Ahs.test`
+
+      expect(causeFor(url)).toEqual({
+        ...REFUSAL,
+        eventType: 'm.room.message'
+      })
+    })
+
+    it.each(['v3', 'unstable'])('names a refused redaction (%s)', version => {
+      const url = `${CLIENT}/${version}/rooms/${ROOM}/redact/${EVENT}/txn1`
+
+      expect(causeFor(url)).toEqual({ ...REFUSAL, eventType: 'redact' })
+    })
+
+    it('carries no room, event, transaction or user id, query or server message', () => {
+      const urls = [
+        `${CLIENT}/v3/rooms/${ROOM}/send/m.reaction/m1732.7?user_id=%40alice%3Ahs.test`,
+        `${CLIENT}/v3/rooms/${ROOM}/redact/${EVENT}/m1732.7?user_id=%40alice%3Ahs.test`
+      ]
+      for (const url of urls) {
+        expect(causeFor(url)).toHaveProperty('eventType')
+        expect(JSON.stringify(sink.mock.calls)).not.toMatch(
+          /secretroom|secretevent|m1732|alice|user_id|hs\.test|may not post/
+        )
+      }
+    })
+
+    it('keeps an event type of 128 characters', () => {
+      const eventType = `m.${'a'.repeat(126)}`
+
+      expect(causeFor(send(eventType))).toEqual({ ...REFUSAL, eventType })
+    })
+
+    it.each([
+      ['longer than 128 characters', `m.${'a'.repeat(127)}`],
+      ['a room id', ROOM],
+      ['a room id written as is', '!secretroom.hs'],
+      ['a room id without a server name', '!AbC.def'],
+      ['an event id', EVENT],
+      ['a user id', '%40alice%3Ahs.test'],
+      ['a user id encoded twice', '%2540alice.test'],
+      ['a text with a space', 'm.room%20message'],
+      ['a text with a slash', 'm.room%2Fmessage'],
+      ['a text with a line break', 'm.room.message%0A'],
+      ['badly encoded', 'm.room.%E0%A4%A'],
+      ['a lone percent sign', 'm.room.%'],
+      ['empty', '']
+    ])('gives no event type when it is %s', (_what, segment) => {
+      expect(causeFor(send(segment))).toEqual(REFUSAL)
+    })
+
+    it.each([
+      ['no URL', undefined],
+      ['an empty URL', ''],
+      ['a text that is no URL', 'not a url'],
+      [
+        'a state event',
+        `${CLIENT}/v3/rooms/${ROOM}/state/m.room.topic/state.key`
+      ],
+      [
+        'a to-device message',
+        `${CLIENT}/v3/sendToDevice/m.room.encrypted/txn1`
+      ],
+      [
+        'a send without transaction id',
+        `${CLIENT}/v3/rooms/${ROOM}/send/m.reaction`
+      ],
+      ['a redaction without ids', `${CLIENT}/v3/rooms/${ROOM}/redact`],
+      ['a room being joined', `${CLIENT}/v3/rooms/${ROOM}/join`],
+      [
+        'another API with the same path',
+        `https://hs.test/api/rooms/${ROOM}/send/m.reaction/txn1`
+      ],
+      [
+        'a send path in the query string only',
+        `${CLIENT}/v3/sync?next=/_matrix/client/v3/rooms/a/send/m.reaction/txn1`
+      ]
+    ])('gives no event type for %s', (_what, url) => {
+      expect(causeFor(url)).toEqual(REFUSAL)
+    })
+  })
+
   // A tab came back after a while and showed no new message (Dia, v0.17.2,
   // 2026-11-25): something threw while the SDK read a sliding sync response,
   // the loop ended for good and the SDK said so at the info level only. The
@@ -243,7 +404,8 @@ describe('quietLogger', () => {
       expect(sink).toHaveBeenCalledWith(ABORTED, {
         errcode: 'M_FORBIDDEN',
         httpStatus: 403,
-        errorClass: 'MatrixError'
+        errorClass: 'MatrixError',
+        eventType: 'm.room.message'
       })
     })
 
