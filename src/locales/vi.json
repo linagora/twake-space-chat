@@ -1274,6 +1274,8 @@
     "translating": "Scribe đang dịch…",
     "original": "Bản gốc",
     "originalTooltip": "Dịch bởi Scribe · Xem bản gốc",
+    "translateAgain": "Dịch",
+    "translateAgainTooltip": "Dịch · Xem bản dịch của Scribe",
     "translateWith": "Dịch bằng Scribe",
     "translateFailed": "Không thể dịch tin nhắn.",
     "option": {

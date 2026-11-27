@@ -1274,6 +1274,8 @@
     "translating": "Scribe está traduciendo…",
     "original": "Original",
     "originalTooltip": "Traducido por Scribe · Ver el original",
+    "translateAgain": "Traducir",
+    "translateAgainTooltip": "Traducir · Ver la traducción de Scribe",
     "translateWith": "Traducir con Scribe",
     "translateFailed": "No se pudo traducir el mensaje.",
     "option": {
