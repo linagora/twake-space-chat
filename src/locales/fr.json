@@ -195,6 +195,7 @@
     "edited": "(modifié)",
     "quoteUnavailable": "Message non chargé",
     "quotedMessage": "En réponse à %{name} : %{text}",
+    "replyTo": "Réponse à %{name}",
     "linkedMessage": { "open": "Ouvrir le message de %{name} dans %{room}" },
     "deleteTitle": "Supprimer ce message ?",
     "deleteText": "Il sera supprimé pour tous les membres de la conversation.",
