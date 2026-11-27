@@ -202,6 +202,15 @@ export type UiActionEvent =
       count: number
       input: InputMethod
     }
+  | {
+      name: 'mention_jumped'
+      roomId: string
+      /** The mention is a reply: the window of its thread opens. */
+      isThread: boolean
+      /** Unread mentions of the room at the click. */
+      count: number
+      input: InputMethod
+    }
   | { name: 'room_list_filtered'; input: InputMethod }
   | {
       name: 'voice_room_toggled'

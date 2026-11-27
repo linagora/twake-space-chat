@@ -7,6 +7,8 @@ import {
   emptyReadState,
   isRoomUnread,
   isUnread,
+  listUnreadMentions,
+  MAIN_TIMELINE,
   makeReadRoomState,
   shownUnreadCount,
   type RoomFlags,
@@ -328,5 +330,78 @@ describe('emptyReadState', () => {
     const state = emptyReadState('!new:twake.app')
     expect(isUnread(state.main)).toBe(false)
     expect(computeReceiptTargets(state)).toEqual([])
+  })
+})
+
+// « When someone tags me, I need to scroll all messages to find it »: the
+// unread mentions of a room, the oldest first, wherever they are
+describe('listUnreadMentions', () => {
+  const state = (): RoomReadState =>
+    makeState({
+      main: {
+        unreadCount: 3,
+        mentionCount: 2,
+        latestEventId: '$m2',
+        mentions: [
+          { eventId: '$m1', at: 20 },
+          { eventId: '$m2', at: 40 }
+        ]
+      },
+      threads: [
+        makeThread({
+          threadId: '$a',
+          mentionCount: 1,
+          mentions: [{ eventId: '$a1', at: 30 }]
+        }),
+        makeThread({
+          threadId: '$b',
+          isParticipating: false,
+          mentionCount: 1,
+          mentions: [{ eventId: '$b1', at: 10 }]
+        })
+      ]
+    })
+  const flags = (
+    notificationLevel: RoomFlags['notificationLevel']
+  ): RoomFlags => ({
+    notificationLevel,
+    isMarkedUnread: false,
+    tag: null
+  })
+
+  it('orders them by time across the main timeline and the threads, one not followed too', () => {
+    expect(listUnreadMentions(state())).toEqual([
+      { threadId: '$b', eventId: '$b1', at: 10 },
+      { threadId: MAIN_TIMELINE, eventId: '$m1', at: 20 },
+      { threadId: '$a', eventId: '$a1', at: 30 },
+      { threadId: MAIN_TIMELINE, eventId: '$m2', at: 40 }
+    ])
+  })
+
+  it('lists as many as the row counts, in a « mentions only » room too', () => {
+    const mentionsOnly = flags('mentions')
+
+    expect(listUnreadMentions(state(), mentionsOnly)).toHaveLength(
+      computeRoomUnread(state(), mentionsOnly).mentionCount
+    )
+    expect(listUnreadMentions(state(), mentionsOnly)).toHaveLength(4)
+  })
+
+  it('lists none in a room that says nothing, badging every message or not', () => {
+    expect(listUnreadMentions(state(), flags('none'))).toEqual([])
+    expect(
+      listUnreadMentions(state(), {
+        ...flags('none'),
+        badgeEveryMessage: true
+      })
+    ).toEqual([])
+  })
+
+  it('lists none in a room with nothing unread', () => {
+    expect(listUnreadMentions(makeState())).toEqual([])
+  })
+
+  it('lists none once the room is marked read', () => {
+    expect(listUnreadMentions(makeReadRoomState(state()))).toEqual([])
   })
 })

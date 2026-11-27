@@ -119,15 +119,16 @@ test('a reply of someone else in my thread shows live, makes the room unread, an
   await bobSays(roomId, `note 2 ${stamp}`, notesId)
   const last = await bobSays(roomId, `Flights? ${stamp}`, rootId)
   const row = screen.getByTestId('room-row').filter({ hasText: room })
-  await expect(row.getByTestId('unread-badge')).toHaveText('1', {
-    timeout: 30_000
-  })
+  // A thread alone: its icon on the row, no number
+  const threadIcon = row.getByRole('img', { name: /thread/i })
+  await expect(threadIcon).toHaveCount(1, { timeout: 30_000 })
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0)
 
   // The card says which thread, and the room stays unread until it is shown
   await openRoom(fixtures, room)
   await expect(card).toContainText('1 unread message', { timeout: 30_000 })
   // The pointer rests on the row, whose hover hides the badge from sight
-  await expect(row.getByTestId('unread-badge')).toHaveCount(1)
+  await expect(threadIcon).toHaveCount(1)
   await card.click()
   await expect(panel).toContainText(`Flights? ${stamp}`)
   // Read for good: the receipt of the thread is on the server, and a reload
@@ -136,7 +137,7 @@ test('a reply of someone else in my thread shows live, makes the room unread, an
     .poll(() => aliceThreadReceipt(roomId, last), { timeout: 30_000 })
     .toBe(rootId)
   await panel.getByRole('button', { name: 'Close' }).click()
-  await expect(row.getByTestId('unread-badge')).toHaveCount(0)
+  await expect(threadIcon).toHaveCount(0)
   await openRoom(fixtures, elsewhere)
   await app.open('/')
   await expect(row.getByTestId('room-preview')).toContainText(stamp, {
@@ -145,4 +146,5 @@ test('a reply of someone else in my thread shows live, makes the room unread, an
   await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
     timeout: 30_000
   })
+  await expect(threadIcon).toHaveCount(0)
 })

@@ -56,6 +56,7 @@ import {
   type NotificationSettings
 } from '@/domain/notifications'
 import {
+  MAIN_TIMELINE,
   makeReadRoomState,
   NO_FLAGS,
   type RoomFlags,
@@ -1538,6 +1539,12 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  /** The sync brings a new read state of a room: a message, a receipt. */
+  receiveReadState(state: RoomReadState): void {
+    this.#readStates.set(state.roomId, state)
+    this.notifyChange([{ kind: 'receipt', roomId: state.roomId }])
+  }
+
   fetchRoomReadState(roomId: string): Promise<RoomReadState | null> {
     return Promise.resolve(this.#readStates.get(roomId) ?? null)
   }
@@ -1633,7 +1640,19 @@ export class InMemoryChatRepository
     }
     this.savedReadReceipts.push({ roomId, targets })
     const readState = this.#readStates.get(roomId)
-    if (readState) this.#readStates.set(roomId, makeReadRoomState(readState))
+    if (readState) {
+      // As the server: a receipt reads its own timeline, no other
+      const read = makeReadRoomState(readState)
+      const isRead = (threadId: string): boolean =>
+        targets.some(target => target.threadId === threadId)
+      this.#readStates.set(roomId, {
+        ...readState,
+        main: isRead(MAIN_TIMELINE) ? read.main : readState.main,
+        threads: readState.threads.map((thread, index) =>
+          isRead(thread.threadId) ? (read.threads[index] ?? thread) : thread
+        )
+      })
+    }
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }

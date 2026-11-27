@@ -88,7 +88,7 @@ async function readRoomList(
   const byId = new Map(batch.map(entry => [entry.roomId, entry]))
   const entries = items.map((item): RoomListEntry => {
     const { room, lastActivityAt, lastMessage, lastReaction, typing } = item
-    const { unread, silentCount, flags } = unreadOf(
+    const { flags, ...waiting } = unreadOf(
       byId.get(room.id)?.state ?? null,
       byId.get(room.id)?.flags ?? NO_FLAGS,
       room.id
@@ -100,8 +100,7 @@ async function readRoomList(
       lastReaction,
       typing,
       notificationLevel: flags.notificationLevel,
-      unread,
-      silentCount,
+      ...waiting,
       tag: flags.tag,
       folders: flags.folders ?? []
     }

@@ -286,3 +286,69 @@ describe('readThreadStates', () => {
     })
   })
 })
+
+describe('readThreadStates and the unread mentions to jump to', () => {
+  const naming = (eventId: string, ts: number): MatrixEvent =>
+    new MatrixEvent({
+      event_id: eventId,
+      room_id: ROOM_ID,
+      sender: ALICE,
+      type: EventType.RoomMessage,
+      origin_server_ts: ts,
+      content: {
+        msgtype: 'm.text',
+        body: 'me, look',
+        'm.mentions': { user_ids: [ME] },
+        'm.relates_to': { rel_type: 'm.thread', event_id: '$root' }
+      }
+    })
+  const withMentions = (): Room => {
+    const room = setup(ALICE)
+    room
+      .getThread('$root')
+      ?.addEvents([naming('$n1', 10), naming('$n2', 20)], false)
+    return room
+  }
+
+  it('lists each unread mention of a thread with its time, followed or not', () => {
+    const [thread] = readThreadStates(withMentions(), ME)
+
+    expect(thread?.isParticipating).toBe(false)
+    expect(thread?.mentions).toEqual([
+      { eventId: '$n1', at: 10 },
+      { eventId: '$n2', at: 20 }
+    ])
+  })
+
+  it('no longer lists a mention read in the thread', () => {
+    const room = withMentions()
+    room.addReceipt(makeReceipt('$n1', '$root'))
+
+    expect(readThreadStates(room, ME)[0]?.mentions).toEqual([
+      { eventId: '$n2', at: 20 }
+    ])
+  })
+
+  it('lists none of a muted thread (D60)', () => {
+    const muted = new Map([['$root', 'mute' as const]])
+    const [listed] = readThreadStates(withMentions(), ME)
+    const [silent] = readThreadStates(withMentions(), ME, new Map(), muted)
+
+    expect(listed?.mentions).toHaveLength(2)
+    expect(silent?.mentions ?? []).toEqual([])
+  })
+
+  it('lists none of an ignored person', () => {
+    const [listed] = readThreadStates(withMentions(), ME)
+    const [ignored] = readThreadStates(
+      withMentions(),
+      ME,
+      new Map(),
+      new Map(),
+      id => id === ALICE
+    )
+
+    expect(listed?.mentions).toHaveLength(2)
+    expect(ignored?.mentions ?? []).toEqual([])
+  })
+})

@@ -18,7 +18,7 @@ import { FloatingWindow, FloatingWindowStack } from './FloatingWindow'
 import { ChatShell } from '../ChatShell/ChatShell'
 import { DetailPage } from '../DetailPage/DetailPage'
 import { Stack } from '../Stack/Stack'
-import { Timeline } from '../Timeline/Timeline'
+import { Timeline, type TimelineProps } from '../Timeline/Timeline'
 
 // ---- A screen of 1280 × 800, laid out by hand: jsdom lays nothing out ----
 
@@ -716,4 +716,171 @@ describe('the room under the thread windows, not for what is not under them', ()
       shownGaps(screen.getByRole('dialog', { name: 'Details' }))
     ).toHaveLength(0)
   })
+})
+
+// An open thread window covered the « @ » and « Jump to latest » buttons: a
+// button that has the keyboard must not be hidden (WCAG 2.4.11)
+describe('the round buttons of the conversation and the open windows', () => {
+  /** An open window over the right end of the conversation. */
+  const COVERING: Box = { top: 300, bottom: 748, left: 912, right: 1264 }
+  /** A second one, left of it. */
+  const SECOND: Box = { top: 300, bottom: 748, left: 544, right: 896 }
+  /** Windows that leave no room left of them in the conversation. */
+  const ACROSS: Box = { top: 300, bottom: 748, left: 380, right: 1264 }
+  /** A round button, and its place with no window: 16 px from the edges. */
+  const BUTTON = 48
+  const AT_REST = {
+    right: CONVERSATION.right - 16,
+    bottom: CONVERSATION.bottom - 16,
+    direction: 'column'
+  }
+
+  const covering = (id: string, box: Box): [string, Box][] =>
+    windowBoxes(id, box, { ...box, bottom: box.top + 64 })
+
+  const button = (label: string): NonNullable<TimelineProps['newBelow']> => ({
+    label,
+    count: 0,
+    countLabel: '',
+    onClick: jest.fn()
+  })
+
+  const page = (windows: ReactElement | null): ReactElement => (
+    <>
+      <Timeline
+        label="Messages"
+        scroller={createRef()}
+        atBottom={{ current: false }}
+        newBelow={button('Jump to latest')}
+        mentionJump={{ ...button('Jump to mention'), count: 1 }}
+      >
+        <p>An older message</p>
+      </Timeline>
+      <FloatingWindowStack>{windows}</FloatingWindowStack>
+    </>
+  )
+
+  /** Where the two buttons stand on screen: their box, and how they stack. */
+  function buttons(): { right: number; bottom: number; direction: string } {
+    const latest = screen.getByRole('button', { name: 'Jump to latest' })
+    const mention = screen.getByRole('button', { name: /^Jump to mention/ })
+    let box: HTMLElement | null = latest
+    while (box && getComputedStyle(box).position !== 'absolute') {
+      box = box.parentElement
+    }
+    if (!box?.contains(mention)) throw new Error('the buttons are not together')
+    const style = getComputedStyle(box)
+    const flow = /var\((--[\w-]+),\s*([\w-]+)\)/.exec(style.flexDirection)
+    const set = flow
+      ? getComputedStyle(box.parentElement ?? box)
+          .getPropertyValue(flow[1] ?? '')
+          .trim()
+      : ''
+    return {
+      right: CONVERSATION.right - resolvePx(box, style.right),
+      bottom: CONVERSATION.bottom - resolvePx(box, style.bottom),
+      direction: flow ? set || (flow[2] ?? '') : style.flexDirection
+    }
+  }
+
+  async function show(
+    layout: [string, Box][],
+    windows: ReactElement
+  ): Promise<ReturnType<typeof renderWithTheme>> {
+    layOut([...layout, ['[data-testid="timeline"]', CONVERSATION]])
+    const view = renderWithTheme(page(windows))
+    await settle()
+    return view
+  }
+
+  it('moves them left of an open window that covers them', async () => {
+    await show(covering('b', COVERING), threadWindow('b', false))
+
+    const { right, direction } = buttons()
+
+    expect(right).toBeLessThanOrEqual(COVERING.left)
+    expect(right - BUTTON).toBeGreaterThanOrEqual(CONVERSATION.left)
+    expect(direction).toBe('column')
+  })
+
+  it('moves them left of every open window in their way', async () => {
+    await show(
+      [...covering('b', COVERING), ...covering('c', SECOND)],
+      <>
+        {threadWindow('b', false)}
+        {threadWindow('c', false)}
+      </>
+    )
+
+    const { right } = buttons()
+
+    expect(right).toBeLessThanOrEqual(SECOND.left)
+    expect(right - BUTTON).toBeGreaterThanOrEqual(CONVERSATION.left)
+  })
+
+  it('puts them in a row above the windows when no room is left beside', async () => {
+    await show(covering('b', ACROSS), threadWindow('b', false))
+
+    const { right, bottom, direction } = buttons()
+
+    expect(direction).toBe('row')
+    expect(bottom).toBeLessThanOrEqual(ACROSS.top)
+    // Still inside the conversation, at its right end
+    expect(bottom - BUTTON).toBeGreaterThanOrEqual(CONVERSATION.top)
+    expect(right).toBe(AT_REST.right)
+  })
+
+  it('leaves them at the right beside a window that does not cover them', async () => {
+    await show(open(), threadWindow('b', false))
+
+    expect(buttons()).toMatchObject({ right: AT_REST.right })
+    expect(buttons().direction).toBe('column')
+  })
+
+  it('leaves them at the right above a folded tab', async () => {
+    await show(folded(), foldedWindow())
+
+    expect(buttons()).toEqual({
+      ...AT_REST,
+      bottom: AT_REST.bottom - UNDER_FOLDED
+    })
+  })
+
+  it.each([
+    ['left of a window', COVERING],
+    ['in a row above it', ACROSS]
+  ])(
+    'puts them back once the windows are closed, from %s',
+    async (_from, box) => {
+      const { rerender } = await show(
+        covering('b', box),
+        threadWindow('b', false)
+      )
+      expect(buttons()).not.toEqual(AT_REST)
+
+      rerender(themed(page(null)))
+      await settle()
+
+      expect(buttons()).toEqual(AT_REST)
+    }
+  )
+
+  it.each(['docked', 'phone'] as const)(
+    'never moves them aside for a window fixed over the screen (%s)',
+    async viewport => {
+      // Below 769 px a window takes the screen: nothing changes for them
+      setShellViewport(viewport)
+      const style = document.createElement('style')
+      style.textContent = '[data-thread-id] { position: fixed !important; }'
+      document.head.append(style)
+      try {
+        await show(covering('b', ACROSS), threadWindow('b', false))
+
+        expect(buttons().right).toBe(AT_REST.right)
+        expect(buttons().direction).toBe('column')
+      } finally {
+        style.remove()
+      }
+    }
+  )
 })

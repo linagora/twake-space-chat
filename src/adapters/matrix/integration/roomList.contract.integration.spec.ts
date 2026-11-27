@@ -1,7 +1,7 @@
 // Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { describeRoomListContract } from '@/application/ports/contracts/RoomList.contract'
 
-import { makeSharedRoom, startUser, type ChatUser } from './chatUsers'
+import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 
 const RUN = String(Date.now())
 
@@ -16,9 +16,24 @@ describe('MatrixRoomList', () => {
     const me = await startUser(`roomlist${id}`)
     const other = await startUser(`roomlistother${id}`)
     users.push(me, other)
-    return {
-      port: me.chat.roomList,
-      roomId: await makeSharedRoom(other, me, false)
-    }
+    const roomId = await makeSharedRoom(other, me, false)
+    const text = `roomlist${id} look`
+    await other.chat.messageSender.saveMessage(roomId, text, {
+      mentions: [
+        {
+          userId: me.chat.client.getUserId() ?? '',
+          name: `roomlist${id}`
+        }
+      ]
+    })
+    // The sync brings it with a delay
+    const mentionId = await waitFor(async () => {
+      const state = await me.chat.roomList.fetchRoomReadState(roomId)
+      const messages = await me.chat.timelines.fetchRoomMessages(roomId)
+      return state?.main.mentionCount === 1
+        ? messages.find(message => message.text.includes('look'))?.id
+        : null
+    })
+    return { port: me.chat.roomList, roomId, mentionId }
   })
 })

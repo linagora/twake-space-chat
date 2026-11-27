@@ -209,7 +209,10 @@ import {
   makeFetchIdentityNeedsApproval,
   makeTrackProfileOpened
 } from '@/application/useCases/profile'
-import { makeFetchTimelineUnread } from '@/application/useCases/readRoomUnread'
+import {
+  makeFetchTimelineUnread,
+  makeFetchUnreadMentions
+} from '@/application/useCases/readRoomUnread'
 import {
   makeFetchNotificationSettings,
   makeSaveNotificationSettings,
@@ -578,6 +581,7 @@ export function createChatApp(deps: {
       markRoomAsRead,
       readOnScreen,
       fetchTimelineUnread: makeFetchTimelineUnread({ roomList }),
+      fetchUnreadMentions: makeFetchUnreadMentions({ roomList }),
       markRoomAsUnread: makeMarkRoomAsUnread({ roomList, analytics }),
       setNotificationLevel: makeSetNotificationLevel({
         notificationRules,
