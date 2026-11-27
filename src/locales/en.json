@@ -1219,6 +1219,10 @@
     "editTitle": "Edit poll",
     "save": "Save"
   },
+  "task": {
+    "unavailable": "Twake Tasks could not open here.",
+    "openTasks": "Open Twake Tasks"
+  },
   "meeting": {
     "schedule": "Schedule a meeting",
     "unavailable": "Twake Calendar could not open here.",

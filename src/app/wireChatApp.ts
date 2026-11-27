@@ -17,6 +17,7 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { TwakeProxyGifs } from '@/adapters/proxy/TwakeProxyGifs'
 import { SideServiceAssistantSuggestions } from '@/adapters/sideService/SideServiceAssistantSuggestions'
 import { SideServiceBotProvisioning } from '@/adapters/sideService/SideServiceBotProvisioning'
+import { TwakeTaskCreator } from '@/adapters/tasks/TwakeTaskCreator'
 import { TomContactsVisibility } from '@/adapters/tom/TomContactsVisibility'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
@@ -205,7 +206,9 @@ export function wireChatApp(
     // and the one of the form of a new event to Twake Calendar (D672)
     meetingScheduler: workplace
       ? new TwakeCalendarScheduler(workplace)
-      : undefined
+      : undefined,
+    // and the one of the form of a new task to Twake Tasks (ToM-Private#13)
+    taskCreator: workplace ? new TwakeTaskCreator(workplace) : undefined
   })
   const stop = async (): Promise<void> => {
     app.settings.analyticsConsent?.end()

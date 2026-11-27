@@ -120,6 +120,20 @@ describe('readConfig', () => {
     ).toBe(null)
   })
 
+  // ToM-Private#13: « Create a task » opens the form of Twake Tasks
+  it('reads Twake Tasks as an http(s) URL only', () => {
+    expect(
+      readConfig({
+        TWAKE_TASKS_URL: 'https://tasks.twake.app/'
+      } as Window).twakeTasksUrl
+    ).toBe('https://tasks.twake.app')
+    expect(readConfig({} as Window).twakeTasksUrl).toBe(null)
+    expect(
+      readConfig({ TWAKE_TASKS_URL: 'javascript:alert(1)' } as Window)
+        .twakeTasksUrl
+    ).toBe(null)
+  })
+
   // Need of 2026-11-25 (Clément): « Reload » of the new version dialog lands
   // on the Release notes room of the deployment, named by its id or alias
   describe('the Release notes room', () => {

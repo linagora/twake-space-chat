@@ -1,6 +1,6 @@
-// What « Schedule a meeting » and the answer of a meeting do around the
-// intents of Twake Calendar: sign in first, and, when Calendar cannot show
-// itself in Chat, a tab of Calendar.
+// What the forms of other Twake apps shown as intents (Calendar, Tasks) do
+// around them: sign in first, and, when the app cannot show itself in Chat,
+// a tab of that app.
 import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
 
 /**
@@ -8,16 +8,17 @@ import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
  * popup), then `onSignedIn`; a refused sign-in (popup blocked or closed), or
  * a page still signed out after it, goes to `onFailed`. The sign-in is asked
  * synchronously, so call it within the click: a popup opened after an await
- * is blocked by the browser. Used by: useScheduleMeeting, useMeetingAnswer.
+ * is blocked by the browser. Used by: useScheduleMeeting, useMeetingAnswer,
+ * useCreateTask.
  */
 export function signInThenOpen(
-  scheduler: MeetingScheduler,
+  port: Pick<MeetingScheduler, 'signIn' | 'isSignedIn'>,
   onSignedIn: () => void,
   onFailed: () => void
 ): void {
-  void scheduler
+  void port
     .signIn()
-    .then(() => scheduler.isSignedIn())
+    .then(() => port.isSignedIn())
     .catch(() => false)
     .then(isSignedIn => {
       if (isSignedIn) onSignedIn()
@@ -27,10 +28,10 @@ export function signInThenOpen(
 }
 
 /**
- * A tab of Calendar, opened now and sent to `url` once known: a tab opened
+ * A tab of the app, opened now and sent to `url` once known: a tab opened
  * after a request, or without a click of the user, is blocked. A refused
  * one goes to `onRefused` with its address. Used by: useScheduleMeeting,
- * useMeetingAnswer.
+ * useMeetingAnswer, useCreateTask.
  */
 export function openTab(
   url: Promise<string>,

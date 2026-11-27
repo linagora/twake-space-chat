@@ -1219,6 +1219,10 @@
     "editTitle": "Editar la encuesta",
     "save": "Guardar"
   },
+  "task": {
+    "unavailable": "No se pudo abrir Twake Tasks aquí.",
+    "openTasks": "Abrir Twake Tasks"
+  },
   "meeting": {
     "schedule": "Programar una reunión",
     "unavailable": "Twake Calendar no se pudo abrir aquí.",

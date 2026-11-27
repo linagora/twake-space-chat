@@ -23,6 +23,8 @@ interface ChatAppContextValue {
   twakeMailUrl?: string | null
   /** Twake Calendar, for « Schedule a meeting »; absent or null: none. */
   twakeCalendarUrl?: string | null
+  /** Twake Tasks, for « Create a task » on a message; absent or null: none. */
+  twakeTasksUrl?: string | null
   /**
    * The Release notes room of the deployment, where « Reload » of the new
    * version dialog lands; absent or null: the page just reloads.

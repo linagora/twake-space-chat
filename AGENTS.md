@@ -82,7 +82,7 @@ settled in silence (D620).
   (`src/app/createChatApp.ts`), grouped by topic (`app.rooms`, `app.messages`,
   `app.threads`, `app.encryption`…, each function keeps its name), never an
   adapter (ESLint). The exception:
-  `drivePicker`, `mailComposer` and `gifs` reach the screens as bare ports,
+  `drivePicker`, `mailComposer`, `taskCreator` and `gifs` reach the screens as bare ports,
   since a use case would only pass the call on; `scribe` is a port wrapped
   by `makeGuardedScribe`, which refuses a room that does not offer it (in an
   encrypted room the Scribe is off unless its owner turned it on, never in
@@ -258,6 +258,7 @@ settled in silence (D620).
   Each user turns the suggestions off for themselves in the Settings (D139,
   `ui/AssistantSuggestionsSetting`): `GET` / `PUT` on
   `/assistants/me/suggestions` of the side service.
+- **Twake Tasks** (DECISION.md Dxxx): with `TWAKE_TASKS_URL`, « Create a task » in the menu of a message opens the form of Tasks (intent `CREATE io.cozy.tasks`, `TaskCreator`, `adapters/tasks/TwakeTaskCreator`, `ui/useCreateTask`, `ui/TaskDialog`), prefilled with the quoted message and its link, inside Twake Space too, with or without an assistant; when it cannot show, `<tasks>/?new=task` opens in a tab. Without the URL, the item asks the assistant (D201).
 - **Twake Calendar** (DECISION.md D672): « Schedule a meeting » in the « + » of the composer opens the form of Calendar for a new event, the other members as attendees by their address in the address book of ToM. With the stack of the workplace, signed in to the Twake SSO first as the Drive picker when needed, it is the cozy-stack intent `CREATE io.cozy.calendar.events` (`MeetingScheduler`, `adapters/calendar/TwakeCalendarScheduler`, `ui/MeetingDialog`) in an `IntentDialog`, as the composer of Twake Mail (D65), on the overlay inside Twake Space (D158); otherwise, or when that sign-in fails, `/newEvent` of `TWAKE_CALENDAR_URL` in a tab. The event created sends one message to the room: the plain text of `meetingMessageText` for every client, plus `app.twake.chat.meeting`, which Twake Chat draws as a card (`ds/MeetingCard`, D769: date, hours in the zone of the reader, « Join », Calendar; read as untrusted, « Join » and « See in your Calendar » only for links of Meet and Calendar, any other link shows its host; D775: the attendees by Matrix id, never their address, as avatars and a count, and « Yes » / « No » for a reader whose own id is listed, which open the event with the intent `OPEN io.cozy.calendar.events`, its page in a tab when Calendar cannot); a failure, or no form in 30 s, opens `/newEvent` in a tab (a link when the tab is refused). The Meet link of an event stays a Meet link: nothing in Calendar leads to a room. A room keeps its meetings in the section « Meetings » of its info (D810): one state `app.twake.chat.meeting` each, the meeting in the clear, a pointer `{ event_id }` to its encrypted card otherwise (`MatrixRoomMeetings`, `ui/RoomMeetings`).
 - **Notifications per room and quiet hours** (D767, D764, D768): « Advanced
   settings » of the « … » of the room info (Follow every thread, Badge every new

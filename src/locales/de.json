@@ -1219,6 +1219,10 @@
     "editTitle": "Umfrage bearbeiten",
     "save": "Speichern"
   },
+  "task": {
+    "unavailable": "Twake Tasks konnte hier nicht geöffnet werden.",
+    "openTasks": "Twake Tasks öffnen"
+  },
   "meeting": {
     "schedule": "Besprechung planen",
     "unavailable": "Twake Calendar konnte hier nicht geöffnet werden.",

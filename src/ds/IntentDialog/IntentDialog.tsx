@@ -1,6 +1,7 @@
 // Local design system: the dialog that holds the picker of Twake Drive, an
 // iframe another script puts in it (cozy-interapp, D36), or another intent
-// (the composer of Twake Mail, D65, the form of Twake Calendar, D672). The
+// (the composer of Twake Mail, D65, the forms of Twake Calendar, D672, and of
+// Twake Tasks). The
 // service draws its own title, and its close button once ready. Candidate
 // for twake-ui.
 import {
@@ -40,7 +41,7 @@ export interface IntentDialogProps {
    * Prefix of its test ids: another intent in the same dialog. A closed
    * set, so that no caller names it after a service, a file or a person.
    */
-  name?: 'drive' | 'mail-compose' | 'meeting'
+  name?: 'drive' | 'mail-compose' | 'meeting' | 'task'
   /**
    * Only the service closes it (« Save & close » of Twake Mail): a click
    * beside it or Escape would drop what is being written.

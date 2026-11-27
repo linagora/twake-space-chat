@@ -47,6 +47,7 @@ import {
   isViewablePdf,
   MAX_WAVEFORM_VALUE
 } from '@/domain/attachment'
+import { type AssistantTask } from '@/domain/bot'
 import { undecryptableHelpKey } from '@/domain/encryption'
 import { fitPreview, formatDuration } from '@/domain/format'
 import { isJumboEmoji } from '@/domain/jumboEmoji'
@@ -333,7 +334,7 @@ export function MessageToolbarFor({
     label: string,
     icon: typeof Pen,
     testId: string,
-    onClick: (() => void) | undefined,
+    onClick: MessageToolbarMenuItem['onClick'] | undefined,
     extra: { isDestructive?: boolean } = {}
   ): MessageToolbarMenuItem[] =>
     onClick
@@ -350,30 +351,40 @@ export function MessageToolbarFor({
   // What the assistant can do with the message (D201): in the menu, its
   // placement is to discuss (D234)
   const ask = actions.onAskAssistant
-  const assistantItems: MessageToolbarMenuItem[] = ask
-    ? [
-        ...item(
-          t('chat.askAssistant'),
-          Assistant,
-          'message-ask-assistant',
-          ask
-        ),
-        ...item(t('chat.assistantEmail'), Email, 'assistant-email', () => {
-          ask('email')
-        }),
-        ...item(t('chat.assistantTask'), Task, 'assistant-task', () => {
-          ask('task')
-        }),
-        ...item(
-          t('chat.assistantMeeting'),
-          CalendarToday,
-          'assistant-meeting',
-          () => {
-            ask('meeting')
-          }
-        )
-      ]
-    : []
+  // The menu gives the click to its item: never as the task asked
+  const asking = (task?: AssistantTask): (() => void) | undefined =>
+    ask &&
+    (() => {
+      ask(task)
+    })
+  // With Twake Tasks, its form takes the place of the request to the
+  // assistant, and needs none (ToM-Private#13)
+  const assistantItems: MessageToolbarMenuItem[] = [
+    ...item(
+      t('chat.askAssistant'),
+      Assistant,
+      'message-ask-assistant',
+      asking()
+    ),
+    ...item(
+      t('chat.assistantEmail'),
+      Email,
+      'assistant-email',
+      asking('email')
+    ),
+    ...item(
+      t('chat.assistantTask'),
+      Task,
+      actions.onCreateTask ? 'message-create-task' : 'assistant-task',
+      actions.onCreateTask ?? asking('task')
+    ),
+    ...item(
+      t('chat.assistantMeeting'),
+      CalendarToday,
+      'assistant-meeting',
+      asking('meeting')
+    )
+  ]
 
   // What happens in the chat first, then the AI (the Scribe, the assistant),
   // then the message

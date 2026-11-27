@@ -11478,3 +11478,19 @@ Chosen by Clément among four mockups (option B, « bubble above »). It replace
 - **Code**: `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ui/replyCaption.ts`, key `chat.replyTo` in the 7 locales; e2e `e2e/tests/chat.e2e.ts`.
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: a reply takes more height; on a highlighted or ticked message the ring keeps the colour of the plain background.
+
+## Dxxx. « Create a task » on a message opens the form of Twake Tasks (asked by Clément, 2026-11-27, ToM-Private#13, manual part; updates D201, D164)
+
+« Create a task » in the menu of a message sent the message to the assistant (D201). With Twake Tasks, the user now fills the task themselves.
+
+- **With `TWAKE_TASKS_URL`**: the item opens the form of Twake Tasks in a dialog of Chat, the cozy-stack intent `CREATE io.cozy.tasks`, data `{ title, description }` and nothing else, as « Schedule a meeting » (D672). It needs no assistant and shows once, in place of the request to the assistant. It shows inside Twake Space too, on its overlay (D158): D164 keeps the assistant out of Twake Space, not this form.
+- **Prefill**: the title is the first line of the message (the name of its file when it has no text), 100 characters at most, as the title of a thread; the description is the whole message quoted in markdown, its author, its room and its link (D157). The names are escaped. The description keeps within 50 000 UTF-16 units, the limit of Twake Tasks: the quote is cut between two graphemes and ends with « … », never the author, the room or the link.
+- **Where not**: no item on a message that cannot be decrypted, on a notice, or on a message not yet sent or failed (its link would not open it).
+- **Saved**: the dialog closes; nothing is sent to the room.
+- **Fallback**: without the stack of the workplace, when the sign-in fails or when Tasks cannot show its form (a failure, or none in 30 s), `<TWAKE_TASKS_URL>/?new=task` opens in a tab, a link when the browser refuses the tab. **The tab loses the prefill**: an accepted limit.
+- **Privacy**: the text of the message, from an encrypted room too, goes to Twake Tasks, by that explicit action of the user only. Analytics hold nothing of it.
+- **Without `TWAKE_TASKS_URL`**: unchanged, the assistant is asked (D201).
+- **Platform**: the stack of the workplace must send the intent to Tasks, and Tasks must allow Chat to frame its intents page.
+- **Matrix spec** (D418): not concerned, nothing is sent over Matrix.
+- `src/domain/task.ts`, `src/application/ports/TaskCreator.ts`, `src/adapters/tasks/TwakeTaskCreator.ts`, `src/ui/useCreateTask.tsx`, `src/ui/TaskDialog.tsx`, `src/ui/useIntentForm.ts` (shared with `MeetingDialog`), `docker/40-twake-env.sh`; e2e `e2e/tests/create-task.e2e.ts`.
+

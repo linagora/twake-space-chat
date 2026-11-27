@@ -1219,6 +1219,10 @@
     "editTitle": "Изменить опрос",
     "save": "Сохранить"
   },
+  "task": {
+    "unavailable": "Не удалось открыть Twake Tasks здесь.",
+    "openTasks": "Открыть Twake Tasks"
+  },
   "meeting": {
     "schedule": "Запланировать встречу",
     "unavailable": "Не удалось открыть Twake Calendar здесь.",

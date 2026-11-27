@@ -13,7 +13,7 @@ js_string() {
   printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/</\\u003c/g')"
 }
 
-for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL TWAKE_DRIVE_URL TWAKE_PROXY_URL TWAKE_MAIL_URL TWAKE_CALENDAR_URL PUBLIC_PAGES_URL SSO_URL SSO_CLIENT_ID SENTRY_DSN SENTRY_ENVIRONMENT SENTRY_FEEDBACK_ENABLED ASSISTANT_CREATOR_USER_ID RELEASE_NOTES_ROOM; do
+for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL TWAKE_DRIVE_URL TWAKE_PROXY_URL TWAKE_MAIL_URL TWAKE_CALENDAR_URL TWAKE_TASKS_URL PUBLIC_PAGES_URL SSO_URL SSO_CLIENT_ID SENTRY_DSN SENTRY_ENVIRONMENT SENTRY_FEEDBACK_ENABLED ASSISTANT_CREATOR_USER_ID RELEASE_NOTES_ROOM; do
   eval "value=\${$name:-}"
   if [ -n "$value" ]; then
     printf 'window.%s = %s\n' "$name" "$(js_string "$value")" >>"$out"
@@ -64,14 +64,18 @@ frame="'self' blob:"
 # origin of TWAKE_CALENDAR_URL), framed on the main page and, inside Twake
 # Space, on its overlay (/embed/, D158)
 [ -n "${TWAKE_CALENDAR_URL:-}" ] && frame="$frame $(origin "$TWAKE_CALENDAR_URL")"
+# Twake Tasks: the page of the intent of « Create a task », framed on the same
+# pages as Calendar
+[ -n "${TWAKE_TASKS_URL:-}" ] && frame="$frame $(origin "$TWAKE_TASKS_URL")"
 # CSP_FRAME_SRC (space separated): where a frame goes through besides the
 # origins named here: the identity provider Synapse sends the user to, or the
 # OIDC callback of the stack, when the Drive picker lands on its sign-in
 for url in ${CSP_FRAME_SRC:-}; do
   frame="$frame $(origin "$url")"
 done
-# Twake Mail (D65): the stack sends the intent of its composer there. Not in
-# Twake Space (/embed/), where « Send an e-mail » opens a tab
+# Twake Mail (D65): the stack sends the intent of its composer there. Main
+# page only: the policy of /embed/ lacks this origin, although D659 shows the
+# composer inside Twake Space too
 main_frame=$frame
 [ -n "${TWAKE_MAIL_URL:-}" ] && main_frame="$main_frame $(origin "$TWAKE_MAIL_URL")"
 # The Twake SSO of the platform bar (D64) is asked in a hidden frame (D511)
