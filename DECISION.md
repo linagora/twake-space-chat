@@ -11446,3 +11446,10 @@ Every entry of the « Translate » submenu started with the same word (« Into F
 - **Behaviour**: an entry is the name of the language, in the seven languages of the app (« French », « Français », « Französisch »…). The menu of Scribe in the composer and the language list of « Automatic translation » in the settings share the same keys and change too.
 - **Check**: `translateLanguageNames.spec.ts` holds the eight names of each locale.
 - `src/locales/*.json` (`translate-*`).
+## D832. « Translate » shows a translation again after « Original » (2026-11-27; completes D588, D617, D826)
+
+After « Original » the translation was thrown away and the button disappeared: reading it again meant the menu and a new request to the Scribe.
+
+- **Behaviour**: « Original » only puts the translation aside. At the same place, a button « Translate » (« Translate · Show translation by Scribe », its tooltip too) shows the same translation again, with no new request, as often as wanted. A message edited since drops it.
+- **Defaults chosen without Clément**: (1) automatic translation: the reader's last choice, original or translation, is kept for the message across remounts in the tab (the store of D617), and a translation is never applied again by itself after « Original »; (2) a translation asked by hand is still gone with its bubble (D588), except what that store already keeps; (3) when a language picked after « Original » fails, the previous translation stays offered.
+- **Code**: `MessageTranslationState` gets the status `original`; in the store, a message without a translation is `none`. `src/ui/MessageTranslation.tsx` (`TranslationMark`, formerly `OriginalMark`), `src/ui/autoTranslate.ts` (`keepChoice`), `scribe.translateAgain` and `scribe.translateAgainTooltip` in the locales; e2e `e2e/tests/scribe.e2e.ts`.

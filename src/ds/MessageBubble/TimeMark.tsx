@@ -1,5 +1,6 @@
 // Local design system: a mark in the row of the time of a bubble that is a
-// button: a small icon and one word (« Original » of a translated message).
+// button: a small icon and one word (« Original » / « Translate » of a
+// translated message).
 // Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
@@ -15,7 +16,7 @@ import { ButtonBase, Tooltip } from '@linagora/twake-mui'
  * hover and on keyboard focus. No `describeChild`: it would also set a native
  * `title` while the tip is closed.
  *
- * Used by: `OriginalMark` of `ui/MessageTranslation`.
+ * Used by: `TranslationMark` of `ui/MessageTranslation`.
  *
  * @param label What the button is and does (« Translated by Scribe · Show
  * original »): its name and its tooltip.

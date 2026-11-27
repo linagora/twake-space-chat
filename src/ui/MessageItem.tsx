@@ -98,8 +98,8 @@ import { MeetingMessage } from './MeetingMessage'
 import { notifyMessageFailed } from './MessageDialogs'
 import { MessageThreadCard } from './MessageThreadCard'
 import {
-  OriginalMark,
   TranslatedText,
+  TranslationMark,
   useMessageTranslation
 } from './MessageTranslation'
 import { PersonAvatar } from './PersonAvatar'
@@ -955,9 +955,10 @@ function MessageItemView({
         />
       }
       beforeTime={
-        <OriginalMark
+        <TranslationMark
           translation={translation.shown}
           onShowOriginal={translation.showOriginal}
+          onShowTranslation={translation.showTranslation}
         />
       }
       isOneLine={isDeleted}

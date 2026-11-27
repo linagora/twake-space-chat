@@ -25,7 +25,7 @@ import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { MessageItem } from './MessageItem'
 import { ChatAppProvider } from './chatAppContext'
@@ -54,6 +54,9 @@ const RUSSIAN = 'Всем привет, увидимся завтра?'
 const TRANSLATE = 'Translate with Scribe'
 const MARK = 'Translated by Scribe · Show original'
 const WORKING = 'Scribe is translating…'
+// The way back to the translation, after « Original » (2026-11-27): the word
+// « Translate », its name and tip starting with it (WCAG 2.5.3)
+const AGAIN = 'Translate · Show translation by Scribe'
 
 beforeAll(() => {
   // jsdom has no media queries (autoplay, reduced motion): none matches
@@ -144,6 +147,8 @@ const renderConversation = async (
   scribe: FakeScribe | null
   repository: InMemoryChatRepository
   analytics: InMemoryAnalytics
+  /** The messages are now these, as an edit brings them. */
+  receive: (messages: readonly Message[]) => void
 }> => {
   const scribe = options.scribe === undefined ? aScribe() : options.scribe
   const repository = new InMemoryChatRepository({
@@ -161,18 +166,26 @@ const renderConversation = async (
   const client = new QueryClient()
   // The room is known before the menu opens: what it offers is settled
   await client.query(roomListQuery(app, ACCOUNT))
-  renderWithTheme(
+  const tree = (messages: readonly Message[]): ReactElement => (
     <I18nProvider lang={options.lang ?? 'en'}>
       <QueryClientProvider client={client}>
         <ChatAppProvider value={{ app, accountKey: ACCOUNT, userId: ACCOUNT }}>
-          <Conversation
-            messages={options.messages ?? [aMessage({ text: ORIGINAL })]}
-          />
+          <Conversation messages={messages} />
         </ChatAppProvider>
       </QueryClientProvider>
     </I18nProvider>
   )
-  return { scribe, repository, analytics }
+  const { rerender } = renderWithTheme(
+    tree(options.messages ?? [aMessage({ text: ORIGINAL })])
+  )
+  return {
+    scribe,
+    repository,
+    analytics,
+    receive: messages => {
+      rerender(themed(tree(messages)))
+    }
+  }
 }
 
 /** The « … » of the first message, as a pointer opens it. */
@@ -226,6 +239,21 @@ const tooltip = (): Promise<HTMLElement> =>
 /** What an svg draws, whatever its size and the attributes of its root. */
 const drawingOf = (svg: string): string =>
   svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')
+
+/** No way back to a translation: neither its button nor its word. */
+const expectNoTranslateAgain = (): void => {
+  expect(screen.queryByTestId('message-show-translation')).toBeNull()
+  expect(screen.queryByRole('button', { name: AGAIN })).toBeNull()
+  expect(screen.queryByText('Translate')).toBeNull()
+}
+
+/** Translated into Russian, then « Original » pressed. */
+const backToOriginal = async (): Promise<HTMLElement> => {
+  await translateInto('Into Russian')
+  await screen.findByText(RUSSIAN)
+  fireEvent.click(screen.getByRole('button', { name: MARK }))
+  return screen.findByRole('button', { name: AGAIN })
+}
 
 const comesBefore = (first: Node, second: Node): boolean =>
   Boolean(
@@ -410,6 +438,7 @@ describe('the Scribe translates a message for the reader alone', () => {
     expect(screen.getByText(ORIGINAL)).toBeTruthy()
     expect(originalButtons()).toEqual([])
     expect(screen.queryByText('Original')).toBeNull()
+    expectNoTranslateAgain()
   })
 
   it('says « Scribe is translating… » under the original while the Scribe works', async () => {
@@ -430,6 +459,7 @@ describe('the Scribe translates a message for the reader alone', () => {
     // Under the original, which has no mark yet
     expect(comesBefore(screen.getByText(ORIGINAL), status)).toBe(true)
     expect(originalButtons()).toEqual([])
+    expectNoTranslateAgain()
     answer(RUSSIAN)
     expect(await screen.findByText(RUSSIAN)).toBeTruthy()
     expect(screen.queryByRole('status')).toBeNull()
@@ -477,6 +507,173 @@ describe('the Scribe translates a message for the reader alone', () => {
     expect(originalButtons()).toEqual([])
   })
 
+  it('offers « Translate » just before the time once « Original » was pressed', async () => {
+    await renderConversation()
+    const again = await backToOriginal()
+
+    expect(again.textContent).toBe('Translate')
+    expect(screen.getByTestId('message-show-translation')).toBe(again)
+    expect(screen.getByTestId('message').contains(again)).toBe(true)
+    expect(comesBefore(screen.getByText(ORIGINAL), again)).toBe(true)
+    expect(comesBefore(again, timeText())).toBe(true)
+  })
+
+  it('« Translate » shows the same translation again, upright, with « Original » back, without asking the Scribe', async () => {
+    const { scribe } = await renderConversation()
+    fireEvent.click(await backToOriginal())
+
+    expect(isItalic(await screen.findByText(RUSSIAN))).toBe(false)
+    expect(screen.queryByText(ORIGINAL)).toBeNull()
+    expect(originalButtons()).toHaveLength(1)
+    expectNoTranslateAgain()
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(scribe?.asked).toHaveLength(1)
+  })
+
+  it('goes between the original and the translation as often as wanted, asked once', async () => {
+    const { scribe } = await renderConversation()
+    let again = await backToOriginal()
+
+    for (let round = 0; round < 3; round += 1) {
+      fireEvent.click(again)
+      expect(await screen.findByText(RUSSIAN)).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: MARK }))
+      again = await screen.findByRole('button', { name: AGAIN })
+      expect(screen.getByText(ORIGINAL)).toBeTruthy()
+      expect(screen.queryByText(RUSSIAN)).toBeNull()
+    }
+    expect(scribe?.asked).toHaveLength(1)
+  })
+
+  it('says « Translate · Show translation by Scribe » in a tooltip on the keyboard focus of « Translate », never in a native title', async () => {
+    await renderConversation()
+    const again = await backToOriginal()
+
+    fireEvent.keyDown(document.body, { key: 'Tab' })
+    act(() => {
+      again.focus()
+    })
+
+    expect(document.activeElement).toBe(again)
+    expect((await tooltip()).textContent).toBe(AGAIN)
+    expect(again.getAttribute('title')).toBeNull()
+  })
+
+  it('names « Traduire » in French, the Scribe in its name', async () => {
+    await renderConversation({ lang: 'fr' })
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Actions du message' })
+    )
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Traduire avec Scribe' })
+    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'En russe' }))
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Traduit par Scribe · Voir l’original'
+      })
+    )
+
+    const again = await screen.findByRole('button', {
+      name: 'Traduire · Voir la traduction de Scribe'
+    })
+    expect(again.textContent).toBe('Traduire')
+  })
+
+  it('after « Original », a language picked in the menu is asked and shown, and is the one « Translate » brings back', async () => {
+    const GERMAN = 'Hallo zusammen, sehen wir uns morgen?'
+    const answers = [RUSSIAN, GERMAN]
+    const scribe = aScribe({
+      answer: () => Promise.resolve(answers.shift() ?? '')
+    })
+    await renderConversation({ scribe })
+    await backToOriginal()
+
+    await translateInto('Into German')
+
+    expect(await screen.findByText(GERMAN)).toBeTruthy()
+    expect(originalButtons()).toHaveLength(1)
+    expectNoTranslateAgain()
+    fireEvent.click(screen.getByRole('button', { name: MARK }))
+    fireEvent.click(await screen.findByRole('button', { name: AGAIN }))
+    expect(await screen.findByText(GERMAN)).toBeTruthy()
+    expect(screen.queryByText(RUSSIAN)).toBeNull()
+    expect(scribe.asked.map(({ prompt }) => prompt)).toEqual([
+      'translate-russian',
+      'translate-german'
+    ])
+  })
+
+  it('offers no « Translate » while a language picked after « Original » is still working', async () => {
+    let calls = 0
+    const scribe = aScribe({
+      answer: () => {
+        calls += 1
+        return calls === 1
+          ? Promise.resolve(RUSSIAN)
+          : new Promise<string>(() => undefined)
+      }
+    })
+    await renderConversation({ scribe })
+    await backToOriginal()
+
+    await translateInto('Into German')
+
+    expect((await screen.findByRole('status')).textContent).toBe(WORKING)
+    expectNoTranslateAgain()
+  })
+
+  // D832, default (3)
+  it('a language picked while the translation shows, then failing: the original shows and « Translate » offers the previous translation', async () => {
+    let calls = 0
+    const scribe = aScribe({
+      answer: () => {
+        calls += 1
+        return calls === 1
+          ? Promise.resolve(RUSSIAN)
+          : Promise.reject(new Error('503'))
+      }
+    })
+    await renderConversation({ scribe })
+    await translateInto('Into Russian')
+    await screen.findByText(RUSSIAN)
+
+    await translateInto('Into German')
+
+    expect(await screen.findByText(/could not/i)).toBeTruthy()
+    const again = await screen.findByRole('button', { name: AGAIN })
+    expect(screen.getByText(ORIGINAL)).toBeTruthy()
+    expect(screen.queryByText(RUSSIAN)).toBeNull()
+    expect(originalButtons()).toEqual([])
+
+    fireEvent.click(again)
+    expect(await screen.findByText(RUSSIAN)).toBeTruthy()
+    expect(scribe.asked).toHaveLength(2)
+  })
+
+  it.each([
+    ['while the original shows', false],
+    ['while the translation shows', true]
+  ])(
+    'a message edited %s shows its new text, without « Translate »',
+    async (_case, isShownAgain) => {
+      const message = aMessage({ text: ORIGINAL })
+      const { receive } = await renderConversation({ messages: [message] })
+      const again = await backToOriginal()
+      if (isShownAgain) {
+        fireEvent.click(again)
+        await screen.findByText(RUSSIAN)
+      }
+
+      receive([{ ...message, text: 'Finalement jeudi', isEdited: true }])
+
+      expect(await screen.findByText('Finalement jeudi')).toBeTruthy()
+      expect(screen.queryByText(RUSSIAN)).toBeNull()
+      expect(originalButtons()).toEqual([])
+      expectNoTranslateAgain()
+    }
+  )
+
   it('keeps the original and says so in words when the Scribe fails', async () => {
     await renderConversation({
       scribe: aScribe({ answer: () => Promise.reject(new Error('503')) })
@@ -487,6 +684,7 @@ describe('the Scribe translates a message for the reader alone', () => {
     expect(await screen.findByText(/could not/i)).toBeTruthy()
     expect(screen.getByText(ORIGINAL)).toBeTruthy()
     expect(originalButtons()).toEqual([])
+    expectNoTranslateAgain()
   })
 
   it('signs in to the Twake SSO first, then translates', async () => {
