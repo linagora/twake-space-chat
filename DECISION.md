@@ -11417,3 +11417,13 @@ D824 says the `settings_snapshot` event carries every option of Settings › Per
 - **Check**: `settingsSnapshot.spec.ts` keeps a table typed `Record<keyof DisplayPreferences, …>` that names how each option is told, or why it is left out (`statusPreset` alone, D805). A new option of `DisplayPreferences` breaks the typecheck until it is named there, and a named option the snapshot does not carry fails the spec. `snapshotDocs.spec.ts` fails when a field of the event is missing from `docs/analytics.md`.
 - The comments that still said « D??? » for D821 now say D821 (`popOut.ts`, `useJoinCall.ts`, `displayPreferences.ts`).
 - **Risk**: none for the user; past snapshots have no `popOutCalls`, so the weekly report reads it as unknown before this version.
+
+## D829. A deleted message is one quiet line (asked by Clément, 2026-11-26)
+
+A deleted message drew « Message deleted » in italics, then its time and, for the user's own, the send or read tick under it: an empty message took more room and drew more attention than a real one. Chosen by Clément among three mockups (option A).
+
+- **Behaviour**: the bubble holds one line: a ban icon (decorative), « Message deleted » upright in the secondary text colour, and the time beside it. No clock nor tick, and the accessible name says neither « Sent » nor « Read ». A pin and a thread card stay. Unsupported, unreadable and hidden-GIF notices stay in italics, their title now in the secondary text colour (the `color` prop that asked for it was not applied). A reply quoting a deleted message is unchanged, as is the room list.
+- **Code**: `Notice` takes an `icon` (upright line); `MessageBubble` takes `isOneLine` (time beside the content, no reactions: a redacted event has none).
+- **Choices made without Clément**: the bubble keeps its normal ground (the mockup drew a dimmer one); the icon is 14 px; at 320 px the time goes under the words rather than being clipped.
+- **Risk**: the secondary text on a bubble is under 4.5:1 (about 3.5:1 in light), the palette of twake-mui untouched (D245).
+- `src/ds/Notice/Notice.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ui/MessageItem.tsx`; e2e `e2e/tests/message-deleted.e2e.ts`.
