@@ -11,6 +11,8 @@ export interface RoomListSubject {
   port: RoomList
   /** A room the user is in, with something to read in it. */
   roomId: string
+  /** The only unread mention of the user in it, in the main timeline. */
+  mentionId: string
 }
 
 export function describeRoomListContract(
@@ -32,6 +34,17 @@ export function describeRoomListContract(
     expect(states.map(entry => entry.roomId).toSorted()).toEqual(
       listed.toSorted()
     )
+  })
+
+  // « Jump to the unread mentions »: the read state says which messages they
+  // are and when each was sent, not only how many
+  it('lists the unread mention of a room in its read state, with its time', async () => {
+    const state = await port.fetchRoomReadState(subject.roomId)
+
+    expect(state?.main.mentionCount).toBe(1)
+    expect(state?.main.mentions).toEqual([
+      { eventId: subject.mentionId, at: expect.any(Number) as number }
+    ])
   })
 
   it('gives each room what the calls of one room give', async () => {

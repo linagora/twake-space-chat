@@ -10,20 +10,15 @@ import {
   useRef
 } from 'react'
 
-import { Badge, Box } from '@linagora/twake-mui'
+import { Box } from '@linagora/twake-mui'
 
 import { hasCommandModifier } from '@/ds/commandModifier'
-import { CANNOT_HOVER } from '@/ds/hover'
 
-import {
-  FLOATING_WINDOWS_GAP,
-  FloatingWindowsGap
-} from '../FloatingWindow/FloatingWindowsGap'
-import { IconAction } from '../IconAction/IconAction'
+import { FloatingWindowsGap } from '../FloatingWindow/FloatingWindowsGap'
 import { LiveStatus } from '../LiveStatus/LiveStatus'
-import { ExpandMore } from '../icons'
 import { barShownOnScroll, showBarOnScroll } from '../scrollbarOnScroll'
 import { wallpaper } from '../wallpaper'
+import { type FloatingAction, FloatingButtons } from './FloatingButtons'
 
 // A zoomed screen scrolls by fractions of a pixel; a reader a few pixels
 // above the last message still reads it
@@ -55,12 +50,13 @@ export interface TimelineProps {
    * A reader who went up: a button goes down. Once messages came below, it
    * shows their count and `countLabel` joins its name.
    */
-  newBelow?: {
-    label: string
-    count: number
-    countLabel: string
-    onClick: () => void
-  }
+  newBelow?: FloatingAction
+  /**
+   * Unread messages that name the reader: a button above the one that goes
+   * down, at the bottom too. Once it goes, the keyboard it held is back on
+   * the list.
+   */
+  mentionJump?: FloatingAction
   /**
    * The last message received, said by screen readers (« bob: hello »):
    * only it, not the page of older ones a scroll back loads.
@@ -191,6 +187,7 @@ export function Timeline({
   isHidden = false,
   onPress,
   newBelow,
+  mentionJump,
   announcement,
   isCentered = false,
   children
@@ -298,57 +295,11 @@ export function Timeline({
         {isCentered ? <Box sx={{ flex: 1 }} /> : null}
         <LiveStatus text={announcement ?? ''} />
       </Box>
-      {/* A round arrow down, bottom right (workshop 2026-10-22) */}
-      {newBelow ? (
-        <Box
-          sx={{
-            position: 'absolute',
-            // Above the tabs of the thread windows, when they cover the list
-            bottom: `calc(16px + var(${FLOATING_WINDOWS_GAP}, 0px))`,
-            right: 16
-          }}
-        >
-          <Badge
-            // A zero would stay in the page, hidden
-            badgeContent={newBelow.count || undefined}
-            max={99}
-            color="primary"
-            // The name of the button says it
-            slotProps={{ badge: { 'aria-hidden': true } }}
-            // Apart from the pill, of the same colour
-            sx={theme => ({
-              '& .MuiBadge-badge': {
-                border: `2px solid ${theme.vars.palette.background.paper}`
-              }
-            })}
-          >
-            <IconAction
-              // Filled, as in Twake Space: unreadable over messages otherwise
-              // The name starts with what the pill says (WCAG 2.5.3). Always
-              // set: the icon has no text to name it
-              label={
-                newBelow.count > 0
-                  ? `${newBelow.label}, ${newBelow.countLabel}`
-                  : newBelow.label
-              }
-              tooltip={newBelow.label}
-              data-testid="jump-to-latest"
-              onClick={newBelow.onClick}
-              sx={theme => ({
-                bgcolor: theme.vars.palette.primary.main,
-                color: theme.vars.palette.primary.contrastText,
-                boxShadow: 2,
-                '&:hover': {
-                  bgcolor: theme.vars.palette.primary.dark,
-                  [CANNOT_HOVER]: { bgcolor: theme.vars.palette.primary.main }
-                }
-              })}
-            >
-              <ExpandMore width={24} height={24} fill="currentColor" />
-            </IconAction>
-          </Badge>
-        </Box>
-      ) : null}
+      <FloatingButtons
+        newBelow={newBelow}
+        mentionJump={mentionJump}
+        scroller={scroller}
+      />
     </Box>
   )
 }

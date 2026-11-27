@@ -73,7 +73,8 @@ export class TimelineChains {
   async paginate(
     room: Room,
     anchorEventId: string | undefined,
-    backwards: boolean
+    backwards: boolean,
+    limit = PAGE_SIZE
   ): Promise<Result<FetchOlderMessagesError>> {
     const chain = await this.of(room, anchorEventId)
     const edge = backwards ? chain[0] : chain.at(-1)
@@ -82,7 +83,7 @@ export class TimelineChains {
     try {
       await this.#client.paginateEventTimeline(edge, {
         backwards,
-        limit: PAGE_SIZE
+        limit
       })
       // eslint-disable-next-line no-restricted-syntax -- expected: the caller is told by the result
     } catch {

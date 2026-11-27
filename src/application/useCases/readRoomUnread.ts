@@ -3,7 +3,9 @@ import {
   computeRoomUnread,
   computeSilentUnread,
   emptyReadState,
+  listUnreadMentions,
   type RoomFlags,
+  type RoomMention,
   type RoomReadState,
   type ThreadReadState,
   type UnreadCount
@@ -69,5 +71,27 @@ export function makeFetchTimelineUnread(deps: {
       main: state.main.unreadCount - (state.main.requestCount ?? 0),
       threadId: state.threads.find(keepsRoomUnread)?.threadId ?? null
     }
+  }
+}
+
+export type FetchUnreadMentions = (
+  roomId: string
+) => Promise<readonly RoomMention[]>
+
+/**
+ * The unread mentions of a room, oldest first (`listUnreadMentions`); none
+ * for a room the sync has not described yet. Reads what the client holds.
+ *
+ * Used by: the « @ » button of a conversation (useJumpToMention).
+ */
+export function makeFetchUnreadMentions(deps: {
+  roomList: Pick<RoomList, 'fetchRoomFlags' | 'fetchRoomReadState'>
+}): FetchUnreadMentions {
+  return async roomId => {
+    const [state, flags] = await Promise.all([
+      deps.roomList.fetchRoomReadState(roomId),
+      deps.roomList.fetchRoomFlags(roomId)
+    ])
+    return state ? listUnreadMentions(state, flags) : []
   }
 }

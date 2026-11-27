@@ -8,10 +8,18 @@ import { useChatApp } from './chatAppContext'
 import { type PlacedMessage } from './scrollMemory'
 import { useFarBack } from './useFarBack'
 import { useOlderPages, useReadOlderPage } from './useOlderPages'
-import { pageAtReaderScroll, useReaderMoves } from './useReaderMoves'
+import {
+  isReaderScroll,
+  pageAtReaderScroll,
+  useReaderMoves
+} from './useReaderMoves'
 import { dayStartOf, useDateJump, useLinkJump } from './useTimelineJumps'
 import { lastIdOf, useTimelinePlace } from './useTimelinePlace'
-import { useTimelineWindow, type ShownTimeline } from './useTimelineWindow'
+import {
+  useTimelineWindow,
+  type ShownTimeline,
+  type WindowHold
+} from './useTimelineWindow'
 
 /** No jump asked for: the pane has no view far back to read. */
 const ignoreAnchor = (): undefined => undefined
@@ -47,6 +55,7 @@ export function useTimelineHistory({
   firstUnreadId = null,
   isHidden = false,
   isUnreadKnown = true,
+  isLoadingHistory,
   anchorEventId,
   onAnchor = ignoreAnchor,
   isJumping,
@@ -62,8 +71,13 @@ export function useTimelineHistory({
   firstUnreadId?: string | null
   /** The list is put away (a thread shows instead): its place comes back with it. */
   isHidden?: boolean
-  /** False until the room says what is unread: where it opens depends on it. */
+  /**
+   * False until the room says what is unread, its history read back to it:
+   * where it opens depends on it.
+   */
   isUnreadKnown?: boolean
+  /** Older messages are on their way: the window does not grow up with them. */
+  isLoadingHistory?: boolean
   /** The message far back the view is around (a jump), null: the latest. */
   anchorEventId?: string | null
   /** Jumps to a message far back, or back to the latest messages (null). */
@@ -106,11 +120,21 @@ export function useTimelineHistory({
   const messages = view?.messages ?? []
   // « Go to a date »: the window reaches its first message held at once
   const focusDate = searchParams.get('date')
+  const opening = useStillReader({
+    isReady: isUnreadKnown,
+    isLoading: isLoadingHistory === true,
+    firstUnreadId,
+    movedByReaderAt
+  })
   const timelineWindow = useTimelineWindow({
     roomId,
     shown: listed ?? { messages, lines: view?.lines },
-    reach: { ids: [firstUnreadId, focusEventId], since: dayStartOf(focusDate) },
-    anchor: anchorEventId
+    reach: {
+      ids: [opening.reachId, focusEventId],
+      since: dayStartOf(focusDate)
+    },
+    anchor: anchorEventId,
+    hold: opening.hold
   })
   const { hiddenAbove, showOlder } = timelineWindow
   const { toBottom, leave, keepPlace } = useTimelinePlace({
@@ -120,6 +144,7 @@ export function useTimelineHistory({
     isUnreadKnown,
     focusEventId,
     firstUnreadId,
+    hasScrolledFirst: opening.hold.isPlaceKept,
     ...refs
   })
   const { stickToBottom, dropLink } = useLinkJump({
@@ -171,6 +196,7 @@ export function useTimelineHistory({
     newBelow: away.newBelow,
     onScroll: isAtBottom => {
       away.follow(isAtBottom)
+      opening.noteScroll()
       // The end of a view far back is no bottom: a page that comes below
       // it is not followed down, the reader reads it
       if (anchorEventId && farBack.isDetached) atBottom.current = false
@@ -180,6 +206,40 @@ export function useTimelineHistory({
         canLoadOlder ? loadOlder.mutate : null,
         farBack.loadNewer
       )
+    }
+  }
+}
+
+/**
+ * A reader who scrolls before the room could place them (its count and its
+ * history on the way) is never moved: the opening leaves them there, and the
+ * window does not widen above them up to the first unread.
+ *
+ * How it works: state set by the scroll (`noteScroll`) of the reader alone,
+ * before `isReady`.
+ */
+function useStillReader({
+  isReady,
+  isLoading,
+  firstUnreadId,
+  movedByReaderAt
+}: {
+  isReady: boolean
+  isLoading: boolean
+  firstUnreadId: string | null
+  movedByReaderAt: RefObject<number>
+}): {
+  /** What the window must reach for the opening: none while not known. */
+  reachId: string | null
+  hold: WindowHold
+  noteScroll: () => void
+} {
+  const [hasScrolled, setScrolled] = useState(false)
+  return {
+    reachId: isLoading || hasScrolled ? null : firstUnreadId,
+    hold: { isLoading, isPlaceKept: hasScrolled },
+    noteScroll: () => {
+      if (!isReady && isReaderScroll(movedByReaderAt.current)) setScrolled(true)
     }
   }
 }

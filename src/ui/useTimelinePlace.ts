@@ -52,6 +52,7 @@ export function useTimelinePlace({
   isUnreadKnown,
   focusEventId,
   firstUnreadId,
+  hasScrolledFirst = false,
   ...refs
 }: PlaceRefs & {
   roomId: string
@@ -60,6 +61,8 @@ export function useTimelinePlace({
   isUnreadKnown: boolean
   focusEventId: string | null
   firstUnreadId: string | null
+  /** The reader scrolled before the room could place them: left there. */
+  hasScrolledFirst?: boolean
 }): {
   /** Down to the last message; the next ones to arrive follow. */
   toBottom: () => void
@@ -99,6 +102,7 @@ export function useTimelinePlace({
     isUnreadKnown,
     focusEventId,
     firstUnreadId,
+    hasScrolledFirst,
     scroller,
     atBottomRef,
     putBack
@@ -151,6 +155,7 @@ function useOpening({
   isUnreadKnown,
   focusEventId,
   firstUnreadId,
+  hasScrolledFirst,
   scroller,
   atBottomRef,
   putBack
@@ -161,6 +166,7 @@ function useOpening({
   isUnreadKnown: boolean
   focusEventId: string | null
   firstUnreadId: string | null
+  hasScrolledFirst: boolean
   putBack: PutBack
 }): () => void {
   const opened = useRef(false)
@@ -184,7 +190,7 @@ function useOpening({
       firstUnreadId,
       isLoaded: id => messages.some(message => message.id === id)
     })
-    openAt(element, opening, putBack)
+    if (!hasScrolledFirst) openAt(element, opening, putBack)
     // `opened` makes it run once; the rest only follows the render
   }, [
     messages,
@@ -192,6 +198,7 @@ function useOpening({
     isUnreadKnown,
     focusEventId,
     firstUnreadId,
+    hasScrolledFirst,
     roomId,
     scroller,
     putBack

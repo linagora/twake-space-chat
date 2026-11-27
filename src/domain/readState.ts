@@ -13,7 +13,19 @@ export interface UnreadCount {
   isMarkedUnread?: boolean
 }
 
+/** A message that names the user, not read yet: where « @ » jumps to. */
+export interface UnreadMention {
+  eventId: string
+  /** When it was sent (`origin_server_ts`). */
+  at: number
+}
+
 export interface TimelineReadState extends UnreadCount {
+  /**
+   * Of `mentionCount`, the messages to jump to, oldest first; absent with
+   * none. Requests of an assistant and missed calls are counted, not listed.
+   */
+  mentions?: readonly UnreadMention[]
   /** Latest event of the timeline, the one a read receipt points to. */
   latestEventId: string | null
   /**
@@ -212,14 +224,41 @@ export function emptyReadState(roomId: string): RoomReadState {
   }
 }
 
+/** An unread mention and its timeline: `MAIN_TIMELINE` or a thread root id. */
+export interface RoomMention extends UnreadMention {
+  threadId: string
+}
+
+/**
+ * The unread mentions of a room, oldest first, in the main timeline and in
+ * every thread, followed or not (a mention counts wherever it is, as in
+ * `computeRoomUnread`). None in a room that says nothing.
+ *
+ * Used by: the « @ » button of a conversation (fetchUnreadMentions).
+ */
+export function listUnreadMentions(
+  state: RoomReadState,
+  flags: RoomFlags = NO_FLAGS
+): RoomMention[] {
+  if (flags.notificationLevel === 'none') return []
+  return [{ ...state.main, threadId: MAIN_TIMELINE }, ...state.threads]
+    .flatMap(({ threadId, mentions = [] }) =>
+      mentions.map(mention => ({ ...mention, threadId }))
+    )
+    .toSorted((a, b) => a.at - b.at)
+}
+
+/** A timeline once read: nothing counted, nothing to jump to. */
+function makeReadTimeline<T extends TimelineReadState>(timeline: T): T {
+  const read = { ...timeline, unreadCount: 0, mentionCount: 0 }
+  delete read.mentions
+  return read
+}
+
 export function makeReadRoomState(state: RoomReadState): RoomReadState {
   return {
     ...state,
-    main: { ...state.main, unreadCount: 0, mentionCount: 0 },
-    threads: state.threads.map(thread => ({
-      ...thread,
-      unreadCount: 0,
-      mentionCount: 0
-    }))
+    main: makeReadTimeline(state.main),
+    threads: state.threads.map(makeReadTimeline)
   }
 }

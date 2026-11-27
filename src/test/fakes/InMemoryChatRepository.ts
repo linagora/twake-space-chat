@@ -566,6 +566,30 @@ export class InMemoryChatRepository
     return Promise.resolve(oldest?.id ?? null)
   }
 
+  /**
+   * How far the user read the main timeline of a room: the id of the message,
+   * null when never. A room not named here is read to its end.
+   */
+  readonly readPoints = new Map<string, string | null>()
+
+  /** As the adapter: back to what the user read or wrote, 300 messages held. */
+  async saveUnreadHistory(
+    roomId: string
+  ): Promise<Result<FetchOlderMessagesError>> {
+    const readPoint = this.readPoints.get(roomId)
+    if (readPoint === undefined) return { ok: true }
+    const held = (): readonly Message[] => this.#messages[roomId] ?? []
+    while (
+      !held().some(message => message.isOwn || message.id === readPoint) &&
+      held().length < 300 &&
+      (this.#olderPages[roomId]?.length ?? 0) > 0
+    ) {
+      const page = await this.saveOlderMessages(roomId)
+      if (!page.ok) return page
+    }
+    return { ok: true }
+  }
+
   saveOlderMessages(
     roomId: string,
     anchorEventId?: string
@@ -1536,6 +1560,12 @@ export class InMemoryChatRepository
     })
     this.notifyChange()
     return Promise.resolve({ ok: true })
+  }
+
+  /** The sync brings a new read state of a room: a message, a receipt. */
+  receiveReadState(state: RoomReadState): void {
+    this.#readStates.set(state.roomId, state)
+    this.notifyChange([{ kind: 'receipt', roomId: state.roomId }])
   }
 
   fetchRoomReadState(roomId: string): Promise<RoomReadState | null> {

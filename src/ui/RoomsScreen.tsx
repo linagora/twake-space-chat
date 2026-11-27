@@ -414,19 +414,26 @@ function useRoomThreads(
   setSearchParams: SetURLSearchParams,
   { onThread, expandedThread }: RoomScreenProps
 ): {
-  openThread: (threadId: string, input?: InputMethod) => void
+  openThread: (threadId: string, input?: InputMethod, eventId?: string) => void
   shownThread: ExpandedThread | null
   focusEventId: string | null
 } {
   const { app } = useChatApp()
   const threadId = searchParams.get('thread')
   const openThread = useCallback(
-    (nextThreadId: string, input: InputMethod = 'pointer'): void => {
+    (
+      nextThreadId: string,
+      input: InputMethod = 'pointer',
+      eventId?: string
+    ): void => {
       app.threads.trackThreadOpened(id, input)
       // The window now, so that a folded one unfolds at the click (D690);
       // `?thread=` then finds it open
       onThread({ roomId: id, threadId: nextThreadId })
-      setSearchParams({ thread: nextThreadId })
+      setSearchParams({
+        thread: nextThreadId,
+        ...(eventId ? { event: eventId } : {})
+      })
     },
     [app, id, onThread, setSearchParams]
   )

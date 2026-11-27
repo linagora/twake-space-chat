@@ -132,6 +132,7 @@ import { makeFetchUnreadThreads } from '@/application/useCases/fetchUnreadThread
 import { makeSendGif } from '@/application/useCases/gifs'
 import { makeLoadNewerMessages } from '@/application/useCases/loadNewerMessages'
 import { makeLoadOlderMessages } from '@/application/useCases/loadOlderMessages'
+import { makeLoadUnreadHistory } from '@/application/useCases/loadUnreadHistory'
 import {
   makeMarkRoomAsRead,
   makeMarkRoomAsUnread,
@@ -208,7 +209,10 @@ import {
   makeFetchIdentityNeedsApproval,
   makeTrackProfileOpened
 } from '@/application/useCases/profile'
-import { makeFetchTimelineUnread } from '@/application/useCases/readRoomUnread'
+import {
+  makeFetchTimelineUnread,
+  makeFetchUnreadMentions
+} from '@/application/useCases/readRoomUnread'
 import {
   makeFetchNotificationSettings,
   makeSaveNotificationSettings,
@@ -572,6 +576,7 @@ export function createChatApp(deps: {
       markRoomAsRead,
       readOnScreen,
       fetchTimelineUnread: makeFetchTimelineUnread({ roomList }),
+      fetchUnreadMentions: makeFetchUnreadMentions({ roomList }),
       markRoomAsUnread: makeMarkRoomAsUnread({ roomList, analytics }),
       setNotificationLevel: makeSetNotificationLevel({
         notificationRules,
@@ -646,6 +651,7 @@ export function createChatApp(deps: {
       notifyTyping: makeNotifyTyping({ timelines, now: Date.now }),
       loadOlderMessages: makeLoadOlderMessages({ timelines, analytics }),
       loadNewerMessages: makeLoadNewerMessages({ timelines }),
+      loadUnreadHistory: makeLoadUnreadHistory({ timelines }),
       fetchFirstMessageId: makeFetchFirstMessageId({ timelines }),
       reportMessage: makeReportMessage({ messageSender, analytics }),
       forwardMessage: makeForwardMessage({ messageSender, analytics }),

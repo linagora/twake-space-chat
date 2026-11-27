@@ -96,6 +96,8 @@ export const chatKeys = {
     ['timeline-unread', accountKey, roomId] as const,
   unreadThreads: (accountKey: string) =>
     ['unread-threads', accountKey] as const,
+  unreadMentions: (accountKey: string, roomId: string) =>
+    ['unread-mentions', accountKey, roomId] as const,
   threadFollow: (accountKey: string, roomId: string, threadId: string) =>
     ['thread-follow', accountKey, roomId, threadId] as const,
   // Not room-scoped: global account data, which a change of no room moves
@@ -262,6 +264,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   'room-notification-prefs': true,
   'timeline-unread': true,
   'unread-threads': true,
+  'unread-mentions': true,
   contacts: false,
   roomListMessages: true,
   publicRooms: true,
@@ -339,6 +342,7 @@ const ROOM_SCOPED: ReadonlySet<string> = new Set([
   'thread-resolution',
   'thread-follow',
   'timeline-unread',
+  'unread-mentions',
   'messageReaders',
   'messageVersions',
   'identityWarnings',
@@ -488,6 +492,20 @@ export const timelineUnreadQuery = (
     networkMode: LOCAL_READ,
     // Not kept: a count from the last visit would open the room at its end
     // and read what came since, unseen
+    gcTime: 0
+  })
+
+/** Where the « @ » button of a conversation jumps to, oldest first. */
+export const unreadMentionsQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.unreadMentions(accountKey, roomId),
+    queryFn: () => app.rooms.fetchUnreadMentions(roomId),
+    networkMode: LOCAL_READ,
+    // Not kept: a list from the last visit would jump to a message read since
     gcTime: 0
   })
 

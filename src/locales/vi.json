@@ -134,6 +134,8 @@
     "scheduledInEncryptedRoom": "Đã lên lịch trước khi phòng được mã hóa: các tin nhắn này sẽ được gửi không mã hóa. Hãy hủy chúng.",
     "newBelow": "%{smart_count} tin nhắn mới, cuộn xuống",
     "jumpToLatest": "Đến mới nhất",
+    "jumpToMention": "Đến lượt nhắc",
+    "unreadMentions": "%{smart_count} lượt nhắc chưa đọc",
     "older": "Tải tin nhắn cũ hơn",
     "noMessages": "Chưa có tin nhắn",
     "emptyEmbed": "Chưa có tin nhắn nào trong cuộc trò chuyện này",

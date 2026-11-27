@@ -8,6 +8,7 @@ import {
   readOnNewDevice,
   type LongRoom
 } from './longRoom'
+import { makeUnreadRoom } from './unreadRoom'
 
 const RUN = String(Date.now())
 const MESSAGES = 130
@@ -31,6 +32,11 @@ describe('MatrixTimelines', () => {
     readers.push(reader)
     noisy ??= await makeNoisyRoom(reader.chat.client, `noisy${RUN}`)
     return {
+      unreadRoom: async kind => {
+        const unread = await makeUnreadRoom(`${kind}${RUN}`, kind)
+        readers.push(unread.reader)
+        return { ...unread, port: unread.reader.chat.timelines }
+      },
       noisyRoom: noisy,
       port: reader.chat.timelines,
       roomId: room.roomId,

@@ -134,6 +134,8 @@
     "scheduledInEncryptedRoom": "Programmés avant le chiffrement du salon : ces messages partiraient en clair. Annulez-les.",
     "newBelow": "%{smart_count} nouveau message, descendre le lire |||| %{smart_count} nouveaux messages, descendre les lire",
     "jumpToLatest": "Aller aux plus récents",
+    "jumpToMention": "Aller à la mention",
+    "unreadMentions": "%{smart_count} mention non lue |||| %{smart_count} mentions non lues",
     "older": "Charger les messages précédents",
     "noMessages": "Pas encore de message",
     "emptyEmbed": "Il n’y a pas encore de message dans ce chat",

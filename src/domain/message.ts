@@ -208,6 +208,28 @@ export const countsAsUnread = (message: Message): boolean =>
     )
   )
 
+/**
+ * The messages held may stop short of where the user stopped reading: every
+ * one of others counts as unread and the server holds older ones, or the view
+ * is far back and says nothing of it. A cheap test, with no request: a room
+ * that holds a read message has nothing to load.
+ */
+export function mayLackReadPoint(
+  view: {
+    messages: readonly Message[]
+    hasOlderMessages: boolean
+    hasNewerMessages: boolean
+  },
+  unreadCount: number
+): boolean {
+  if (unreadCount <= 0) return false
+  if (view.hasNewerMessages) return true
+  return (
+    view.hasOlderMessages &&
+    unreadCount >= view.messages.filter(countsAsUnread).length
+  )
+}
+
 export function findFirstUnreadId(
   messages: readonly Message[],
   unreadCount: number
