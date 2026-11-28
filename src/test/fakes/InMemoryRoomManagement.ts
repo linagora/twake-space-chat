@@ -441,8 +441,8 @@ export class InMemoryRoomManagement implements RoomManagement {
     roomId: string,
     options?: MembersOptions
   ): Promise<readonly RoomMemberDetail[]> {
-    // As the adapter: a rejection, unless `orKnown` asks for the known ones
-    if (this.membersUnreadable.has(roomId) && !options?.orKnown)
+    // As the adapter: the known ones, unless `strict` asks for a rejection
+    if (this.membersUnreadable.has(roomId) && options?.strict)
       return Promise.reject(new Error('members unavailable'))
     const defaultLevel = this.permissions.get(roomId)?.defaultLevel ?? 0
     return Promise.resolve(
