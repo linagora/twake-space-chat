@@ -4,6 +4,9 @@
 // primary, counting messages), no time, no badge, no « + »; a chevron folds
 // it. Its rooms keep their time. When open, « Add a room » ends the card and
 // opens Create in that space. Reverses D777 (the time on the space row).
+// Option A: folded, a mention under the space ends the line with « · @ »
+// (error colour), and the unread count adds the replies of the threads the
+// user takes part in.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -12,6 +15,8 @@ import { signIn } from './flows'
 import {
   addChannelToSpace,
   aliceInvitesBob,
+  aliceSays,
+  bobMentionsAlice,
   bobSays,
   createSpaceWithChannel,
   joinAs,
@@ -117,4 +122,77 @@ test('a space and its rooms sit in one card, with its summary and « Add a room 
       )
     )
     .toBe(spaceId)
+})
+
+test('folded, a mention under the space ends its line with « · @ », and followed thread replies count as unread', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const space = `Mention card ${stamp}`
+  const named = `Mention one ${stamp}`
+  const threaded = `Mention two ${stamp}`
+  const { spaceId, channelId } = await createSpaceWithChannel(space, named)
+  const threadRoomId = await addChannelToSpace(spaceId, threaded)
+  await aliceInvitesBob(channelId)
+  await aliceInvitesBob(threadRoomId)
+  // Bob names alice once in the first room: 1 unread, a mention
+  await bobMentionsAlice(channelId, `alice, look ${stamp}`)
+  // Alice writes a root and takes part in its thread: nothing unread yet
+  const rootId = await aliceSays(threadRoomId, `Root ${stamp}`)
+  await aliceSays(threadRoomId, `Alice in the thread ${stamp}`, rootId)
+
+  await signIn(fixtures)
+  const row = (name: string) =>
+    screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row(named)).toBeVisible({ timeout: 30_000 })
+  const spaceRow = row(space).first()
+  await screen
+    .getByRole('button', { name: `Hide the rooms of ${space}` })
+    .click()
+  await expect(row(named)).toHaveCount(0)
+
+  // Folded: « 2 rooms · 1 unread · @ », and no badge at the right of the row
+  const summary = spaceRow.getByTestId('space-summary')
+  await expect(summary).toHaveText('2 rooms · 1 unread · @', {
+    timeout: 30_000
+  })
+  await expect(spaceRow.getByTestId('unread-badge')).toHaveCount(0)
+
+  // Bob answers twice in the thread alice follows: they add to the unread
+  await bobSays(threadRoomId, `First answer ${stamp}`, rootId)
+  await bobSays(threadRoomId, `Second answer ${stamp}`, rootId)
+  await expect(summary).toHaveText('2 rooms · 3 unread · @', {
+    timeout: 30_000
+  })
+  await expect(spaceRow.getByTestId('unread-badge')).toHaveCount(0)
+
+  // The « @ » in the error colour, the unread part in primary
+  const colours = await browser.evaluate((name: string) => {
+    const resolve = (variable: string): string => {
+      const probe = document.createElement('span')
+      probe.style.color = `var(${variable})`
+      document.body.appendChild(probe)
+      const value = getComputedStyle(probe).color
+      probe.remove()
+      return value
+    }
+    const line = [
+      ...document.querySelectorAll<HTMLElement>('[data-testid="space-summary"]')
+    ].find(element =>
+      element.closest('[data-testid="space-card"]')?.textContent.includes(name)
+    )
+    const part = (text: string): HTMLElement | undefined =>
+      [...(line?.querySelectorAll<HTMLElement>('*') ?? [])].find(
+        element => element.textContent === text
+      )
+    const colourOf = (element: HTMLElement | undefined): string | null =>
+      element ? getComputedStyle(element).color : null
+    return {
+      primary: resolve('--twake-palette-primary-main'),
+      error: resolve('--twake-palette-error-main'),
+      unread: colourOf(part('3 unread')),
+      mention: colourOf(part('@'))
+    }
+  }, space)
+  expect(colours.unread).toBe(colours.primary)
+  expect(colours.mention).toBe(colours.error)
 })

@@ -376,6 +376,34 @@ describe('the summary under the name of a space', () => {
 
     expect(summaryOf('Projet').textContent).toBe('4 rooms')
   })
+
+  /** A space with one room and one unread message in it. */
+  const oneUnread = (): RoomListEntry[] => [
+    aSpace('Projet', now - 60 * MINUTE),
+    aChannel('Dev', now - MINUTE, 'Projet', 1)
+  ]
+
+  it('folded with a single unread message: « 1 room · 1 unread »', async () => {
+    await renderRooms(oneUnread())
+
+    await fold('Projet', 'Dev')
+
+    expect(summaryOf('Projet').textContent).toBe('1 room · 1 unread')
+  })
+
+  it('folded with a single unread message, in French: « 1 salon · 1 non lu »', async () => {
+    await renderRooms(oneUnread(), 'fr')
+    await screen.findByRole('button', { name: 'Masquer les salons de Projet' })
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Masquer les salons de Projet' })
+    )
+    await waitFor(() => {
+      expect(screen.queryByText('Dev')).toBeNull()
+    })
+
+    expect(summaryOf('Projet').textContent).toBe('1 salon · 1 non lu')
+  })
 })
 
 describe('what the row of a space no longer shows (reverses D777)', () => {
