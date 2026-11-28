@@ -884,6 +884,8 @@ const restFor = (ms: number, signal: AbortSignal): Promise<void> =>
  * How it works: the query of each key waits `TYPING_SETTLE_MS` before it asks.
  * Its `signal` is read, so TanStack Query cancels it when the next key gives
  * the field another query key: only the text the user stopped on reaches ToM.
+ * The same signal goes down to the request of ToM (`searchContacts`,
+ * `Directory.fetchContacts`), so a lookup already sent is aborted too.
  *
  * Used by: useContactChoices, RoomList (the people under the rooms).
  */
@@ -897,7 +899,7 @@ export const contactSearchQuery = (
     enabled: app.contacts.searchContacts !== null && text.length >= 2,
     queryFn: async ({ signal }) => {
       await restFor(TYPING_SETTLE_MS, signal)
-      return app.contacts.searchContacts?.(text, 'keyboard') ?? []
+      return app.contacts.searchContacts?.(text, 'keyboard', signal) ?? []
     }
   })
 

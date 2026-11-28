@@ -14,7 +14,11 @@ export type SaveInvitationError = 'invitations_disabled' | 'request_failed'
  * homeserver has no ToM: Matrix works without it.
  */
 export interface Directory {
-  fetchContacts(query: string): Promise<readonly Contact[]>
+  /** `signal` aborts the request of a search the user typed past (#1363). */
+  fetchContacts(
+    query: string,
+    signal?: AbortSignal
+  ): Promise<readonly Contact[]>
   /**
    * The address book of the user: their contacts and their organisation.
    * Fails when ToM cannot be read: an outage is not an empty book.

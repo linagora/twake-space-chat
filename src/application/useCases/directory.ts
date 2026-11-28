@@ -17,9 +17,11 @@ import { isNameTooLong } from '@/domain/text'
 
 import { tracked } from './tracked'
 
+/** `signal` cancels a search the user typed past (#1363). */
 export type SearchContacts = (
   query: string,
-  input: InputMethod
+  input: InputMethod,
+  signal?: AbortSignal
 ) => Promise<readonly Contact[]>
 
 export type FetchAddressBook = () => Promise<readonly Contact[]>
@@ -38,9 +40,11 @@ export function makeSearchContacts(deps: {
 }): SearchContacts {
   const { directory, analytics } = deps
 
-  return async (query, input) => {
+  return async (query, input, signal) => {
     const contacts =
-      query.trim() === '' ? [] : await directory.fetchContacts(query.trim())
+      query.trim() === ''
+        ? []
+        : await directory.fetchContacts(query.trim(), signal)
     analytics.track({
       name: 'contacts_searched',
       input,

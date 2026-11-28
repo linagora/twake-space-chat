@@ -245,14 +245,14 @@ const whenAborted = (signal: AbortSignal): Promise<never> =>
 /**
  * A fetch of `/config.json` that takes the request public/preconnect.js
  * sent before the bundle (#1364), once, and asks again only when that one
- * failed or is not there. Both give up when `signal` aborts.
+ * failed or is not there; its own request aborts with `signal`.
  */
 function takeEarlyRequest(signal: AbortSignal): typeof fetch {
   const early = window.twakeChatConfigRequest
   delete window.twakeChatConfigRequest
   return (input, init) => {
     const own = (): Promise<Response> => fetch(input, { ...init, signal })
-    return early ? Promise.race([early, whenAborted(signal)]).catch(own) : own()
+    return early ? early.catch(own) : own()
   }
 }
 
@@ -264,7 +264,12 @@ function takeEarlyRequest(signal: AbortSignal): typeof fetch {
  */
 export async function loadConfig(): Promise<AppConfig> {
   const signal = AbortSignal.timeout(CONFIG_TIMEOUT_MS)
-  const clientConfig = await fetchClientConfig(takeEarlyRequest(signal))
+  // The whole read, the body too, is bounded: the early request does not
+  // take the signal, and a body may stall after its headers
+  const clientConfig = await Promise.race([
+    fetchClientConfig(takeEarlyRequest(signal)),
+    whenAborted(signal)
+  ])
   signal.throwIfAborted()
   return readConfig(window, clientConfig)
 }
