@@ -323,6 +323,43 @@ describe('normalizeSlidingSyncRoom', () => {
       expect(room.scribeOn).toBe(true)
     })
 
+    it('turns the Scribe on for an additional creator of a room v12, above every level', () => {
+      const { room } = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({
+          required_state: [
+            makeStateEvent('m.room.create', {
+              room_version: '12',
+              additional_creators: [MODERATOR]
+            }),
+            makeStateEvent('m.room.power_levels', {
+              users: { [MODERATOR]: 50 }
+            }),
+            sentBy(MODERATOR, scribeOn)
+          ]
+        })
+      )
+
+      expect(room.scribeOn).toBe(true)
+    })
+
+    it('keeps the Scribe off for the creator of a room without a version (v1) below the top level', () => {
+      const { room } = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({
+          required_state: [
+            makeStateEvent('m.room.create', {}),
+            makeStateEvent('m.room.power_levels', {
+              users: { '@alice:twake.app': 50 }
+            }),
+            scribeOn
+          ]
+        })
+      )
+
+      expect(room.scribeOn).toBeUndefined()
+    })
+
     it('keeps the GIFs when a moderator turned them off', () => {
       const { room } = normalizeSlidingSyncRoom(
         ROOM_ID,
