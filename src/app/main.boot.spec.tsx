@@ -41,8 +41,14 @@ jest.mock('@/ui/App', () => ({
 }))
 // The Sentry chunk: counts how often the page asked for it
 let mockSentryChunkLoads = 0
+// A chunk that never arrives (a CDN that hangs): the module is a thenable
+// that never settles, so `import()` of it never resolves
+let mockSentryChunkHangs = false
 jest.mock('@/adapters/sentry/SentryReporting', () => {
   mockSentryChunkLoads += 1
+  if (mockSentryChunkHangs) {
+    return { __esModule: true, then: () => undefined }
+  }
   return {
     startSentry: () => ({
       handlers: {},
@@ -140,6 +146,7 @@ beforeEach(() => {
     '@testing-library/react/pure'
   )
   mockSentryChunkLoads = 0
+  mockSentryChunkHangs = false
   document.body.innerHTML = '<div id="root"></div>'
   // jsdom has no matchMedia, which the theme reads (as src/test/motion.ts
   // does: src/app/ specs may not import src/test/)
@@ -180,6 +187,88 @@ describe('main.tsx, the Sentry chunk (#1365, updates D530)', () => {
     expect(mockSentryChunkLoads).toBe(1)
     config.answer({})
     await act(() => started)
+    expect(screen.getByText('The app started')).toBeTruthy()
+  })
+})
+
+describe('main.tsx, « Retry » while it waits again (#1360)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  /** Reaches the Retry screen, then presses « Retry »; config stays silent. */
+  async function retryOnce(): Promise<void> {
+    serveConfig()
+    void startPage()
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(30_000)
+    })
+    fireEvent.click(screen.getByRole('button', { name: /retry|try again/i }))
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1_000)
+    })
+  }
+
+  it('while it retries, the screen stays and says it is retrying', async () => {
+    await retryOnce()
+
+    const root = document.getElementById('root')
+    expect(root?.textContent.trim()).not.toBe('')
+    // A status with a name, or the button turned busy and disabled
+    const status =
+      screen.queryByRole('progressbar') ?? screen.queryByRole('status')
+    const button = screen.queryByRole('button', { name: /retry/i })
+    const isButtonBusy =
+      button !== null &&
+      ((button as HTMLButtonElement).disabled ||
+        button.getAttribute('aria-disabled') === 'true')
+    const statusName =
+      status?.getAttribute('aria-label') ?? status?.textContent ?? ''
+    expect(isButtonBusy || statusName.trim() !== '').toBe(true)
+  })
+
+  it('while it retries, the focus stays inside the screen, not on the page body', async () => {
+    await retryOnce()
+
+    const root = document.getElementById('root')
+    expect(document.activeElement).not.toBe(document.body)
+    expect(root?.contains(document.activeElement)).toBe(true)
+  })
+
+  it('a retry that fails again brings the Retry screen back', async () => {
+    await retryOnce()
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(30_000)
+    })
+
+    const retry = screen.getByRole('button', { name: /retry|try again/i })
+    expect((retry as HTMLButtonElement).disabled).toBe(false)
+  })
+})
+
+describe('main.tsx, a Sentry chunk that never arrives', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('the app starts anyway after a bounded wait, never a blank page', async () => {
+    window.SENTRY_DSN = 'https://key@sentry.example/1'
+    mockSentryChunkHangs = true
+    const config = serveConfig()
+
+    void startPage()
+    await flush()
+    config.answer({})
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(30_000)
+    })
+
     expect(screen.getByText('The app started')).toBeTruthy()
   })
 })

@@ -17,7 +17,11 @@ const mockApp = {
   contacts: {
     fetchAddressBook: () => Promise.resolve([]),
     searchContacts: jest.fn(
-      (_text: string, _input: string): Promise<Contact[]> => Promise.resolve([])
+      (
+        _text: string,
+        _input: string,
+        _signal?: AbortSignal
+      ): Promise<Contact[]> => Promise.resolve([])
     )
   }
 }
@@ -44,6 +48,8 @@ const advance = (ms: number): Promise<void> =>
 
 interface Typing {
   typeKeyByKey: (text: string) => Promise<void>
+  /** One more key: the field now holds `text`. */
+  typeKey: (text: string) => Promise<void>
   offered: () => string[]
 }
 
@@ -68,6 +74,10 @@ function renderSearch(): Typing {
         rerender({ query: text.slice(0, end) })
         await advance(BETWEEN_KEYS_MS)
       }
+    },
+    typeKey: async text => {
+      rerender({ query: text })
+      await advance(BETWEEN_KEYS_MS)
     },
     offered: () => result.current.map(({ displayName }) => displayName)
   }
@@ -109,5 +119,23 @@ describe('useContactChoices, the directory search waits for the typing to rest (
     await advance(1000)
 
     expect(search.offered()).toEqual(['Martin Marketing'])
+  })
+
+  it('a search already sent is cancelled when the next key arrives', async () => {
+    // ToM is slow: the first search is still on its way at the next key
+    mockApp.contacts.searchContacts.mockImplementation(
+      () => new Promise<Contact[]>(() => undefined)
+    )
+    const search = renderSearch()
+
+    await search.typeKeyByKey('market')
+    await advance(1000)
+    const [first] = mockApp.contacts.searchContacts.mock.calls
+    await search.typeKey('marketi')
+
+    expect(first?.[0]).toBe('market')
+    const signal = first?.find(arg => arg instanceof AbortSignal)
+    expect(signal).toBeInstanceOf(AbortSignal)
+    expect(signal instanceof AbortSignal && signal.aborted).toBe(true)
   })
 })

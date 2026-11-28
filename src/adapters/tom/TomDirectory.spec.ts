@@ -52,3 +52,47 @@ describe('TomDirectory, the address book', () => {
     await expect(directory.fetchAddressBook()).rejects.toThrow()
   })
 })
+
+/*
+ * #1363: each lookup is taken from the rate limit of the user at ToM; a
+ * search the user typed past is cancelled, not left to run.
+ */
+describe('TomDirectory, the people search', () => {
+  const realFetch = global.fetch
+  /** The signal of the last request sent to ToM. */
+  let sentSignal: AbortSignal | null | undefined
+  const directory = new TomDirectory('https://tom', () => 'Bearer t')
+  // The port takes the signal of the search
+  const fetchContacts = directory.fetchContacts.bind(directory) as (
+    query: string,
+    signal: AbortSignal
+  ) => Promise<unknown>
+
+  beforeEach(() => {
+    sentSignal = undefined
+    global.fetch = jest.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          sentSignal = init?.signal
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('aborted', 'AbortError'))
+          })
+        })
+    ) as typeof fetch
+  })
+
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  it('an outdated search aborts its request to ToM', async () => {
+    const outdated = new AbortController()
+
+    void fetchContacts('bob', outdated.signal).catch(() => null)
+    await Promise.resolve()
+    outdated.abort()
+
+    // At once, not when the time limit of the request runs out
+    expect(sentSignal?.aborted).toBe(true)
+  })
+})

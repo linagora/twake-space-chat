@@ -67,13 +67,14 @@ const urlOf = (input: RequestInfo | URL): string =>
 
 /** Runs the head of the page, then the app's loadConfig; what was asked. */
 async function loadPage(
-  respond: () => Promise<Response> = () => Promise.resolve(answer())
+  respond: (init?: RequestInit) => Promise<Response> = () =>
+    Promise.resolve(answer())
 ): Promise<{ requests: Request[]; homeserverUrl: string }> {
   const requests: Request[] = []
   let isEarly = true
   globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => {
     requests.push({ url: urlOf(input), init, isEarly })
-    return respond()
+    return respond(init)
   }) as typeof fetch
   for (const src of headScripts()) {
     // eslint-disable-next-line @typescript-eslint/no-implied-eval -- the page's own script
@@ -181,6 +182,32 @@ describe('a /config.json that never answers (#1360)', () => {
     let isSettled = false
 
     void loadConfig()
+      .catch(() => null)
+      .finally(() => {
+        isSettled = true
+      })
+    await jest.advanceTimersByTimeAsync(30_000)
+
+    expect(isSettled).toBe(true)
+  })
+
+  it('gives up too when the answer starts but its body never arrives', async () => {
+    // The headers come, the body never does; a body read aborts only with
+    // the signal of its own fetch, as a browser does
+    const headersOnly = (init?: RequestInit): Promise<Response> =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              reject(new Error('aborted'))
+            })
+          })
+      } as Response)
+    let isSettled = false
+
+    void loadPage(headersOnly)
       .catch(() => null)
       .finally(() => {
         isSettled = true
