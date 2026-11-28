@@ -221,6 +221,7 @@ function menuContent({
           <Divider key="divider" component="div" role="separator" />,
           <MenuItem
             key="all"
+            data-testid="pinned-see-all"
             onClick={() => {
               onClose()
               onShowAll()
