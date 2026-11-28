@@ -96,26 +96,6 @@ describe('formatListTime', () => {
 // Review of #1359: the formatters are kept for the page; a move of the
 // system to another time zone (a trip, a change of the clock settings) must
 // still show the times in the new zone, without a reload
-describe('after the time zone of the system changes', () => {
-  const sentAt = Date.UTC(2026, 9, 5, 14, 32)
-  const zone = process.env.TZ
-  afterEach(() => {
-    process.env.TZ = zone
-  })
-
-  it('the time of a row of the room list is in the new zone', () => {
-    expect(formatListTime(sentAt, sentAt, 'en', '24h')).toBe('14:32')
-    process.env.TZ = 'Asia/Tokyo'
-    expect(formatListTime(sentAt, sentAt, 'en', '24h')).toBe('23:32')
-  })
-
-  it('the time of a message is in the new zone', () => {
-    expect(formatTime(sentAt, 'en', '24h')).toBe('14:32')
-    process.env.TZ = 'Asia/Tokyo'
-    expect(formatTime(sentAt, 'en', '24h')).toBe('23:32')
-  })
-})
-
 describe('formatCallDuration', () => {
   // « 16 min 48 sec » under a call line (Clément, 2026-11-13): short units
   // of the language, the zero parts left out

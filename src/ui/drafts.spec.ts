@@ -257,6 +257,78 @@ describe('drafts in every open tab (#930)', () => {
     ).toBeNull()
   })
 
+  describe('a change of another tab', () => {
+    const item = (key: string): string =>
+      `twake-chat.draft:@alice:example.org|${key}`
+    let heard: string[]
+    let stop: () => void
+    beforeEach(() => {
+      heard = []
+      stop = onRemoteDraft(key => heard.push(key))
+    })
+    afterEach(() => {
+      stop()
+    })
+
+    it('takes the mentions picked there, and tells the composer of that conversation', async () => {
+      saveDraft('!m:t', 'hi Jean')
+      other.postMessage({
+        item: `${item('!m:t')}#picked`,
+        value: JSON.stringify([{ id: '@jean:t', label: 'Jean' }])
+      })
+      await tick()
+      expect(readDraftPicked('!m:t')).toEqual([
+        { id: '@jean:t', label: 'Jean' }
+      ])
+      expect(heard).toEqual(['!m:t'])
+    })
+
+    it('drops the mentions unpicked there, and keeps the text', async () => {
+      saveDraft('!u:t', 'hi Jean')
+      saveDraftPicked('!u:t', [{ id: '@jean:t', label: 'Jean' }])
+      other.postMessage({ item: `${item('!u:t')}#picked`, value: null })
+      await tick()
+      expect(readDraftPicked('!u:t')).toEqual([])
+      expect(readDraft('!u:t')).toBe('hi Jean')
+      expect(heard).toEqual(['!u:t'])
+    })
+
+    it('tells the composer once when several tabs send the same text', async () => {
+      other.postMessage({ item: item('!same:t'), value: 'Same' })
+      other.postMessage({ item: item('!same:t'), value: 'Same' })
+      await tick()
+      expect(readDraft('!same:t')).toBe('Same')
+      expect(heard).toEqual(['!same:t'])
+    })
+
+    it('keeps the draft of another account of the tab without telling the account on screen', async () => {
+      other.postMessage({
+        item: 'twake-chat.draft:@bob:example.com|!b:t',
+        value: 'From Bob, there'
+      })
+      await tick()
+      expect(heard).toEqual([])
+      expect(readDraft('!b:t')).toBe('')
+      setDraftAccount('@bob:example.com')
+      expect(readDraft('!b:t')).toBe('From Bob, there')
+      setDraftAccount('@alice:example.org')
+    })
+
+    it('is lost, without a word to the composer, when the storage is full', async () => {
+      saveDraft('!full:t', 'Mine')
+      const full = jest
+        .spyOn(sessionStorage, 'setItem')
+        .mockImplementation(() => {
+          throw new DOMException('full', 'QuotaExceededError')
+        })
+      other.postMessage({ item: item('!full:t'), value: 'Theirs' })
+      await tick()
+      full.mockRestore()
+      expect(readDraft('!full:t')).toBe('Mine')
+      expect(heard).toEqual([])
+    })
+  })
+
   it('ignores a message that is not about a draft', async () => {
     sessionStorage.setItem('twake-chat.session', 'kept')
     other.postMessage(null)
