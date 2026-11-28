@@ -79,7 +79,6 @@ import { describeCallError } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { createHubPath } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
-import { draftKey, readDraft, useDraftsVersion } from './drafts'
 import { foldedSpaceEntry } from './foldedSpaceUnread'
 import { describeTyping } from './format'
 import {
@@ -99,6 +98,7 @@ import { typedContact, useGonePeers } from './useContactChoices'
 import { folderEditPath, folderLabel, useFolders } from './useFolders'
 import { useI18n } from './useI18n'
 import { useMyAssistantRoomId } from './useMyBot'
+import { useRoomDrafts } from './useRoomDrafts'
 
 const isFolderView = (view: RoomListView): view is `folder:${string}` =>
   view.startsWith(FOLDER_VIEW)
@@ -207,8 +207,8 @@ export function RoomList(): ReactElement {
       ? (`${FOLDER_VIEW}${backState.folderCreated}` as RoomListView)
       : 'all'
   )
-  // Read again when a conversation gains or loses its draft
-  useDraftsVersion()
+  // Read again when a conversation gains or loses its draft (#1359)
+  const draftOf = useRoomDrafts(selectedId)
   // The compact view of the settings: smaller avatars, tighter rows
   const display = useDisplayPreferences()
   const isDense = display.density === 'compact'
@@ -481,9 +481,8 @@ export function RoomList(): ReactElement {
       entry.room.kind === 'direct'
     )
     if (typing) return { detail: typing }
-    // The open room shows its draft in the composer
-    const draft =
-      entry.room.id === selectedId ? '' : readDraft(draftKey(entry.room.id))
+    // The open room shows its draft in the composer: '' (useRoomDrafts)
+    const draft = draftOf(entry.room.id)
     if (draft !== '') return { draft }
     return { detail: parent ? roomLabel(parent) : undefined }
   }
