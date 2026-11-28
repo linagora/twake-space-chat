@@ -11,8 +11,7 @@ import { type Theme } from '@mui/material/styles'
 const chosen = (theme: Theme): Record<string, object> => ({
   'html[data-wallpaper="none"] &': {
     backgroundColor: theme.vars.palette.background.paper,
-    backgroundImage: 'none',
-    '--conversation-ground': theme.vars.palette.background.paper
+    backgroundImage: 'none'
   }
 })
 
@@ -23,20 +22,15 @@ export const wallpaper = (theme: Theme): object => ({
   backgroundSize: 'cover',
   // Fixed to the window, so that the timeline and the composer show one sheet
   backgroundAttachment: 'fixed',
-  // One colour close to the image: the ring of a bubble over its quote
-  // (`MessageBubble`) takes it, a ring cannot show the gradient
-  '--conversation-ground': 'rgb(244 244 250)',
   ...theme.applyStyles('dark', {
     backgroundColor: 'rgb(44 52 72)',
-    backgroundImage: 'url(/images/chat-bg-dark.jpg)',
-    '--conversation-ground': 'rgb(48 54 73)'
+    backgroundImage: 'url(/images/chat-bg-dark.jpg)'
   }),
   ...chosen(theme),
   // Only the root may carry it, set once by the page that starts the app;
   // after the dark scheme and heavier, in both schemes
   'html[data-embedded] &': {
     backgroundColor: theme.vars.palette.background.paper,
-    backgroundImage: 'none',
-    '--conversation-ground': theme.vars.palette.background.paper
+    backgroundImage: 'none'
   }
 })

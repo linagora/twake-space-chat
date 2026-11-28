@@ -29,10 +29,25 @@ import { rem } from '@/ds/rem'
 import { CAN_HOVER, CANNOT_HOVER } from '../hover'
 import { EASE_OUT } from '../motion'
 import { ForwardedMark, ShieldMark } from './ForwardedMark'
-import { ReplyQuote, bubbleUnderQuote, type Quote } from './ReplyQuote'
+import {
+  BUBBLE_RADIUS,
+  QuoteGap,
+  ReplyQuote,
+  bubbleUnderQuote,
+  type Quote
+} from './ReplyQuote'
 
 /** A stronger tint that settles on the highlight: the eye finds the message after a jump. */
 const settling = keyframes({ from: { opacity: 1 }, to: { opacity: 0 } })
+
+/**
+ * The tint of a message row. The variable hands it to the gap of a reply
+ * (`QuoteGap`), which covers the row with the wallpaper.
+ */
+const tinted = (color: string): object => ({
+  backgroundColor: color,
+  '--message-tint': color
+})
 
 /** A button of the toolbar whose menu is open. */
 const EXPANDED = '[data-message-toolbar] [aria-expanded="true"]'
@@ -393,20 +408,18 @@ function MessageBubbleView({
         ...(selection && {
           cursor: 'pointer',
           '& [data-message-hover]': { userSelect: 'none' },
-          ...(selection.isChecked && {
-            backgroundColor: theme.alpha(palette.primary.main, 0.08)
-          })
+          ...(selection.isChecked &&
+            tinted(theme.alpha(palette.primary.main, 0.08)))
         }),
         position: 'relative',
         // A soft tint, not a blue frame, marks the message reached by Tab
         '&:focus-visible': {
           outline: 'none',
-          ...(!selection?.isChecked && {
-            backgroundColor: theme.alpha(palette.text.primary, 0.06)
-          })
+          ...(!selection?.isChecked &&
+            tinted(theme.alpha(palette.text.primary, 0.06)))
         },
         ...(isHighlighted && {
-          backgroundColor: theme.alpha(palette.warning.main, 0.12),
+          ...tinted(theme.alpha(palette.warning.main, 0.12)),
           // Opacity only (D34), once, when the message is reached
           '&::after': {
             content: '""',
@@ -593,16 +606,12 @@ function MessageBubbleView({
                 // time, never under it (`MessageFoot`)
                 pt: isDense ? 0.75 : 1,
                 pb: isDense ? 0.75 : 1,
-                borderRadius: '16px',
+                borderRadius: `${String(BUBBLE_RADIUS)}px`,
                 // The ring of the faces of the thread row takes it
                 '--bubble-color': bubbleColor,
                 backgroundColor: jumboEmoji ? 'transparent' : bubbleColor,
-                boxShadow: jumboEmoji
-                  ? 'none'
-                  : [underQuote.ring, '0 1px 1px rgba(0, 0, 0, 0.1)']
-                      .filter(Boolean)
-                      .join(', '),
-                ...underQuote.sx,
+                boxShadow: jumboEmoji ? 'none' : '0 1px 1px rgba(0, 0, 0, 0.1)',
+                ...underQuote,
                 // Inside Twake Space the page is that paper too: a line sets
                 // the bubble of someone else apart, as its tiles and cards
                 ...(isOwn || jumboEmoji
@@ -611,11 +620,12 @@ function MessageBubbleView({
                       'html[data-embedded] &': {
                         outline: `1px solid ${palette.divider}`,
                         outlineOffset: '-1px',
-                        boxShadow: underQuote.ring ?? 'none'
+                        boxShadow: 'none'
                       }
                     })
               }}
             >
+              {quote && !jumboEmoji ? <QuoteGap /> : null}
               {/* On the last bubble of a group, beside the avatar, as
                   Twake Chat mobile (D519) */}
               {isLastOfGroup && !jumboEmoji ? (
