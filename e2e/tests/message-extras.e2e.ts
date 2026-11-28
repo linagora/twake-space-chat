@@ -6,6 +6,7 @@ import { openRoom, showRoomInfo, signIn } from './flows'
 import {
   alicePins,
   aliceSays,
+  aliceSaysFormatted,
   bobBroadcastAliceJoined,
   bobReacts,
   bobReads,
@@ -136,7 +137,16 @@ test('several messages stay pinned: the banner goes through them, every one show
   await banner.click()
   const items = screen.getByTestId('pinned-view-item')
   await expect(items).toHaveCount(2, { timeout: 30_000 })
-  await items.filter({ hasText: `first ${stamp}` }).click()
+  // One card per pin, the count in the title, each numbered as in the
+  // banner: the last pinned is 1 (option A, Clément, 2026-11-28)
+  await expect(
+    screen.getByTestId('pane-header').getByRole('heading', { level: 1 })
+  ).toHaveText('Pinned · 2')
+  const card = (text: string) => items.filter({ hasText: `${text} ${stamp}` })
+  await expect(card('second').getByText('1', { exact: true })).toBeVisible()
+  await expect(card('first').getByText('2', { exact: true })).toBeVisible()
+  await expect(card('first')).toContainText(/alice/i)
+  await card('first').getByRole('button', { name: 'Go to message' }).click()
   await expect(row('first')).toHaveAttribute('data-highlighted', 'true')
   await screen.getByTestId('pinned-view-back').click()
   await expect(screen.getByTestId('pinned-messages')).toBeVisible()
@@ -1399,4 +1409,69 @@ test('the avatar of an author under the pointer underlines nothing', async fixtu
     )
   }, `Hello ${stamp}`)
   expect(underlined).toBe(false)
+})
+
+test('the pinned pane shows each pin as a card: a daily plan keeps its form, folds to 3 lines, and unpins from there', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const name = `Pinned cards ${stamp}`
+  const roomId = await createRoom(name, `hello ${stamp}`)
+  const tasks = Array.from(
+    { length: 8 },
+    (_, i) => `[ ] Task ${String(i + 1)} ${stamp}`
+  )
+  const planId = await aliceSaysFormatted(
+    roomId,
+    [`### Plan ${stamp}`, ...tasks.map(task => `- ${task}`)].join('\n'),
+    `<h3>Plan ${stamp}</h3><ul>${tasks.map(task => `<li>${task}</li>`).join('')}</ul>`
+  )
+  const shortId = await aliceSays(roomId, `short ${stamp}`)
+  // The last pinned last: the banner, and the pane, show it first
+  await alicePins(roomId, [planId, shortId])
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen.getByTestId('pinned-banner').click()
+  const items = screen.getByTestId('pinned-view-item')
+  await expect(items).toHaveCount(2, { timeout: 30_000 })
+  const title = screen
+    .getByTestId('pane-header')
+    .getByRole('heading', { level: 1 })
+  await expect(title).toHaveText('Pinned · 2')
+  const plan = items.filter({ hasText: `Plan ${stamp}` })
+  const short = items.filter({ hasText: `short ${stamp}` })
+  await expect(short.getByText('1', { exact: true })).toBeVisible()
+  await expect(plan.getByText('2', { exact: true })).toBeVisible()
+
+  // Drawn as its bubble: a heading and a list, not markdown line by line
+  await expect(
+    plan.getByRole('heading', { name: `Plan ${stamp}` })
+  ).toBeVisible()
+  await expect(plan.getByText('###')).toHaveCount(0)
+  // Clamped to 3 lines; « Read all » opens it in place, « Show less » folds it
+  // (a clipped line still counts as visible: the card's height tells)
+  const planHeight = (): Promise<number> =>
+    browser.evaluate(text => {
+      const card = [
+        ...document.querySelectorAll('[data-testid="pinned-view-item"]')
+      ].find(each => each.textContent?.includes(text))
+      return card?.getBoundingClientRect().height ?? 0
+    }, `Plan ${stamp}`)
+  const folded = await planHeight()
+  await plan.getByRole('button', { name: 'Read all' }).click()
+  await expect(plan.getByRole('button', { name: 'Show less' })).toBeVisible()
+  // Ten lines take more than twice the room of three
+  expect(await planHeight()).toBeGreaterThan(folded * 1.5)
+  await expect(items).toHaveCount(2)
+  await plan.getByRole('button', { name: 'Show less' }).click()
+  await expect(plan.getByRole('button', { name: 'Read all' })).toBeVisible()
+  expect(await planHeight()).toBe(folded)
+  // A short message has nothing more to read
+  await expect(short.getByRole('button', { name: 'Read all' })).toHaveCount(0)
+
+  // Unpin from the pane: that card goes, the count follows, the other stays
+  await short.getByRole('button', { name: 'Unpin' }).click()
+  await expect(items).toHaveCount(1, { timeout: 30_000 })
+  await expect(title).toHaveText('Pinned · 1')
+  await expect(items).toContainText(`Plan ${stamp}`)
 })

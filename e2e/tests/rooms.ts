@@ -678,6 +678,27 @@ export async function aliceSays(
   return send(await login('alice'), roomId, text, threadId)
 }
 
+/** Alice writes a formatted message (its HTML beside the text); its id. */
+export async function aliceSaysFormatted(
+  roomId: string,
+  text: string,
+  html: string
+): Promise<string> {
+  sequence += 1
+  const json = await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/e2e${String(Date.now())}${String(sequence)}`,
+    await login('alice'),
+    {
+      msgtype: 'm.text',
+      body: text,
+      format: 'org.matrix.custom.html',
+      formatted_body: html
+    }
+  )
+  return json.event_id as string
+}
+
 /** The stranger of `createRoomWithStranger` reacts to a message. */
 export async function strangerReacts(
   strangerId: string,
