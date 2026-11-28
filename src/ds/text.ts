@@ -27,7 +27,9 @@ export const messageText = {
   '& ul, & ol': { my: 0.5, pl: 3 },
   '& ul': { listStyleType: 'disc' },
   '& ol': { listStyleType: 'decimal' },
-  '& ul ul': { listStyleType: 'circle' }
+  // The browser's defaults by depth, as the bubble had before (ui-auditor)
+  '& :is(ul, ol) ul': { listStyleType: 'circle' },
+  '& :is(ul, ol) :is(ul, ol) ul': { listStyleType: 'square' }
 } as const
 
 /** One line, cut by an ellipsis at its end. */

@@ -4,6 +4,7 @@ import {
   type ReactElement,
   type ReactNode,
   type RefObject,
+  useId,
   useLayoutEffect,
   useRef,
   useState
@@ -59,6 +60,8 @@ export function PinnedCard({
   onUnpin?: () => void
 }): ReactElement {
   const { body, isExpanded, isCut, toggle } = useFolded()
+  // « Read all » names the body it opens (aria-controls)
+  const bodyId = useId()
 
   return (
     <Box
@@ -93,9 +96,11 @@ export function PinnedCard({
       </Stack>
       <Box
         ref={body}
+        id={bodyId}
         sx={{
           mt: 1,
-          typography: 'body2',
+          // As the bubble: body2 of twake-mui is weight 500 (ui-auditor)
+          typography: 'body1',
           ...messageText,
           ...(isExpanded ? {} : clampLines(FOLDED_LINES))
         }}
@@ -108,6 +113,7 @@ export function PinnedCard({
             size="small"
             data-testid="pinned-view-read-all"
             aria-expanded={isExpanded}
+            aria-controls={bodyId}
             onClick={toggle}
           >
             {isExpanded ? labels.showLess : labels.readAll}
