@@ -37,12 +37,17 @@ export class TomDirectory implements Directory {
 
   #request(
     path: string,
-    init?: { method: 'POST' | 'PUT'; body: unknown } | { method: 'DELETE' }
+    init?:
+      | { method: 'POST' | 'PUT'; body: unknown; signal?: AbortSignal }
+      | { method: 'DELETE' }
   ): Promise<Response> {
     return tomRequest(this.#baseUrl, this.#getAuthorizationHeader, path, init)
   }
 
-  async fetchContacts(query: string): Promise<readonly Contact[]> {
+  async fetchContacts(
+    query: string,
+    signal?: AbortSignal
+  ): Promise<readonly Contact[]> {
     try {
       const response = await this.#request('/_twake/identity/v1/lookup/match', {
         method: 'POST',
@@ -51,7 +56,8 @@ export class TomDirectory implements Directory {
           fields: SEARCH_FIELDS,
           val: query,
           limit: SEARCH_LIMIT
-        }
+        },
+        signal
       })
       return response.ok ? parseContactMatches(await response.json()) : []
     } catch {

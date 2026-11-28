@@ -55,6 +55,18 @@ describe('the answer to a request for an assistant (D132)', () => {
     await answer(ROOM, BOT, false, 'pointer')
     expect(roomManagement.removed).toEqual([{ roomId: ROOM, userId: BOT }])
   })
+
+  it('records a no and withdraws the invitation when the full member list cannot be read (#1361)', async () => {
+    const { roomManagement, answer } = setup()
+    roomManagement.members.set(ROOM, [member(BOT, true)])
+    roomManagement.membersUnreadable.add(ROOM)
+
+    expect(await answer(ROOM, BOT, false, 'pointer')).toEqual({ ok: true })
+    expect(roomManagement.assistantAnswers).toEqual([
+      { roomId: ROOM, assistantId: BOT, accepted: false }
+    ])
+    expect(roomManagement.removed).toEqual([{ roomId: ROOM, userId: BOT }])
+  })
 })
 
 describe('removing the assistant (D132)', () => {
@@ -81,5 +93,17 @@ describe('removing the assistant (D132)', () => {
       { roomId: ROOM, assistantId: BOT, requested: false }
     ])
     expect(roomManagement.removed).toEqual([])
+  })
+
+  it('takes the assistant out when the full member list cannot be read (#1361)', async () => {
+    const { roomManagement, remove } = setup()
+    roomManagement.members.set(ROOM, [member(BOT)])
+    roomManagement.membersUnreadable.add(ROOM)
+
+    expect(await remove(ROOM, BOT, true, 'pointer')).toEqual({ ok: true })
+    expect(roomManagement.assistantRequests).toEqual([
+      { roomId: ROOM, assistantId: BOT, requested: false }
+    ])
+    expect(roomManagement.removed).toEqual([{ roomId: ROOM, userId: BOT }])
   })
 })

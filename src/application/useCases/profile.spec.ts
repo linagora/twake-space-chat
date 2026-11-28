@@ -50,6 +50,38 @@ describe('fetchIdentityWarnings', () => {
   })
 })
 
+// #1361, decision of 2026-11-28: a failed /members gives the members
+// already known by default; their identity warnings still show.
+describe('fetchIdentityWarnings when the full member list cannot be read (#1361)', () => {
+  it('still names the known members whose identity changed', async () => {
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    encryption.changedIdentities.add('@bob:t')
+    const roomManagement = new InMemoryRoomManagement()
+    roomManagement.members.set('!a', [
+      {
+        userId: '@bob:t',
+        name: 'Bob',
+        avatarUrl: null,
+        powerLevel: 0,
+        role: 'member',
+        isInvited: false,
+        isBot: false,
+        isReadOnly: false,
+        isCreator: false,
+        isOwner: false
+      }
+    ])
+    roomManagement.membersUnreadable.add('!a')
+
+    const warnings = await makeFetchIdentityWarnings({
+      roomManagement,
+      encryption
+    })('!a')
+
+    expect(warnings).toEqual([{ userId: '@bob:t', name: 'Bob' }])
+  })
+})
+
 describe('profile', () => {
   it('tracks where a profile was opened from, never whose it is', () => {
     const analytics = new InMemoryAnalytics()

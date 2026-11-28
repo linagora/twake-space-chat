@@ -22,6 +22,7 @@ import {
   makeSetChannelGifs,
   makeSetChannelScribe,
   makeEncryptRoom,
+  makeFetchMembers,
   makeSetChannelPublicPage,
   makeSetChannelSuggestions,
   makeStartDirectChat
@@ -935,6 +936,28 @@ describe('encryptRoom', () => {
     ])
   })
 
+  it('still removes the suggestions listener when the full member list cannot be read (#1361)', async () => {
+    const deps = setup()
+    deps.roomManagement.members.set('!r', [
+      { userId: listener, isInvited: false } as RoomMemberDetail
+    ])
+    deps.roomManagement.membersUnreadable.add('!r')
+
+    const result = await makeEncryptRoom({
+      ...deps,
+      suggestionsUserId: listener
+    })('!r', 'pointer')
+
+    expect(result).toEqual({ ok: true })
+    expect(deps.roomManagement.encryptedRooms).toEqual(['!r'])
+    expect(deps.roomManagement.removed).toEqual([
+      { roomId: '!r', userId: listener }
+    ])
+    expect(deps.analytics.events).toEqual([
+      { name: 'room_encryption_enabled', roomId: '!r', input: 'pointer' }
+    ])
+  })
+
   it('removes nobody when the listener is not in the room', async () => {
     const deps = setup()
 
@@ -958,5 +981,45 @@ describe('encryptRoom', () => {
       roomId: '!r',
       errorCode: 'forbidden'
     })
+  })
+})
+
+// #1361, decision of Clément (2026-11-28): by default, a failed or timed-out
+// /members gives the members already known, as before the branch, so that the
+// screens that read the members (room info, mentions, calls, search,
+// profile…) never go empty; `strict` (the Members tab alone) rejects, so that
+// the tab says it could not load and offers « Retry ».
+describe('fetchMembers when the full member list cannot be read (#1361)', () => {
+  const bob = { userId: '@bob:t', isInvited: false } as RoomMemberDetail
+
+  it('gives the members already known by default', async () => {
+    const { roomManagement } = setup()
+    roomManagement.members.set('!r', [bob])
+    roomManagement.membersUnreadable.add('!r')
+
+    const members = await makeFetchMembers({ roomManagement })('!r')
+
+    expect(members.map(member => member.userId)).toEqual(['@bob:t'])
+  })
+
+  it('rejects when strict, for the Members tab to say so', async () => {
+    const { roomManagement } = setup()
+    roomManagement.members.set('!r', [bob])
+    roomManagement.membersUnreadable.add('!r')
+
+    await expect(
+      makeFetchMembers({ roomManagement })('!r', { strict: true })
+    ).rejects.toThrow()
+  })
+
+  it('gives every member when strict and the list can be read', async () => {
+    const { roomManagement } = setup()
+    roomManagement.members.set('!r', [bob])
+
+    const members = await makeFetchMembers({ roomManagement })('!r', {
+      strict: true
+    })
+
+    expect(members.map(member => member.userId)).toEqual(['@bob:t'])
   })
 })

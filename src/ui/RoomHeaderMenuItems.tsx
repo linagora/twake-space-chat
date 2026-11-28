@@ -74,17 +74,20 @@ export function phoneItems(
   ]
 }
 
-/** In a direct message, the person's info, then « Add to contacts » (D586). */
+/**
+ * In a direct message, the person's info, labelled as its panel
+ * (`infoLabel`, issue #1479), then « Add to contacts » (D586).
+ */
 export function contactItems(
   item: MakeItem,
-  t: Translate,
+  infoLabel: string,
   peerId: string | null,
   onOpenProfile: (userId: string) => void,
   addContact: Handed | undefined
 ): (ReactElement | null)[] {
   return [
     peerId
-      ? item('menu-view-contact', Account, t('header.viewContact'), () => {
+      ? item('menu-view-contact', Account, infoLabel, () => {
           onOpenProfile(peerId)
         })
       : null,

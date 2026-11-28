@@ -8449,7 +8449,7 @@ Performance audit of 2026-10-30, « Practices of 2026 not in place ».
 
 - `twake-chat:room-open` measures the route to the first message or the empty state; with the consent, `performance_measured` sends it (one in 10, `sampleRate`), the time to the room list and the Web Vitals (`web-vitals`, loaded after the first paint).
 - The room list filter and the quick switcher read their field through `useDeferredValue`. The room switch needs no `startTransition` of ours: `BrowserRouter` sets the location in one.
-- `public/preconnect.js` preconnects to the homeserver (`HOMESERVER_ORIGIN` written by `40-twake-env.sh`, the one of `config.json` by default) and to the SSO. No preload of `/config.json`: it is read with `cache: 'no-store'`, which a preload never serves. No `modulepreload`: rsbuild already writes the entry scripts in the HTML.
+- `public/preconnect.js` preconnects to the homeserver (`HOMESERVER_ORIGIN` written by `40-twake-env.sh`, the one of `config.json` by default) and to the SSO. No preload of `/config.json`: it is read with `cache: 'no-store'`, which a preload never serves; since D840, `preconnect.js` also starts that read itself, before the bundle. No `modulepreload`: rsbuild already writes the entry scripts in the HTML.
 - The service worker routes navigations to the network (`addRoutes`); its handler answers media only, so a navigation preload would help nothing. Media routing is unchanged.
 - React Compiler measured, not shipped: the entry chunk goes from 748 kB to 1 006 kB (+ 111 kB gzip), over the budget.
 
@@ -11555,6 +11555,73 @@ A of four (red label, accent label, pencil icon, chip).
 - **Risk**: an ancestor with `transform` or `filter` would break the alignment of the gap with the wallpaper (checked in the app: the greyscale setting, on `html`, keeps the alignment). On a highlighted, ticked or focused row one pixel of the rounded edge differs by 3 to 7 levels.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/wallpaper.ts`.
+
+## D840. The boot asks only what it uses and ends on a screen, never a blank page (asked by Clément, 2026-11-28; issues #1365, #1364, #1360; updates D530, D535)
+
+- **Sentry (#1365, updates D530)**: the Sentry chunk is asked for only when `/.env.js` sets a DSN (`readSentry(window)` in `main.tsx`); with one it still downloads beside `/config.json`. A deployment without a DSN no longer downloads it for nothing.
+- **`/config.json` early (#1364, updates D535)**: `public/preconnect.js` sends `fetch('/config.json', { cache: 'no-store' })` while the bundle downloads and keeps the promise on `window.twakeChatConfigRequest`; `loadConfig` takes it once and asks again only when it failed or is absent. Still no preload: the file stays `no-store`, which a preload never serves (D535). One request per page load.
+- **Time limits (#1360)**: `loadConfig` gives up after 10 s (`CONFIG_TIMEOUT_MS`, `AbortSignal.timeout`): the whole read, the early request and the body of the answer too, is raced against that limit. `main.tsx` then shows the crash screen with « The server did not answer » and « Retry », in the 7 languages (i18n needs no configuration). While the retry runs the screen stays: the button is disabled, a status says « Retrying… » and the focus goes to the title; a retry that fails again gives « Retry » back.
+- **Sentry at most 3 s (#1360)**: the first render waits for the handlers of Sentry (D530) 3 s at most (`SENTRY_WAIT_MS`), then the app starts without them, so a Sentry chunk that hangs never leaves a blank page. Cost: errors of the first render, before Sentry is up, are not reported, and a Sentry that starts later is not given to `createRoot` (its React error handlers miss that page load; the feedback button may not show). An absent or broken `/config.json` is still no config, not an error. The token and password logins give up after 15 s (`localTimeoutMs`, `REQUEST_TIMEOUT_MS`), so that the sign-in is offered again instead of the splash staying on (D676).
+- The connection to Twake Space, the overlay and the theme are now set before `/config.json` is read, not after: none of them reads it.
+- **The handoff on `window`** (`twakeChatConfigRequest`): a script that could replace it already runs in the page, so it can do anything the app can (XSS-equivalent); the CSP allows no inline script, and `/.env.js` and `preconnect.js` are the only scripts before the bundle.
+- **`robots.txt`** (Lighthouse): the front serves `User-agent: *` / `Disallow: /` as a file (before, `/robots.txt` fell back to `index.html`), as the app is `noindex`. The front never serves `/b/`: the public pages and their own `robots.txt` live on `PUBLIC_PAGES_URL` (D398). The logo of the app bar has its size (151 × 28) so the bar does not shift.
+- **Risk**: a `/config.json` slower than 10 s (a very slow network) shows « Retry » where the app used to wait.
+- **Matrix spec** (D418): `localTimeoutMs` is a client option of matrix-js-sdk; the protocol is unchanged.
+- `src/app/main.tsx`, `src/app/config.ts`, `public/preconnect.js`, `src/ui/RootErrorBoundary.tsx`, `src/adapters/matrix/matrixLogin.ts`.
+
+## D841. The people search waits for the typing to rest; a group's info reads no address book (asked by Clément, 2026-11-28; issues #1363, #1362)
+
+- **#1363**: the directory of ToM is asked once the typing rests for 250 ms (`TYPING_SETTLE_MS`, the delay the message search of the room list already used): « marketing » typed key by key is one `POST lookup/match`, not nine, each taken from the rate limit of the user at ToM (100 a minute). One query factory, `contactSearchQuery` (`src/ui/queries.ts`), for the room list and `useContactChoices` (Create, Contacts, add members, quick switcher): its query function waits 250 ms first and reads its `signal`, so TanStack Query cancels it when the next key changes the query key. The address book already held still filters at each key.
+- **#1362**: the info pane reads the address book only for a direct room (`enabled: contact !== undefined`), where it renames the person (D188, D203); a group asks ToM for nothing of it.
+- **Risk**: the people found show 250 ms later than before; the « searching » state of Contacts lasts those 250 ms too.
+- **Matrix spec** (D418): not concerned (ToM only).
+- `src/ui/queries.ts`, `src/ui/RoomList.tsx`, `src/ui/useContactChoices.ts`, `src/ui/InfoPanel.tsx`.
+
+## D842. The Scribe and GIFs switches count only from the owner (issue #1375, 2026-11-28; enforces D215, D146)
+
+- **Why**: the rule « only the owner » held in the screen alone. The two switches had no level of their own, so they fell to `state_default` (50): a moderator, or another client, turned the Scribe on in an encrypted channel.
+- **What**: a new room gives `app.twake.chat.scribe` and `app.twake.chat.gifs` the owner level, as the public page (D178). The client keeps who sent the latest state of each switch and its value, and judges the sender against the owners of now on every response (a later `m.room.power_levels` alone may demote or promote). An event of a non-owner counts as the default: Scribe off, GIFs on. No older value is kept.
+- **Where**: `src/adapters/matrix/roomCreation.ts`, `src/adapters/matrix/roomOwners.ts`, `src/adapters/matrix/normalizeSlidingSyncRoom.ts` (owners and switches are kept in the snapshot, a later response may carry one of them alone).
+- **Accepted limits**: owner = level 100 or more, or a creator of a room v12; two admins at 100 can both toggle, and anyone at 100 already controls the room. No membership check for owners. A room made before this change still lets level 50 write the state, which counts as the default.
+- **Matrix spec** (D418): custom names under `app.twake.*`, standard power levels.
+
+## D843. A call membership starts no later than the server received it, and ends 4 h after its newest event (issue #1378, 2026-11-28)
+
+- **Why**: a membership dated a year ahead in `created_ts` stayed in the call for a year; one with an honest date and a huge `expires` stayed for years once its device stopped.
+- **What**: the start is `min(created_ts, origin_server_ts)`, as a ring counts from its `sender_ts`. The end is `min(start + expires, origin_server_ts of the newest event + 4 h)`: 4 h is `DEFAULT_EXPIRE_DURATION` of matrix-js-sdk, and its device renews the membership before then. `expires` itself is not capped, so a long call that is renewed keeps counting from when it was made.
+- **Where**: `membershipStart` and `membershipEnd` in `src/adapters/matrix/callRing.ts`, the one place the call row, the voice room, the ring, the missed calls and `nextMemberExpiry` (the screens listener) go through.
+- **Accepted limits**: a device whose clock is behind the server still leaves early (unchanged); a device that does not renew within 4 h leaves the call.
+- **Matrix spec** (D418): MSC4143 leaves the start and the lifetime to the sender; the server date is the only one a member cannot write.
+
+## D844. The menu item of the room info says what the panel is titled (issue #1479, 2026-11-28; amends D188)
+
+The « … » of the header said « Room info » (« View contact » in a direct message) and opened a panel titled « Group info ».
+
+- **Change**: the item uses the words of the title of the panel: « Group info », « Channel info », « Space info » or « Contact info », in every locale, from the same keys `info.title.*`.
+- **How**: one pure function, `infoKindOf` of `src/domain/room.ts`, chooses the kind for both the panel and the menu. The keys `header.roomInfo` and `header.viewContact` go.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ui/RoomHeaderMenu.tsx`, `src/ui/RoomHeaderMenuItems.tsx`, `src/ui/InfoPanel.tsx`; e2e `e2e/tests/room-info-label.e2e.ts`.
+
+## D845. The Members tab says it is loading or could not load, and tries again (issue #1361, 2026-11-28)
+
+While `/members` hung or failed, the Members tab drew an empty list (or only the members known from the timeline) with no spinner, no error and no way to try again, until a reload.
+
+- **Change**: a spinner while the members load; « The members could not be loaded. » (an alert for screen readers) and « Retry » when the load fails; the list again once the server answers, on « Retry » or when the network is back. The keyboard focus stays in the tab across « Retry ».
+- **Default, decided by Clément after the review of the branch**: everywhere else (room info, mentions, calls, search, profile, bans, follow requests, the use cases), a failed or timed-out `/members` gives the members already known, as before: those screens never go empty. Only the Members tab asks `fetchMembers(roomId, { strict: true })`, which rejects, also for a room without live state, and never takes a partial list for the full one.
+- **How**: `src/adapters/matrix/roomMembers.ts` asks `/members` itself, bounded by `REQUEST_TIMEOUT_MS`, instead of `room.loadMembersIfNeeded`, which has no time limit and hands every later call the same pending request. Loads of one room at the same time share one request; a failed one is dropped, so the next load asks again, and it never resets the state of the room, which would drop a success of the SDK at the same time. The tab reads its own query key (`chatKeys.membersStrict`, under `members`, so the same invalidations reach it): a partial list another screen cached never shows there as a success. `src/ui/MembersLoadState.tsx` draws the states.
+- **Matrix spec** (D418): `GET /rooms/{roomId}/members` with `not_membership=leave`, as the SDK sends it.
+
+## D846. A thread opened from the channel shown beside a call takes that column, with a Back button (issue #962, 2026-11-28; updates D105, completes D509 and D762)
+
+- **What**: during the call of a channel, once « Show the channel » put the channel in the column beside the call, opening a thread from one of its messages no longer floats its window over the call: the thread takes the column, in place of the channel, with « Back » at the start of the band. « Back » returns to the channel where the reader left it; « Show the call thread » still returns to the thread of the call.
+- **Unchanged**: outside a call, in the call of a direct room or a voice room (no call thread), and inside Twake Space (D39), the thread opens in its floating window (D3) as before. A mention that jumps to a thread keeps its window too.
+- **A new join**: what the user chose in the column (the channel instead of the call thread, a thread opened from it) is forgotten when the call ends: a call joined again starts on its thread, as any join does (D105).
+- **Focus** (D509, D762): a thread opened in the column with a mouse puts the caret in its reply field; its card, put away with the channel, can no longer hold the focus. D509's « the thread beside a call never takes the focus » is read as the call thread only, shown by the call and not by the user: it still never takes it. « Back » gives the caret to the message field of the room, as an expanded thread does when it leaves (the `compose` state of D509, the address unchanged); until that field is drawn again the toggle holds the focus, never the page.
+- **Escape** (D762): pressed with the focus in the thread opened beside the call, it goes back to the channel as « Back » does, the innermost first: a list of suggestions, a message being corrected, the emoji picker, a menu or a dialog take the first press (`isFreeEscape`, `isEscapeClaimed`). Nothing changes when no such thread is open: neither the channel nor the call thread leaves on Escape.
+- **Place**: the place in the channel is noted when the thread opens; « Back », pressed while the channel is put away, notes nothing over it.
+- **Defaults taken** (plan of the issue): the label is « Back » (`common.back`); the toggle stays while the thread shows.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ui/CallThreadBand.tsx` (`useCallThread` keeps the opened thread and decides where a thread opens, `useColumnChoice` forgets it when the call ends, the band shows Back and takes Escape), `src/ui/ChatPane.tsx`, `src/ui/useRoomComposer.tsx` (`composeOnReturn`), `src/ds/KeyScope/KeyScope.tsx` (takes a `ref`); specs in `src/ui/ChatPane.spec.tsx`, e2e in `e2e/tests/calls.e2e.ts` (nightly).
 
 ## D847. Cheaper renders for the room list chips, the emoji picker and Contacts (issues #1359, #1358, #1356, 2026-11-28)
 

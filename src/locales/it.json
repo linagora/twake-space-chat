@@ -620,6 +620,7 @@
     "removeText": "Lascerà la conversazione e potrà tornare solo se invitata di nuovo.",
     "removeConfirm": "Rimuovi",
     "failed": "L’azione non è riuscita. %{reason}",
+    "loadFailed": "Impossibile caricare i membri.",
     "add": "Aggiungi membri",
     "searchContacts": "Cerca contatti",
     "addSubmit": "Aggiungi",
@@ -997,7 +998,10 @@
   "crash": {
     "title": "Si è verificato un errore",
     "text": "L'app ha riscontrato un problema. Ricarica la pagina per continuare.",
-    "reload": "Ricarica"
+    "reload": "Ricarica",
+    "unanswered": "Il server non ha risposto. Controlla la connessione e riprova.",
+    "retry": "Riprova",
+    "retrying": "Nuovo tentativo…"
   },
   "call": {
     "title": "Chiamata",
@@ -1456,8 +1460,6 @@
     "refuse": "Rifiuta"
   },
   "header": {
-    "viewContact": "Vedi contatto",
-    "roomInfo": "Info della stanza",
     "notifications": "Notifiche",
     "addContact": "Aggiungi ai contatti",
     "removeContact": "Rimuovi dai contatti",

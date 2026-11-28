@@ -620,6 +620,7 @@
     "removeText": "Saldrá de la conversación y solo podrá volver si se le invita de nuevo.",
     "removeConfirm": "Quitar",
     "failed": "La acción ha fallado. %{reason}",
+    "loadFailed": "No se pudieron cargar los miembros.",
     "add": "Añadir miembros",
     "searchContacts": "Buscar contactos",
     "addSubmit": "Añadir",
@@ -997,7 +998,10 @@
   "crash": {
     "title": "Se ha producido un error",
     "text": "La aplicación ha encontrado un problema. Recarga la página para continuar.",
-    "reload": "Recargar"
+    "reload": "Recargar",
+    "unanswered": "El servidor no ha respondido. Comprueba la conexión y vuelve a intentarlo.",
+    "retry": "Reintentar",
+    "retrying": "Reintentando…"
   },
   "call": {
     "title": "Llamada",
@@ -1456,8 +1460,6 @@
     "refuse": "Rechazar"
   },
   "header": {
-    "viewContact": "Ver contacto",
-    "roomInfo": "Información de la sala",
     "notifications": "Notificaciones",
     "addContact": "Añadir a contactos",
     "removeContact": "Quitar de contactos",

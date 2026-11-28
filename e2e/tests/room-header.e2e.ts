@@ -183,7 +183,7 @@ test('on a phone, « Add to contacts » is in the « … » menu of the header, 
   await expect(screen.getByTestId('add-contact-banner')).toHaveCount(0)
 })
 
-test('the header menu holds Report, Room info, Delete chat and Leave room only; the row menu has no Low priority and opens on a right click (D231)', async fixtures => {
+test('the header menu holds Report, Group info, Delete chat and Leave room only; the row menu has no Low priority and opens on a right click (D231)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const name = `Menus ${stamp}`
