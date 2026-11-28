@@ -11647,3 +11647,14 @@ Measured by twake-frontperf: a chip of the room list (176 rooms) blocked up to 1
 ## D849. An album keeps a menu per image (issue #1311 closed, confirmed by Clément, 2026-11-28; confirms D802)
 
 - Each image of an album keeps its own menu (on hover, and by a long press on a touch screen, D802); no single menu for the whole album. Issue #1311 is closed without change.
+
+## D850. Rows of the room list: Copy link, and New group in a space (asked by Clément, 2026-11-28; updates D231, D822)
+
+Clément asked for the share link in the menu of a room row, and for a way to start a group inside a space from the row of that space.
+
+- **Copy link**: the menu of a row (the « … » and the right click) of any room but a direct one holds « Copy link ». It copies the share link of the info panel (D162): the address of the room, never the alias of the bridge of Space, else its id with `?via=`. It reverses D231's « no share link » for the rows: the header menu of a room still holds no such entry.
+- **Safari**: the link is read when the menu opens, so `clipboard.writeText` runs inside the click, before any await (Safari refuses the clipboard once the click has awaited). The item is greyed until the link is ready. A copy says « Link copied »; a refusal is an error toast. `room_link_copied` is counted for it (`docs/analytics.md`).
+- **New group**: the menu of a space row where the user may add children (any depth, the same test as the « + » of D822) holds « New group ». It opens the Create page of a group with that space as parent (`?parent=`), titled « New group in <space> » (the title follows the space picked in « In the space »; a space not known yet keeps the plain title).
+- **Matrix spec** (D418): unchanged, the room still goes in with `m.space.child` / `m.space.parent`.
+- **Risk**: none beyond D162 and D822.
+- `src/ui/RoomRowMenu.tsx`, `src/ui/RoomListRow.tsx`, `src/ui/RoomList.tsx`, `src/ui/CreateRoomScreen.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx` (`isDisabled`); e2e `room-row-menu-link.e2e.ts`.

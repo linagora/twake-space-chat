@@ -241,6 +241,8 @@ export interface MessageToolbarMenuItem {
   startsSection?: boolean
   /** Shown disabled, this reason under its label; a press only closes the menu. */
   disabledReason?: string
+  /** Shown disabled with no reason (one not ready yet); a press only closes. */
+  isDisabled?: boolean
   /** The item opens a dialog. */
   'aria-haspopup'?: 'dialog'
   /** The item opens a submenu (arrow right, press or hover) with these rows. */
@@ -397,6 +399,10 @@ function itemSx(isDestructive: boolean): SxProps<Theme> {
 
 /** What an item of the menu shows: its icon, its label, and the chevron of
  * its submenu after what the submenu puts there. Used by: MenuEntry. */
+/** Shown disabled: with a reason, or not ready yet. */
+const isItemDisabled = (item: MessageToolbarMenuItem): boolean =>
+  item.isDisabled === true || Boolean(item.disabledReason)
+
 function ItemContent({ item }: { item: MessageToolbarMenuItem }): ReactElement {
   return (
     <>
@@ -459,7 +465,7 @@ function MenuEntry({
       data-testid={item['data-testid']}
       // Not MUI's `disabled`, which takes the item out of the keyboard: a
       // screen reader still reaches it and reads why
-      aria-disabled={item.disabledReason ? true : undefined}
+      aria-disabled={isItemDisabled(item) ? true : undefined}
       onClick={event => {
         if (item.submenu) onOpen(event.currentTarget)
         else onPick(event.nativeEvent)
@@ -611,7 +617,7 @@ function MenuItems({
             onPick={event => {
               onClose()
               // A press on a disabled item only closes the menu
-              if (!item.disabledReason) item.onClick(event)
+              if (!isItemDisabled(item)) item.onClick(event)
             }}
           />
         ])}
