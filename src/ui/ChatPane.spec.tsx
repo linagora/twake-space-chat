@@ -2606,8 +2606,8 @@ describe('ChatPane', () => {
     // 2026-11-25): none while the user is in the call of the room, the band
     // as before outside it.
     describe('the band of its pinned messages', () => {
-      /** « Pinned message » and its text, not the button of the list. */
-      const PINNED_BAND = /^chat\.pinned\s*Standup at ten$/
+      /** « Pinned message », then its text (D851: words joined by commas). */
+      const PINNED_BAND = /^chat\.pinned, (.+, )?Standup at ten$/
       const pinnedBand = (): HTMLElement | null =>
         screen.queryByRole('button', { name: PINNED_BAND })
 
