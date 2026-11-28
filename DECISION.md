@@ -11592,3 +11592,12 @@ A of four (red label, accent label, pencil icon, chip).
 - **Where**: `membershipStart` and `membershipEnd` in `src/adapters/matrix/callRing.ts`, the one place the call row, the voice room, the ring, the missed calls and `nextMemberExpiry` (the screens listener) go through.
 - **Accepted limits**: a device whose clock is behind the server still leaves early (unchanged); a device that does not renew within 4 h leaves the call.
 - **Matrix spec** (D418): MSC4143 leaves the start and the lifetime to the sender; the server date is the only one a member cannot write.
+
+## D844. The menu item of the room info says what the panel is titled (issue #1479, 2026-11-28; amends D188)
+
+The « … » of the header said « Room info » (« View contact » in a direct message) and opened a panel titled « Group info ».
+
+- **Change**: the item uses the words of the title of the panel: « Group info », « Channel info », « Space info » or « Contact info », in every locale, from the same keys `info.title.*`.
+- **How**: one pure function, `infoKindOf` of `src/domain/room.ts`, chooses the kind for both the panel and the menu. The keys `header.roomInfo` and `header.viewContact` go.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ui/RoomHeaderMenu.tsx`, `src/ui/RoomHeaderMenuItems.tsx`, `src/ui/InfoPanel.tsx`; e2e `e2e/tests/room-info-label.e2e.ts`.
