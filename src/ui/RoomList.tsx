@@ -84,10 +84,12 @@ import { foldedSpaceEntry } from './foldedSpaceUnread'
 import { describeTyping } from './format'
 import {
   chatKeys,
+  contactSearchQuery,
   permissionsQuery,
   roomListQuery,
   roomListProgressQuery,
-  syncStateQuery
+  syncStateQuery,
+  TYPING_SETTLE_MS
 } from './queries'
 import { matchesRoom, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
@@ -105,9 +107,6 @@ const isFolderView = (view: RoomListView): view is `folder:${string}` =>
 
 /** How long the hierarchy of a space is kept before it is asked again. */
 const SPACE_CHILDREN_STALE_MS = 60_000
-
-/** The messages are searched once the user stops typing for this long. */
-const MESSAGE_SEARCH_DELAY_MS = 250
 
 /** Set once the room list first shows rooms (time to the room list). */
 const ROOM_LIST_MARK = 'twake-chat:room-list'
@@ -269,11 +268,10 @@ export function RoomList(): ReactElement {
   const contactQuery = deferredFilter.trim()
   // The messages keep the trailing space: it closes the last word
   const messageQuery = deferredFilter.trimStart()
-  const { data: found = [] } = useQuery({
-    queryKey: chatKeys.contacts(accountKey, contactQuery),
-    enabled: app.contacts.searchContacts !== null && contactQuery.length >= 2,
-    queryFn: () => app.contacts.searchContacts?.(contactQuery, 'keyboard') ?? []
-  })
+  // Asked of ToM once the typing rests (#1363)
+  const { data: found = [] } = useQuery(
+    contactSearchQuery(app, accountKey, contactQuery)
+  )
   // D673: nobody whose account is gone
   const gonePeers = useGonePeers()
   const typed = typedContact(contactQuery)
@@ -288,7 +286,7 @@ export function RoomList(): ReactElement {
   useEffect(() => {
     const timer = setTimeout(() => {
       setMessageTerm(contactQuery.length >= 2 ? messageQuery : '')
-    }, MESSAGE_SEARCH_DELAY_MS)
+    }, TYPING_SETTLE_MS)
     return () => {
       clearTimeout(timer)
     }

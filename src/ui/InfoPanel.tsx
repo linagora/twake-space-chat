@@ -191,8 +191,13 @@ export function InfoPanel({
   })
   const contactEmail = person?.emails[0]
   // A person of the address book of the user is renamed there (ToM keeps
-  // the name only: the e-mail and phone are theirs)
-  const { data: addressBook = [] } = useQuery(addressBookQuery(app, accountKey))
+  // the name only: the e-mail and phone are theirs). Read for a direct room
+  // only: the whole book is the slowest request of ToM (#1362)
+  const bookQuery = addressBookQuery(app, accountKey)
+  const { data: addressBook = [] } = useQuery({
+    ...bookQuery,
+    enabled: contact !== undefined && bookQuery.enabled
+  })
   const contactEntry = addressBook.find(
     entry => entry.userId === contact?.userId
   )

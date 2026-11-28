@@ -1,10 +1,17 @@
 import { type LoginResponse, type MatrixClient } from 'matrix-js-sdk'
 
+import { REQUEST_TIMEOUT_MS } from '@/adapters/http'
+
 // The SDK is loaded when a sign-in needs it: the page does not run the
 // client (the shared worker does), so it stays out of the first bundle.
+// A homeserver that never answers the login fails it, so that the sign-in
+// is offered again instead of the splash staying on (#1360)
 async function sdkClient(homeserverUrl: string): Promise<MatrixClient> {
   const { createClient } = await import('matrix-js-sdk')
-  return createClient({ baseUrl: homeserverUrl })
+  return createClient({
+    baseUrl: homeserverUrl,
+    localTimeoutMs: REQUEST_TIMEOUT_MS
+  })
 }
 
 /**
