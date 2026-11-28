@@ -2287,7 +2287,7 @@ describe('ChatPane', () => {
         const replies = await screen.findByRole('log', {
           name: 'chat.threadTimeline'
         })
-        expect(within(replies).getByText('Pizza at noon')).toBeTruthy()
+        expect(await within(replies).findByText('Pizza at noon')).toBeTruthy()
         expect(onOpenThread).not.toHaveBeenCalled()
       })
 
