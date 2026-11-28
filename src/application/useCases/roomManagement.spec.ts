@@ -935,6 +935,28 @@ describe('encryptRoom', () => {
     ])
   })
 
+  it('still removes the suggestions listener when the full member list cannot be read (#1361)', async () => {
+    const deps = setup()
+    deps.roomManagement.members.set('!r', [
+      { userId: listener, isInvited: false } as RoomMemberDetail
+    ])
+    deps.roomManagement.membersUnreadable.add('!r')
+
+    const result = await makeEncryptRoom({
+      ...deps,
+      suggestionsUserId: listener
+    })('!r', 'pointer')
+
+    expect(result).toEqual({ ok: true })
+    expect(deps.roomManagement.encryptedRooms).toEqual(['!r'])
+    expect(deps.roomManagement.removed).toEqual([
+      { roomId: '!r', userId: listener }
+    ])
+    expect(deps.analytics.events).toEqual([
+      { name: 'room_encryption_enabled', roomId: '!r', input: 'pointer' }
+    ])
+  })
+
   it('removes nobody when the listener is not in the room', async () => {
     const deps = setup()
 

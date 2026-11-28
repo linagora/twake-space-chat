@@ -7,6 +7,7 @@ import {
 
 import { REQUEST_TIMEOUT_MS } from '@/adapters/http'
 
+import { MatrixRoomManagement } from './MatrixRoomManagement'
 import { readMembers } from './roomMembers'
 
 // Issue #1361 (twake-frontperf, 2026-11-20): `GET /rooms/{id}/members` had no
@@ -160,5 +161,82 @@ describe('readMembers when /members hangs or fails (#1361)', () => {
     await readMembers(client, ROOM).catch(() => null)
 
     expect(idsOf(await readMembers(client, ROOM))).toEqual([ALICE, BOB])
+  })
+})
+
+// The fallback of #1361 (commit bfbe6d8c): an action that only looks for one
+// member after its main step succeeded (encrypt a room, take an assistant
+// out) asks with `orKnown` and gets the members already known when /members
+// fails or times out, as before #1361, rather than a rejection that would
+// report its main step as failed. The Members tab asks without it and still
+// gets the rejection.
+
+const refused = (): Promise<Response> =>
+  answer(503, { errcode: 'M_UNKNOWN', error: 'Service unavailable' })
+
+describe('fetchMembers with orKnown, when /members hangs or fails (#1361)', () => {
+  it('gives the members already known once the members request exceeds the time limit', async () => {
+    const { client } = await aliceIn(held)
+
+    const members = new MatrixRoomManagement(client).fetchMembers(ROOM, {
+      orKnown: true
+    })
+    await jest.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 1_000)
+
+    expect(idsOf(await members)).toEqual([ALICE])
+  })
+
+  it('gives the members already known when the server refuses the members request', async () => {
+    const { client } = await aliceIn(refused)
+
+    const members = new MatrixRoomManagement(client).fetchMembers(ROOM, {
+      orKnown: true
+    })
+    await jest.advanceTimersByTimeAsync(0)
+
+    expect(idsOf(await members)).toEqual([ALICE])
+  })
+
+  it('still gives every member when the members request succeeds', async () => {
+    const { client } = await aliceIn(everyone)
+
+    const members = readMembers(client, ROOM, { orKnown: true })
+    await jest.advanceTimersByTimeAsync(0)
+
+    expect(idsOf(await members)).toEqual([ALICE, BOB])
+  })
+
+  it('still asks the server on the next load after a fallback, and gets the members', async () => {
+    const { client, membersRequests } = await aliceIn(refused, everyone)
+    await readMembers(client, ROOM, { orKnown: true })
+
+    expect(idsOf(await readMembers(client, ROOM))).toEqual([ALICE, BOB])
+    expect(membersRequests()).toBe(2)
+  })
+
+  it('rejects without the option when the server refuses the members request', async () => {
+    const { client } = await aliceIn(refused)
+
+    const outcome = new MatrixRoomManagement(client).fetchMembers(ROOM).then(
+      () => 'resolved',
+      () => 'rejected'
+    )
+    await jest.advanceTimersByTimeAsync(0)
+
+    await expect(outcome).resolves.toBe('rejected')
+  })
+
+  it('rejects without the option once the members request exceeds the time limit', async () => {
+    const { client } = await aliceIn(held)
+
+    const outcome = new MatrixRoomManagement(client).fetchMembers(ROOM).then(
+      () => 'resolved',
+      () => 'rejected'
+    )
+    await jest.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 1_000)
+
+    await expect(
+      Promise.race([outcome, Promise.resolve('pending')])
+    ).resolves.toBe('rejected')
   })
 })

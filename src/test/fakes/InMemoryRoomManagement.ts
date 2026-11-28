@@ -1,4 +1,5 @@
 import {
+  type MembersOptions,
   type RoomManagement,
   type RoomManagementError
 } from '@/application/ports/RoomManagement'
@@ -433,7 +434,16 @@ export class InMemoryRoomManagement implements RoomManagement {
     return this.#write(() => this.transfers.push({ roomId, userId }))
   }
 
-  fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]> {
+  /** Rooms whose full member list cannot be read (/members fails, #1361). */
+  readonly membersUnreadable = new Set<string>()
+
+  fetchMembers(
+    roomId: string,
+    options?: MembersOptions
+  ): Promise<readonly RoomMemberDetail[]> {
+    // As the adapter: a rejection, unless `orKnown` asks for the known ones
+    if (this.membersUnreadable.has(roomId) && !options?.orKnown)
+      return Promise.reject(new Error('members unavailable'))
     const defaultLevel = this.permissions.get(roomId)?.defaultLevel ?? 0
     return Promise.resolve(
       (this.members.get(roomId) ?? []).map(member =>
