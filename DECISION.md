@@ -11634,3 +11634,16 @@ Measured by twake-frontperf: a chip of the room list (176 rooms) blocked up to 1
 - **Time zone**: the formatters are kept per time zone of the system, read again when its offset from UTC changes: a move to another zone shows at once.
 - **Matrix spec** (D418): not concerned, no request changes but fewer `GET /presence`.
 - `src/ui/format.ts`, `src/ui/useRoomDrafts.ts`, `src/ui/RoomList.tsx`, `src/ds/EmojiPicker/EmojiPicker.tsx`, `src/ui/ContactRow.tsx`, `src/ui/PersonAvatar.tsx`, `src/ui/useStatus.ts`, `src/ui/useNearViewport.ts`; the complexity of `ContactRow` left `eslint-suppressions.json`.
+
+## D848. The feedback button starts above the « @ » and « ↓ » buttons (issue #1387, asked by Clément, 2026-11-28)
+
+- **Why**: the draggable feedback button (D40) started 80 px from the bottom, over the composer only, and so covered the round « @ » and « ↓ » buttons of the timeline, and their count.
+- **What**: it starts above them, badge included, never over them; it stays bottom right and draggable. Its bottom offset is the composer clearance (80 px) plus the height of the stack of floating buttons (`FLOATING_BUTTONS_HEIGHT`: 16 px from the bottom, two buttons of 48 px, a gap of 12 px and the 10 px the count badge overhangs: 134 px), 214 px in all. Still no button without the feedback service; its place is kept under the storage key `twake-chat`.
+- **One place**: the height is derived from the values `src/ds/Timeline/FloatingButtons.tsx` lays the buttons out with, as named constants; `src/ui/FeedbackButton.tsx` adds it to the composer clearance. A change of the stack moves the feedback button with it.
+- **Limits**: when the tabs of the thread windows raise the floating buttons (`FLOATING_WINDOWS_GAP`), the fixed offset does not follow; a composer of several lines is taller than 80 px; the button can no longer be dragged below that height.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/Timeline/FloatingButtons.tsx`, `src/ui/FeedbackButton.tsx`; spec `src/ui/FeedbackButton.spec.tsx`; e2e `e2e/tests/feedback.e2e.ts` (nightly).
+
+## D849. An album keeps a menu per image (issue #1311 closed, confirmed by Clément, 2026-11-28; confirms D802)
+
+- Each image of an album keeps its own menu (on hover, and by a long press on a touch screen, D802); no single menu for the whole album. Issue #1311 is closed without change.

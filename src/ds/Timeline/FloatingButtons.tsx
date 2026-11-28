@@ -21,6 +21,26 @@ import {
 import { IconAction } from '../IconAction/IconAction'
 import { ExpandMore } from '../icons'
 
+/** Px between the bottom of the list and the lower button. */
+const STACK_BOTTOM = 16
+/** Px between the two buttons (spacing 1.5 of the theme). */
+const STACK_GAP = 12
+/** An IconAction of the default size of twake-mui: 12 px of padding around an icon of 24 px. */
+const BUTTON_SIZE = 12 + 24 + 12
+/** The count badge of MUI (20 px high) is centred on the top edge of the upper button. */
+const BADGE_OVERHANG = 10
+
+/**
+ * The height, in px from the bottom of the list, that the « @ » and « ↓ »
+ * buttons can take when both show, badge included. What floats over the same
+ * corner starts above it (the feedback button, #1387). The tabs of the
+ * thread windows (`FLOATING_WINDOWS_GAP`) raise the stack: not counted here.
+ *
+ * Used by: ui/FeedbackButton.
+ */
+export const FLOATING_BUTTONS_HEIGHT =
+  STACK_BOTTOM + BUTTON_SIZE + STACK_GAP + BUTTON_SIZE + BADGE_OVERHANG
+
 /** A round button over the bottom right of the list, with a count. */
 export interface FloatingAction {
   label: string
@@ -138,13 +158,13 @@ export function FloatingButtons({
       sx={{
         position: 'absolute',
         // Above the tabs of the thread windows, when they cover the list
-        bottom: `calc(16px + var(${FLOATING_WINDOWS_GAP}, 0px))`,
+        bottom: `calc(${String(STACK_BOTTOM)}px + var(${FLOATING_WINDOWS_GAP}, 0px))`,
         // Left of an open window that would cover them, or in a row above
         right: `var(${FLOATING_WINDOWS_ASIDE}, 16px)`,
         display: 'flex',
         flexDirection: `var(${FLOATING_WINDOWS_FLOW}, column)`,
         alignItems: 'center',
-        gap: 1.5
+        gap: `${String(STACK_GAP)}px`
       }}
     >
       {mentionJump ? (
