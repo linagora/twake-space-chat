@@ -7,14 +7,17 @@ import {
 import { useColorScheme } from '@linagora/twake-mui'
 
 import { type FeedbackService, getFeedbackService } from '@/app/errorReporting'
+import { FLOATING_BUTTONS_HEIGHT } from '@/ds/Timeline/FloatingButtons'
 
 import { useI18n } from './useI18n'
 
 /**
  * Px kept free at the bottom: the composer, whose send button sat under the
- * old button. The button starts above it and cannot be dragged into it.
+ * old button, then the « @ » and « ↓ » buttons of the timeline, which sit on
+ * it (#1387). The button starts above both and cannot be dragged into them.
  */
 const COMPOSER_CLEARANCE = 80
+const BOTTOM_OFFSET = COMPOSER_CLEARANCE + FLOATING_BUTTONS_HEIGHT
 
 /**
  * The draggable feedback button of `@linagora/twake-feedback` (D40), for the
@@ -45,7 +48,7 @@ function EnabledFeedbackButton({
     <SharedFeedbackButton
       attach={attach}
       storageKey="twake-chat"
-      bottomOffset={COMPOSER_CLEARANCE}
+      bottomOffset={BOTTOM_OFFSET}
     />
   )
 }
