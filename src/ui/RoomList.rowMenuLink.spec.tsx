@@ -81,7 +81,10 @@ const infoOf = (
   ...overrides
 })
 
-function renderList(lang: 'en' | 'fr' = 'en'): InMemoryAnalytics {
+function renderList(
+  lang: 'en' | 'fr' = 'en',
+  prepare: (repository: InMemoryChatRepository) => void = () => undefined
+): InMemoryAnalytics {
   stubMediaBrowser()
   performance.getEntriesByName = () => []
   performance.mark = () => ({}) as PerformanceMark
@@ -110,6 +113,7 @@ function renderList(lang: 'en' | 'fr' = 'en'): InMemoryAnalytics {
     messages: {}
   })
   repository.syncState = 'ready'
+  prepare(repository)
   const management = new InMemoryRoomManagement()
   management.permissions.set(ALPHA, { ...NO_PERMISSIONS, canAddChildren: true })
   management.permissions.set(BETA, { ...NO_PERMISSIONS, canAddChildren: false })
@@ -206,9 +210,41 @@ describe('« Copy link » in the menu of a row of the room list', () => {
 
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledWith(
-        `${origin}/rooms/${TEAM}?via=localhost`
+        `${origin}/rooms/${encodeURIComponent(TEAM)}?via=localhost`
       )
     })
+  })
+
+  // Safari refuses navigator.clipboard.writeText once an await has run in the
+  // click (no user gesture left): the link must be known when the menu shows,
+  // and written in the click itself.
+  it('copies within the click itself, once the menu shows its link ready', async () => {
+    renderList()
+    const menu = await rightClick('Team')
+    const item = within(menu).getByRole('menuitem', { name: 'Copy link' })
+    await waitFor(() => {
+      expect(item.getAttribute('aria-disabled')).not.toBe('true')
+    })
+    // Leave the info time to arrive, as a user would before clicking
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+
+    fireEvent.click(item)
+
+    expect(writeText).toHaveBeenCalledWith(
+      `${origin}/rooms/${encodeURIComponent(TEAM)}?via=localhost`
+    )
+  })
+
+  it('shows « Copy link » disabled while the link of the room is not known yet', async () => {
+    renderList('en', repository => {
+      repository.fetchRoomInfo = () => new Promise(() => undefined)
+    })
+    const menu = await rightClick('Team')
+
+    const item = within(menu).getByRole('menuitem', { name: 'Copy link' })
+    expect(item.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(item)
+    expect(writeText).not.toHaveBeenCalled()
   })
 
   it('says « Link copied » once the link is copied, and the menu closes', async () => {
