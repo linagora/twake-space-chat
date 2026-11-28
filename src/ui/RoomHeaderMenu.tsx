@@ -83,9 +83,14 @@ export function RoomHeaderMenu({
   const { t } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
   const queryClient = useQueryClient()
-  // Read as InfoPanel reads it, so that both name the info alike
-  const { data: rooms } = useQuery(roomListQuery(app, accountKey))
-  const room = rooms?.find(entry => entry.room.id === roomId)?.room
+  // The room list InfoPanel reads, so that both name the info alike. `select`
+  // keeps only the kind, a string: the menu re-renders when that changes, not
+  // on every change of the list
+  const { data: infoKind = infoKindOf(undefined, isDirect) } = useQuery({
+    ...roomListQuery(app, accountKey),
+    select: rooms =>
+      infoKindOf(rooms.find(entry => entry.room.id === roomId)?.room, isDirect)
+  })
   const navigate = useNavigate()
   const [, setSearchParams] = useSearchParams()
   const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null)
@@ -127,7 +132,7 @@ export function RoomHeaderMenu({
   ]
   const headerItems = phoneItems(item, t, onSearch, assistant)
   // The words of the title of the panel it opens (issue #1479)
-  const infoLabel = t(`info.title.${infoKindOf(room, isDirect)}`)
+  const infoLabel = t(`info.title.${infoKind}`)
   const items = isDirect
     ? [
         ...headerItems,
