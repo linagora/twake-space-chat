@@ -38,8 +38,8 @@ import { describeError } from './describeError'
 import {
   bannedQuery,
   chatKeys,
-  membersQuery,
-  permissionsQuery
+  permissionsQuery,
+  strictMembersQuery
 } from './queries'
 import { roleKey } from './roleKey'
 import { useI18n, type Translate } from './useI18n'
@@ -317,7 +317,7 @@ export function RoomMembers({
   const [banning, setBanning] = useState<RoomMemberDetail | null>(null)
   const [isAdding, setIsAdding] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const membersRead = useQuery(membersQuery(app, accountKey, roomId))
+  const membersRead = useQuery(strictMembersQuery(app, accountKey, roomId))
   const members = membersRead.data ?? []
   const { data: banned = [] } = useQuery({
     ...bannedQuery(app, accountKey, roomId),
@@ -346,28 +346,29 @@ export function RoomMembers({
         isManagedBySpace={permissions.isManagedBySpace}
         problem={problem}
       />
-      <List dense={isDense}>
-        {permissions.canInvite ? (
-          <AddMembersRow
-            isBroadcast={isBroadcast}
-            onClick={() => {
-              setProblem(null)
-              setIsAdding(true)
-            }}
-          />
-        ) : null}
-        {members.map(member => (
-          <MemberRow
-            key={member.userId}
-            member={member}
-            roomId={roomId}
-            permissions={permissions}
-            onBan={setBanning}
-            onRemove={setRemoving}
-          />
-        ))}
-      </List>
-      <MembersLoadState members={membersRead} />
+      <MembersLoadState members={membersRead}>
+        <List dense={isDense}>
+          {permissions.canInvite ? (
+            <AddMembersRow
+              isBroadcast={isBroadcast}
+              onClick={() => {
+                setProblem(null)
+                setIsAdding(true)
+              }}
+            />
+          ) : null}
+          {members.map(member => (
+            <MemberRow
+              key={member.userId}
+              member={member}
+              roomId={roomId}
+              permissions={permissions}
+              onBan={setBanning}
+              onRemove={setRemoving}
+            />
+          ))}
+        </List>
+      </MembersLoadState>
       {bansEnabled && banned.length > 0 ? (
         <BannedMembers
           members={banned}

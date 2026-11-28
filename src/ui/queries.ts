@@ -44,6 +44,9 @@ export const chatKeys = {
     ['members', accountKey, roomId] as const,
   banned: (accountKey: string, roomId: string) =>
     ['members', accountKey, roomId, 'banned'] as const,
+  // The Members tab: never the partial list another screen cached (#1361)
+  membersStrict: (accountKey: string, roomId: string) =>
+    ['members', accountKey, roomId, 'strict'] as const,
   // Not under `members`: their invalidation would reload the form of Calendar
   meetingAttendees: (accountKey: string, roomId: string, userId: string) =>
     ['meeting-attendees', accountKey, roomId, userId] as const,
@@ -813,6 +816,21 @@ export const membersQuery = (
   queryOptions({
     queryKey: chatKeys.members(accountKey, roomId),
     queryFn: () => app.members.fetchMembers(roomId)
+  })
+
+/**
+ * The members for the Members tab: a failure of the full list is an error, to
+ * say so, rather than the members already known (#1361). Under its own key,
+ * which the invalidation of `members` reaches too.
+ */
+export const strictMembersQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.membersStrict(accountKey, roomId),
+    queryFn: () => app.members.fetchMembers(roomId, { strict: true })
   })
 
 /** The rooms the user left or was removed from (D76). */

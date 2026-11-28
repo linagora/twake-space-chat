@@ -26,68 +26,88 @@ import {
 } from './roomPermissions'
 
 /**
+ * The /members request of each room under way: every load of the room at the
+ * same time awaits it rather than send its own. Dropped once settled, so that
+ * a failed one is asked again by the next load.
+ */
+const loading = new WeakMap<Room, Promise<void>>()
+
+/**
  * The room with its full member list: sliding sync loads members lazily.
- * Rejects when the members request fails or exceeds REQUEST_TIMEOUT_MS: the
- * screens say so rather than show the members already known as all (#1361).
- * With `orKnown`, the room comes back with the members already known instead.
+ * When the members request fails or exceeds REQUEST_TIMEOUT_MS, the members
+ * already known by default (the screens that read them never go empty);
+ * `strict` (the Members tab) rejects instead, and never takes a partial list
+ * for the full one (#1361).
  */
 async function loadedRoom(
   client: MatrixClient,
   roomId: string,
-  orKnown = false
+  strict = false
 ): Promise<Room | null> {
   const room = client.getRoom(roomId)
   if (!room) return null
   if (room.membersLoaded()) return room
   try {
-    await loadAllMembers(client, room)
+    await loadOnce(client, room)
   } catch (error) {
-    if (!orKnown) throw error
+    if (strict) throw error
   }
+  // A load of the SDK at the same time may have reset the state of ours
+  if (strict && !room.membersLoaded()) throw new Error('members_incomplete')
   return room
+}
+
+/** The /members request of the room under way, or a new one. */
+function loadOnce(client: MatrixClient, room: Room): Promise<void> {
+  const pending = loading.get(room)
+  if (pending) return pending
+  const load = loadAllMembers(client, room).finally(() => {
+    loading.delete(room)
+  })
+  loading.set(room, load)
+  return load
 }
 
 /**
  * Asks `/members` here rather than through `room.loadMembersIfNeeded`, which
  * has no time limit and hands every later call the same pending request: one
- * request the network held kept the list empty for good (#1361). A failed or
- * timed-out load marks the room as not loaded, so the next call asks again.
+ * request the network held kept the list empty for good (#1361). A failure
+ * leaves the room not loaded, so the next load asks again; it never resets
+ * the state, which would drop the answer of a load of the SDK at the same
+ * time.
  */
 async function loadAllMembers(client: MatrixClient, room: Room): Promise<void> {
   const state = liveState(room)
-  // A room always has the state of its live timeline: no request without it
-  if (!state) return
+  if (!state) throw new Error('no_live_state')
+  // Members that arrive by sync meanwhile supersede those of the answer
   state.markOutOfBandMembersStarted()
-  try {
-    const { chunk } = await client.http.authedRequest<{
-      chunk: IStateEventWithRoomId[]
-    }>(
-      Method.Get,
-      `/rooms/${encodeURIComponent(room.roomId)}/members`,
-      { not_membership: KnownMembership.Leave },
-      undefined,
-      { localTimeoutMs: REQUEST_TIMEOUT_MS }
-    )
-    state.setOutOfBandMembers(chunk.map(client.getEventMapper()))
-    // The name of a room without one is made of its members
-    room.recalculate()
-  } catch (error) {
-    state.markOutOfBandMembersFailed()
-    throw error
-  }
+  const { chunk } = await client.http.authedRequest<{
+    chunk: IStateEventWithRoomId[]
+  }>(
+    Method.Get,
+    `/rooms/${encodeURIComponent(room.roomId)}/members`,
+    { not_membership: KnownMembership.Leave },
+    undefined,
+    { localTimeoutMs: REQUEST_TIMEOUT_MS }
+  )
+  // Again: a failed load of the SDK meanwhile set the state back to not started
+  state.markOutOfBandMembersStarted()
+  state.setOutOfBandMembers(chunk.map(client.getEventMapper()))
+  // The name of a room without one is made of its members
+  room.recalculate()
 }
 
 /**
- * The joined and invited members of a room, highest level first. Rejects when
- * the full list cannot be read, unless `orKnown`: then the members already
- * known, for an action that only looks for one member (#1361).
+ * The joined and invited members of a room, highest level first: the members
+ * already known when the full list cannot be read, unless `strict`, which
+ * rejects (#1361).
  */
 export async function readMembers(
   client: MatrixClient,
   roomId: string,
-  { orKnown = false }: MembersOptions = {}
+  { strict = false }: MembersOptions = {}
 ): Promise<RoomMemberDetail[]> {
-  const room = await loadedRoom(client, roomId, orKnown)
+  const room = await loadedRoom(client, roomId, strict)
   if (!room) return []
   const eventsDefault = readPowerLevel(powerLevelsOf(room), 'events_default')
   const creators = creatorsOf(room)

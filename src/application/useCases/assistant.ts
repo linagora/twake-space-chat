@@ -461,9 +461,7 @@ export function makeAnswerAssistantRequest(deps: {
           accepted
         )
         if (!saved.ok || accepted) return saved
-        const members = await roomManagement.fetchMembers(roomId, {
-          orKnown: true
-        })
+        const members = await roomManagement.fetchMembers(roomId)
         return members.some(member => member.userId === assistantId)
           ? roomManagement.saveMemberRemoval(roomId, assistantId)
           : saved
@@ -503,9 +501,7 @@ export function makeRemoveAssistant(deps: {
           : await roomManagement.saveAssistantAnswer(roomId, assistantId, false)
         if (!saved.ok) return saved
         // A request still pending has no member to take out
-        const members = await roomManagement.fetchMembers(roomId, {
-          orKnown: true
-        })
+        const members = await roomManagement.fetchMembers(roomId)
         return members.some(member => member.userId === assistantId)
           ? roomManagement.saveMemberRemoval(roomId, assistantId)
           : saved

@@ -41,11 +41,10 @@ export type RoomManagementError =
 /** How `fetchMembers` reads a room whose full member list fails (#1361). */
 export interface MembersOptions {
   /**
-   * The members already known instead of a rejection: for an action that only
-   * looks for one member after its main step succeeded (encrypt a room, take
-   * an assistant out), so that a failed read does not fail it.
+   * A rejection instead of the members already known: for the Members tab
+   * alone, which says it could not load and offers « Retry ».
    */
-  orKnown?: boolean
+  strict?: boolean
 }
 
 /**
@@ -160,8 +159,8 @@ export interface RoomManagement {
     userId: string
   ): Promise<Result<RoomManagementError>>
   /**
-   * Joined and invited members, highest level first. Rejects when the full
-   * list cannot be read, unless `orKnown` (see MembersOptions).
+   * Joined and invited members, highest level first; the members already
+   * known when the full list cannot be read, unless `strict` (MembersOptions).
    */
   fetchMembers(
     roomId: string,

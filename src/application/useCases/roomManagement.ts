@@ -1,6 +1,7 @@
 import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import {
+  type MembersOptions,
   type RoomManagement,
   type RoomManagementError
 } from '@/application/ports/RoomManagement'
@@ -430,9 +431,7 @@ export function makeEncryptRoom({
         if (!encrypted.ok || suggestionsUserId === null) return encrypted
         // The listener cannot read an encrypted room: it leaves with the
         // clear text (D102)
-        const members = await roomManagement.fetchMembers(roomId, {
-          orKnown: true
-        })
+        const members = await roomManagement.fetchMembers(roomId)
         return members.some(member => member.userId === suggestionsUserId)
           ? roomManagement.saveMemberRemoval(roomId, suggestionsUserId)
           : encrypted
@@ -680,13 +679,14 @@ export function makeSetMemberRole({
 }
 
 export type FetchMembers = (
-  roomId: string
+  roomId: string,
+  options?: MembersOptions
 ) => Promise<readonly RoomMemberDetail[]>
 
 export function makeFetchMembers({
   roomManagement
 }: Pick<Deps, 'roomManagement'>): FetchMembers {
-  return roomId => roomManagement.fetchMembers(roomId)
+  return (roomId, options) => roomManagement.fetchMembers(roomId, options)
 }
 
 export type FetchActionLevels = (roomId: string) => Promise<ActionLevels>
