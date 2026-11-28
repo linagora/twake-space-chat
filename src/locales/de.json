@@ -94,7 +94,7 @@
     "emptySearch": "Keine Unterhaltung gefunden.",
     "loadingMore": "%{smart_count} weitere Unterhaltung wird geladen… |||| %{smart_count} weitere Unterhaltungen werden geladen…",
     "found": "%{smart_count} Unterhaltung gefunden |||| %{smart_count} Unterhaltungen gefunden",
-    "draft": "Entwurf: %{text}",
+    "draft": "Entwurf:",
     "orderChoice": {
       "sections": "Nach Art gruppieren, mit Überschriften",
       "recent": "Neueste zuerst"

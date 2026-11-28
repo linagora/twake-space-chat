@@ -35,6 +35,7 @@ export const RoomListRow = memo(function RoomListRow({
   time,
   clock,
   detail,
+  draft,
   isSelected,
   isChecked,
   isAssistant = false,
@@ -49,8 +50,10 @@ export const RoomListRow = memo(function RoomListRow({
   query: string
   time: string | undefined
   clock: ClockFormat
-  /** Who is typing, the draft, or the space of a favourite. */
-  detail: string | undefined
+  /** Who is typing, or the space of a favourite. */
+  detail?: string
+  /** The text of a draft, when nothing in `detail`: shown with its label. */
+  draft?: string
   isSelected: boolean
   /** Ticked in the selection mode; undefined out of it. */
   isChecked?: boolean
@@ -154,6 +157,11 @@ export const RoomListRow = memo(function RoomListRow({
         ) : undefined
       }
       detail={detail}
+      draft={
+        draft === undefined
+          ? undefined
+          : { label: t('rooms.draft'), text: draft }
+      }
       depth={depth}
       expander={
         isOpen === undefined

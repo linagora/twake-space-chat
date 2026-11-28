@@ -94,7 +94,7 @@
     "emptySearch": "Aucune conversation trouvée.",
     "loadingMore": "Chargement de %{smart_count} autre conversation… |||| Chargement de %{smart_count} autres conversations…",
     "found": "%{smart_count} conversation trouvée |||| %{smart_count} conversations trouvées",
-    "draft": "Brouillon : %{text}",
+    "draft": "Brouillon :",
     "orderChoice": {
       "sections": "Regrouper par type, sous des titres",
       "recent": "Les plus récents d'abord"

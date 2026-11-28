@@ -94,7 +94,7 @@
     "emptySearch": "Không tìm thấy cuộc trò chuyện nào.",
     "loadingMore": "Đang tải thêm %{smart_count} cuộc trò chuyện…",
     "found": "Tìm thấy %{smart_count} cuộc trò chuyện",
-    "draft": "Bản nháp: %{text}",
+    "draft": "Bản nháp:",
     "orderChoice": {
       "sections": "Nhóm theo loại, có tiêu đề",
       "recent": "Mới nhất trước"

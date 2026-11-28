@@ -132,10 +132,15 @@ export interface RoomRowProps {
    */
   expander?: { isOpen: boolean; label: string; onToggle: () => void }
   /**
-   * What the user started to write and did not send: shown in italics in
-   * place of the last message.
+   * A line in grey italics in place of the last message: who is typing, or
+   * the space of a favourite. It comes before `draft`.
    */
   detail?: string
+  /**
+   * What the user started to write and did not send, in place of the last
+   * message: its label in red, then the text upright (Clément, 2026-11-28).
+   */
+  draft?: { label: string; text: string }
   /**
    * The row is an option of a listbox (Spotchat): the focus stays in the
    * field, which points at the selected row by this id.
@@ -376,6 +381,38 @@ export function UnreadMarks({
 }
 
 /**
+ * A draft in place of the last message: « Draft: half written », the label
+ * in the red of errors, the text upright in grey, one line cut by an
+ * ellipsis. A plain render of props; the colours are CSS variables of the
+ * theme, so they follow the light or dark scheme.
+ *
+ * Used by: RoomRow (the line under the name).
+ */
+function DraftLine({
+  label,
+  text
+}: {
+  label: string
+  text: string
+}): ReactElement {
+  const palette = useTheme().vars.palette
+  return (
+    <Typography
+      variant="caption"
+      component="div"
+      noWrap
+      data-testid="room-row-draft"
+      sx={{ color: palette.text.secondary }}
+    >
+      <Box component="span" sx={{ color: palette.error.main, fontWeight: 500 }}>
+        {label}
+      </Box>{' '}
+      <span>{text}</span>
+    </Typography>
+  )
+}
+
+/**
  * The kind of a room (space, channel, public, broadcast, voice) as a small
  * round badge on the bottom-right corner of its avatar, read or unread.
  * A plain render of props: its fill follows the hover, focus and selection
@@ -472,6 +509,7 @@ export function RoomRow({
   depth = 0,
   expander,
   detail,
+  draft,
   optionId,
   participants,
   isPressed,
@@ -512,7 +550,10 @@ export function RoomRow({
   const firstLine = preview ? firstPreviewLine(preview) : ''
   // Whether lines show under the name; the height does not depend on it
   const hasDetails =
-    Boolean(detail ?? sender ?? preview) || Boolean(participants)
+    Boolean(detail ?? draft ?? sender ?? preview) || Boolean(participants)
+  // Typing or a draft takes the place of the last message
+  // (truthiness, as the lines below test it: an empty detail is none)
+  const hasNote = Boolean(detail) || Boolean(draft)
 
   const row = (
     <ListItemButton
@@ -715,8 +756,9 @@ export function RoomRow({
                   {detail}
                 </Typography>
               ) : null}
-              {participants && !detail ? participants : null}
-              {(sender ?? preview) && !detail && !participants ? (
+              {draft && !detail ? <DraftLine {...draft} /> : null}
+              {participants && !hasNote ? participants : null}
+              {(sender ?? preview) && !hasNote && !participants ? (
                 // One line under the name: who wrote, then the start of the
                 // first line of their message
                 <Typography
