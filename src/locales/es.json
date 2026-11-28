@@ -77,6 +77,7 @@
     "fold": "Ocultar las salas de %{name}",
     "unfold": "Mostrar las salas de %{name}",
     "addTo": "Añadir a %{name}",
+    "createGroupIn": "Crear un grupo en %{name}",
     "favourites": "Favoritos",
     "lowPriority": "Prioridad baja",
     "pin": "Fijar",
