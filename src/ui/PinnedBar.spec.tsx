@@ -160,9 +160,9 @@ describe('PinnedBar', () => {
 
       const bar = await banner()
       // Not « -1 of 5 » nor « 11 of 5 »: the number stands alone
-      expect(
-        screen.getByRole('button', { name: /(^|[^\d-])1 of 5\b/ })
-      ).toBe(bar)
+      expect(screen.getByRole('button', { name: /(^|[^\d-])1 of 5\b/ })).toBe(
+        bar
+      )
       expect(screen.queryByRole('button', { name: /1\/5/ })).toBeNull()
       expect(within(bar).getByText('1/5', { exact: true })).toBeTruthy()
     })
@@ -333,7 +333,7 @@ describe('PinnedBar', () => {
       await openMenu()
 
       const row = within(rowOf('Pin one'))
-      const oneLine = (text: string | RegExp) =>
+      const oneLine = (text: string | RegExp): string =>
         getComputedStyle(row.getByText(text)).whiteSpace
       expect(oneLine('Pin one')).toBe('nowrap')
       expect(oneLine(/ · /)).toBe('nowrap')
