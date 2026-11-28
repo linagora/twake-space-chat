@@ -11648,13 +11648,33 @@ Measured by twake-frontperf: a chip of the room list (176 rooms) blocked up to 1
 
 - Each image of an album keeps its own menu (on hover, and by a long press on a touch screen, D802); no single menu for the whole album. Issue #1311 is closed without change.
 
-## D852. The row of a space is a card with a summary (mockup given by Clément, 2026-11-28; reverses D777, updates D822, D625)
+## D850. Rows of the room list: Copy link, and New group in a space (asked by Clément, 2026-11-28; updates D231, D822)
+
+Clément asked for the share link in the menu of a room row, and for a way to start a group inside a space from the row of that space.
+
+- **Copy link**: the menu of a row (the « … » and the right click) of any room but a direct one holds « Copy link ». It copies the share link of the info panel (D162): the address of the room, never the alias of the bridge of Space, else its id with `?via=`. It reverses D231's « no share link » for the rows: the header menu of a room still holds no such entry.
+- **Safari**: the link is read when the menu opens, so `clipboard.writeText` runs inside the click, before any await (Safari refuses the clipboard once the click has awaited). The item is greyed until the link is ready. A copy says « Link copied »; a refusal is an error toast. `room_link_copied` is counted for it (`docs/analytics.md`).
+- **New group**: the menu of a space row where the user may add children (any depth, the same test as the « + » of D822) holds « New group ». It opens the Create page of a group with that space as parent (`?parent=`), titled « New group in <space> » (the title follows the space picked in « In the space »; a space not known yet keeps the plain title).
+- **Matrix spec** (D418): unchanged, the room still goes in with `m.space.child` / `m.space.parent`.
+- **Risk**: none beyond D162 and D822.
+- `src/ui/RoomRowMenu.tsx`, `src/ui/RoomListRow.tsx`, `src/ui/RoomList.tsx`, `src/ui/CreateRoomScreen.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx` (`isDisabled`); e2e `room-row-menu-link.e2e.ts`.
+
+## D851. Pinned messages: a stepper banner, a numbered quick menu and folded cards (asked by Clément, 2026-11-28; updates D229, D461, D647)
+
+- **Banner**: a segmented stepper (at most 4 segments, the current one filled), then « Pinned message » and, apart, « 1/5 » (spoken « 1 of 5 »). No button on the right. The hover hugs the content, as the title of the header does.
+- **One pin**: a click goes to it. **Two or more**: a click opens a quick menu, « Pinned · N », one numbered row per pin (author · age), the current row selected, and « See all », which opens the pane (D461).
+- **Pane**: one folded card per pin (body on 3 lines, « Read all » / « Show less », « Go to message », an Unpin icon), the body rendered as in the bubble (D647). « Back » closes the pane.
+- **Banner and pane**: the banner follows « Go to message », and a row of the menu.
+- **Lists in bubbles** get explicit bullets (circle, then square, in the shared text styles `ds/text.ts`), for the bubble, the pinned card and the pinned banner alike.
+- `src/ds/PinnedBanner/PinnedBanner.tsx`, `src/ds/PinnedCard/PinnedCard.tsx`, `src/ui/PinnedBar.tsx`, `src/ui/PinnedView.tsx`, `src/ui/InfoPanel.tsx`, `src/ds/text.ts`. The e2e of the bar (`e2e/tests/message-extras.e2e.ts`, `thread-pinned-bar.e2e.ts`) is nightly.
+
+## D852. The row of a space is a card with a summary (mockup given by Clément, 2026-11-28; reverses D777, updates D822, D625, D850)
 
 Clément gave a mockup of the room list: a space and its open rooms sit in one rounded card, with a summary line instead of a time and a badge. Same design as the Flutter client (linagora/twake-on-matrix#3855).
 
 - **Card**: a space and its open rooms are in one rounded card (`ds/SpaceGroup`); a sub-space is inside the card of its parent. Avatars are rounded squares, and a channel has « # ».
 - **Summary** under the name of the space: open, « N rooms »; folded, « N rooms · N unread · @ ». Unread is in the primary colour, « @ » in the error colour and only when a mention is waiting. Replies of the threads the user follows count in unread. Only « N rooms » ellipsizes: « · N unread » and « · @ » are never cut, at 320 px too.
-- **Removed from the space row**: the time (reverses D777), the unread badge (D625 put the count beside the chevron) and the « + » shown on hover (D822).
+- **Removed from the space row**: the time (reverses D777), the unread badge (D625 put the count beside the chevron) and the « + » shown on hover (D822). Its menu keeps « Copy link » and « New group » (D850).
 - **« Add a room »**: the last line of an open space the user may add rooms to, a dashed « + » and the label « Add a room »; its accessible name is « Add a room to <space> ». It opens Create for that space, as the « + » did (D822: `?parent=`, four kinds, no contacts).
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: none; the order of the list is unchanged.

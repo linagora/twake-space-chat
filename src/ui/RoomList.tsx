@@ -30,6 +30,7 @@ import {
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { type Folder as ChatFolder } from '@/domain/folders'
+import { shareLinkOf } from '@/domain/permalink'
 import {
   computeTotalUnread,
   isUnread,
@@ -78,12 +79,13 @@ import { RoomSelectionBar } from './RoomSelectionBar'
 import { useToggleVoiceRoom, useVoiceCalls } from './VoiceRooms'
 import { describeCallError } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
-import { createHubPath } from './createPath'
+import { createHubPath, createPath } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
 import { foldedSpaceEntry } from './foldedSpaceUnread'
 import { describeTyping } from './format'
 import {
   chatKeys,
+  chatViewQuery,
   contactSearchQuery,
   permissionsQuery,
   roomListQuery,
@@ -488,7 +490,7 @@ export function RoomList(): ReactElement {
 
   // The same object on every render, calling the handlers of the last one:
   // a row of the list is drawn again only when what it shows changed
-  const rowHandlers: RoomListRowActions = {
+  const rowHandlers: Required<RoomListRowActions> = {
     open: (entry, voice) => {
       if (entry.room.isVoice === true) {
         voiceRoom.toggle(entry.room.id, voice?.isJoined === true)
@@ -506,9 +508,24 @@ export function RoomList(): ReactElement {
         input: 'pointer'
       })
     },
-    addTo: spaceId => {
-      void navigate(createHubPath(pathname, spaceId))
-    }
+    addTo: (spaceId, kind) => {
+      void navigate(
+        kind
+          ? createPath(kind, pathname, { parent: spaceId })
+          : createHubPath(pathname, spaceId)
+      )
+    },
+    // The view the info panel reads (D162), from its cache when the room was
+    // opened: the menu of a row asks for it when it opens
+    shareLink: roomId =>
+      queryClient
+        .query({
+          ...chatViewQuery(app, accountKey, roomId),
+          staleTime: 'static'
+        })
+        .then(view =>
+          view ? shareLinkOf(window.location.origin, view.info) : null
+        )
   }
   const latestRowHandlers = useRef(rowHandlers)
   useLayoutEffect(() => {
@@ -529,14 +546,15 @@ export function RoomList(): ReactElement {
     },
     addTo: (...args) => {
       latestRowHandlers.current.addTo(...args)
-    }
+    },
+    shareLink: roomId => latestRowHandlers.current.shareLink(roomId)
   }))
 
   const renderRow = (
     entry: RoomListEntry,
     depth: number,
     // The row of a space: its summary in place of a time (#3855)
-    space: { isOpen?: boolean; roomCount?: number } = {},
+    space: { isOpen?: boolean; roomCount?: number; canCreateIn?: boolean } = {},
     isAssistant = false,
     parent?: RoomListEntry
   ): ReactElement => (
@@ -558,6 +576,7 @@ export function RoomList(): ReactElement {
       isAssistant={isAssistant}
       isOpen={space.isOpen}
       roomCount={space.roomCount}
+      canCreateIn={space.canCreateIn}
       voice={voiceCalls.get(entry.room.id)}
       actions={rowActions}
     />
@@ -597,7 +616,9 @@ export function RoomList(): ReactElement {
       renderRow(isOpen ? node.item : foldedEntry(node), depth, {
         isOpen: canFold ? isOpen : undefined,
         // Its joined rooms, a sub-space as one: the offers to join are not
-        roomCount: node.children.length
+        roomCount: node.children.length,
+        // The menu offers it on a sub-space too: its rights are known
+        canCreateIn: addableSpaces.has(id)
       }),
       // What it holds folds and unfolds under it (D34): an item of the list
       // that holds a list, gone from the page once folded

@@ -12,7 +12,7 @@ afterEach(async ({ browser }) => {
 })
 
 test('an expanded thread shows the bar of its own pins, and none when folded', async fixtures => {
-  const { browser, screen } = fixtures
+  const { screen } = fixtures
   const stamp = String(Date.now())
   const room = `Thread bar ${stamp}`
   const roomId = await createRoom(room, `hello ${stamp}`)
@@ -54,9 +54,9 @@ test('an expanded thread shows the bar of its own pins, and none when folded', a
   const banner = screen.getByTestId('pinned-banner')
   await expect(banner).toContainText(`the answer ${stamp}`)
   await expect(banner).not.toContainText(`in the room ${stamp}`)
-  await screen.getByTestId('pinned-list').click()
-  await expect(screen.getByTestId('pinned-list-item')).toHaveCount(1)
-  await browser.keyboard.press('Escape')
+  // One pin: no counter, no list button; a click goes to it (A3)
+  await expect(banner).not.toContainText('1/1')
+  await expect(screen.getByTestId('pinned-list')).toHaveCount(0)
   await banner.click()
   await expect(reply).toHaveAttribute('data-highlighted', 'true', {
     timeout: 30_000

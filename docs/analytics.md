@@ -162,7 +162,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `common_settings_opened` | The link to the common settings, where the shared theme and language, the profile and the account are changed (D38, D67) | `input` |
 | `app_frame_used` | A button of the bottom bar (Contacts, Chat, Activity) or the account menu of the app bar (Settings sends `settings_opened`; D29, D182) | `target`: `discussions` (Chat), `contacts`, `activity`, `account`, `input` |
 | `page_link_copied` | The link of the public page of a room is copied: from the empty broadcast channel, its info, or the settings of a Broadcast (D90, D112) | `roomId`, `input` |
-| `room_link_copied` | The link of a room in Twake Chat is copied, from « Share link » in the menu of its info (D172) | `roomId`, `input` |
+| `room_link_copied` | The link of a room in Twake Chat is copied, from « Share link » in the menu of its info (D172) or « Copy link » in the menu of its row in the room list | `roomId`, `input` |
 | `contact_field_copied` | The username, phone number or e-mail of a person is copied from the card of the info of a direct message or of a profile (D188) | `field`: `username`, `phone`, `email`; `input` |
 | `contact_shared` | « Share contact » of the info of a direct message or of a profile: the matrix.to link of the person goes to the sharing of the system (`share`) or, without it, is copied (`copy`) | `method`, `input` |
 | `attachment_viewed` | The image, PDF or video of a message is opened in the viewer | `roomId`, `input` |

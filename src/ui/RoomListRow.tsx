@@ -13,6 +13,7 @@ import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { DeferredAvatar } from './DeferredAvatar'
 import { RoomRowMenu } from './RoomRowMenu'
 import { VoiceParticipants } from './VoiceRooms'
+import { type CreateKind } from './createPath'
 import { type ClockFormat } from './displayPreferences'
 import { roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
@@ -29,8 +30,16 @@ export interface RoomListRowActions {
   select: (roomId: string, isRange: boolean) => void
   left: (roomId: string) => void
   fold: (spaceId: string, isOpen: boolean) => void
-  /** « Add a room » of a space: its Create page, to add a room to it. */
-  addTo: (spaceId: string) => void
+  /**
+   * « Add a room » of a space: its Create page, to add a room to it; with a
+   * kind, the creation of that kind in it (« New group » of its menu).
+   */
+  addTo: (spaceId: string, kind?: CreateKind) => void
+  /**
+   * The share link of a room (D162), read when its menu opens; null for a
+   * room unknown. Absent, the menu has no « Copy link ».
+   */
+  shareLink?: (roomId: string) => Promise<string | null>
 }
 
 /** A space row counts nothing itself: its summary tells the unread. */
@@ -83,6 +92,7 @@ export const RoomListRow = memo(function RoomListRow({
   isAssistant = false,
   isOpen,
   roomCount,
+  canCreateIn = false,
   voice,
   actions
 }: {
@@ -104,6 +114,8 @@ export const RoomListRow = memo(function RoomListRow({
   isOpen?: boolean
   /** The row of a space: how many rows its card holds under it. */
   roomCount?: number
+  /** A space the user may add a room to: « New group » in its menu. */
+  canCreateIn?: boolean
   voice?: CallView
   actions: RoomListRowActions
 }): ReactElement {
@@ -187,6 +199,14 @@ export const RoomListRow = memo(function RoomListRow({
             onLeft={() => {
               actions.left(id)
             }}
+            loadShareLink={actions.shareLink}
+            onCreateGroup={
+              canCreateIn
+                ? () => {
+                    actions.addTo(id, 'group')
+                  }
+                : undefined
+            }
           />
         )
       }
