@@ -313,6 +313,56 @@ describe('the summary under the name of a space', () => {
     expect(within(summaryOf('Projet')).getByText('5 unread')).toBeTruthy()
   })
 
+  /** Projet, with a mention waiting in Annonces. */
+  const mentioned = (): RoomListEntry[] =>
+    projet().map(entry =>
+      entry.room.name === 'Annonces'
+        ? { ...entry, unread: { unreadCount: 3, mentionCount: 1 } }
+        : entry
+    )
+  const mentionOf = (summary: HTMLElement): HTMLElement | null =>
+    within(summary)
+      .queryAllByRole('img', { name: /mention/i })
+      .find(element => element.textContent === '@') ?? null
+
+  it('folded with a mention, ends with « @ »: « 4 rooms · 5 unread · @ »', async () => {
+    await renderRooms(mentioned())
+
+    await fold('Projet', 'Annonces')
+
+    expect(summaryOf('Projet').textContent).toBe('4 rooms · 5 unread · @')
+    expect(mentionOf(summaryOf('Projet'))).not.toBeNull()
+  })
+
+  it('folded with a mention, in French: « 4 salons · 5 non lus · @ »', async () => {
+    await renderRooms(mentioned(), 'fr')
+    await screen.findByRole('button', { name: 'Masquer les salons de Projet' })
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Masquer les salons de Projet' })
+    )
+    await waitFor(() => {
+      expect(screen.queryByText('Annonces')).toBeNull()
+    })
+
+    expect(summaryOf('Projet').textContent).toBe('4 salons · 5 non lus · @')
+    expect(mentionOf(summaryOf('Projet'))).not.toBeNull()
+  })
+
+  it('folded without a mention, has no « @ »', async () => {
+    await renderRooms(projet())
+
+    await fold('Projet', 'Annonces')
+
+    expect(summaryOf('Projet').textContent).not.toContain('@')
+  })
+
+  it('open, shows no « @ » even with a mention under it', async () => {
+    await renderRooms(mentioned())
+
+    expect(summaryOf('Projet').textContent).toBe('4 rooms')
+  })
+
   it('folded with nothing unread, stays « 4 rooms »', async () => {
     await renderRooms([
       aSpace('Projet', now - 60 * MINUTE),
