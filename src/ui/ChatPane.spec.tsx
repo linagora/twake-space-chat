@@ -2253,12 +2253,13 @@ describe('ChatPane', () => {
           }
         })
       })
+      // The card under the root « Lunch plans » (D800: it no longer shows the last reply)
       const lunchCard = (): HTMLElement => {
-        const card = screen
-          .getAllByTestId('thread-card')
-          .find(each => each.textContent.includes('Pizza at noon'))
-        if (!card) throw new Error('no thread card for the lunch plans')
-        return card
+        const root = screen
+          .getAllByTestId('message')
+          .find(each => each.textContent.includes('Lunch plans'))
+        if (!root) throw new Error('no message « Lunch plans »')
+        return within(root).getByTestId('thread-card')
       }
       const inChannelView = async (
         onOpenThread = jest.fn()
