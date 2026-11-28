@@ -4,6 +4,8 @@
 // Intl.DateTimeFormat and read the storage of the tab for its draft. The
 // work of a render must not grow with the rows for these two; the chips must
 // still show the right rows.
+import { BroadcastChannel as NodeChannel } from 'node:worker_threads'
+
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen } from '@testing-library/react'
 import type * as ReactModule from 'react'
@@ -14,7 +16,7 @@ import { aRoom } from '@/test/builders'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { RoomList } from './RoomList'
-import { draftKey, saveDraft } from './drafts'
+import { draftKey, saveDraft, setDraftAccount, stopDraftSync } from './drafts'
 import { chatKeys } from './queries'
 
 // react-router 8 is ES modules only: the path is a store, as in RoomList.spec
@@ -272,6 +274,44 @@ describe('the cost of a render of the room list (#1359)', () => {
       fireEvent.click(chip('Spaces'))
       fireEvent.click(chip('rooms.viewAll'))
       expect(screen.queryByText('half written')).not.toBeNull()
+    } finally {
+      act(() => {
+        saveDraft(draftKey('!room2'), '')
+      })
+    }
+  })
+})
+
+// Review of #1359: the row reads its draft once per appearance or removal of
+// a draft. Another tab that goes on writing in a room not open here changes
+// the text of a draft that already shows (#930, D512): the row must show the
+// new text, not the one it read first
+describe('a draft another tab goes on writing (#930)', () => {
+  let other: NodeChannel
+  beforeAll(() => {
+    // jsdom has none: the one of Node, as the tabs of a browser
+    Object.assign(globalThis, { BroadcastChannel: NodeChannel })
+    setDraftAccount('@alice:example.org')
+    other = new NodeChannel('twake-chat.drafts')
+  })
+  afterAll(() => {
+    other.close()
+    stopDraftSync()
+  })
+
+  it('shows the new text of the draft in the row of a room not open', async () => {
+    saveDraft(draftKey('!room2'), 'half written')
+    try {
+      await renderList(12)
+      expect(await screen.findByText('half written')).toBeTruthy()
+      act(() => {
+        other.postMessage({
+          item: 'twake-chat.draft:@alice:example.org|!room2',
+          value: 'fully written now'
+        })
+      })
+      expect(await screen.findByText('fully written now')).toBeTruthy()
+      expect(screen.queryByText('half written')).toBeNull()
     } finally {
       act(() => {
         saveDraft(draftKey('!room2'), '')
