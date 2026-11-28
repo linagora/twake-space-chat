@@ -11556,7 +11556,7 @@ A of four (red label, accent label, pencil icon, chip).
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/wallpaper.ts`.
 
-## Dxxx. The menu item of the room info says what the panel is titled (issue #1479, 2026-11-28; amends D188)
+## D844. The menu item of the room info says what the panel is titled (issue #1479, 2026-11-28; amends D188)
 
 The « … » of the header said « Room info » (« View contact » in a direct message) and opened a panel titled « Group info ».
 
