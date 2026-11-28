@@ -1,17 +1,31 @@
 import { type Translate } from './useI18n'
 
-// One formatter per language and options, kept for the page: building an
-// Intl.DateTimeFormat costs far more than formatting with it, and the room
-// list formats a time for every row at each render (#1359).
-// ponytail: a formatter keeps the time zone of its creation; a change of the
-// zone of the system shows after a reload
+// One formatter per language, options and time zone, kept for the page:
+// building an Intl.DateTimeFormat costs far more than formatting with it, and
+// the room list formats a time for every row at each render (#1359)
 const dateFormats = new Map<string, Intl.DateTimeFormat>()
+
+// The zone of the system, read again only when its offset from UTC changes:
+// reading it builds a formatter, which the cache is there to avoid. A move to
+// a new zone shows at once (#1359 review).
+// ponytail: a move between two zones of the same offset at that moment
+// shows at the next change of offset; key on the zone read per call if it
+// matters
+let zone = { offset: Number.NaN, name: '' }
+
+function systemZone(): string {
+  const offset = new Date().getTimezoneOffset()
+  if (offset !== zone.offset) {
+    zone = { offset, name: Intl.DateTimeFormat().resolvedOptions().timeZone }
+  }
+  return zone.name
+}
 
 function dateFormat(
   locale: string,
   options: Intl.DateTimeFormatOptions
 ): Intl.DateTimeFormat {
-  const key = `${locale}|${JSON.stringify(options)}`
+  const key = `${locale}|${systemZone()}|${JSON.stringify(options)}`
   const kept = dateFormats.get(key)
   if (kept) return kept
   const made = new Intl.DateTimeFormat(locale, options)

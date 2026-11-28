@@ -8,7 +8,7 @@ import { draftKey, readDraft, useDraftsVersion } from './drafts'
  *
  * How: subscribes to the drafts with useDraftsVersion; the reader it returns
  * keeps what it read, and a new reader starts when a draft appears or goes,
- * or when the open room changes (the text left in a room is final once it is
+ * when another tab changes the text of one, or when the open room changes (the text left in a room is final once it is
  * left; the open room shows its draft in the composer, never in its row).
  * Before, every row read the storage at every render of the list, a chip
  * press included (#1359).
