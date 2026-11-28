@@ -96,3 +96,62 @@ describe('TomDirectory, the people search', () => {
     expect(sentSignal?.aborted).toBe(true)
   })
 })
+
+/*
+ * The people search answers as the user types: what ToM finds, and nobody
+ * when ToM fails or cannot be reached, so the search shows no one rather
+ * than an error (the port answers a list, never a failure).
+ */
+describe('TomDirectory, what the people search finds', () => {
+  const realFetch = global.fetch
+  let fetchMock: jest.Mock
+  const directory = new TomDirectory('https://tom', () => 'Bearer t')
+
+  beforeEach(() => {
+    fetchMock = jest.fn()
+    global.fetch = fetchMock
+  })
+
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  it('finds the people ToM matches, active ones first', async () => {
+    fetchMock.mockResolvedValue(
+      answer(200, {
+        matches: [{ uid: '@bob:tom', displayName: 'Bob Durand' }],
+        inactive_matches: [{ uid: '@carol:tom', displayName: 'Carol' }]
+      })
+    )
+
+    expect(await directory.fetchContacts('bo')).toEqual([
+      expect.objectContaining({
+        userId: '@bob:tom',
+        displayName: 'Bob Durand'
+      }),
+      expect.objectContaining({ userId: '@carol:tom', displayName: 'Carol' })
+    ])
+  })
+
+  it('finds nobody when ToM answers an error', async () => {
+    fetchMock.mockResolvedValue(
+      answer(500, { matches: [{ uid: '@bob:tom', displayName: 'Bob' }] })
+    )
+
+    expect(await directory.fetchContacts('bo')).toEqual([])
+  })
+
+  it('finds nobody when ToM cannot be reached', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+
+    expect(await directory.fetchContacts('bo')).toEqual([])
+  })
+
+  it('finds nobody, without failing, when the search is cancelled', async () => {
+    fetchMock.mockRejectedValue(new DOMException('aborted', 'AbortError'))
+
+    expect(
+      await directory.fetchContacts('bo', new AbortController().signal)
+    ).toEqual([])
+  })
+})
