@@ -8,7 +8,10 @@
 // - both: the icon and the number.
 // Grey for a « mentions only » room (D187), « @ » kept for a mention, the
 // dot of « Mark as unread » (D615) only when nothing else shows, the same on
-// a folded space or section. The totals still count the thread replies.
+// a folded section. The totals still count the thread replies.
+// A folded space (Clément, 2026-11-28, option A) draws no badge: its summary
+// says « 4 rooms · 2 unread · @ », the followed thread replies counted in
+// « N unread », « @ » only with a mention under it.
 //
 // From the port to the screen: the read state of a room goes through the use
 // cases into the real list. The thread icon is found as the badge is, a named
@@ -604,25 +607,46 @@ describe('a folded space follows the same shapes', () => {
     return { shown, repository }
   }
 
-  it('unread threads only under it: the thread icon, no number', async () => {
+  /** The line under the name of the folded space. */
+  const summary = (): HTMLElement =>
+    within(rowOf('Projet')).getByTestId('space-summary')
+
+  /** The « @ » of the summary, named as the « @ » badge of a row is. */
+  const mentionIn = (scope: HTMLElement): HTMLElement | null =>
+    within(scope)
+      .queryAllByRole('img', { name: /mention/i })
+      .find(element => element.textContent === '@') ?? null
+
+  /** The space row itself draws no badge: its summary tells it all. */
+  const expectNoMarks = (): void => {
+    const row = rowOf('Projet')
+    expect(threadIcon(row)).toBeNull()
+    expect(counts(row)).toEqual([])
+    expect(within(row).queryByTestId('unread-badge')).toBeNull()
+    expect(dot(row)).toBeNull()
+  }
+
+  it('unread threads only under it: their replies in « N unread », no thread icon', async () => {
     await showFolded([
       { name: 'Annonces', threads: [thread('$a', 2)] },
       { name: 'Dev', threads: [thread('$b', 1)] }
     ])
 
-    expect(badgesOf(rowOf('Projet'))).toEqual(THREAD_ONLY)
+    expect(summary().textContent).toBe('2 rooms · 3 unread')
+    expectNoMarks()
   })
 
-  it('both under it: the icon and the sum of the main timelines alone', async () => {
+  it('both under it: the main timelines and the followed replies in one sum', async () => {
     await showFolded([
       { name: 'Annonces', main: 2, threads: [thread('$a', 4)] },
       { name: 'Dev', main: 3 }
     ])
 
-    expect(badgesOf(rowOf('Projet'))).toEqual(both(5))
+    expect(summary().textContent).toBe('2 rooms · 9 unread')
+    expectNoMarks()
   })
 
-  it('only threads not followed or muted under it: nothing', async () => {
+  it('only threads not followed or muted under it: no unread', async () => {
     await showFolded([
       {
         name: 'Annonces',
@@ -633,87 +657,94 @@ describe('a folded space follows the same shapes', () => {
       }
     ])
 
-    expect(badgesOf(rowOf('Projet'))).toEqual(NOTHING)
+    expect(summary().textContent).toBe('1 room')
+    expectNoMarks()
   })
 
-  it('an unread thread of a « mentions only » room under it: the icon, no number', async () => {
+  it('the replies of a room at « Nothing » leave the sum whole', async () => {
     await showFolded([
-      { name: 'Annonces', level: 'mentions', threads: [thread('$a', 2)] }
+      { name: 'Annonces', main: 3 },
+      { name: 'Silent', level: 'none', threads: [thread('$a', 2)] }
     ])
 
-    expect(badgesOf(rowOf('Projet'))).toEqual(THREAD_ONLY)
+    expect(summary().textContent).toBe('2 rooms · 3 unread')
   })
 
-  it('a mention in a thread under it: « @ »', async () => {
+  it('no mention under it: no « @ »', async () => {
+    await showFolded([{ name: 'Annonces', main: 2 }])
+
+    expect(summary().textContent).not.toContain('@')
+    expect(mentionIn(rowOf('Projet'))).toBeNull()
+  })
+
+  it('a mention in a room under it: « · @ » after the unread, named a mention', async () => {
+    await showFolded([
+      { name: 'Annonces', main: 2, mainMentions: 1 },
+      { name: 'Dev', main: 1 }
+    ])
+
+    expect(summary().textContent).toBe('2 rooms · 3 unread · @')
+    expect(mentionIn(summary())).not.toBeNull()
+    expectNoMarks()
+  })
+
+  it('a mention in a thread under it: « @ » too', async () => {
     await showFolded([
       { name: 'Annonces', threads: [thread('$a', 2, { mentionCount: 1 })] }
     ])
 
-    expect(mentionMark(rowOf('Projet'))).not.toBeNull()
-    expect(counts(rowOf('Projet'))).toEqual([])
+    expect(summary().textContent).toBe('1 room · 2 unread · @')
+    expect(mentionIn(summary())).not.toBeNull()
   })
 
-  it.each<Level>(['none', 'mentions'])(
-    'the replies of a room that counts nothing (level %s) leave the number whole',
-    async level => {
-      await showFolded([
-        { name: 'Annonces', main: 3 },
-        { name: 'Silent', level, threads: [thread('$a', 2)] }
-      ])
+  it('« N unread » in primary and « @ » in the mention colour, each its own element', async () => {
+    await showFolded([{ name: 'Annonces', main: 2, mainMentions: 1 }])
 
-      expect(badgesOf(rowOf('Projet'))).toEqual(countOnly(3))
-    }
-  )
-
-  it('thread replies with no grey count leave the grey number of another room whole', async () => {
-    await showFolded([
-      { name: 'Annonces', level: 'mentions', main: 4 },
-      { name: 'Silent', level: 'none', threads: [thread('$a', 2)] }
-    ])
-
-    expect(badgesOf(rowOf('Projet'))).toEqual(countOnly(4))
+    const unread = within(summary()).getByText('2 unread')
+    const mention = mentionIn(summary())
+    if (!mention) throw new Error('no « @ »')
+    expect(unread.contains(mention)).toBe(false)
+    expect(mention.contains(unread)).toBe(false)
+    expect(coloursOf(unread)).toMatch(/palette-primary-/)
+    expect(coloursOf(mention)).toMatch(/palette-error-/)
+    expect(coloursOf(unread)).not.toMatch(/palette-error-/)
   })
 
-  it.each([
-    ['the grey number follows a new message', { main: 5 }, countOnly(5)],
-    [
-      'a grey message that is now a thread reply moves to the icon',
-      { main: 3, threads: [thread('$a', 1)] },
-      both(3)
-    ]
-  ])(
-    'in a « mentions only » room, while folded, %s',
-    async (_, change, expected) => {
-      const muted: Seed = { name: 'Annonces', level: 'mentions', main: 4 }
-      const { shown, repository } = await showFolded([muted])
-      expect(badgesOf(rowOf('Projet'))).toEqual(countOnly(4))
-      const next = repositoryOf([SPACE, channel({ ...muted, ...change })])
-      repository.fetchRoomReadStates = next.fetchRoomReadStates.bind(next)
-
-      await shown.refresh()
-
-      await waitFor(() => {
-        expect(badgesOf(rowOf('Projet'))).toEqual(expected)
-      })
-    }
-  )
-
-  it('a reply arriving in a followed thread while folded adds the icon, the number unchanged', async () => {
+  it('a reply arriving in a followed thread while folded raises « N unread »', async () => {
     const { shown, repository } = await showFolded([
       { name: 'Annonces', main: 3 }
     ])
-    expect(badgesOf(rowOf('Projet'))).toEqual(countOnly(3))
-    // The same room, with one thread more
+    expect(summary().textContent).toBe('1 room · 3 unread')
+    // The same room, with one followed thread more
     const next = repositoryOf([
       SPACE,
-      channel({ name: 'Annonces', main: 2, threads: [thread('$a', 1)] })
+      channel({ name: 'Annonces', main: 3, threads: [thread('$a', 2)] })
     ])
     repository.fetchRoomReadStates = next.fetchRoomReadStates.bind(next)
 
     await shown.refresh()
 
     await waitFor(() => {
-      expect(badgesOf(rowOf('Projet'))).toEqual(both(2))
+      expect(summary().textContent).toBe('1 room · 5 unread')
+    })
+    expectNoMarks()
+  })
+
+  it('a mention arriving while folded adds « @ »', async () => {
+    const { shown, repository } = await showFolded([
+      { name: 'Annonces', main: 1 }
+    ])
+    expect(mentionIn(rowOf('Projet'))).toBeNull()
+    const next = repositoryOf([
+      SPACE,
+      channel({ name: 'Annonces', main: 2, mainMentions: 1 })
+    ])
+    repository.fetchRoomReadStates = next.fetchRoomReadStates.bind(next)
+
+    await shown.refresh()
+
+    await waitFor(() => {
+      expect(summary().textContent).toBe('1 room · 2 unread · @')
     })
   })
 })

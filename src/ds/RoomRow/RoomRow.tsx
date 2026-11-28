@@ -142,6 +142,14 @@ export interface RoomRowProps {
    */
   draft?: { label: string; text: string }
   /**
+   * The line under the name of a space: « 4 rooms », then « · 5 unread » in
+   * primary and « · @ » named `mention` when folded (twake-on-matrix#3855).
+   * Comes before the last message.
+   */
+  summary?: { text: string; unread?: string; mention?: string }
+  /** The name in bold: a space, or a room with something unread in it. */
+  isNameBold?: boolean
+  /**
    * The row is an option of a listbox (Spotchat): the focus stays in the
    * field, which points at the selected row by this id.
    */
@@ -167,7 +175,7 @@ export interface RoomRowProps {
 }
 
 /** The indent of one level of spaces, in theme units (24 px). */
-const LEVEL_INDENT = 3
+export const LEVEL_INDENT = 3
 /**
  * The corners of a row of the left column, a pill of 12 px: spread into the
  * `sx` of its button. Four longhand properties, each a string: a number
@@ -413,6 +421,78 @@ function DraftLine({
 }
 
 /**
+ * The summary of a space under its name: « 4 rooms », and when folded
+ * « · 5 unread » in primary and « · @ » in the error colour, each its own
+ * element; the « @ » is named by `mention` (« 1 mention »), as the badge of
+ * a row is. A plain render of props; the colours are CSS variables of the
+ * theme.
+ *
+ * Used by: RoomRow (the line under the name of a space).
+ */
+function SummaryLine({
+  text,
+  unread,
+  mention,
+  fontSize
+}: {
+  text: string
+  unread?: string
+  mention?: string
+  fontSize: ReturnType<typeof rem>
+}): ReactElement {
+  const palette = useTheme().vars.palette
+  return (
+    <Typography
+      variant="caption"
+      component="div"
+      data-testid="space-summary"
+      // A row of parts: only « N rooms » gives way and ellipsizes; the
+      // unread count and the « @ » are never cut, at 320 px or under the
+      // text spacing of WCAG 1.4.12
+      sx={{
+        display: 'flex',
+        whiteSpace: 'nowrap',
+        fontWeight: 500,
+        fontSize,
+        color: palette.text.secondary
+      }}
+    >
+      <Box
+        component="span"
+        sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}
+      >
+        {text}
+      </Box>
+      {unread ? (
+        // `pre` keeps the spaces around « · », trimmed at the edge of a
+        // flex item otherwise
+        <Box component="span" sx={{ flexShrink: 0, whiteSpace: 'pre' }}>
+          {' · '}
+          <Box component="span" sx={{ color: palette.primary.main }}>
+            {unread}
+          </Box>
+        </Box>
+      ) : null}
+      {mention ? (
+        <Box component="span" sx={{ flexShrink: 0, whiteSpace: 'pre' }}>
+          {' · '}
+          <Box
+            component="span"
+            // Named as a picture, as the « @ » badge of a row: « @ » alone
+            // would not say a mention waits
+            role="img"
+            aria-label={mention}
+            sx={{ color: palette.error.main }}
+          >
+            @
+          </Box>
+        </Box>
+      ) : null}
+    </Typography>
+  )
+}
+
+/**
  * The kind of a room (space, channel, public, broadcast, voice) as a small
  * round badge on the bottom-right corner of its avatar, read or unread.
  * A plain render of props: its fill follows the hover, focus and selection
@@ -510,6 +590,8 @@ export function RoomRow({
   expander,
   detail,
   draft,
+  summary,
+  isNameBold = false,
   optionId,
   participants,
   isPressed,
@@ -550,7 +632,8 @@ export function RoomRow({
   const firstLine = preview ? firstPreviewLine(preview) : ''
   // Whether lines show under the name; the height does not depend on it
   const hasDetails =
-    Boolean(detail ?? draft ?? sender ?? preview) || Boolean(participants)
+    Boolean(detail ?? draft ?? summary ?? sender ?? preview) ||
+    Boolean(participants)
   // Typing or a draft takes the place of the last message
   // (truthiness, as the lines below test it: an empty detail is none)
   const hasNote = Boolean(detail) || Boolean(draft)
@@ -640,9 +723,10 @@ export function RoomRow({
             className={capitalisedName(name)}
             sx={{
               minWidth: 0,
-              // Medium, read or not, as the Figma list: the badge tells
+              // Medium, read or not, as the Figma list: the badge tells;
+              // bold in the card of a space (twake-on-matrix#3855)
               fontSize: rem(14),
-              fontWeight: 500,
+              fontWeight: isNameBold ? 700 : 500,
               letterSpacing: '0.25px',
               color: 'text.primary',
               // Nothing under it: centred on the row with its marks
@@ -757,6 +841,9 @@ export function RoomRow({
                 </Typography>
               ) : null}
               {draft && !detail ? <DraftLine {...draft} /> : null}
+              {summary && !hasNote ? (
+                <SummaryLine {...summary} fontSize={detailSize} />
+              ) : null}
               {participants && !hasNote ? participants : null}
               {(sender ?? preview) && !hasNote && !participants ? (
                 // One line under the name: who wrote, then the start of the
@@ -1019,7 +1106,8 @@ function SpaceChevron({
           fill="currentColor"
           aria-hidden
           style={{
-            transform: expander.isOpen ? undefined : 'rotate(-90deg)'
+            // expand_less while open, expand_more folded (#3855)
+            transform: expander.isOpen ? 'rotate(180deg)' : undefined
           }}
         />
       </IconAction>

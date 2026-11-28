@@ -35,12 +35,12 @@ const actions = {
   addTo: () => undefined
 }
 
-function renderRow(room: ReturnType<typeof aRoom>): void {
+function renderRow(room: ReturnType<typeof aRoom>, depth = 0): void {
   stubMediaBrowser()
   renderWithTheme(
     <RoomListRow
       entry={entryOf(room)}
-      depth={0}
+      depth={depth}
       isDense={false}
       query=""
       time={undefined}
@@ -92,5 +92,84 @@ describe('RoomListRow, a person who is gone (deactivated account)', () => {
 
     expect(screen.getByText('Team')).toBeTruthy()
     expect(screen.queryByTestId('ghost-avatar')).toBeNull()
+  })
+})
+
+/*
+ * Need of 2026-11-28 (Clément, the design of twake-on-matrix#3855): a space
+ * without picture and the rooms of its card show a rounded square, « # » for
+ * a room; a picture keeps its circle, and so does a direct message.
+ */
+describe('RoomListRow, the shape of the avatar', () => {
+  /** The avatar of the row: the only MUI avatar it draws. */
+  const avatar = (): Element => {
+    const found = document.querySelector('.MuiAvatar-root')
+    if (!found) throw new Error('no avatar')
+    return found
+  }
+  const isSquare = (): boolean =>
+    avatar().classList.contains('MuiAvatar-rounded')
+
+  it('a space without picture shows a rounded square', () => {
+    renderRow(aRoom({ id: '!s:x', name: 'Projet', isSpace: true }))
+
+    expect(isSquare()).toBe(true)
+  })
+
+  it('a room inside the card of a space shows « # » in a rounded square', () => {
+    renderRow(
+      aRoom({
+        id: '!r:x',
+        name: 'Dev',
+        kind: 'discussion',
+        parentSpaceIds: ['!s:x']
+      }),
+      1
+    )
+
+    expect(isSquare()).toBe(true)
+    expect(avatar().textContent).toBe('#')
+  })
+
+  it('a space with a picture keeps its circle', () => {
+    renderRow(
+      aRoom({
+        id: '!s:x',
+        name: 'Projet',
+        isSpace: true,
+        avatarUrl: 'mxc://x/pic'
+      })
+    )
+
+    expect(isSquare()).toBe(false)
+  })
+
+  it('a room of a space with a picture keeps its circle', () => {
+    renderRow(
+      aRoom({
+        id: '!r:x',
+        name: 'Dev',
+        kind: 'discussion',
+        parentSpaceIds: ['!s:x'],
+        avatarUrl: 'mxc://x/pic'
+      }),
+      1
+    )
+
+    expect(isSquare()).toBe(false)
+  })
+
+  it('a direct message outside any space keeps its circle', () => {
+    renderRow(direct())
+
+    expect(isSquare()).toBe(false)
+    expect(avatar().textContent).not.toBe('#')
+  })
+
+  it('a group outside any space keeps its round initials', () => {
+    renderRow(aRoom({ id: '!g:x', name: 'Team', kind: 'discussion' }))
+
+    expect(isSquare()).toBe(false)
+    expect(avatar().textContent).not.toBe('#')
   })
 })

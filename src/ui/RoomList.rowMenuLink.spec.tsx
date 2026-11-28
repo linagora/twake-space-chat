@@ -390,9 +390,8 @@ describe('« New group » in the menu of a space row', () => {
 
   it('is not offered on a space the user may not add a room to', async () => {
     renderList()
-    // The rights are known: the « + » of Alpha shows, the one of Beta not
-    await screen.findByRole('button', { name: 'Add to Alpha' })
-    expect(screen.queryByRole('button', { name: 'Add to Beta' })).toBeNull()
+    // The rights are known: the « Add a room » line of the open Alpha shows
+    await screen.findByRole('button', { name: 'Add a room to Alpha' })
 
     const menu = await rightClick('Beta')
 

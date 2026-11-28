@@ -64,6 +64,7 @@ import {
   type SectionTitleProps
 } from '@/ds/SectionTitle/SectionTitle'
 import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
+import { AddRoomRow, SpaceGroup } from '@/ds/SpaceGroup/SpaceGroup'
 import { Stack } from '@/ds/Stack/Stack'
 import { EditSquare } from '@/ds/icons'
 import { UNFOLD } from '@/ds/motion'
@@ -94,7 +95,7 @@ import {
 } from './queries'
 import { matchesRoom, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
-import { describeSpaceTime, describeTime, excerptAround } from './roomRowText'
+import { describeTime, excerptAround } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
 import { showToast } from './toasts'
 import { useCollapsingHeader } from './useCollapsingHeader'
@@ -552,14 +553,8 @@ export function RoomList(): ReactElement {
   const renderRow = (
     entry: RoomListEntry,
     depth: number,
-    // `time`: the one of a space, told by all it holds. A space with no
-    // time has none of its own either, so the fallback shows nothing new
-    space: {
-      isOpen?: boolean
-      canAddTo?: boolean
-      canCreateIn?: boolean
-      time?: string
-    } = {},
+    // The row of a space: its summary in place of a time (#3855)
+    space: { isOpen?: boolean; roomCount?: number; canCreateIn?: boolean } = {},
     isAssistant = false,
     parent?: RoomListEntry
   ): ReactElement => (
@@ -569,14 +564,18 @@ export function RoomList(): ReactElement {
       depth={depth}
       isDense={isDense}
       query={deferredFilter}
-      time={space.time ?? describeTime(entry, lang, display.clock)}
+      time={
+        space.roomCount === undefined
+          ? describeTime(entry, lang, display.clock)
+          : undefined
+      }
       clock={display.clock}
       {...lineUnderName(entry, parent)}
       isSelected={entry.room.id === selectedId}
       isChecked={selected ? selected.has(entry.room.id) : undefined}
       isAssistant={isAssistant}
       isOpen={space.isOpen}
-      canAddTo={space.canAddTo}
+      roomCount={space.roomCount}
       canCreateIn={space.canCreateIn}
       voice={voiceCalls.get(entry.room.id)}
       actions={rowActions}
@@ -613,13 +612,13 @@ export function RoomList(): ReactElement {
     const joinable = joinableUnder(id)
     // A space shows its chevron only when it holds rooms: nothing to fold
     const canFold = node.children.length > 0 || joinable.length > 0
-    return [
+    const rows = [
       renderRow(isOpen ? node.item : foldedEntry(node), depth, {
         isOpen: canFold ? isOpen : undefined,
-        canAddTo: depth === 0 && addableSpaces.has(id),
+        // Its joined rooms, a sub-space as one: the offers to join are not
+        roomCount: node.children.length,
         // The menu offers it on a sub-space too: its rights are known
-        canCreateIn: addableSpaces.has(id),
-        time: describeSpaceTime(node, lang, display.clock)
+        canCreateIn: addableSpaces.has(id)
       }),
       // What it holds folds and unfolds under it (D34): an item of the list
       // that holds a list, gone from the page once folded
@@ -655,9 +654,27 @@ export function RoomList(): ReactElement {
               }}
             />
           ))}
+          {/* Where the « + » of the row was, for whoever may add a room to
+              the space (`m.space.child`): never a refusal at the end (D822) */}
+          {addableSpaces.has(id) ? (
+            <AddRoomRow
+              label={t('rooms.addRoom')}
+              name={t('rooms.addRoomTo', { name: node.item.room.name || id })}
+              depth={depth + 1}
+              isDense={isDense}
+              onClick={() => {
+                rowActions.addTo(id)
+              }}
+            />
+          ) : null}
         </List>
       </Collapse>
     ]
+    // A space at the top and all it holds sit in one card (#3855); a
+    // sub-space draws its lines inside the card of its parent
+    return depth === 0
+      ? [<SpaceGroup key={`card:${id}`}>{rows}</SpaceGroup>]
+      : rows
   }
   // A section folds as a space does (D37); a search opens them all
   const sectionExpander = (

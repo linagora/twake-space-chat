@@ -11,7 +11,9 @@ export function NameAvatar({
   size,
   src,
   inButton = false,
-  ghost = false
+  ghost = false,
+  isRounded = false,
+  initials = getInitials(name)
 }: {
   name: string
   size: number
@@ -24,12 +26,16 @@ export function NameAvatar({
   inButton?: boolean
   /** The person of a deactivated account: a ghost, no picture, no initials. */
   ghost?: boolean
+  /** A rounded square, not a circle: a space or a channel (#3855). */
+  isRounded?: boolean
+  /** What it shows in place of the initials of the name (« # »). */
+  initials?: string
 }): ReactElement {
   if (ghost) return <GhostAvatar size={size} />
-  const initials = getInitials(name)
   return (
     <Avatar
       size={size}
+      variant={isRounded ? 'rounded' : 'circular'}
       color={nameToColor(name)}
       src={src}
       alt=""

@@ -11667,3 +11667,15 @@ Clément asked for the share link in the menu of a room row, and for a way to st
 - **Banner and pane**: the banner follows « Go to message », and a row of the menu.
 - **Lists in bubbles** get explicit bullets (circle, then square, in the shared text styles `ds/text.ts`), for the bubble, the pinned card and the pinned banner alike.
 - `src/ds/PinnedBanner/PinnedBanner.tsx`, `src/ds/PinnedCard/PinnedCard.tsx`, `src/ui/PinnedBar.tsx`, `src/ui/PinnedView.tsx`, `src/ui/InfoPanel.tsx`, `src/ds/text.ts`. The e2e of the bar (`e2e/tests/message-extras.e2e.ts`, `thread-pinned-bar.e2e.ts`) is nightly.
+
+## D852. The row of a space is a card with a summary (mockup given by Clément, 2026-11-28; reverses D777, updates D822, D625, D850)
+
+Clément gave a mockup of the room list: a space and its open rooms sit in one rounded card, with a summary line instead of a time and a badge. Same design as the Flutter client (linagora/twake-on-matrix#3855).
+
+- **Card**: a space and its open rooms are in one rounded card (`ds/SpaceGroup`); a sub-space is inside the card of its parent. Avatars are rounded squares, and a channel has « # ».
+- **Summary** under the name of the space: open, « N rooms »; folded, « N rooms · N unread · @ ». Unread is in the primary colour, « @ » in the error colour and only when a mention is waiting. Replies of the threads the user follows count in unread. Only « N rooms » ellipsizes: « · N unread » and « · @ » are never cut, at 320 px too.
+- **Removed from the space row**: the time (reverses D777), the unread badge (D625 put the count beside the chevron) and the « + » shown on hover (D822). Its menu keeps « Copy link » and « New group » (D850).
+- **« Add a room »**: the last line of an open space the user may add rooms to, a dashed « + » and the label « Add a room »; its accessible name is « Add a room to <space> ». It opens Create for that space, as the « + » did (D822: `?parent=`, four kinds, no contacts).
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: none; the order of the list is unchanged.
+- `src/ds/SpaceGroup`, `src/ds/RoomRow`, `src/ui/RoomList.tsx`, `src/ui/RoomListRow.tsx`, `src/ui/roomRowText.ts`; specs `src/ui/RoomList.spaceCard.spec.tsx`, `src/ui/RoomListRow.spec.tsx`, `src/ui/roomRowText.spec.ts`; e2e `e2e/tests/space-row-card.e2e.ts` (nightly).
