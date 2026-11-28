@@ -468,10 +468,24 @@ export function RoomList(): ReactElement {
     setAnchorId(null)
   }
 
-  const draftOf = (roomId: string): string | undefined => {
+  // The line under the name: who is typing, else the draft, else the space
+  // of a favourite (D219). The draft is its text alone: RoomListRow adds the
+  // label, so that its memo compares strings, not a new object every render
+  const lineUnderName = (
+    entry: RoomListEntry,
+    parent?: RoomListEntry
+  ): { detail?: string; draft?: string } => {
+    const typing = describeTyping(
+      entry.typing?.map(({ name }) => name) ?? [],
+      t,
+      entry.room.kind === 'direct'
+    )
+    if (typing) return { detail: typing }
     // The open room shows its draft in the composer
-    const draft = roomId === selectedId ? '' : readDraft(draftKey(roomId))
-    return draft === '' ? undefined : t('rooms.draft', { text: draft })
+    const draft =
+      entry.room.id === selectedId ? '' : readDraft(draftKey(entry.room.id))
+    if (draft !== '') return { draft }
+    return { detail: parent ? roomLabel(parent) : undefined }
   }
 
   // The same object on every render, calling the handlers of the last one:
@@ -537,15 +551,7 @@ export function RoomList(): ReactElement {
       query={deferredFilter}
       time={space.time ?? describeTime(entry, lang, display.clock)}
       clock={display.clock}
-      detail={
-        describeTyping(
-          entry.typing?.map(({ name }) => name) ?? [],
-          t,
-          entry.room.kind === 'direct'
-        ) ??
-        draftOf(entry.room.id) ??
-        (parent ? roomLabel(parent) : undefined)
-      }
+      {...lineUnderName(entry, parent)}
       isSelected={entry.room.id === selectedId}
       isChecked={selected ? selected.has(entry.room.id) : undefined}
       isAssistant={isAssistant}

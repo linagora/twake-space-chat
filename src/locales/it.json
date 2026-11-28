@@ -94,7 +94,7 @@
     "emptySearch": "Nessuna conversazione trovata.",
     "loadingMore": "Caricamento di %{smart_count} altra conversazione… |||| Caricamento di altre %{smart_count} conversazioni…",
     "found": "%{smart_count} conversazione trovata |||| %{smart_count} conversazioni trovate",
-    "draft": "Bozza: %{text}",
+    "draft": "Bozza:",
     "orderChoice": {
       "sections": "Raggruppa per tipo, con titoli",
       "recent": "Prima i più recenti"

@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type * as ReactModule from 'react'
 import { createElement } from 'react'
 
@@ -115,9 +115,11 @@ const mockDisplay = {
 jest.mock('./displayPreferences', () => ({
   useDisplayPreferences: () => mockDisplay
 }))
+// The drafts saved per room, by the key of the room (its id here)
+const mockDrafts = new Map<string, string>()
 jest.mock('./drafts', () => ({
   draftKey: (roomId: string) => roomId,
-  readDraft: () => '',
+  readDraft: (key: string) => mockDrafts.get(key) ?? '',
   useDraftsVersion: () => 0
 }))
 const mockNoCalls = new Map()
@@ -176,6 +178,39 @@ async function renderList(): Promise<QueryClient> {
 describe('RoomList', () => {
   afterEach(() => {
     mockFolders.folders.length = 0
+    mockDrafts.clear()
+  })
+
+  // Clément, 2026-11-28: a draft reads « Draft: half written » in its row, the
+  // label in the red of errors, the text after it upright.
+  it('a room with a saved draft shows its label in red and its text upright', async () => {
+    mockDrafts.set('!room3', 'half written')
+    await renderList()
+
+    const row = screen
+      .getAllByTestId('room-row')
+      .find(candidate => candidate.textContent.includes('Room 3'))
+    if (!row) throw new Error('no row for Room 3')
+    const text = within(row).getByText('half written')
+    const styleOf = (
+      element: Element,
+      property: 'color' | 'fontStyle'
+    ): string => {
+      for (let at: Element | null = element; at; at = at.parentElement) {
+        const value = getComputedStyle(at)[property]
+        if (value) return value
+      }
+      return ''
+    }
+    expect(styleOf(text, 'fontStyle')).not.toBe('italic')
+    // The label: a part of the same line, before the text, in red
+    const line = text.parentElement
+    if (!line) throw new Error('the draft has no line')
+    const label = [...line.children].find(part => part !== text)
+    if (!label) throw new Error('the draft has no label of its own')
+    expect(label.textContent).not.toBe('')
+    expect(styleOf(label, 'color')).toBe('var(--twake-palette-error-main)')
+    expect(line.textContent.endsWith('half written')).toBe(true)
   })
 
   // Clément, 2026-11-19: the selected row is as far from the left edge as from
