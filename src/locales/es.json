@@ -283,7 +283,7 @@
     "unsave": "Quitar de guardados",
     "messageSaved": "Mensaje guardado",
     "viewSaved": "Ver",
-    "pinnedOf": "Mensaje fijado %{index} de %{count}",
+    "pinnedOf": "%{index}/%{count}",
     "versions": "Historial de ediciones",
     "versionsTitle": "Historial de ediciones",
     "versionsFailed": "No se pudo cargar el historial de ediciones.",

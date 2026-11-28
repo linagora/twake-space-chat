@@ -283,7 +283,7 @@
     "unsave": "Retirer des enregistrés",
     "messageSaved": "Message enregistré",
     "viewSaved": "Voir",
-    "pinnedOf": "Message épinglé %{index} sur %{count}",
+    "pinnedOf": "%{index}/%{count}",
     "versions": "Historique des modifications",
     "versionsTitle": "Historique des modifications",
     "versionsFailed": "Impossible de charger l'historique des modifications.",

@@ -283,7 +283,7 @@
     "unsave": "Aus Gespeichertem entfernen",
     "messageSaved": "Nachricht gespeichert",
     "viewSaved": "Anzeigen",
-    "pinnedOf": "Angehefteter Beitrag %{index} von %{count}",
+    "pinnedOf": "%{index}/%{count}",
     "versions": "Bearbeitungsverlauf",
     "versionsTitle": "Bearbeitungsverlauf",
     "versionsFailed": "Der Bearbeitungsverlauf konnte nicht geladen werden.",

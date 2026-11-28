@@ -283,7 +283,7 @@
     "unsave": "Rimuovi dai salvati",
     "messageSaved": "Messaggio salvato",
     "viewSaved": "Visualizza",
-    "pinnedOf": "Messaggio fissato %{index} di %{count}",
+    "pinnedOf": "%{index}/%{count}",
     "versions": "Cronologia modifiche",
     "versionsTitle": "Cronologia modifiche",
     "versionsFailed": "Impossibile caricare la cronologia delle modifiche.",
