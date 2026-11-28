@@ -143,9 +143,10 @@ export interface RoomRowProps {
   draft?: { label: string; text: string }
   /**
    * The line under the name of a space: « 4 rooms », then « · 5 unread » in
-   * primary when folded (twake-on-matrix#3855). Comes before the last message.
+   * primary and « · @ » named `mention` when folded (twake-on-matrix#3855).
+   * Comes before the last message.
    */
-  summary?: { text: string; unread?: string }
+  summary?: { text: string; unread?: string; mention?: string }
   /** The name in bold: a space, or a room with something unread in it. */
   isNameBold?: boolean
   /**
@@ -421,18 +422,22 @@ function DraftLine({
 
 /**
  * The summary of a space under its name: « 4 rooms », and when folded
- * « · 5 unread », that part its own element in primary. A plain render of
- * props; the colours are CSS variables of the theme.
+ * « · 5 unread » in primary and « · @ » in the error colour, each its own
+ * element; the « @ » is named by `mention` (« 1 mention »), as the badge of
+ * a row is. A plain render of props; the colours are CSS variables of the
+ * theme.
  *
  * Used by: RoomRow (the line under the name of a space).
  */
 function SummaryLine({
   text,
   unread,
+  mention,
   fontSize
 }: {
   text: string
   unread?: string
+  mention?: string
   fontSize: ReturnType<typeof rem>
 }): ReactElement {
   const palette = useTheme().vars.palette
@@ -450,6 +455,21 @@ function SummaryLine({
           {' · '}
           <Box component="span" sx={{ color: palette.primary.main }}>
             {unread}
+          </Box>
+        </>
+      ) : null}
+      {mention ? (
+        <>
+          {' · '}
+          <Box
+            component="span"
+            // Named as a picture, as the « @ » badge of a row: « @ » alone
+            // would not say a mention waits
+            role="img"
+            aria-label={mention}
+            sx={{ color: palette.error.main }}
+          >
+            @
           </Box>
         </>
       ) : null}

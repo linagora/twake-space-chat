@@ -1,8 +1,6 @@
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { describeEmote } from '@/domain/message'
 import { type NotificationLevel } from '@/domain/notifications'
-import { splitShownUnread } from '@/domain/readState'
-import { type SpaceNode } from '@/domain/spaceTree'
 import { findMatches } from '@/ds/Highlight/findMatches'
 import { type RoomRowProps } from '@/ds/RoomRow/RoomRow'
 
@@ -76,7 +74,7 @@ export function describeLastMessage(
 /**
  * The instant the time of a row tells: when the last message was sent, or
  * when the room last moved for a list kept by the last session, which holds
- * no message. The one decision behind `describeTime` and `describeSpaceTime`.
+ * no message.
  */
 function shownInstant(entry: RoomListEntry): number {
   const last = entry.lastMessage as RoomListEntry['lastMessage'] | undefined
@@ -105,37 +103,13 @@ export function describeTime(
   return formatInstant(shownInstant(entry), lang, clock)
 }
 
-/** The most recent instant among a space and all it holds, sub-spaces too. */
-function latestInstant(node: SpaceNode<RoomListEntry>): number {
-  return Math.max(shownInstant(node.item), ...node.children.map(latestInstant))
-}
-
 /**
- * The time on the row of a space: the one of the most recent message among
- * the space and the rooms under it, sub-spaces included. A space sits in the
- * list where its newest channel would (D190); with its own time it read as
- * older than the rows around it.
- *
- * Walks the tree under the node, each call. A pure function of the node, no
- * React involved.
- *
- * Used by: RoomList (`renderSpace`, for top spaces and sub-spaces).
- */
-export function describeSpaceTime(
-  node: SpaceNode<RoomListEntry>,
-  lang: string,
-  clock: ClockFormat
-): string | undefined {
-  // ponytail: each sub-space walks its own subtree again, so rooms x depth
-  // of nesting; hand the instant up from the children if deep trees show up
-  return formatInstant(latestInstant(node), lang, clock)
-}
-
-/**
- * The line under the name of a space (twake-on-matrix#3855): « 4 rooms »,
- * the rows under it in its card; folded, « 5 unread » too, the messages of
- * the main timelines its folded entry counts (`foldedSpaceEntry`). Open, its
- * rooms tell their own unread. A pure function of its arguments.
+ * The line under the name of a space (twake-on-matrix#3855, option A):
+ * « 4 rooms », the rows under it in its card; folded, « 5 unread » and « @ »
+ * too, read from the counts its folded entry sums (`foldedSpaceEntry`): the
+ * main timelines and the replies of followed threads, rooms that count
+ * nothing left out, as the totals of the list. Open, its rooms tell their
+ * own unread. A pure function of its arguments.
  *
  * Used by: RoomListRow (the row of a space).
  */
@@ -144,13 +118,19 @@ export function describeSpaceSummary(
   roomCount: number,
   isFolded: boolean,
   t: ReturnType<typeof useI18n>['t']
-): { text: string; unread?: string } {
-  const { mainCount } = splitShownUnread(entry)
+): { text: string; unread?: string; mention?: string } {
+  const { unreadCount, mentionCount } = entry.unread
+  const text = t('rooms.spaceRooms', { smart_count: roomCount })
+  if (!isFolded) return { text }
   return {
-    text: t('rooms.spaceRooms', { smart_count: roomCount }),
+    text,
     unread:
-      isFolded && mainCount > 0
-        ? t('rooms.spaceUnread', { smart_count: mainCount })
+      unreadCount > 0
+        ? t('rooms.spaceUnread', { smart_count: unreadCount })
+        : undefined,
+    mention:
+      mentionCount > 0
+        ? t('activity.mentionCount', { smart_count: mentionCount })
         : undefined
   }
 }
