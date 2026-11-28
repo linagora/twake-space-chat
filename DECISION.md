@@ -11658,3 +11658,12 @@ Clément asked for the share link in the menu of a room row, and for a way to st
 - **Matrix spec** (D418): unchanged, the room still goes in with `m.space.child` / `m.space.parent`.
 - **Risk**: none beyond D162 and D822.
 - `src/ui/RoomRowMenu.tsx`, `src/ui/RoomListRow.tsx`, `src/ui/RoomList.tsx`, `src/ui/CreateRoomScreen.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx` (`isDisabled`); e2e `room-row-menu-link.e2e.ts`.
+
+## D851. Pinned messages: a stepper banner, a numbered quick menu and folded cards (asked by Clément, 2026-11-28; updates D229, D461, D647)
+
+- **Banner**: a segmented stepper (at most 4 segments, the current one filled), then « Pinned message » and, apart, « 1/5 » (spoken « 1 of 5 »). No button on the right. The hover hugs the content, as the title of the header does.
+- **One pin**: a click goes to it. **Two or more**: a click opens a quick menu, « Pinned · N », one numbered row per pin (author · age), the current row selected, and « See all », which opens the pane (D461).
+- **Pane**: one folded card per pin (body on 3 lines, « Read all » / « Show less », « Go to message », an Unpin icon), the body rendered as in the bubble (D647). « Back » closes the pane.
+- **Banner and pane**: the banner follows « Go to message », and a row of the menu.
+- **Lists in bubbles** get explicit bullets (circle, then square, in the shared text styles `ds/text.ts`), for the bubble, the pinned card and the pinned banner alike.
+- `src/ds/PinnedBanner/PinnedBanner.tsx`, `src/ds/PinnedCard/PinnedCard.tsx`, `src/ui/PinnedBar.tsx`, `src/ui/PinnedView.tsx`, `src/ui/InfoPanel.tsx`, `src/ds/text.ts`. The e2e of the bar (`e2e/tests/message-extras.e2e.ts`, `thread-pinned-bar.e2e.ts`) is nightly.

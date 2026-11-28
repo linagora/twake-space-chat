@@ -340,9 +340,15 @@ export function InfoPanel({
       <PinnedView
         roomId={roomId}
         onShown={isPaneAlone ? onClose : () => undefined}
-        onBack={() => {
-          setIsShowingPins(false)
-        }}
+        // Opened by « See all » of the banner, the user never saw the
+        // Group info: back closes the pane, back to the conversation
+        onBack={
+          startsWithPins
+            ? onClose
+            : () => {
+                setIsShowingPins(false)
+              }
+        }
       />
     )
   }
