@@ -997,7 +997,10 @@
   "crash": {
     "title": "Si è verificato un errore",
     "text": "L'app ha riscontrato un problema. Ricarica la pagina per continuare.",
-    "reload": "Ricarica"
+    "reload": "Ricarica",
+    "unanswered": "Il server non ha risposto. Controlla la connessione e riprova.",
+    "retry": "Riprova",
+    "retrying": "Nuovo tentativo…"
   },
   "call": {
     "title": "Chiamata",

@@ -73,6 +73,10 @@ export function AppBar({
             component="img"
             src="/twake-chat-logo.svg"
             alt="Twake Chat"
+            // Its size before it loads (1193 × 221 at 28 px high): the bar
+            // does not shift when it comes (Lighthouse, CLS)
+            width={151}
+            height={28}
             sx={theme => ({
               display: 'block',
               height: 28,

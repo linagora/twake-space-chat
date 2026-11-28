@@ -6,7 +6,12 @@ import { parseMatrixUserId } from '@/domain/roomManagement'
 import { normalizeForSearch } from '@/domain/search'
 
 import { useChatApp } from './chatAppContext'
-import { chatKeys, addressBookQuery, roomListQuery } from './queries'
+import {
+  chatKeys,
+  addressBookQuery,
+  contactSearchQuery,
+  roomListQuery
+} from './queries'
 
 /** The directory search of `text`, which the list waits for (D187). */
 export const contactSearchKey = chatKeys.contacts
@@ -45,11 +50,9 @@ export function useContactChoices(query: string, isOn = true): Contact[] {
     enabled: isOn && bookQuery.enabled
   })
   const text = query.trim()
-  const { data: found = [] } = useQuery({
-    queryKey: contactSearchKey(accountKey, text),
-    enabled: app.contacts.searchContacts !== null && text.length >= 2,
-    queryFn: () => app.contacts.searchContacts?.(text, 'keyboard') ?? []
-  })
+  const { data: found = [] } = useQuery(
+    contactSearchQuery(app, accountKey, text)
+  )
   const gone = useGonePeers()
   return pickChoices(book, found, text, userId).filter(
     ({ userId: id }) => !gone.has(id)
