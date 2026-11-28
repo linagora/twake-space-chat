@@ -11648,7 +11648,7 @@ Measured by twake-frontperf: a chip of the room list (176 rooms) blocked up to 1
 
 - Each image of an album keeps its own menu (on hover, and by a long press on a touch screen, D802); no single menu for the whole album. Issue #1311 is closed without change.
 
-## D850. Pinned messages: a stepper banner, a numbered quick menu and folded cards (asked by Clément, 2026-11-28; updates D229, D461, D647)
+## D851. Pinned messages: a stepper banner, a numbered quick menu and folded cards (asked by Clément, 2026-11-28; updates D229, D461, D647)
 
 - **Banner**: a segmented stepper (at most 4 segments, the current one filled), then « Pinned message » and, apart, « 1/5 » (spoken « 1 of 5 »). No button on the right. The hover hugs the content, as the title of the header does.
 - **One pin**: a click goes to it. **Two or more**: a click opens a quick menu, « Pinned · N », one numbered row per pin (author · age), the current row selected, and « See all », which opens the pane (D461).
