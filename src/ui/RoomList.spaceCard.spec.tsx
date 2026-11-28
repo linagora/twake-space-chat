@@ -545,6 +545,54 @@ describe('« Add a room » at the end of the card', () => {
     })
   })
 
+  // ui-auditor, 2026-11-28: every line had the same accessible name. Its
+  // name names the space, its visible text stays « Add a room ».
+  it('is named « Add a room to <space> », and still reads « Add a room »', async () => {
+    await renderRooms(projet())
+
+    const line = await waitFor(() =>
+      within(cardOf('Projet')).getByRole('button', {
+        name: 'Add a room to Projet'
+      })
+    )
+    expect(line.textContent).toBe('Add a room')
+  })
+
+  it('is named « Ajouter un salon dans <space> » in French', async () => {
+    await renderRooms(projet(), 'fr')
+
+    const line = await waitFor(() =>
+      within(cardOf('Projet')).getByRole('button', {
+        name: 'Ajouter un salon dans Projet'
+      })
+    )
+    expect(line.textContent).toBe('Ajouter un salon')
+  })
+
+  it('with a sub-space, each line names its own space', async () => {
+    await renderRooms([
+      aSpace('Projet', now - 60 * MINUTE),
+      aChannel('Annonces', now - 5 * MINUTE, 'Projet'),
+      listed('Equipe', now - 4 * MINUTE, {
+        isSpace: true,
+        parentSpaceIds: ['!Projet']
+      }),
+      aChannel('Dev', now - 3 * MINUTE, 'Equipe')
+    ])
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Add a room to Projet' })
+      ).toBeTruthy()
+      expect(
+        screen.getByRole('button', { name: 'Add a room to Equipe' })
+      ).toBeTruthy()
+    })
+    expect(
+      screen.queryAllByRole('button', { name: /^Add a room$/ })
+    ).toHaveLength(0)
+  })
+
   it('is not there for a member who may not add a room', async () => {
     mockPermissions.canAddChildren = false
     await renderRooms(projet())

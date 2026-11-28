@@ -196,3 +196,93 @@ test('folded, a mention under the space ends its line with « · @ », and follo
   expect(colours.unread).toBe(colours.primary)
   expect(colours.mention).toBe(colours.error)
 })
+
+// ui-auditor, 2026-11-28: at 320 px the folded summary was cut from its end,
+// the « @ » first. « · N unread » and « · @ » are never cut; only « N rooms »
+// ellipsizes. Also under the text spacing of WCAG 1.4.12.
+test('at 320 px, the « @ » and the unread count of a folded space stay whole, also with WCAG text spacing', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const space = `Narrow card ${stamp}`
+  const named = `Narrow one ${stamp}`
+  const { spaceId, channelId } = await createSpaceWithChannel(space, named)
+  await addChannelToSpace(spaceId, `Narrow two ${stamp}`)
+  await addChannelToSpace(spaceId, `Narrow three ${stamp}`)
+  await addChannelToSpace(spaceId, `Narrow four ${stamp}`)
+  await aliceInvitesBob(channelId)
+  await bobMentionsAlice(channelId, `alice, look ${stamp}`)
+  for (const text of ['one', 'two']) await bobSays(channelId, text)
+
+  await signIn(fixtures)
+  await browser.setViewport({ width: 320, height: 640 })
+  const row = (name: string) =>
+    screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row(named)).toBeVisible({ timeout: 30_000 })
+  await screen
+    .getByRole('button', { name: `Hide the rooms of ${space}` })
+    .click()
+  await expect(row(named)).toHaveCount(0)
+  const summary = row(space).first().getByTestId('space-summary')
+  await expect(summary).toHaveText('4 rooms · 3 unread · @', {
+    timeout: 30_000
+  })
+
+  /** Where the « @ » and « 3 unread » end, against the end of the summary. */
+  const measure = () =>
+    browser.evaluate((name: string) => {
+      const line = [
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-testid="space-summary"]'
+        )
+      ].find(element =>
+        element
+          .closest('[data-testid="space-card"]')
+          ?.textContent.includes(name)
+      )
+      const part = (text: string) => {
+        const element = [
+          ...(line?.querySelectorAll<HTMLElement>('*') ?? [])
+        ].find(found => found.textContent === text)
+        if (!element) return null
+        const box = element.getBoundingClientRect()
+        return {
+          right: box.right,
+          width: box.width,
+          clipped: element.scrollWidth > element.clientWidth,
+          hidden: getComputedStyle(element).visibility === 'hidden'
+        }
+      }
+      return {
+        right: line ? line.getBoundingClientRect().right : null,
+        mention: part('@'),
+        unread: part('3 unread')
+      }
+    }, space)
+  const expectWhole = async () => {
+    const found = await measure()
+    expect(found.right).not.toBeNull()
+    for (const part of [found.mention, found.unread]) {
+      expect(part).not.toBeNull()
+      expect(part!.width).toBeGreaterThan(0)
+      expect(part!.hidden).toBe(false)
+      expect(part!.clipped).toBe(false)
+      expect(part!.right).toBeLessThanOrEqual(found.right! + 0.5)
+    }
+  }
+  await expectWhole()
+
+  // WCAG 1.4.12 text spacing, as the bookmarklet of the W3C injects it
+  await browser.evaluate(() => {
+    const style = document.createElement('style')
+    style.textContent = `* {
+      line-height: 1.5 !important;
+      letter-spacing: 0.12em !important;
+      word-spacing: 0.16em !important;
+    }
+    p { margin-bottom: 2em !important; }`
+    document.head.appendChild(style)
+  })
+  await expectWhole()
+
+  await browser.setViewport({ width: 1280, height: 720 })
+})
