@@ -26,6 +26,20 @@ const makeStateEvent = (
   origin_server_ts: 0
 })
 
+const MODERATOR = '@mod:twake.app'
+
+/** Alice owns the room (100, `isRoomOwner`), the moderator is at 50. */
+const OWNER_POWER_LEVELS = makeStateEvent('m.room.power_levels', {
+  users: { '@alice:twake.app': 100, [MODERATOR]: 50 }
+})
+
+/** A state event of the room, as this member sent it. */
+const sentBy = (sender: string, event: IStateEvent): IStateEvent => ({
+  ...event,
+  sender,
+  event_id: `${event.event_id}-${sender}`
+})
+
 const makeMessage = (
   eventId: string,
   threadRootId?: string
@@ -189,6 +203,7 @@ describe('normalizeSlidingSyncRoom', () => {
       ROOM_ID,
       makeRoomData({
         required_state: [
+          OWNER_POWER_LEVELS,
           makeStateEvent('app.twake.chat.gifs', { enabled: false })
         ]
       })
@@ -214,6 +229,7 @@ describe('normalizeSlidingSyncRoom', () => {
       ROOM_ID,
       makeRoomData({
         required_state: [
+          OWNER_POWER_LEVELS,
           makeStateEvent('app.twake.chat.scribe', { enabled: true })
         ]
       })
@@ -232,6 +248,209 @@ describe('normalizeSlidingSyncRoom', () => {
     expect(on.room.scribeOn).toBe(true)
     expect(kept.room.scribeOn).toBe(true)
     expect(off.room.scribeOn).toBeUndefined()
+  })
+
+  // Issue #1375: the rule « only the owner » held in the screen alone; a
+  // moderator, or another client, wrote the state and the Scribe was on
+  describe('a switch of the owner set by someone else (D215, D146)', () => {
+    const scribeOn = makeStateEvent('app.twake.chat.scribe', { enabled: true })
+    const gifsOff = makeStateEvent('app.twake.chat.gifs', { enabled: false })
+
+    it('keeps the Scribe off when a moderator turned it on', () => {
+      const { room } = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({
+          required_state: [
+            makeStateEvent('m.room.encryption', {}),
+            sentBy(MODERATOR, scribeOn),
+            OWNER_POWER_LEVELS
+          ]
+        })
+      )
+
+      expect(room.scribeOn).toBeUndefined()
+    })
+
+    it('turns the Scribe on when the owner did, whatever the order of the state', () => {
+      const { room } = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({
+          required_state: [
+            makeStateEvent('m.room.encryption', {}),
+            scribeOn,
+            OWNER_POWER_LEVELS
+          ]
+        })
+      )
+
+      expect(room.scribeOn).toBe(true)
+    })
+
+    it('judges a later response by the power levels of an earlier one', () => {
+      const first = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({ required_state: [OWNER_POWER_LEVELS] })
+      )
+      const byModerator = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        { required_state: [sentBy(MODERATOR, scribeOn)] },
+        first
+      )
+      const byOwner = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        { required_state: [scribeOn] },
+        byModerator
+      )
+
+      expect(byModerator.room.scribeOn).toBeUndefined()
+      expect(byOwner.room.scribeOn).toBe(true)
+    })
+
+    // The switch is judged against the owners of now, on every response
+    const ALICE_DEMOTED = makeStateEvent('m.room.power_levels', {
+      users: { '@alice:twake.app': 50, [MODERATOR]: 100 }
+    })
+    const MODERATOR_PROMOTED = makeStateEvent('m.room.power_levels', {
+      users: { '@alice:twake.app': 100, [MODERATOR]: 100 }
+    })
+
+    it('turns the Scribe off when its owner is no longer an owner', () => {
+      const on = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({ required_state: [scribeOn, OWNER_POWER_LEVELS] })
+      )
+      const demoted = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        { required_state: [ALICE_DEMOTED] },
+        on
+      )
+
+      expect(on.room.scribeOn).toBe(true)
+      expect(demoted.room.scribeOn).toBeUndefined()
+    })
+
+    it('turns the Scribe on once the moderator who asked for it becomes an owner', () => {
+      const asked = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({
+          required_state: [sentBy(MODERATOR, scribeOn), OWNER_POWER_LEVELS]
+        })
+      )
+      const promoted = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        { required_state: [MODERATOR_PROMOTED] },
+        asked
+      )
+
+      expect(asked.room.scribeOn).toBeUndefined()
+      expect(promoted.room.scribeOn).toBe(true)
+    })
+
+    it('gives the GIFs back when their owner is no longer an owner', () => {
+      const off = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({ required_state: [gifsOff, OWNER_POWER_LEVELS] })
+      )
+      const demoted = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        { required_state: [ALICE_DEMOTED] },
+        off
+      )
+
+      expect(off.room.gifsOff).toBe(true)
+      expect(demoted.room.gifsOff).toBeUndefined()
+    })
+
+    it('turns the GIFs off once the moderator who asked for it becomes an owner', () => {
+      const asked = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({
+          required_state: [sentBy(MODERATOR, gifsOff), OWNER_POWER_LEVELS]
+        })
+      )
+      const promoted = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        { required_state: [MODERATOR_PROMOTED] },
+        asked
+      )
+
+      expect(asked.room.gifsOff).toBeUndefined()
+      expect(promoted.room.gifsOff).toBe(true)
+    })
+
+    it('turns the Scribe on for a creator of a room v12, above every level', () => {
+      const { room } = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({
+          required_state: [
+            makeStateEvent('m.room.create', { room_version: '12' }),
+            makeStateEvent('m.room.power_levels', {
+              users: { [MODERATOR]: 50 }
+            }),
+            scribeOn
+          ]
+        })
+      )
+
+      expect(room.scribeOn).toBe(true)
+    })
+
+    it('turns the Scribe on for an additional creator of a room v12, above every level', () => {
+      const { room } = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({
+          required_state: [
+            makeStateEvent('m.room.create', {
+              room_version: '12',
+              additional_creators: [MODERATOR]
+            }),
+            makeStateEvent('m.room.power_levels', {
+              users: { [MODERATOR]: 50 }
+            }),
+            sentBy(MODERATOR, scribeOn)
+          ]
+        })
+      )
+
+      expect(room.scribeOn).toBe(true)
+    })
+
+    it('keeps the Scribe off for the creator of a room without a version (v1) below the top level', () => {
+      const { room } = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({
+          required_state: [
+            makeStateEvent('m.room.create', {}),
+            makeStateEvent('m.room.power_levels', {
+              users: { '@alice:twake.app': 50 }
+            }),
+            scribeOn
+          ]
+        })
+      )
+
+      expect(room.scribeOn).toBeUndefined()
+    })
+
+    it('keeps the GIFs when a moderator turned them off', () => {
+      const { room } = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({
+          required_state: [sentBy(MODERATOR, gifsOff), OWNER_POWER_LEVELS]
+        })
+      )
+
+      expect(room.gifsOff).toBeUndefined()
+    })
+
+    it('turns the GIFs off when the owner did', () => {
+      const { room } = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({ required_state: [gifsOff, OWNER_POWER_LEVELS] })
+      )
+
+      expect(room.gifsOff).toBe(true)
+    })
   })
 
   it('maps a direct room and a space', () => {

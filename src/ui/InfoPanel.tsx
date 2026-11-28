@@ -34,6 +34,7 @@ import {
 import { mayPostIn } from '@/domain/conversationView'
 import { type NotificationLevel } from '@/domain/notifications'
 import { shareLinkOf } from '@/domain/permalink'
+import { infoKindOf } from '@/domain/room'
 import { Arriving } from '@/ds/Arriving/Arriving'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import {
@@ -190,8 +191,13 @@ export function InfoPanel({
   })
   const contactEmail = person?.emails[0]
   // A person of the address book of the user is renamed there (ToM keeps
-  // the name only: the e-mail and phone are theirs)
-  const { data: addressBook = [] } = useQuery(addressBookQuery(app, accountKey))
+  // the name only: the e-mail and phone are theirs). Read for a direct room
+  // only: the whole book is the slowest request of ToM (#1362)
+  const bookQuery = addressBookQuery(app, accountKey)
+  const { data: addressBook = [] } = useQuery({
+    ...bookQuery,
+    enabled: contact !== undefined && bookQuery.enabled
+  })
   const contactEntry = addressBook.find(
     entry => entry.userId === contact?.userId
   )
@@ -243,16 +249,7 @@ export function InfoPanel({
     isPhotoLarge ? (info?.avatarUrl ?? null) : null,
     640
   )
-  const titleKind = isDirect
-    ? 'contact'
-    : isSpace
-      ? 'space'
-      : listedRoom &&
-          (listedRoom.parentSpaceIds.length > 0 ||
-            listedRoom.kind === 'broadcast' ||
-            listedRoom.isPage)
-        ? 'channel'
-        : 'group'
+  const titleKind = infoKindOf(listedRoom, isDirect)
   const header = (
     <PaneHeader
       level={1}

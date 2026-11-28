@@ -878,6 +878,49 @@ export const readAddressBookOnce = (
     staleTime: 'static'
   })
 
+/** How long the typing rests before a search goes out (#1363). */
+export const TYPING_SETTLE_MS = 250
+
+/** Resolves after `ms`; rejects at once when `signal` aborts. */
+const restFor = (ms: number, signal: AbortSignal): Promise<void> =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms)
+    signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer)
+        reject(signal.reason as Error)
+      },
+      { once: true }
+    )
+  })
+
+/**
+ * The people of the directory of ToM for `text`, asked once the typing rests
+ * (#1363): each lookup is taken from a rate limit of 100 a minute.
+ *
+ * How it works: the query of each key waits `TYPING_SETTLE_MS` before it asks.
+ * Its `signal` is read, so TanStack Query cancels it when the next key gives
+ * the field another query key: only the text the user stopped on reaches ToM.
+ * The same signal goes down to the request of ToM (`searchContacts`,
+ * `Directory.fetchContacts`), so a lookup already sent is aborted too.
+ *
+ * Used by: useContactChoices, RoomList (the people under the rooms).
+ */
+export const contactSearchQuery = (
+  app: ChatApp,
+  accountKey: string,
+  text: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.contacts(accountKey, text),
+    enabled: app.contacts.searchContacts !== null && text.length >= 2,
+    queryFn: async ({ signal }) => {
+      await restFor(TYPING_SETTLE_MS, signal)
+      return app.contacts.searchContacts?.(text, 'keyboard', signal) ?? []
+    }
+  })
+
 /** The address book at ToM; empty without ToM, an error while ToM is down. */
 export const addressBookQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({

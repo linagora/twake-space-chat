@@ -47,6 +47,25 @@ describe('searchContacts', () => {
 
     expect(await search('  ', 'keyboard')).toEqual([])
   })
+
+  it('hands the signal of the search to the directory, so an outdated one is cancelled', async () => {
+    const directory = new InMemoryDirectory({ contacts: [BOB] })
+    const fetchContacts = jest.spyOn(directory, 'fetchContacts')
+    // The use case takes the signal of its caller (the query of the screen)
+    const search = makeSearchContacts({
+      directory,
+      analytics: new InMemoryAnalytics()
+    }) as (
+      query: string,
+      input: 'keyboard',
+      signal: AbortSignal
+    ) => Promise<readonly Contact[]>
+    const outdated = new AbortController()
+
+    await search('bob', 'keyboard', outdated.signal)
+
+    expect(fetchContacts).toHaveBeenCalledWith('bob', outdated.signal)
+  })
 })
 
 describe('inviteContact', () => {
