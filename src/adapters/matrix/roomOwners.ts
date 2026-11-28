@@ -48,3 +48,17 @@ export function readOwners(
 export function isOwner(owners: RoomOwners, userId: string): boolean {
   return owners.creatorIds.includes(userId) || owners.adminIds.includes(userId)
 }
+
+/** A switch of the owner as its latest state event set it, and who sent it. */
+export interface OwnerSwitch {
+  sender: string
+  on: boolean
+}
+
+/** The switch is on, and an owner of now sent it: any other event is the default. */
+export function isSwitchedByOwner(
+  owners: RoomOwners,
+  switched: OwnerSwitch | undefined
+): boolean {
+  return switched?.on === true && isOwner(owners, switched.sender)
+}
