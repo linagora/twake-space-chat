@@ -19,6 +19,7 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { InfoPanel } from './InfoPanel'
 import { RoomHeaderMenu } from './RoomHeaderMenu'
 import { ChatAppProvider } from './chatAppContext'
+import { type useI18n } from './useI18n'
 
 // Issue #1479: the « … » of the header said « Room info » and the panel it
 // opens was titled « Group info ». The item and the panel use the same
@@ -38,7 +39,7 @@ jest.mock('react-router', () => ({
 // locale. A test that reads the English words sets `mockEnglish`.
 let mockEnglish = false
 jest.mock('./useI18n', () => {
-  const actual = jest.requireActual<typeof import('./useI18n')>('./useI18n')
+  const actual = jest.requireActual<{ useI18n: typeof useI18n }>('./useI18n')
   return {
     useI18n: () =>
       mockEnglish ? actual.useI18n() : { t: (key: string) => key, lang: 'en' }
