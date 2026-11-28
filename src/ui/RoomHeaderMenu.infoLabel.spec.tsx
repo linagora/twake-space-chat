@@ -4,6 +4,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
+import { I18nProvider } from '@/app/i18n'
 import { type RoomInfo } from '@/domain/message'
 import { type Room } from '@/domain/room'
 import { aRoom } from '@/test/builders'
@@ -33,10 +34,19 @@ jest.mock('react-router', () => ({
   useNavigationType: () => 'POP',
   NavigationType: { Replace: 'REPLACE', Pop: 'POP', Push: 'PUSH' }
 }))
-// The keys stand for the words: the same key is the same text in every locale
-jest.mock('./useI18n', () => ({
-  useI18n: () => ({ t: (key: string) => key, lang: 'en' })
-}))
+// The keys stand for the words: the same key is the same text in every
+// locale. A test that reads the English words sets `mockEnglish`.
+let mockEnglish = false
+jest.mock('./useI18n', () => {
+  const actual = jest.requireActual<typeof import('./useI18n')>('./useI18n')
+  return {
+    useI18n: () =>
+      mockEnglish ? actual.useI18n() : { t: (key: string) => key, lang: 'en' }
+  }
+})
+afterEach(() => {
+  mockEnglish = false
+})
 jest.mock('./JumpToDate', () => ({ JumpToDate: () => null }))
 
 const ME = '@me:test'
@@ -78,17 +88,19 @@ function renderBoth(room: Room): void {
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <ChatAppProvider value={{ app, accountKey: ME, userId: ME }}>
-        <RoomHeaderMenu
-          roomId={ROOM}
-          isDirect={isDirect}
-          peerId={isDirect ? PEER : null}
-          name="Team"
-          onOpenInfo={() => undefined}
-          onOpenProfile={() => undefined}
-        />
-        <InfoPanel roomId={ROOM} onClose={() => undefined} />
-      </ChatAppProvider>
+      <I18nProvider lang="en">
+        <ChatAppProvider value={{ app, accountKey: ME, userId: ME }}>
+          <RoomHeaderMenu
+            roomId={ROOM}
+            isDirect={isDirect}
+            peerId={isDirect ? PEER : null}
+            name="Team"
+            onOpenInfo={() => undefined}
+            onOpenProfile={() => undefined}
+          />
+          <InfoPanel roomId={ROOM} onClose={() => undefined} />
+        </ChatAppProvider>
+      </I18nProvider>
     </QueryClientProvider>
   )
 }
@@ -134,12 +146,16 @@ describe('the header menu item that opens the info says what the panel is titled
     await expectSameWords('info.title.contact')
   })
 
-  it('no item of the menu still says « Room info »', async () => {
+  it('in English, no item of the menu still reads « Room info », a group reads « Group info »', async () => {
+    mockEnglish = true
     renderBoth(aRoom({ id: ROOM, name: 'Team' }))
     fireEvent.click(screen.getByTestId('header-more'))
     const menu = await screen.findByRole('menu')
     expect(
-      within(menu).queryByRole('menuitem', { name: 'header.roomInfo' })
+      within(menu).queryByRole('menuitem', { name: 'Room info' })
     ).toBeNull()
+    expect(
+      within(menu).getByRole('menuitem', { name: 'Group info' })
+    ).toBeTruthy()
   })
 })
