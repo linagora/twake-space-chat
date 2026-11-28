@@ -1,8 +1,14 @@
 import { test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
-import { signIn } from './flows'
-import { createRoom } from './rooms'
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, signIn } from './flows'
+import {
+  bobMentionsAlice,
+  bobRoomAliceJoined,
+  bobSays,
+  createRoom
+} from './rooms'
 import { SPACE_PAGE, spacePage } from './space'
 
 // The feedback button of @linagora/twake-feedback (D40, ADR 011 of Twake
@@ -47,6 +53,54 @@ test('the feedback button is in the app, opens the form in the language of the a
   await expect(
     screen.getByRole('textbox', { name: 'Email (optional)' })
   ).toBeVisible()
+})
+
+test('the feedback button starts above the « @ » and « ↓ » buttons of the conversation, never over them (#1387)', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Feedback above ${stamp}`
+  const roomId = await bobRoomAliceJoined(name)
+  await configure(fixtures, [
+    `window.SENTRY_DSN = '${SENTRY_DSN}'`,
+    `window.SENTRY_FEEDBACK_ENABLED = 'true'`
+  ])
+  // Sent while the app is open: it holds them all, and the room opens at its
+  // first unread, gone up, with « @ » and « ↓ »
+  await signIn(fixtures)
+  await expect(screen.getByText(name, { exact: true })).toBeVisible({
+    timeout: 30_000
+  })
+  await bobMentionsAlice(roomId, `alice, look ${stamp}`)
+  for (let index = 0; index < 30; index += 1) {
+    await bobSays(roomId, `After ${String(index)} ${stamp}`)
+  }
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('jump-to-mention')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('jump-to-latest')).toBeVisible()
+  await expect(screen.getByTestId('twake-feedback-button')).toBeVisible({
+    timeout: 30_000
+  })
+
+  const overlaps = await browser.evaluate(() => {
+    const box = (id: string): DOMRect | undefined =>
+      document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect()
+    const feedback = box('twake-feedback-button')
+    const intersects = (other: DOMRect | undefined): boolean =>
+      !feedback ||
+      !other ||
+      (feedback.left < other.right &&
+        other.left < feedback.right &&
+        feedback.top < other.bottom &&
+        other.top < feedback.bottom)
+    return {
+      mention: intersects(box('jump-to-mention')),
+      latest: intersects(box('jump-to-latest'))
+    }
+  })
+  expect(overlaps).toEqual({ mention: false, latest: false })
+  await expectNoAxeViolations(browser)
 })
 
 test('without the flag, or without a DSN, there is no feedback button', async fixtures => {
