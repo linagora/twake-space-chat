@@ -159,7 +159,10 @@ describe('PinnedBar', () => {
       renderPinnedBar(FIVE)
 
       const bar = await banner()
-      expect(screen.getByRole('button', { name: /\b1 of 5\b/ })).toBe(bar)
+      // Not « -1 of 5 » nor « 11 of 5 »: the number stands alone
+      expect(
+        screen.getByRole('button', { name: /(^|[^\d-])1 of 5\b/ })
+      ).toBe(bar)
       expect(screen.queryByRole('button', { name: /1\/5/ })).toBeNull()
       expect(within(bar).getByText('1/5', { exact: true })).toBeTruthy()
     })
@@ -322,6 +325,18 @@ describe('PinnedBar', () => {
 
       const row = rowOf('First line')
       expect(row.textContent).not.toContain('Second line')
+    })
+
+    it('keeps the text and the author line of each row on one line each', async () => {
+      renderPinnedBar(FIVE)
+
+      await openMenu()
+
+      const row = within(rowOf('Pin one'))
+      const oneLine = (text: string | RegExp) =>
+        getComputedStyle(row.getByText(text)).whiteSpace
+      expect(oneLine('Pin one')).toBe('nowrap')
+      expect(oneLine(/ · /)).toBe('nowrap')
     })
 
     it('shows the file name of a pinned file', async () => {

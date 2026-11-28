@@ -291,9 +291,14 @@ describe('PinnedView', () => {
       const card = within(await cardOf('Pin one'))
       fireEvent.mouseOver(card.getByRole('button', { name: 'Go to message' }))
 
-      expect((await screen.findByRole('tooltip')).textContent).toBe(
-        'Go to message'
+      // The theme opens a tooltip after 1 s (enterDelay); jsdom has no layout,
+      // so popper marks it reference-hidden (as in MessageTranslate.spec)
+      const tooltip = await screen.findByRole(
+        'tooltip',
+        { hidden: true },
+        { timeout: 3000 }
       )
+      expect(tooltip.textContent).toBe('Go to message')
     })
 
     it('keeps « Read all » a written button', async () => {
