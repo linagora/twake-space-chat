@@ -118,6 +118,7 @@ function BandStart({
     return (
       <Button
         size="small"
+        data-testid="call-thread-back"
         onClick={() => {
           onLeave()
           callThread.closeThread()
