@@ -257,9 +257,11 @@ describe('« Copy link » in the menu of a row of the room list', () => {
     await waitFor(() => {
       expect(screen.queryByRole('menu')).toBeNull()
     })
+    // A confirmation, not an error: it goes by itself, nothing to close
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
   })
 
-  it('says the browser refused when the clipboard refuses, and nothing claims a copy', async () => {
+  it('says the browser refused in an error toast when the clipboard refuses, and nothing claims a copy', async () => {
     writeText.mockRejectedValue(new Error('denied'))
     renderList()
     const menu = await rightClick('Team')
@@ -270,6 +272,8 @@ describe('« Copy link » in the menu of a row of the room list', () => {
       await screen.findByText('The browser refused to copy the link')
     ).toBeTruthy()
     expect(screen.queryByText('Link copied')).toBeNull()
+    // An error toast, which stays until closed (errors as toasts)
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
   })
 
   it('counts the copy as « room_link_copied » of that room, by the pointer', async () => {
