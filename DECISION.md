@@ -11601,3 +11601,12 @@ The « … » of the header said « Room info » (« View contact » in a direct
 - **How**: one pure function, `infoKindOf` of `src/domain/room.ts`, chooses the kind for both the panel and the menu. The keys `header.roomInfo` and `header.viewContact` go.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ui/RoomHeaderMenu.tsx`, `src/ui/RoomHeaderMenuItems.tsx`, `src/ui/InfoPanel.tsx`; e2e `e2e/tests/room-info-label.e2e.ts`.
+
+## D845. The Members tab says it is loading or could not load, and tries again (issue #1361, 2026-11-28)
+
+While `/members` hung or failed, the Members tab drew an empty list (or only the members known from the timeline) with no spinner, no error and no way to try again, until a reload.
+
+- **Change**: a spinner while the members load; « The members could not be loaded. » (an alert for screen readers) and « Retry » when the load fails; the list again once the server answers, on « Retry » or when the network is back. The keyboard focus stays in the tab across « Retry ».
+- **Default, decided by Clément after the review of the branch**: everywhere else (room info, mentions, calls, search, profile, bans, follow requests, the use cases), a failed or timed-out `/members` gives the members already known, as before: those screens never go empty. Only the Members tab asks `fetchMembers(roomId, { strict: true })`, which rejects, also for a room without live state, and never takes a partial list for the full one.
+- **How**: `src/adapters/matrix/roomMembers.ts` asks `/members` itself, bounded by `REQUEST_TIMEOUT_MS`, instead of `room.loadMembersIfNeeded`, which has no time limit and hands every later call the same pending request. Loads of one room at the same time share one request; a failed one is dropped, so the next load asks again, and it never resets the state of the room, which would drop a success of the SDK at the same time. The tab reads its own query key (`chatKeys.membersStrict`, under `members`, so the same invalidations reach it): a partial list another screen cached never shows there as a success. `src/ui/MembersLoadState.tsx` draws the states.
+- **Matrix spec** (D418): `GET /rooms/{roomId}/members` with `not_membership=leave`, as the SDK sends it.
