@@ -11555,3 +11555,11 @@ A of four (red label, accent label, pencil icon, chip).
 - **Risk**: an ancestor with `transform` or `filter` would break the alignment of the gap with the wallpaper (checked in the app: the greyscale setting, on `html`, keeps the alignment). On a highlighted, ticked or focused row one pixel of the rounded edge differs by 3 to 7 levels.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/wallpaper.ts`.
+
+## Dxxx. A thread opened from the channel shown beside a call takes that column, with a Back button (issue #962, 2026-11-28; updates D105)
+
+- **What**: during the call of a channel, once « Show the channel » put the channel in the column beside the call, opening a thread from one of its messages no longer floats its window over the call: the thread takes the column, in place of the channel, with « Back » at the start of the band. « Back » returns to the channel where the reader left it; « Show the call thread » still returns to the thread of the call.
+- **Unchanged**: outside a call, in the call of a direct room or a voice room (no call thread), and inside Twake Space (D39), the thread opens in its floating window (D3) as before. A mention that jumps to a thread keeps its window too.
+- **Defaults taken** (plan of the issue): the label is « Back » (`common.back`); the toggle stays while the thread shows.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ui/CallThreadBand.tsx` (`useCallThread` keeps the opened thread and decides where a thread opens, the band shows Back), `src/ui/ChatPane.tsx`.

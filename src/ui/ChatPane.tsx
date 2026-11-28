@@ -104,7 +104,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
   const scroller = useRef<HTMLDivElement>(null)
   // In a call of a channel, its chat goes to a thread of its own (D105); the
   // channel stays a press away
-  const callThread = useCallThread(isInCall, room)
+  const callThread = useCallThread(isInCall, room, isEmbedded)
   const openQuestion = useOpenQuestion(roomId, room.messages)
   const followers = useBroadcastFollowers(roomId, room)
   // Not read while it waits, nor before its view comes (a preview, a room
@@ -127,7 +127,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
     view: room.view,
     focusEventId,
     firstUnreadId,
-    isHidden: callThread.isShown,
+    isHidden: callThread.isCovered,
     isUnreadKnown: room.isUnreadKnown,
     anchorEventId: anchor,
     onAnchor: setAnchor,
@@ -267,7 +267,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
         />
         {/* Put away, not unmounted, while the call thread shows: its place
             is kept */}
-        {!callThread.isShown && messageActions.selection.ids ? (
+        {!callThread.isCovered && messageActions.selection.ids ? (
           <MessageSelectionBar
             roomId={roomId}
             messages={room.messages}
@@ -281,7 +281,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
           isCentered={room.isLanding}
           scroller={scroller}
           atBottom={history.atBottom}
-          isHidden={callThread.isShown}
+          isHidden={callThread.isCovered}
           onResize={history.keepPlace}
           onScroll={history.onScroll}
           onPress={highlight.onPress}
@@ -307,7 +307,8 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             actionsFor={messageActions.actionsFor}
             firstNewId={firstNewId}
             focusEventId={highlight.highlightedId}
-            onOpenThread={onOpenThread}
+            // Beside the call of a channel, in its column (#962)
+            onOpenThread={callThread.openThreadOr(onOpenThread, history.leave)}
             onOpenProfile={onOpenProfile}
             selection={messageActions.selection}
             openQuestion={openQuestion}
@@ -319,7 +320,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
           {uploads.attachments.outgoing}
         </Timeline>
         <ChatPaneFooter
-          isHidden={callThread.isShown}
+          isHidden={callThread.isCovered}
           addFollowers={followers.dialog}
           footer={footerOf({
             hasView: Boolean(room.view),
