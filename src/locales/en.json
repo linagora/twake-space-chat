@@ -997,7 +997,9 @@
   "crash": {
     "title": "Something went wrong",
     "text": "The app ran into a problem. Reload the page to continue.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "unanswered": "The server did not answer. Check your connection and try again.",
+    "retry": "Retry"
   },
   "call": {
     "title": "Call",

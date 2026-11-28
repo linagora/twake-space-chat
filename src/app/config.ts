@@ -26,6 +26,11 @@ declare global {
     ASSISTANT_CREATOR_USER_ID?: string
     /** The Release notes room (`!id:server` or `#alias:server`) « Reload » opens. */
     RELEASE_NOTES_ROOM?: string
+    /**
+     * The request of `/config.json` that public/preconnect.js sent before
+     * the bundle ran (#1364); `loadConfig` takes it once.
+     */
+    twakeChatConfigRequest?: Promise<Response>
   }
 }
 
@@ -138,7 +143,7 @@ const DEFAULT_HOMESERVER_URL = 'https://matrix.linagora.com'
 // The Sygnal gateway of Twake, and the app it serves (as the Flutter web client)
 const DEFAULT_PUSH_GATEWAY_URL = 'https://push.twake.app/_matrix/push/v1/notify'
 
-function readSentry(source: Window): SentryConfig | null {
+export function readSentry(source: Window): SentryConfig | null {
   const dsn = readSentryDsn(source.SENTRY_DSN)
   if (!dsn) return null
   const environment = source.SENTRY_ENVIRONMENT?.trim() ?? ''
@@ -222,6 +227,44 @@ export async function fetchClientConfig(
   }
 }
 
+/** How long the page waits for `/config.json` before it offers a retry (#1360). */
+const CONFIG_TIMEOUT_MS = 10_000
+
+/** Rejects when `signal` aborts. */
+const whenAborted = (signal: AbortSignal): Promise<never> =>
+  new Promise((_resolve, reject) => {
+    signal.addEventListener(
+      'abort',
+      () => {
+        reject(signal.reason as Error)
+      },
+      { once: true }
+    )
+  })
+
+/**
+ * A fetch of `/config.json` that takes the request public/preconnect.js
+ * sent before the bundle (#1364), once, and asks again only when that one
+ * failed or is not there. Both give up when `signal` aborts.
+ */
+function takeEarlyRequest(signal: AbortSignal): typeof fetch {
+  const early = window.twakeChatConfigRequest
+  delete window.twakeChatConfigRequest
+  return (input, init) => {
+    const own = (): Promise<Response> => fetch(input, { ...init, signal })
+    return early ? Promise.race([early, whenAborted(signal)]).catch(own) : own()
+  }
+}
+
+/**
+ * The configuration of the page: `/.env.js` (on `window`) over
+ * `/config.json`. A `/config.json` absent or broken is no config; one that
+ * does not answer within `CONFIG_TIMEOUT_MS` throws, so that main.tsx shows
+ * a retry instead of a blank page (#1360). Used by: main.tsx.
+ */
 export async function loadConfig(): Promise<AppConfig> {
-  return readConfig(window, await fetchClientConfig())
+  const signal = AbortSignal.timeout(CONFIG_TIMEOUT_MS)
+  const clientConfig = await fetchClientConfig(takeEarlyRequest(signal))
+  signal.throwIfAborted()
+  return readConfig(window, clientConfig)
 }

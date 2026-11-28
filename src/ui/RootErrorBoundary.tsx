@@ -17,8 +17,16 @@ import { useI18n } from './useI18n'
  * The screen shown instead of a white page; a function so that it can use
  * hooks. Its title takes the focus when it appears (a new view focuses its
  * title): `tabIndex={-1}` lets a heading hold it, `autoFocus` is refused.
+ * With `onRetry` (a /config.json that did not answer, #1360) it says the
+ * server did not answer and offers « Retry » in place of « Reload ».
+ *
+ * Used by: RootErrorBoundary, `app/main.tsx` (the boot).
  */
-function CrashScreen(): ReactElement {
+export function CrashScreen({
+  onRetry
+}: {
+  onRetry?: () => void
+}): ReactElement {
   const { t } = useI18n()
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -30,14 +38,14 @@ function CrashScreen(): ReactElement {
         {t('crash.title')}
       </Typography>
       <Typography variant="body2" color="text.secondary">
-        {t('crash.text')}
+        {t(onRetry ? 'crash.unanswered' : 'crash.text')}
       </Typography>
       <Button
         variant="contained"
-        onClick={reloadPage}
+        onClick={onRetry ?? reloadPage}
         data-testid="crash-reload"
       >
-        {t('crash.reload')}
+        {t(onRetry ? 'crash.retry' : 'crash.reload')}
       </Button>
     </CenteredState>
   )

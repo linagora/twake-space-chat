@@ -997,7 +997,9 @@
   "crash": {
     "title": "Es ist ein Fehler aufgetreten",
     "text": "Die App hat ein Problem festgestellt. Laden Sie die Seite neu, um fortzufahren.",
-    "reload": "Neu laden"
+    "reload": "Neu laden",
+    "unanswered": "Der Server hat nicht geantwortet. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "retry": "Erneut versuchen"
   },
   "call": {
     "title": "Anruf",
