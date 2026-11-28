@@ -9,10 +9,12 @@ import {
   useState
 } from 'react'
 
+import { Icon, Next, Pin } from '@linagora/twake-icons'
 import { Box, Button, Typography } from '@linagora/twake-mui'
 
+import { IconAction } from '../IconAction/IconAction'
 import { Stack } from '../Stack/Stack'
-import { clampLines, tabularNums } from '../text'
+import { clampLines, messageText, tabularNums } from '../text'
 
 /** The lines a card shows before « Read all ». */
 const FOLDED_LINES = 3
@@ -21,8 +23,9 @@ const FOLDED_LINES = 3
  * A pinned message as a card, a list item: avatar, author, when it was
  * sent and its number (as in the banner « 1/5 ») on top, then the body,
  * folded to 3 lines with « Read all » / « Show less » only when it is longer,
- * then « Unpin » and « Go to message ». The card itself is no button: its
- * controls are (no control inside another).
+ * then « Unpin » and « Go to message », icons named by a tooltip. The body
+ * takes the text styles of the bubble (`messageText`). The card itself is
+ * no button: its controls are (no control inside another).
  *
  * How it works: the body is clamped with CSS `line-clamp`; `useFolded`
  * measures whether a line is cut, so « Read all » shows only then.
@@ -93,6 +96,7 @@ export function PinnedCard({
         sx={{
           mt: 1,
           typography: 'body2',
+          ...messageText,
           ...(isExpanded ? {} : clampLines(FOLDED_LINES))
         }}
       >
@@ -110,18 +114,26 @@ export function PinnedCard({
           </Button>
         ) : null}
         <Stack grow />
+        {/* Icons named by their tooltip: a written label wrapped in the
+            360 px pane (ui-auditor, 2026-11-28) */}
         {onUnpin ? (
-          <Button
+          <IconAction
+            label={labels.unpin}
             size="small"
             data-testid="pinned-view-unpin"
             onClick={onUnpin}
           >
-            {labels.unpin}
-          </Button>
+            <Icon icon={Pin} size={18} />
+          </IconAction>
         ) : null}
-        <Button size="small" data-testid="pinned-view-open" onClick={onOpen}>
-          {labels.open}
-        </Button>
+        <IconAction
+          label={labels.open}
+          size="small"
+          data-testid="pinned-view-open"
+          onClick={onOpen}
+        >
+          <Icon icon={Next} size={18} />
+        </IconAction>
       </Stack>
     </Box>
   )

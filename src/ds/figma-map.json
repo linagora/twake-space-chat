@@ -497,6 +497,10 @@
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
+  "PinnedCard": {
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (option A of the pinned pane, 2026-11-28)"
+  },
   "PollCard": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"

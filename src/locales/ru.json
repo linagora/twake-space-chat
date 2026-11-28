@@ -284,6 +284,7 @@
     "messageSaved": "Сообщение сохранено",
     "viewSaved": "Показать",
     "pinnedOf": "%{index}/%{count}",
+    "pinnedOfSpoken": "%{index} из %{count}",
     "versions": "История изменений",
     "versionsTitle": "История изменений",
     "versionsFailed": "Не удалось загрузить историю изменений.",

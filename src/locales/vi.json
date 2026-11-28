@@ -284,6 +284,7 @@
     "messageSaved": "Đã lưu tin nhắn",
     "viewSaved": "Xem",
     "pinnedOf": "%{index}/%{count}",
+    "pinnedOfSpoken": "%{index} trên %{count}",
     "versions": "Lịch sử chỉnh sửa",
     "versionsTitle": "Lịch sử chỉnh sửa",
     "versionsFailed": "Không thể tải lịch sử chỉnh sửa.",

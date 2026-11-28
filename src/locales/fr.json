@@ -284,6 +284,7 @@
     "messageSaved": "Message enregistré",
     "viewSaved": "Voir",
     "pinnedOf": "%{index}/%{count}",
+    "pinnedOfSpoken": "%{index} sur %{count}",
     "versions": "Historique des modifications",
     "versionsTitle": "Historique des modifications",
     "versionsFailed": "Impossible de charger l'historique des modifications.",

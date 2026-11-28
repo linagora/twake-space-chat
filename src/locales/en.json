@@ -284,6 +284,7 @@
     "messageSaved": "Message saved",
     "viewSaved": "View",
     "pinnedOf": "%{index}/%{count}",
+    "pinnedOfSpoken": "%{index} of %{count}",
     "versions": "Edit history",
     "versionsTitle": "Edit history",
     "versionsFailed": "The edit history could not be loaded.",

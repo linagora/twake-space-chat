@@ -24,7 +24,7 @@ import { HoverReactionsHost } from '@/ds/MessageToolbar/MessageToolbar'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { capitalisedName } from '@/ds/capitalisedName'
 import { useMenuAtPointer } from '@/ds/menuAtPointer'
-import { rem } from '@/ds/rem'
+import { messageText } from '@/ds/text'
 
 import { CAN_HOVER, CANNOT_HOVER } from '../hover'
 import { EASE_OUT } from '../motion'
@@ -677,17 +677,11 @@ function MessageBubbleView({
                   dir="auto"
                   sx={{
                     typography: 'body1',
-                    ...(jumboEmoji
-                      ? { fontSize: 48, lineHeight: '56px' }
-                      : { fontSize: rem(15), lineHeight: rem(20) }),
-                    '& h1, & h2, & h3, & h4, & h5, & h6': {
-                      fontSize: '1em',
-                      m: 0
-                    },
+                    ...messageText,
+                    ...(jumboEmoji ? { fontSize: 48, lineHeight: '56px' } : {}),
                     overflowWrap: 'anywhere',
                     flex: '1 1 auto',
                     minWidth: 0,
-                    '& p': { m: 0 },
                     '& blockquote': {
                       m: 0,
                       pl: 1.5,
@@ -737,7 +731,6 @@ function MessageBubbleView({
                       color: 'inherit',
                       backgroundColor: 'transparent'
                     },
-                    '& ul, & ol': { my: 0.5, pl: 3 },
                     // dark: links stay readable on the blue of own bubbles (AA)
                     '& a': {
                       color: 'primary.dark',
