@@ -11647,3 +11647,15 @@ Measured by twake-frontperf: a chip of the room list (176 rooms) blocked up to 1
 ## D849. An album keeps a menu per image (issue #1311 closed, confirmed by Clément, 2026-11-28; confirms D802)
 
 - Each image of an album keeps its own menu (on hover, and by a long press on a touch screen, D802); no single menu for the whole album. Issue #1311 is closed without change.
+
+## D852. The row of a space is a card with a summary (mockup given by Clément, 2026-11-28; reverses D777, updates D822, D625)
+
+Clément gave a mockup of the room list: a space and its open rooms sit in one rounded card, with a summary line instead of a time and a badge. Same design as the Flutter client (linagora/twake-on-matrix#3855).
+
+- **Card**: a space and its open rooms are in one rounded card (`ds/SpaceGroup`); a sub-space is inside the card of its parent. Avatars are rounded squares, and a channel has « # ».
+- **Summary** under the name of the space: open, « N rooms »; folded, « N rooms · N unread · @ ». Unread is in the primary colour, « @ » in the error colour and only when a mention is waiting. Replies of the threads the user follows count in unread. Only « N rooms » ellipsizes: « · N unread » and « · @ » are never cut, at 320 px too.
+- **Removed from the space row**: the time (reverses D777), the unread badge (D625 put the count beside the chevron) and the « + » shown on hover (D822).
+- **« Add a room »**: the last line of an open space the user may add rooms to, a dashed « + » and the label « Add a room »; its accessible name is « Add a room to <space> ». It opens Create for that space, as the « + » did (D822: `?parent=`, four kinds, no contacts).
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: none; the order of the list is unchanged.
+- `src/ds/SpaceGroup`, `src/ds/RoomRow`, `src/ui/RoomList.tsx`, `src/ui/RoomListRow.tsx`, `src/ui/roomRowText.ts`; specs `src/ui/RoomList.spaceCard.spec.tsx`, `src/ui/RoomListRow.spec.tsx`, `src/ui/roomRowText.spec.ts`; e2e `e2e/tests/space-row-card.e2e.ts` (nightly).
