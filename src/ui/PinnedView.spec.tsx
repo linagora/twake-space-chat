@@ -16,6 +16,7 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { PinnedView } from './PinnedView'
 import { ChatAppProvider } from './chatAppContext'
 import { formatTime } from './format'
+import { ToastHost } from './toasts'
 
 // The side pane of every pinned message of a room, « option A » (Clément,
 // 2026-11-28): a title with the count, one card per pin (avatar, author,
@@ -64,6 +65,7 @@ function renderPinnedView(
           value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
         >
           <PinnedView roomId="!r" onBack={() => undefined} onShown={onShown} />
+          <ToastHost />
         </ChatAppProvider>
       </QueryClientProvider>
     </I18nProvider>
@@ -134,17 +136,19 @@ describe('PinnedView', () => {
     it('titles the pane with the number of pinned messages', async () => {
       renderPinnedView(FIVE)
 
+      // « All pinned messages » shows until the pins are loaded
       expect(
-        (await screen.findByRole('heading', { level: 1 })).textContent
-      ).toBe('Pinned · 5')
+        await screen.findByRole('heading', { level: 1, name: 'Pinned · 5' })
+      ).toBeTruthy()
     })
 
     it('titles the pane in French: « Épinglés · 5 »', async () => {
       renderPinnedView(FIVE, { lang: 'fr' })
 
+      // The general title shows until the pins are loaded
       expect(
-        (await screen.findByRole('heading', { level: 1 })).textContent
-      ).toBe('Épinglés · 5')
+        await screen.findByRole('heading', { level: 1, name: 'Épinglés · 5' })
+      ).toBeTruthy()
     })
   })
 
@@ -327,6 +331,21 @@ describe('PinnedView', () => {
       })
       expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
         'Pinned · 4'
+      )
+    })
+
+    it('says so when the unpin fails, and keeps the card', async () => {
+      const { repository } = renderPinnedView(FIVE)
+      repository.failSendingWith('request_failed')
+
+      const card = within(await cardOf('Pin three'))
+      fireEvent.click(card.getByRole('button', { name: 'Unpin' }))
+
+      const notice = await screen.findByTestId('message-notice')
+      expect(notice.textContent).toContain('The action failed.')
+      expect(await cards()).toHaveLength(5)
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+        'Pinned · 5'
       )
     })
 
