@@ -263,6 +263,22 @@ describe('PinnedView', () => {
       ).toBe('false')
     })
 
+    // WAI-ARIA disclosure: the button names, by aria-controls, what it opens
+    it('« Read all » controls the body of the message it opens', async () => {
+      bodiesOverflow()
+      renderPinnedView([LONG])
+
+      const card = within(await cardOf('Line 1'))
+      const readAll = await card.findByRole('button', { name: 'Read all' })
+      const id = readAll.getAttribute('aria-controls')
+      expect(id).toBeTruthy()
+      const body = document.getElementById(id ?? '')
+      expect(body?.textContent).toContain('Line 1')
+      expect(body?.textContent).toContain('Line 10')
+      // The body alone, not the card with its button
+      expect(body?.contains(readAll)).toBe(false)
+    })
+
     it('offers no « Read all » on a message that fits in 3 lines', async () => {
       renderPinnedView([ONE])
 

@@ -1502,10 +1502,13 @@ test('the pinned pane shows each pin as a card: a daily plan keeps its form, fol
     const of = (root: Element | undefined) => {
       const heading = root?.querySelector('h3')
       const list = root?.querySelector('ul')
+      const item = root?.querySelector('li')
       return {
         headingSize: heading ? getComputedStyle(heading).fontSize : null,
         bullet: list ? getComputedStyle(list).listStyleType : null,
-        indent: list ? getComputedStyle(list).paddingLeft : null
+        indent: list ? getComputedStyle(list).paddingLeft : null,
+        // The body text, not a bold title of the card
+        weight: item ? getComputedStyle(item).fontWeight : null
       }
     }
     return { bubble: of(bubble), card: of(card) }
@@ -1513,6 +1516,7 @@ test('the pinned pane shows each pin as a card: a daily plan keeps its form, fol
   expect(styles.bubble.headingSize).not.toBeNull()
   expect(styles.card).toEqual(styles.bubble)
   expect(styles.card.bullet).toBe('disc')
+  expect(styles.card.weight).toBe('400')
   // Clamped to 3 lines; « Read all » opens it in place, « Show less » folds it
   // (a clipped line still counts as visible: the card's height tells)
   const planHeight = (): Promise<number> =>
@@ -1569,4 +1573,35 @@ test('the quick menu of the pins stays inside the screen of a 320 px phone', asy
   expect(box?.left ?? -1).toBeGreaterThanOrEqual(0)
   expect(box?.right ?? Infinity).toBeLessThanOrEqual(box?.width ?? 0)
   await browser.setViewport({ width: 1280, height: 720 })
+})
+
+test('nested lists in a bubble keep the bullets of the browser: square at the third level, circle under a numbered list', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const name = `Nested lists ${stamp}`
+  const roomId = await createRoom(name, `hello ${stamp}`)
+  await aliceSaysFormatted(
+    roomId,
+    `- one ${stamp}\n  - two\n    - three\n1. first\n   - under`,
+    `<ul><li>one ${stamp}<ul><li>two<ul><li>three</li></ul></li></ul></li></ul>` +
+      '<ol><li>first<ul><li>under</li></ul></li></ol>'
+  )
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(
+    screen.getByTestId('message').filter({ hasText: `one ${stamp}` })
+  ).toBeVisible({ timeout: 30_000 })
+
+  // The defaults main relied on before the bubble styled its lists
+  const bullets = await browser.evaluate(text => {
+    const bubble = [
+      ...document.querySelectorAll('[data-testid="message"]')
+    ].find(each => each.textContent?.includes(text))
+    const type = (selector: string) => {
+      const list = bubble?.querySelector(selector)
+      return list ? getComputedStyle(list).listStyleType : null
+    }
+    return { third: type('ul ul ul'), underNumbered: type('ol ul') }
+  }, `one ${stamp}`)
+  expect(bullets).toEqual({ third: 'square', underNumbered: 'circle' })
 })
