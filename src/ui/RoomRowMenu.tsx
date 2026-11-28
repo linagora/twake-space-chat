@@ -99,8 +99,9 @@ export function RoomRowMenu({
    */
   loadShareLink?: (roomId: string) => Promise<string | null>
   /**
-   * A space the user may add a room to: « Create a group in <space> » opens
-   * the creation of a group in it. Absent, no such item.
+   * A space the user may add a room to: « New group » opens the creation of
+   * a group in it (the space is the context of the menu, so the label stays
+   * short; the creation names it in its title). Absent, no such item.
    */
   onCreateGroup?: () => void
 }): ReactElement {
@@ -250,7 +251,7 @@ export function RoomRowMenu({
           ...(onCreateGroup
             ? [
                 {
-                  label: t('rooms.createGroupIn', { name: entry.room.name }),
+                  label: t('rooms.newGroup'),
                   icon: <Icon icon={Plus} size={16} />,
                   'data-testid': 'row-create-group',
                   onClick: () => {

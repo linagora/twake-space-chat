@@ -26,7 +26,7 @@ export interface RoomListRowActions {
   fold: (spaceId: string, isOpen: boolean) => void
   /**
    * The « + » of a space: its Create page, to add a room to it; with a kind,
-   * the creation of that kind in it (« Create a group in » of its menu).
+   * the creation of that kind in it (« New group » of its menu).
    */
   addTo: (spaceId: string, kind?: CreateKind) => void
   /**
