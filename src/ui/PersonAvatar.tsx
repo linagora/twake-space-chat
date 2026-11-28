@@ -1,5 +1,6 @@
 import { type ReactElement } from 'react'
 
+import { type PresenceState } from '@/application/ports/Presence'
 import { avatarThumbnailSize } from '@/domain/mediaUrl'
 import { AssistantAvatar } from '@/ds/AssistantAvatar/AssistantAvatar'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
@@ -18,7 +19,23 @@ function WithPresence({
   size: number
   children: ReactElement
 }): ReactElement {
-  const presence = usePresence(userId)
+  return (
+    <PresenceDot presence={usePresence(userId)} size={size}>
+      {children}
+    </PresenceDot>
+  )
+}
+
+/** The dot of a presence already read, on the avatar. */
+function PresenceDot({
+  presence,
+  size,
+  children
+}: {
+  presence: PresenceState | null
+  size: number
+  children: ReactElement
+}): ReactElement {
   const state = !presence
     ? null
     : presence.isOnline
@@ -41,6 +58,7 @@ export function PersonAvatar({
   inButton = false,
   isAssistant = false,
   presenceOf,
+  presence,
   isGone = false
 }: {
   name: string
@@ -55,6 +73,12 @@ export function PersonAvatar({
   isAssistant?: boolean
   /** The person whose presence dot shows on the avatar. */
   presenceOf?: string | null
+  /**
+   * The presence of that person, already read by the caller (ContactRow,
+   * #1356): its dot shows without a second subscription. Wins over
+   * `presenceOf`.
+   */
+  presence?: PresenceState | null
   /** The other person of a direct room left or was deactivated (D186): a ghost. */
   isGone?: boolean
 }): ReactElement {
@@ -73,7 +97,26 @@ export function PersonAvatar({
       ghost={isGone}
     />
   )
-  return presenceOf && !isAssistant && !isGone ? (
+  return isAssistant || isGone
+    ? avatar
+    : withPresence(avatar, size, presence, presenceOf)
+}
+
+/** The avatar with the dot of a presence given, or read for `presenceOf`. */
+function withPresence(
+  avatar: ReactElement,
+  size: number,
+  presence: PresenceState | null | undefined,
+  presenceOf: string | null | undefined
+): ReactElement {
+  if (presence !== undefined) {
+    return (
+      <PresenceDot presence={presence} size={size}>
+        {avatar}
+      </PresenceDot>
+    )
+  }
+  return presenceOf ? (
     <WithPresence userId={presenceOf} size={size}>
       {avatar}
     </WithPresence>

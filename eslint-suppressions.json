@@ -547,11 +547,6 @@
       "count": 2
     }
   },
-  "src/ui/ContactRow.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/ui/ContactsScreen.tsx": {
     "complexity": {
       "count": 1
