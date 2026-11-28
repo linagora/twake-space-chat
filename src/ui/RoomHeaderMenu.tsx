@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
@@ -14,6 +14,7 @@ import {
 import { Menu } from '@linagora/twake-mui'
 
 import { type Result } from '@/domain/result'
+import { infoKindOf } from '@/domain/room'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MoreVert } from '@/ds/icons'
 
@@ -28,7 +29,7 @@ import {
   phoneItems
 } from './RoomHeaderMenuItems'
 import { useChatApp } from './chatAppContext'
-import { refreshAccount } from './queries'
+import { refreshAccount, roomListQuery } from './queries'
 import { showActionFailed, showToast } from './toasts'
 import { useI18n } from './useI18n'
 import { BEGINNING_DATE } from './useTimelineJumps'
@@ -46,7 +47,8 @@ function settle<E extends string>(
 
 /**
  * The « … » of the header of a conversation (D186, trimmed by D231): Report,
- * Room info and Leave room; for a direct message the person's info, Report,
+ * the info of the room, titled as its panel (#1479), and Leave room; for a
+ * direct message the person's info, Report,
  * Block user (a direct message is deleted from the row menu of the chat
  * list only, workshop 2.4). The rest is in the info panel (D188). On a
  * phone, Search and the assistant come first (D473), and « Add to contacts »
@@ -81,6 +83,14 @@ export function RoomHeaderMenu({
   const { t } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
   const queryClient = useQueryClient()
+  // The room list InfoPanel reads, so that both name the info alike. `select`
+  // keeps only the kind, a string: the menu re-renders when that changes, not
+  // on every change of the list
+  const { data: infoKind = infoKindOf(undefined, isDirect) } = useQuery({
+    ...roomListQuery(app, accountKey),
+    select: rooms =>
+      infoKindOf(rooms.find(entry => entry.room.id === roomId)?.room, isDirect)
+  })
   const navigate = useNavigate()
   const [, setSearchParams] = useSearchParams()
   const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null)
@@ -121,10 +131,12 @@ export function RoomHeaderMenu({
     })
   ]
   const headerItems = phoneItems(item, t, onSearch, assistant)
+  // The words of the title of the panel it opens (issue #1479)
+  const infoLabel = t(`info.title.${infoKind}`)
   const items = isDirect
     ? [
         ...headerItems,
-        ...contactItems(item, t, peerId, onOpenProfile, addContact),
+        ...contactItems(item, infoLabel, peerId, onOpenProfile, addContact),
         ...jumpItems,
         reportItem,
         blockItem(item, t, peerId, ownUserId, () => {
@@ -135,7 +147,7 @@ export function RoomHeaderMenu({
         ...headerItems,
         ...jumpItems,
         reportItem,
-        item('menu-room-info', Account, t('header.roomInfo'), onOpenInfo),
+        item('menu-room-info', Account, infoLabel, onOpenInfo),
         item('menu-delete-chat', Trash, t('header.deleteChat'), () => {
           setDialog('delete')
         }),

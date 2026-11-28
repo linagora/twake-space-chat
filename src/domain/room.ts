@@ -106,6 +106,25 @@ export function offersScribe(room: Room): boolean {
 }
 
 /**
+ * What the info of a room is called (D188, issue #1479): the title of the
+ * info panel and the « … » item that opens it say the same words. A room not
+ * listed yet reads as a group. Used by InfoPanel and RoomHeaderMenu.
+ */
+export function infoKindOf(
+  room: Room | undefined,
+  isDirect: boolean
+): 'contact' | 'space' | 'channel' | 'group' {
+  if (isDirect) return 'contact'
+  if (!room) return 'group'
+  if (room.isSpace) return 'space'
+  const isChannel =
+    room.parentSpaceIds.length > 0 ||
+    room.kind === 'broadcast' ||
+    room.isPage === true
+  return isChannel ? 'channel' : 'group'
+}
+
+/**
  * The listener of the suggestions (D74, D102) reads any room that is not
  * encrypted, in a space or not; never a direct conversation.
  */

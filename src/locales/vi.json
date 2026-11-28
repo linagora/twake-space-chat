@@ -620,6 +620,7 @@
     "removeText": "Người này sẽ rời cuộc trò chuyện và chỉ quay lại được khi được mời lại.",
     "removeConfirm": "Xóa",
     "failed": "Thao tác không thành công. %{reason}",
+    "loadFailed": "Không thể tải danh sách thành viên.",
     "add": "Thêm thành viên",
     "searchContacts": "Tìm liên hệ",
     "addSubmit": "Thêm",
@@ -997,7 +998,10 @@
   "crash": {
     "title": "Đã xảy ra lỗi",
     "text": "Ứng dụng gặp sự cố. Hãy tải lại trang để tiếp tục.",
-    "reload": "Tải lại"
+    "reload": "Tải lại",
+    "unanswered": "Máy chủ không phản hồi. Hãy kiểm tra kết nối và thử lại.",
+    "retry": "Thử lại",
+    "retrying": "Đang thử lại…"
   },
   "call": {
     "title": "Cuộc gọi",
@@ -1456,8 +1460,6 @@
     "refuse": "Từ chối"
   },
   "header": {
-    "viewContact": "Xem liên hệ",
-    "roomInfo": "Thông tin phòng",
     "notifications": "Thông báo",
     "addContact": "Thêm vào danh bạ",
     "removeContact": "Xóa khỏi danh bạ",

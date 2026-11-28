@@ -687,7 +687,7 @@ describe('ChatPane', () => {
       expect(screen.queryByTestId('start-call')).toBeNull()
     })
 
-    it('opens the info from « Room info » of the « … », and leaves it open', async () => {
+    it('opens the info from « Group info » of the « … », and leaves it open', async () => {
       const onToggleInfo = jest.fn()
       renderPane({ room: channel(), info: anInfo() }, { onToggleInfo })
 
@@ -697,7 +697,7 @@ describe('ChatPane', () => {
       expect(onToggleInfo).toHaveBeenCalledTimes(1)
     })
 
-    it('keeps the info open from « Room info » of the « … »', async () => {
+    it('keeps the info open from « Group info » of the « … »', async () => {
       const onToggleInfo = jest.fn()
       renderPane(
         { room: channel(), info: anInfo() },

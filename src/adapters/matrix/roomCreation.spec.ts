@@ -304,6 +304,26 @@ describe('buildCreateRoomOptions of a room in a space', () => {
       'app.twake.chat.public_page': 100
     })
   })
+
+  // Issue #1375: the switches of the owner fell to `state_default` (50), so a
+  // moderator turned the Scribe on in an encrypted channel (D215, D146)
+  it('keeps the Scribe and the GIFs switches to the owner level, in every kind of room', () => {
+    const broadcast: NewRoom = {
+      ...base,
+      kind: 'page',
+      parentSpaceId: null,
+      page: { access: 'open', allowsReactions: false, slug: 'figaro' }
+    }
+    for (const room of [base, { ...base, isEncrypted: true }, broadcast]) {
+      const events =
+        buildCreateRoomOptions(room).power_level_content_override?.events ?? {}
+
+      expect(events).toMatchObject({
+        'app.twake.chat.scribe': 100,
+        'app.twake.chat.gifs': 100
+      })
+    }
+  })
 })
 
 describe('buildCreateRoomOptions: who may join and what is encrypted (D187)', () => {
