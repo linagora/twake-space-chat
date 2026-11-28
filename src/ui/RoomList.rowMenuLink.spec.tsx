@@ -3,7 +3,9 @@
 // click on the row, or its « … », D231) gets « Copy link » on a group or a
 // space: the share link of the room info (D162: its alias, else its id with
 // the server to join through), copied with a confirmation. A space row also
-// gets « Create a group in <space> », which opens the group creation with
+// gets « New group » (fr « Nouveau groupe »: the space is the context of the
+// menu, a short label on one line, Clément 2026-11-28 after a ui-auditor run
+// saw « Create a group in <space> » wrap), which opens the group creation with
 // that space as parent, for whoever may add a room to it (the check of its
 // « + », D822). A direct message gets neither.
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -334,27 +336,42 @@ describe('« Copy link » in the menu of a row of the room list', () => {
   })
 })
 
-describe('« Create a group in <space> » in the menu of a space row', () => {
+/** The « New group » item of a menu, by what it shows. */
+const newGroupItem = (menu: HTMLElement, label = 'New group'): HTMLElement => {
+  const item = within(menu)
+    .getAllByRole('menuitem')
+    .find(element => element.textContent.trim() === label)
+  if (!item) throw new Error(`no « ${label} » in ${itemNames(menu).join(', ')}`)
+  return item
+}
+
+const offersGroup = (menu: HTMLElement): boolean =>
+  itemNames(menu).some(name => /new group|create a group/i.test(name))
+
+describe('« New group » in the menu of a space row', () => {
   it('is offered on a space the user may add a room to', async () => {
     renderList()
 
     const menu = await rightClick('Alpha')
 
-    expect(
-      within(menu).getByRole('menuitem', { name: 'Create a group in Alpha' })
-    ).toBeTruthy()
+    expect(newGroupItem(menu)).toBeTruthy()
   })
 
-  it('reads « Créer un groupe dans Alpha » in French', async () => {
+  it('reads « New group » alone, without the name of the space', async () => {
+    renderList()
+
+    const menu = await rightClick('Alpha')
+
+    expect(itemNames(menu)).toContain('New group')
+    expect(itemNames(menu).some(name => name.includes('Alpha'))).toBe(false)
+  })
+
+  it('reads « Nouveau groupe » in French', async () => {
     renderList('fr')
 
     const menu = await rightClick('Alpha')
 
-    expect(
-      within(menu).getByRole('menuitem', {
-        name: 'Créer un groupe dans Alpha'
-      })
-    ).toBeTruthy()
+    expect(newGroupItem(menu, 'Nouveau groupe')).toBeTruthy()
   })
 
   it('opens the creation of a group with that space as parent, beside the open room', async () => {
@@ -362,9 +379,7 @@ describe('« Create a group in <space> » in the menu of a space row', () => {
     const menu = await rightClick('Alpha')
 
     act(() => {
-      fireEvent.click(
-        within(menu).getByRole('menuitem', { name: 'Create a group in Alpha' })
-      )
+      fireEvent.click(newGroupItem(menu))
     })
 
     expect(lastNavigation()).toEqual({
@@ -381,9 +396,7 @@ describe('« Create a group in <space> » in the menu of a space row', () => {
 
     const menu = await rightClick('Beta')
 
-    expect(itemNames(menu).some(name => /create a group/i.test(name))).toBe(
-      false
-    )
+    expect(offersGroup(menu)).toBe(false)
   })
 
   it('is not offered on a group row', async () => {
@@ -391,9 +404,7 @@ describe('« Create a group in <space> » in the menu of a space row', () => {
 
     const menu = await rightClick('Team')
 
-    expect(itemNames(menu).some(name => /create a group/i.test(name))).toBe(
-      false
-    )
+    expect(offersGroup(menu)).toBe(false)
   })
 
   it('is not offered on a channel inside the space', async () => {
@@ -401,9 +412,7 @@ describe('« Create a group in <space> » in the menu of a space row', () => {
 
     const menu = await rightClick('Dev')
 
-    expect(itemNames(menu).some(name => /create a group/i.test(name))).toBe(
-      false
-    )
+    expect(offersGroup(menu)).toBe(false)
   })
 
   it('is not offered on a direct message row', async () => {
@@ -411,8 +420,6 @@ describe('« Create a group in <space> » in the menu of a space row', () => {
 
     const menu = await rightClick('Bob')
 
-    expect(itemNames(menu).some(name => /create a group/i.test(name))).toBe(
-      false
-    )
+    expect(offersGroup(menu)).toBe(false)
   })
 })
