@@ -11555,3 +11555,21 @@ A of four (red label, accent label, pencil icon, chip).
 - **Risk**: an ancestor with `transform` or `filter` would break the alignment of the gap with the wallpaper (checked in the app: the greyscale setting, on `html`, keeps the alignment). On a highlighted, ticked or focused row one pixel of the rounded edge differs by 3 to 7 levels.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/wallpaper.ts`.
+
+## D840. The boot asks only what it uses and ends on a screen, never a blank page (asked by Clément, 2026-11-28; issues #1365, #1364, #1360; updates D530, D535)
+
+- **Sentry (#1365, updates D530)**: the Sentry chunk is asked for only when `/.env.js` sets a DSN (`readSentry(window)` in `main.tsx`); with one it still downloads beside `/config.json`. A deployment without a DSN no longer downloads it for nothing.
+- **`/config.json` early (#1364, updates D535)**: `public/preconnect.js` sends `fetch('/config.json', { cache: 'no-store' })` while the bundle downloads and keeps the promise on `window.twakeChatConfigRequest`; `loadConfig` takes it once and asks again only when it failed or is absent. Still no preload: the file stays `no-store`, which a preload never serves (D535). One request per page load.
+- **Time limits (#1360)**: `loadConfig` gives up after 10 s (`CONFIG_TIMEOUT_MS`, `AbortSignal.timeout`, the early request too); `main.tsx` then shows the crash screen with « The server did not answer » and « Retry », which runs the boot again, in the 7 languages (i18n needs no configuration). An absent or broken `/config.json` is still no config, not an error. The token and password logins give up after 15 s (`localTimeoutMs`, `REQUEST_TIMEOUT_MS`), so that the sign-in is offered again instead of the splash staying on (D676).
+- The connection to Twake Space, the overlay and the theme are now set before `/config.json` is read, not after: none of them reads it.
+- **Risk**: a `/config.json` slower than 10 s (a very slow network) shows « Retry » where the app used to wait.
+- **Matrix spec** (D418): `localTimeoutMs` is a client option of matrix-js-sdk; the protocol is unchanged.
+- `src/app/main.tsx`, `src/app/config.ts`, `public/preconnect.js`, `src/ui/RootErrorBoundary.tsx`, `src/adapters/matrix/matrixLogin.ts`.
+
+## D841. The people search waits for the typing to rest; a group's info reads no address book (asked by Clément, 2026-11-28; issues #1363, #1362)
+
+- **#1363**: the directory of ToM is asked once the typing rests for 250 ms (`TYPING_SETTLE_MS`, the delay the message search of the room list already used): « marketing » typed key by key is one `POST lookup/match`, not nine, each taken from the rate limit of the user at ToM (100 a minute). One query factory, `contactSearchQuery` (`src/ui/queries.ts`), for the room list and `useContactChoices` (Create, Contacts, add members, quick switcher): its query function waits 250 ms first and reads its `signal`, so TanStack Query cancels it when the next key changes the query key. The address book already held still filters at each key.
+- **#1362**: the info pane reads the address book only for a direct room (`enabled: contact !== undefined`), where it renames the person (D188, D203); a group asks ToM for nothing of it.
+- **Risk**: the people found show 250 ms later than before; the « searching » state of Contacts lasts those 250 ms too.
+- **Matrix spec** (D418): not concerned (ToM only).
+- `src/ui/queries.ts`, `src/ui/RoomList.tsx`, `src/ui/useContactChoices.ts`, `src/ui/InfoPanel.tsx`.
