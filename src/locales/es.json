@@ -77,6 +77,7 @@
     "fold": "Ocultar las salas de %{name}",
     "unfold": "Mostrar las salas de %{name}",
     "addRoom": "Añadir una sala",
+    "addRoomTo": "Añadir una sala a %{name}",
     "spaceRooms": "%{smart_count} sala |||| %{smart_count} salas",
     "spaceUnread": "%{smart_count} sin leer",
     "favourites": "Favoritos",

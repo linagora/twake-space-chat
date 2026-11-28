@@ -638,6 +638,7 @@ export function RoomList(): ReactElement {
           {addableSpaces.has(id) ? (
             <AddRoomRow
               label={t('rooms.addRoom')}
+              name={t('rooms.addRoomTo', { name: node.item.room.name || id })}
               depth={depth + 1}
               isDense={isDense}
               onClick={() => {

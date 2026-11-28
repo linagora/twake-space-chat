@@ -445,21 +445,36 @@ function SummaryLine({
     <Typography
       variant="caption"
       component="div"
-      noWrap
       data-testid="space-summary"
-      sx={{ fontWeight: 500, fontSize, color: palette.text.secondary }}
+      // A row of parts: only « N rooms » gives way and ellipsizes; the
+      // unread count and the « @ » are never cut, at 320 px or under the
+      // text spacing of WCAG 1.4.12
+      sx={{
+        display: 'flex',
+        whiteSpace: 'nowrap',
+        fontWeight: 500,
+        fontSize,
+        color: palette.text.secondary
+      }}
     >
-      {text}
+      <Box
+        component="span"
+        sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}
+      >
+        {text}
+      </Box>
       {unread ? (
-        <>
+        // `pre` keeps the spaces around « · », trimmed at the edge of a
+        // flex item otherwise
+        <Box component="span" sx={{ flexShrink: 0, whiteSpace: 'pre' }}>
           {' · '}
           <Box component="span" sx={{ color: palette.primary.main }}>
             {unread}
           </Box>
-        </>
+        </Box>
       ) : null}
       {mention ? (
-        <>
+        <Box component="span" sx={{ flexShrink: 0, whiteSpace: 'pre' }}>
           {' · '}
           <Box
             component="span"
@@ -471,7 +486,7 @@ function SummaryLine({
           >
             @
           </Box>
-        </>
+        </Box>
       ) : null}
     </Typography>
   )

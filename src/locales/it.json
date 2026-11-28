@@ -77,6 +77,7 @@
     "fold": "Nascondi le stanze di %{name}",
     "unfold": "Mostra le stanze di %{name}",
     "addRoom": "Aggiungi una stanza",
+    "addRoomTo": "Aggiungi una stanza a %{name}",
     "spaceRooms": "%{smart_count} stanza |||| %{smart_count} stanze",
     "spaceUnread": "%{smart_count} non letto |||| %{smart_count} non letti",
     "favourites": "Preferiti",

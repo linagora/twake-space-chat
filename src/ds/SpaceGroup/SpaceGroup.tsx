@@ -47,17 +47,22 @@ export function SpaceGroup({
 /**
  * « Add a room », the last line of an open space: a dashed circle with a
  * « + » and the label, both in primary, indented as the rooms of the space.
- * A list item holding one button.
+ * A list item holding one button, named by `name` (« Add a room to
+ * Projet ») so that each line of the list has its own accessible name,
+ * while it reads `label`.
  *
  * Used by: RoomList (the end of an open space the user may add a room to).
  */
 export function AddRoomRow({
   label,
+  name,
   depth,
   isDense,
   onClick
 }: {
   label: string
+  /** The accessible name: the label with the name of its space. */
+  name: string
   /** The depth of the rooms of the space: the line lines up with them. */
   depth: number
   isDense: boolean
@@ -69,6 +74,7 @@ export function AddRoomRow({
     <Box component="li" sx={{ listStyle: 'none', px: '8px' }}>
       <ListItemButton
         data-testid="space-add-room"
+        aria-label={name}
         onClick={onClick}
         sx={{
           gap: 1,

@@ -77,6 +77,7 @@
     "fold": "Masquer les salons de %{name}",
     "unfold": "Afficher les salons de %{name}",
     "addRoom": "Ajouter un salon",
+    "addRoomTo": "Ajouter un salon dans %{name}",
     "spaceRooms": "%{smart_count} salon |||| %{smart_count} salons",
     "spaceUnread": "%{smart_count} non lu |||| %{smart_count} non lus",
     "favourites": "Favoris",
