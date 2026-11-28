@@ -1,6 +1,7 @@
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { describeEmote } from '@/domain/message'
 import { type NotificationLevel } from '@/domain/notifications'
+import { splitShownUnread } from '@/domain/readState'
 import { type SpaceNode } from '@/domain/spaceTree'
 import { findMatches } from '@/ds/Highlight/findMatches'
 import { type RoomRowProps } from '@/ds/RoomRow/RoomRow'
@@ -128,6 +129,30 @@ export function describeSpaceTime(
   // ponytail: each sub-space walks its own subtree again, so rooms x depth
   // of nesting; hand the instant up from the children if deep trees show up
   return formatInstant(latestInstant(node), lang, clock)
+}
+
+/**
+ * The line under the name of a space (twake-on-matrix#3855): « 4 rooms »,
+ * the rows under it in its card; folded, « 5 unread » too, the messages of
+ * the main timelines its folded entry counts (`foldedSpaceEntry`). Open, its
+ * rooms tell their own unread. A pure function of its arguments.
+ *
+ * Used by: RoomListRow (the row of a space).
+ */
+export function describeSpaceSummary(
+  entry: RoomListEntry,
+  roomCount: number,
+  isFolded: boolean,
+  t: ReturnType<typeof useI18n>['t']
+): { text: string; unread?: string } {
+  const { mainCount } = splitShownUnread(entry)
+  return {
+    text: t('rooms.spaceRooms', { smart_count: roomCount }),
+    unread:
+      isFolded && mainCount > 0
+        ? t('rooms.spaceUnread', { smart_count: mainCount })
+        : undefined
+  }
 }
 
 /** A long message cut around its first match, so the row shows the words found. */

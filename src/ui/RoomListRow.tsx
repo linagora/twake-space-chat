@@ -1,11 +1,13 @@
 import { memo, type ReactElement } from 'react'
 
-import { Icon, Plus } from '@linagora/twake-icons'
-
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type CallView } from '@/application/useCases/calls'
-import { splitShownUnread, shownUnreadCount } from '@/domain/readState'
-import { IconAction } from '@/ds/IconAction/IconAction'
+import {
+  splitShownUnread,
+  shownUnreadCount,
+  type UnreadCount
+} from '@/domain/readState'
+import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 
 import { DeferredAvatar } from './DeferredAvatar'
@@ -14,7 +16,11 @@ import { VoiceParticipants } from './VoiceRooms'
 import { type ClockFormat } from './displayPreferences'
 import { roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
-import { describeLastMessage, describeMute } from './roomRowText'
+import {
+  describeLastMessage,
+  describeMute,
+  describeSpaceSummary
+} from './roomRowText'
 import { useI18n } from './useI18n'
 
 /** What a row asks of its list, by room. */
@@ -23,10 +29,46 @@ export interface RoomListRowActions {
   select: (roomId: string, isRange: boolean) => void
   left: (roomId: string) => void
   fold: (spaceId: string, isOpen: boolean) => void
-  /** The « + » of a space: its Create page, to add a room to it. */
+  /** « Add a room » of a space: its Create page, to add a room to it. */
   addTo: (spaceId: string) => void
 }
 
+/** A space row counts nothing itself: its summary tells the unread. */
+const NOT_COUNTED: UnreadCount = { unreadCount: 0, mentionCount: 0 }
+
+/**
+ * The initials of a space or of a room of a space, in a rounded square, « # »
+ * for a room (twake-on-matrix#3855); undefined for any other room, which
+ * keeps the round initials of RoomRow.
+ */
+function squareAvatar(
+  entry: RoomListEntry,
+  name: string,
+  depth: number,
+  isDense: boolean
+): ReactElement | undefined {
+  const { room } = entry
+  const isRoomOfSpace = depth > 0 && !room.isSpace && room.kind !== 'direct'
+  if (!room.isSpace && !isRoomOfSpace) return undefined
+  return (
+    <NameAvatar
+      name={name}
+      size={roomAvatarSize(depth, isDense)}
+      isRounded
+      initials={isRoomOfSpace ? '#' : undefined}
+    />
+  )
+}
+
+/**
+ * A room of the room list, drawn by `RoomRow`: its name, last message, time,
+ * unread and menu. The row of a space (`roomCount` given) shows its summary
+ * in their place: no time, no badge (twake-on-matrix#3855). Memoised: the
+ * list hands it primitives and one stable `actions` object, so a row draws
+ * again only when what it shows changed.
+ *
+ * Used by: RoomList.
+ */
 export const RoomListRow = memo(function RoomListRow({
   entry,
   depth,
@@ -40,7 +82,7 @@ export const RoomListRow = memo(function RoomListRow({
   isChecked,
   isAssistant = false,
   isOpen,
-  canAddTo = false,
+  roomCount,
   voice,
   actions
 }: {
@@ -60,7 +102,8 @@ export const RoomListRow = memo(function RoomListRow({
   isAssistant?: boolean
   /** A space with rooms under it: whether they show. */
   isOpen?: boolean
-  canAddTo?: boolean
+  /** The row of a space: how many rows its card holds under it. */
+  roomCount?: number
   voice?: CallView
   actions: RoomListRowActions
 }): ReactElement {
@@ -74,8 +117,12 @@ export const RoomListRow = memo(function RoomListRow({
   // A voice room: its row joins and leaves the call, and shows who is in it
   const isVoice = room.isVoice === true
   const isSelecting = isChecked !== undefined
-  const { mainCount, hasThreadReplies } = splitShownUnread(entry)
-  const hasMention = entry.unread.mentionCount > 0
+  const isSpaceRow = roomCount !== undefined
+  const counted = isSpaceRow ? { unread: NOT_COUNTED } : entry
+  const { mainCount, hasThreadReplies } = splitShownUnread(counted)
+  const hasMention = counted.unread.mentionCount > 0
+  // Bold: a space, or a room of a space with something waiting (#3855)
+  const isNameBold = isSpaceRow || (depth > 0 && (mainCount > 0 || hasMention))
   return (
     <RoomRow
       data-testid="room-row"
@@ -95,15 +142,21 @@ export const RoomListRow = memo(function RoomListRow({
       unreadCount={mainCount}
       threadLabel={hasThreadReplies ? t('rooms.unreadThreads') : undefined}
       hasMention={hasMention}
-      isMarkedUnread={entry.unread.isMarkedUnread}
+      isMarkedUnread={counted.unread.isMarkedUnread}
       unreadLabel={
         // The dot of a room marked unread, nothing counted (D615)
-        entry.unread.isMarkedUnread && mainCount === 0 && !hasMention
+        counted.unread.isMarkedUnread && mainCount === 0 && !hasMention
           ? t('rooms.markedUnread')
           : // « @ » says what waits, replies included
             t('rooms.unread', {
-              smart_count: hasMention ? shownUnreadCount(entry) : mainCount
+              smart_count: hasMention ? shownUnreadCount(counted) : mainCount
             })
+      }
+      isNameBold={isNameBold}
+      summary={
+        isSpaceRow
+          ? describeSpaceSummary(entry, roomCount, isOpen === false, t)
+          : undefined
       }
       isSelected={isSelected}
       kind={isAssistant ? undefined : roomBadgeKind(room)}
@@ -120,7 +173,9 @@ export const RoomListRow = memo(function RoomListRow({
             isGone={isGone}
             presenceOf={room.kind === 'direct' ? room.directUserId : null}
           />
-        ) : undefined
+        ) : (
+          squareAvatar(entry, name, depth, isDense)
+        )
       }
       menu={
         isSelecting ? undefined : (
@@ -140,22 +195,6 @@ export const RoomListRow = memo(function RoomListRow({
       onSelect={isRange => {
         actions.select(id, isRange)
       }}
-      action={
-        // The Create page of a space, left of its menu, for whoever may add
-        // a room to it (`m.space.child`): never a refusal at the end
-        canAddTo ? (
-          <IconAction
-            size="small"
-            label={t('rooms.addTo', { name: room.name || id })}
-            data-testid="add-to"
-            onClick={() => {
-              actions.addTo(id)
-            }}
-          >
-            <Icon icon={Plus} size={14} />
-          </IconAction>
-        ) : undefined
-      }
       detail={detail}
       draft={
         draft === undefined
