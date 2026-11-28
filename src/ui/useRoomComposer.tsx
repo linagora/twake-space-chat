@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 
 import {
   type SendMessageOptions,
@@ -31,6 +32,12 @@ export interface RoomComposer {
   voice: ReturnType<typeof useVoiceMessage>
   poll: Poll
   meeting: ScheduleMeeting
+  /**
+   * Gives the caret to the message field when it is drawn again, as an
+   * expanded thread does when it leaves (D762): the `compose` state of D509,
+   * the address unchanged. Used by Back from a thread beside a call (#962).
+   */
+  composeOnReturn: () => void
 }
 
 interface Poll {
@@ -137,6 +144,8 @@ export function useRoomComposer({
     stickToBottom()
     void send(text, { input: 'pointer', meeting: created })
   })
+  const navigate = useNavigate()
+  const location = useLocation()
   return {
     botCommands,
     typingLabel,
@@ -144,7 +153,13 @@ export function useRoomComposer({
     uploads,
     voice,
     poll,
-    meeting
+    meeting,
+    composeOnReturn: () => {
+      void navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: { compose: true } }
+      )
+    }
   }
 }
 
