@@ -7,6 +7,7 @@ import {
 } from 'matrix-js-sdk'
 
 import { REQUEST_TIMEOUT_MS } from '@/adapters/http'
+import { type MembersOptions } from '@/application/ports/RoomManagement'
 import {
   computeRole,
   type FollowRequest,
@@ -28,14 +29,21 @@ import {
  * The room with its full member list: sliding sync loads members lazily.
  * Rejects when the members request fails or exceeds REQUEST_TIMEOUT_MS: the
  * screens say so rather than show the members already known as all (#1361).
+ * With `orKnown`, the room comes back with the members already known instead.
  */
 async function loadedRoom(
   client: MatrixClient,
-  roomId: string
+  roomId: string,
+  orKnown = false
 ): Promise<Room | null> {
   const room = client.getRoom(roomId)
   if (!room) return null
-  if (!room.membersLoaded()) await loadAllMembers(client, room)
+  if (room.membersLoaded()) return room
+  try {
+    await loadAllMembers(client, room)
+  } catch (error) {
+    if (!orKnown) throw error
+  }
   return room
 }
 
@@ -69,11 +77,17 @@ async function loadAllMembers(client: MatrixClient, room: Room): Promise<void> {
   }
 }
 
+/**
+ * The joined and invited members of a room, highest level first. Rejects when
+ * the full list cannot be read, unless `orKnown`: then the members already
+ * known, for an action that only looks for one member (#1361).
+ */
 export async function readMembers(
   client: MatrixClient,
-  roomId: string
+  roomId: string,
+  { orKnown = false }: MembersOptions = {}
 ): Promise<RoomMemberDetail[]> {
-  const room = await loadedRoom(client, roomId)
+  const room = await loadedRoom(client, roomId, orKnown)
   if (!room) return []
   const eventsDefault = readPowerLevel(powerLevelsOf(room), 'events_default')
   const creators = creatorsOf(room)

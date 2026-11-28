@@ -1,6 +1,7 @@
 import { EventType, type MatrixClient } from 'matrix-js-sdk'
 
 import {
+  type MembersOptions,
   type RoomManagement,
   type RoomManagementError
 } from '@/application/ports/RoomManagement'
@@ -198,8 +199,11 @@ export class MatrixRoomManagement implements RoomManagement {
     )
   }
 
-  fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]> {
-    return readMembers(this.#client, roomId)
+  fetchMembers(
+    roomId: string,
+    options?: MembersOptions
+  ): Promise<readonly RoomMemberDetail[]> {
+    return readMembers(this.#client, roomId, options)
   }
 
   fetchBannedMembers(roomId: string): Promise<readonly RoomMemberDetail[]> {

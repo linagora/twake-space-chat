@@ -430,7 +430,9 @@ export function makeEncryptRoom({
         if (!encrypted.ok || suggestionsUserId === null) return encrypted
         // The listener cannot read an encrypted room: it leaves with the
         // clear text (D102)
-        const members = await roomManagement.fetchMembers(roomId)
+        const members = await roomManagement.fetchMembers(roomId, {
+          orKnown: true
+        })
         return members.some(member => member.userId === suggestionsUserId)
           ? roomManagement.saveMemberRemoval(roomId, suggestionsUserId)
           : encrypted

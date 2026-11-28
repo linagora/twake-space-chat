@@ -38,6 +38,16 @@ export type RoomManagementError =
   /** The invitee's server or filter refused the invitation (`M_INVITE_BLOCKED`). */
   | 'invite_rejected'
 
+/** How `fetchMembers` reads a room whose full member list fails (#1361). */
+export interface MembersOptions {
+  /**
+   * The members already known instead of a rejection: for an action that only
+   * looks for one member after its main step succeeded (encrypt a room, take
+   * an assistant out), so that a failed read does not fail it.
+   */
+  orKnown?: boolean
+}
+
 /**
  * Creating, joining, leaving rooms and managing their members and settings:
  * the organisation of the conversations, apart from reading and writing them.
@@ -149,8 +159,14 @@ export interface RoomManagement {
     roomId: string,
     userId: string
   ): Promise<Result<RoomManagementError>>
-  /** Joined and invited members, highest level first. */
-  fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]>
+  /**
+   * Joined and invited members, highest level first. Rejects when the full
+   * list cannot be read, unless `orKnown` (see MembersOptions).
+   */
+  fetchMembers(
+    roomId: string,
+    options?: MembersOptions
+  ): Promise<readonly RoomMemberDetail[]>
   /** The members banned from the room. */
   fetchBannedMembers(roomId: string): Promise<readonly RoomMemberDetail[]>
   fetchPermissions(roomId: string): Promise<RoomPermissions>
