@@ -999,7 +999,8 @@
     "text": "La aplicación ha encontrado un problema. Recarga la página para continuar.",
     "reload": "Recargar",
     "unanswered": "El servidor no ha respondido. Comprueba la conexión y vuelve a intentarlo.",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "retrying": "Reintentando…"
   },
   "call": {
     "title": "Llamada",

@@ -999,7 +999,8 @@
     "text": "L'application a rencontré un problème. Rechargez la page pour continuer.",
     "reload": "Recharger",
     "unanswered": "Le serveur n'a pas répondu. Vérifiez votre connexion et réessayez.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "retrying": "Nouvelle tentative…"
   },
   "call": {
     "title": "Appel",

@@ -999,7 +999,8 @@
     "text": "L'app ha riscontrato un problema. Ricarica la pagina per continuare.",
     "reload": "Ricarica",
     "unanswered": "Il server non ha risposto. Controlla la connessione e riprova.",
-    "retry": "Riprova"
+    "retry": "Riprova",
+    "retrying": "Nuovo tentativo…"
   },
   "call": {
     "title": "Chiamata",

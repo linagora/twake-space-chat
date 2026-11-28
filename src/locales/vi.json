@@ -999,7 +999,8 @@
     "text": "Ứng dụng gặp sự cố. Hãy tải lại trang để tiếp tục.",
     "reload": "Tải lại",
     "unanswered": "Máy chủ không phản hồi. Hãy kiểm tra kết nối và thử lại.",
-    "retry": "Thử lại"
+    "retry": "Thử lại",
+    "retrying": "Đang thử lại…"
   },
   "call": {
     "title": "Cuộc gọi",

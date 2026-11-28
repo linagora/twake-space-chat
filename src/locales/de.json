@@ -999,7 +999,8 @@
     "text": "Die App hat ein Problem festgestellt. Laden Sie die Seite neu, um fortzufahren.",
     "reload": "Neu laden",
     "unanswered": "Der Server hat nicht geantwortet. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "retrying": "Neuer Versuch…"
   },
   "call": {
     "title": "Anruf",

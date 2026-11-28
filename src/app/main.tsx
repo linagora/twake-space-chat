@@ -113,9 +113,39 @@ const container = document.getElementById('root')
 if (!container) throw new Error('Root element #root not found')
 
 /**
+ * How long the first render waits for Sentry. Past it the app starts
+ * without its handlers: a chunk that hangs must not leave a blank page.
+ */
+const SENTRY_WAIT_MS = 3_000
+
+/** Starts the app on `config`, once Sentry is up or `SENTRY_WAIT_MS` passed. */
+async function startApp(page: HTMLElement, config: AppConfig): Promise<void> {
+  // The first render waits for the handlers: the feedback button reads
+  // them synchronously (D530); errors before Sentry is up are lost (D840)
+  const errorHandlers = await Promise.race([
+    startErrorReporting(
+      config.sentry,
+      sentryChunk ? () => sentryChunk : undefined
+    ),
+    new Promise<null>(resolve => {
+      setTimeout(() => {
+        resolve(null)
+      }, SENTRY_WAIT_MS)
+    })
+  ])
+  createRoot(page, errorHandlers ?? {}).render(
+    <StrictMode>
+      <Root config={config} />
+    </StrictMode>
+  )
+}
+
+/**
  * Reads the configuration, then starts the app. A /config.json that does
- * not answer in time shows the crash screen with « Retry », which runs the
- * boot again, instead of a blank page (#1360).
+ * not answer in time shows the crash screen with « Retry »: the screen stays
+ * while the configuration is asked again, and gives way to the app once it
+ * answers (#1360). A retry that fails rejects, and the screen offers
+ * « Retry » again.
  */
 async function boot(page: HTMLElement): Promise<void> {
   let config: AppConfig
@@ -124,9 +154,13 @@ async function boot(page: HTMLElement): Promise<void> {
   } catch (error) {
     console.warn('config.json did not answer', (error as Error).name)
     const failed = createRoot(page)
-    const retry = (): void => {
+    const retry = async (): Promise<void> => {
+      const answered = await loadConfig().catch((retryError: unknown) => {
+        console.warn('config.json did not answer', (retryError as Error).name)
+        throw retryError
+      })
       failed.unmount()
-      void boot(page)
+      await startApp(page, answered)
     }
     failed.render(
       <Shell>
@@ -135,17 +169,7 @@ async function boot(page: HTMLElement): Promise<void> {
     )
     return
   }
-  // The first render waits for the handlers: the feedback button reads
-  // them synchronously (D530)
-  const errorHandlers = await startErrorReporting(
-    config.sentry,
-    sentryChunk ? () => sentryChunk : undefined
-  )
-  createRoot(page, errorHandlers ?? {}).render(
-    <StrictMode>
-      <Root config={config} />
-    </StrictMode>
-  )
+  await startApp(page, config)
 }
 
 await boot(container)
