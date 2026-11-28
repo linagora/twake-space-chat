@@ -10,8 +10,10 @@ import {
 import { type RoomManagementError } from '@/application/ports/RoomManagement'
 import { CALL_MEMBER_TYPE } from '@/domain/extensions'
 import {
+  GIFS_STATE_TYPE,
   PAGE_ROOM_TYPE,
   PUBLIC_PAGE_STATE_TYPE,
+  SCRIBE_STATE_TYPE,
   VOICE_ROOM_TYPE
 } from '@/domain/room'
 import {
@@ -72,6 +74,9 @@ function powerLevelsOverride(
       [ASSISTANT_CONSENT_TYPE]: 0,
       // Only an owner publishes the room on the web (D178)
       [PUBLIC_PAGE_STATE_TYPE]: ADMIN_LEVEL,
+      // The Scribe and the GIFs are switches of the owner too (D215, D146)
+      [SCRIBE_STATE_TYPE]: ADMIN_LEVEL,
+      [GIFS_STATE_TYPE]: ADMIN_LEVEL,
       // Followers react when the Broadcast lets them (D90)
       ...(page?.allowsReactions ? { [EventType.Reaction]: 0 } : {})
     }

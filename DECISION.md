@@ -11576,3 +11576,19 @@ A of four (red label, accent label, pencil icon, chip).
 - **Risk**: the people found show 250 ms later than before; the « searching » state of Contacts lasts those 250 ms too.
 - **Matrix spec** (D418): not concerned (ToM only).
 - `src/ui/queries.ts`, `src/ui/RoomList.tsx`, `src/ui/useContactChoices.ts`, `src/ui/InfoPanel.tsx`.
+
+## D842. The Scribe and GIFs switches count only from the owner (issue #1375, 2026-11-28; enforces D215, D146)
+
+- **Why**: the rule « only the owner » held in the screen alone. The two switches had no level of their own, so they fell to `state_default` (50): a moderator, or another client, turned the Scribe on in an encrypted channel.
+- **What**: a new room gives `app.twake.chat.scribe` and `app.twake.chat.gifs` the owner level, as the public page (D178). The client keeps who sent the latest state of each switch and its value, and judges the sender against the owners of now on every response (a later `m.room.power_levels` alone may demote or promote). An event of a non-owner counts as the default: Scribe off, GIFs on. No older value is kept.
+- **Where**: `src/adapters/matrix/roomCreation.ts`, `src/adapters/matrix/roomOwners.ts`, `src/adapters/matrix/normalizeSlidingSyncRoom.ts` (owners and switches are kept in the snapshot, a later response may carry one of them alone).
+- **Accepted limits**: owner = level 100 or more, or a creator of a room v12; two admins at 100 can both toggle, and anyone at 100 already controls the room. No membership check for owners. A room made before this change still lets level 50 write the state, which counts as the default.
+- **Matrix spec** (D418): custom names under `app.twake.*`, standard power levels.
+
+## D843. A call membership starts no later than the server received it, and ends 4 h after its newest event (issue #1378, 2026-11-28)
+
+- **Why**: a membership dated a year ahead in `created_ts` stayed in the call for a year; one with an honest date and a huge `expires` stayed for years once its device stopped.
+- **What**: the start is `min(created_ts, origin_server_ts)`, as a ring counts from its `sender_ts`. The end is `min(start + expires, origin_server_ts of the newest event + 4 h)`: 4 h is `DEFAULT_EXPIRE_DURATION` of matrix-js-sdk, and its device renews the membership before then. `expires` itself is not capped, so a long call that is renewed keeps counting from when it was made.
+- **Where**: `membershipStart` and `membershipEnd` in `src/adapters/matrix/callRing.ts`, the one place the call row, the voice room, the ring, the missed calls and `nextMemberExpiry` (the screens listener) go through.
+- **Accepted limits**: a device whose clock is behind the server still leaves early (unchanged); a device that does not renew within 4 h leaves the call.
+- **Matrix spec** (D418): MSC4143 leaves the start and the lifetime to the sender; the server date is the only one a member cannot write.
