@@ -20,12 +20,30 @@ import { useCreateNavigation } from './create/useCreateNavigation'
 import { useCreateSubmit } from './create/useCreateSubmit'
 import { useWritableSpaces } from './create/useWritableSpaces'
 import { asCreateKind, type CreateKind } from './createPath'
-import { useI18n } from './useI18n'
+import { useI18n, type Translate } from './useI18n'
 
 /** The title of the header: a group has two steps, the others one. */
 function titleKey(kind: CreateKind, step: 'people' | 'details'): string {
   if (kind !== 'group') return `create.new.${kind}`
   return step === 'people' ? 'create.addPeople' : 'create.groupTitle'
+}
+
+/**
+ * The title of the header: a group made in a known space names it, « New
+ * group in <space> », the way the hub reads « Create in <space> » (D822).
+ * The space is the one picked in « In the space », so the title follows it;
+ * a space not known yet keeps the plain title.
+ */
+function headerTitle(
+  t: Translate,
+  kind: CreateKind,
+  step: 'people' | 'details',
+  spaceName: string | undefined
+): string {
+  if (kind === 'group' && spaceName) {
+    return t('create.groupIn', { name: spaceName })
+  }
+  return t(titleKey(kind, step))
 }
 
 /**
@@ -81,7 +99,13 @@ export function CreateRoomView({
           <PaneHeader
             level={1}
             focusKey={`${kind}-${step}`}
-            title={t(titleKey(kind, step))}
+            title={headerTitle(
+              t,
+              kind,
+              step,
+              spaces.find(({ room }) => room.id === form.values.parent)?.room
+                .name
+            )}
             navigation={back(onBack)}
           />
           <CreateDetailsForm
