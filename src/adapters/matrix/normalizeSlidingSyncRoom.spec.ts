@@ -306,6 +306,78 @@ describe('normalizeSlidingSyncRoom', () => {
       expect(byOwner.room.scribeOn).toBe(true)
     })
 
+    // The switch is judged against the owners of now, on every response
+    const ALICE_DEMOTED = makeStateEvent('m.room.power_levels', {
+      users: { '@alice:twake.app': 50, [MODERATOR]: 100 }
+    })
+    const MODERATOR_PROMOTED = makeStateEvent('m.room.power_levels', {
+      users: { '@alice:twake.app': 100, [MODERATOR]: 100 }
+    })
+
+    it('turns the Scribe off when its owner is no longer an owner', () => {
+      const on = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({ required_state: [scribeOn, OWNER_POWER_LEVELS] })
+      )
+      const demoted = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        { required_state: [ALICE_DEMOTED] },
+        on
+      )
+
+      expect(on.room.scribeOn).toBe(true)
+      expect(demoted.room.scribeOn).toBeUndefined()
+    })
+
+    it('turns the Scribe on once the moderator who asked for it becomes an owner', () => {
+      const asked = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({
+          required_state: [sentBy(MODERATOR, scribeOn), OWNER_POWER_LEVELS]
+        })
+      )
+      const promoted = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        { required_state: [MODERATOR_PROMOTED] },
+        asked
+      )
+
+      expect(asked.room.scribeOn).toBeUndefined()
+      expect(promoted.room.scribeOn).toBe(true)
+    })
+
+    it('gives the GIFs back when their owner is no longer an owner', () => {
+      const off = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({ required_state: [gifsOff, OWNER_POWER_LEVELS] })
+      )
+      const demoted = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        { required_state: [ALICE_DEMOTED] },
+        off
+      )
+
+      expect(off.room.gifsOff).toBe(true)
+      expect(demoted.room.gifsOff).toBeUndefined()
+    })
+
+    it('turns the GIFs off once the moderator who asked for it becomes an owner', () => {
+      const asked = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        makeRoomData({
+          required_state: [sentBy(MODERATOR, gifsOff), OWNER_POWER_LEVELS]
+        })
+      )
+      const promoted = normalizeSlidingSyncRoom(
+        ROOM_ID,
+        { required_state: [MODERATOR_PROMOTED] },
+        asked
+      )
+
+      expect(asked.room.gifsOff).toBeUndefined()
+      expect(promoted.room.gifsOff).toBe(true)
+    })
+
     it('turns the Scribe on for a creator of a room v12, above every level', () => {
       const { room } = normalizeSlidingSyncRoom(
         ROOM_ID,
