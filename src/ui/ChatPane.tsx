@@ -263,6 +263,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
           callThread={callThread}
           isFramed={isFramed}
           onLeave={history.leave}
+          onBack={composer.composeOnReturn}
           onOpenProfile={onOpenProfile}
         />
         {/* Put away, not unmounted, while the call thread shows: its place

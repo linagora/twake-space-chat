@@ -11556,10 +11556,14 @@ A of four (red label, accent label, pencil icon, chip).
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/wallpaper.ts`.
 
-## Dxxx. A thread opened from the channel shown beside a call takes that column, with a Back button (issue #962, 2026-11-28; updates D105)
+## D846. A thread opened from the channel shown beside a call takes that column, with a Back button (issue #962, 2026-11-28; updates D105, completes D509 and D762)
 
 - **What**: during the call of a channel, once « Show the channel » put the channel in the column beside the call, opening a thread from one of its messages no longer floats its window over the call: the thread takes the column, in place of the channel, with « Back » at the start of the band. « Back » returns to the channel where the reader left it; « Show the call thread » still returns to the thread of the call.
 - **Unchanged**: outside a call, in the call of a direct room or a voice room (no call thread), and inside Twake Space (D39), the thread opens in its floating window (D3) as before. A mention that jumps to a thread keeps its window too.
+- **A new join**: what the user chose in the column (the channel instead of the call thread, a thread opened from it) is forgotten when the call ends: a call joined again starts on its thread, as any join does (D105).
+- **Focus** (D509, D762): a thread opened in the column with a mouse puts the caret in its reply field; its card, put away with the channel, can no longer hold the focus. D509's « the thread beside a call never takes the focus » is read as the call thread only, shown by the call and not by the user: it still never takes it. « Back » gives the caret to the message field of the room, as an expanded thread does when it leaves (the `compose` state of D509, the address unchanged); until that field is drawn again the toggle holds the focus, never the page.
+- **Escape** (D762): pressed with the focus in the thread opened beside the call, it goes back to the channel as « Back » does, the innermost first: a list of suggestions, a message being corrected, the emoji picker, a menu or a dialog take the first press (`isFreeEscape`, `isEscapeClaimed`). Nothing changes when no such thread is open: neither the channel nor the call thread leaves on Escape.
+- **Place**: the place in the channel is noted when the thread opens; « Back », pressed while the channel is put away, notes nothing over it.
 - **Defaults taken** (plan of the issue): the label is « Back » (`common.back`); the toggle stays while the thread shows.
 - **Matrix spec** (D418): not concerned, display only.
-- `src/ui/CallThreadBand.tsx` (`useCallThread` keeps the opened thread and decides where a thread opens, the band shows Back), `src/ui/ChatPane.tsx`.
+- `src/ui/CallThreadBand.tsx` (`useCallThread` keeps the opened thread and decides where a thread opens, `useColumnChoice` forgets it when the call ends, the band shows Back and takes Escape), `src/ui/ChatPane.tsx`, `src/ui/useRoomComposer.tsx` (`composeOnReturn`), `src/ds/KeyScope/KeyScope.tsx` (takes a `ref`); specs in `src/ui/ChatPane.spec.tsx`, e2e in `e2e/tests/calls.e2e.ts` (nightly).
