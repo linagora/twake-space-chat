@@ -11523,3 +11523,22 @@ The number of a row added the main timeline and the followed threads. Opening a 
 - **Platform**: the stack of the workplace must send the intent to Tasks, and Tasks must allow Chat to frame its intents page.
 - **Matrix spec** (D418): not concerned, nothing is sent over Matrix.
 - `src/domain/task.ts`, `src/application/ports/TaskCreator.ts`, `src/adapters/tasks/TwakeTaskCreator.ts`, `src/ui/useCreateTask.tsx`, `src/ui/TaskDialog.tsx`, `src/ui/useIntentForm.ts` (shared with `MeetingDialog`), `docker/40-twake-env.sh`; e2e `e2e/tests/create-task.e2e.ts`.
+
+## D838. A draft in the room list: the label in red, the text upright (asked by Clément, 2026-11-28)
+
+The line of a draft under the name of a room read as one grey italic string,
+« Draft: half written »: the label was lost in the text. Clément chose option
+A of four (red label, accent label, pencil icon, chip).
+
+- **Label**: « Draft: » / « Brouillon : » in the error colour of the theme
+  (`theme.vars.palette.error.main`), weight 500, as Telegram and WhatsApp mark
+  an unsent message. The accent colour is left to the unread counts and links.
+- **Text**: after a space, upright, `text.secondary`, one line cut by an ellipsis.
+- **Unchanged**: who is typing (before a draft, D219) and the space of a
+  favourite keep their grey italic line.
+- `rooms.draft` holds the label alone in every locale. `RoomRow` takes
+  `draft: { label, text }`; `RoomListRow` adds the label, so that its memo
+  still compares strings.
+- **Matrix spec** (D418): not concerned, a draft never leaves the device.
+- `src/ds/RoomRow/RoomRow.tsx`, `src/ui/RoomListRow.tsx`, `src/ui/RoomList.tsx`;
+  e2e `e2e/tests/organise.e2e.ts`.
