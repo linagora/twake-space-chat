@@ -78,20 +78,20 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   expect(menu).toEqual({ opacity: '1', pin: 1 })
   await screen.getByTestId('message-pin').click()
 
-  // Under the header, as the Flutter Twake Chat: « Pinned message », its
-  // text, and the list of them all on the right
+  // Under the header: « Pinned message », its text, one segment on the
+  // left, no counter and no button on the right (A3, Clément, 2026-11-28)
   const banner = screen.getByTestId('pinned-banner')
   await expect(banner).toContainText('Pinned message')
   await expect(banner).toContainText('remember this')
+  await expect(banner).not.toContainText('1/1')
+  await expect(banner.getByTestId('pinned-segment')).toHaveCount(1)
+  await expect(screen.getByTestId('pinned-list')).toHaveCount(0)
   // A pin before the time, inside the bubble (D183)
   await expect(message.getByTestId('message-pin-mark')).toBeVisible()
-  await screen.getByTestId('pinned-list').click()
-  await expect(screen.getByTestId('pinned-list-item')).toContainText(
-    'remember this'
-  )
   await expectNoAxeViolations(browser)
-  await browser.keyboard.press('Escape')
+  // One pin: a click goes to it, no menu
   await banner.click()
+  await expect(screen.getByRole('menu')).toHaveCount(0)
   await expect(message).toHaveAttribute('data-highlighted', 'true')
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('pinned-messages')).toContainText(
@@ -130,11 +130,36 @@ test('several messages stay pinned: the banner goes through them, every one show
   await expect(row('second').getByTestId('message-pin-mark')).toBeVisible()
   await expect(row('third').getByTestId('message-pin-mark')).toHaveCount(0)
   const banner = screen.getByTestId('pinned-banner')
-  // The last pinned first; with several, a click opens them all, each in
-  // full, in the side pane (D499); a click there shows the message
+  // The last pinned first, « Pinned message » and « 1/2 », a segment per
+  // pin, the first active (A3, Clément, 2026-11-28)
   await expect(banner).toContainText(`second ${stamp}`)
-  await expect(banner).toContainText('Pinned message 1 of 2')
+  await expect(banner).toContainText('Pinned message')
+  await expect(banner).toContainText('1/2')
+  const segments = banner.getByTestId('pinned-segment')
+  await expect(segments).toHaveCount(2)
+  await expect(segments.nth(0)).toHaveAttribute('aria-current', 'true')
+  // Several: a click opens the quick menu (M1), numbered, the shown one
+  // selected; a row goes to its message, the banner follows
   await banner.click()
+  const menu = screen.getByRole('menu')
+  await expect(menu).toContainText('Pinned · 2')
+  const menuRows = screen.getByTestId('pinned-list-item')
+  await expect(menuRows).toHaveCount(2)
+  const menuRow = (text: string) =>
+    menuRows.filter({ hasText: `${text} ${stamp}` })
+  await expect(menuRow('second').getByText('1', { exact: true })).toBeVisible()
+  await expect(menuRow('first').getByText('2', { exact: true })).toBeVisible()
+  await expect(menuRow('first')).toContainText(/alice · /i)
+  await expectNoAxeViolations(fixtures.browser)
+  await menuRow('first').click()
+  await expect(menu).toHaveCount(0)
+  await expect(row('first')).toHaveAttribute('data-highlighted', 'true')
+  await expect(banner).toContainText(`first ${stamp}`)
+  await expect(banner).toContainText('2/2')
+  await expect(segments.nth(1)).toHaveAttribute('aria-current', 'true')
+  // « See all » at the foot of the menu opens every pin in the side pane
+  await banner.click()
+  await screen.getByText('See all', { exact: true }).click()
   const items = screen.getByTestId('pinned-view-item')
   await expect(items).toHaveCount(2, { timeout: 30_000 })
   // One card per pin, the count in the title, each numbered as in the
@@ -1197,20 +1222,28 @@ test('a /me is drawn as an action, in the timeline and in the room list', async 
     .toMatchObject({ msgtype: 'm.emote', body: `waves ${stamp}` })
 })
 
-test('the pinned banner and list show a formatted message as plain text', async fixtures => {
+test('the pinned banner and its quick menu show a formatted message as plain text', async fixtures => {
   const { screen } = fixtures
   const name = `PinMd ${String(Date.now())}`
-  await createRoom(name, '_alpha_ beta **gamma**')
+  const roomId = await createRoom(name, '_alpha_ beta **gamma**')
+  await aliceSays(roomId, 'another one')
   await signIn(fixtures)
   await openRoom(fixtures, name)
-  const message = screen.getByTestId('message').filter({ hasText: 'gamma' })
-  await expect(message).toBeVisible({ timeout: 30_000 })
-  await message.getByTestId('message-hover').hover()
-  await message.getByTestId('message-more').click()
-  await screen.getByTestId('message-pin').click()
+  const pinIt = async (text: string): Promise<void> => {
+    const message = screen.getByTestId('message').filter({ hasText: text })
+    await expect(message).toBeVisible({ timeout: 30_000 })
+    await message.getByTestId('message-hover').hover()
+    await message.getByTestId('message-more').click()
+    await screen.getByTestId('message-pin').click()
+    await expect(message.getByTestId('message-pin-mark')).toBeVisible()
+  }
+  await pinIt('another one')
+  // The last pinned shows first
+  await pinIt('gamma')
   const banner = screen.getByTestId('pinned-banner')
   await expect(banner).toContainText('alpha beta gamma')
-  await screen.getByTestId('pinned-list').click()
+  // Two pins: the banner opens the quick menu
+  await banner.click()
   await expect(screen.getByTestId('pinned-list-item')).toContainText(
     'alpha beta gamma'
   )
@@ -1431,7 +1464,9 @@ test('the pinned pane shows each pin as a card: a daily plan keeps its form, fol
   await signIn(fixtures)
   await openRoom(fixtures, name)
 
+  // Two pins: the banner opens the quick menu, « See all » the side pane
   await screen.getByTestId('pinned-banner').click()
+  await screen.getByText('See all', { exact: true }).click()
   const items = screen.getByTestId('pinned-view-item')
   await expect(items).toHaveCount(2, { timeout: 30_000 })
   const title = screen
