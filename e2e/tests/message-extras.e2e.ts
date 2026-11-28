@@ -171,11 +171,17 @@ test('several messages stay pinned: the banner goes through them, every one show
   await expect(card('second').getByText('1', { exact: true })).toBeVisible()
   await expect(card('first').getByText('2', { exact: true })).toBeVisible()
   await expect(card('first')).toContainText(/alice/i)
-  await card('first').getByRole('button', { name: 'Go to message' }).click()
-  await expect(row('first')).toHaveAttribute('data-highlighted', 'true')
+  // « Go to message » of a card: the banner follows, as from the menu
+  // (ui-auditor, 2026-11-28)
+  await card('second').getByRole('button', { name: 'Go to message' }).click()
+  await expect(row('second')).toHaveAttribute('data-highlighted', 'true')
+  await expect(banner).toContainText(`second ${stamp}`)
+  await expect(banner).toContainText('1/2')
+  await expect(segments.nth(0)).toHaveAttribute('aria-current', 'true')
+  // Back closes the pane: the user never opened the Group info
   await screen.getByTestId('pinned-view-back').click()
-  await expect(screen.getByTestId('pinned-messages')).toBeVisible()
-  await screen.getByTestId('info-back').click()
+  await expect(items).toHaveCount(0)
+  await expect(screen.getByTestId('pinned-messages')).toHaveCount(0)
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('pinned-messages')).toContainText(
     new RegExp(`first ${stamp}`, 'i')
@@ -1483,6 +1489,30 @@ test('the pinned pane shows each pin as a card: a daily plan keeps its form, fol
     plan.getByRole('heading', { name: `Plan ${stamp}` })
   ).toBeVisible()
   await expect(plan.getByText('###')).toHaveCount(0)
+  // Drawn with the styles of the bubble: the heading at its size, the list
+  // with its bullets and indent, not those of a list nested in the list of
+  // cards (ui-auditor, 2026-11-28)
+  const styles = await browser.evaluate(text => {
+    const holding = (selector: string) =>
+      [...document.querySelectorAll(selector)].find(each =>
+        each.textContent?.includes(text)
+      )
+    const bubble = holding('[data-testid="message"]')
+    const card = holding('[data-testid="pinned-view-item"]')
+    const of = (root: Element | undefined) => {
+      const heading = root?.querySelector('h3')
+      const list = root?.querySelector('ul')
+      return {
+        headingSize: heading ? getComputedStyle(heading).fontSize : null,
+        bullet: list ? getComputedStyle(list).listStyleType : null,
+        indent: list ? getComputedStyle(list).paddingLeft : null
+      }
+    }
+    return { bubble: of(bubble), card: of(card) }
+  }, `Plan ${stamp}`)
+  expect(styles.bubble.headingSize).not.toBeNull()
+  expect(styles.card).toEqual(styles.bubble)
+  expect(styles.card.bullet).toBe('disc')
   // Clamped to 3 lines; « Read all » opens it in place, « Show less » folds it
   // (a clipped line still counts as visible: the card's height tells)
   const planHeight = (): Promise<number> =>
@@ -1509,4 +1539,34 @@ test('the pinned pane shows each pin as a card: a daily plan keeps its form, fol
   await expect(items).toHaveCount(1, { timeout: 30_000 })
   await expect(title).toHaveText('Pinned · 1')
   await expect(items).toContainText(`Plan ${stamp}`)
+})
+
+test('the quick menu of the pins stays inside the screen of a 320 px phone', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const name = `Narrow pins ${stamp}`
+  const roomId = await createRoom(name, `hello ${stamp}`)
+  const firstId = await aliceSays(roomId, `first ${stamp}`)
+  const secondId = await aliceSays(roomId, `second ${stamp}`)
+  await alicePins(roomId, [firstId, secondId])
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  // ui-auditor, 2026-11-28: at 320 px the menu ran past the right edge
+  await browser.setViewport({ width: 320, height: 640 })
+
+  await screen.getByTestId('pinned-banner').click()
+  await expect(screen.getByRole('menu')).toBeVisible({ timeout: 30_000 })
+  const box = await browser.evaluate(() => {
+    const paper = document
+      .querySelector('[role="menu"]')
+      ?.closest('.MuiPaper-root')
+    const rect = paper?.getBoundingClientRect()
+    return rect
+      ? { left: rect.left, right: rect.right, width: window.innerWidth }
+      : null
+  })
+  expect(box).not.toBeNull()
+  expect(box?.left ?? -1).toBeGreaterThanOrEqual(0)
+  expect(box?.right ?? Infinity).toBeLessThanOrEqual(box?.width ?? 0)
+  await browser.setViewport({ width: 1280, height: 720 })
 })

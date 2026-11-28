@@ -271,6 +271,41 @@ describe('PinnedView', () => {
     })
   })
 
+  // ui-auditor, 2026-11-28: « Go to message » wrapped on two lines; a label
+  // is 1 or 2 words on one line, else an icon (Clément's rule)
+  describe('card actions', () => {
+    it('draws « Unpin » and « Go to message » as icons, named for a screen reader', async () => {
+      renderPinnedView([ONE])
+
+      const card = within(await cardOf('Pin one'))
+      for (const name of ['Unpin', 'Go to message']) {
+        const button = card.getByRole('button', { name })
+        // No written label that could wrap: the name is not in the text
+        expect(button.textContent).not.toContain(name)
+      }
+    })
+
+    it('shows the name of an icon action in its tooltip on hover', async () => {
+      renderPinnedView([ONE])
+
+      const card = within(await cardOf('Pin one'))
+      fireEvent.mouseOver(card.getByRole('button', { name: 'Go to message' }))
+
+      expect((await screen.findByRole('tooltip')).textContent).toBe(
+        'Go to message'
+      )
+    })
+
+    it('keeps « Read all » a written button', async () => {
+      bodiesOverflow()
+      renderPinnedView([LONG])
+
+      const card = within(await cardOf('Line 1'))
+      const readAll = await card.findByRole('button', { name: 'Read all' })
+      expect(readAll.textContent).toBe('Read all')
+    })
+  })
+
   describe('Go to message', () => {
     it('shows the message in the conversation and gives the pane way', async () => {
       const { analytics, onShown } = renderPinnedView(FIVE)

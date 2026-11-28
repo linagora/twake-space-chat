@@ -154,6 +154,24 @@ describe('PinnedBar', () => {
       expect(bar.getByText('1/5', { exact: true })).toBeTruthy()
     })
 
+    // ui-auditor, 2026-11-28: « 1/5 » is read as a date by a screen reader
+    it('reads its counter « 1 of 5 » to a screen reader, never « 1/5 », while the eye still sees « 1/5 »', async () => {
+      renderPinnedBar(FIVE)
+
+      const bar = await banner()
+      expect(screen.getByRole('button', { name: /\b1 of 5\b/ })).toBe(bar)
+      expect(screen.queryByRole('button', { name: /1\/5/ })).toBeNull()
+      expect(within(bar).getByText('1/5', { exact: true })).toBeTruthy()
+    })
+
+    it('reads its counter « 1 sur 5 » in French', async () => {
+      renderPinnedBar(FIVE, { lang: 'fr' })
+
+      const bar = await banner()
+      expect(screen.getByRole('button', { name: /\b1 sur 5\b/ })).toBe(bar)
+      expect(screen.queryByRole('button', { name: /1\/5/ })).toBeNull()
+    })
+
     it('has one segment per pinned message on its left, the first one active', async () => {
       renderPinnedBar(THREE)
 
@@ -247,6 +265,27 @@ describe('PinnedBar', () => {
       expect(screen.getByText('Pinned · 5', { exact: true })).toBeTruthy()
     })
 
+    // ui-auditor, 2026-11-28: a menu without a name is announced as « menu »
+    it('is named « Pinned · 5 » for a screen reader', async () => {
+      renderPinnedBar(FIVE)
+
+      fireEvent.click(await banner())
+
+      expect(
+        await screen.findByRole('menu', { name: 'Pinned · 5' })
+      ).toBeTruthy()
+    })
+
+    it('is named « Épinglés · 5 » in French', async () => {
+      renderPinnedBar(FIVE, { lang: 'fr' })
+
+      fireEvent.click(await banner())
+
+      expect(
+        await screen.findByRole('menu', { name: 'Épinglés · 5' })
+      ).toBeTruthy()
+    })
+
     it('is headed « Épinglés · 5 » in French', async () => {
       renderPinnedBar(FIVE, { lang: 'fr' })
 
@@ -310,6 +349,25 @@ describe('PinnedBar', () => {
       const age = formatAge(SENT_AT, Date.now(), 'en')
       expect(age).toBe('2 hours ago')
       expect(rowOf('Pin one').textContent).toContain(`Bob · ${age}`)
+    })
+
+    // ui-auditor, 2026-11-28: the cards of the pane said « Alice », the menu
+    // « alice »; a name takes its capital wherever it shows (D209)
+    it('writes the author as the cards of the pane do, with the capital of a name', async () => {
+      renderPinnedBar([
+        aMessage({
+          id: '$lower',
+          senderName: 'alice',
+          text: 'Pin lower',
+          sentAt: SENT_AT
+        }),
+        ONE
+      ])
+
+      await openMenu()
+
+      const name = rowOf('Pin lower').querySelector('.capitalised-name')
+      expect(name?.textContent).toMatch(/^alice/)
     })
 
     it('marks as selected the row of the message the banner shows', async () => {
