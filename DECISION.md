@@ -11648,7 +11648,7 @@ Measured by twake-frontperf: a chip of the room list (176 rooms) blocked up to 1
 
 - Each image of an album keeps its own menu (on hover, and by a long press on a touch screen, D802); no single menu for the whole album. Issue #1311 is closed without change.
 
-## Dxxx. Rows of the room list: Copy link, and New group in a space (asked by Clément, 2026-11-28; updates D231, D822)
+## D850. Rows of the room list: Copy link, and New group in a space (asked by Clément, 2026-11-28; updates D231, D822)
 
 Clément asked for the share link in the menu of a room row, and for a way to start a group inside a space from the row of that space.
 
