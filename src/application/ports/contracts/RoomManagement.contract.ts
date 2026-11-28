@@ -114,6 +114,21 @@ export function describeRoomManagementContract(
     ])
   })
 
+  // #1361: `strict` (the Members tab) differs from the default only when the
+  // full list cannot be read; when it can, both give every member.
+  it('gives every member, strict or not, when the full list can be read', async () => {
+    const roomId = await makeRoomWithOther()
+
+    const strict = await port.fetchMembers(roomId, { strict: true })
+
+    expect(strict.map(member => member.userId).sort()).toEqual(
+      (await membersOf(roomId)).sort()
+    )
+    expect(strict.map(member => member.userId)).toEqual(
+      expect.arrayContaining([subject.userId, subject.otherUserId])
+    )
+  })
+
   it('lists a channel among the rooms of its space, joined', async () => {
     const spaceId = await makeRoom({ kind: 'space' })
     const channelId = await makeRoom({ parentSpaceId: spaceId })

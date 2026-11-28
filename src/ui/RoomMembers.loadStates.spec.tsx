@@ -49,9 +49,15 @@ const BOB: RoomMemberDetail = {
 /** The Members tab, served by a port whose `fetchMembers` the test drives. */
 function show(fetchMembers: InMemoryRoomManagement['fetchMembers']): jest.Mock {
   const rooms = new InMemoryRoomManagement(ME)
-  rooms.permissions.set(ROOM, { ...NO_PERMISSIONS, ownPowerLevel: 100 })
   const spy = jest.fn(fetchMembers)
   rooms.fetchMembers = spy
+  showWith(rooms)
+  return spy
+}
+
+/** The Members tab, served by the in-memory port as it is. */
+function showWith(rooms: InMemoryRoomManagement): void {
+  rooms.permissions.set(ROOM, { ...NO_PERMISSIONS, ownPowerLevel: 100 })
   const app = createChatApp({
     ...chatPorts(new InMemoryChatRepository({})),
     roomManagement: rooms,
@@ -77,7 +83,6 @@ function show(fetchMembers: InMemoryRoomManagement['fetchMembers']): jest.Mock {
       </I18nProvider>
     </QueryClientProvider>
   )
-  return spy
 }
 
 const never = (): Promise<readonly RoomMemberDetail[]> =>
@@ -136,5 +141,50 @@ describe('RoomMembers while the members load or fail (#1361)', () => {
 
     expect(await screen.findByText('Bob')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+  })
+
+  it('announces that the members could not be loaded to screen readers', async () => {
+    show(failing)
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /could not be loaded/i
+    )
+  })
+
+  it('keeps the keyboard focus on the tab, not on the page, while « Retry » loads again', async () => {
+    const fetchMembers = show(failing)
+    const retry = await screen.findByRole('button', { name: 'Retry' })
+    fetchMembers.mockImplementation(never)
+
+    retry.focus()
+    fireEvent.click(retry)
+
+    expect(await screen.findByRole('progressbar')).toBeTruthy()
+    expect(document.activeElement).not.toBe(document.body)
+  })
+
+  it('keeps the keyboard focus on the tab, not on the page, once « Retry » shows the members', async () => {
+    const fetchMembers = show(failing)
+    const retry = await screen.findByRole('button', { name: 'Retry' })
+    fetchMembers.mockImplementation(withBob)
+
+    retry.focus()
+    fireEvent.click(retry)
+
+    expect(await screen.findByText('Bob')).toBeTruthy()
+    expect(document.activeElement).not.toBe(document.body)
+  })
+
+  // Decision of 2026-11-28: the other screens get the members already known
+  // when /members fails; the Members tab alone asks strictly and says so.
+  it('says the members could not be loaded rather than show the ones already known as all', async () => {
+    const rooms = new InMemoryRoomManagement(ME)
+    rooms.members.set(ROOM, [BOB])
+    rooms.membersUnreadable.add(ROOM)
+    showWith(rooms)
+
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(screen.getByText(/could not be loaded/i)).toBeTruthy()
+    expect(screen.queryByText('Bob')).toBeNull()
   })
 })

@@ -1,6 +1,7 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { type Contact } from '@/domain/contact'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import {
   makeFetchMeetingAttendees,
@@ -213,6 +214,48 @@ describe('fetchMeetingAttendees', () => {
     expect(await fetchAttendees('!room', '@alice:twake.test')).toEqual({
       emails: [],
       missingCount: 1
+    })
+  })
+
+  // #1361, decision of 2026-11-28: a failed /members gives the members
+  // already known by default; a meeting still invites them.
+  it('invites the members already known when the full member list cannot be read', async () => {
+    const rooms = new InMemoryRoomManagement()
+    rooms.members.set('!room', [
+      {
+        userId: '@bob:twake.test',
+        name: 'Bob',
+        avatarUrl: null,
+        powerLevel: 0,
+        role: 'member',
+        isInvited: false,
+        isBot: false,
+        isReadOnly: false,
+        isCreator: false,
+        isOwner: false
+      }
+    ])
+    rooms.membersUnreadable.add('!room')
+    const fetchAttendees = makeFetchMeetingAttendees({
+      roomManagement: rooms,
+      directory: new InMemoryDirectory({
+        contacts: [
+          {
+            userId: '@bob:twake.test',
+            displayName: 'Bob',
+            firstName: null,
+            lastName: null,
+            emails: ['bob@twake.test'],
+            phones: [],
+            avatarUrl: null
+          }
+        ]
+      })
+    })
+
+    expect(await fetchAttendees('!room', '@alice:twake.test')).toEqual({
+      emails: ['bob@twake.test'],
+      missingCount: 0
     })
   })
 })
