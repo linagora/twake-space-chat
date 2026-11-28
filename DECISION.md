@@ -11556,14 +11556,14 @@ A of four (red label, accent label, pencil icon, chip).
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/wallpaper.ts`.
 
-## D840. Cheaper renders for the room list chips, the emoji picker and Contacts (issues #1359, #1358, #1356, 2026-11-28)
+## D847. Cheaper renders for the room list chips, the emoji picker and Contacts (issues #1359, #1358, #1356, 2026-11-28)
 
 Measured by twake-frontperf: a chip of the room list (176 rooms) blocked up to 175 ms, an opening of the emoji picker 770 ms, a keystroke in Contacts (800 people) up to 422 ms.
 
-- **Room list (#1359)**: the date formatters are made once per language and options for the page (`src/ui/format.ts`), never once per row; the drafts are read from the storage at most once per room until a draft appears or goes or the open room changes (`src/ui/useRoomDrafts.ts`), never once per row and per render. The chip press stays an urgent update (a transition would grow `RoomList.tsx`, frozen at its size).
-- **Emoji picker (#1358)**: a cell is a native `<button type="button">` with one class for all (`styled('button')`, colours from `theme.vars`), no ripple, no `sx` per cell. Same size (36 px), names, keyboard and focus look.
-- **Contacts (#1356)**: a row reads the presence once, for its text and the dot of its avatar (`PersonAvatar presence`), and only once it is within a screen of the view (`useNearViewport`, as the room list of D533). No virtualisation (D533).
-- **Measured** in Jest (jsdom, development React, a loaded machine: rough): 3 chip presses over 176 rooms 78 s → 58 s; an opening of the picker of 1803 emojis 278–473 ms → 182–217 ms (median of 10); Contacts of 800 people, mount 3.5–7.2 s → 2.2–2.5 s, presence reads 800–1500 → 10, watches 4500 → 10. A keystroke in Contacts costs the same (no deferred search yet).
-- **Risk**: a formatter keeps the time zone it was made in: a change of the zone of the system shows after a reload.
+- **Room list (#1359)**: the date formatters are made once per language, options and time zone for the page (`src/ui/format.ts`), never once per row; the drafts are read from the storage at most once per room until a draft appears or goes, another tab changes the text of one, or the open room changes (`src/ui/useRoomDrafts.ts`), never once per row and per render. The chip press stays an urgent update (a transition would grow `RoomList.tsx`, frozen at its size).
+- **Emoji picker (#1358)**: a cell is a native `<button type="button">` with one class for all (`styled('button')`, colours from `theme.vars`), no ripple, no `sx` per cell. Same size (36 px), names and keyboard; the keyboard focus gains a 2 px ring of `primary.main` inside the cell (WCAG 2.4.7, 1.4.11).
+- **Contacts (#1356)**: a row reads the presence once, for its text and the dot of its avatar (`PersonAvatar presence`), and only once it is within a screen of the view (`useNearViewport`, as the room list of D533). No virtualisation (D533). Past 8 rows on screen, the presence of the others is read once and not kept live: the poll watches 8 people at most (D761), by design.
+- **Measured** in Jest (jsdom, development React, a loaded machine: rough): 3 chip presses over 176 rooms 78 s → 58 s; an opening of the picker of 1803 emojis 278–473 ms → 182–217 ms (median of 10); Contacts of 800 people, mount 3.5–7.2 s → 2.2–2.5 s, presence reads 800–1500 → 10, `subscribeShown` calls 4500 → 10. A keystroke in Contacts costs the same (no deferred search yet).
+- **Time zone**: the formatters are kept per time zone of the system, read again when its offset from UTC changes: a move to another zone shows at once.
 - **Matrix spec** (D418): not concerned, no request changes but fewer `GET /presence`.
 - `src/ui/format.ts`, `src/ui/useRoomDrafts.ts`, `src/ui/RoomList.tsx`, `src/ds/EmojiPicker/EmojiPicker.tsx`, `src/ui/ContactRow.tsx`, `src/ui/PersonAvatar.tsx`, `src/ui/useStatus.ts`, `src/ui/useNearViewport.ts`; the complexity of `ContactRow` left `eslint-suppressions.json`.
