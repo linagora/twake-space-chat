@@ -34,6 +34,7 @@ import {
 import { mayPostIn } from '@/domain/conversationView'
 import { type NotificationLevel } from '@/domain/notifications'
 import { shareLinkOf } from '@/domain/permalink'
+import { infoKindOf } from '@/domain/room'
 import { Arriving } from '@/ds/Arriving/Arriving'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import {
@@ -243,16 +244,7 @@ export function InfoPanel({
     isPhotoLarge ? (info?.avatarUrl ?? null) : null,
     640
   )
-  const titleKind = isDirect
-    ? 'contact'
-    : isSpace
-      ? 'space'
-      : listedRoom &&
-          (listedRoom.parentSpaceIds.length > 0 ||
-            listedRoom.kind === 'broadcast' ||
-            listedRoom.isPage)
-        ? 'channel'
-        : 'group'
+  const titleKind = infoKindOf(listedRoom, isDirect)
   const header = (
     <PaneHeader
       level={1}

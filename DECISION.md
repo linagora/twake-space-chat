@@ -11555,3 +11555,12 @@ A of four (red label, accent label, pencil icon, chip).
 - **Risk**: an ancestor with `transform` or `filter` would break the alignment of the gap with the wallpaper (checked in the app: the greyscale setting, on `html`, keeps the alignment). On a highlighted, ticked or focused row one pixel of the rounded edge differs by 3 to 7 levels.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/wallpaper.ts`.
+
+## Dxxx. The menu item of the room info says what the panel is titled (issue #1479, 2026-11-28; amends D188)
+
+The « … » of the header said « Room info » (« View contact » in a direct message) and opened a panel titled « Group info ».
+
+- **Change**: the item uses the words of the title of the panel: « Group info », « Channel info », « Space info » or « Contact info », in every locale, from the same keys `info.title.*`.
+- **How**: one pure function, `infoKindOf` of `src/domain/room.ts`, chooses the kind for both the panel and the menu. The keys `header.roomInfo` and `header.viewContact` go.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ui/RoomHeaderMenu.tsx`, `src/ui/RoomHeaderMenuItems.tsx`, `src/ui/InfoPanel.tsx`; e2e `e2e/tests/room-info-label.e2e.ts`.
