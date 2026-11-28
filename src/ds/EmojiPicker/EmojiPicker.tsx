@@ -61,13 +61,22 @@ const Cell = styled('button')(({ theme }) => ({
   color: 'inherit',
   background: 'none',
   cursor: 'pointer',
+  // As ButtonBase: no grey flash on a tap, no glyph selected by a long press
+  WebkitTapHighlightColor: 'transparent',
+  userSelect: 'none',
   // The `borderRadius: 2` of `sx`: twice the radius of the theme
   borderRadius: Number(theme.shape.borderRadius) * 2,
   // A glyph the font draws wider than the cell is cut, never laid over the
   // next cell, whose clicks it would take; flags drawn as two letters
   // (Windows) are not offered at all (D514)
   overflow: 'hidden',
-  '&:focus-visible': { backgroundColor: theme.vars.palette.action.hover },
+  // A ring the keyboard user sees on any background (WCAG 2.4.7, 1.4.11),
+  // inside the cell: the scrolling list would cut it on its edges
+  '&:focus-visible': {
+    backgroundColor: theme.vars.palette.action.hover,
+    outline: `2px solid ${theme.vars.palette.primary.main}`,
+    outlineOffset: -2
+  },
   [CAN_HOVER]: {
     '&:hover': { backgroundColor: theme.vars.palette.action.hover }
   }
