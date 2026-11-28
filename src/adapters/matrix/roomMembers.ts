@@ -1,5 +1,12 @@
-import { KnownMembership, type MatrixClient, type Room } from 'matrix-js-sdk'
+import {
+  type IStateEventWithRoomId,
+  KnownMembership,
+  type MatrixClient,
+  Method,
+  type Room
+} from 'matrix-js-sdk'
 
+import { REQUEST_TIMEOUT_MS } from '@/adapters/http'
 import {
   computeRole,
   type FollowRequest,
@@ -7,6 +14,7 @@ import {
 } from '@/domain/roomManagement'
 
 import { isBotMember } from './botCommands'
+import { liveState } from './liveState'
 import { toPerson } from './members'
 import { readPowerLevel } from './powerLevels'
 import {
@@ -16,16 +24,49 @@ import {
   spaceBridgeOf
 } from './roomPermissions'
 
-/** Sliding sync loads members lazily: the list needs the full one. */
+/**
+ * The room with its full member list: sliding sync loads members lazily.
+ * Rejects when the members request fails or exceeds REQUEST_TIMEOUT_MS: the
+ * screens say so rather than show the members already known as all (#1361).
+ */
 async function loadedRoom(
   client: MatrixClient,
   roomId: string
 ): Promise<Room | null> {
   const room = client.getRoom(roomId)
   if (!room) return null
-  // eslint-disable-next-line no-restricted-syntax -- expected: the members already known are shown when the full list fails
-  await room.loadMembersIfNeeded().catch(() => undefined)
+  if (!room.membersLoaded()) await loadAllMembers(client, room)
   return room
+}
+
+/**
+ * Asks `/members` here rather than through `room.loadMembersIfNeeded`, which
+ * has no time limit and hands every later call the same pending request: one
+ * request the network held kept the list empty for good (#1361). A failed or
+ * timed-out load marks the room as not loaded, so the next call asks again.
+ */
+async function loadAllMembers(client: MatrixClient, room: Room): Promise<void> {
+  const state = liveState(room)
+  // A room always has the state of its live timeline: no request without it
+  if (!state) return
+  state.markOutOfBandMembersStarted()
+  try {
+    const { chunk } = await client.http.authedRequest<{
+      chunk: IStateEventWithRoomId[]
+    }>(
+      Method.Get,
+      `/rooms/${encodeURIComponent(room.roomId)}/members`,
+      { not_membership: KnownMembership.Leave },
+      undefined,
+      { localTimeoutMs: REQUEST_TIMEOUT_MS }
+    )
+    state.setOutOfBandMembers(chunk.map(client.getEventMapper()))
+    // The name of a room without one is made of its members
+    room.recalculate()
+  } catch (error) {
+    state.markOutOfBandMembersFailed()
+    throw error
+  }
 }
 
 export async function readMembers(

@@ -620,6 +620,7 @@
     "removeText": "Die Person verlässt die Unterhaltung und kann nur nach einer neuen Einladung zurückkommen.",
     "removeConfirm": "Entfernen",
     "failed": "Die Aktion ist fehlgeschlagen. %{reason}",
+    "loadFailed": "Die Mitglieder konnten nicht geladen werden.",
     "add": "Mitglieder hinzufügen",
     "searchContacts": "Kontakte suchen",
     "addSubmit": "Hinzufügen",

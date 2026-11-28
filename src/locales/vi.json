@@ -620,6 +620,7 @@
     "removeText": "Người này sẽ rời cuộc trò chuyện và chỉ quay lại được khi được mời lại.",
     "removeConfirm": "Xóa",
     "failed": "Thao tác không thành công. %{reason}",
+    "loadFailed": "Không thể tải danh sách thành viên.",
     "add": "Thêm thành viên",
     "searchContacts": "Tìm liên hệ",
     "addSubmit": "Thêm",

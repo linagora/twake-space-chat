@@ -30,7 +30,8 @@ import { TwoLineCut } from '@/ds/TwoLineCut/TwoLineCut'
 import { capitalisedName } from '@/ds/capitalisedName'
 
 import { AddMembersDialog } from './AddMembersDialog'
-import { ConfirmDialog } from './ConfirmDialog'
+import { ConfirmMember } from './ConfirmMember'
+import { MembersLoadState } from './MembersLoadState'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
@@ -291,50 +292,6 @@ function AddMembersRow({
   )
 }
 
-const CONFIRM_KEYS = {
-  ban: {
-    title: 'members.banTitle',
-    text: 'members.banText',
-    confirm: 'members.ban',
-    testId: 'ban-member-confirm'
-  },
-  remove: {
-    title: 'members.removeTitle',
-    text: 'members.removeText',
-    confirm: 'members.removeConfirm',
-    testId: 'remove-member-confirm'
-  }
-} as const
-
-/** Asks before banning or removing `member`; closed without one. */
-function ConfirmMember({
-  action,
-  member,
-  onClose,
-  onConfirm
-}: {
-  action: keyof typeof CONFIRM_KEYS
-  member: RoomMemberDetail | null
-  onClose: () => void
-  onConfirm: (member: RoomMemberDetail) => void
-}): ReactElement {
-  const { t } = useI18n()
-  const keys = CONFIRM_KEYS[action]
-  return (
-    <ConfirmDialog
-      data-testid={keys.testId}
-      open={member !== null}
-      title={t(keys.title, { name: member?.name ?? '' })}
-      text={t(keys.text)}
-      confirmLabel={t(keys.confirm)}
-      onClose={onClose}
-      onConfirm={() => {
-        if (member) onConfirm(member)
-      }}
-    />
-  )
-}
-
 /**
  * The members of a room, as the Flutter Twake Chat: « Add members » first,
  * then each one with their Matrix id and role; remove by rights.
@@ -360,7 +317,8 @@ export function RoomMembers({
   const [banning, setBanning] = useState<RoomMemberDetail | null>(null)
   const [isAdding, setIsAdding] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
+  const membersRead = useQuery(membersQuery(app, accountKey, roomId))
+  const members = membersRead.data ?? []
   const { data: banned = [] } = useQuery({
     ...bannedQuery(app, accountKey, roomId),
     enabled: bansEnabled
@@ -409,6 +367,7 @@ export function RoomMembers({
           />
         ))}
       </List>
+      <MembersLoadState members={membersRead} />
       {bansEnabled && banned.length > 0 ? (
         <BannedMembers
           members={banned}

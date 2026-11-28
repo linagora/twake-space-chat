@@ -620,6 +620,7 @@
     "removeText": "They leave the conversation and can come back only if invited again.",
     "removeConfirm": "Remove",
     "failed": "The action failed. %{reason}",
+    "loadFailed": "The members could not be loaded.",
     "add": "Add members",
     "searchContacts": "Search contacts",
     "addSubmit": "Add",

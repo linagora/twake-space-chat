@@ -11555,3 +11555,11 @@ A of four (red label, accent label, pencil icon, chip).
 - **Risk**: an ancestor with `transform` or `filter` would break the alignment of the gap with the wallpaper (checked in the app: the greyscale setting, on `html`, keeps the alignment). On a highlighted, ticked or focused row one pixel of the rounded edge differs by 3 to 7 levels.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/wallpaper.ts`.
+
+## Dxxx. The Members tab says it is loading or could not load, and tries again (issue #1361, 2026-11-28)
+
+While `/members` hung or failed, the Members tab drew an empty list (or only the members known from the timeline) with no spinner, no error and no way to try again, until a reload.
+
+- **Change**: a spinner while the members load; « The members could not be loaded. » and « Retry » when the load fails; the list again once the server answers, on « Retry » or when the network is back.
+- **How**: `src/adapters/matrix/roomMembers.ts` asks `/members` itself, bounded by `REQUEST_TIMEOUT_MS`, instead of `room.loadMembersIfNeeded`, which has no time limit and hands every later call the same pending request. A failure rejects instead of showing the known members as all; a failed load marks the room as not loaded, so the next read asks again. `src/ui/MembersLoadState.tsx` draws the states of the query.
+- **Matrix spec** (D418): `GET /rooms/{roomId}/members` with `not_membership=leave`, as the SDK sends it.

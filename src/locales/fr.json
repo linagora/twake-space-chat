@@ -620,6 +620,7 @@
     "removeText": "Cette personne quitte la conversation et ne pourra revenir que si on l’invite à nouveau.",
     "removeConfirm": "Retirer",
     "failed": "L’action a échoué. %{reason}",
+    "loadFailed": "Les membres n’ont pas pu être chargés.",
     "add": "Ajouter des membres",
     "searchContacts": "Rechercher des contacts",
     "addSubmit": "Ajouter",
