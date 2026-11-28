@@ -95,19 +95,15 @@ describe('RoomMembers while the members load or fail (#1361)', () => {
   it('shows a spinner, named for screen readers, while the members load', () => {
     show(never)
 
-    expect(
-      screen.getByRole('progressbar', { name: /loading/i })
-    ).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: /loading/i })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
   })
 
   it('says the members could not be loaded and offers « Retry » when the load fails', async () => {
     show(failing)
 
-    expect(
-      await screen.findByRole('button', { name: 'Retry' })
-    ).toBeInTheDocument()
-    expect(screen.getByText(/could not be loaded/i)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(screen.getByText(/could not be loaded/i)).toBeTruthy()
     // A failure is not drawn as a room with nobody in it, nor as loading
     expect(screen.queryByTestId('member')).toBeNull()
     expect(screen.queryByRole('progressbar')).toBeNull()
@@ -121,7 +117,7 @@ describe('RoomMembers while the members load or fail (#1361)', () => {
 
     fireEvent.click(retry)
 
-    expect(await screen.findByText('Bob')).toBeInTheDocument()
+    expect(await screen.findByText('Bob')).toBeTruthy()
     expect(screen.queryByText(/could not be loaded/i)).toBeNull()
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
   })
@@ -138,7 +134,7 @@ describe('RoomMembers while the members load or fail (#1361)', () => {
       onlineManager.setOnline(true)
     })
 
-    expect(await screen.findByText('Bob')).toBeInTheDocument()
+    expect(await screen.findByText('Bob')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
   })
 })
