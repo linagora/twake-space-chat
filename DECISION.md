@@ -11647,3 +11647,12 @@ Measured by twake-frontperf: a chip of the room list (176 rooms) blocked up to 1
 ## D849. An album keeps a menu per image (issue #1311 closed, confirmed by Clément, 2026-11-28; confirms D802)
 
 - Each image of an album keeps its own menu (on hover, and by a long press on a touch screen, D802); no single menu for the whole album. Issue #1311 is closed without change.
+
+## D850. Pinned messages: a stepper banner, a numbered quick menu and folded cards (asked by Clément, 2026-11-28; updates D229, D461, D647)
+
+- **Banner**: a segmented stepper (at most 4 segments, the current one filled), then « Pinned message » and, apart, « 1/5 » (spoken « 1 of 5 »). No button on the right. The hover hugs the content, as the title of the header does.
+- **One pin**: a click goes to it. **Two or more**: a click opens a quick menu, « Pinned · N », one numbered row per pin (author · age), the current row selected, and « See all », which opens the pane (D461).
+- **Pane**: one folded card per pin (body on 3 lines, « Read all » / « Show less », « Go to message », an Unpin icon), the body rendered as in the bubble (D647). « Back » closes the pane.
+- **Banner and pane**: the banner follows « Go to message », and a row of the menu.
+- **Lists in bubbles** get explicit bullets (circle, then square, in the shared text styles `ds/text.ts`), for the bubble, the pinned card and the pinned banner alike.
+- `src/ds/PinnedBanner/PinnedBanner.tsx`, `src/ds/PinnedCard/PinnedCard.tsx`, `src/ui/PinnedBar.tsx`, `src/ui/PinnedView.tsx`, `src/ui/InfoPanel.tsx`, `src/ds/text.ts`. The e2e of the bar (`e2e/tests/message-extras.e2e.ts`, `thread-pinned-bar.e2e.ts`) is nightly.
