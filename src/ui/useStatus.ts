@@ -6,7 +6,7 @@ import { type PresenceState } from '@/application/ports/Presence'
 import { useChatApp } from './chatAppContext'
 import { formatAge } from './format'
 import { chatKeys } from './queries'
-import { useI18n } from './useI18n'
+import { type Translate, useI18n } from './useI18n'
 
 // The pace of the poll of the presence (`MatrixPresence`)
 const PRESENCE_STALE_MS = 15_000
@@ -57,14 +57,26 @@ export function usePresence(
 /**
  * « Online », « Last seen 5 minutes ago », « Offline »; null when hidden.
  * `isPriority`: the person in focus, read more often.
- * Used by: PersonHero and useConversationRoom (priority), ContactRow.
+ * Used by: PersonHero and useConversationRoom (priority).
  */
 export function usePresenceText(
   userId: string | null,
   isPriority = false
 ): string | null {
   const { t, lang } = useI18n()
-  const presence = usePresence(userId, isPriority)
+  return describePresence(usePresence(userId, isPriority), t, lang)
+}
+
+/**
+ * The words of a presence already read: « Online », « Last seen 5 minutes
+ * ago », « Offline »; null when hidden. Used by: usePresenceText, ContactRow
+ * (which reads the presence once for its text and its dot, #1356).
+ */
+export function describePresence(
+  presence: PresenceState | null,
+  t: Translate,
+  lang: string
+): string | null {
   if (!presence) return null
   if (presence.isOnline) return t('profile.online')
   return presence.lastActiveAt !== null

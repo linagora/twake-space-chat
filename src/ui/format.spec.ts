@@ -93,6 +93,9 @@ describe('formatListTime', () => {
   })
 })
 
+// Review of #1359: the formatters are kept for the page; a move of the
+// system to another time zone (a trip, a change of the clock settings) must
+// still show the times in the new zone, without a reload
 describe('formatCallDuration', () => {
   // « 16 min 48 sec » under a call line (Clément, 2026-11-13): short units
   // of the language, the zero parts left out

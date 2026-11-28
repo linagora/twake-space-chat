@@ -12,7 +12,7 @@ import {
   type ReactNode
 } from 'react'
 
-import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
+import { Box, styled, Typography } from '@linagora/twake-mui'
 
 import { hasCommandModifier } from '@/ds/commandModifier'
 import { CAN_HOVER } from '@/ds/hover'
@@ -44,6 +44,44 @@ const STEPS: Record<string, number> = {
   ArrowUp: -COLUMNS
 }
 
+// One class for every cell, made once: a native button, no ripple, no `sx`
+// per cell. The picker draws thousands of them at each opening, and a MUI
+// ButtonBase with its own `sx` cost a ripple element and a style
+// serialisation per emoji (#1358)
+const Cell = styled('button')(({ theme }) => ({
+  width: 36,
+  height: 36,
+  padding: 0,
+  border: 0,
+  outline: 0,
+  margin: 0,
+  font: 'inherit',
+  fontSize: 22,
+  lineHeight: 1,
+  color: 'inherit',
+  background: 'none',
+  cursor: 'pointer',
+  // As ButtonBase: no grey flash on a tap, no glyph selected by a long press
+  WebkitTapHighlightColor: 'transparent',
+  userSelect: 'none',
+  // The `borderRadius: 2` of `sx`: twice the radius of the theme
+  borderRadius: Number(theme.shape.borderRadius) * 2,
+  // A glyph the font draws wider than the cell is cut, never laid over the
+  // next cell, whose clicks it would take; flags drawn as two letters
+  // (Windows) are not offered at all (D514)
+  overflow: 'hidden',
+  // A ring the keyboard user sees on any background (WCAG 2.4.7, 1.4.11),
+  // inside the cell: the scrolling list would cut it on its edges
+  '&:focus-visible': {
+    backgroundColor: theme.vars.palette.action.hover,
+    outline: `2px solid ${theme.vars.palette.primary.main}`,
+    outlineOffset: -2
+  },
+  [CAN_HOVER]: {
+    '&:hover': { backgroundColor: theme.vars.palette.action.hover }
+  }
+}))
+
 const EmojiButton = memo(function EmojiButton({
   emoji,
   position,
@@ -64,10 +102,11 @@ const EmojiButton = memo(function EmojiButton({
   onPick: (emoji: string) => void
 }): ReactElement {
   return (
-    <ButtonBase
+    <Cell
       ref={element => {
         register(position, element)
       }}
+      type="button"
       aria-label={label}
       tabIndex={active ? 0 : -1}
       data-testid="emoji"
@@ -80,21 +119,9 @@ const EmojiButton = memo(function EmojiButton({
       onClick={() => {
         onPick(emoji)
       }}
-      sx={{
-        width: 36,
-        height: 36,
-        fontSize: 22,
-        borderRadius: 2,
-        // A glyph the font draws wider than the cell is cut, never laid over
-        // the next cell, whose clicks it would take; flags drawn as two
-        // letters (Windows) are not offered at all (D514)
-        overflow: 'hidden',
-        '&.Mui-focusVisible': { backgroundColor: 'action.hover' },
-        [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } }
-      }}
     >
       {emoji}
-    </ButtonBase>
+    </Cell>
   )
 })
 

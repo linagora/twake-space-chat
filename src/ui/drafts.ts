@@ -99,7 +99,6 @@ function applyRemote(store: Storage, item: string, value: string | null): void {
   if (store.getItem(item) === value) return
   const isText = !item.endsWith('#picked')
   const textItem = isText ? item : item.slice(0, -7)
-  const before = store.getItem(textItem) ?? ''
   try {
     if (value !== null) store.setItem(item, value)
     else {
@@ -112,7 +111,11 @@ function applyRemote(store: Storage, item: string, value: string | null): void {
   }
   const own = `${PREFIX}${account}|`
   if (!textItem.startsWith(own)) return
-  if (isText) toggled(before, value ?? '')
+  // Another tab writing on in a room shown here: its row shows the new text
+  // (#1359 review; the text differs, the check above). Local typing tells
+  // only an appearance or a removal: the composer never renders the list at
+  // each key
+  if (isText) notify()
   const key = textItem.slice(own.length)
   remoteListeners.forEach(listener => {
     listener(key)
@@ -130,6 +133,10 @@ export function onRemoteDraft(listener: (key: string) => void): () => void {
 /** The room list shows « Draft »: tell it when one appears or goes. */
 function toggled(before: string, after: string): void {
   if ((before.trim() === '') === (after.trim() === '')) return
+  notify()
+}
+
+function notify(): void {
   version += 1
   listeners.forEach(listener => {
     listener()
@@ -211,7 +218,10 @@ export function clearDrafts(
     })
 }
 
-/** Re-renders when a conversation gains or loses its draft. */
+/**
+ * Re-renders when a conversation gains or loses its draft, or another tab
+ * changes the text of one.
+ */
 export function useDraftsVersion(): number {
   return useSyncExternalStore(
     listener => {
