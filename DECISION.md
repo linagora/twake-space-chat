@@ -11542,3 +11542,16 @@ A of four (red label, accent label, pencil icon, chip).
 - **Matrix spec** (D418): not concerned, a draft never leaves the device.
 - `src/ds/RoomRow/RoomRow.tsx`, `src/ui/RoomListRow.tsx`, `src/ui/RoomList.tsx`;
   e2e `e2e/tests/organise.e2e.ts`.
+
+## D839. A gap of wallpaper in place of the ring around the bubble of a reply (asked by Clément, 2026-11-28; amends D834)
+
+« Why is there a sort of black border on this message? None of that. » Then, the ring removed: « not a border but a padding, only where the two overlap, so that the bubble stays as it is and does not touch the quote ».
+
+- **Change**: the 2 px ring of one flat colour goes. Where the bubble of a reply covers the ghost, 3 px of the conversation background show between them, following the rounded corners of the bubble. Highlighted, ticked and keyboard-focused rows give the gap their tint. None on a message with no quote or with emoji alone.
+- **Why**: one flat colour over the gradient wallpaper read as a dark border; with nothing, the two bubbles touched.
+- **How**: CSS alone, no measure: an element in the bubble painted with `wallpaper` (fixed to the window, so it lines up with the conversation), masked to a ring and clipped to the overlap.
+- **Chosen by Clément** over a straight cut (the ghost stopping 3 px above the bubble, no overlap), knowing the cost.
+- **Cost**: a fixed background repaints on scroll. Bench in Chrome, 400 messages of which 200 replies, 4 s of scroll, loaded machine: paint 90–111 ms with the gap, 23–24 ms without (398–439 ms against 95–105 ms at CPU ×4). Not measured in the running app.
+- **Risk**: an ancestor with `transform` or `filter` would break the alignment of the gap with the wallpaper (checked in the app: the greyscale setting, on `html`, keeps the alignment). On a highlighted, ticked or focused row one pixel of the rounded edge differs by 3 to 7 levels.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/wallpaper.ts`.

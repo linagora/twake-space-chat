@@ -1,22 +1,28 @@
 /** @jest-environment jsdom */
 // Reply design B, asked by Clément, 2026-11-27, the geometry jsdom can say:
-// the bubble overlaps the ghost by 12 px and has a 2 px ring of the page
-// background; an emoji-only reply (no bubble) has neither; the ghost of
+// the bubble overlaps the ghost by 12 px, with no ring nor border of its own
+// (Clément, 2026-11-28: its shadow is the one of any bubble); an emoji-only
+// reply (no bubble) overlaps nothing and draws nothing; the ghost of
 // someone else starts past the avatar column; the quick reactions of the hover
-// move above the quote. Only declared styles are read, no layout: what shows
-// on screen is for the e2e test and the screenshots.
-import { screen } from '@testing-library/react'
+// move above the quote. Between the bubble and the ghost it covers, a gap that
+// shows the wallpaper of the conversation, never a flat colour nor a line
+// (Clément, 2026-11-28). Only declared styles are read, no layout: what shows
+// on screen (the contour of the gap) is for the e2e test and the screenshots.
+import { cleanup, screen } from '@testing-library/react'
+import { type ReactElement } from 'react'
+
+import { Box } from '@linagora/twake-mui'
 
 import { MessageHoverReactions } from '@/ds/MessageToolbar/MessageToolbar'
+import { wallpaper } from '@/ds/wallpaper'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { MessageBubble, type MessageBubbleProps } from './MessageBubble'
 
-const RING = /0 0 0 2px var\(--conversation-ground,/
 const OVERLAP = 12
 
-const renderBubble = (props: Partial<MessageBubbleProps> = {}): void => {
-  renderWithTheme(
+const message = (props: Partial<MessageBubbleProps> = {}): ReactElement => {
+  return (
     <MessageBubble
       isOwn={false}
       author="Alice"
@@ -35,6 +41,9 @@ const renderBubble = (props: Partial<MessageBubbleProps> = {}): void => {
     />
   )
 }
+const renderBubble = (props: Partial<MessageBubbleProps> = {}): void => {
+  renderWithTheme(message(props))
+}
 
 const reply: Partial<MessageBubbleProps> = {
   quote: { author: 'Bob', text: 'Who brings the cake?', lead: 'Reply to ' }
@@ -46,10 +55,15 @@ const emojiReply: Partial<MessageBubbleProps> = {
 }
 
 /** The weight of a selector: ids, then classes and attributes, then types. */
-const weight = (selector: string): number =>
-  (selector.match(/#[\w-]+/g)?.length ?? 0) * 10000 +
-  (selector.match(/\.[\w-]+|\[[^\]]*\]|(?<!:):[\w-]+/g)?.length ?? 0) * 100 +
-  (selector.match(/(^|[\s>+~])[a-z]+/g)?.length ?? 0)
+const weight = (full: string): number => {
+  // `:where()` weighs nothing
+  const selector = full.replace(/:where\((?:[^()]|\([^()]*\))*\)/g, '')
+  return (
+    (selector.match(/#[\w-]+/g)?.length ?? 0) * 10000 +
+    (selector.match(/\.[\w-]+|\[[^\]]*\]|(?<!:):[\w-]+/g)?.length ?? 0) * 100 +
+    (selector.match(/(^|[\s>+~])[a-z]+/g)?.length ?? 0)
+  )
+}
 
 /**
  * The value the cascade gives, media queries aside. `getComputedStyle` of
@@ -74,6 +88,20 @@ function styleOf(element: Element, property: string): string {
     }
   }
   return value
+}
+
+/** What the `::after` layer drawn over an element declares. */
+function afterStyleOf(element: Element, property: string): string {
+  return [...document.styleSheets]
+    .flatMap(sheet => [...sheet.cssRules])
+    .filter(rule => rule instanceof CSSStyleRule)
+    .filter(
+      rule =>
+        rule.selectorText.endsWith('::after') &&
+        element.matches(rule.selectorText.replace('::after', ''))
+    )
+    .map(rule => rule.style.getPropertyValue(property))
+    .join('')
 }
 
 /** A length in px: sums of px, rem (16 px) and spacings (8 px); % left out. */
@@ -121,7 +149,9 @@ function quoteAboveBubble(): number {
 }
 
 afterEach(() => {
-  document.documentElement.removeAttribute('data-embedded')
+  for (const name of ['data-embedded', 'data-theme', 'data-wallpaper']) {
+    document.documentElement.removeAttribute(name)
+  }
 })
 
 describe('the quick reactions of the hover', () => {
@@ -148,7 +178,7 @@ describe('the quick reactions of the hover', () => {
 describe.each([
   ['in Chat', false],
   ['inside Twake Space', true]
-])('the ring of the page background, %s', (_, isEmbedded) => {
+])('around the bubble of a reply, %s', (_, isEmbedded) => {
   beforeEach(() => {
     if (isEmbedded) document.documentElement.setAttribute('data-embedded', '')
   })
@@ -156,19 +186,14 @@ describe.each([
   it.each([
     ['of someone else', false],
     ['of the user', true]
-  ])('sets the bubble of a reply %s apart', (_who, isOwn) => {
+  ])('a reply %s has the shadow of a message with no quote', (_who, isOwn) => {
+    renderBubble({ isOwn })
+    const usual = styleOf(bubble(), 'box-shadow')
+    cleanup()
     renderBubble({ ...reply, isOwn })
 
-    expect(styleOf(bubble(), 'box-shadow')).toMatch(RING)
-  })
-
-  it.each([
-    ['of someone else', false],
-    ['of the user', true]
-  ])('is not on a message %s that answers nothing', (_who, isOwn) => {
-    renderBubble({ isOwn })
-
-    expect(styleOf(bubble(), 'box-shadow')).not.toMatch(/2px/)
+    expect(usual).not.toBe('')
+    expect(styleOf(bubble(), 'box-shadow')).toBe(usual)
   })
 
   it.each([
@@ -187,7 +212,7 @@ describe('inside Twake Space, the line around a reply', () => {
     document.documentElement.setAttribute('data-embedded', '')
   })
 
-  it('stays on the bubble of someone else, with the ring', () => {
+  it('stays on the bubble of someone else', () => {
     renderBubble(reply)
 
     expect(styleOf(bubble(), 'outline')).toMatch(/^1px solid/)
@@ -239,5 +264,106 @@ describe('the ghost bubble of a reply', () => {
 
     expect(px(styleOf(quoteBox(), 'padding-left'))).toBe(0)
     expect(px(styleOf(quoteBox(), 'padding-inline-start'))).toBe(0)
+  })
+})
+
+const gap = (): HTMLElement | null => screen.queryByTestId('message-quote-gap')
+
+describe.each([
+  ['of someone else', false],
+  ['of the user', true]
+])('the gap between the quote and the bubble %s', (_who, isOwn) => {
+  it('is one decorative element of the bubble', () => {
+    renderBubble({ ...reply, isOwn })
+
+    const found = screen.queryAllByTestId('message-quote-gap')
+    expect(found).toHaveLength(1)
+    expect(bubble().contains(there(gap()))).toBe(true)
+    expect(there(gap()).getAttribute('aria-hidden')).toBe('true')
+    expect(there(gap()).textContent).toBe('')
+  })
+
+  it('takes no pointer: the quote under it stays clickable', () => {
+    renderBubble({ ...reply, isOwn })
+
+    expect(styleOf(there(gap()), 'pointer-events')).toBe('none')
+  })
+
+  it('draws no line', () => {
+    renderBubble({ ...reply, isOwn })
+
+    for (const property of ['border', 'border-top', 'outline', 'box-shadow']) {
+      expect(['', 'none']).toContain(styleOf(there(gap()), property))
+    }
+  })
+
+  it('shows only where the bubble covers the ghost, and its width above', () => {
+    renderBubble({ ...reply, isOwn })
+
+    const width = -px(styleOf(there(gap()), 'inset'))
+    expect(width).toBeGreaterThan(0)
+    // Everything under that height is cut off, the sides and the top kept
+    expect(styleOf(there(gap()), 'clip-path')).toBe(
+      `inset(0 0 calc(100% - ${String(width + OVERLAP)}px) 0)`
+    )
+  })
+
+  it('takes the tint of its row over its whole surface', () => {
+    renderBubble({ ...reply, isOwn })
+
+    expect(afterStyleOf(there(gap()), 'background-color')).toBe(
+      'var(--message-tint, transparent)'
+    )
+    expect(afterStyleOf(there(gap()), 'inset')).toBe('0')
+  })
+
+  it('is not there on a message that answers nothing', () => {
+    renderBubble({ isOwn })
+
+    expect(gap()).toBeNull()
+  })
+
+  it('is not there on an emoji-only reply', () => {
+    renderBubble({ ...emojiReply, isOwn })
+
+    expect(gap()).toBeNull()
+  })
+})
+
+describe.each([
+  ['in the light scheme', { theme: 'light' }, /chat-bg-light\.jpg/],
+  ['in the dark scheme', { theme: 'dark' }, /chat-bg-dark\.jpg/],
+  ['with no wallpaper', { theme: 'light', wallpaper: 'none' }, /^none$/],
+  ['with no wallpaper, dark', { theme: 'dark', wallpaper: 'none' }, /^none$/],
+  ['inside Twake Space', { theme: 'light', embedded: '' }, /^none$/],
+  ['inside Twake Space, dark', { theme: 'dark', embedded: '' }, /^none$/]
+])('the gap of a reply %s', (_, root, image) => {
+  it('is painted as the conversation behind it', () => {
+    renderWithTheme(
+      <>
+        <Box data-testid="conversation" sx={theme => wallpaper(theme)} />
+        {message(reply)}
+      </>
+    )
+    // The provider writes the scheme of its theme on the root as it mounts
+    Object.assign(document.documentElement.dataset, root)
+    const conversation = screen.getByTestId('conversation')
+
+    expect(styleOf(conversation, 'background-image')).toMatch(image)
+    // The image, its size and its anchor to the window make the gap and the
+    // conversation one sheet; the colour is what shows without the image
+    for (const property of [
+      'background-color',
+      'background-image',
+      'background-size',
+      'background-position',
+      'background-attachment'
+    ]) {
+      expect([property, styleOf(there(gap()), property)]).toEqual([
+        property,
+        styleOf(conversation, property)
+      ])
+    }
+    expect(styleOf(there(gap()), 'background-attachment')).toBe('fixed')
   })
 })

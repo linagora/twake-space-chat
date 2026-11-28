@@ -9,6 +9,7 @@ import { Box, ButtonBase, useTheme } from '@linagora/twake-mui'
 
 import { rem } from '@/ds/rem'
 import { oneLine } from '@/ds/text'
+import { wallpaper } from '@/ds/wallpaper'
 
 /** The message answered, as `MessageBubble` takes it. */
 export interface Quote {
@@ -35,38 +36,34 @@ const FLAT_FOOT = 8
 /** The heights of the two lines, scaled with the text size. */
 const CAPTION_LINE = 16
 const TEXT_LINE = 18
+/** Between the bubble and the ghost it covers. */
+const GAP = 3
+/** The radius of the bubble, which the gap follows. */
+export const BUBBLE_RADIUS = 16
 
 /**
- * What the quote changes on the bubble under it: the ring of the background
- * of the conversation (`--conversation-ground`, set by `wallpaper`) that sets
- * the bubble apart from the ghost, and the quick reactions of the hover, drawn
- * in the bubble, moved above the quote so that they never hide it.
+ * What the quote changes on the bubble under it: the quick reactions of the
+ * hover, drawn in the bubble, moved above the quote so that they never hide it.
  *
  * Used by: `MessageBubbleView`.
  *
  * @param hasQuote Without a quote, nothing changes.
- * @param isFlat As in `ReplyQuote`: no ring either.
- * @returns `ring`, a box shadow or null, and the styles to spread in the `sx`
- * of the bubble.
+ * @param isFlat As in `ReplyQuote`.
+ * @returns The styles to spread in the `sx` of the bubble.
  */
 export function bubbleUnderQuote(
   theme: Theme,
   hasQuote: boolean,
   isFlat: boolean
-): { ring: string | null; sx: object } {
-  if (!hasQuote) return { ring: null, sx: {} }
+): object {
+  if (!hasQuote) return {}
   const lines = [CAPTION_LINE, TEXT_LINE].map(px => rem(px)(theme))
   // What the quote takes above the bubble, beside its two lines of text
   const rest =
     CAPTION_GAP + GHOST_TOP + (isFlat ? FLAT_FOOT + COLUMN_GAP : FOOT - OVERLAP)
   return {
-    ring: isFlat
-      ? null
-      : `0 0 0 2px var(--conversation-ground, ${theme.vars.palette.background.paper})`,
-    sx: {
-      '& > [data-message-hover-reactions]': {
-        bottom: `calc(100% + ${lines.join(' + ')} + ${String(rest)}px)`
-      }
+    '& > [data-message-hover-reactions]': {
+      bottom: `calc(100% + ${lines.join(' + ')} + ${String(rest)}px)`
     }
   }
 }
@@ -173,5 +170,44 @@ export function ReplyQuote({
         </Box>
       </Box>
     </Box>
+  )
+}
+
+/**
+ * The gap between the bubble of a reply and the ghost it covers: a band of
+ * the conversation that follows the rounded top of the bubble.
+ *
+ * How it works: a child of the bubble, 3 px larger than it on every side,
+ * painted with the same fixed wallpaper as the timeline, so both show one
+ * sheet. A CSS mask keeps only the 3 px ring outside the bubble, and
+ * `clip-path` only its part over the 12 px of overlap. CSS alone: nothing is
+ * measured. The tint of a highlighted or ticked row (`--message-tint`) is laid
+ * over it, so the gap never shows as a patch.
+ *
+ * Used by: `MessageBubble`, on a reply that has a bubble.
+ */
+export function QuoteGap(): ReactElement {
+  return (
+    <Box
+      aria-hidden
+      data-testid="message-quote-gap"
+      sx={theme => ({
+        position: 'absolute',
+        inset: `-${String(GAP)}px`,
+        padding: `${String(GAP)}px`,
+        borderRadius: `${String(BUBBLE_RADIUS + GAP)}px`,
+        pointerEvents: 'none',
+        ...wallpaper(theme),
+        // All of the box but its content box: the ring
+        mask: 'linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)',
+        clipPath: `inset(0 0 calc(100% - ${String(GAP + OVERLAP)}px) 0)`,
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          inset: 0,
+          backgroundColor: 'var(--message-tint, transparent)'
+        }
+      })}
+    />
   )
 }
