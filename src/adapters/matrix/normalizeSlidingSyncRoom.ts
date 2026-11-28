@@ -18,9 +18,10 @@ import { stripBidi } from '@/domain/text'
 
 import { BOT_COMMANDS_TYPES } from './botCommands'
 import { readEventPowerLevel, readPowerLevel } from './powerLevels'
+import { isOwner, readOwners, type RoomOwners } from './roomOwners'
 
 /** What the adapter remembers of a room between two sliding sync responses. */
-export interface SlidingSyncRoomSnapshot {
+export interface SlidingSyncRoomSnapshot extends Partial<RoomOwners> {
   room: Room
   readState: RoomReadState
   /** For a space: the rooms its `m.space.child` events list. */
@@ -76,6 +77,8 @@ export function normalizeSlidingSyncRoom(
   const childRoomIds = new Set(previous?.childRoomIds)
   const declaredParentIds = new Set(previous?.declaredParentIds)
   const botIds = new Set(previous?.botIds)
+  // The switches of the owner count from the owner alone (D215, D146)
+  const owners = readOwners(data.required_state ?? [], previous)
   // The `m.room.name` of this response, empty when the name was removed
   let stateName: string | undefined
 
@@ -93,9 +96,9 @@ export function normalizeSlidingSyncRoom(
     } else if (event.type === 'm.room.join_rules') {
       isOpenToAll = content.join_rule === 'public'
     } else if (event.type === GIFS_STATE_TYPE) {
-      gifsOff = content.enabled === false
+      gifsOff = content.enabled === false && isOwner(owners, event.sender)
     } else if (event.type === SCRIBE_STATE_TYPE) {
-      scribeOn = content.enabled === true
+      scribeOn = content.enabled === true && isOwner(owners, event.sender)
     } else if (event.type === PUBLIC_PAGE_STATE_TYPE) {
       hasPublicPage = content.enabled === true
     } else if (event.type === 'm.room.canonical_alias') {
@@ -214,6 +217,7 @@ export function normalizeSlidingSyncRoom(
     childRoomIds: [...childRoomIds],
     declaredParentIds: [...declaredParentIds],
     botIds: [...botIds],
+    ...owners,
     defaultUserPowerLevel,
     hasName: givenName !== null
   }

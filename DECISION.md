@@ -11555,3 +11555,17 @@ A of four (red label, accent label, pencil icon, chip).
 - **Risk**: an ancestor with `transform` or `filter` would break the alignment of the gap with the wallpaper (checked in the app: the greyscale setting, on `html`, keeps the alignment). On a highlighted, ticked or focused row one pixel of the rounded edge differs by 3 to 7 levels.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/wallpaper.ts`.
+
+## Dxxx. The Scribe and GIFs switches count only from the owner (issue #1375, 2026-11-28; enforces D215, D146)
+
+- **Why**: the rule « only the owner » held in the screen alone. The two switches had no level of their own, so they fell to `state_default` (50): a moderator, or another client, turned the Scribe on in an encrypted channel.
+- **What**: a new room gives `app.twake.chat.scribe` and `app.twake.chat.gifs` the owner level, as the public page (D178). The client counts `scribeOn` / `gifsOff` only when the sender of the state event is an owner by the current power levels (level 100, or a creator of a room v12), whatever the order of the events and of the responses.
+- **Where**: `src/adapters/matrix/roomCreation.ts`, `src/adapters/matrix/roomOwners.ts`, `src/adapters/matrix/normalizeSlidingSyncRoom.ts` (the owners are kept in the snapshot, a later response may carry the switch alone).
+- **Risk**: rooms made before this change still let level 50 write the state, but the client now ignores it. A switch written by an owner who lost the level since stays counted until the state is written again. Matrix spec (D418): custom names under `app.twake.*`, power levels are the standard ones.
+
+## Dxxx. A call membership starts no later than the server received it (issue #1378, 2026-11-28)
+
+- **Why**: a membership dated a year ahead in `created_ts` stayed in the call for a year (`expires` counts from the start).
+- **What**: the start is `min(created_ts, origin_server_ts)`, as a ring counts from its `sender_ts`. `expires` is not capped. A membership renewed by its device keeps counting from when it was made.
+- **Where**: `membershipStart` in `src/adapters/matrix/callRing.ts`, the one place the call row, the voice room, the ring and the missed calls go through.
+- **Risk**: a device whose clock is ahead of the server gets its start moved back by the difference, so it leaves the call that much earlier. Matrix spec (D418): MSC4143 leaves the start to the sender; the server date is the only one a member cannot write.

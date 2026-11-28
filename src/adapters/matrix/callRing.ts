@@ -54,9 +54,14 @@ export function readRing(event: MatrixEvent): { until: number } | null {
   return { until: sentAt + Math.min(lifetime, MAX_RING_MS) }
 }
 
-/** When a membership started: its own `created_ts`, else when it was sent. */
+/**
+ * When a membership started: its own `created_ts`, never later than when the
+ * server received it (a date ahead would keep it in the call).
+ */
 function membershipStart(event: MatrixEvent, createdTs: unknown): number {
-  return typeof createdTs === 'number' ? createdTs : event.getTs()
+  return typeof createdTs === 'number'
+    ? Math.min(createdTs, event.getTs())
+    : event.getTs()
 }
 
 /** When a membership ends: `expires` after its start, 4 h without it, as matrix-js-sdk does (MSC4143). */
