@@ -30,7 +30,10 @@ export default {
   // Set by the build (rsbuild.config.ts), read by the blur of the camera
   globals: { __MEDIAPIPE_VERSION__: '0.10.14' },
   resetMocks: true,
-  setupFilesAfterEnv: ['<rootDir>/src/test/resetStagedFiles.ts'],
+  setupFilesAfterEnv: [
+    '<rootDir>/src/test/resetStagedFiles.ts',
+    '<rootDir>/src/test/asyncUtilTimeout.ts'
+  ],
   roots: ['<rootDir>/src'],
   testMatch: ['**/*.spec.{ts,tsx}'],
   // Need the Docker stack: `npm run test:integration`

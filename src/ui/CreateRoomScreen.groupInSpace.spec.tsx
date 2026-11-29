@@ -34,7 +34,12 @@ const LONG = '!long:localhost'
 const LONG_NAME =
   'The space of the yearly meeting of every team of the company in Lyon and Paris, 2026 edition'
 
-function render(search: string, lang: 'en' | 'fr' = 'en'): void {
+function render(
+  search: string,
+  lang: 'en' | 'fr' = 'en',
+  /** How long the homeserver takes to say what each space allows. */
+  permissionsDelayMs = 0
+): void {
   mockSearch = search
   window.matchMedia = ((query: string) => ({
     matches: false,
@@ -47,6 +52,13 @@ function render(search: string, lang: 'en' | 'fr' = 'en'): void {
   const management = new InMemoryRoomManagement()
   for (const id of [ALPHA, LONG]) {
     management.permissions.set(id, { ...NO_PERMISSIONS, canAddChildren: true })
+  }
+  if (permissionsDelayMs > 0) {
+    const answer = management.fetchPermissions.bind(management)
+    management.fetchPermissions = roomId =>
+      new Promise(resolve => setTimeout(resolve, permissionsDelayMs)).then(() =>
+        answer(roomId)
+      )
   }
   renderInChatApp(
     <I18nProvider lang={lang}>
@@ -63,9 +75,26 @@ function render(search: string, lang: 'en' | 'fr' = 'en'): void {
   )
 }
 
+afterEach(() => {
+  jest.useRealTimers()
+})
+
 describe('the title of the group creation opened in a space', () => {
   it('reads « New group in <space> » when opened with that space as parent', async () => {
     render(`parent=${encodeURIComponent(ALPHA)}`)
+
+    expect(
+      await screen.findByRole('heading', { name: 'New group in Alpha' })
+    ).toBeTruthy()
+  })
+
+  // CI of v0.23.0 and v0.23.1 (2026-11-29): on a starved runner the spaces
+  // came after the 1 s findBy waits by default, and the title was read
+  // before it named the space. A slow homeserver is the same wait: the title
+  // still names the space once it answers. Fake clock: no real 1.5 s spent.
+  it('names the space once a slow homeserver says what it allows', async () => {
+    jest.useFakeTimers()
+    render(`parent=${encodeURIComponent(ALPHA)}`, 'en', 1500)
 
     expect(
       await screen.findByRole('heading', { name: 'New group in Alpha' })
