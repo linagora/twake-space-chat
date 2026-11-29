@@ -20,8 +20,7 @@ import { ChatAppProvider } from './chatAppContext'
 
 // The banner and the pane of the pins, side by side as on a wide screen
 // (ui-auditor, 2026-11-28): « Go to message » on a card of the pane shows
-// that message in the banner, its counter and its segment, as a row of the
-// quick menu does.
+// that message in the banner, its counter and its segment.
 
 // One address shared by the banner and the pane, as the router keeps it
 jest.mock('react-router', () => {

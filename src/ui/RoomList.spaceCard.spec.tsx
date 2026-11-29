@@ -21,6 +21,7 @@ import { chatKeys } from './queries'
  * rooms show their date. When open, an « Add a room » line closes the card,
  * only for whoever may add a room to the space, and opens Create in that
  * space (`?parent=`, D822). Reverses D777: the space row shows no time.
+ * The card itself is reversed on 2026-11-29 (see below).
  */
 
 const mockRoute = {
@@ -173,18 +174,6 @@ async function renderRooms(
   await screen.findAllByTestId('room-name')
 }
 
-/** The card of the space of that name: the box that holds it and its rooms. */
-const cardOf = (name: string): HTMLElement => {
-  const card = screen
-    .getAllByTestId('space-card')
-    .find(
-      element =>
-        within(element).queryAllByTestId('room-name')[0]?.textContent === name
-    )
-  if (!card) throw new Error(`no card for ${name}`)
-  return card
-}
-
 /** The row of that name: the smallest box that holds this name alone. */
 const rowOf = (name: string): HTMLElement => {
   const element = screen
@@ -203,15 +192,15 @@ const rowOf = (name: string): HTMLElement => {
 const summaryOf = (name: string): HTMLElement =>
   within(rowOf(name)).getByTestId('space-summary')
 
-/** The « Add a room » line of a card, whatever it is drawn as. */
-const addRoomIn = (card: HTMLElement, label: RegExp): HTMLElement | null =>
-  within(card).queryByRole('button', { name: label }) ??
-  within(card).queryByRole('link', { name: label })
+/** The « Add a room » line of a space, whatever it is drawn as. */
+const addRoomIn = (where: HTMLElement, label: RegExp): HTMLElement | null =>
+  within(where).queryByRole('button', { name: label }) ??
+  within(where).queryByRole('link', { name: label })
 
-/** The « Add a room » line of a card, once the permissions are read. */
-const findAddRoom = (card: HTMLElement): Promise<HTMLElement> =>
+/** The « Add a room » line of a space, once the permissions are read. */
+const findAddRoom = (where: HTMLElement): Promise<HTMLElement> =>
   waitFor(() => {
-    const found = addRoomIn(card, /Add a room/)
+    const found = addRoomIn(where, /Add a room/)
     if (!found) throw new Error('no « Add a room »')
     return found
   })
@@ -236,15 +225,86 @@ afterEach(() => {
   localStorage.clear()
 })
 
-describe('the card of a space', () => {
-  it('holds the space and its open rooms, and nothing else', async () => {
+/*
+ * Need of 2026-11-29 (Clément, reverses the card of D852): a space and its
+ * rooms no longer sit in a card with its own background; the row of a space
+ * looks like any other row. The summary and « Add a room » stay.
+ */
+describe('the row of a space, a row like the others (no card)', () => {
+  /** The list item of the row of that name. */
+  const itemOf = (name: string): HTMLElement => {
+    const item = rowOf(name).closest('li')
+    if (!item) throw new Error(`no list item for ${name}`)
+    return item
+  }
+
+  /** The boxes from the row of that name up to the room list, the row's own included. */
+  const boxesAbove = (name: string): HTMLElement[] => {
+    const boxes: HTMLElement[] = []
+    let box: HTMLElement | null = itemOf(name)
+    while (box && box.dataset.testid !== 'room-list') {
+      boxes.push(box)
+      box = box.parentElement
+    }
+    return boxes
+  }
+  const hasBackground = (box: HTMLElement): boolean => {
+    const colour = getComputedStyle(box).backgroundColor
+    return (
+      colour !== '' && colour !== 'transparent' && colour !== 'rgba(0, 0, 0, 0)'
+    )
+  }
+
+  /** A box as a failure shows it: its tag, its test id, its background. */
+  const describeBox = (box: HTMLElement): string =>
+    `${box.tagName}${box.dataset.testid ? `#${box.dataset.testid}` : ''} ${getComputedStyle(box).backgroundColor}`
+
+  it('the space is an item of the same list as a room outside any space', async () => {
     await renderRooms(projet())
 
-    const names = within(cardOf('Projet'))
+    const sameList =
+      itemOf('Projet').parentElement === itemOf('Alice').parentElement
+    expect(sameList).toBe(true)
+  })
+
+  it('no box with a background of its own holds the space row', async () => {
+    await renderRooms(projet())
+
+    expect(boxesAbove('Projet').filter(hasBackground).map(describeBox)).toEqual(
+      []
+    )
+  })
+
+  it('no box with a background of its own holds the rooms of the space', async () => {
+    await renderRooms(projet())
+
+    expect(boxesAbove('Dev').filter(hasBackground).map(describeBox)).toEqual([])
+  })
+
+  it('a sub-space sits in no box with a background of its own either', async () => {
+    await renderRooms([
+      aSpace('Projet', now - 60 * MINUTE),
+      listed('Equipe', now - 4 * MINUTE, {
+        isSpace: true,
+        parentSpaceIds: ['!Projet']
+      }),
+      aChannel('Dev', now - 3 * MINUTE, 'Equipe')
+    ])
+
+    expect(boxesAbove('Equipe').filter(hasBackground).map(describeBox)).toEqual(
+      []
+    )
+    expect(boxesAbove('Dev').filter(hasBackground).map(describeBox)).toEqual([])
+  })
+
+  it('its rooms still follow it, right under it', async () => {
+    await renderRooms(projet())
+
+    const names = screen
       .getAllByTestId('room-name')
       .map(name => name.textContent)
-    expect(names[0]).toBe('Projet')
-    expect(names.slice(1).sort()).toEqual([
+    const at = names.indexOf('Projet')
+    expect(names.slice(at + 1, at + 5).sort()).toEqual([
       'Annonces',
       'Design',
       'Dev',
@@ -459,7 +519,7 @@ describe('the pin of a space', () => {
       .filter(name => name.textContent === 'Projet')
     expect(rows.length).toBeGreaterThan(0)
     expect(
-      within(cardOf('Projet')).getByRole('img', { name: 'Favourite' })
+      within(document.body).getByRole('img', { name: 'Favourite' })
     ).toBeTruthy()
   })
 
@@ -501,20 +561,18 @@ describe('the chevron of a space', () => {
   })
 })
 
-describe('the rooms inside the card', () => {
+describe('the rooms of a space', () => {
   it('each read room shows its date at the right', async () => {
     await renderRooms(projet())
 
-    const card = cardOf('Projet')
     for (const name of ['Design', 'Random']) {
       const row = rowOf(name)
-      expect(card.contains(row)).toBe(true)
       expect(within(row).getByTestId('room-time').textContent).toMatch(/\d/)
     }
   })
 })
 
-describe('« Add a room » at the end of the card', () => {
+describe('« Add a room » after the rooms of a space', () => {
   /** Where the last navigation went: its path and the parent it names. */
   const lastNavigation = (): { path: string; parent: string | null } => {
     const target = (mockNavigate.mock.calls as unknown[][]).at(-1)?.[0]
@@ -526,22 +584,21 @@ describe('« Add a room » at the end of the card', () => {
   it('shows after the rooms of an open space, for whoever may add one', async () => {
     await renderRooms(projet())
 
-    const card = cardOf('Projet')
-    const line = await findAddRoom(card)
-    // After the last room of the card
-    const names = within(card).getAllByTestId('room-name')
-    const last = names.at(-1)
-    expect(
-      (last?.compareDocumentPosition(line) ?? 0) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy()
+    const line = await findAddRoom(document.body)
+    // After every room of the space
+    for (const name of ['Annonces', 'Dev', 'Design', 'Random']) {
+      expect(
+        rowOf(name).compareDocumentPosition(line) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    }
   })
 
   it('reads « Ajouter un salon » in French', async () => {
     await renderRooms(projet(), 'fr')
 
     await waitFor(() => {
-      expect(addRoomIn(cardOf('Projet'), /Ajouter un salon/)).not.toBeNull()
+      expect(addRoomIn(document.body, /Ajouter un salon/)).not.toBeNull()
     })
   })
 
@@ -551,7 +608,7 @@ describe('« Add a room » at the end of the card', () => {
     await renderRooms(projet())
 
     const line = await waitFor(() =>
-      within(cardOf('Projet')).getByRole('button', {
+      within(document.body).getByRole('button', {
         name: 'Add a room to Projet'
       })
     )
@@ -562,7 +619,7 @@ describe('« Add a room » at the end of the card', () => {
     await renderRooms(projet(), 'fr')
 
     const line = await waitFor(() =>
-      within(cardOf('Projet')).getByRole('button', {
+      within(document.body).getByRole('button', {
         name: 'Ajouter un salon dans Projet'
       })
     )
@@ -599,14 +656,14 @@ describe('« Add a room » at the end of the card', () => {
     // The permissions are read: give them the time to come
     await new Promise(resolve => setTimeout(resolve, 50))
 
-    expect(addRoomIn(cardOf('Projet'), /Add a room/)).toBeNull()
+    expect(addRoomIn(document.body, /Add a room/)).toBeNull()
     expect(screen.queryByText('Add a room')).toBeNull()
   })
 
   it('is not there once the space is folded', async () => {
     await renderRooms(projet())
     await waitFor(() => {
-      expect(addRoomIn(cardOf('Projet'), /Add a room/)).not.toBeNull()
+      expect(addRoomIn(document.body, /Add a room/)).not.toBeNull()
     })
 
     await fold('Projet', 'Dev')
@@ -618,7 +675,7 @@ describe('« Add a room » at the end of the card', () => {
 
   it('opens Create in that space, beside the open room', async () => {
     await renderRooms(projet())
-    const line = await findAddRoom(cardOf('Projet'))
+    const line = await findAddRoom(document.body)
 
     fireEvent.click(line)
 
@@ -631,7 +688,7 @@ describe('« Add a room » at the end of the card', () => {
   it('opens Create in that space when no room is open', async () => {
     mockRoute.path = '/'
     await renderRooms(projet())
-    const line = await findAddRoom(cardOf('Projet'))
+    const line = await findAddRoom(document.body)
 
     fireEvent.click(line)
 

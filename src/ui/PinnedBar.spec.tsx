@@ -15,15 +15,14 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { PinnedBar } from './PinnedBar'
 import { ChatAppProvider } from './chatAppContext'
-import { formatAge } from './format'
 
-// The pinned banner under the header of a room and its quick menu
-// (Clément, 2026-11-28, banner « A » + « A3 », menu « M1 »): a stepper of
-// one segment per pin on the left (4 at most, as Telegram), « Pinned
-// message » and a separate « 1/5 », no button on the right; one pin: a
-// click goes to it; several: a click opens the quick menu, « Pinned · N »,
-// each row numbered, its first line, author · relative date, the shown one
-// selected, and « See all » at its foot, which opens the side pane.
+// The pinned banner under the header of a room (Clément, 2026-11-28, banner
+// « A » + « A3 »): a stepper of one segment per pin on the left (4 at most,
+// as Telegram), « Pinned message » and a separate « 1/5 ».
+// Clément, 2026-11-29 (reverses the quick menu « M1 » and « no button on the
+// right » of D851): the list icon is back on the right of the banner, as
+// before #1500, and opens the pane of the pins; a click on the banner opens
+// that pane too, whatever the number of pins, with no quick menu.
 
 /** Two hours ago: the row says « 2 hours ago ». */
 const SENT_AT = Date.now() - 2 * 3_600_000
@@ -89,23 +88,6 @@ const segments = (): HTMLElement[] =>
 /** The segments marked as the one of the shown message. */
 const activeSegments = (): HTMLElement[] =>
   segments().filter(segment => segment.getAttribute('aria-current') === 'true')
-
-async function openMenu(): Promise<HTMLElement> {
-  fireEvent.click(await banner())
-  return screen.findByRole('menu')
-}
-
-const rows = (): HTMLElement[] => screen.getAllByTestId('pinned-list-item')
-
-const isSelected = (row: HTMLElement): boolean =>
-  row.getAttribute('aria-selected') === 'true' ||
-  row.classList.contains('Mui-selected')
-
-function rowOf(text: string): HTMLElement {
-  const row = rows().find(element => element.textContent.includes(text))
-  if (!row) throw new Error(`no row with ${text}`)
-  return row
-}
 
 afterEach(() => {
   mockSetSearchParams.mockReset()
@@ -199,303 +181,108 @@ describe('PinnedBar', () => {
       expect(activeSegments()).toEqual([segments()[0]])
     })
 
-    it('has no button beside it: the banner is the only control', async () => {
-      renderPinnedBar(FIVE)
-
-      await banner()
-      expect(screen.queryByTestId('pinned-list')).toBeNull()
-      expect(
-        screen.queryByRole('button', { name: 'All pinned messages' })
-      ).toBeNull()
-      // The chevron, if any, is drawn for the eye alone
-      expect(screen.getAllByRole('button')).toEqual([
-        screen.getByTestId('pinned-banner')
-      ])
-    })
-  })
-
-  describe('one pin', () => {
-    it('goes to the message on a click, and opens no menu', async () => {
-      const { analytics, onShowAll } = renderPinnedBar([ONE])
-
-      fireEvent.click(await banner())
-
-      expect(mockSetSearchParams).toHaveBeenCalledWith({ event: '$one' })
-      expect(analytics.events).toContainEqual(
-        expect.objectContaining({
-          name: 'pinned_message_opened',
-          roomId: '!r'
-        })
-      )
-      expect(screen.queryByRole('menu')).toBeNull()
-      expect(onShowAll).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('quick menu', () => {
-    it('opens on a click on the banner when several are pinned, without going anywhere', async () => {
-      const { onShowAll } = renderPinnedBar(FIVE)
-
-      await openMenu()
-
-      expect(mockSetSearchParams).not.toHaveBeenCalled()
-      // The side pane opens from the foot of the menu, not from the banner
-      expect(onShowAll).not.toHaveBeenCalled()
-    })
-
-    it('opens in a thread too, where there is no side pane', async () => {
-      renderPinnedBar(TWO, { withShowAll: false })
-
-      expect(await openMenu()).toBeTruthy()
-      expect(rows()).toHaveLength(2)
-    })
-
-    it('tells the banner it opens a menu', async () => {
+    it('has the list icon on its right, « All pinned messages », beside the banner, not inside it', async () => {
       renderPinnedBar(FIVE)
 
       const bar = await banner()
-      expect(bar.getAttribute('aria-haspopup')).toMatch(/^(true|menu)$/)
-      fireEvent.click(bar)
-      await screen.findByRole('menu')
-      expect(bar.getAttribute('aria-expanded')).toBe('true')
-    })
-
-    it('is headed « Pinned · 5 »', async () => {
-      renderPinnedBar(FIVE)
-
-      await openMenu()
-
-      expect(screen.getByText('Pinned · 5', { exact: true })).toBeTruthy()
-    })
-
-    // ui-auditor, 2026-11-28: a menu without a name is announced as « menu »
-    it('is named « Pinned · 5 » for a screen reader', async () => {
-      renderPinnedBar(FIVE)
-
-      fireEvent.click(await banner())
-
+      const list = screen.getByRole('button', { name: 'All pinned messages' })
+      expect(list).not.toBe(bar)
+      expect(bar.contains(list)).toBe(false)
+      // On its right: after the banner in the order of the page
       expect(
-        await screen.findByRole('menu', { name: 'Pinned · 5' })
+        bar.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy()
     })
 
-    it('is named « Épinglés · 5 » in French', async () => {
-      renderPinnedBar(FIVE, { lang: 'fr' })
+    it('has the list icon with one pin too', async () => {
+      renderPinnedBar([ONE])
 
-      fireEvent.click(await banner())
-
+      await banner()
       expect(
-        await screen.findByRole('menu', { name: 'Épinglés · 5' })
+        screen.getByRole('button', { name: 'All pinned messages' })
       ).toBeTruthy()
     })
 
-    it('is headed « Épinglés · 5 » in French', async () => {
+    it('names the list icon « Tous les messages épinglés » in French', async () => {
       renderPinnedBar(FIVE, { lang: 'fr' })
 
-      await openMenu()
-
-      expect(screen.getByText('Épinglés · 5', { exact: true })).toBeTruthy()
+      await banner()
+      expect(
+        screen.getByRole('button', { name: 'Tous les messages épinglés' })
+      ).toBeTruthy()
     })
 
-    it('numbers its rows 1 to 5 in the order of the banner, the last pinned first', async () => {
+    it('draws the list icon as an icon, its name in no written label', async () => {
       renderPinnedBar(FIVE)
 
-      await openMenu()
-
-      const all = rows()
-      expect(all).toHaveLength(5)
-      all.forEach((row, index) => {
-        expect(row.textContent).toContain(FIVE[index]?.text)
-        expect(within(row).getByText(String(index + 1))).toBeTruthy()
-      })
+      await banner()
+      const list = screen.getByRole('button', { name: 'All pinned messages' })
+      expect(list.textContent).not.toContain('All pinned messages')
     })
+  })
 
-    it('shows on each row the first line of the message', async () => {
-      renderPinnedBar([
-        aMessage({
-          id: '$multi',
-          senderName: 'Bob',
-          text: 'First line\nSecond line',
-          sentAt: SENT_AT
-        }),
-        ONE
-      ])
-
-      await openMenu()
-
-      const row = rowOf('First line')
-      expect(row.textContent).not.toContain('Second line')
-    })
-
-    it('keeps the text and the author line of each row on one line each', async () => {
-      renderPinnedBar(FIVE)
-
-      await openMenu()
-
-      const row = within(rowOf('Pin one'))
-      const oneLine = (text: string | RegExp): string =>
-        getComputedStyle(row.getByText(text)).whiteSpace
-      expect(oneLine('Pin one')).toBe('nowrap')
-      expect(oneLine(/ · /)).toBe('nowrap')
-    })
-
-    it('shows the file name of a pinned file', async () => {
-      renderPinnedBar([
-        aMessage({
-          id: '$file',
-          senderName: 'Bob',
-          text: 'caption',
-          attachment: { name: 'photo.png' } as never,
-          sentAt: SENT_AT
-        }),
-        ONE
-      ])
-
-      await openMenu()
-
-      expect(within(rowOf('photo.png')).getByText('photo.png')).toBeTruthy()
-    })
-
-    it('shows on each row its author and when it was sent: « Bob · 2 hours ago »', async () => {
-      renderPinnedBar(TWO)
-
-      await openMenu()
-
-      const age = formatAge(SENT_AT, Date.now(), 'en')
-      expect(age).toBe('2 hours ago')
-      expect(rowOf('Pin one').textContent).toContain(`Bob · ${age}`)
-    })
-
-    // ui-auditor, 2026-11-28: the cards of the pane said « Alice », the menu
-    // « alice »; a name takes its capital wherever it shows (D209)
-    it('writes the author as the cards of the pane do, with the capital of a name', async () => {
-      renderPinnedBar([
-        aMessage({
-          id: '$lower',
-          senderName: 'alice',
-          text: 'Pin lower',
-          sentAt: SENT_AT
-        }),
-        ONE
-      ])
-
-      await openMenu()
-
-      const name = rowOf('Pin lower').querySelector('.capitalised-name')
-      expect(name?.textContent).toMatch(/^alice/)
-    })
-
-    it('marks as selected the row of the message the banner shows', async () => {
-      renderPinnedBar(FIVE)
-
-      await openMenu()
-
-      expect(rows().filter(isSelected)).toEqual([rowOf('Pin one')])
-    })
-
-    it('goes to the message of a row, and closes', async () => {
-      const { analytics } = renderPinnedBar(FIVE)
-
-      await openMenu()
-      fireEvent.click(rowOf('Pin three'))
-
-      expect(mockSetSearchParams).toHaveBeenCalledWith({ event: '$three' })
-      expect(analytics.events).toContainEqual(
-        expect.objectContaining({
-          name: 'pinned_message_opened',
-          roomId: '!r'
-        })
-      )
-      await waitFor(() => {
-        expect(screen.queryByRole('menu')).toBeNull()
-      })
-    })
-
-    it('opens a reply pinned in a thread in the window of its thread', async () => {
-      renderPinnedBar([
-        {
-          ...aMessage({ id: '$reply', text: 'In the thread' }),
-          threadId: '$root'
-        } as Message,
-        ONE
-      ])
-
-      await openMenu()
-      fireEvent.click(rowOf('In the thread'))
-
-      expect(mockSetSearchParams).toHaveBeenCalledWith({
-        event: '$reply',
-        thread: '$root'
-      })
-    })
-
-    it('then shows that message in the banner: its text, its counter, its segment', async () => {
-      renderPinnedBar(FIVE)
-
-      await openMenu()
-      fireEvent.click(rowOf('Pin three'))
-
-      const bar = within(await banner())
-      await waitFor(() => {
-        expect(bar.getByText('3/5', { exact: true })).toBeTruthy()
-      })
-      expect((await banner()).textContent).toContain('Pin three')
-      expect((await banner()).textContent).not.toContain('Pin one')
-      expect(activeSegments()).toHaveLength(1)
-      expect(activeSegments()).toEqual([segments()[2]])
-    })
-
-    it('then selects that row when it opens again', async () => {
-      renderPinnedBar(FIVE)
-
-      await openMenu()
-      fireEvent.click(rowOf('Pin two'))
-      await waitFor(() => {
-        expect(screen.queryByRole('menu')).toBeNull()
-      })
-      await openMenu()
-
-      expect(rows().filter(isSelected)).toEqual([rowOf('Pin two')])
-    })
-
-    it('closes on Escape and goes nowhere', async () => {
-      renderPinnedBar(FIVE)
-
-      const menu = await openMenu()
-      fireEvent.keyDown(menu, { key: 'Escape' })
-
-      await waitFor(() => {
-        expect(screen.queryByRole('menu')).toBeNull()
-      })
-      expect(mockSetSearchParams).not.toHaveBeenCalled()
-      expect(within(await banner()).getByText('1/5')).toBeTruthy()
-    })
-
-    it('opens the side pane of every pin from « See all » at its foot', async () => {
+  /*
+   * Need of 2026-11-29 (Clément, reverses the quick menu of D851): the list
+   * icon on the right of the banner opens the pane of the pins on the right;
+   * a click on the banner itself opens that pane directly, whatever the
+   * number of pins: no quick menu (« Pinned · N ») any more.
+   */
+  describe('opening the pane of the pins', () => {
+    it('the list icon opens the pane', async () => {
       const { onShowAll } = renderPinnedBar(FIVE)
 
-      await openMenu()
-      fireEvent.click(screen.getByText('See all', { exact: true }))
+      await banner()
+      fireEvent.click(
+        screen.getByRole('button', { name: 'All pinned messages' })
+      )
 
       expect(onShowAll).toHaveBeenCalledTimes(1)
-      expect(mockSetSearchParams).not.toHaveBeenCalled()
+      expect(screen.queryByRole('menu')).toBeNull()
     })
 
-    it('says « Tout voir » in French', async () => {
-      const { onShowAll } = renderPinnedBar(FIVE, { lang: 'fr' })
+    it('a click on the banner opens the pane, with several pins', async () => {
+      const { onShowAll } = renderPinnedBar(FIVE)
 
-      await openMenu()
-      fireEvent.click(screen.getByText('Tout voir', { exact: true }))
+      fireEvent.click(await banner())
 
       expect(onShowAll).toHaveBeenCalledTimes(1)
     })
 
-    it('has no « See all » where there is no side pane (a thread)', async () => {
-      renderPinnedBar(TWO, { withShowAll: false })
+    it('a click on the banner opens the pane, with one pin', async () => {
+      const { onShowAll } = renderPinnedBar([ONE])
 
-      await openMenu()
+      fireEvent.click(await banner())
 
-      expect(screen.queryByText('See all')).toBeNull()
+      expect(onShowAll).toHaveBeenCalledTimes(1)
+    })
+
+    it('a click on the banner opens no quick menu, with several pins', async () => {
+      renderPinnedBar(FIVE)
+
+      fireEvent.click(await banner())
+      // Let a menu that would open have its time
+      await new Promise(resolve => setTimeout(resolve, 50))
+
+      expect(screen.queryByRole('menu')).toBeNull()
+      expect(screen.queryByText('Pinned · 5')).toBeNull()
+      expect(screen.queryAllByTestId('pinned-list-item')).toHaveLength(0)
+    })
+
+    it('a click on the banner opens no quick menu, with one pin', async () => {
+      renderPinnedBar([ONE])
+
+      fireEvent.click(await banner())
+      await new Promise(resolve => setTimeout(resolve, 50))
+
+      expect(screen.queryByRole('menu')).toBeNull()
+    })
+
+    it('the banner no longer tells it opens a menu', async () => {
+      renderPinnedBar(FIVE)
+
+      const bar = await banner()
+      expect(bar.getAttribute('aria-haspopup')).not.toBe('menu')
+      expect(bar.getAttribute('aria-haspopup')).not.toBe('true')
     })
   })
 })

@@ -3,6 +3,10 @@
     "status": "todo",
     "note": "Drawn as the Activity list table of ❖ Chat / sidebar (18718:45185); no component of its own in Library Twake"
   },
+  "AddRoomRow": {
+    "status": "no-figma",
+    "note": "Chat only: the « Add a room » line at the end of an open space of the room list, from the Flutter design of twake-on-matrix#3855"
+  },
   "AddRowContent": {
     "status": "todo",
     "note": "Drawn as « Contact list » of Library Twake (18880:11800), no component of its own there"
@@ -591,10 +595,6 @@
   "SpaceCard": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
-  },
-  "SpaceGroup": {
-    "status": "no-figma",
-    "note": "Chat only: a space and its rooms in one card of the room list, from the Flutter design of twake-on-matrix#3855"
   },
   "SpaceTree": {
     "status": "no-figma",

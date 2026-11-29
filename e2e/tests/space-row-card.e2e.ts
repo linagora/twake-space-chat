@@ -1,9 +1,12 @@
-// Need of 2026-11-28 (Clément, the design of twake-on-matrix#3855): a space
-// and its open rooms sit in one raised card. The space line shows its name and
+// Need of 2026-11-28 (Clément, the design of twake-on-matrix#3855): the space
+// line shows its name and
 // a summary, « N rooms » open, « N rooms · N unread » folded (unread in
 // primary, counting messages), no time, no badge, no « + »; a chevron folds
-// it. Its rooms keep their time. When open, « Add a room » ends the card and
-// opens Create in that space. Reverses D777 (the time on the space row).
+// it. Its rooms keep their time. When open, « Add a room » follows its rooms
+// and opens Create in that space. Reverses D777 (the time on the space row).
+// Need of 2026-11-29 (Clément, reverses the card of D852): no card, no
+// background of its own: the row of a space looks like any other row, and
+// its avatar is round like every other avatar.
 // Option A: folded, a mention under the space ends the line with « · @ »
 // (error colour), and the unread count adds the replies of the threads the
 // user takes part in.
@@ -27,7 +30,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a space and its rooms sit in one card, with its summary and « Add a room »', async fixtures => {
+test('a space is a row like the others, round avatar and no card, with its summary and « Add a room »', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
   const space = `Card ${stamp}`
@@ -41,29 +44,58 @@ test('a space and its rooms sit in one card, with its summary and « Add a room 
   for (const text of ['one', 'two', 'three']) await bobSays(channelId, text)
 
   await signIn(fixtures)
-  const card = screen.getByTestId('space-card').filter({ hasText: space })
+  const list = screen.getByTestId('room-list')
   const row = (name: string) =>
     screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row(first)).toBeVisible({ timeout: 30_000 })
 
-  // One card for the space and its two rooms
-  await expect(card).toBeVisible()
-  await expect(card.getByTestId('room-row')).toHaveCount(3)
-  // Raised from the list: its surface is not the background of the list
-  const surfaces = await browser.evaluate((name: string) => {
-    const box = [
-      ...document.querySelectorAll<HTMLElement>('[data-testid="space-card"]')
-    ].find(element => element.textContent.includes(name))
-    const list = document.querySelector('[data-testid="room-list"]')
-    return {
-      card: box ? getComputedStyle(box).backgroundColor : null,
-      radius: box ? getComputedStyle(box).borderTopLeftRadius : null,
-      list: list ? getComputedStyle(list).backgroundColor : null
-    }
-  }, space)
-  expect(surfaces.card).not.toBeNull()
-  expect(surfaces.card).not.toBe(surfaces.list)
-  expect(surfaces.radius).not.toBe('0px')
+  // No card: nothing between the rows of the space and the list draws a
+  // background of its own, and the avatar of the space is round
+  const looks = await browser.evaluate(
+    (names: string[]) => {
+      const rowOf = (name: string): HTMLElement | undefined =>
+        [
+          ...document.querySelectorAll<HTMLElement>('[data-testid="room-row"]')
+        ].find(element =>
+          [
+            ...element.querySelectorAll<HTMLElement>(
+              '[data-testid="room-name"]'
+            )
+          ].some(found => found.textContent === name)
+        )
+      const isClear = (colour: string): boolean =>
+        colour === 'transparent' || colour === 'rgba(0, 0, 0, 0)'
+      const painted = (name: string): string[] => {
+        const found: string[] = []
+        let box = rowOf(name)?.parentElement ?? null
+        while (box && box.dataset.testid !== 'room-list') {
+          const colour = getComputedStyle(box).backgroundColor
+          if (!isClear(colour)) found.push(`${box.tagName} ${colour}`)
+          box = box.parentElement
+        }
+        return found
+      }
+      const avatar = rowOf(names[0]!)?.querySelector<HTMLElement>(
+        '.MuiAvatar-root'
+      )
+      const size = avatar?.getBoundingClientRect().width ?? 0
+      return {
+        found: names.map(name => Boolean(rowOf(name))),
+        painted: names.flatMap(painted),
+        // A circle: the radius is half the side, or more
+        isRound: avatar
+          ? parseFloat(getComputedStyle(avatar).borderTopLeftRadius) >=
+              size / 2 - 0.5 ||
+            getComputedStyle(avatar).borderTopLeftRadius === '50%'
+          : null
+      }
+    },
+    [space, first, second]
+  )
+  expect(looks.found).toEqual([true, true, true])
+  expect(looks.painted).toEqual([])
+  expect(looks.isRound).toBe(true)
+  await expect(screen.getByTestId('space-card')).toHaveCount(0)
 
   // Open: « 2 rooms », no time, no « + » on the space row; its rooms keep a time
   const spaceRow = row(space).first()
@@ -72,9 +104,10 @@ test('a space and its rooms sit in one card, with its summary and « Add a room 
   await expect(spaceRow.getByTestId('add-to')).toHaveCount(0)
   await expect(row(second).getByTestId('room-time')).toHaveText(/\d/)
 
-  // « Add a room » ends the card, in primary
-  const addRoom = card.getByText('Add a room')
+  // « Add a room » after its rooms, in primary
+  const addRoom = list.getByRole('button', { name: `Add a room to ${space}` })
   await expect(addRoom).toBeVisible()
+  await expect(addRoom).toHaveText('Add a room')
 
   // Folded: the rooms go, the summary counts the unread messages
   await screen
@@ -87,13 +120,15 @@ test('a space and its rooms sit in one card, with its summary and « Add a room 
   )
   await expect(spaceRow.getByTestId('unread-badge')).toHaveCount(0)
   await expect(spaceRow.getByTestId('room-time')).toHaveCount(0)
-  await expect(card.getByText('Add a room')).toHaveCount(0)
+  await expect(
+    list.getByRole('button', { name: `Add a room to ${space}` })
+  ).toHaveCount(0)
   // The unread part is drawn apart from the count of rooms, in primary
   const colours = await browser.evaluate((name: string) => {
     const summary = [
       ...document.querySelectorAll<HTMLElement>('[data-testid="space-summary"]')
     ].find(element =>
-      element.closest('[data-testid="space-card"]')?.textContent.includes(name)
+      element.closest('[data-testid="room-row"]')?.textContent.includes(name)
     )
     const unread = [
       ...(summary?.querySelectorAll<HTMLElement>('*') ?? [])
@@ -111,10 +146,18 @@ test('a space and its rooms sit in one card, with its summary and « Add a room 
     .getByRole('button', { name: `Show the rooms of ${space}` })
     .click()
   await expect(row(first)).toBeVisible()
-  await card.getByText('Add a room').click()
+  await list.getByRole('button', { name: `Add a room to ${space}` }).click()
   await expect(
     screen.getByRole('heading', { level: 1, name: `Create in ${space}` })
   ).toBeVisible()
+  // As /new: the search and the contacts, beside the kinds (Clément,
+  // 2026-11-29; reverses « no contacts » of D822, D852)
+  await expect(screen.getByTestId('create-search')).toBeVisible()
+  await screen.getByTestId('create-search').fill('bo')
+  await expect(screen.getByTestId('create-contact').first()).toBeVisible({
+    timeout: 30_000
+  })
+  await screen.getByTestId('create-search').fill('')
   await expect
     .poll(() =>
       browser.evaluate(() =>
@@ -178,7 +221,7 @@ test('folded, a mention under the space ends its line with « · @ », and follo
     const line = [
       ...document.querySelectorAll<HTMLElement>('[data-testid="space-summary"]')
     ].find(element =>
-      element.closest('[data-testid="space-card"]')?.textContent.includes(name)
+      element.closest('[data-testid="room-row"]')?.textContent.includes(name)
     )
     const part = (text: string): HTMLElement | undefined =>
       [...(line?.querySelectorAll<HTMLElement>('*') ?? [])].find(
@@ -235,9 +278,7 @@ test('at 320 px, the « @ » and the unread count of a folded space stay whole, 
           '[data-testid="space-summary"]'
         )
       ].find(element =>
-        element
-          .closest('[data-testid="space-card"]')
-          ?.textContent.includes(name)
+        element.closest('[data-testid="room-row"]')?.textContent.includes(name)
       )
       const part = (text: string) => {
         const element = [

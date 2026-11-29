@@ -22,7 +22,8 @@ import { ToastHost } from './toasts'
 // 2026-11-28): a title with the count, one card per pin (avatar, author,
 // date and time, its number as in the banner « 1/5 »), the body drawn as in
 // the bubble, clamped to 3 lines with « Read all » / « Show less », and the
-// buttons « Go to message » and « Unpin ».
+// buttons « Go to message » and « Unpin ». Clément, 2026-11-29: the whole
+// card goes to the message too.
 
 /** 15 January 2020, 14:30, far from today: the card shows a date, not « Today ». */
 const SENT_AT = new Date(2020, 0, 15, 14, 30).getTime()
@@ -359,6 +360,133 @@ describe('PinnedView', () => {
         thread: '$root',
         event: '$reply'
       })
+    })
+  })
+
+  /*
+   * Need of 2026-11-29 (Clément): the whole card is clickable and goes to the
+   * message, as « Go to message » does; the Unpin icon and « Read all » /
+   * « Show less » keep their own action and do not trigger the card.
+   */
+  describe('a click on the card', () => {
+    it('on its text, shows the message in the conversation and gives the pane way', async () => {
+      const { analytics, onShown } = renderPinnedView(FIVE)
+
+      const card = within(await cardOf('Pin two'))
+      fireEvent.click(card.getByText('Pin two'))
+
+      expect(mockSetSearchParams).toHaveBeenCalledWith({ event: '$two' })
+      expect(onShown).toHaveBeenCalledTimes(1)
+      expect(analytics.events).toContainEqual(
+        expect.objectContaining({
+          name: 'pinned_message_opened',
+          roomId: '!r'
+        })
+      )
+    })
+
+    it('on its author, goes to the message too', async () => {
+      const { onShown } = renderPinnedView([ONE])
+
+      const card = within(await cardOf('Pin one'))
+      fireEvent.click(card.getByText('Bob'))
+
+      expect(mockSetSearchParams).toHaveBeenCalledWith({ event: '$one' })
+      expect(onShown).toHaveBeenCalledTimes(1)
+    })
+
+    it('on its edge, out of any text, goes to the message too', async () => {
+      const { onShown } = renderPinnedView([ONE])
+
+      fireEvent.click(await cardOf('Pin one'))
+
+      expect(mockSetSearchParams).toHaveBeenCalledWith({ event: '$one' })
+      expect(onShown).toHaveBeenCalledTimes(1)
+    })
+
+    it('of a file, goes to the message too', async () => {
+      const { onShown } = renderPinnedView([
+        aMessage({
+          id: '$file',
+          senderName: 'Bob',
+          text: 'caption',
+          attachment: { name: 'photo.png' } as never,
+          sentAt: SENT_AT
+        })
+      ])
+
+      fireEvent.click(within(await cardOf('photo.png')).getByText('photo.png'))
+
+      expect(mockSetSearchParams).toHaveBeenCalledWith({ event: '$file' })
+      expect(onShown).toHaveBeenCalledTimes(1)
+    })
+
+    it('of a reply pinned in a thread, opens it in the window of its thread', async () => {
+      renderPinnedView([
+        {
+          ...aMessage({ id: '$reply', text: 'In the thread' }),
+          threadId: '$root'
+        } as Message
+      ])
+
+      fireEvent.click(
+        within(await cardOf('In the thread')).getByText('In the thread')
+      )
+
+      expect(mockSetSearchParams).toHaveBeenCalledWith({
+        thread: '$root',
+        event: '$reply'
+      })
+    })
+
+    it('« Go to message » goes there once, not twice with the card', async () => {
+      const { onShown } = renderPinnedView([ONE])
+
+      const card = within(await cardOf('Pin one'))
+      fireEvent.click(card.getByRole('button', { name: 'Go to message' }))
+
+      expect(mockSetSearchParams).toHaveBeenCalledTimes(1)
+      expect(onShown).toHaveBeenCalledTimes(1)
+    })
+
+    it('Unpin unpins and does not go to the message', async () => {
+      const { repository, onShown } = renderPinnedView(FIVE)
+
+      const card = within(await cardOf('Pin three'))
+      fireEvent.click(card.getByRole('button', { name: 'Unpin' }))
+
+      await waitFor(() => {
+        expect(repository.pinnedIds.get('!r')).toEqual(
+          ['$one', '$two', '$four', '$five'].toReversed()
+        )
+      })
+      expect(mockSetSearchParams).not.toHaveBeenCalled()
+      expect(onShown).not.toHaveBeenCalled()
+    })
+
+    it('« Read all » opens the text and does not go to the message', async () => {
+      bodiesOverflow()
+      const { onShown } = renderPinnedView([LONG])
+
+      const card = within(await cardOf('Line 1'))
+      fireEvent.click(await card.findByRole('button', { name: 'Read all' }))
+
+      expect(card.getByRole('button', { name: 'Show less' })).toBeTruthy()
+      expect(mockSetSearchParams).not.toHaveBeenCalled()
+      expect(onShown).not.toHaveBeenCalled()
+    })
+
+    it('« Show less » folds the text and does not go to the message', async () => {
+      bodiesOverflow()
+      const { onShown } = renderPinnedView([LONG])
+
+      const card = within(await cardOf('Line 1'))
+      fireEvent.click(await card.findByRole('button', { name: 'Read all' }))
+      fireEvent.click(card.getByRole('button', { name: 'Show less' }))
+
+      expect(card.getByRole('button', { name: 'Read all' })).toBeTruthy()
+      expect(mockSetSearchParams).not.toHaveBeenCalled()
+      expect(onShown).not.toHaveBeenCalled()
     })
   })
 

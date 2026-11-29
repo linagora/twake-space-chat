@@ -79,20 +79,29 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   await screen.getByTestId('message-pin').click()
 
   // Under the header: « Pinned message », its text, one segment on the
-  // left, no counter and no button on the right (A3, Clément, 2026-11-28)
+  // left, no counter (A3, Clément, 2026-11-28), and the list icon on the
+  // right again (Clément, 2026-11-29)
   const banner = screen.getByTestId('pinned-banner')
   await expect(banner).toContainText('Pinned message')
   await expect(banner).toContainText('remember this')
   await expect(banner).not.toContainText('1/1')
   await expect(banner.getByTestId('pinned-segment')).toHaveCount(1)
-  await expect(screen.getByTestId('pinned-list')).toHaveCount(0)
+  await expect(
+    screen.getByRole('button', { name: 'All pinned messages' })
+  ).toBeVisible()
   // A pin before the time, inside the bubble (D183)
   await expect(message.getByTestId('message-pin-mark')).toBeVisible()
   await expectNoAxeViolations(browser)
-  // One pin: a click goes to it, no menu
+  // One pin too: a click on the banner opens the pane of the pins, no menu
+  // (Clément, 2026-11-29); a click on its card goes to the message
   await banner.click()
   await expect(screen.getByRole('menu')).toHaveCount(0)
+  const card = screen.getByTestId('pinned-view-item')
+  await expect(card).toHaveCount(1, { timeout: 30_000 })
+  await card.getByText('remember this').click()
   await expect(message).toHaveAttribute('data-highlighted', 'true')
+  await screen.getByTestId('pinned-view-back').click()
+  await expect(card).toHaveCount(0)
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('pinned-messages')).toContainText(
     'remember this'
@@ -138,30 +147,13 @@ test('several messages stay pinned: the banner goes through them, every one show
   const segments = banner.getByTestId('pinned-segment')
   await expect(segments).toHaveCount(2)
   await expect(segments.nth(0)).toHaveAttribute('aria-current', 'true')
-  // Several: a click opens the quick menu (M1), numbered, the shown one
-  // selected; a row goes to its message, the banner follows
+  // Several: a click on the banner opens every pin in the side pane, no
+  // quick menu (Clément, 2026-11-29, reverses M1)
   await banner.click()
-  const menu = screen.getByRole('menu')
-  await expect(menu).toContainText('Pinned · 2')
-  const menuRows = screen.getByTestId('pinned-list-item')
-  await expect(menuRows).toHaveCount(2)
-  const menuRow = (text: string) =>
-    menuRows.filter({ hasText: `${text} ${stamp}` })
-  await expect(menuRow('second').getByText('1', { exact: true })).toBeVisible()
-  await expect(menuRow('first').getByText('2', { exact: true })).toBeVisible()
-  await expect(menuRow('first')).toContainText(/alice · /i)
-  await expectNoAxeViolations(fixtures.browser)
-  await menuRow('first').click()
-  await expect(menu).toHaveCount(0)
-  await expect(row('first')).toHaveAttribute('data-highlighted', 'true')
-  await expect(banner).toContainText(`first ${stamp}`)
-  await expect(banner).toContainText('2/2')
-  await expect(segments.nth(1)).toHaveAttribute('aria-current', 'true')
-  // « See all » at the foot of the menu opens every pin in the side pane
-  await banner.click()
-  await screen.getByText('See all', { exact: true }).click()
+  await expect(screen.getByRole('menu')).toHaveCount(0)
   const items = screen.getByTestId('pinned-view-item')
   await expect(items).toHaveCount(2, { timeout: 30_000 })
+  await expectNoAxeViolations(fixtures.browser)
   // One card per pin, the count in the title, each numbered as in the
   // banner: the last pinned is 1 (option A, Clément, 2026-11-28)
   await expect(
@@ -171,8 +163,15 @@ test('several messages stay pinned: the banner goes through them, every one show
   await expect(card('second').getByText('1', { exact: true })).toBeVisible()
   await expect(card('first').getByText('2', { exact: true })).toBeVisible()
   await expect(card('first')).toContainText(/alice/i)
-  // « Go to message » of a card: the banner follows, as from the menu
-  // (ui-auditor, 2026-11-28)
+  // A click on the card itself goes to its message: the banner follows
+  // (Clément, 2026-11-29)
+  await card('first').getByText(`first ${stamp}`).click()
+  await expect(row('first')).toHaveAttribute('data-highlighted', 'true')
+  await expect(banner).toContainText(`first ${stamp}`)
+  await expect(banner).toContainText('2/2')
+  await expect(segments.nth(1)).toHaveAttribute('aria-current', 'true')
+  // « Go to message » of a card: the banner follows too (ui-auditor,
+  // 2026-11-28)
   await card('second').getByRole('button', { name: 'Go to message' }).click()
   await expect(row('second')).toHaveAttribute('data-highlighted', 'true')
   await expect(banner).toContainText(`second ${stamp}`)
@@ -182,6 +181,11 @@ test('several messages stay pinned: the banner goes through them, every one show
   await screen.getByTestId('pinned-view-back').click()
   await expect(items).toHaveCount(0)
   await expect(screen.getByTestId('pinned-messages')).toHaveCount(0)
+  // The list icon on the right of the banner opens the pane again
+  await screen.getByRole('button', { name: 'All pinned messages' }).click()
+  await expect(items).toHaveCount(2, { timeout: 30_000 })
+  await screen.getByTestId('pinned-view-back').click()
+  await expect(items).toHaveCount(0)
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('pinned-messages')).toContainText(
     new RegExp(`first ${stamp}`, 'i')
@@ -222,10 +226,16 @@ test('a reply pinned in its thread shows its pin there, and the banner opens the
   const banner = screen.getByTestId('pinned-banner')
   await expect(banner).toContainText(`the answer ${stamp}`)
 
-  // Closed, the thread opens again from the banner, at the reply
+  // Closed, the thread opens again from the banner, at the reply: the
+  // banner opens the pane, its card goes to the reply (Clément, 2026-11-29)
   await thread.getByLabel('Close').click()
   await expect(thread).toHaveCount(0)
   await banner.click()
+  await screen
+    .getByTestId('pinned-view-item')
+    .filter({ hasText: `the answer ${stamp}` })
+    .getByText(`the answer ${stamp}`)
+    .click()
   await expect(reply).toHaveAttribute('data-highlighted', 'true', {
     timeout: 30_000
   })
@@ -240,7 +250,7 @@ test('a reply pinned in its thread shows its pin there, and the banner opens the
   await expect(reply.getByTestId('message-pin-mark')).toHaveCount(0)
 })
 
-test('a click on the pinned banner scrolls to a message far back, each time', async fixtures => {
+test('a pin far back is scrolled to from the pane of the pins, each time', async fixtures => {
   const { browser, screen } = fixtures
   const stamp = String(Date.now())
   const name = `Far pin ${stamp}`
@@ -278,7 +288,17 @@ test('a click on the pinned banner scrolls to a message far back, each time', as
     expect(await onScreen()).toBe(true)
   }
 
-  await banner.click()
+  // The banner opens the pane of the pins, its card goes to the message
+  // (Clément, 2026-11-29); the pane may give way once it is shown
+  const goToPin = async (): Promise<void> => {
+    const card = screen
+      .getByTestId('pinned-view-item')
+      .filter({ hasText: `the far pin ${stamp}` })
+    if ((await card.count()) === 0) await banner.click()
+    await card.getByText(`the far pin ${stamp}`).click()
+  }
+
+  await goToPin()
   await staysOnScreen()
 
   // The reader goes back down; the same pin brings them back to it
@@ -288,7 +308,7 @@ test('a click on the pinned banner scrolls to a message far back, each time', as
     return true
   })
   await expect.poll(onScreen).toBe(false)
-  await banner.click()
+  await goToPin()
   await staysOnScreen()
 })
 
@@ -1228,7 +1248,7 @@ test('a /me is drawn as an action, in the timeline and in the room list', async 
     .toMatchObject({ msgtype: 'm.emote', body: `waves ${stamp}` })
 })
 
-test('the pinned banner and its quick menu show a formatted message as plain text', async fixtures => {
+test('the pinned banner shows a formatted message as plain text, and its pane shows it too', async fixtures => {
   const { screen } = fixtures
   const name = `PinMd ${String(Date.now())}`
   const roomId = await createRoom(name, '_alpha_ beta **gamma**')
@@ -1248,11 +1268,11 @@ test('the pinned banner and its quick menu show a formatted message as plain tex
   await pinIt('gamma')
   const banner = screen.getByTestId('pinned-banner')
   await expect(banner).toContainText('alpha beta gamma')
-  // Two pins: the banner opens the quick menu
+  // The banner opens the pane of the pins (Clément, 2026-11-29)
   await banner.click()
-  await expect(screen.getByTestId('pinned-list-item')).toContainText(
-    'alpha beta gamma'
-  )
+  await expect(
+    screen.getByTestId('pinned-view-item').filter({ hasText: 'gamma' })
+  ).toContainText('alpha beta gamma', { timeout: 30_000 })
 })
 
 test('one emoji alone is drawn big, several emoji or a text are not (D226, D499)', async fixtures => {
@@ -1470,9 +1490,9 @@ test('the pinned pane shows each pin as a card: a daily plan keeps its form, fol
   await signIn(fixtures)
   await openRoom(fixtures, name)
 
-  // Two pins: the banner opens the quick menu, « See all » the side pane
+  // The banner opens the side pane directly (Clément, 2026-11-29)
   await screen.getByTestId('pinned-banner').click()
-  await screen.getByText('See all', { exact: true }).click()
+  await expect(screen.getByRole('menu')).toHaveCount(0)
   const items = screen.getByTestId('pinned-view-item')
   await expect(items).toHaveCount(2, { timeout: 30_000 })
   const title = screen
@@ -1527,8 +1547,13 @@ test('the pinned pane shows each pin as a card: a daily plan keeps its form, fol
       return card?.getBoundingClientRect().height ?? 0
     }, `Plan ${stamp}`)
   const folded = await planHeight()
+  const planMessage = screen
+    .getByTestId('message')
+    .filter({ hasText: `Plan ${stamp}` })
   await plan.getByRole('button', { name: 'Read all' }).click()
   await expect(plan.getByRole('button', { name: 'Show less' })).toBeVisible()
+  // « Read all » keeps its own action: it does not go to the message
+  await expect(planMessage).not.toHaveAttribute('data-highlighted', 'true')
   // Ten lines take more than twice the room of three
   expect(await planHeight()).toBeGreaterThan(folded * 1.5)
   await expect(items).toHaveCount(2)
@@ -1538,14 +1563,27 @@ test('the pinned pane shows each pin as a card: a daily plan keeps its form, fol
   // A short message has nothing more to read
   await expect(short.getByRole('button', { name: 'Read all' })).toHaveCount(0)
 
-  // Unpin from the pane: that card goes, the count follows, the other stays
+  // Unpin from the pane: that card goes, the count follows, the other stays;
+  // the Unpin icon does not go to the message (Clément, 2026-11-29)
+  const shortMessage = screen
+    .getByTestId('message')
+    .filter({ hasText: `short ${stamp}` })
   await short.getByRole('button', { name: 'Unpin' }).click()
   await expect(items).toHaveCount(1, { timeout: 30_000 })
   await expect(title).toHaveText('Pinned · 1')
   await expect(items).toContainText(`Plan ${stamp}`)
+  await expect(shortMessage).not.toHaveAttribute('data-highlighted', 'true')
+
+  // The whole card goes to its message, as « Go to message » does
+  await plan.getByRole('heading', { name: `Plan ${stamp}` }).click()
+  await expect(planMessage).toHaveAttribute('data-highlighted', 'true', {
+    timeout: 30_000
+  })
 })
 
-test('the quick menu of the pins stays inside the screen of a 320 px phone', async fixtures => {
+// Clément, 2026-11-29: the quick menu is gone; at 320 px the list icon
+// stays inside the screen and the banner opens the pane of the pins
+test('at 320 px, the list icon of the pins stays inside the screen and the banner opens their pane', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
   const name = `Narrow pins ${stamp}`
@@ -1555,23 +1593,21 @@ test('the quick menu of the pins stays inside the screen of a 320 px phone', asy
   await alicePins(roomId, [firstId, secondId])
   await signIn(fixtures)
   await openRoom(fixtures, name)
-  // ui-auditor, 2026-11-28: at 320 px the menu ran past the right edge
   await browser.setViewport({ width: 320, height: 640 })
 
-  await screen.getByTestId('pinned-banner').click()
-  await expect(screen.getByRole('menu')).toBeVisible({ timeout: 30_000 })
-  const box = await browser.evaluate(() => {
-    const paper = document
-      .querySelector('[role="menu"]')
-      ?.closest('.MuiPaper-root')
-    const rect = paper?.getBoundingClientRect()
-    return rect
-      ? { left: rect.left, right: rect.right, width: window.innerWidth }
-      : null
-  })
+  const list = screen.getByRole('button', { name: 'All pinned messages' })
+  await expect(list).toBeVisible({ timeout: 30_000 })
+  const box = await list.boundingBox()
+  const width = await browser.evaluate(() => window.innerWidth)
   expect(box).not.toBeNull()
-  expect(box?.left ?? -1).toBeGreaterThanOrEqual(0)
-  expect(box?.right ?? Infinity).toBeLessThanOrEqual(box?.width ?? 0)
+  expect(box?.x ?? -1).toBeGreaterThanOrEqual(0)
+  expect((box?.x ?? Infinity) + (box?.width ?? 0)).toBeLessThanOrEqual(width)
+
+  await screen.getByTestId('pinned-banner').click()
+  await expect(screen.getByRole('menu')).toHaveCount(0)
+  await expect(screen.getByTestId('pinned-view-item')).toHaveCount(2, {
+    timeout: 30_000
+  })
   await browser.setViewport({ width: 1280, height: 720 })
 })
 

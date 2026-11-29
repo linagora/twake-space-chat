@@ -724,7 +724,7 @@ export function RoomRow({
             sx={{
               minWidth: 0,
               // Medium, read or not, as the Figma list: the badge tells;
-              // bold in the card of a space (twake-on-matrix#3855)
+              // bold for a space and its rooms (twake-on-matrix#3855)
               fontSize: rem(14),
               fontWeight: isNameBold ? 700 : 500,
               letterSpacing: '0.25px',

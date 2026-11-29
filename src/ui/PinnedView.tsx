@@ -26,9 +26,9 @@ import { useI18n } from './useI18n'
 /**
  * Every pinned message of a room in the side pane, one card each, numbered
  * in the order of the banner, under « Pinned · N »: what the pinned bar
- * opens when several are pinned (D781, D647, option A of 2026-11-28).
- * « Go to message » shows it in the conversation; « Unpin », for who may
- * change the pins, takes it out. The rows come from `pinsQuery` (TanStack
+ * opens (D781, D647, option A of 2026-11-28). « Go to message », or a
+ * click anywhere on its card, shows it in the conversation; « Unpin », for
+ * who may change the pins, takes it out. The rows come from `pinsQuery` (TanStack
  * Query), read again after an unpin. Used by: InfoPanel.
  */
 export function PinnedView({

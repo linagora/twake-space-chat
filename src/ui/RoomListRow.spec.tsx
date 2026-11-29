@@ -96,9 +96,12 @@ describe('RoomListRow, a person who is gone (deactivated account)', () => {
 })
 
 /*
- * Need of 2026-11-28 (Clément, the design of twake-on-matrix#3855): a space
- * without picture and the rooms of its card show a rounded square, « # » for
- * a room; a picture keeps its circle, and so does a direct message.
+ * Need of 2026-11-28 (Clément, the design of twake-on-matrix#3855): the rooms
+ * of a space show « # »; a picture keeps its circle, and so does a direct
+ * message.
+ *
+ * Need of 2026-11-29 (Clément, reverses the rounded squares of D852): the
+ * avatar of a space is round like every other avatar, not a rounded square.
  */
 describe('RoomListRow, the shape of the avatar', () => {
   /** The avatar of the row: the only MUI avatar it draws. */
@@ -110,13 +113,32 @@ describe('RoomListRow, the shape of the avatar', () => {
   const isSquare = (): boolean =>
     avatar().classList.contains('MuiAvatar-rounded')
 
-  it('a space without picture shows a rounded square', () => {
+  const isRound = (): boolean =>
+    avatar().classList.contains('MuiAvatar-circular')
+
+  it('a space without picture shows a round avatar, like every other row', () => {
     renderRow(aRoom({ id: '!s:x', name: 'Projet', isSpace: true }))
 
-    expect(isSquare()).toBe(true)
+    expect(isSquare()).toBe(false)
+    expect(isRound()).toBe(true)
   })
 
-  it('a room inside the card of a space shows « # » in a rounded square', () => {
+  it('a sub-space without picture shows a round avatar too', () => {
+    renderRow(
+      aRoom({
+        id: '!sub:x',
+        name: 'Equipe',
+        isSpace: true,
+        parentSpaceIds: ['!s:x']
+      }),
+      1
+    )
+
+    expect(isSquare()).toBe(false)
+    expect(isRound()).toBe(true)
+  })
+
+  it('a room of a space shows « # » in a round avatar, like every other avatar', () => {
     renderRow(
       aRoom({
         id: '!r:x',
@@ -127,7 +149,8 @@ describe('RoomListRow, the shape of the avatar', () => {
       1
     )
 
-    expect(isSquare()).toBe(true)
+    expect(isSquare()).toBe(false)
+    expect(isRound()).toBe(true)
     expect(avatar().textContent).toBe('#')
   })
 
@@ -170,6 +193,7 @@ describe('RoomListRow, the shape of the avatar', () => {
     renderRow(aRoom({ id: '!g:x', name: 'Team', kind: 'discussion' }))
 
     expect(isSquare()).toBe(false)
+    expect(isRound()).toBe(true)
     expect(avatar().textContent).not.toBe('#')
   })
 })
