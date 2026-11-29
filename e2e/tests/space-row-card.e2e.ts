@@ -10,7 +10,7 @@
 // Option A: folded, a mention under the space ends the line with « · @ »
 // (error colour), and the unread count adds the replies of the threads the
 // user takes part in.
-import { afterEach, test } from '@e2e-dev/web'
+import { afterEach, type Browser, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
@@ -29,6 +29,18 @@ import {
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
+
+// Need of 2026-11-29 (Clément): a space name is medium (500) like every other
+// row, bold (700) only folded with something waiting in its summary; its
+// rooms stay bold when unread.
+/** The computed weight of the name of the row named so. */
+const weightOf = (browser: Browser, name: string): Promise<string | null> =>
+  browser.evaluate((wanted: string) => {
+    const found = [
+      ...document.querySelectorAll<HTMLElement>('[data-testid="room-name"]')
+    ].find(element => element.textContent === wanted)
+    return found ? getComputedStyle(found).fontWeight : null
+  }, name)
 
 test('a space is a row like the others, round avatar and no card, with its summary and « Add a room »', async fixtures => {
   const { screen, browser } = fixtures
@@ -103,6 +115,10 @@ test('a space is a row like the others, round avatar and no card, with its summa
   await expect(spaceRow.getByTestId('room-time')).toHaveCount(0)
   await expect(spaceRow.getByTestId('add-to')).toHaveCount(0)
   await expect(row(second).getByTestId('room-time')).toHaveText(/\d/)
+  // Open with an unread room inside: the space medium, the room bold
+  await expect.poll(() => weightOf(browser, space)).toBe('500')
+  await expect.poll(() => weightOf(browser, first)).toBe('700')
+  await expect.poll(() => weightOf(browser, second)).toBe('500')
 
   // « Add a room » after its rooms, in primary
   const addRoom = list.getByRole('button', { name: `Add a room to ${space}` })
@@ -120,6 +136,8 @@ test('a space is a row like the others, round avatar and no card, with its summa
   )
   await expect(spaceRow.getByTestId('unread-badge')).toHaveCount(0)
   await expect(spaceRow.getByTestId('room-time')).toHaveCount(0)
+  // Folded with « · 3 unread »: the space name in bold
+  await expect.poll(() => weightOf(browser, space)).toBe('700')
   await expect(
     list.getByRole('button', { name: `Add a room to ${space}` })
   ).toHaveCount(0)
@@ -146,6 +164,7 @@ test('a space is a row like the others, round avatar and no card, with its summa
     .getByRole('button', { name: `Show the rooms of ${space}` })
     .click()
   await expect(row(first)).toBeVisible()
+  await expect.poll(() => weightOf(browser, space)).toBe('500')
   await list.getByRole('button', { name: `Add a room to ${space}` }).click()
   await expect(
     screen.getByRole('heading', { level: 1, name: `Create in ${space}` })
@@ -199,6 +218,7 @@ test('folded, a mention under the space ends its line with « · @ », and follo
     timeout: 30_000
   })
   await expect(spaceRow.getByTestId('unread-badge')).toHaveCount(0)
+  await expect.poll(() => weightOf(browser, space)).toBe('700')
 
   // Bob answers twice in the thread alice follows: they add to the unread
   await bobSays(threadRoomId, `First answer ${stamp}`, rootId)

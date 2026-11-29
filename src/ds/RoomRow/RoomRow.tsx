@@ -147,7 +147,10 @@ export interface RoomRowProps {
    * Comes before the last message.
    */
   summary?: { text: string; unread?: string; mention?: string }
-  /** The name in bold: a space, or a room with something unread in it. */
+  /**
+   * The name in bold: a room of a space with something unread in it, or a
+   * folded space whose summary shows something waiting.
+   */
   isNameBold?: boolean
   /**
    * The row is an option of a listbox (Spotchat): the focus stays in the
@@ -724,7 +727,8 @@ export function RoomRow({
             sx={{
               minWidth: 0,
               // Medium, read or not, as the Figma list: the badge tells;
-              // bold for a space and its rooms (twake-on-matrix#3855)
+              // bold for a room of a space with something unread, or a folded
+              // space whose summary shows it (twake-on-matrix#3855)
               fontSize: rem(14),
               fontWeight: isNameBold ? 700 : 500,
               letterSpacing: '0.25px',
