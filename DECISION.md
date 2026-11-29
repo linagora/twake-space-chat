@@ -11685,7 +11685,7 @@ Clément gave a mockup of the room list: a space and its open rooms sit in one r
 Clément looked at 0.23.0 on the dev and asked for four changes.
 
 - **Space row** (updates D852): the avatar of a space, of a sub-space and of a room inside a space is round, as every other avatar; a room keeps its « # ». No card with its own background around a space and its rooms: the space row is a row of the list like any other. The summary line and « Add a room » stay (`ds/AddRoomRow`, `ds/SpaceGroup` removed).
-- **Create in a space** (updates D822, D852): the Create page of a space (`?parent=`, from « Add a room ») shows, under its four kinds, the search and the contacts with the people talked to recently, as `/new`. A contact opens its direct conversation, never in the space (a direct room is in no space).
+- **Create in a space** (updates D822, D852): the Create page of a space (`?parent=`, from « Add a room ») shows the search above its four kinds, then the people talked to recently and the contacts, as `/new`. A contact opens its direct conversation, never in the space (a direct room is in no space).
 - **Pinned banner** (updates D851): the list button is back on the right of the banner (« All pinned messages »), and a click on the banner opens the pinned pane too, whatever the number of pins: no quick menu in a room. In a thread, which has no side pane, the banner keeps the quick menu of D851, without « See all ».
 - **Pinned pane** (updates D851): the whole card goes to its message, as « Go to message »; Unpin, « Read all » / « Show less » and the links of the body keep their own action. The keyboard reaches the message through « Go to message ».
 - **Matrix spec** (D418): not concerned, display only.
