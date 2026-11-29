@@ -51,6 +51,7 @@ import {
   staysInTree,
   type SpaceNode
 } from '@/domain/spaceTree'
+import { AddRoomRow } from '@/ds/AddRoomRow/AddRoomRow'
 import { CappedList } from '@/ds/CappedList/CappedList'
 import { CollapsingHeader } from '@/ds/CollapsingHeader/CollapsingHeader'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
@@ -64,7 +65,6 @@ import {
   type SectionTitleProps
 } from '@/ds/SectionTitle/SectionTitle'
 import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
-import { AddRoomRow, SpaceGroup } from '@/ds/SpaceGroup/SpaceGroup'
 import { Stack } from '@/ds/Stack/Stack'
 import { EditSquare } from '@/ds/icons'
 import { UNFOLD } from '@/ds/motion'
@@ -612,7 +612,9 @@ export function RoomList(): ReactElement {
     const joinable = joinableUnder(id)
     // A space shows its chevron only when it holds rooms: nothing to fold
     const canFold = node.children.length > 0 || joinable.length > 0
-    const rows = [
+    // No card around a space (2026-11-29, reverses that of D852): its row is
+    // a row of the list like any other
+    return [
       renderRow(isOpen ? node.item : foldedEntry(node), depth, {
         isOpen: canFold ? isOpen : undefined,
         // Its joined rooms, a sub-space as one: the offers to join are not
@@ -670,11 +672,6 @@ export function RoomList(): ReactElement {
         </List>
       </Collapse>
     ]
-    // A space at the top and all it holds sit in one card (#3855); a
-    // sub-space draws its lines inside the card of its parent
-    return depth === 0
-      ? [<SpaceGroup key={`card:${id}`}>{rows}</SpaceGroup>]
-      : rows
   }
   // A section folds as a space does (D37); a search opens them all
   const sectionExpander = (

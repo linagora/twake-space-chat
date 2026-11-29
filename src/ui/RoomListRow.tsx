@@ -46,11 +46,12 @@ export interface RoomListRowActions {
 const NOT_COUNTED: UnreadCount = { unreadCount: 0, mentionCount: 0 }
 
 /**
- * The initials of a space or of a room of a space, in a rounded square, « # »
- * for a room (twake-on-matrix#3855); undefined for any other room, which
- * keeps the round initials of RoomRow.
+ * The avatar of a space, its initials, or of a room of a space, « # »
+ * (twake-on-matrix#3855), round as every other avatar (2026-11-29, reverses
+ * the rounded squares of D852); undefined for any other room, which keeps
+ * the initials of RoomRow.
  */
-function squareAvatar(
+function spaceAvatar(
   entry: RoomListEntry,
   name: string,
   depth: number,
@@ -63,7 +64,6 @@ function squareAvatar(
     <NameAvatar
       name={name}
       size={roomAvatarSize(depth, isDense)}
-      isRounded
       initials={isRoomOfSpace ? '#' : undefined}
     />
   )
@@ -112,7 +112,7 @@ export const RoomListRow = memo(function RoomListRow({
   isAssistant?: boolean
   /** A space with rooms under it: whether they show. */
   isOpen?: boolean
-  /** The row of a space: how many rows its card holds under it. */
+  /** The row of a space: how many rows it holds under it. */
   roomCount?: number
   /** A space the user may add a room to: « New group » in its menu. */
   canCreateIn?: boolean
@@ -186,7 +186,7 @@ export const RoomListRow = memo(function RoomListRow({
             presenceOf={room.kind === 'direct' ? room.directUserId : null}
           />
         ) : (
-          squareAvatar(entry, name, depth, isDense)
+          spaceAvatar(entry, name, depth, isDense)
         )
       }
       menu={

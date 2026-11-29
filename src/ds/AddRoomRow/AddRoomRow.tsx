@@ -1,48 +1,12 @@
-// Local design system: a space of the room list and its open rooms in one
-// raised card, and the « Add a room » line that ends it, as the design of
-// twake-on-matrix#3855. Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+// Local design system: the « Add a room » line that ends an open space of
+// the room list, as the design of twake-on-matrix#3855. Candidate for twake-ui.
+import { type ReactElement } from 'react'
 
 import { Icon, Plus } from '@linagora/twake-icons'
-import { Box, List, ListItemButton, useTheme } from '@linagora/twake-mui'
+import { Box, ListItemButton, useTheme } from '@linagora/twake-mui'
 
 import { LEVEL_INDENT, ROW_PILL, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { rem } from '@/ds/rem'
-
-/**
- * A space and what it holds, in one rounded card a little raised from the
- * list. An item of the list that holds a list: the rows inside stay list
- * items (RGAA 9.3). A plain render of props; the colours are CSS variables
- * of the theme, so they follow the light or dark scheme.
- *
- * Used by: RoomList (each space at the top of the list).
- */
-export function SpaceGroup({
-  children
-}: {
-  /** The row of the space, then the item that holds its rooms. */
-  children: ReactNode
-}): ReactElement {
-  const palette = useTheme().vars.palette
-  return (
-    <Box
-      component="li"
-      data-testid="space-card"
-      sx={{
-        listStyle: 'none',
-        mx: 1,
-        my: 0.5,
-        py: 0.5,
-        ...ROW_PILL,
-        backgroundColor: palette.action.hover
-      }}
-    >
-      <List dense disablePadding>
-        {children}
-      </List>
-    </Box>
-  )
-}
 
 /**
  * « Add a room », the last line of an open space: a dashed circle with a

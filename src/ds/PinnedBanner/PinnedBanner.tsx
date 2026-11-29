@@ -3,8 +3,9 @@
 // stepper, one segment per pin (4 at most, as Telegram), the shown one
 // solid; « Pinned message », a separate « 1/5 », and its text on one line.
 // The content is the button: its hover hugs it, as the title of the
-// conversation header does, and the bar around it keeps its colour. With
-// several pins it opens a menu under it (« M1 »), whose rows the caller gives.
+// conversation header does, and the bar around it keeps its colour. An
+// action (the list of them all) sits on its right, outside the button; with
+// `menu` the button opens a menu under it (« M1 »), whose rows the caller gives.
 // Candidate for twake-ui.
 import { useState, type ReactElement, type ReactNode } from 'react'
 
@@ -34,6 +35,7 @@ export function PinnedBanner({
   count,
   index,
   onClick,
+  action,
   menu,
   'data-testid': testId
 }: {
@@ -51,6 +53,8 @@ export function PinnedBanner({
   count: number
   index: number
   onClick: () => void
+  /** On the right of the bar, not inside its button: the list of them all. */
+  action?: ReactNode
   /** The menu the click opens: its name, its rows, header and foot included. */
   menu?: {
     isOpen: boolean
@@ -67,6 +71,8 @@ export function PinnedBanner({
     <Box
       sx={{
         display: 'flex',
+        alignItems: 'center',
+        gap: 1,
         px: 2,
         py: 0.5,
         borderBottom: 1,
@@ -144,6 +150,7 @@ export function PinnedBanner({
           </Box>
         </Box>
       </ButtonBase>
+      {action ? <Box sx={{ ml: 'auto', flexShrink: 0 }}>{action}</Box> : null}
       {menu ? (
         <Menu
           anchorEl={anchor}

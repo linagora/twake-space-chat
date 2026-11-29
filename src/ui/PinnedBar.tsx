@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 
+import { Icon, List as ListIcon } from '@linagora/twake-icons'
 import {
-  Divider,
   ListItemIcon,
   ListItemText,
   ListSubheader,
@@ -11,6 +11,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { type PinnedMessage } from '@/domain/message'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { InlineMarkdown } from '@/ds/InlineMarkdown/InlineMarkdown'
 import {
   firstPreviewLine,
@@ -23,7 +24,7 @@ import { useChatApp } from './chatAppContext'
 import { formatAge } from './format'
 import { pinnedLink, pinsOfThread } from './pinnedLink'
 import { pinsQuery } from './queries'
-import { useI18n } from './useI18n'
+import { type Translate, useI18n } from './useI18n'
 
 /** What a pin shows on one line: its file name, or its first line. */
 function preview(message: PinnedMessage): ReactNode {
@@ -34,12 +35,32 @@ function preview(message: PinnedMessage): ReactNode {
   )
 }
 
+/** `preview` in plain words, for the name of the banner. */
+function spokenPreview(message: PinnedMessage): string {
+  return message.attachment?.name ?? toPlainText(firstPreviewLine(message.text))
+}
+
+/** « 1/5 » and its words, « 1 of 5 », when several are pinned. */
+function pinCounter(
+  t: Translate,
+  index: number,
+  count: number
+): { text: string; spoken: string } | undefined {
+  if (count < 2) return undefined
+  return {
+    text: t('chat.pinnedOf', { index: index + 1, count }),
+    spoken: t('chat.pinnedOfSpoken', { index: index + 1, count })
+  }
+}
+
 /**
- * The pinned messages of a room under its header (banner « A3 », menu
- * « M1 », Clément, 2026-11-28). One pin: a click on the banner goes to it.
- * Several: the click opens a menu of them all, numbered, the shown one
- * selected; a row goes to its message and the banner then shows it;
- * « See all » at its foot opens the side pane, when `onShowAll` is given.
+ * The pinned messages of a room under its header (banner « A3 », Clément,
+ * 2026-11-28). With `onShowAll` (a room, its side pane): a click on the
+ * banner, or on the list icon on its right, opens the pane of them all,
+ * whatever their number (2026-11-29, reverses the quick menu of D851 in a
+ * room). Without it (a thread, no side pane): one pin, a click goes to it;
+ * several, the click opens the quick menu « M1 », numbered, the shown one
+ * selected, and a row goes to its message, which the banner then shows.
  * The shown pin is local state, by id, so that a new pin does not move it;
  * it follows a pin opened elsewhere (`?event=`, « Go to message » of a card).
  * With a `threadId`, only the pins of that thread (D438).
@@ -69,7 +90,8 @@ export function PinnedBar({
   )
   const shown = pinned[index]
   if (!shown) return null
-  const hasMenu = pinned.length > 1
+  // The quick menu serves a thread alone, where no pane lists them all
+  const hasMenu = !onShowAll && pinned.length > 1
   const show = (message: PinnedMessage): void => {
     setShownId(message.id)
     setSearchParams(pinnedLink(message))
@@ -79,53 +101,61 @@ export function PinnedBar({
       input: 'pointer'
     })
   }
+  const openMenu = (): void => {
+    setMenuOpen(true)
+  }
   const closeMenu = (): void => {
     setMenuOpen(false)
   }
+
+  const count = pinned.length
+  const label = t('chat.pinnedCount', { count })
 
   return (
     <PinnedBanner
       data-testid="pinned-banner"
       title={t('chat.pinned')}
-      count={pinned.length}
+      count={count}
       index={index}
       text={preview(shown)}
-      spokenText={
-        shown.attachment?.name ?? toPlainText(firstPreviewLine(shown.text))
+      spokenText={spokenPreview(shown)}
+      onClick={
+        onShowAll ??
+        (hasMenu
+          ? openMenu
+          : () => {
+              show(shown)
+            })
       }
-      onClick={() => {
-        if (hasMenu) setMenuOpen(true)
-        else show(shown)
-      }}
-      {...(hasMenu
-        ? {
-            counter: {
-              text: t('chat.pinnedOf', {
-                index: index + 1,
-                count: pinned.length
-              }),
-              spoken: t('chat.pinnedOfSpoken', {
-                index: index + 1,
-                count: pinned.length
-              })
-            },
-            menu: {
+      action={
+        onShowAll ? (
+          <IconAction
+            label={t('chat.pinnedAll')}
+            data-testid="pinned-list"
+            onClick={onShowAll}
+          >
+            <Icon icon={ListIcon} />
+          </IconAction>
+        ) : undefined
+      }
+      counter={pinCounter(t, index, count)}
+      menu={
+        hasMenu
+          ? {
               isOpen: isMenuOpen,
               onClose: closeMenu,
-              label: t('chat.pinnedCount', { count: pinned.length }),
+              label,
               content: menuContent({
                 pinned,
                 shownId: shown.id,
-                title: t('chat.pinnedCount', { count: pinned.length }),
-                seeAll: t('meeting.seeAll'),
+                title: label,
                 lang,
                 onClose: closeMenu,
-                onPick: show,
-                onShowAll
+                onPick: show
               })
             }
-          }
-        : {})}
+          : undefined
+      }
     />
   )
 }
@@ -155,8 +185,9 @@ function useShownPinId(
 }
 
 /**
- * The quick menu of the pins (« M1 »): « Pinned · N », a numbered row per
- * pin (its first line, author · age, the shown one selected), « See all ».
+ * The quick menu of the pins of a thread (« M1 »): « Pinned · N », a
+ * numbered row per pin (its first line, author · age, the shown one
+ * selected).
  * An array, not a component: the MenuList of MUI reads its direct
  * children to focus the selected row.
  */
@@ -164,21 +195,16 @@ function menuContent({
   pinned,
   shownId,
   title,
-  seeAll,
   lang,
   onClose,
-  onPick,
-  onShowAll
+  onPick
 }: {
   pinned: readonly PinnedMessage[]
   shownId: string
   title: string
-  seeAll: string
   lang: string
   onClose: () => void
   onPick: (message: PinnedMessage) => void
-  /** Absent where there is no side pane (a thread): no « See all ». */
-  onShowAll: (() => void) | undefined
 }): ReactNode[] {
   const now = Date.now()
   return [
@@ -215,21 +241,6 @@ function menuContent({
           }}
         />
       </MenuItem>
-    )),
-    ...(onShowAll
-      ? [
-          <Divider key="divider" component="div" role="separator" />,
-          <MenuItem
-            key="all"
-            data-testid="pinned-see-all"
-            onClick={() => {
-              onClose()
-              onShowAll()
-            }}
-          >
-            {seeAll}
-          </MenuItem>
-        ]
-      : [])
+    ))
   ]
 }

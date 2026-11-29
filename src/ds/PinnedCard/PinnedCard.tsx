@@ -15,6 +15,7 @@ import { Box, Button, Typography } from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
 import { Stack } from '../Stack/Stack'
+import { CAN_HOVER } from '../hover'
 import { clampLines, messageText, tabularNums } from '../text'
 
 /** The lines a card shows before « Read all ». */
@@ -25,11 +26,15 @@ const FOLDED_LINES = 3
  * sent and its number (as in the banner « 1/5 ») on top, then the body,
  * folded to 3 lines with « Read all » / « Show less » only when it is longer,
  * then « Unpin » and « Go to message », icons named by a tooltip. The body
- * takes the text styles of the bubble (`messageText`). The card itself is
- * no button: its controls are (no control inside another).
+ * takes the text styles of the bubble (`messageText`). A click anywhere on
+ * the card goes to the message, as « Go to message » (Clément, 2026-11-29).
  *
  * How it works: the body is clamped with CSS `line-clamp`; `useFolded`
- * measures whether a line is cut, so « Read all » shows only then.
+ * measures whether a line is cut, so « Read all » shows only then. The card
+ * is no button, so that no control sits inside another (axe
+ * nested-interactive): a click on it calls `onOpen` unless it lands on a
+ * control inside (Unpin, « Read all », a link of the body), which keeps its
+ * own action; the keyboard reaches the message by « Go to message ».
  *
  * Used by: ui/PinnedView.
  */
@@ -67,12 +72,17 @@ export function PinnedCard({
     <Box
       component="li"
       data-testid="pinned-view-item"
+      onClick={event => {
+        if (!isOnControl(event.target)) onOpen()
+      }}
       sx={{
         border: 1,
         borderColor: 'divider',
         borderRadius: 3,
         backgroundColor: 'background.paper',
-        p: 1.5
+        p: 1.5,
+        cursor: 'pointer',
+        [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } }
       }}
     >
       <Stack direction="row" gap={1.5} align="center">
@@ -142,6 +152,14 @@ export function PinnedCard({
         </IconAction>
       </Stack>
     </Box>
+  )
+}
+
+/** A click on a control of the card (a button, a link), not on the card. */
+function isOnControl(target: EventTarget): boolean {
+  return (
+    target instanceof Element &&
+    target.closest('button, a, [role="button"], [role="link"]') !== null
   )
 }
 

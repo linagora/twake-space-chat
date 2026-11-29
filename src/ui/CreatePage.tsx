@@ -81,9 +81,11 @@ function CreateKinds({ parent }: { parent?: string }): ReactElement {
 /**
  * The Create page, in the main view beside the room list (D326): what can be
  * created, then the contacts A to Z, each opening its direct conversation.
- * With `?parent=` (the « + » of a space row), the one of that space: its
- * kinds open their form with that parent, and no contact nor search shows,
- * a direct room being never in a space. Reads the room list query for the
+ * With `?parent=` (« Add a room », « New group » of a space row), the one
+ * of that space: its kinds open their form with that parent, while the
+ * search and the contacts show as on /new, each opening its direct
+ * conversation outside the space (2026-11-29, reverses « no contacts » of
+ * D822). Reads the room list query for the
  * name of the space, the « Create » title while it is unknown.
  * Used by: the `/new` routes of RoomsScreen.
  */
@@ -136,42 +138,38 @@ export function CreatePage(): ReactElement {
             : t('contacts.openFailed')}
         </Alert>
       ) : null}
-      {parent ? null : (
-        <Stack paddingX={2} paddingY={1}>
-          <SearchField
-            size="small"
-            placeholder={t('rooms.search')}
-            value={query}
-            onChange={event => {
-              setQuery(event.target.value)
-            }}
-            onClear={() => {
-              setQuery('')
-            }}
-            componentsProps={{
-              inputBase: { inputProps: { 'data-testid': 'create-search' } }
-            }}
-          />
-        </Stack>
-      )}
+      <Stack paddingX={2} paddingY={1}>
+        <SearchField
+          size="small"
+          placeholder={t('rooms.search')}
+          value={query}
+          onChange={event => {
+            setQuery(event.target.value)
+          }}
+          onClear={() => {
+            setQuery('')
+          }}
+          componentsProps={{
+            inputBase: { inputProps: { 'data-testid': 'create-search' } }
+          }}
+        />
+      </Stack>
       <Stack grow scroll>
         {needle === '' ? <CreateKinds parent={parent} /> : null}
-        {parent ? null : (
-          <ContactSections
-            contacts={shown}
-            recent={recent}
-            query={query}
-            rowProps={contact => ({
-              'data-testid': 'create-contact',
-              // The row being opened alone: a server that never answers
-              // must not hold the whole list (D365)
-              disabled: open.isPending && open.variables === contact.userId,
-              onClick: () => {
-                open.mutate(contact.userId)
-              }
-            })}
-          />
-        )}
+        <ContactSections
+          contacts={shown}
+          recent={recent}
+          query={query}
+          rowProps={contact => ({
+            'data-testid': 'create-contact',
+            // The row being opened alone: a server that never answers
+            // must not hold the whole list (D365)
+            disabled: open.isPending && open.variables === contact.userId,
+            onClick: () => {
+              open.mutate(contact.userId)
+            }
+          })}
+        />
       </Stack>
     </Stack>
   )

@@ -15,8 +15,13 @@ import { CreatePage } from './CreatePage'
  * Need of 2026-11-25 (Clément): the « + » of a space row opens the Create
  * page for that space. It says for which space, its four kinds (group, feed,
  * space, broadcast) each open their form with that space chosen as parent,
- * no contact is offered (a direct room is never in a space), Back returns
- * where the user was, and inside Twake Space the same under `/embed/`.
+ * Back returns where the user was, and inside Twake Space the same under
+ * `/embed/`.
+ *
+ * Need of 2026-11-29 (Clément, reverses « no contacts » of D822/D852): the
+ * Create page of a space (« Add a room », « New group » of its row) shows,
+ * as /new does, the search field and the contacts with the recent people,
+ * each opening its direct conversation, beside the four kinds.
  */
 
 const mockNavigate = jest.fn()
@@ -42,6 +47,12 @@ const VEXMIRA: Contact = {
   emails: [],
   phones: [],
   avatarUrl: null
+}
+/** In the address book only: no direct room with her yet. */
+const ORLANDE: Contact = {
+  ...VEXMIRA,
+  userId: '@orlande:localhost',
+  displayName: 'Orlande Brisk'
 }
 
 async function renderPage(
@@ -71,7 +82,7 @@ async function renderPage(
     }),
     new InMemoryRoomManagement(),
     {},
-    { directory: new InMemoryDirectory({ contacts: [VEXMIRA] }) }
+    { directory: new InMemoryDirectory({ contacts: [VEXMIRA, ORLANDE] }) }
   )
   // Every read of the fakes answered: what is not on screen by then never is
   for (let tick = 0; tick < 6; tick += 1) {
@@ -145,12 +156,83 @@ describe('the Create page opened for a space (the « + » of its row)', () => {
     })
   })
 
-  it('offers no contact: a direct conversation is never in a space', async () => {
+  it('offers the contacts, as /new does', async () => {
     await renderPage('/new', inSpace)
     await screen.findByRole('heading', { level: 1, name: 'Create in Alpha' })
 
-    expect(screen.queryByText('Vexmira Quill')).toBeNull()
-    expect(screen.queryByTestId('create-contact')).toBeNull()
+    expect(
+      screen.getAllByRole('button', { name: /Orlande Brisk/ }).length
+    ).toBeGreaterThan(0)
+  })
+
+  it('offers the people the user talks to, as /new does', async () => {
+    await renderPage('/new', inSpace)
+    await screen.findByRole('heading', { level: 1, name: 'Create in Alpha' })
+
+    expect(
+      screen.getByRole('heading', { name: 'People you talk to' })
+    ).toBeTruthy()
+    expect(
+      screen.getAllByRole('button', { name: /Vexmira Quill/ }).length
+    ).toBeGreaterThan(0)
+  })
+
+  it('a contact opens its direct conversation, outside the space', async () => {
+    await renderPage('/new', inSpace)
+    await screen.findByRole('heading', { level: 1, name: 'Create in Alpha' })
+
+    const [orlande] = screen.getAllByRole('button', { name: /Orlande Brisk/ })
+    if (!orlande) throw new Error('no row for Orlande Brisk')
+    fireEvent.click(orlande)
+    await act(() => new Promise(resolve => setTimeout(resolve, 0)))
+
+    expect(lastNavigation()).toEqual({
+      path: `/rooms/${encodeURIComponent('!dm-@orlande:localhost')}`,
+      parent: null
+    })
+  })
+
+  it('shows the search field, as /new does', async () => {
+    await renderPage('/new', inSpace)
+    await screen.findByRole('heading', { level: 1, name: 'Create in Alpha' })
+
+    expect(screen.getByPlaceholderText('Search')).toBeTruthy()
+  })
+
+  it('the search finds a contact by its name', async () => {
+    await renderPage('/new', inSpace)
+    await screen.findByRole('heading', { level: 1, name: 'Create in Alpha' })
+
+    fireEvent.change(screen.getByPlaceholderText('Search'), {
+      target: { value: 'Orl' }
+    })
+    for (let tick = 0; tick < 6; tick += 1) {
+      await act(() => new Promise(resolve => setTimeout(resolve, 0)))
+    }
+
+    // The typed letters are highlighted: the name is split in the markup
+    const rows = screen.getAllByRole('button').map(button => button.textContent)
+    expect(rows.some(text => text.includes('Orlande Brisk'))).toBe(true)
+    expect(rows.some(text => text.includes('Vexmira Quill'))).toBe(false)
+  })
+
+  it('in French too, the contacts and the search show', async () => {
+    await renderPage('/new', inSpace, 'fr')
+    await screen.findByRole('heading', { level: 1, name: 'Créer dans Alpha' })
+
+    expect(screen.getByPlaceholderText('Rechercher')).toBeTruthy()
+    expect(
+      screen.getAllByRole('button', { name: /Orlande Brisk/ }).length
+    ).toBeGreaterThan(0)
+  })
+
+  it('inside Twake Space, the contacts show too', async () => {
+    await renderPage('/embed/new', inSpace)
+    await screen.findByRole('heading', { level: 1, name: 'Create in Alpha' })
+
+    expect(
+      screen.getAllByRole('button', { name: /Orlande Brisk/ }).length
+    ).toBeGreaterThan(0)
   })
 
   it('Back returns to the room the user was in', async () => {

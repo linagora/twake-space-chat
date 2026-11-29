@@ -105,14 +105,10 @@ test('the channels of a space show under it, fold, and a subspace is added from 
     )
   ).toBe('200ms')
 
-  // « Add a room » at the end of its card opens Create for it (D822; the
-  // line replaces the « + » of the row, 2026-11-28): a new Space there is
-  // made under it
-  await screen
-    .getByTestId('space-card')
-    .filter({ hasText: space })
-    .getByText('Add a room')
-    .click()
+  // « Add a room » after its rooms opens Create for it (D822; the line
+  // replaces the « + » of the row, 2026-11-28; no card since 2026-11-29): a
+  // new Space there is made under it
+  await screen.getByRole('button', { name: `Add a room to ${space}` }).click()
   await expect(
     screen.getByRole('heading', { level: 1, name: `Create in ${space}` })
   ).toBeVisible()
@@ -151,8 +147,9 @@ test('the channels of a space show under it, fold, and a subspace is added from 
 
 // Need of 2026-11-25 (Clément): « Add a room » of a space (the « + » of its
 // row until 2026-11-28) opens the Create page for that space, not the form of a new subspace. Its four kinds open
-// their form with the space chosen, no contact is offered (a direct room is
-// never in a space), Back returns to the room the user was in.
+// their form with the space chosen, Back returns to the room the user was in.
+// Need of 2026-11-29 (Clément, reverses « no contacts » of D822): as /new,
+// it shows the search and the contacts, each opening its direct conversation.
 test('« Add a room » of a space opens Create for that space, each kind in it', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
@@ -166,18 +163,18 @@ test('« Add a room » of a space opens Create for that space, each kind in it',
   await openRoom(fixtures, channel)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
 
-  await screen
-    .getByTestId('space-card')
-    .filter({ hasText: space })
-    .getByText('Add a room')
-    .click()
+  await screen.getByRole('button', { name: `Add a room to ${space}` }).click()
   await expect(
     screen.getByRole('heading', { level: 1, name: `Create in ${space}` })
   ).toBeVisible()
   // The room list stays beside it
   await expect(screen.getByTestId('room-list')).toBeVisible()
-  // No direct message there
-  await expect(screen.getByTestId('create-contact')).toHaveCount(0)
+  // The search and the contacts, as /new (Clément, 2026-11-29)
+  await expect(screen.getByTestId('create-search')).toBeVisible()
+  await screen.getByTestId('create-search').fill('bo')
+  const bob = screen.getByTestId('create-contact').filter({ hasText: /bob/i })
+  await expect(bob.first()).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('create-search').fill('')
 
   const parentInUrl = (): Promise<string | null> =>
     browser.evaluate(() =>
@@ -209,6 +206,37 @@ test('« Add a room » of a space opens Create for that space, each kind in it',
   await expect(screen.getByTestId('create-hub')).toHaveCount(0)
 })
 
+// Need of 2026-11-29 (Clément): the Create page of a space offers the
+// contacts as /new does; one opens its direct conversation, outside the space
+test('« Add a room » of a space offers the contacts, and one opens its direct conversation', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const space = `Hub people ${stamp}`
+  await createSpaceWithChannel(space, `Hub people leaf ${stamp}`)
+  await signIn(fixtures)
+  const addRoom = screen.getByRole('button', { name: `Add a room to ${space}` })
+  await expect(addRoom).toBeVisible({ timeout: 30_000 })
+
+  await addRoom.click()
+  await expect(
+    screen.getByRole('heading', { level: 1, name: `Create in ${space}` })
+  ).toBeVisible()
+  await screen.getByTestId('create-search').fill('bo')
+  const bob = screen.getByTestId('create-contact').filter({ hasText: /bob/i })
+  await expect(bob.first()).toBeVisible({ timeout: 30_000 })
+  await bob.first().click()
+
+  await expect(screen.getByTestId('create-hub')).toHaveCount(0)
+  await expect(screen.getByTestId('composer-input')).toBeVisible({
+    timeout: 30_000
+  })
+  expect(
+    await browser.evaluate(() =>
+      new URLSearchParams(window.location.search).get('parent')
+    )
+  ).toBeNull()
+})
+
 test('a new channel or subspace is offered only in the spaces the user may add a room to', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
@@ -225,10 +253,10 @@ test('a new channel or subspace is offered only in the spaces the user may add a
     screen.getByRole('button', { name: `Hide the rooms of ${foreign}` })
   ).toHaveCount(0)
   // « Add a room » only in the space she may add a room to (#574)
-  const card = (name: string) =>
-    screen.getByTestId('space-card').filter({ hasText: name })
-  await expect(card(own).getByText('Add a room')).toBeVisible()
-  await expect(card(foreign).getByText('Add a room')).toHaveCount(0)
+  const addRoom = (name: string) =>
+    screen.getByRole('button', { name: `Add a room to ${name}` })
+  await expect(addRoom(own)).toBeVisible()
+  await expect(addRoom(foreign)).toHaveCount(0)
 
   await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-group').click()
