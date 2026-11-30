@@ -16,8 +16,10 @@ export function makeSyncWebPush(deps: {
   notifier: Notifier
   subscriber: PushSubscriber
   pusher: PushPusher
+  /** Whether a ring shows: false without calls (D855). */
+  ringsCalls: boolean
 }): SyncWebPush {
-  const { config, notifier, subscriber, pusher } = deps
+  const { config, notifier, subscriber, pusher, ringsCalls } = deps
 
   const sync = async (content: WebPushContent): Promise<boolean> => {
     try {
@@ -28,7 +30,8 @@ export function makeSyncWebPush(deps: {
         const subscription = await subscriber.subscribe(config.vapidPublicKey)
         await pusher.save(subscription, config, {
           ...content,
-          showText: preferences.showText
+          showText: preferences.showText,
+          ringsCalls
         })
         return true
       }

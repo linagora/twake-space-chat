@@ -30,6 +30,7 @@ import { DoneAll } from '@/ds/icons'
 
 import { BackToList } from './BackToList'
 import { PersonAvatar } from './PersonAvatar'
+import { useHasCalls } from './calls/useHasCalls'
 import { useChatApp } from './chatAppContext'
 import { createBase } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
@@ -75,6 +76,7 @@ function CallBackAction({ item }: { item: FeedItem }): ReactElement {
 function RowAction({ item }: { item: FeedItem }): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
+  const hasCalls = useHasCalls()
   const queryClient = useQueryClient()
   if (item.kind === 'unread') {
     return (
@@ -90,7 +92,7 @@ function RowAction({ item }: { item: FeedItem }): ReactElement | null {
       </IconAction>
     )
   }
-  if (item.canCallBack) return <CallBackAction item={item} />
+  if (item.canCallBack && hasCalls) return <CallBackAction item={item} />
   if (item.kind !== 'saved') return null
   return (
     <IconAction

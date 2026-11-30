@@ -35,7 +35,7 @@ export class InMemoryPushPusher implements PushPusher {
   /** The pushers of the account, by push key. */
   readonly pushers = new Map<
     string,
-    { appId: string; body: string; showText: boolean }
+    { appId: string; body: string; showText: boolean; ringsCalls: boolean }
   >()
 
   save(
@@ -46,7 +46,8 @@ export class InMemoryPushPusher implements PushPusher {
     this.pushers.set(subscription.p256dh, {
       appId: config.appId,
       body: content.body,
-      showText: content.showText
+      showText: content.showText,
+      ringsCalls: content.ringsCalls
     })
     return Promise.resolve()
   }

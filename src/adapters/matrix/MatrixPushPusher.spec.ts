@@ -23,7 +23,8 @@ describe('MatrixPushPusher', () => {
         callDecline: 'Decline',
         callBody: 'vous appelle',
         assistantBody: 'demande son assistant',
-        showText: false
+        showText: false,
+        ringsCalls: false
       }
     )
 
@@ -48,6 +49,7 @@ describe('MatrixPushPusher', () => {
       call_body: 'vous appelle',
       call_answer: 'Join the call',
       call_decline: 'Decline',
+      rings_calls: false,
       assistant_body: 'demande son assistant',
       show_text: false,
       user_id: '@alice:example.org'

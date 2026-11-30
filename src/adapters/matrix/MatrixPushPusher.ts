@@ -43,6 +43,8 @@ export class MatrixPushPusher implements PushPusher {
         call_body: content.callBody,
         call_answer: content.callAnswer,
         call_decline: content.callDecline,
+        // Off without calls (D855): the worker shows no ring
+        rings_calls: content.ringsCalls,
         assistant_body: content.assistantBody,
         // The worker shows the text of a message in the clear, or not (D70)
         show_text: content.showText,

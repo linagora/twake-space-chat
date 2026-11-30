@@ -72,6 +72,7 @@ import { RoomSettings } from './RoomSettings'
 import { SharedContent } from './SharedContent'
 import { SpaceChannels } from './SpaceChannels'
 import { useCall } from './calls/useCall'
+import { useHasCalls } from './calls/useHasCalls'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
@@ -167,6 +168,7 @@ export function InfoPanel({
   // sends a message, so it needs the right to post; a call going on can
   // always be joined. Spaces show no tile at all, hence isLanding false.
   const call = useCall(roomId)
+  const hasCalls = useHasCalls()
   const mayCall =
     mayPostIn({
       hasView: view !== null && view !== undefined,
@@ -473,7 +475,7 @@ export function InfoPanel({
                 }
           }
           onVideo={
-            assistant.isRoom(info.roomId) || isSpace || !mayCall
+            assistant.isRoom(info.roomId) || isSpace || !mayCall || !hasCalls
               ? undefined
               : () => {
                   setSearchParams(
