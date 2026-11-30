@@ -11691,3 +11691,13 @@ Clément looked at 0.23.0 on the dev and asked for four changes.
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: none.
 - `src/ui/RoomList.tsx`, `src/ui/RoomListRow.tsx`, `src/ds/NameAvatar`, `src/ds/AddRoomRow`, `src/ui/CreatePage.tsx`, `src/ds/PinnedBanner`, `src/ui/PinnedBar.tsx`, `src/ds/PinnedCard`, `src/ui/PinnedView.tsx`; e2e `space-row-card.e2e.ts`, `space-tree.e2e.ts`, `message-extras.e2e.ts` (nightly).
+
+## D854. The name of a space is bold only when its folded summary shows something waiting (asked by Clément, 2026-11-29; updates D852, D853)
+
+Clément saw the space « Twake Release Notes » in bold with nothing unread: D852 put every space name in bold (as twake-on-matrix#3855).
+
+- **Space row**: its name is medium, as every other row, and bold only when the space is folded and its summary shows « · N unread » or « @ » (the same data as the summary). Open, the space stays medium: its rooms show their own bold. A room only marked unread (D615) shows nothing in the summary, so its folded space stays medium.
+- **Room of a space**: unchanged, bold when unread or mentioned.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: none.
+- `src/ui/RoomListRow.tsx`, `src/ds/RoomRow/RoomRow.tsx`; spec `src/ui/RoomListRow.spec.tsx`; e2e `e2e/tests/space-row-card.e2e.ts` (nightly).

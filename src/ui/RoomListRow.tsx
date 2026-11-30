@@ -133,8 +133,14 @@ export const RoomListRow = memo(function RoomListRow({
   const counted = isSpaceRow ? { unread: NOT_COUNTED } : entry
   const { mainCount, hasThreadReplies } = splitShownUnread(counted)
   const hasMention = counted.unread.mentionCount > 0
-  // Bold: a space, or a room of a space with something waiting (#3855)
-  const isNameBold = isSpaceRow || (depth > 0 && (mainCount > 0 || hasMention))
+  const summary = isSpaceRow
+    ? describeSpaceSummary(entry, roomCount, isOpen === false, t)
+    : undefined
+  // Bold: something waiting (#3855). A space only when folded and its
+  // summary says so (« · N unread » or « @ »): open, its rooms carry it
+  const isNameBold = summary
+    ? summary.unread !== undefined || summary.mention !== undefined
+    : depth > 0 && (mainCount > 0 || hasMention)
   return (
     <RoomRow
       data-testid="room-row"
@@ -165,11 +171,7 @@ export const RoomListRow = memo(function RoomListRow({
             })
       }
       isNameBold={isNameBold}
-      summary={
-        isSpaceRow
-          ? describeSpaceSummary(entry, roomCount, isOpen === false, t)
-          : undefined
-      }
+      summary={summary}
       isSelected={isSelected}
       kind={isAssistant ? undefined : roomBadgeKind(room)}
       avatar={
