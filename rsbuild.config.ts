@@ -95,6 +95,8 @@ export default defineConfig({
                 'SENTRY_DSN',
                 'SENTRY_ENVIRONMENT',
                 'SENTRY_FEEDBACK_ENABLED',
+                'CALLS_ENABLED',
+                'SCRIBE_ENABLED',
                 'ASSISTANT_CREATOR_USER_ID',
                 'RELEASE_NOTES_ROOM'
               ]

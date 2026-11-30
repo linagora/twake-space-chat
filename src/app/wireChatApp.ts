@@ -181,8 +181,11 @@ export function wireChatApp(
           }
         : undefined,
     assistantQuestions: matrix.assistantQuestions,
-    calls: matrix.calls,
-    callMedia: oneCallPerDevice(lazyCallMedia(), leaveOtherCalls),
+    // Without them the screens hide the call button and never ring
+    calls: config.isCallsEnabled ? matrix.calls : undefined,
+    callMedia: config.isCallsEnabled
+      ? oneCallPerDevice(lazyCallMedia(), leaveOtherCalls)
+      : undefined,
     // What Meet does in a call beyond the media (D30), when it is there
     meetingActions: services.meet
       ? new MeetActions(services.meet.baseUrl)
@@ -200,7 +203,10 @@ export function wireChatApp(
     ownProfile: matrix.ownProfile,
     drivePicker: workplace ? new TwakeDrivePicker(workplace) : undefined,
     // The stack of the workplace that serves Drive serves the assistant too
-    scribe: workplace ? new TwakeScribe(workplace) : undefined,
+    scribe:
+      workplace && config.isScribeEnabled
+        ? new TwakeScribe(workplace)
+        : undefined,
     // and sends the intent of the composer to Twake Mail (D65)
     mailComposer: workplace ? new TwakeMailComposer(workplace) : undefined,
     // and the one of the form of a new event to Twake Calendar (D672)

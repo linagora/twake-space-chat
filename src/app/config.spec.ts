@@ -203,6 +203,19 @@ describe('readConfig', () => {
     ).toBe(null)
   })
 
+  it('keeps the calls and the Scribe on unless « false » turns them off', () => {
+    expect(readConfig({} as Window)).toMatchObject({
+      isCallsEnabled: true,
+      isScribeEnabled: true
+    })
+    expect(
+      readConfig({ CALLS_ENABLED: ' false', SCRIBE_ENABLED: 'false' } as Window)
+    ).toMatchObject({ isCallsEnabled: false, isScribeEnabled: false })
+    expect(
+      readConfig({ CALLS_ENABLED: '0', SCRIBE_ENABLED: 'true' } as Window)
+    ).toMatchObject({ isCallsEnabled: true, isScribeEnabled: true })
+  })
+
   it('reads the creator of the platform as a Matrix user id', () => {
     expect(readConfig({} as Window).assistantCreatorId).toBe(null)
     expect(

@@ -23,6 +23,10 @@ declare global {
     SENTRY_DSN?: string
     SENTRY_ENVIRONMENT?: string
     SENTRY_FEEDBACK_ENABLED?: string
+    /** Calls (MatrixRTC, LiveKit): `false` turns them off. */
+    CALLS_ENABLED?: string
+    /** The Scribe (AI) of the stack of the workplace: `false` turns it off. */
+    SCRIBE_ENABLED?: string
     ASSISTANT_CREATOR_USER_ID?: string
     /** The Release notes room (`!id:server` or `#alias:server`) « Reload » opens. */
     RELEASE_NOTES_ROOM?: string
@@ -65,6 +69,16 @@ export interface AppConfig {
   publicPagesUrl: string | null
   /** The Twake SSO, for the services that want its token (Drive); null: none. */
   sso: { url: string; clientId: string } | null
+  /**
+   * Calls, on unless the deployment turns them off: then the screens offer no
+   * call and never ring, even when the well-known names a LiveKit focus.
+   */
+  isCallsEnabled: boolean
+  /**
+   * The Scribe, on top of the stack of the workplace, on unless the deployment
+   * turns it off: the Drive picker and the Mail composer stay without it.
+   */
+  isScribeEnabled: boolean
   /** Errors and user feedback in Sentry (D40); null without a DSN: no Sentry. */
   sentry: SentryConfig | null
   /** Help, from `support_url` of `config.json` (as Flutter); null: none. */
@@ -188,6 +202,8 @@ export function readConfig(
       ssoUrl && source.SSO_CLIENT_ID
         ? { url: ssoUrl, clientId: source.SSO_CLIENT_ID }
         : null,
+    isCallsEnabled: source.CALLS_ENABLED?.trim() !== 'false',
+    isScribeEnabled: source.SCRIBE_ENABLED?.trim() !== 'false',
     sentry: readSentry(source),
     assistantCreatorId: readAssistantCreatorId(
       source.ASSISTANT_CREATOR_USER_ID
