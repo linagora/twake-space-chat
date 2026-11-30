@@ -11722,3 +11722,13 @@ Clément saw too much empty space between the « seen by » avatars and the mess
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: none known.
 - `src/ds/Timeline/Timeline.tsx`; spec `src/ds/Timeline/Timeline.spec.tsx`; e2e `e2e/tests/chat.e2e.ts` (nightly).
+
+## D858. A service worker under /web/ retires the one of the Flutter client (asked by Crash-- (CTO), 2026-11-30)
+
+On twake.app this client takes the host of the Flutter one, which served under `/web/` and registered `/web/flutter_service_worker.js` there. That worker outlives the switch and may keep serving the cached Flutter app.
+
+- **Retirement**: the image serves `public/web/flutter_service_worker.js` at that address. At its next update check the browser installs it in place of the Flutter one: it deletes the `flutter-*` caches, unregisters, and reloads the pages it controlled, which then load this app. The other caches of the origin stay.
+- **Old links**: `/web/…` serves `index.html`, whose routes show the room list (`*`); the Flutter fragment `#/rooms/…` is not read.
+- **Matrix spec** (D418): not concerned.
+- **Risk**: none on a host that never served Flutter, where nothing registers this file.
+- `public/web/flutter_service_worker.js`; spec `src/domain/retireFlutterWorker.spec.ts`.
