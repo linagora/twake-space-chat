@@ -11701,3 +11701,13 @@ Clément saw the space « Twake Release Notes » in bold with nothing unread: D8
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: none.
 - `src/ui/RoomListRow.tsx`, `src/ds/RoomRow/RoomRow.tsx`; spec `src/ui/RoomListRow.spec.tsx`; e2e `e2e/tests/space-row-card.e2e.ts` (nightly).
+
+## D857. The Workplace may frame the app outside /embed/ (asked by Crash-- (CTO), 2026-11-30)
+
+On twake.app the Chat app of the Twake Workplace is a shell that frames the URL of its `chat.embedded-app-url` flag, which this client is to serve. Every page but `/embed/` answered `frame-ancestors 'none'`.
+
+- **Variable**: `CSP_FRAME_ANCESTORS`, the origins written as is in `frame-ancestors` of the pages outside `/embed/`. Unset, `'none'` as before. `/embed/` keeps `'self'` and `TWAKE_SPACE_URL` (D39). A `;`, a `"` or a new line stops the container: they would end the header.
+- **Sign-in in the frame**: not checked here. A visit with no session goes to the SSO of the homeserver in the same frame, which the identity provider must accept to be framed.
+- **Matrix spec** (D418): not concerned.
+- **Risk**: an origin given here can frame every page of the app; list the Workplace origins only.
+- `docker/40-twake-env.sh`, `docs/deploy.md`; spec `src/app/frameAncestors.spec.ts`.
