@@ -11728,7 +11728,8 @@ Clément saw too much empty space between the « seen by » avatars and the mess
 On twake.app this client takes the host of the Flutter one, which serves under `/web/` and registers a worker there: `/web/push_sw.js` today (push and notification clicks), `/web/flutter_service_worker.js` in older builds (its cache). That worker outlives the switch: the first keeps showing the notifications of the Flutter pusher, the second may keep serving the cached Flutter app.
 
 - **Retirement**: the image serves `public/web/flutter_service_worker.js`, and `public/web/push_sw.js`, which imports it. At its next update check the browser installs it in place of the Flutter one: it deletes the `flutter-*` caches, unregisters, and reloads the pages it controlled, which then load this app. The other caches of the origin stay.
+- **Both side by side**: while the Flutter client still serves on the same host, `REMOVE_CHAT_FLUTTER=false` answers those two addresses 404 (a rule the container writes at start, `/tmp/nginx/flutter-retirement.conf`). A 404 to the update check rejects the update and leaves the Flutter worker installed (checked in Chromium 156). On by default: a deployment turns it off.
 - **Old links**: `/web/…` serves `index.html`, whose routes show the room list (`*`); the Flutter fragment `#/rooms/…` is not read.
 - **Matrix spec** (D418): not concerned.
 - **Risk**: none on a host that never served Flutter, where nothing registers this file.
-- `public/web/flutter_service_worker.js`, `public/web/push_sw.js`; spec `src/domain/retireFlutterWorker.spec.ts`.
+- `public/web/flutter_service_worker.js`, `public/web/push_sw.js`, `docker/40-twake-env.sh`, `docker/nginx/default.conf`, `docs/deploy.md`; specs `src/domain/retireFlutterWorker.spec.ts`, `src/app/flutterRetirement.spec.ts`.
