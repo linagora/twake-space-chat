@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 
 import { ContactTiles, type ContactTile } from './PersonCard'
 import { type BotKind } from './PersonHero'
+import { useHasCalls } from './calls/useHasCalls'
 import { useChatApp } from './chatAppContext'
 
 /** Where Message, Video and Search land in the direct conversation. */
@@ -39,6 +40,7 @@ export function ProfileTiles({
   onFailed: (error: string | undefined) => void
 }): ReactElement {
   const hasMessage = !isDirect && botKind !== 'bot'
+  const hasCalls = useHasCalls()
   const { app } = useChatApp()
   const navigate = useNavigate()
   const [, setSearchParams] = useSearchParams()
@@ -79,7 +81,7 @@ export function ProfileTiles({
           : undefined
       }
       onVideo={
-        botKind === 'person'
+        botKind === 'person' && hasCalls
           ? () => {
               open('video', 'call', 'start')
             }

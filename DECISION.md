@@ -11701,3 +11701,14 @@ Clément saw the space « Twake Release Notes » in bold with nothing unread: D8
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: none.
 - `src/ui/RoomListRow.tsx`, `src/ds/RoomRow/RoomRow.tsx`; spec `src/ui/RoomListRow.spec.tsx`; e2e `e2e/tests/space-row-card.e2e.ts` (nightly).
+
+## D855. Calls and the Scribe on unless the deployment turns them off (asked by Crash-- (CTO), 2026-11-30)
+
+The SaaS of twake.app is to run this client while calls and the Scribe are not released there. Its homeserver already names a LiveKit focus in its well-known, which the Flutter mobile apps read, so the well-known cannot be the switch. Every other deployment keeps both.
+
+- **Calls**: `CALLS_ENABLED`, on unless `false`. Off, `wireChatApp` passes no calls: `callControls` is null, as in the specs, and no entry to a call shows (`useHasCalls`): the call button of the header, the Video tiles of the info of a room and of a profile, « Call back » in Activity; a voice room opens like any other room. The pusher tells the worker (`rings_calls: false`), which then shows no ring.
+- **Scribe**: `SCRIBE_ENABLED`, on unless `false`, on top of the stack of the workplace (D53). Off, the Drive picker, the Mail composer, Calendar and Tasks of that stack stay.
+- **Deployments**: nothing to set to keep both; a deployment without them sets `false`.
+- **Matrix spec** (D418): not concerned, configuration only.
+- **Risk**: a ring already pushed by a pusher saved before this version still shows, until the app starts again and saves its pusher.
+- `src/app/config.ts`, `src/app/wireChatApp.ts`, `src/ui/calls/useHasCalls.ts`, `src/application/useCases/webPush.ts`, `public/push-display.js`, `docker/40-twake-env.sh`, `rsbuild.config.ts`, `docs/deploy.md`; specs `config.spec.ts`, `wireChatApp.spec.ts`, `InfoPanel.spec.tsx`, `ProfilePanel.spec.tsx`, `ActivityScreen.spec.tsx`, `VoiceRooms.join.spec.tsx`, `pushDisplay.spec.ts`, `webPush.spec.ts`, `MatrixPushPusher.spec.ts`; e2e `calls-off.e2e.ts` (nightly).

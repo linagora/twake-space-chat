@@ -93,7 +93,9 @@ const mockApp = {
     fetchSavedMessages: jest.fn(),
     setSaved: jest.fn(() => Promise.resolve())
   },
-  rooms: { fetchRoomList: jest.fn(), markRoomAsRead: jest.fn() }
+  rooms: { fetchRoomList: jest.fn(), markRoomAsRead: jest.fn() },
+  // Null: a deployment without calls (D855)
+  calls: { callControls: {} as object | null }
 }
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({ app: mockApp, accountKey: 'account' })
@@ -477,6 +479,13 @@ describe('ActivityScreen, its rows', () => {
         roomId: '!r',
         input: 'pointer'
       })
+    })
+
+    it('offers no call back without calls (D855)', () => {
+      mockApp.calls.callControls = null
+      show(true)
+      expect(screen.queryByTestId('missed-call-back')).toBeNull()
+      mockApp.calls.callControls = {}
     })
 
     it('offers no call back in a group whose call is over', () => {

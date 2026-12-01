@@ -52,7 +52,11 @@ export function useToggleVoiceRoom(): {
   const [error, setError] = useState<CallError | null>(null)
   const toggle = (roomId: string, isJoined: boolean): void => {
     const controls = app.calls.callControls
-    if (!controls) return
+    // Without calls (D855) the row opens the room like any other
+    if (!controls) {
+      void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+      return
+    }
     app.tracking.trackUiAction({
       name: 'voice_room_toggled',
       roomId,

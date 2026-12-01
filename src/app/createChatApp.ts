@@ -986,7 +986,13 @@ export function createChatApp(deps: {
         analytics
       }),
       /** Null without a push gateway: notifications need the tab open. */
-      syncWebPush: webPush ? makeSyncWebPush({ ...webPush, notifier }) : null,
+      syncWebPush: webPush
+        ? makeSyncWebPush({
+            ...webPush,
+            notifier,
+            ringsCalls: calls !== undefined && callMedia !== undefined
+          })
+        : null,
       fetchNotificationSettings: makeFetchNotificationSettings({
         notificationRules
       }),

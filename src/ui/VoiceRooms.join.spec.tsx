@@ -18,12 +18,13 @@ jest.mock('./calls/useCall', () => ({
   joinChoice: () => ({ withMicrophone: true, withCamera: false }),
   useCallUpdates: () => undefined
 }))
+// Null: a deployment without calls (D855)
+const mockCalls: { callControls: object | null } = {
+  callControls: { join: mockJoin, leave: mockLeave }
+}
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
-    app: {
-      tracking: { trackUiAction: jest.fn() },
-      calls: { callControls: { join: mockJoin, leave: mockLeave } }
-    }
+    app: { tracking: { trackUiAction: jest.fn() }, calls: mockCalls }
   })
 }))
 jest.mock('./useI18n', () => ({ useI18n: () => ({ t: (k: string) => k }) }))
@@ -79,6 +80,19 @@ describe('the row of a voice room', () => {
     const args = await press()
 
     expect(args[5]).not.toBe(true)
+  })
+
+  it('opens the room without calls (D855), as any other row', () => {
+    mockCalls.callControls = null
+    const { result } = renderHook(() => useToggleVoiceRoom())
+
+    act(() => {
+      result.current.toggle('!v', false)
+    })
+
+    expect(mockNavigate).toHaveBeenCalledWith('/rooms/!v')
+    expect(mockJoin).not.toHaveBeenCalled()
+    mockCalls.callControls = { join: mockJoin, leave: mockLeave }
   })
 
   it('a press on a joined row leaves, whatever the switch', () => {

@@ -22,7 +22,9 @@ const CONTENT = {
   assistantBody: 'wants an assistant'
 }
 
-const setup = (): {
+const setup = (
+  ringsCalls = true
+): {
   notifier: InMemoryNotifier
   subscriber: InMemoryPushSubscriber
   pusher: InMemoryPushPusher
@@ -36,7 +38,8 @@ const setup = (): {
     config: CONFIG,
     notifier,
     subscriber,
-    pusher
+    pusher,
+    ringsCalls
   })
   return { notifier, subscriber, pusher, sync: () => syncWebPush(CONTENT) }
 }
@@ -49,7 +52,12 @@ describe('syncWebPush', () => {
 
     expect(subscriber.subscription).not.toBeNull()
     expect([...pusher.pushers.values()]).toEqual([
-      { appId: 'app.test', body: 'New message', showText: true }
+      {
+        appId: 'app.test',
+        body: 'New message',
+        showText: true,
+        ringsCalls: true
+      }
     ])
   })
 
@@ -60,6 +68,14 @@ describe('syncWebPush', () => {
     await sync()
 
     expect([...pusher.pushers.values()][0]?.showText).toBe(false)
+  })
+
+  it('tells the pusher that no ring shows without calls (D855)', async () => {
+    const { pusher, sync } = setup(false)
+
+    await sync()
+
+    expect([...pusher.pushers.values()][0]?.ringsCalls).toBe(false)
   })
 
   it('ends switched off when the user switches off during a sync', async () => {

@@ -15,6 +15,7 @@ import { HERO_AVATAR_SIZE } from '@/ds/heroAvatar'
 import { aRoom } from '@/test/builders'
 import { px } from '@/test/cssPx'
 import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
+import { InMemoryCallMedia, InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
@@ -107,6 +108,8 @@ interface Setup {
   botDevice?: 'verified' | 'unsigned' | 'untouched'
   sharedGroup?: boolean
   commonSettingsUrl?: string
+  /** Off: a deployment without CALLS_ENABLED (D855). */
+  hasCalls?: boolean
   /** ToM, when a spec reads it back; else one with `contacts`. */
   directory?: InMemoryDirectory
 }
@@ -177,6 +180,9 @@ function renderPanel(setup: Setup = {}): Rendered {
     analytics: new InMemoryAnalytics(),
     presence,
     commonSettingsUrl: setup.commonSettingsUrl ?? null,
+    ...(setup.hasCalls === false
+      ? {}
+      : { calls: new InMemoryCalls(), callMedia: new InMemoryCallMedia() }),
     ...(setup.directory
       ? { directory: setup.directory }
       : setup.contacts
@@ -412,6 +418,18 @@ describe('Profile of an author in a group', () => {
       )
     })
     expect(rooms.directWith).toContain(BOB)
+  })
+
+  it('offers no Video without calls (D855)', async () => {
+    renderPanel({ hasCalls: false })
+
+    const panel = await shown()
+    expect(
+      within(panel).getByRole('button', { name: 'info.message' })
+    ).toBeTruthy()
+    expect(
+      within(panel).queryByRole('button', { name: 'info.video' })
+    ).toBeNull()
   })
 
   it('Video opens the direct message on the screen before the call', async () => {

@@ -110,6 +110,18 @@ describe('pushDisplay', () => {
       })
     })
 
+    it('tells nothing for a deployment without calls (D855)', () => {
+      expect(
+        pushDisplay(
+          {
+            ...ring({ sender_ts: 1000, lifetime: 30_000 }),
+            rings_calls: false
+          },
+          2000
+        )
+      ).toBeNull()
+    })
+
     it('tells nothing once the ring is over, or for a call that does not ring', () => {
       expect(
         pushDisplay(ring({ sender_ts: 1000, lifetime: 30_000 }), 31_000)
