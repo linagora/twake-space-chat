@@ -11712,3 +11712,15 @@ The SaaS of twake.app is to run this client while calls and the Scribe are not r
 - **Matrix spec** (D418): not concerned, configuration only.
 - **Risk**: a ring already pushed by a pusher saved before this version still shows, until the app starts again and saves its pusher.
 - `src/app/config.ts`, `src/app/wireChatApp.ts`, `src/ui/calls/useHasCalls.ts`, `src/application/useCases/webPush.ts`, `public/push-display.js`, `docker/40-twake-env.sh`, `rsbuild.config.ts`, `docs/deploy.md`; specs `config.spec.ts`, `wireChatApp.spec.ts`, `InfoPanel.spec.tsx`, `ProfilePanel.spec.tsx`, `ActivityScreen.spec.tsx`, `VoiceRooms.join.spec.tsx`, `pushDisplay.spec.ts`, `webPush.spec.ts`, `MatrixPushPusher.spec.ts`; e2e `calls-off.e2e.ts` (nightly).
+
+## D856. The caption of an album is translated as any text (asked by Clément, 2026-12-02; completes D588, D617, D89)
+
+Clément: a message with photos could not be translated from the right click, when only its text should go to the Scribe. One photo with a caption already could; photos sent together, drawn as an album, could not.
+
+- **Behaviour**: in a received album with a caption, « Translate with Scribe » is in the menu of every photo (right click and « … ») and of the bubble. The translation takes the place of the caption, the photos stay, and « Original » / « Translate » sit beside the time (D826, D832). Not offered without a caption, on the user's own album or where the room does not offer the Scribe, as for a text.
+- **What goes to the Scribe**: the caption alone, never a photo nor its name.
+- **Automatic translation** (D617): the caption follows it too, with the same brakes.
+- **Choice made without Clément**: the automatic translation starts once the last photo is on screen, since it carries the caption (D89).
+- **Matrix spec** (D418): not concerned, nothing is sent to the room.
+- **Risk**: a translation draws the tiles of its album again (ten at most), not the rest of the list; not measured.
+- `src/ui/ImageAlbum.tsx`, `src/ui/AlbumCaption.tsx`, `src/ui/albumToolbar.tsx`; spec `src/ui/ImageAlbum.translate.spec.tsx`; e2e `e2e/tests/scribe.e2e.ts` (nightly).
