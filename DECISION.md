@@ -11702,7 +11702,7 @@ Clément saw the space « Twake Release Notes » in bold with nothing unread: D8
 - **Risk**: none.
 - `src/ui/RoomListRow.tsx`, `src/ds/RoomRow/RoomRow.tsx`; spec `src/ui/RoomListRow.spec.tsx`; e2e `e2e/tests/space-row-card.e2e.ts` (nightly).
 
-## D855. Calls and the Scribe on unless the deployment turns them off (asked by Crash-- (CTO), 2026-11-30)
+## D855. Calls and the Scribe on unless the deployment turns them off (asked by Crash--, CTO, 2026-11-30)
 
 The SaaS of twake.app is to run this client while calls and the Scribe are not released there. Its homeserver already names a LiveKit focus in its well-known, which the Flutter mobile apps read, so the well-known cannot be the switch. Every other deployment keeps both.
 
@@ -11712,3 +11712,13 @@ The SaaS of twake.app is to run this client while calls and the Scribe are not r
 - **Matrix spec** (D418): not concerned, configuration only.
 - **Risk**: a ring already pushed by a pusher saved before this version still shows, until the app starts again and saves its pusher.
 - `src/app/config.ts`, `src/app/wireChatApp.ts`, `src/ui/calls/useHasCalls.ts`, `src/application/useCases/webPush.ts`, `public/push-display.js`, `docker/40-twake-env.sh`, `rsbuild.config.ts`, `docs/deploy.md`; specs `config.spec.ts`, `wireChatApp.spec.ts`, `InfoPanel.spec.tsx`, `ProfilePanel.spec.tsx`, `ActivityScreen.spec.tsx`, `VoiceRooms.join.spec.tsx`, `pushDisplay.spec.ts`, `webPush.spec.ts`, `MatrixPushPusher.spec.ts`; e2e `calls-off.e2e.ts` (nightly).
+
+## D856. 8 px, not 24, between the last message and the composer (asked by Clément, 2026-11-30)
+
+Clément saw too much empty space between the « seen by » avatars and the message field: the list (16 px), its content (8 px) and the composer (8 px compact, 16 px otherwise) each added their own.
+
+- **Conversation and thread**: the list adds nothing at its bottom, its content keeps its 8 px, the composer its padding: 16 px in compact instead of 32, 24 px otherwise instead of 40. The 16 px at the top stay.
+- **Landing card of a space** (`isCentered`): keeps 16 px at the top and at the bottom, so it stays in the middle.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: none known.
+- `src/ds/Timeline/Timeline.tsx`; spec `src/ds/Timeline/Timeline.spec.tsx`; e2e `e2e/tests/chat.e2e.ts` (nightly).
