@@ -1,8 +1,4 @@
-import {
-  type UseQueryResult,
-  useQuery,
-  useQueryClient
-} from '@tanstack/react-query'
+import { type UseQueryResult, useQuery } from '@tanstack/react-query'
 import {
   memo,
   useRef,
@@ -52,6 +48,7 @@ import { undecryptableHelpKey } from '@/domain/encryption'
 import { fitPreview, formatDuration } from '@/domain/format'
 import { isJumboEmoji } from '@/domain/jumboEmoji'
 import { openStreetMapUrl } from '@/domain/location'
+import { EVERYONE_MENTION } from '@/domain/mention'
 import {
   bareEmoji,
   describeEmote,
@@ -59,7 +56,6 @@ import {
   type MessageReader,
   type Reaction
 } from '@/domain/message'
-import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
 import { TRANSLATE_PROMPTS, type ScribePrompt } from '@/domain/scribe'
 import { extractLinks } from '@/domain/sharedContent'
 import { TILE } from '@/ds/AlbumGrid/AlbumGrid'
@@ -128,6 +124,7 @@ import { useAutoplay } from './useAutoplay'
 import { type Translate, useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
+import { useParseLink } from './useParseLink'
 import { useStillFrame } from './useStillFrame'
 import { useLongPressAround } from './watchLongPress'
 
@@ -819,7 +816,6 @@ function MessageItemView({
   const { t, lang } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
   const moveToThread = useMoveToThread(roomId, message, actions, onOpenThread)
-  const queryClient = useQueryClient()
   const { isDirect: isDirectRoom, isEncrypted: isEncryptedRoom } =
     useRoomFacts(roomId)
   const { data: contactNames } = useQuery(contactNamesQuery(app, accountKey))
@@ -828,16 +824,7 @@ function MessageItemView({
     ...deviceSecurityQuery(app, accountKey),
     enabled: message.undecryptable !== null
   })
-  // A link by alias opens a room of the list; an unknown one opens its
-  // preview, to join it
-  const parseLink = (href: string): ParsedPermalink | null => {
-    const link = parsePermalink(href, window.location.origin)
-    if (link?.kind !== 'room' || !link.roomId.startsWith('#')) return link
-    const room = queryClient
-      .getQueryData(roomListQuery(app, accountKey).queryKey)
-      ?.find(entry => entry.room.alias === link.roomId)?.room
-    return room ? { ...link, roomId: room.id } : link
-  }
+  const parseLink = useParseLink()
   const navigate = useNavigate()
   const [, setSearchParams] = useSearchParams()
   const display = useDisplayPreferences()
@@ -1048,6 +1035,13 @@ function MessageItemView({
                 <RichText
                   html={shown.html}
                   everyone={message.mentionsRoom === true}
+                  onEveryoneClick={
+                    onOpenProfile
+                      ? () => {
+                          onOpenProfile(EVERYONE_MENTION.userId, 'mention')
+                        }
+                      : undefined
+                  }
                   text={shown.text}
                   highlight={highlight}
                   expandCode={{

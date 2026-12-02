@@ -28,6 +28,7 @@ import {
   toMeetingContent,
   type AnnouncedMeeting
 } from '@/domain/meeting'
+import { EVERYONE_IN_TEXT } from '@/domain/mention'
 import {
   bareEmoji,
   type Message,
@@ -118,7 +119,7 @@ function mentionsRoom(event: MatrixEvent): boolean {
   if (typeof mentions === 'object' && mentions !== null) {
     return (mentions as { room?: unknown }).room === true
   }
-  return typeof content.body === 'string' && /(^|\s)@room\b/.test(content.body)
+  return typeof content.body === 'string' && EVERYONE_IN_TEXT.test(content.body)
 }
 
 function stripHtmlReplyFallback(html: string): string {

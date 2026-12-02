@@ -857,6 +857,31 @@ export async function bobMentionsAlice(
   return json.event_id as string
 }
 
+/**
+ * Bob names everyone (`m.mentions.room`), in plain text or, with `html`, in
+ * formatted text; with `mentions: false` he leaves `m.mentions` out, as an
+ * older client does.
+ */
+export async function bobMentionsRoom(
+  roomId: string,
+  body: string,
+  { html, mentions = true }: { html?: string; mentions?: boolean } = {}
+): Promise<string> {
+  sequence += 1
+  const json = await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/e2e${String(Date.now())}${String(sequence)}`,
+    await login('bob'),
+    {
+      msgtype: 'm.text',
+      body,
+      ...(html && { format: 'org.matrix.custom.html', formatted_body: html }),
+      ...(mentions && { 'm.mentions': { room: true } })
+    }
+  )
+  return json.event_id as string
+}
+
 /** Bob rings the room (MSC4075) with no call behind: a call nobody can answer. */
 export async function bobRings(roomId: string): Promise<string> {
   sequence += 1

@@ -166,6 +166,14 @@ export function isRoomMention(mention: Mention): boolean {
 /** The mention of everyone in the room (`m.mentions.room`, spec v1.7). */
 export const EVERYONE_MENTION: Mention = { userId: '@room', name: '@room' }
 
+/**
+ * « @room » as the push rules read it in a text: not glued to a letter,
+ * digit or « _ » on either side, so never in « foo@room.com » or
+ * « @roommate »; any case. The bubble draws its own copy (`ds/` imports no
+ * domain): `ds/RichText/roomMention.tsx`.
+ */
+export const EVERYONE_IN_TEXT = /(?<![\p{L}\p{N}_])@room(?![\p{L}\p{N}_])/iu
+
 /** The mention notifies everyone in the room rather than one person. */
 export function isEveryoneMention(mention: Mention): boolean {
   return mention.userId === EVERYONE_MENTION.userId

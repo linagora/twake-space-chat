@@ -43,7 +43,7 @@ const HOVER = 18
 const block = (color: string, percent: number): string =>
   `color-mix(in srgb, ${color} ${String(percent)}%, transparent)`
 
-/** The pill of a mention: « @room », a name in the composer. */
+/** The pill of a mention, blue: a name in the composer, a name in a bubble. */
 export const mentionPill = (theme: Theme, tone: Tone = BLUE): object => ({
   color: tone.light.name,
   fontWeight: 600,
@@ -51,6 +51,10 @@ export const mentionPill = (theme: Theme, tone: Tone = BLUE): object => ({
   backgroundColor: block(tone.light.block, REST),
   borderRadius: '4px',
   px: '2px',
+  // « @ » before the name of a person: drawn here, so that the text (what is
+  // copied, sent or edited, and the caret offsets) stays the name alone;
+  // `data-mention=""` when the text starts with its own sign
+  '&[data-mention="@"]::before': { content: '"@"' },
   // A long name over several lines: each line a pill of its own, rounded
   WebkitBoxDecorationBreak: 'clone',
   boxDecorationBreak: 'clone',
@@ -80,3 +84,11 @@ export const mentionLink = (theme: Theme, tone: Tone = BLUE): object => ({
  */
 export const ownMentionLink = (theme: Theme): object =>
   mentionLink(theme, ORANGE)
+
+/**
+ * The pill of « @room » that opens nothing: orange, as a mention of the
+ * reader, since it pings the reader too.
+ * Used by: RichText, on a « @room » without a handler.
+ */
+export const ownMentionPill = (theme: Theme): object =>
+  mentionPill(theme, ORANGE)
