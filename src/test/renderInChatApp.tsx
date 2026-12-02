@@ -30,6 +30,7 @@ export function renderInChatApp(
     twakeCalendarUrl?: string | null
     releaseNotesRoom?: string | null
     twakeMailUrl?: string | null
+    publicPagesUrl?: string
   } = {},
   /**
    * ToM and the stack of the workplace (Calendar's intents, the composer of
@@ -65,7 +66,10 @@ export function renderInChatApp(
           userId: '@a:localhost',
           twakeCalendarUrl: services.twakeCalendarUrl ?? null,
           releaseNotesRoom: services.releaseNotesRoom ?? null,
-          twakeMailUrl: services.twakeMailUrl ?? null
+          twakeMailUrl: services.twakeMailUrl ?? null,
+          ...(services.publicPagesUrl && {
+            publicPagesUrl: services.publicPagesUrl
+          })
         }}
       >
         {ui}
