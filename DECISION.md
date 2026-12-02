@@ -10786,7 +10786,7 @@ Clément: « une plage horaire de notifications », on every device, « si on pe
 
 Feedback: « I replied to the message, but having a thread there would have been a better choice ». The hover offered Reply and « … » alone (D234), so a thread took one more click than a reply, through the menu.
 
-- **Behaviour**: the hover of a message shows « Start a thread » between Reply and « … », the Comment icon of the menu item, its name in a tooltip (`ds/IconAction`). It is offered exactly when the menu offers « Start a thread » (a message of the main timeline with no thread yet, where the user may answer, not undecryptable), the last image of an album too, and opens the thread window of that message, as the menu item does. Not inside a thread window, nor on a message that has a thread: its card opens it.
+- **Behaviour**: the hover of a message shows « Start a thread » between Reply and « … », the icon of the menu item (the thread logo, D858), its name in a tooltip (`ds/IconAction`). It is offered exactly when the menu offers « Start a thread » (a message of the main timeline with no thread yet, where the user may answer, not undecryptable), the last image of an album too, and opens the thread window of that message, as the menu item does. Not inside a thread window, nor on a message that has a thread: its card opens it.
 - **Touch**: hidden under a finger, as Reply and « … » (the long press opens the menu, which keeps the item).
 - **Not covered**: a reply already sent stays where it is; moving it to a thread is a later step.
 - `src/ui/MessageItem.tsx` (`MessageToolbarFor`), specs `MessageItem.hoverStartThread.spec.tsx`, `ImageAlbum.hoverActions.spec.tsx`, `e2e/tests/hover-start-thread.e2e.ts` (nightly).
@@ -11723,6 +11723,29 @@ Clément saw too much empty space between the « seen by » avatars and the mess
 - **Risk**: none known.
 - `src/ds/Timeline/Timeline.tsx`; spec `src/ds/Timeline/Timeline.spec.tsx`; e2e `e2e/tests/chat.e2e.ts` (nightly).
 
+## D857. The caption of an album is translated as any text (asked by Clément, 2026-12-02; completes D588, D617, D89)
+
+Clément: a message with photos could not be translated from the right click, when only its text should go to the Scribe. One photo with a caption already could; photos sent together, drawn as an album, could not.
+
+- **Behaviour**: in a received album with a caption, « Translate with Scribe » is in the menu of every photo (right click and « … ») and of the bubble. The translation takes the place of the caption, the photos stay, and « Original » / « Translate » sit beside the time (D826, D832). Not offered without a caption, on the user's own album or where the room does not offer the Scribe, as for a text.
+- **What goes to the Scribe**: the caption alone, never a photo nor its name.
+- **Automatic translation** (D617): the caption follows it too, with the same brakes.
+- **Choice made without Clément**: the automatic translation starts once the last photo is on screen, since it carries the caption (D89).
+- **Matrix spec** (D418): not concerned, nothing is sent to the room.
+- **Risk**: a translation draws the tiles of its album again (ten at most), not the rest of the list; not measured.
+- `src/ui/ImageAlbum.tsx`, `src/ui/AlbumCaption.tsx`, `src/ui/albumToolbar.tsx`; spec `src/ui/ImageAlbum.translate.spec.tsx`; e2e `e2e/tests/scribe.e2e.ts` (nightly).
+
+## D858. « Start a thread » shows the thread logo, not a speech bubble (asked by Clément, 2026-12-02; updates D766)
+
+Clément: wherever the mobile app or the React app shows the speech bubble for a thread, it shows the thread logo instead.
+
+- **React**: the hover button and the item of the « … » menu « Start a thread » draw the path of `Thread` (`ds/icons.tsx`), as the « N comments » row (D800) and the room list (D835) do, framed tighter (`ThreadFramed`): at 16 px it looked smaller than the icons beside it.
+- **Mobile**: already so since twake-on-matrix #3862 (2026-11-30).
+- **Kept**: the bubble where it is not a thread (« Set my status », the « Mentions » level); « Move to thread » keeps its own icon.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: none known.
+- `src/ds/icons.tsx`, `src/ui/MessageItem.tsx`; spec `MessageItem.hoverStartThread.spec.tsx`; e2e `hover-start-thread.e2e.ts` (nightly).
+
 ## D861. The quote of a reply on one line, its arrow beside the text (asked by Clément, 2026-12-02; amends D834)
 
 « Maybe we can move the arrow of « replied » at the left of the quote text, and remove the « answer to Clément » so it will be smaller. »
@@ -11733,3 +11756,14 @@ Clément saw too much empty space between the « seen by » avatars and the mess
 - **Cost**: the name of the quoted author no longer shows; a click on the quote goes to their message.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ui/replyCaption.ts`; e2e `e2e/tests/chat.e2e.ts`.
+
+## D862. The example images of Personalization are drawn at 80 % (asked by Clément, 2026-12-02; updates D316, D686, completes D261)
+
+The examples took too much room in Settings › Personalization and in the first-run dialog.
+
+- **Frame**: `ds/InertPreview` has `zoom: 0.8`, so every example shrinks alike, with the same content: layout, room list, read receipts, message field, Markdown preview, messages. The radio and the label of a card keep their size.
+- **Why `zoom`**: D261 rules it out for the whole app, whose menus opened away from their button. Nothing opens in an inert example. `transform: scale` would keep the room of the full size.
+- **Measured** (real screens on made-up data): the page goes from 3049 to 2793 px at 1280 px wide, from 4284 to 3861 px at 390 px.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: the smallest text of an example is harder to read; it is decorative and hidden from screen readers. The faint line in the tail of a bubble shows slightly more.
+- `src/ds/InertPreview/InertPreview.tsx`; spec `InertPreview.spec.tsx`; e2e `personalize-new-steps.e2e.ts` (nightly).
