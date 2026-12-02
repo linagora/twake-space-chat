@@ -69,7 +69,9 @@ export function ContactsList(): ReactElement {
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     },
     onError: (error, contact) => {
-      if (error.message === 'unknown_user') sayUnknown(contact)
+      if (error.message === 'unknown_user') sayUnreached(contact, false)
+      else if (error.message === 'server_unreachable')
+        sayUnreached(contact, true)
       else say(t('contacts.openFailed'), true)
     }
   })
@@ -91,13 +93,18 @@ export function ContactsList(): ReactElement {
       say(t('contacts.openFailed'), true)
     }
   })
-  // A contact of the user nobody answers to: offered for deletion
-  const sayUnknown = (contact: Contact): void => {
+  // Nobody holds the id, or its server does not answer (a wrong domain reads
+  // the same): a contact the user added is offered for deletion (D365)
+  const sayUnreached = (contact: Contact, isServerDown: boolean): void => {
     const { contactId } = contact
     const canRemove = contactId !== undefined && app.contacts.removeContact
     showToast({
       kind: KIND,
-      message: t('contacts.unknownUser', { id: contact.userId }),
+      message: isServerDown
+        ? t('errors.server_unreachable')
+        : t(canRemove ? 'contacts.unknownUser' : 'contacts.unknownAccount', {
+            id: contact.userId
+          }),
       isError: true,
       action: canRemove
         ? close => (
