@@ -13,6 +13,7 @@ import {
 } from 'matrix-js-sdk'
 import { DecryptionFailureCode } from 'matrix-js-sdk/lib/crypto-api'
 
+import { type Attachment } from '@/domain/attachment'
 import { type UndecryptableReason } from '@/domain/encryption'
 import {
   BOT_COMMAND_KEY,
@@ -584,6 +585,34 @@ async function fetchEdgeMessage(
 }
 
 /**
+ * The text of a preview: nothing for a message hidden (deleted, not
+ * decrypted), the question of a poll, the caption of a file or, for a file
+ * of kind `file` without one, its name (Clément, 2026-12-02), marked
+ * `isFileName` so that the row draws it literally. Image, video, audio and
+ * voice keep their word. A name absent or blank gives no text.
+ */
+function previewText(
+  event: MatrixEvent,
+  isHidden: boolean,
+  attachment: Attachment | null,
+  question: string | undefined
+): Pick<RoomPreview, 'text' | 'isFileName'> {
+  if (isHidden) return { text: '' }
+  if (question !== undefined) return { text: toPreviewText(question) }
+  if (!attachment) return { text: toPreviewText(readText(event)) }
+  const caption = readCaption(event, attachment)
+  if (caption !== '' || attachment.kind !== 'file') {
+    return { text: toPreviewText(caption) }
+  }
+  // `readAttachment` invents « file » when the event holds no name
+  const { filename, body } = event.getContent()
+  const hasName =
+    typeof filename === 'string' || (typeof body === 'string' && body !== '')
+  const name = hasName ? toPreviewText(attachment.name) : ''
+  return name === '' ? { text: '' } : { text: name, isFileName: true }
+}
+
+/**
  * A message as the room list shows it. Lighter than `toMessage`: it runs for
  * every room at each change, and reads neither reactions nor quotes.
  */
@@ -614,16 +643,12 @@ export function readRoomPreview(
           : attachment?.voice
             ? 'voice'
             : (attachment?.kind ?? 'text'),
-    text:
-      event.isRedacted() || isUnreadable
-        ? ''
-        : toPreviewText(
-            poll
-              ? poll.question
-              : attachment
-                ? readCaption(event, attachment)
-                : readText(event)
-          ),
+    ...previewText(
+      event,
+      event.isRedacted() || isUnreadable,
+      attachment,
+      poll?.question
+    ),
     ...(!event.isRedacted() &&
     !isUnreadable &&
     event.getContent().msgtype === 'm.emote'

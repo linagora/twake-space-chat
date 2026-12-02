@@ -64,6 +64,34 @@ describe('describeLastMessage', () => {
     expect(describeLastMessage(entryWith({}), t, 'en').media).toBeUndefined()
   })
 
+  it('shows the name of a file as plain text', () => {
+    expect(
+      describeLastMessage(
+        entryWith({ kind: 'file', text: '__init__.py', isFileName: true }),
+        t,
+        'en'
+      )
+    ).toMatchObject({ preview: '__init__.py', isPreviewPlain: true })
+  })
+
+  it('keeps the Markdown of the caption of a file', () => {
+    const row = describeLastMessage(
+      entryWith({ kind: 'file', text: 'For **Monday**' }),
+      t,
+      'en'
+    )
+
+    expect(row.preview).toBe('For **Monday**')
+    expect(row).not.toMatchObject({ isPreviewPlain: true })
+  })
+
+  it('says « File » for a file without a name', () => {
+    expect(
+      describeLastMessage(entryWith({ kind: 'file', text: '' }), t, 'en')
+        .preview
+    ).toBe('rooms.preview.file {}')
+  })
+
   it('shows no message under a space, whose card no longer shows them (D170)', () => {
     const entry = { ...entryWith({}), room: aRoom({ isSpace: true }) }
 
