@@ -373,6 +373,34 @@ describe('the footer of « Add members »', () => {
   })
 })
 
+describe('the footer of « Add members », several people in a row', () => {
+  it('lets several be removed, the search keeping the focus', async () => {
+    show(addMembers(false))
+    await screen.findAllByTestId('add-member-option')
+    pick('add-member', 'Ann', 'Bob', 'Carol')
+    const search = screen.getByTestId('add-member-search')
+
+    for (const name of ['Ann', 'Bob']) {
+      const cross = screen.getByRole('button', { name: `Remove ${name}` })
+      cross.focus()
+      fireEvent.click(cross)
+      expect(document.activeElement).toBe(search)
+    }
+    expect(screen.getByTestId('add-members-submit').textContent).toBe('Add (1)')
+  })
+
+  it('gives the focus back to the search on « Clear all »', async () => {
+    show(addMembers(false))
+    await screen.findAllByTestId('add-member-option')
+    pick('add-member', 'Ann', 'Bob')
+    const clear = screen.getByTestId('add-member-deselect-all')
+    clear.focus()
+    fireEvent.click(clear)
+
+    expect(document.activeElement).toBe(screen.getByTestId('add-member-search'))
+  })
+})
+
 describe('the pick of one person stays as it is', () => {
   it('a direct chat: no footer, no strip, the whole id, the last pick replaces', async () => {
     show(<DirectChat />)

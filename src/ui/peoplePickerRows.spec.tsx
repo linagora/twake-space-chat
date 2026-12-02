@@ -19,6 +19,7 @@ import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { aPerson } from '@/test/renderCreateRoom'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
+import { AddMembersDialog } from './AddMembersDialog'
 import { CreateGroupPeople } from './CreateGroupPeople'
 import { RoomMembers } from './RoomMembers'
 import { RoomPermissions } from './RoomPermissions'
@@ -363,5 +364,252 @@ describe('a search of « Add members » that finds nobody', () => {
     await findRow('add-member', 'Nora')
 
     expect(screen.queryByText(/@name:server/)).toBeNull()
+  })
+})
+
+// Who « Add members » lists, from the dialog itself (the other callers hand it
+// the same props): the room, its space, the people already checked.
+const SPACE = '!space:localhost'
+const SAM = aPerson('@sam:localhost', 'Sam')
+const SPACE_MEMBERS = [
+  aMember(SAM),
+  aMember(aPerson('@ivy:localhost', 'Ivy'), { isInvited: true }),
+  aMember(aPerson('@botty:localhost', 'Botty'), { isBot: true }),
+  aMember(BOB)
+]
+const guests = (count: number): RoomMemberDetail[] =>
+  Array.from({ length: count }, (_each, index) =>
+    aMember(
+      aPerson(
+        `@g${String(index + 10)}:localhost`,
+        `Guest ${String(index + 10)}`
+      )
+    )
+  )
+
+function showDialog({
+  roomMembers = IN_ROOM,
+  spaceId,
+  spaceMembers = SPACE_MEMBERS,
+  contacts = [ANN, NORA, BOB, IVAN],
+  rooms = []
+}: {
+  roomMembers?: RoomMemberDetail[]
+  spaceId?: string
+  spaceMembers?: RoomMemberDetail[]
+  contacts?: Contact[]
+  rooms?: ReturnType<typeof aRoom>[]
+} = {}): InMemoryRoomManagement {
+  stubMediaBrowser()
+  const management = new InMemoryRoomManagement(ME)
+  management.members.set(ROOM, roomMembers)
+  management.members.set(SPACE, spaceMembers)
+  renderInChatApp(
+    <I18nProvider lang="en">
+      <AddMembersDialog
+        roomId={ROOM}
+        spaceId={spaceId}
+        memberIds={new Set(roomMembers.map(member => member.userId))}
+        onClose={() => undefined}
+        onInvited={() => undefined}
+      />
+    </I18nProvider>,
+    new InMemoryChatRepository({
+      rooms: [aRoom({ id: ROOM, name: 'Product team' }), ...rooms],
+      infos: [INFO]
+    }),
+    management,
+    {},
+    { directory: new InMemoryDirectory({ contacts }) }
+  )
+  return management
+}
+
+const names = (): string[] =>
+  screen.queryAllByTestId('add-member-option').map(row => row.textContent)
+
+const listed = (name: string): boolean =>
+  names().some(text => text.includes(name))
+
+const KIM = '@kim:localhost'
+
+/** Types a whole id, ticks the row it offers, empties the search. */
+async function pickTyped(): Promise<void> {
+  await screen.findAllByTestId('add-member-option')
+  search(KIM)
+  fireEvent.click(await findRow('add-member', KIM))
+  search('')
+}
+
+describe('the people checked, in the list of « Add members »', () => {
+  it('who do not match a search are not listed, still in the footer', async () => {
+    showDialog()
+    await pickTyped()
+    search('nora')
+    await findRow('add-member', 'Nora')
+
+    expect(listed('kim')).toBe(false)
+    expect(
+      within(screen.getByTestId('add-member-footer')).getByText('kim')
+    ).toBeTruthy()
+  })
+
+  it.each([
+    ['name', 'kim'],
+    ['id', 'kim:loc']
+  ])('who match a search by %s stay listed, ticked', async (_how, text) => {
+    showDialog()
+    await pickTyped()
+    search(text)
+
+    const row = await findRow('add-member', 'kim')
+    expect(row.getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('who are no contact stay listed without a search', async () => {
+    showDialog()
+    await pickTyped()
+
+    const row = await findRow('add-member', 'kim')
+    expect(row.getAttribute('aria-checked')).toBe('true')
+  })
+})
+
+describe('the members of the room who are no contact, in « Add members »', () => {
+  it('are not listed at one letter, listed at two', async () => {
+    showDialog()
+    await screen.findAllByTestId('add-member-option')
+    search('z')
+    await waitFor(() => {
+      expect(listed('Ann')).toBe(false)
+    })
+    expect(listed('Zoe')).toBe(false)
+
+    search('zo')
+    const row = await findRow('add-member', 'Zoe')
+    expect(isDisabled(row)).toBe(true)
+  })
+
+  it('are at most 20 shown, though the room has more', async () => {
+    showDialog({ roomMembers: [...IN_ROOM, ...guests(25)] })
+    await screen.findAllByTestId('add-member-option')
+    search('guest')
+    await findRow('add-member', 'Guest')
+
+    await waitFor(() => {
+      expect(names().filter(text => text.includes('Guest'))).toHaveLength(20)
+    })
+  })
+
+  it('leave a member who is a contact greyed beyond those 20', async () => {
+    const gus = aPerson('@gus:localhost', 'Guest Gus')
+    showDialog({
+      roomMembers: [...IN_ROOM, ...guests(25), aMember(gus)],
+      contacts: [gus]
+    })
+    await screen.findByTestId('add-member-search')
+    search('guest')
+
+    const row = await findRow('add-member', 'Guest Gus')
+    expect(isDisabled(row)).toBe(true)
+    expect(within(row).getByText('Already a member')).toBeTruthy()
+    await waitFor(() => {
+      expect(names().filter(text => text.includes('Guest'))).toHaveLength(21)
+    })
+  })
+
+  it('are found by their Matrix name', async () => {
+    showDialog({
+      roomMembers: [
+        ...IN_ROOM,
+        aMember(aPerson('@zed:localhost', 'Zed'), { matrixName: 'quillon' })
+      ]
+    })
+    await screen.findAllByTestId('add-member-option')
+    search('quillon')
+
+    expect(isDisabled(await findRow('add-member', 'Zed'))).toBe(true)
+  })
+})
+
+describe('the members of the space, in « Add members » of a room in it', () => {
+  it('are offered when not in the room, not the invited nor the bots', async () => {
+    showDialog({ spaceId: SPACE })
+
+    await findRow('add-member', 'Sam')
+    expect(listed('Ivy')).toBe(false)
+    expect(listed('Botty')).toBe(false)
+    // In the room already
+    expect(listed('Bob')).toBe(false)
+  })
+
+  it('are filtered by the search', async () => {
+    showDialog({ spaceId: SPACE, contacts: [] })
+    await findRow('add-member', 'Sam')
+    search('bob')
+    await findRow('add-member', 'Bob')
+
+    expect(listed('Sam')).toBe(false)
+  })
+
+  it('are asked for nobody when the room is in no space', async () => {
+    const asked = jest.spyOn(InMemoryRoomManagement.prototype, 'fetchMembers')
+    showDialog({ contacts: [] })
+    await screen.findByTestId('add-members-room')
+    await screen.findByTestId('add-member-search')
+
+    expect(listed('Sam')).toBe(false)
+    expect(asked).not.toHaveBeenCalledWith('')
+    expect(asked).not.toHaveBeenCalledWith(SPACE)
+    asked.mockRestore()
+  })
+})
+
+describe('« People you talk to » of « Add members »', () => {
+  it('leaves out who is in the room already', async () => {
+    showDialog({
+      rooms: [
+        aRoom({
+          id: '!d1:localhost',
+          kind: 'direct',
+          directUserId: ANN.userId,
+          name: 'Ann'
+        }),
+        aRoom({
+          id: '!d2:localhost',
+          kind: 'direct',
+          directUserId: BOB.userId,
+          name: 'Bob'
+        })
+      ]
+    })
+    const title = await screen.findByText('People you talk to')
+    const section = title.parentElement?.parentElement
+    if (!section) throw new Error('no section')
+
+    await waitFor(() => {
+      expect(within(section).getByText('Ann')).toBeTruthy()
+    })
+    expect(within(section).queryByText('Bob')).toBeNull()
+  })
+})
+
+describe('the pill of a person picked in « Add members »', () => {
+  it('shows the first word of the name', async () => {
+    showDialog({ contacts: [{ ...ANN, displayName: 'Ann Smith' }] })
+    fireEvent.click(await findRow('add-member', 'Ann Smith'))
+
+    const pill = screen.getByTestId('add-member-picked-person')
+    expect(within(pill).getByText('Ann')).toBeTruthy()
+    expect(within(pill).queryByText('Ann Smith')).toBeNull()
+  })
+
+  it('shows the part of the id before « : », without the « @ », for a person without a name', async () => {
+    showDialog()
+    await pickTyped()
+
+    const pill = screen.getByTestId('add-member-picked-person')
+    expect(within(pill).getByText('kim')).toBeTruthy()
+    expect(within(pill).queryByText(KIM)).toBeNull()
   })
 })
