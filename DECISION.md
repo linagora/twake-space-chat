@@ -11791,14 +11791,11 @@ The weekly analytics report of the bot came as run-together text: the bot sent n
 - **Risk**: every table is a stop of the Tab key, a narrow one too.
 - `src/ds/RichText/sanitizeMessageHtml.ts`, `src/ds/RichText/tableStyles.ts`, `src/ds/RichText/RichText.tsx`, `src/ds/PinnedCard/PinnedCard.tsx`; specs `sanitizeMessageHtml.spec.ts`, `RichText.spec.tsx`; e2e `formatting.e2e.ts` (nightly).
 
-## D864. The tests compile with SWC, three Jest workers outside the CI (asked by Clément, 2026-12-02)
+## D865. Three Jest workers outside the CI; Jest and ts-jest stay (asked by Clément, 2026-12-02)
 
-Clément asked for a runner that takes less memory and time than Jest. Jest stays; `@swc/jest` (Rust) replaces `ts-jest`.
+Clément asked for a runner that takes less memory and time than Jest.
 
-- **Types**: not checked by the tests, as before (`isolatedModules`); `npm run typecheck` does.
-- **Measured** on 48 specs, 2 workers, one run each on a loaded Mac: CPU 115 s to 89 s with a cold cache, 90 s to 83 s with a warm one; no clear gain of memory.
-- **Workers**: 3 outside the CI, where several worktrees run Jest at once. The CI keeps the default of Jest: its tests took 22 min of a job of 30.
-- **Not chosen**: Rstest 0.12 (Rspack). It took less memory, but its CPU time was close, 3 of the 48 files failed, and 248 files use `jest.mock`. To measure again at its 1.0.
-- **TypeScript 7** (D498): `ts-jest` no longer holds it back, `typescript-eslint` still does.
-- **Lockfile**: `npm install` fails on main (`eslint-config-cozy-app` wants TypeScript 5). The entries of `@swc/*` were resolved by npm in an empty project and merged in; `npm ci` accepts them.
-- `jest.config.js`, `package.json`, `package-lock.json`; `tsconfig.jest.json` removed.
+- **Workers**: 3 outside the CI, where several worktrees run Jest at once. The CI keeps the default of Jest. The effect on a full local run is not measured: the machine was too loaded.
+- **`@swc/jest` (Rust), tried and dropped**: the 771 spec files passed, but in the CI, side by side with main, it reached 600 files in 1442 s against 1472 s (2 %, one pair). It brings a native compiler into the lockfile for that. To take again when `ts-jest` is all that holds TypeScript 7 back (D498).
+- **Rstest 0.12 (Rspack), not chosen**: on 48 specs it took less memory, but its CPU time was close to that of Jest with SWC, 3 files failed, and 248 files use `jest.mock`. To measure again at its 1.0.
+- `jest.config.js`.
