@@ -51,7 +51,7 @@ test('a feed made from the Create page lets its owner post, its followers read o
   await screen.getByPlaceholder('Search contacts').fill('bob')
   await screen
     .getByTestId('add-member-option')
-    .filter({ hasText: '@bob:localhost' })
+    .filter({ hasText: '@bob' })
     .click()
   await screen.getByTestId('add-members-submit').click()
 

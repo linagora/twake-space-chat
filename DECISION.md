@@ -11863,3 +11863,18 @@ Clément, on chat-ng: the form of Calendar shows as a dialog inside the dialog o
 - **Attendees missing on chat-ng** (reported the same day, not changed here): in a room of four, the address book of ToM gave 468 people, 310 with an address, none for the three other members, whose directory entries have one. The code of ToM filters the addresses of the book by the visibility each person chose (D78), the likely cause; their choices were not read. D672 said the book did not hide them.
 - **Matrix spec** (D418): not concerned, no event.
 - `src/ds/IntentDialog/IntentDialog.tsx`, `IntentDialog.spec.tsx`; e2e `schedule-meeting.e2e.ts` (nightly).
+
+## D870. The people picked show in the footer of the picker, the button counts them (asked by Clément, 2026-12-02; updates D256, D480, D321, and the « Select all » of 2026-10-28)
+
+The first pick pushed the rows down under the pointer, and the strip, « Selected users: n » and the ticks said the same thing. Clément approved a mockup.
+
+- **Where**: Add members, Invite readers, New group and the pick step of Assign roles (`ui/PickedFooter`, outside the scroller). The pick of one person (direct chat, ownership) does not change.
+- **Footer**: one line of pills (avatar, first name, cross; a press anywhere on a pill removes the person), « Clear all », and the count in the button: « Add (3) », « Invite (3) », « Next (3) ». Both give the focus back to the search.
+- **« Select all »** stays in Assign roles only: elsewhere one press ticked the whole address book.
+- **Steady rows**: the two dialogs are 640 px high and 480 px wide, full screen at the phone width (`usePickerDialog`). No scroll bar shows on a phone, touch scrolling stays.
+- **Air and edges** (Clément, 2026-12-02, on the pull request): 4 px on each side of the line between two rows, in these pickers only and not in Compact (`ListRows` `isSpaced`); the pills scroll from edge to edge, with 16 px at both ends.
+- **Rows**: `@localpart` for a person of the own server; the whole id, never cut, and « External » for another server, in Compact too. The e-mail line stays.
+- **Add members**: the room and its member count under the title. A search lists only who matches, the people picked being in the footer. From two letters it also lists, greyed (« Already a member », « Invited »), who is in the room; those who are no contact are capped at 20. No result: how to type a whole id.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: in a large room, a member who is no contact may be past the 20 greyed rows; a longer search finds them.
+- Specs `src/ui/peoplePickerFooter.spec.tsx`, `src/ui/peoplePickerRows.spec.tsx`, `src/ds/PickedStrip/PickedStrip.spec.tsx`; e2e `e2e/tests/people-picker-footer.e2e.ts` (nightly).
