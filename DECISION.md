@@ -11863,3 +11863,12 @@ Clément, on chat-ng: the form of Calendar shows as a dialog inside the dialog o
 - **Attendees missing on chat-ng** (reported the same day, not changed here): in a room of four, the address book of ToM gave 468 people, 310 with an address, none for the three other members, whose directory entries have one. The code of ToM filters the addresses of the book by the visibility each person chose (D78), the likely cause; their choices were not read. D672 said the book did not hide them.
 - **Matrix spec** (D418): not concerned, no event.
 - `src/ds/IntentDialog/IntentDialog.tsx`, `IntentDialog.spec.tsx`; e2e `schedule-meeting.e2e.ts` (nightly).
+
+## D869. An older Safari skips no row off screen (bug of a user, asked by Clément, 2026-12-02; updates D533)
+
+On Safari 18.3.1 the room list of a user jumped by about 10 px at nearly every frame with nobody touching it. Reproduced with the page zoomed out (the zoom of the user is inferred from their video): WebKit puts the remembered size of an element skipped by `content-visibility: auto` back without the zoom (at 85 %, 56 CSS px seen, 65.9 once skipped). The messages and the emoji groups jumped too.
+
+- `ds/skipOffScreen` is the one place that writes `content-visibility: auto` (ESLint), for `RoomRow`, `MessageBubble` and `EmojiPicker`. In a WebKit without `anchor-name` (`@supports`, no user agent) nothing is skipped, and `contain: layout style paint` keeps the containment that skipping brings (D410).
+- Measured in the app, Safari 18.3.1, CSS zoom 0.85, scroll positions that jump before and after: rooms 5/40 and 0/40, messages 4/40 and 0/40, emojis 3/40 and 0/40. With the real page zoom, on a minimal page: rows 2/18 and 0/18, bubbles 4/18 and 0/18.
+- **Cost**: there every row is laid out (500 at most, D527). A forced reflow of 337 rows took 23 to 31 ms with skipping and 25 to 32 ms without, in WebKit 18.4 on a busy Mac; the first mount was not measured.
+- **Not tested**: Safari 18.5 and 18.6 as Apple ships them (the WebKit 18.5 of Playwright is sound), and the page zoom of Firefox. Drop the rule once Safari before 26 is no longer supported.
