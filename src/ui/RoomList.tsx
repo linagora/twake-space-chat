@@ -27,6 +27,7 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { markOnce, START_MARKS } from '@/app/startMarks'
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { type Folder as ChatFolder } from '@/domain/folders'
@@ -110,9 +111,6 @@ const isFolderView = (view: RoomListView): view is `folder:${string}` =>
 
 /** How long the hierarchy of a space is kept before it is asked again. */
 const SPACE_CHILDREN_STALE_MS = 60_000
-
-/** Set once the room list first shows rooms (time to the room list). */
-const ROOM_LIST_MARK = 'twake-chat:room-list'
 
 /** The sections of the list that fold, by a key that is never translated. */
 type FoldableSection = 'spaces' | 'channels' | 'directs' | 'low_priority'
@@ -246,9 +244,7 @@ export function RoomList(): ReactElement {
   // rooms are on screen in this page
   const hasRooms = entries.length > 0
   useEffect(() => {
-    if (hasRooms && performance.getEntriesByName(ROOM_LIST_MARK).length === 0) {
-      performance.mark(ROOM_LIST_MARK)
-    }
+    if (hasRooms) markOnce(START_MARKS.roomList)
   }, [hasRooms])
   const { data: syncState = 'initial' } = useQuery(
     syncStateQuery(app, accountKey)
