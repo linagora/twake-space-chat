@@ -22,7 +22,10 @@ export const roomMentionStyles = (theme: Theme): object => ({
   // the pill of a link is stronger on hover, as the other mentions
   '& button[data-mention-room]': {
     font: 'inherit',
-    lineHeight: 'inherit',
+    // `normal`, as the inline pills have: a button is an inline-block, so an
+    // inherited line height would make its block taller than their text
+    lineHeight: 'normal',
+    letterSpacing: 'inherit',
     border: 0,
     margin: 0,
     // The browser gives a button 1px above and below: the pill keeps its
