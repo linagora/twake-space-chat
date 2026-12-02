@@ -11,6 +11,7 @@ import {
 import { Box } from '@linagora/twake-mui'
 
 import { FloatingWindowsGap } from '../FloatingWindow/FloatingWindowsGap'
+import { noBarOnPhone } from '../noBarOnPhone'
 import { barShownOnScroll, showBarOnScroll } from '../scrollbarOnScroll'
 
 export interface StackProps {
@@ -48,6 +49,8 @@ export interface StackProps {
    * while it scrolls (the panes of the chat screen; a dialog keeps its bar).
    */
   barOnScroll?: boolean
+  /** With `scroll`: no bar at the phone width, touch scrolling stays. */
+  isBarHiddenOnPhone?: boolean
   wrap?: boolean
   /** Stays at the top of its scrolling parent, on the paper. */
   sticky?: boolean
@@ -92,6 +95,7 @@ export function Stack({
   scroll = false,
   scrollbarGutter,
   barOnScroll = false,
+  isBarHiddenOnPhone = false,
   wrap = false,
   sticky = false,
   textAlign,
@@ -127,55 +131,59 @@ export function Stack({
             }
           : undefined
       }
-      sx={{
-        display: 'flex',
-        flexDirection: direction,
-        gap,
-        // A list lines up with the rest: no bullets nor indent of the browser
-        ...((component === 'ul' || component === 'ol') && {
-          listStyle: 'none',
-          m: 0
-        }),
-        // An undefined `p` would drop the 0 of a list and bring the indent back
-        p:
-          padding ?? (component === 'ul' || component === 'ol' ? 0 : undefined),
-        px: paddingX,
-        py: paddingY,
-        pb: paddingBottom,
-        ...(maxWidth && { width: '100%', maxWidth }),
-        alignItems: align ? FLEX[align] : undefined,
-        justifyContent: justify ? FLEX[justify] : undefined,
-        flexWrap: wrap ? 'wrap' : undefined,
-        textAlign,
-        ...(grow && { flex: 1, minWidth: 0, minHeight: 0 }),
-        ...(basis && { flex: `1 1 ${basis}` }),
-        ...(width && { flex: `0 0 ${width}`, width }),
-        ...(scroll && barOnScroll && barShownOnScroll),
-        // After it: a gutter asked by the caller wins over the one of the bar
-        ...(scroll && {
-          overflowY: 'auto',
-          ...(scrollbarGutter && { scrollbarGutter })
-        }),
-        ...(sticky && {
-          position: 'sticky',
-          top: 0,
-          zIndex: 1,
-          bgcolor: 'background.paper',
-          // A sticky box stops at the content edge of its scroller: the top
-          // padding of the scroller (24 px for a twake-mui DialogContent)
-          // stays open and the rows show through it. This band covers it.
-          // ponytail: 24 px fits twake-mui dialogs; raise it for a deeper padding
-          '&::before': {
-            content: '""',
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: '100%',
-            height: 24,
-            bgcolor: 'background.paper'
-          }
-        })
-      }}
+      sx={[
+        {
+          display: 'flex',
+          flexDirection: direction,
+          gap,
+          // A list lines up with the rest: no bullets nor indent of the browser
+          ...((component === 'ul' || component === 'ol') && {
+            listStyle: 'none',
+            m: 0
+          }),
+          // An undefined `p` would drop the 0 of a list and bring the indent back
+          p:
+            padding ??
+            (component === 'ul' || component === 'ol' ? 0 : undefined),
+          px: paddingX,
+          py: paddingY,
+          pb: paddingBottom,
+          ...(maxWidth && { width: '100%', maxWidth }),
+          alignItems: align ? FLEX[align] : undefined,
+          justifyContent: justify ? FLEX[justify] : undefined,
+          flexWrap: wrap ? 'wrap' : undefined,
+          textAlign,
+          ...(grow && { flex: 1, minWidth: 0, minHeight: 0 }),
+          ...(basis && { flex: `1 1 ${basis}` }),
+          ...(width && { flex: `0 0 ${width}`, width }),
+          ...(scroll && barOnScroll && barShownOnScroll),
+          // After it: a gutter asked by the caller wins over the one of the bar
+          ...(scroll && {
+            overflowY: 'auto',
+            ...(scrollbarGutter && { scrollbarGutter })
+          }),
+          ...(sticky && {
+            position: 'sticky',
+            top: 0,
+            zIndex: 1,
+            bgcolor: 'background.paper',
+            // A sticky box stops at the content edge of its scroller: the top
+            // padding of the scroller (24 px for a twake-mui DialogContent)
+            // stays open and the rows show through it. This band covers it.
+            // ponytail: 24 px fits twake-mui dialogs; raise it for a deeper padding
+            '&::before': {
+              content: '""',
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: '100%',
+              height: 24,
+              bgcolor: 'background.paper'
+            }
+          })
+        },
+        scroll && isBarHiddenOnPhone && noBarOnPhone
+      ]}
     >
       {children}
       {/* Its end clears the tabs of the thread windows */}

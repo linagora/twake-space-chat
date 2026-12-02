@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Fragment, useId, useState, type ReactElement } from 'react'
+import { Fragment, useId, useRef, useState, type ReactElement } from 'react'
 
 import { Check, Cross, Icon, Previous, PersonAdd } from '@linagora/twake-icons'
 import {
@@ -9,7 +9,6 @@ import {
   Collapse,
   Dialog,
   DialogActions,
-  DialogContent,
   DialogTitle,
   Divider,
   List,
@@ -42,6 +41,7 @@ import { GroupLabel } from '@/ds/GroupLabel/GroupLabel'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MenuButton } from '@/ds/MenuButton/MenuButton'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { PickerBody, usePickerDialog } from '@/ds/PickerBody/PickerBody'
 import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
@@ -51,6 +51,7 @@ import { UNFOLD } from '@/ds/motion'
 import { ConfirmDialog } from './ConfirmDialog'
 import { PeopleSelect, type PickedPeople } from './PeopleSelect'
 import { PersonAvatar } from './PersonAvatar'
+import { PickedFooter, withCount } from './PickedFooter'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
@@ -330,10 +331,12 @@ function AssignRolesDialog({
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const titleId = useId()
+  const pickerDialog = usePickerDialog()
   const apply = useApplyRole(roomId)
   const { data: levels } = useQuery(actionLevelsQuery(app, accountKey, roomId))
   const [step, setStep] = useState<'pick' | 'role'>('pick')
   const [query, setQuery] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
   const [picked, setPicked] = useState<PickedPeople>(new Map())
   const [role, setRole] = useState<MemberRole>('moderator')
   const [isOpen, setIsOpen] = useState<MemberRole | null>(null)
@@ -382,6 +385,7 @@ function AssignRolesDialog({
       open
       fullWidth
       size="small"
+      {...(step === 'pick' ? pickerDialog : {})}
       aria-labelledby={titleId}
       data-testid="assign-roles"
       onClose={onClose}
@@ -409,7 +413,7 @@ function AssignRolesDialog({
           <Icon icon={Cross} />
         </IconAction>
       </Stack>
-      <DialogContent dividers>
+      <PickerBody>
         {/* twake-mui gives this body 32 px at the sides and 24 px above, none
             below: this wrapper brings the top and the bottom to 32 px */}
         <Stack data-testid="assign-roles-body" paddingY={1} paddingBottom={4}>
@@ -422,6 +426,8 @@ function AssignRolesDialog({
                 picked={picked}
                 onChange={setPicked}
                 idPrefix="assign"
+                searchRef={searchRef}
+                canSelectAll
                 locked={locked}
                 placeholder={t('permissions.searchMembers')}
               />
@@ -525,9 +531,14 @@ function AssignRolesDialog({
             </Alert>
           ) : null}
         </Stack>
-      </DialogContent>
-      <DialogActions>
-        {step === 'pick' ? (
+      </PickerBody>
+      {step === 'pick' ? (
+        <PickedFooter
+          idPrefix="assign"
+          picked={picked}
+          onChange={setPicked}
+          searchRef={searchRef}
+        >
           <Button
             variant="contained"
             data-testid="assign-next"
@@ -536,9 +547,11 @@ function AssignRolesDialog({
               setStep('role')
             }}
           >
-            {t('permissions.next')}
+            {withCount(t('permissions.next'), picked.size)}
           </Button>
-        ) : (
+        </PickedFooter>
+      ) : (
+        <DialogActions>
           <Button
             variant="contained"
             data-testid="assign-done"
@@ -549,8 +562,8 @@ function AssignRolesDialog({
           >
             {t('permissions.done')}
           </Button>
-        )}
-      </DialogActions>
+        </DialogActions>
+      )}
     </Dialog>
   )
 }

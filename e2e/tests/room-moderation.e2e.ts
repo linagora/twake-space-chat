@@ -149,6 +149,11 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   await expect(member).toBeChecked()
   // A ticked row shows the selected state, the tick stays
   await expect(fixtures.browser).toHaveClass(member, /Mui-selected/)
+  // Bob shows in the footer, over « Next (1) »
+  await expect(
+    dialog.getByTestId('assign-footer').getByTestId('assign-picked-person')
+  ).toHaveCount(1)
+  await expect(dialog.getByTestId('assign-next')).toHaveText('Next (1)')
   await dialog.getByTestId('assign-next').click()
   await screen.getByTestId('assign-moderator').check()
   await dialog

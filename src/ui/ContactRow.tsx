@@ -9,6 +9,7 @@ import {
 
 import { type PresenceState } from '@/application/ports/Presence'
 import { type Contact } from '@/domain/contact'
+import { isOnOtherServer } from '@/domain/roomManagement'
 import { useDense } from '@/ds/Density/Density'
 import { Highlight } from '@/ds/Highlight/Highlight'
 import { ListRowButton } from '@/ds/ListRow/ListRow'
@@ -38,6 +39,7 @@ export function ContactRow({
   start,
   end,
   isDetailed: isDetailedAsked = false,
+  ownUserId,
   ...button
 }: {
   contact: Contact
@@ -47,6 +49,8 @@ export function ContactRow({
   end?: ReactNode
   /** The Matrix id and the e-mail on their own lines (one line in Compact). */
   isDetailed?: boolean
+  /** The user: a person of the same server shows `@localpart`, another the whole id. */
+  ownUserId?: string
 } & ListItemButtonProps & { 'data-testid'?: string }): ReactElement {
   // The sizes of the room list, Comfortable or Compact (D328); Compact
   // keeps one line under the name, as a conversation of the list
@@ -56,7 +60,12 @@ export function ContactRow({
     contact.userId,
     isDense
   )
-  const secondary = contact.emails[0] ?? contact.userId
+  const isForeign =
+    ownUserId !== undefined && isOnOtherServer(contact.userId, ownUserId)
+  // A person of another server always shows the whole id, in Compact too
+  const secondary = isForeign
+    ? contact.userId
+    : (contact.emails[0] ?? contact.userId)
   return (
     <ListItem ref={ref} disablePadding>
       <ListRowButton {...button}>
@@ -86,11 +95,21 @@ export function ContactRow({
                 letterSpacing: '0.25px'
               }
             },
-            secondary: secondarySlot(isOnline, presence, isDetailed, secondary)
+            secondary: secondarySlot(
+              isOnline,
+              presence,
+              isDetailed,
+              secondary,
+              isForeign
+            )
           }}
           secondary={
             isDetailed ? (
-              <DetailedLines contact={contact} query={query} />
+              <DetailedLines
+                contact={contact}
+                query={query}
+                isShort={ownUserId !== undefined && !isForeign}
+              />
             ) : (
               (presence ?? <Highlight text={secondary} query={query} />)
             )
@@ -130,18 +149,26 @@ function useRowPresence(
 /** The Matrix id and the e-mail, each on its own line. */
 function DetailedLines({
   contact,
-  query
+  query,
+  isShort
 }: {
   contact: Contact
   query: string
+  /** The own server: `@localpart`, the whole id where the search has a « : ». */
+  isShort: boolean
 }): ReactElement {
+  const id =
+    isShort && !query.includes(':')
+      ? contact.userId.slice(0, contact.userId.indexOf(':'))
+      : contact.userId
   return (
     <>
       {/* One inline element per line: the column of the Stack would put each
           piece of the highlight on its own line */}
       <Stack component="span">
-        <span>
-          <Highlight text={contact.userId} query={query} isAccent />
+        {/* The whole id stays at hand, on hover and for a screen reader */}
+        <span title={contact.userId}>
+          <Highlight text={id} query={query} isAccent />
         </span>
       </Stack>
       {contact.emails[0] ? (
@@ -163,14 +190,18 @@ function secondarySlot(
   isOnline: boolean,
   presence: string | null,
   isDetailed: boolean,
-  secondary: string
-): { noWrap: true; variant: 'caption'; sx: SxProps; title?: string } {
+  secondary: string,
+  isForeign: boolean
+): { noWrap: boolean; variant: 'caption'; sx: SxProps; title?: string } {
   const isText = presence !== null && presence !== ''
   return {
-    noWrap: true,
+    // The server of an id of another server is the point of the « External »
+    // tag: that id wraps at any character instead of being cut
+    noWrap: !isForeign,
     variant: 'caption',
     sx: {
       fontWeight: 500,
+      ...(isForeign && { wordBreak: 'break-all' }),
       ...(isOnline && isText && !isDetailed && { color: 'primary.main' })
     },
     // A long address cut by its ellipsis shows whole on hover

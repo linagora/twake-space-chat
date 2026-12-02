@@ -1,21 +1,19 @@
-import { useId, useState, type ReactElement } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useId, useRef, useState, type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle
-} from '@linagora/twake-mui'
+import { Button, Dialog, DialogTitle, Typography } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { PickerBody, usePickerDialog } from '@/ds/PickerBody/PickerBody'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { InviteRoles, type InviteRole } from './InviteRoles'
 import { PeopleSelect, type PickedPeople } from './PeopleSelect'
+import { PickedFooter, withCount } from './PickedFooter'
 import { useChatApp } from './chatAppContext'
 import { invitePeople } from './invitePeople'
+import { chatViewQuery } from './queries'
 import { showActionFailed } from './toasts'
 import { useAddCandidates } from './useAddCandidates'
 import { useI18n } from './useI18n'
@@ -51,18 +49,22 @@ export function AddMembersDialog({
   onInvited: () => void
 }): ReactElement {
   const { t } = useI18n()
-  const { app } = useChatApp()
+  const { app, accountKey } = useChatApp()
   const titleId = useId()
+  const pickerDialog = usePickerDialog()
   const [query, setQuery] = useState('')
   // Kept across searches: a person checked stays checked
   const [checked, setChecked] = useState<PickedPeople>(new Map())
+  const searchRef = useRef<HTMLInputElement>(null)
+  const { data: view } = useQuery(chatViewQuery(app, accountKey, roomId))
   const [isInviting, setIsInviting] = useState(false)
   const [roles, setRoles] = useState<ReadonlyMap<string, InviteRole>>(new Map())
   const hasRoles = isBroadcast && canSetLevels
-  const { candidates, recent } = useAddCandidates(
+  const { candidates, recent, locked } = useAddCandidates(
     query,
     checked,
     memberIds,
+    roomId,
     spaceId
   )
 
@@ -94,14 +96,28 @@ export function AddMembersDialog({
       data-testid="add-members-dialog"
       open
       fullWidth
-      size="small"
+      {...pickerDialog}
       aria-labelledby={titleId}
       onClose={onClose}
     >
       <Stack direction="row" align="center" paddingX={1}>
-        <Stack grow textAlign="center">
-          <DialogTitle id={titleId}>
-            {t(isBroadcast ? 'members.inviteReaders' : 'members.add')}
+        <Stack grow>
+          {/* A div holding the heading and the room line, so that both share
+              the padding of the title at every width */}
+          <DialogTitle component="div">
+            <Typography id={titleId} variant="inherit" component="h2">
+              {t(isBroadcast ? 'members.inviteReaders' : 'members.add')}
+            </Typography>
+            {view ? (
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                data-testid="add-members-room"
+              >
+                {view.info.name} ·{' '}
+                {t('info.members', { smart_count: view.info.memberCount })}
+              </Typography>
+            ) : null}
           </DialogTitle>
         </Stack>
         <IconAction
@@ -112,7 +128,7 @@ export function AddMembersDialog({
           <Icon icon={Cross} />
         </IconAction>
       </Stack>
-      <DialogContent dividers>
+      <PickerBody>
         <PeopleSelect
           people={candidates}
           recent={recent}
@@ -121,6 +137,9 @@ export function AddMembersDialog({
           picked={checked}
           onChange={setChecked}
           allowTypedId
+          searchRef={searchRef}
+          locked={locked}
+          noMatchHint={t('members.typeFullId')}
           idPrefix="add-member"
           placeholder={t('members.searchContacts')}
         />
@@ -134,8 +153,13 @@ export function AddMembersDialog({
             }}
           />
         ) : null}
-      </DialogContent>
-      <DialogActions>
+      </PickerBody>
+      <PickedFooter
+        idPrefix="add-member"
+        picked={checked}
+        onChange={setChecked}
+        searchRef={searchRef}
+      >
         <Button
           variant="contained"
           data-testid="add-members-submit"
@@ -144,9 +168,14 @@ export function AddMembersDialog({
             void invite()
           }}
         >
-          {t(isBroadcast ? 'members.inviteReadersSubmit' : 'members.addSubmit')}
+          {withCount(
+            t(
+              isBroadcast ? 'members.inviteReadersSubmit' : 'members.addSubmit'
+            ),
+            checked.size
+          )}
         </Button>
-      </DialogActions>
+      </PickedFooter>
     </Dialog>
   )
 }
