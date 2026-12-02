@@ -10786,7 +10786,7 @@ Clément: « une plage horaire de notifications », on every device, « si on pe
 
 Feedback: « I replied to the message, but having a thread there would have been a better choice ». The hover offered Reply and « … » alone (D234), so a thread took one more click than a reply, through the menu.
 
-- **Behaviour**: the hover of a message shows « Start a thread » between Reply and « … », the Comment icon of the menu item, its name in a tooltip (`ds/IconAction`). It is offered exactly when the menu offers « Start a thread » (a message of the main timeline with no thread yet, where the user may answer, not undecryptable), the last image of an album too, and opens the thread window of that message, as the menu item does. Not inside a thread window, nor on a message that has a thread: its card opens it.
+- **Behaviour**: the hover of a message shows « Start a thread » between Reply and « … », the icon of the menu item (the thread logo, D858), its name in a tooltip (`ds/IconAction`). It is offered exactly when the menu offers « Start a thread » (a message of the main timeline with no thread yet, where the user may answer, not undecryptable), the last image of an album too, and opens the thread window of that message, as the menu item does. Not inside a thread window, nor on a message that has a thread: its card opens it.
 - **Touch**: hidden under a finger, as Reply and « … » (the long press opens the menu, which keeps the item).
 - **Not covered**: a reply already sent stays where it is; moving it to a thread is a later step.
 - `src/ui/MessageItem.tsx` (`MessageToolbarFor`), specs `MessageItem.hoverStartThread.spec.tsx`, `ImageAlbum.hoverActions.spec.tsx`, `e2e/tests/hover-start-thread.e2e.ts` (nightly).
@@ -11735,6 +11735,28 @@ Clément: a message with photos could not be translated from the right click, wh
 - **Risk**: a translation draws the tiles of its album again (ten at most), not the rest of the list; not measured.
 - `src/ui/ImageAlbum.tsx`, `src/ui/AlbumCaption.tsx`, `src/ui/albumToolbar.tsx`; spec `src/ui/ImageAlbum.translate.spec.tsx`; e2e `e2e/tests/scribe.e2e.ts` (nightly).
 
+## D858. « Start a thread » shows the thread logo, not a speech bubble (asked by Clément, 2026-12-02; updates D766)
+
+Clément: wherever the mobile app or the React app shows the speech bubble for a thread, it shows the thread logo instead.
+
+- **React**: the hover button and the item of the « … » menu « Start a thread » draw the path of `Thread` (`ds/icons.tsx`), as the « N comments » row (D800) and the room list (D835) do, framed tighter (`ThreadFramed`): at 16 px it looked smaller than the icons beside it.
+- **Mobile**: already so since twake-on-matrix #3862 (2026-11-30).
+- **Kept**: the bubble where it is not a thread (« Set my status », the « Mentions » level); « Move to thread » keeps its own icon.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: none known.
+- `src/ds/icons.tsx`, `src/ui/MessageItem.tsx`; spec `MessageItem.hoverStartThread.spec.tsx`; e2e `hover-start-thread.e2e.ts` (nightly).
+
+## D859. A server that does not answer is not an unknown account (asked by Clément, 2026-12-02; updates D365, D417)
+
+In the last week of November, 7 of 17 new direct messages on ng failed with `unknown_user`. That code mixed a 404 (nobody holds the id) and a 5xx (the server of the person does not answer), and the text proposed to delete a contact where nothing can be deleted.
+
+- **Codes**: 404 stays `unknown_user`; 5xx is `server_unreachable`, « This person's server does not answer: check the ID, or try again later. » Still no room made and no invitation sent. A hidden profile (403) and a person gone (D673) are unchanged.
+- **Delete**: offered as in D365 for both codes, for a contact the user added, as a wrong domain gives a 5xx. Elsewhere the text only says to check the id (`contacts.unknownAccount`).
+- **Analytics**: `direct_room_create_failed` carries the new code.
+- **Matrix spec** (D418): the status of `GET /profile/{userId}`, nothing new.
+- **Risk**: a 5xx of the user's own homeserver reads as the person's server.
+- `src/adapters/matrix/roomInvites.ts`, `src/application/ports/RoomManagement.ts`, `src/ui/ContactsScreen.tsx`, `src/ui/CreatePage.tsx`, `src/locales/`; specs `MatrixRoomManagement.spec.ts`, `ContactsScreen.openFailure.spec.tsx`, `CreatePage.openContact.spec.tsx`, `CreateRoomScreen.direct.spec.tsx`, `serverUnreachable.spec.ts`; e2e `contacts.e2e.ts` (nightly).
+
 ## D860. The time to the room list is split in three (asked by Clément, 2026-12-02)
 
 On ng `room_list` has a p75 of 6 s, and nothing said where it goes.
@@ -11745,3 +11767,26 @@ On ng `room_list` has a p75 of 6 s, and nothing said where it goes.
 - **Matrix spec** (D418): not concerned, analytics only.
 - **Risk**: when no account starts, both marks are set all the same, and a sign-in without a reload counts in `first_rooms`.
 - `src/app/startMarks.ts`, `src/app/session.tsx`, `src/ui/RoomList.tsx`, `src/ui/performanceReport.ts`, `src/application/analytics/events.ts`, `docs/analytics.md`, `docs/performance.md`; specs `performanceReport.spec.ts`, `session.spec.tsx`; e2e `analytics.e2e.ts` (nightly).
+
+## D862. The example images of Personalization are drawn at 80 % (asked by Clément, 2026-12-02; updates D316, D686, completes D261)
+
+The examples took too much room in Settings › Personalization and in the first-run dialog.
+
+- **Frame**: `ds/InertPreview` has `zoom: 0.8`, so every example shrinks alike, with the same content: layout, room list, read receipts, message field, Markdown preview, messages. The radio and the label of a card keep their size.
+- **Why `zoom`**: D261 rules it out for the whole app, whose menus opened away from their button. Nothing opens in an inert example. `transform: scale` would keep the room of the full size.
+- **Measured** (real screens on made-up data): the page goes from 3049 to 2793 px at 1280 px wide, from 4284 to 3861 px at 390 px.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: the smallest text of an example is harder to read; it is decorative and hidden from screen readers. The faint line in the tail of a bubble shows slightly more.
+- `src/ds/InertPreview/InertPreview.tsx`; spec `InertPreview.spec.tsx`; e2e `personalize-new-steps.e2e.ts` (nightly).
+
+## D863. The tables of a message show as tables (asked by Clément, 2026-12-02)
+
+The weekly analytics report of the bot came as run-together text: the bot sent no table, and the sanitiser dropped the table tags, and `thead` with its text.
+
+- **Tags**: `table`, `caption`, `thead`, `tbody`, `tr`, `th`, `td` are kept, with no attribute: no `colspan` nor `rowspan`.
+- **Wide table**: it scrolls sideways in its own box, which takes the keyboard focus; the page never scrolls. The box scrolls, not the table: `display: block` on a table loses its role in Safari before 17.
+- **Pinned card**: folded, a card with a table is cut at the height of its three lines, as `line-clamp` counts no line of a table.
+- **Matrix spec** (D418): the tags are in the list of `m.room.message`, which gives tables no attribute.
+- **Not done**: typing a table in the composer.
+- **Risk**: every table is a stop of the Tab key, a narrow one too.
+- `src/ds/RichText/sanitizeMessageHtml.ts`, `src/ds/RichText/tableStyles.ts`, `src/ds/RichText/RichText.tsx`, `src/ds/PinnedCard/PinnedCard.tsx`; specs `sanitizeMessageHtml.spec.ts`, `RichText.spec.tsx`; e2e `formatting.e2e.ts` (nightly).

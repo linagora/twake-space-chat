@@ -10,6 +10,7 @@ const ALLOWED_TAGS = [
   'b',
   'blockquote',
   'br',
+  'caption',
   'code',
   'del',
   'em',
@@ -30,6 +31,12 @@ const ALLOWED_TAGS = [
   'strong',
   'sub',
   'sup',
+  'table',
+  'tbody',
+  'td',
+  'th',
+  'thead',
+  'tr',
   'u',
   'ul'
 ]
@@ -112,7 +119,24 @@ function markBareLinks(root: DocumentFragment): void {
   }
 }
 
-/** Bare web and e-mail addresses in the text of the HTML become links, as in plain text. */
+/**
+ * Each table in a box of its own, which scrolls sideways (`tableStyles`) and
+ * takes the focus, so that the arrow keys scroll it.
+ */
+function wrapTables(root: DocumentFragment): void {
+  for (const table of root.querySelectorAll('table')) {
+    const box = document.createElement('div')
+    box.setAttribute('data-table-scroll', '')
+    box.setAttribute('tabindex', '0')
+    table.replaceWith(box)
+    box.append(table)
+  }
+}
+
+/**
+ * Bare web and e-mail addresses in the text of the HTML become links, as in
+ * plain text; each table gets its scroll box.
+ */
 function linkifyText(html: string): string {
   const template = document.createElement('template')
   template.innerHTML = html
@@ -135,6 +159,7 @@ function linkifyText(html: string): string {
   }
   // The links of the sender and those just made, on their sanitised text
   markBareLinks(template.content)
+  wrapTables(template.content)
   return template.innerHTML
 }
 
@@ -147,8 +172,8 @@ export function sanitizeMessageHtml(html: string): string {
       // A test id names a click in the analytics: the sender never chooses
       // one (D651). DOMPurify drops it before `afterSanitizeAttributes`
       // runs, so the hook's own `message-link` stays; `data-mx-*` still pass.
-      // Nor which link is cut to one line.
-      FORBID_ATTR: ['data-testid', 'data-bare-link'],
+      // Nor which link is cut to one line, nor what scrolls as a table.
+      FORBID_ATTR: ['data-testid', 'data-bare-link', 'data-table-scroll'],
       ALLOWED_URI_REGEXP: /^(?:https?|mailto):/i
     })
   )

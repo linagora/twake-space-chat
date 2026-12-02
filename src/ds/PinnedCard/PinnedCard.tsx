@@ -16,6 +16,7 @@ import { Box, Button, Typography } from '@linagora/twake-mui'
 import { IconAction } from '../IconAction/IconAction'
 import { Stack } from '../Stack/Stack'
 import { CAN_HOVER } from '../hover'
+import { rem } from '../rem'
 import { clampLines, messageText, tabularNums } from '../text'
 
 /** The lines a card shows before « Read all ». */
@@ -112,7 +113,16 @@ export function PinnedCard({
           // As the bubble: body2 of twake-mui is weight 500 (ui-auditor)
           typography: 'body1',
           ...messageText,
-          ...(isExpanded ? {} : clampLines(FOLDED_LINES))
+          ...(isExpanded
+            ? {}
+            : {
+                ...clampLines(FOLDED_LINES),
+                // line-clamp counts no line of a table (285 px high in
+                // Chromium, for 60): its height is cut instead
+                '&:has([data-table-scroll])': {
+                  maxHeight: rem(20 * FOLDED_LINES)
+                }
+              })
         }}
       >
         {children}
