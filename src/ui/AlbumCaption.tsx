@@ -1,12 +1,17 @@
+import { useQuery } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 
+import { EVERYONE_MENTION } from '@/domain/mention'
 import { type Message } from '@/domain/message'
 import { RichText } from '@/ds/RichText/RichText'
 
 import { notifyMessageFailed } from './MessageDialogs'
 import { TranslatedText } from './MessageTranslation'
 import { type MessageTranslationState } from './autoTranslate'
+import { useChatApp } from './chatAppContext'
+import { contactNamesQuery } from './queries'
 import { useI18n } from './useI18n'
+import { useParseLink } from './useParseLink'
 
 /**
  * The caption of an album, the text of its last image (D89), or its
@@ -29,11 +34,25 @@ export function AlbumCaption({
   onOpenProfile?: (userId: string, source: 'mention') => void
 }): ReactElement {
   const { t } = useI18n()
+  const { app, accountKey, userId: ownUserId } = useChatApp()
+  const parseLink = useParseLink()
+  const { data: contactNames } = useQuery(contactNamesQuery(app, accountKey))
   return (
     <TranslatedText translation={translation}>
       <RichText
         html={last.html}
         text={last.text}
+        everyone={last.mentionsRoom === true}
+        parseLink={parseLink}
+        personName={userId => contactNames?.get(userId)}
+        ownUserId={ownUserId}
+        onEveryoneClick={
+          onOpenProfile
+            ? () => {
+                onOpenProfile(EVERYONE_MENTION.userId, 'mention')
+              }
+            : undefined
+        }
         expandCode={{
           buttonLabel: t('chat.expandCode'),
           title: t('chat.codeBlock'),

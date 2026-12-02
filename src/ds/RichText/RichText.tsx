@@ -6,7 +6,7 @@ import { type MouseEvent, type ReactElement, useEffect, useState } from 'react'
 import { Copy, Icon, Telephone } from '@linagora/twake-icons'
 import { Box, ListItemIcon, Menu, MenuItem } from '@linagora/twake-mui'
 
-import { mentionLink, mentionPill, ownMentionLink } from '@/ds/mentionPill'
+import { mentionLink, ownMentionLink } from '@/ds/mentionPill'
 
 import {
   CodeExpandButton,
@@ -17,6 +17,12 @@ import { EmailAddress, type EmailLinks, useEmailLinks } from './EmailLinks'
 import { bareLink, linkPills } from './linkPill'
 import { splitLinks } from './linkify'
 import { modifiedClick } from './modifiedClick'
+import {
+  EVERYONE,
+  RoomPill,
+  pillEveryone,
+  roomMentionStyles
+} from './roomMention'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
 import { tableStyles } from './tableStyles'
 import { Highlight } from '../Highlight/Highlight'
@@ -39,6 +45,11 @@ export interface RichTextProps {
   ownUserId?: string
   /** « @room » is the pill of everyone in the room: set when it was meant. */
   everyone?: boolean
+  /**
+   * A click on « @room » (pointer or keyboard): it is then a button, that
+   * opens the info of the room; a span, nothing to open, when absent.
+   */
+  onEveryoneClick?: () => void
   /** A click on a link to a room or a message, with their Matrix ids. */
   onRoomLinkClick?: (
     roomId: string,
@@ -174,15 +185,22 @@ type Reader = Pick<RichTextProps, 'personName' | 'ownUserId'>
 function markPill(link: Element, target: LinkTarget, reader: Reader): void {
   // On the text the sender wrote, before a name of the reader replaces it
   const mention = isMention(link, target)
-  link.toggleAttribute('data-mention', mention)
   const userId = target?.kind === 'user' ? target.userId : undefined
   link.toggleAttribute(
     'data-mention-self',
-    mention && userId !== undefined && userId === reader.ownUserId
+    mention && userId === reader.ownUserId && userId !== undefined
   )
-  const name = userId === undefined ? undefined : reader.personName?.(userId)
+  const name = userId && reader.personName?.(userId)
   if (name) link.textContent = name
+  // « @ » before a person is drawn by CSS (mentionPill.ts); not doubled on a
+  // text that starts with it, never before a room. Decided on the shown text
+  link.toggleAttribute('data-mention', mention)
+  if (mention) link.setAttribute('data-mention', signOf(link, userId))
 }
+
+/** « @ » for a person whose shown text does not start with it, else none. */
+const signOf = (link: Element, userId: string | undefined): '@' | '' =>
+  userId !== undefined && !link.textContent.startsWith('@') ? '@' : ''
 
 /** The links to people and rooms as pills, under the names of the reader. */
 function markPills(
@@ -196,41 +214,6 @@ function markPills(
   template.innerHTML = html
   for (const link of template.content.querySelectorAll('a[href]')) {
     markPill(link, parseLink(link.getAttribute('href') ?? ''), reader)
-  }
-  return template.innerHTML
-}
-
-const EVERYONE_TEST = /(^|\s)@room(?![\p{L}\p{N}_])/u
-const EVERYONE = /(^|\s)(@room)(?![\p{L}\p{N}_])/gu
-
-/** « @room » in the text, outside links and code, drawn as a pill. */
-function pillEveryone(html: string): string {
-  if (!html.includes('@room')) return html
-  const template = document.createElement('template')
-  template.innerHTML = html
-  const walker = document.createTreeWalker(
-    template.content,
-    NodeFilter.SHOW_TEXT
-  )
-  const nodes: Text[] = []
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    if (!n.parentElement?.closest('a, code, pre')) nodes.push(n as Text)
-  }
-  for (const node of nodes) {
-    const parts = node.data.split(EVERYONE)
-    if (parts.length === 1) continue
-    // split with two groups: text, space, « @room », text, ...
-    const fragment = document.createDocumentFragment()
-    for (let i = 0; i < parts.length; i += 3) {
-      fragment.append((parts[i] ?? '') + (parts[i + 1] ?? ''))
-      if (parts[i + 2]) {
-        const pill = document.createElement('span')
-        pill.dataset.mentionRoom = ''
-        pill.textContent = parts[i + 2] ?? ''
-        fragment.append(pill)
-      }
-    }
-    node.replaceWith(fragment)
   }
   return template.innerHTML
 }
@@ -255,6 +238,7 @@ export function RichText({
   text,
   highlight,
   everyone = false,
+  onEveryoneClick,
   onUserLinkClick,
   personName,
   ownUserId,
@@ -310,6 +294,10 @@ export function RichText({
       spoiler.setAttribute('data-revealed', '')
       return
     }
+    if ((event.target as Element).closest('button[data-mention-room]')) {
+      onEveryoneClick?.()
+      return
+    }
     const href =
       (event.target as Element).closest('a')?.getAttribute('href') ?? ''
     const link = parseLink?.(href)
@@ -341,23 +329,27 @@ export function RichText({
             whiteSpace: 'pre-wrap',
             overflowWrap: 'anywhere',
             ...linkPills(theme),
-            '& [data-mention-room]': mentionPill(theme)
+            ...roomMentionStyles(theme)
           })}
           onClick={onClick}
           onContextMenu={emails.onContextMenu}
         >
           {splitLinks(text).map((part, index) =>
             typeof part === 'string' ? (
-              everyone && EVERYONE_TEST.test(part) ? (
-                part.split(EVERYONE).map((piece, i) =>
-                  i % 3 === 2 ? (
-                    <span key={i} data-mention-room="">
-                      {piece}
-                    </span>
-                  ) : (
-                    piece
+              everyone && part.split(EVERYONE).length > 1 ? (
+                part
+                  .split(EVERYONE)
+                  .map((piece, i) =>
+                    i % 2 === 1 ? (
+                      <RoomPill
+                        key={i}
+                        text={piece}
+                        asButton={onEveryoneClick !== undefined}
+                      />
+                    ) : (
+                      piece
+                    )
                   )
-                )
               ) : highlight ? (
                 <Highlight key={index} text={part} query={highlight} />
               ) : (
@@ -391,17 +383,18 @@ export function RichText({
       </>
     )
   }
+  const marked = markPills(sanitizeMessageHtml(html), parseLink, {
+    personName,
+    ownUserId
+  })
   const formatted = (
     <Box
       // With the expand button the wrapper is the root (it holds the text)
       ref={expandCode ? undefined : setRoot}
       dangerouslySetInnerHTML={{
-        __html: (everyone ? pillEveryone : (h: string) => h)(
-          markPills(sanitizeMessageHtml(html), parseLink, {
-            personName,
-            ownUserId
-          })
-        )
+        __html: everyone
+          ? pillEveryone(marked, onEveryoneClick !== undefined)
+          : marked
       }}
       onClick={onClick}
       onContextMenu={emails.onContextMenu}
@@ -422,8 +415,8 @@ export function RichText({
         '& a[data-mention]': mentionLink(theme),
         // After it, and more specific: wins over the blue, hover included
         '& a[data-mention][data-mention-self]': ownMentionLink(theme),
-        // As a pill of a person, but nothing to open
-        '& [data-mention-room]': mentionPill(theme),
+        // « @room »: orange, a button when it opens the info of the room
+        ...roomMentionStyles(theme),
         // A spoiler is a block of the colour of the text until revealed
         '& [data-mx-spoiler]:not([data-revealed]):not(:focus)': {
           color: 'transparent',
