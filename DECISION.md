@@ -11870,7 +11870,7 @@ Clément, with a screenshot of « Advanced settings »: « ça mériterait un pe
 
 - **Cause**: twake-mui gives a `DialogContent` no bottom padding; the room under it comes from `DialogActions`, which these two dialogs do not have. The last row sat on the edge (0 px at 1280 px).
 - **Now**: 24 px under the last row of both (32 px at 390 px, where the paper adds 8 px), and 24 px instead of 16 between the title and the first row of « Advanced settings ». A `Stack` inside the content, twake-mui untouched, as D704.
-- **Not changed**: « Keyboard shortcuts », without a footer either, has 16 px from the browser's margin of its `dl`. The title of every dialog with an X stands 8 px right of its content (`DialogTitleBar`).
+- **Not changed**: « Keyboard shortcuts », without a footer either, has 16 px from the browser's margin of its `dl`. The title of every dialog with an X stood 8 px right of its content (`DialogTitleBar`): see D873.
 - **Matrix spec** (D418): not concerned.
 - `src/ui/RoomNotificationPrefsDialog.tsx`, `src/ui/AppFrame.tsx`; specs `InfoPanel.advancedSettings.spec.tsx`, `AppFrame.spec.tsx` (helper `src/test/spaceBelow.ts`, shared with `PollDialog.spec.tsx`); e2e in `room-notification-prefs.e2e.ts` (nightly).
 
@@ -11888,3 +11888,11 @@ The first pick pushed the rows down under the pointer, and the strip, « Selecte
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: in a large room, a member who is no contact may be past the 20 greyed rows; a longer search finds them.
 - Specs `src/ui/peoplePickerFooter.spec.tsx`, `src/ui/peoplePickerRows.spec.tsx`, `src/ds/PickedStrip/PickedStrip.spec.tsx`; e2e `e2e/tests/people-picker-footer.e2e.ts` (nightly).
+
+## D873. The title of a dialog with an X starts where its content starts (asked by Clément, 2026-12-02; completes D869)
+
+- **Cause**: `DialogTitleBar` added 8 px on the left of the padding twake-mui gives the title, which already equals the one of the content (title at 440 px, content at 432 in a window of 1280 px; 48 and 40 at 390 px).
+- **Now**: the bar has no left padding; its 8 px on the right stay, so the X does not move. Every dialog with the bar follows, twake-mui untouched.
+- **Seen**: in « Move to a Space » the title lines up with the rows, no longer with the avatars, which the rows indent by 8 px. The focus ring of the title of « Advanced settings » touches the left edge of the dialog.
+- **Matrix spec** (D418): not concerned.
+- `src/ds/DialogTitleBar/DialogTitleBar.tsx`, spec beside it; e2e in `room-archive.e2e.ts` (nightly).
