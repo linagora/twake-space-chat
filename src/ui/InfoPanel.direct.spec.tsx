@@ -13,6 +13,7 @@ import { type RoomInfo } from '@/domain/message'
 import { NO_PERMISSIONS, type RoomMemberDetail } from '@/domain/roomManagement'
 import { aRoom } from '@/test/builders'
 import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
+import { InMemoryCallMedia, InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
@@ -181,6 +182,9 @@ function renderDirect(setup: Setup = {}): Rendered {
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
     presence,
+    // Video shows only where the deployment has calls (D855)
+    calls: new InMemoryCalls(),
+    callMedia: new InMemoryCallMedia(),
     ...(setup.contacts
       ? { directory: new InMemoryDirectory({ contacts: setup.contacts }) }
       : {}),

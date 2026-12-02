@@ -555,3 +555,47 @@ test('opening a direct conversation is told as a room opened of kind direct', as
     .toBeGreaterThan(0)
   expect((opened()[0]?.properties as { kind?: string }).kind).toBe('direct')
 })
+
+// Need of 2026-12-02: the time to the room list says where it goes, the start
+// of the accounts, the wait for the Twake SSO (D511) or the first rooms. The
+// four measures leave together, when the page is hidden
+test('after consent, a page put away tells the time to the room list and the three durations it is made of', async fixtures => {
+  const { browser, screen } = fixtures
+  const sent = await signInConsenting(fixtures)
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+
+  // The runner cannot put a tab away: the page is told it is hidden
+  await browser.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      value: 'hidden'
+    })
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))
+  })
+
+  const valuesOf = (metric: string): number[] =>
+    sent()
+      .filter(event => event.name === 'performance_measured')
+      .map(event => event.properties as { metric: string; value: number })
+      .filter(properties => properties.metric === metric)
+      .map(properties => properties.value)
+  const parts = ['accounts_start', 'sso_wait', 'first_rooms']
+  for (const metric of ['room_list', ...parts]) {
+    await expect
+      .poll(() => valuesOf(metric).length, { timeout: 15_000 })
+      .toBe(1)
+  }
+  const values = parts.map(metric => valuesOf(metric)[0] ?? -1)
+  for (const value of values) expect(value).toBeGreaterThanOrEqual(0)
+  // Each is rounded on its own: 2 ms at most between the sum and the whole
+  const sum = values.reduce((total, value) => total + value, 0)
+  expect(Math.abs(sum - (valuesOf('room_list')[0] ?? -1))).toBeLessThan(3)
+
+  // Shown again, as the checks that follow expect it
+  await browser.evaluate(() => {
+    Reflect.deleteProperty(document, 'visibilityState')
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))
+  })
+})

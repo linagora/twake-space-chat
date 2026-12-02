@@ -18,6 +18,7 @@ import { bareLink, linkPills } from './linkPill'
 import { splitLinks } from './linkify'
 import { modifiedClick } from './modifiedClick'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
+import { tableStyles } from './tableStyles'
 import { Highlight } from '../Highlight/Highlight'
 import { findMatches } from '../Highlight/findMatches'
 
@@ -415,6 +416,7 @@ export function RichText({
         }),
         // A web link, an address, a number: a pill with its icon
         ...linkPills(theme),
+        ...tableStyles,
         // A person or a room to open, its block stronger on hover; it wins
         // over the colour of the links of the bubble
         '& a[data-mention]': mentionLink(theme),

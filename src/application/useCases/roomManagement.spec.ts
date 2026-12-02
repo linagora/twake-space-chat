@@ -223,6 +223,23 @@ describe('the use cases ask the port at once, the room list still loading', () =
     })
   })
 
+  it('tracks a server that does not answer as such, never as an unknown account', async () => {
+    const deps = setup()
+    deps.roomManagement.unreachableUsers.add('@bob:down.example')
+
+    const started = makeStartDirectChat(deps)('@bob:down.example', 'pointer')
+    await jest.advanceTimersByTimeAsync(0)
+
+    await expect(started).resolves.toEqual({
+      ok: false,
+      error: 'server_unreachable'
+    })
+    expect(deps.analytics.events.at(-1)).toEqual({
+      name: 'direct_room_create_failed',
+      errorCode: 'server_unreachable'
+    })
+  })
+
   it('asks for the adoption of the room opened at once', async () => {
     const deps = setup()
 

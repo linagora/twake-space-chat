@@ -1349,6 +1349,7 @@
     "inviteFailed": "Impossibile inviare l’invito.",
     "openFailed": "Impossibile aprire la conversazione.",
     "unknownUser": "Nessun account risponde a %{id}: controlla l’ID o elimina questo contatto.",
+    "unknownAccount": "Nessun account risponde a %{id}: controlla l’ID.",
     "deleteContact": "Elimina",
     "sent": "Inviti inviati",
     "status": {
@@ -1425,6 +1426,7 @@
     "unknown": "Qualcosa è andato storto.",
     "chat_start_failed": "La chat non è partita. Ricarica la pagina.",
     "unknown_user": "Nessun account risponde a questo ID Matrix.",
+    "server_unreachable": "Il server di questa persona non risponde: controlla l’ID o riprova più tardi.",
     "federation_restricted": "Impossibile invitare questo utente. La comunicazione tra i vostri server è limitata.",
     "invite_rejected": "Impossibile aggiungere questo utente. Il server ha rifiutato l'invito",
     "request_failed": "Il server non ha accettato la richiesta.",
