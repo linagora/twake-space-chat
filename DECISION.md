@@ -11702,7 +11702,7 @@ Clément saw the space « Twake Release Notes » in bold with nothing unread: D8
 - **Risk**: none.
 - `src/ui/RoomListRow.tsx`, `src/ds/RoomRow/RoomRow.tsx`; spec `src/ui/RoomListRow.spec.tsx`; e2e `e2e/tests/space-row-card.e2e.ts` (nightly).
 
-## D855. Calls and the Scribe on unless the deployment turns them off (asked by Crash-- (CTO), 2026-11-30)
+## D855. Calls and the Scribe on unless the deployment turns them off (asked by Crash--, CTO, 2026-11-30)
 
 The SaaS of twake.app is to run this client while calls and the Scribe are not released there. Its homeserver already names a LiveKit focus in its well-known, which the Flutter mobile apps read, so the well-known cannot be the switch. Every other deployment keeps both.
 
