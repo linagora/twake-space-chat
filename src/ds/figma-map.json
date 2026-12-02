@@ -643,7 +643,11 @@
   },
   "PickedStrip": {
     "status": "todo",
-    "note": "Strip of avatars of the people picked (Figma draft in #878)"
+    "note": "Strip of pills (avatar, first name, cross) of the people picked (Figma draft in #878)"
+  },
+  "PickerBody": {
+    "status": "no-figma",
+    "note": "Chat only: the DialogContent of the people picker, with no scroll bar on a phone"
   },
   "TwoLineCut": {
     "status": "no-figma",

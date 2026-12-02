@@ -70,7 +70,7 @@ test('a user adds members to a room from its info, checking them in a list', asy
   await screen.getByPlaceholder('Search contacts').fill('bob')
   const bob = screen
     .getByTestId('add-member-option')
-    .filter({ hasText: '@bob:localhost' })
+    .filter({ hasText: '@bob' })
   await expect(bob).toBeVisible({ timeout: 30_000 })
   await expectNoAxeViolations(browser)
   await bob.click()

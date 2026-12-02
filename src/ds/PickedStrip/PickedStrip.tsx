@@ -1,8 +1,7 @@
-// Local design system: the people picked in a list, as one line of avatars
-// with a first name under each and a small cross to take one out. It scrolls
-// sideways, never wraps; the newest is at the end and scrolled into view.
-// Not a twake-mui Chip: a chip is a pill, with no avatar over a caption.
-// Candidate for twake-ui.
+// Local design system: the people picked in a list, as one line of pills
+// (avatar, first name, cross) that scrolls sideways, never wraps; the newest
+// is at the end and scrolled into view. A pill is one button that removes
+// its person. Candidate for twake-ui.
 import {
   useEffect,
   useRef,
@@ -12,12 +11,10 @@ import {
 } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
-import { Box, Collapse, Tooltip, Typography } from '@linagora/twake-mui'
+import { Box, Chip, Collapse, Tooltip } from '@linagora/twake-mui'
 
-import { CANNOT_HOVER } from '@/ds/hover'
-
-import { IconAction } from '../IconAction/IconAction'
 import { UNFOLD } from '../motion'
+import { noBarOnPhone } from '../noBarOnPhone'
 
 export interface PickedItem {
   id: string
@@ -56,65 +53,40 @@ export function PickedStrip({
         component="ul"
         ref={ref}
         data-testid={testId}
-        sx={{
-          display: 'flex',
-          gap: 1.5,
-          listStyle: 'none',
-          m: 0,
-          px: 2,
-          pt: 1,
-          pb: 0.5,
-          overflowX: 'auto'
-        }}
+        sx={[
+          {
+            display: 'flex',
+            gap: 1,
+            listStyle: 'none',
+            m: 0,
+            p: 0,
+            overflowX: 'auto'
+          },
+          noBarOnPhone
+        ]}
       >
         {items.map(item => (
           <Box
             component="li"
             key={item.id}
             data-testid={`${testId}-person`}
-            sx={{
-              position: 'relative',
-              flex: 'none',
-              width: 56,
-              textAlign: 'center'
-            }}
+            sx={{ flex: 'none' }}
           >
             <Tooltip title={item.fullName}>
-              <Box>
-                <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-                  {item.avatar}
-                </Box>
-                <Typography variant="caption" noWrap component="p">
-                  {item.label}
-                </Typography>
-              </Box>
+              <Chip
+                data-testid={`${testId}-remove`}
+                aria-label={item.removeLabel}
+                avatar={item.avatar as ReactElement | undefined}
+                label={item.label}
+                deleteIcon={<Icon icon={Cross} size={14} />}
+                onClick={(event: MouseEvent) => {
+                  onRemove(item.id, event)
+                }}
+                onDelete={(event: MouseEvent) => {
+                  onRemove(item.id, event)
+                }}
+              />
             </Tooltip>
-            <IconAction
-              label={item.removeLabel}
-              data-testid={`${testId}-remove`}
-              onClick={event => {
-                onRemove(item.id, event)
-              }}
-              sx={theme => ({
-                position: 'absolute',
-                top: -4,
-                right: 0,
-                width: 24,
-                height: 24,
-                p: 0,
-                bgcolor: theme.vars.palette.background.paper,
-                border: 1,
-                borderColor: theme.vars.palette.divider,
-                '&:hover': {
-                  bgcolor: theme.vars.palette.action.hover,
-                  [CANNOT_HOVER]: {
-                    bgcolor: theme.vars.palette.background.paper
-                  }
-                }
-              })}
-            >
-              <Icon icon={Cross} size={14} />
-            </IconAction>
           </Box>
         ))}
       </Box>

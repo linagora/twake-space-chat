@@ -24,7 +24,7 @@ test('a person met in a direct chat shows once in the people of a new group', as
   await expect(screen.getByTestId('create-group-people')).toBeVisible()
   const bob = screen
     .getByTestId('create-people-option')
-    .filter({ hasText: '@bob:localhost' })
+    .filter({ hasText: '@bob' })
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
 
   // « People you talk to » and « B » do not both hold him

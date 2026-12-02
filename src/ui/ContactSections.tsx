@@ -24,6 +24,8 @@ export function ContactSections({
   start,
   end,
   isDetailed,
+  ownUserId,
+  noMatchHint,
   recent = []
 }: {
   contacts: readonly Contact[]
@@ -36,6 +38,10 @@ export function ContactSections({
   end?: (contact: Contact) => ReactNode
   /** Rows with the id and the e-mail under the name (the people picker). */
   isDetailed?: boolean
+  /** The user: a person of the same server shows `@localpart` (the picker). */
+  ownUserId?: string
+  /** Under « No contact matches »: how to find who the search does not. */
+  noMatchHint?: string
   /** « People you talk to » (UX-2), over the letters; only before a search. */
   recent?: readonly Contact[]
 }): ReactElement {
@@ -72,6 +78,7 @@ export function ContactSections({
             start={start?.(contact)}
             end={end?.(contact)}
             isDetailed={isDetailed}
+            ownUserId={ownUserId}
             {...rowProps(contact)}
           />
         ))}
@@ -89,6 +96,11 @@ export function ContactSections({
           <Typography variant="body2" color="text.secondary">
             {t('contacts.noMatch')}
           </Typography>
+          {noMatchHint ? (
+            <Typography variant="body2" color="text.secondary">
+              {noMatchHint}
+            </Typography>
+          ) : null}
         </Stack>
       ) : null}
     </>
