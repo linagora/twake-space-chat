@@ -5,8 +5,9 @@ const NAME = '\u0000'
 
 /**
  * What a screen reader says before the message answered, « Reply to {name} »,
- * never shown. Cut around the name so that the name gets a box of its own (a
- * name in Arabic or Hebrew keeps its order). With no name known, « Reply » alone.
+ * hidden from the eye (the ghost draws the name itself, in bold). Cut around
+ * the name so that the name gets a box of its own (a name in Arabic or Hebrew
+ * keeps its order). With no name known, « Reply » alone.
  *
  * Used by: `MessageItem`, `ImageAlbum`.
  */

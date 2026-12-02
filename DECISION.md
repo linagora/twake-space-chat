@@ -9942,7 +9942,7 @@ Updated 2026-11-11: the reviewers of Calendar asked for a cozy-stack intent rath
 - **The dialog**: a progress bar while the attendees are read, then the form. Until Calendar shows it (`readyToUse`), its close button, Escape and a click beside it close the dialog; once shown, only its own close ends it, so a stray key or click never loses what is being written. Calendar hides the close button of Chat when it draws its own (`hideCross`). Inside Twake Space the dialog is on the overlay, as every intent (D111), cozy-interapp listening on the window of the overlay (D158): the former exception to D111, made for the greeting of the embed, no longer applies.
 - **Sign-in, as Drive** (Clément, 2026-11-11, « Se connecter comme Drive »): with the stack of the workplace but the Twake SSO not in the page (usual inside Twake Space, before Drive or the Scribe signed the frame in), the click signs in as the Drive picker does (`MeetingScheduler.signIn`, `WorkplaceStack.signIn`: the hidden frame, then a popup), asked within the click, before any await, so that the browser lets the popup open; the click after a refused hidden frame opens the popup at once. Signed in, the form opens in the dialog; the sign-in refused (popup blocked or closed) or the page still signed out, the tab below opens instead, a link when the browser refuses it. `meeting_form_opened` is tracked at the click either way. « Send an e-mail » signs in the same way since D659.
 - **Without the intent** (no stack of the workplace, or the sign-in above failed), the item opens `/newEvent?attendee=…` of Calendar in a tab, as « Send an e-mail » does without it: the tab opens during the click, then goes to Calendar once the attendees are read, since a tab opened after a request is blocked; a refused tab gets a link in a snackbar. Only `meeting_form_opened` is tracked there: nothing of the tab comes back.
-- The attendees: the other members, by their address in the address book of ToM (`/_twake/addressbook`), one request, read before the form shows. `/_twake/v1/user_info` is not used: it hides the address of a person who keeps it private (D78). The bots and the user are left out, and so is a member the address book does not know (another server, outside the organisation): `missingCount` counts them. Past 50 addresses, nobody is prefilled: a long link can be refused. A failed read opens the empty form; ToM down says so in a toast, and the next opening reads the book again.
+- The attendees: the other members, by their address in the address book of ToM (`/_twake/addressbook`), one request, read before the form shows. `/_twake/v1/user_info` is not used: it hides the address of a person who keeps it private (D78). Corrected 2026-12-02 (D868): the address book applies the same choice, so a member who hides their address is left out too. The bots and the user are left out, and so is a member the address book does not know (another server, outside the organisation): `missingCount` counts them. Past 50 addresses, nobody is prefilled: a long link can be refused. A failed read opens the empty form; ToM down says so in a toast, and the next opening reads the book again.
 - A meeting created closes the dialog and sends one plain `m.text` to the room through the same use case as a typed message: « 📅 » and the title, the date and hours in the language of the sender and the zone of the meeting, named (the zone of the sender when Calendar gives none it knows; an all-day event: its days in UTC, without hours, the end Calendar sends excluded as in RFC 5545, so one day reads as one date), the link of the video conference and the link of the event when there are. It starts with « 📅 » so that a title starting with « / » is never read as a command. No card, no custom event: any client reads it.
 - **Fallback**: Calendar failing, or not showing its form within 30 s (`READY_TIMEOUT_MS`: the stack without `calendar.embedded-app-url`, the page of Calendar failing), closes the dialog, removes its frame and opens `/newEvent?attendee=…` in a tab. That tab is opened without a click of the user: a browser that refuses it gets a link to it, in a snackbar. Once the form shows, there is no limit.
 - **CSP**: the frame of the intent is on the origin of Calendar (`calendar.embedded-app-url` of the stack, the origin of `TWAKE_CALENDAR_URL`), so that origin stays in `frame-src`, on the main page and on `/embed/`, whose overlay holds the dialog inside Twake Space (`docker/40-twake-env.sh`). A stack whose `calendar.embedded-app-url` is on another origin needs it in `CSP_FRAME_SRC`.
@@ -11824,3 +11824,42 @@ Clément asked to remove the banner above a direct message for good, and to put 
 - **Matrix spec** (D418): not concerned, the address book is ToM's.
 - **Risk**: adding a person is found from their info only on a large screen. The profile of a member still saves the name it shows, which may be a nickname.
 - `src/ui/InfoPanel.tsx`, `src/ui/ContactBookAction.tsx`, `src/ui/DirectBanners.tsx`, `src/ui/ChatPaneTop.tsx`; specs `InfoPanel.contactRow.spec.tsx`, `ChatPane.spec.tsx`; e2e `room-header.e2e.ts`, `assistant-privacy.e2e.ts` (nightly).
+
+## D866. A short screen shows more messages, and every quote names its author (asked by Clément, 2026-12-02; amends D470, D782, D861)
+
+A user on a 1080p screen at 150 % (a window of 1267 × 627) saw fewer messages than in the Flutter client. Height was missing, not width. Nothing but the quote changes on a normal screen.
+
+- **Short screen**: at least 769 px wide, at most 700 px tall, with a mouse (`pointer: fine`). Tablets are out: their keyboard shrinks the page, and the layout would switch while typing. It is no setting, and works with Compact or without.
+- **Read receipts**: the avatars of D470 stand beside the bubble, right of the others' and left of the user's own. Reply, « Start a thread » and « … » take their place on hover, on keyboard focus and while the menu is open; nothing moves. Names stay under the bubble; ticks do not change.
+- **Time** (D782): at the end of a one-line text. A text of several lines, or a bubble with reactions, keeps it below.
+- **Thread row**: 28 px instead of 41.
+- **Quote, every screen**: one line, « ↩ **Bob** text ». Clément chose the bold name over the nameless line of D861, and the same quote on every screen. The name never gives way to the text; it is cut past 184 px only.
+- **Measured** in Chromium, Compact, 1267 × 627: a reply with a thread and a reader 198.8 → 128 px, an own one-line message 78 → 40 px. At 1440 × 900 the quote goes from 64 to 44 px, the other boxes measured do not change.
+- **Cost**: where the toolbar takes the place of the avatars, their names no longer show in a tip; « Seen » of the menu lists them.
+- **Not done here**: the one-row Modern composer, and the pinned message as a chip of the header.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/Density/Density.tsx` (`useShort`), `src/ds/MessageBubble/`, `src/ds/ThreadCard/ThreadCard.tsx`, `src/ui/MessageItem.tsx`, `src/ui/ImageAlbum.tsx`; e2e `short-screen-messages.e2e.ts`, `chat.e2e.ts` (nightly).
+
+## D867. The tiles of a call follow its window in the same frame (reported by Clément, 2026-12-02; completes D571, D629)
+
+> « après avoir redimensionné y'a comme un autre tick de redimensionnement »
+
+In Chromium, the tiles were drawn one frame after the window: pulled smaller, a call of four flipped between 2x2 and a clipped column.
+
+- **Tile width**: the `ResizeObserver` of the grid writes it as a CSS property (`--call-tile-width`), before the paint and with no render of React. `flushSync` was tried: right too, but slower than before on a slow processor (9 tiles, CPU / 4, gap between frames p95: 34 ms before, 36 with `flushSync`, 22 now).
+- **Lost release**: a press whose `pointerup` never comes (Chromium with an `alert()` open) ends on `lostpointercapture`; a hover resized the window before.
+- **Not explained**: in Dia, the window out of the tab (D618, D821) grows by itself from 559x500 to 659x600 when it opens. Not seen in Chromium, not changed here. That the flip is what Clément saw in Dia is inferred, not measured.
+- **Matrix spec** (D418): not concerned.
+- **Risk**: jsdom does not resolve `var()`; the specs read the property and the rule that uses it.
+- `src/ds/CallStage/CallStage.tsx`, `src/ds/CallWindow/windowDrag.ts`; specs `CallStage.spec.tsx`, `FloatingCall.spec.tsx`; e2e `calls.e2e.ts` (nightly).
+
+## D868. The dialog of Twake Calendar starts at the size of its form (asked by Clément, 2026-12-02; updates D672, D775)
+
+Clément, on chat-ng: the form of Calendar shows as a dialog inside the dialog of Chat; he wants the content of one dialog only.
+
+- **Size**: the box of the two dialogs of Calendar (a new event, D672; an event to answer, D775) starts at 570 × 680 instead of 900 × 800. 570 is the width Calendar gives its form, and the one linagora/twake-calendar-frontend#2218 asks for (`resize` of cozy-interapp, which still wins). Drive, Mail and Tasks stay at 900 × 800; a phone stays full screen.
+- **One dialog needs #2218**: it draws the form in the page, without a dialog of its own. The Calendar of today keeps 32 px around its form, seen on chat-ng and measured (165 px before). Chat cannot remove it: it is in the page of Calendar.
+- **« More options »** is laid out on 570 px, no longer 900. With #2218 the form asks for more height than the screen has: the frame scrolls as one, « Save » at its end. To settle in Calendar.
+- **Attendees missing on chat-ng** (reported the same day, not changed here): in a room of four, the address book of ToM gave 468 people, 310 with an address, none for the three other members, whose directory entries have one. The code of ToM filters the addresses of the book by the visibility each person chose (D78), the likely cause; their choices were not read. D672 said the book did not hide them.
+- **Matrix spec** (D418): not concerned, no event.
+- `src/ds/IntentDialog/IntentDialog.tsx`, `IntentDialog.spec.tsx`; e2e `schedule-meeting.e2e.ts` (nightly).
