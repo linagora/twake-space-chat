@@ -11734,3 +11734,15 @@ Clément: a message with photos could not be translated from the right click, wh
 - **Matrix spec** (D418): not concerned, nothing is sent to the room.
 - **Risk**: a translation draws the tiles of its album again (ten at most), not the rest of the list; not measured.
 - `src/ui/ImageAlbum.tsx`, `src/ui/AlbumCaption.tsx`, `src/ui/albumToolbar.tsx`; spec `src/ui/ImageAlbum.translate.spec.tsx`; e2e `e2e/tests/scribe.e2e.ts` (nightly).
+
+## D861. No more « Add to contacts » banner; the row is in the Contact info (asked by Clément, 2026-12-02; updates D186, D356, D409, D586, D650, D742)
+
+Clément asked to remove the banner above a direct message for good, and to put « Add to contacts » above « Share contact » in the right panel.
+
+- **Banner**: gone at every width. The bar of notices (D356) keeps its other notices.
+- **Contact info of a direct message**: the row of the profile of a member (`ContactBookAction`, D650), just above « Share contact »: « Add to contacts », then « Remove from contacts ». None without an address book (ToM), nor in the room with the user's assistant. It saves the person's Matrix name, never the name of the room nor a nickname (D409).
+- **On a phone**: the « Add to contacts » item of the « … » stays (D586).
+- **Blocked person, Twake Space**: the row shows there, as in the profile; the banner did not.
+- **Matrix spec** (D418): not concerned, the address book is ToM's.
+- **Risk**: adding a person is found from their info only on a large screen. The profile of a member still saves the name it shows, which may be a nickname.
+- `src/ui/InfoPanel.tsx`, `src/ui/ContactBookAction.tsx`, `src/ui/DirectBanners.tsx`, `src/ui/ChatPaneTop.tsx`; specs `InfoPanel.contactRow.spec.tsx`, `ChatPane.spec.tsx`; e2e `room-header.e2e.ts`, `assistant-privacy.e2e.ts` (nightly).
