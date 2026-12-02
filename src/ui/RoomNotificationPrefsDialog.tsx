@@ -116,7 +116,9 @@ export function RoomNotificationPrefsDialog({
         {t('info.advancedSettings')}
       </ClosableDialogTitle>
       <DialogContent>
-        <Stack gap={2}>
+        {/* twake-mui gives a content no bottom padding (DialogActions would):
+            without its own, the last row sat on the edge */}
+        <Stack gap={2} paddingY={1} paddingBottom={3}>
           {SWITCHES.map(({ key, label, help, testId }) => (
             <ToggleRow
               key={key}

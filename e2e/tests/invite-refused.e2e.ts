@@ -52,7 +52,7 @@ test('an invitation refused by federation shows an error toast and keeps the dia
   await screen.getByPlaceholder('Search contacts').fill('bob')
   const bob = screen
     .getByTestId('add-member-option')
-    .filter({ hasText: '@bob:localhost' })
+    .filter({ hasText: '@bob' })
   await expect(bob).toBeVisible({ timeout: 30_000 })
   await bob.click()
   const submit = screen.getByTestId('add-members-submit')
