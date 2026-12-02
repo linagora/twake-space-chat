@@ -6,6 +6,7 @@
 import { fireEvent, screen } from '@testing-library/react'
 
 import { type RoomInfo } from '@/domain/message'
+import { type Room } from '@/domain/room'
 import { aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
@@ -27,16 +28,18 @@ jest.mock('./useI18n', () => ({
 }))
 
 const ROOM = '!opaque'
+const PAGES = 'https://pages.test'
 const writeText = jest.fn().mockResolvedValue(undefined)
 
 function setup(
   overrides: Partial<RoomInfo> = {},
-  kind: 'discussion' | 'direct' = 'discussion'
+  kind: 'discussion' | 'direct' = 'discussion',
+  room: Partial<Room> = {}
 ): void {
   stubMediaBrowser()
   Object.assign(navigator, { clipboard: { writeText } })
   const repository = new InMemoryChatRepository({
-    rooms: [aRoom({ id: ROOM, name: 'Team', kind })],
+    rooms: [aRoom({ id: ROOM, name: 'Team', kind, ...room })],
     infos: [
       {
         roomId: ROOM,
@@ -55,7 +58,9 @@ function setup(
   repository.syncState = 'ready'
   renderInChatApp(
     withToasts(<InfoPanel roomId={ROOM} onClose={() => undefined} />),
-    repository
+    repository,
+    undefined,
+    { publicPagesUrl: PAGES }
   )
 }
 
@@ -124,4 +129,96 @@ it('the menu copies the link by alias of a group with one', async () => {
   expect(writeText).toHaveBeenCalledWith(
     `${window.location.origin}/rooms/%23team%3Alocalhost`
   )
+})
+
+// Clément, 2026-12-02 (D864): the link is on one line cut by an ellipsis, its
+// whole address kept as text and as title; the invite-only note is told apart
+const isOneLine = (el: HTMLElement): boolean => {
+  const style = window.getComputedStyle(el)
+  return (
+    style.whiteSpace === 'nowrap' &&
+    style.overflow === 'hidden' &&
+    style.textOverflow === 'ellipsis'
+  )
+}
+
+const LINK = `${window.location.origin}/rooms/!opaque?via=localhost`
+const publicRoom = {
+  hasPublicPage: true,
+  isWorldReadable: true,
+  isOpenToAll: true
+}
+
+it('the share link is on one line, cut by an ellipsis', async () => {
+  setup()
+
+  expect(isOneLine(await screen.findByTestId('share-link'))).toBe(true)
+})
+
+it('the share link keeps the whole address as text and shows it on hover', async () => {
+  setup()
+
+  const link = await screen.findByTestId('share-link')
+  expect(link.textContent).toBe(LINK)
+  expect(link.getAttribute('title')).toBe(LINK)
+})
+
+it('the public link is on one line, with the whole address on hover', async () => {
+  setup({}, 'discussion', publicRoom)
+
+  const link = await screen.findByTestId('page-link')
+  expect(isOneLine(link)).toBe(true)
+  expect(link.textContent).toMatch(/^https:\/\/pages\.test\/b\//)
+  expect(link.getAttribute('title')).toBe(link.textContent)
+})
+
+it('the copy button of the share link copies the whole address', async () => {
+  setup()
+
+  fireEvent.click(await screen.findByTestId('link-copy-button'))
+
+  await screen.findByTestId('link-copied')
+  expect(writeText).toHaveBeenCalledWith(LINK)
+})
+
+it('the copy button of the public link copies the whole address', async () => {
+  setup({}, 'discussion', publicRoom)
+
+  const shown = (await screen.findByTestId('page-link')).textContent
+  fireEvent.click(screen.getByTestId('page-link-copy-button'))
+
+  await screen.findByTestId('page-link-copied')
+  expect(writeText).toHaveBeenCalledWith(shown)
+})
+
+it('the invite-only note stays under the link, outside it, with a decorative lock', async () => {
+  setup({ isInviteOnly: true })
+
+  const link = await screen.findByTestId('share-link')
+  const note = screen.getByTestId('share-link-invite-only')
+  expect(link.contains(note)).toBe(false)
+  expect(note.textContent).toBe('info.shareLinkInviteOnly')
+  // The link comes first, the note follows it
+  expect(
+    link.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy()
+  const lock = note.querySelector('svg')
+  expect(lock).not.toBeNull()
+  expect(lock?.closest('[aria-hidden="true"]')).not.toBeNull()
+})
+
+it('the invite-only note is in the secondary text colour', async () => {
+  setup({ isInviteOnly: true })
+
+  await screen.findByTestId('share-link')
+  expect(
+    window.getComputedStyle(screen.getByTestId('share-link-invite-only')).color
+  ).toBe('var(--twake-palette-text-secondary)')
+})
+
+it('a room that is not invite-only shows no note', async () => {
+  setup()
+
+  await screen.findByTestId('share-link')
+  expect(screen.queryByTestId('share-link-invite-only')).toBeNull()
 })
