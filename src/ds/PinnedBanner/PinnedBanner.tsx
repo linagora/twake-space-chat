@@ -218,10 +218,17 @@ function Segments({
 }): ReactElement {
   const first = windowStart(index)
   return (
-    // Clips the strip while it slides, so it stays in its own column
+    // Clips the strip while it slides, so it stays in its own column;
+    // flexShrink 0: a flex child of the button, it would otherwise be
+    // squeezed below 1 px beside a long pin
     <Box
       aria-hidden
-      sx={{ width: 3, alignSelf: 'stretch', overflow: 'hidden' }}
+      sx={{
+        width: 3,
+        flexShrink: 0,
+        alignSelf: 'stretch',
+        overflow: 'hidden'
+      }}
     >
       <Box
         key={first}

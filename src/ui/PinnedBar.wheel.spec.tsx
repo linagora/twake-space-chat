@@ -784,3 +784,20 @@ describe('PinnedBar wheel, a pin reached by the wheel then unpinned', () => {
     expect(entranceNow('any')).toBeNull()
   })
 })
+
+describe('PinnedBar, beside a long pin', () => {
+  it('keeps the stepper column at its width: it does not shrink', async () => {
+    const long: Message = {
+      ...pin('long'),
+      text: `Pin ${'very long text '.repeat(40)}`
+    }
+    await ready('room', [...FIVE.slice(0, 4), long])
+
+    const column = segments()[0]?.parentElement?.parentElement
+    if (!column || column.parentElement !== button())
+      throw new Error('no stepper column')
+    const style = getComputedStyle(column)
+
+    expect(style.flexShrink === '0' || style.flex === 'none').toBe(true)
+  })
+})
