@@ -11745,3 +11745,14 @@ Clément: wherever the mobile app or the React app shows the speech bubble for a
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: none known.
 - `src/ds/icons.tsx`, `src/ui/MessageItem.tsx`; spec `MessageItem.hoverStartThread.spec.tsx`; e2e `hover-start-thread.e2e.ts` (nightly).
+
+## D862. The example images of Personalization are drawn at 80 % (asked by Clément, 2026-12-02; updates D316, D686, completes D261)
+
+The examples took too much room in Settings › Personalization and in the first-run dialog.
+
+- **Frame**: `ds/InertPreview` has `zoom: 0.8`, so every example shrinks alike, with the same content: layout, room list, read receipts, message field, Markdown preview, messages. The radio and the label of a card keep their size.
+- **Why `zoom`**: D261 rules it out for the whole app, whose menus opened away from their button. Nothing opens in an inert example. `transform: scale` would keep the room of the full size.
+- **Measured** (real screens on made-up data): the page goes from 3049 to 2793 px at 1280 px wide, from 4284 to 3861 px at 390 px.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: the smallest text of an example is harder to read; it is decorative and hidden from screen readers. The faint line in the tail of a bubble shows slightly more.
+- `src/ds/InertPreview/InertPreview.tsx`; spec `InertPreview.spec.tsx`; e2e `personalize-new-steps.e2e.ts` (nightly).
