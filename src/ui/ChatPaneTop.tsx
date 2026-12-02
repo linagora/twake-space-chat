@@ -5,7 +5,8 @@ import { Alert, useMediaQuery, useTheme } from '@linagora/twake-mui'
 import { offersAddContact } from '@/domain/conversationView'
 import { type BannerItem, BannerStack } from '@/ds/BannerStack/BannerStack'
 
-import { useAddContactBanner } from './DirectBanners'
+import { contactNameOf } from './ContactBookAction'
+import { useAddContactMenuItem } from './DirectBanners'
 import { useConversationBanner } from './FormerConversations'
 import { PinnedBar } from './PinnedBar'
 import { RoomSearchBand } from './RoomSearchBand'
@@ -31,7 +32,6 @@ export function ChatPaneTop({
   isFramed,
   privacyDialog,
   banners,
-  addContact,
   isDirect,
   isInCall,
   problem,
@@ -49,7 +49,6 @@ export function ChatPaneTop({
   privacyDialog: ReactElement | null
   /** The notices of the assistant's consent. */
   banners: BannerItem[]
-  addContact: Pick<ReturnType<typeof useAddContactBanner>, 'item'>
   isDirect: boolean
   /** In the room's call: the pinned band is left out (Clément, 2026-11-25). */
   isInCall: boolean
@@ -68,11 +67,7 @@ export function ChatPaneTop({
       {privacyDialog}
       <BannerStack
         key={roomId}
-        items={[
-          ...banners,
-          ...(addContact.item ? [addContact.item] : []),
-          ...(elsewhere ? [elsewhere] : [])
-        ]}
+        items={[...banners, ...(elsewhere ? [elsewhere] : [])]}
         previousLabel={t('chat.noticePrevious')}
         nextLabel={t('chat.noticeNext')}
         closeLabel={t('common.close')}
@@ -105,15 +100,15 @@ export function ChatPaneTop({
 }
 
 /**
- * « Add X to contacts » in a direct message: a banner under the header, or
- * on a phone an item of its « … » (D586), and whether the header puts its
- * actions in that « … ».
+ * Whether the header puts its actions in its « … », and on a phone the item
+ * « Add to contacts » of a direct message (D586).
  *
  * How it works: on a phone the name keeps the header: search, the assistant
  * and « Add to contacts » go in its « … » (D473, D586); `offersAddContact`
- * (domain) says whether the room offers it at all.
+ * (domain) says whether the room offers it at all. A larger screen has the
+ * row of the Contact info instead, so the address book is not read.
  *
- * Used by: ChatPane (the header and the bar of notices).
+ * Used by: ChatPane (the header).
  */
 export function useAddContact(
   room: Pick<
@@ -122,33 +117,29 @@ export function useAddContact(
   >,
   isEmbedded: boolean,
   isAssistantRoom: boolean
-): ReturnType<typeof useAddContactBanner> & { isInMenu: boolean } {
+): {
+  menuAction: ReturnType<typeof useAddContactMenuItem>
+  isInMenu: boolean
+} {
   const { userId: ownUserId } = useChatApp()
   const { view, peerId } = room
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
   // A pending view (undefined) has no « … » menu yet: keep the header actions
   const isInMenu = isNarrow && !isEmbedded && Boolean(view)
-  const banner = useAddContactBanner({
-    isOn: offersAddContact({
-      isDirect: room.isDirect,
-      peerId,
-      ownUserId,
-      isPeerBlocked: room.isPeerBlocked,
-      isEmbedded,
-      isAssistantRoom,
-      hasView: view !== null
-    }),
-    isInMenu,
+  const menuAction = useAddContactMenuItem({
+    isOn:
+      isInMenu &&
+      offersAddContact({
+        isDirect: room.isDirect,
+        peerId,
+        ownUserId,
+        isPeerBlocked: room.isPeerBlocked,
+        isEmbedded,
+        isAssistantRoom,
+        hasView: view !== null
+      }),
     userId: peerId ?? '',
     name: contactNameOf(room)
   })
-  return { ...banner, isInMenu }
-}
-
-/** The person's own name, never the name a direct room may carry. */
-function contactNameOf({
-  peer,
-  view
-}: Pick<ConversationRoom, 'peer' | 'view'>): string {
-  return peer?.matrixName ?? peer?.name ?? view?.info.name ?? ''
+  return { menuAction, isInMenu }
 }

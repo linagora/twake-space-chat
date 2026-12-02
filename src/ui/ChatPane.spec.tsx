@@ -1666,101 +1666,35 @@ describe('ChatPane', () => {
     })
 
     describe('on a large screen', () => {
-      it('keeps the banner under the header, not a menu item', async () => {
-        renderPane({ ...DIRECT, contacts: [] })
-
-        const banner = await screen.findByTestId('add-contact-banner')
-        expect(
-          within(banner).getByRole('button', { name: ADD_PEER })
-        ).toBeTruthy()
-        const menu = await openHeaderMenu()
-        expect(
-          within(menu).queryByRole('menuitem', { name: ADD_PEER })
-        ).toBeNull()
-      })
-
-      it('shows neither for someone already in the book', async () => {
-        const { settled } = renderPane({
-          ...DIRECT,
-          contacts: [aContact(PEER, 'Peer', 'contact-peer')]
-        })
-
-        const menu = await openHeaderMenu()
-        await settled()
-        expect(
-          within(menu).queryByRole('menuitem', { name: ADD_PEER })
-        ).toBeNull()
-        expect(screen.queryByTestId('add-contact-banner')).toBeNull()
-      })
-
-      it('still offers it when only someone else is in the book', async () => {
-        renderPane({
-          ...DIRECT,
+      // The Contact info offers it there (InfoPanel.contactRow.spec.tsx), never
+      // the conversation (asked by Clément, 2026-12-02)
+      it.each([
+        { who: 'someone outside the book', contacts: [] },
+        {
+          who: 'someone outside a book that holds another person',
           contacts: [aContact('@carol:test', 'Carol', 'c1')]
-        })
+        },
+        // Contact.contactId: absent for the people of the organisation, whom
+        // the user never added themselves
+        {
+          who: 'someone of the organisation the user never added',
+          contacts: [aContact(PEER, 'Peer')]
+        },
+        {
+          who: 'someone already in the book',
+          contacts: [aContact(PEER, 'Peer', 'contact-peer')]
+        }
+      ])('shows no banner and no menu item for $who', async ({ contacts }) => {
+        const { settled } = renderPane({ ...DIRECT, contacts })
 
-        const banner = await screen.findByTestId('add-contact-banner')
+        const menu = await openHeaderMenu()
+        // The pane alone has no reason left to read the book here: waits
+        // for it only if it is read
+        await settled(false)
+        expect(screen.queryByTestId('add-contact-banner')).toBeNull()
         expect(
-          within(banner).getByRole('button', { name: ADD_PEER })
-        ).toBeTruthy()
-      })
-
-      // Contact.contactId: absent for the people of the organisation, whom
-      // the user never added themselves
-      it('still offers it for someone of the organisation the user never added', async () => {
-        renderPane({ ...DIRECT, contacts: [aContact(PEER, 'Peer')] })
-
-        const banner = await screen.findByTestId('add-contact-banner')
-        expect(
-          within(banner).getByRole('button', { name: ADD_PEER })
-        ).toBeTruthy()
-      })
-
-      it('goes when the user closes the banner, nothing added', async () => {
-        const { directory } = renderPane({ ...DIRECT, contacts: [] })
-
-        const banner = await screen.findByTestId('add-contact-banner')
-        fireEvent.click(
-          within(banner).getByRole('button', { name: 'common.close' })
-        )
-
-        await waitFor(() => {
-          expect(screen.queryByTestId('add-contact-banner')).toBeNull()
-        })
-        expect(await directory.fetchOwnContacts()).toEqual([])
-      })
-
-      it('says nothing has been added before the user asks', async () => {
-        renderPane({ ...DIRECT, contacts: [] })
-
-        await screen.findByTestId('add-contact-banner')
-        expect(screen.queryByText(PEER_ADDED)).toBeNull()
-      })
-
-      it('lets the user close the message that the person was added', async () => {
-        renderPane({ ...DIRECT, contacts: [] })
-
-        fireEvent.click(await screen.findByRole('button', { name: ADD_PEER }))
-        await screen.findByText(PEER_ADDED)
-
-        pressEscape()
-        await waitFor(() => {
-          expect(screen.queryByText(PEER_ADDED)).toBeNull()
-        })
-      })
-
-      it('says in the banner, not in a toast, that the person could not be added', async () => {
-        const { directory } = renderPane({ ...DIRECT, contacts: [] })
-        directory.saveContact = () =>
-          Promise.resolve({ ok: false, error: 'request_failed' })
-
-        const banner = await screen.findByTestId('add-contact-banner')
-        fireEvent.click(within(banner).getByRole('button', { name: ADD_PEER }))
-
-        expect((await within(banner).findByRole('alert')).textContent).toMatch(
-          /^chat\.actionFailed/
-        )
-        expect(screen.getAllByText(/^chat\.actionFailed/)).toHaveLength(1)
+          within(menu).queryByRole('menuitem', { name: ADD_PEER })
+        ).toBeNull()
       })
     })
   })
