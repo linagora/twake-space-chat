@@ -463,6 +463,10 @@
     },
     "note": "Sections separated by lines"
   },
+  "ShareLinkParts": {
+    "status": "no-figma",
+    "note": "Chat only: the address on one line and the invite-only note of the info panel (proposal approved by Clément, 2026-12-02)"
+  },
   "HeroPhoto": {
     "status": "no-figma",
     "note": "Chat only: the picture across the top of the info, as the Telegram reference Clément gave (2026-10-20)"

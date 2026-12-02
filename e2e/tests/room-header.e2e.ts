@@ -1,6 +1,6 @@
 // The header of a conversation (D75, D186): its « … » menu, blocking the
-// other person of a direct message, deleting a chat for oneself, and the
-// banner that adds the other person to the contacts.
+// other person of a direct message, deleting a chat for oneself, and adding
+// the other person to the contacts.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -131,27 +131,43 @@ test('Undo on the Chat deleted notice brings the chat and its history back (D374
   })
 })
 
-test('a direct message with someone outside the contacts offers to add them', async fixtures => {
+test('a user adds the other person of a direct message from their Contact info, with no banner, then removes them', async fixtures => {
   const { screen, app } = fixtures
   const { roomId } = await aliceDirectRoomWithStranger()
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await showRoomInfo(fixtures)
 
-  const banner = screen.getByTestId('add-contact-banner')
-  await expect(banner).toContainText('to contacts', { timeout: 30_000 })
-  await screen.getByTestId('add-contact').click()
-  await expect(banner).toHaveCount(0, { timeout: 30_000 })
+  // A row of the card, just above « Share contact », as in a profile
+  const panel = screen.getByTestId('info-panel')
+  const contact = panel.getByTestId('profile-contact')
+  await expect(contact).toHaveText('Add to contacts', { timeout: 30_000 })
+  const contactBox = await contact.boundingBox()
+  const shareBox = await panel.getByTestId('share-contact').boundingBox()
+  if (!contactBox || !shareBox) throw new Error('a row of the card has no box')
+  expect(Math.abs(contactBox.y + contactBox.height - shareBox.y)).toBeLessThan(
+    2
+  )
+  await expect(screen.getByTestId('add-contact-banner')).toHaveCount(0)
+
+  // On a large screen the « … » of the header does not offer it (D586)
+  await screen.getByTestId('header-more').click()
+  await expect(screen.getByTestId('menu-view-contact')).toBeVisible()
+  await expect(screen.getByTestId('menu-add-contact')).toHaveCount(0)
+  await fixtures.browser.keyboard.press('Escape')
+  await expect(screen.getByTestId('menu-view-contact')).toHaveCount(0)
+
+  await contact.click()
   // A toast confirms it (#571)
   await expect(screen.getByTestId('contact-added')).toContainText(
     'added to your contacts'
   )
+  await expect(contact).toHaveText('Remove from contacts', { timeout: 30_000 })
 
-  // The trimmed menu (D231) no longer holds contacts: the banner did it; a
-  // direct message is deleted from its row only (D317)
-  await screen.getByTestId('header-more').click()
-  await expect(screen.getByTestId('menu-view-contact')).toBeVisible()
-  await expect(screen.getByTestId('menu-contact')).toHaveCount(0)
+  await contact.click()
+  await expect(contact).toHaveText('Add to contacts', { timeout: 30_000 })
+  await expect(screen.getByTestId('add-contact-banner')).toHaveCount(0)
 })
 
 test('on a phone, « Add to contacts » is in the « … » menu of the header, with no banner (D473)', async fixtures => {
@@ -286,46 +302,6 @@ test('a direct room with a blocked person says so, not « Congratulations on you
   await expect(
     screen.getByText('You blocked this person: their messages are hidden.')
   ).toBeVisible()
-})
-
-test('the « add to contacts » banner is a full-width grey bar with a close button', async fixtures => {
-  const { screen, app, browser } = fixtures
-  const { roomId } = await aliceDirectRoomWithStranger()
-  await signIn(fixtures)
-  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-
-  const banner = screen.getByTestId('add-contact-banner')
-  await expect(banner).toBeVisible({ timeout: 30_000 })
-  // The neutral grey of the banner of Library Twake, no colour of an alert
-  const [red, green, blue] = await browser.evaluate(() =>
-    (
-      getComputedStyle(
-        document.querySelector('[data-testid="add-contact-banner"]') ??
-          document.body
-      ).backgroundColor.match(/[\d.]+/g) ?? []
-    ).map(Number)
-  )
-  expect(Math.max(red, green, blue) - Math.min(red, green, blue)).toBeLessThan(
-    16
-  )
-  await banner.getByRole('button', { name: 'Close' }).click()
-  await expect(banner).toHaveCount(0)
-})
-
-test('the « add to contacts » banner says « Add to contacts » without the name of the person', async fixtures => {
-  const { screen, app } = fixtures
-  const { roomId, strangerId } = await aliceDirectRoomWithStranger()
-  await signIn(fixtures)
-  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-
-  const banner = screen.getByTestId('add-contact-banner')
-  await expect(banner).toBeVisible({ timeout: 30_000 })
-  await expect(screen.getByTestId('add-contact')).toHaveText('Add to contacts')
-  // The person is named by the header; the banner never repeats it
-  const localpart = strangerId.slice(1).split(':')[0] ?? strangerId
-  await expect(banner).not.toContainText(localpart)
 })
 
 test('a new room, or one with a short history, offers no « Load earlier messages »', async fixtures => {

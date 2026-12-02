@@ -8,7 +8,8 @@ import {
   useRef,
   useState,
   type ComponentProps,
-  type ReactElement
+  type ReactElement,
+  type ReactNode
 } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
@@ -64,6 +65,7 @@ import { extractLinks } from '@/domain/sharedContent'
 import { TILE } from '@/ds/AlbumGrid/AlbumGrid'
 import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
+import { useShort } from '@/ds/Density/Density'
 import { FileChip } from '@/ds/FileChip/FileChip'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
@@ -698,10 +700,51 @@ function readerRows(
 }
 
 /**
+ * A message that is one line of plain text: on a short screen its time sits
+ * on that line (amends D782). Anything drawn beside the text (a card, a
+ * kind of message that is no text) keeps the time under it.
+ */
+function isTextAlone(
+  message: Message,
+  text: string,
+  hasCard: boolean
+): boolean {
+  return (
+    !hasCard &&
+    !text.includes('\n') &&
+    !message.attachment &&
+    !message.poll &&
+    !message.notice &&
+    !message.undecryptable &&
+    !message.calendarEvent &&
+    !message.location &&
+    !message.question
+  )
+}
+
+/**
+ * Where the seen avatars go: on a short screen, in the slot of the toolbar
+ * beside the bubble (`seen`); everywhere else, and for the names, under the
+ * bubble (`footer`). The one place that decides, for messages and albums.
+ */
+export function useSeenPlacement(
+  readers: readonly MessageReader[],
+  isOwn: boolean
+): { footer: ReactNode; seen: ReactNode } {
+  const isShort = useShort()
+  const { seenStyle } = useDisplayPreferences()
+  const seenBy = <MessageSeenBy readers={readers} isOwn={isOwn} />
+  const isBeside = isShort && seenStyle === 'avatars' && readers.length > 0
+  return isBeside
+    ? { footer: null, seen: seenBy }
+    : { footer: seenBy, seen: undefined }
+}
+
+/**
  * Who stopped reading at this message, in the style chosen (D470); nothing
  * to press, the « Seen » submenu of the message lists them all (D486).
  */
-export function MessageSeenBy({
+function MessageSeenBy({
   readers,
   isOwn
 }: {
@@ -884,6 +927,11 @@ function MessageItemView({
   const time = formatTime(message.sentAt, lang, display.clock)
   // One line in its bubble, with no send or read state
   const isDeleted = message.notice === 'deleted'
+  const isShort = useShort()
+  const seenPlacement = useSeenPlacement(
+    message.lastReadBy ?? [],
+    message.isOwn
+  )
   // Shown in the bubble and read by a screen reader, right after the author
   const forwardedLabel = message.isForwarded ? t('chat.forwardedMessage') : null
   const shieldLabel = shieldLabelOf(message, t)
@@ -927,12 +975,8 @@ function MessageItemView({
     <MessageBubble
       data-testid="message"
       label={label}
-      footer={
-        <MessageSeenBy
-          readers={message.lastReadBy ?? []}
-          isOwn={message.isOwn}
-        />
-      }
+      footer={seenPlacement.footer}
+      seen={seenPlacement.seen}
       thread={
         thread && onOpenThread ? (
           <MessageThreadCard thread={thread} onOpenThread={onOpenThread} />
@@ -972,7 +1016,15 @@ function MessageItemView({
           onShowTranslation={translation.showTranslation}
         />
       }
-      isOneLine={isDeleted}
+      isOneLine={
+        isDeleted ||
+        (isShort &&
+          isTextAlone(
+            message,
+            shown.text,
+            previewHref !== undefined || linkedMessage !== null
+          ))
+      }
       content={
         isDeleted ? (
           <Notice

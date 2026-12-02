@@ -11768,6 +11768,17 @@ On ng `room_list` has a p75 of 6 s, and nothing said where it goes.
 - **Risk**: when no account starts, both marks are set all the same, and a sign-in without a reload counts in `first_rooms`.
 - `src/app/startMarks.ts`, `src/app/session.tsx`, `src/ui/RoomList.tsx`, `src/ui/performanceReport.ts`, `src/application/analytics/events.ts`, `docs/analytics.md`, `docs/performance.md`; specs `performanceReport.spec.ts`, `session.spec.tsx`; e2e `analytics.e2e.ts` (nightly).
 
+## D861. The quote of a reply on one line, its arrow beside the text (asked by Clément, 2026-12-02; amends D834)
+
+« Maybe we can move the arrow of « replied » at the left of the quote text, and remove the « answer to Clément » so it will be smaller. »
+
+- **Change**: the caption « ↩ Reply to {name} » above the ghost is gone. The ghost holds the arrow, then the quoted text, on one line; the text alone is cut by « … », the arrow stays whole. The quote takes 44 px instead of 64 (34 instead of 54 over emoji alone), measured in the app. The quick reactions of the hover come down with it.
+- **Kept**: « Reply to {name} » for screen readers, visually hidden in the quote, so the name of its button does not change; the click to the quoted message (D138); the ghost, its overlap and its gap (D839); albums, deleted and not loaded messages.
+- **Choice made without Clément**: in an Arabic or Hebrew quote the arrow stays at the start of the line of the app, the text reads its own way beside it.
+- **Cost**: the name of the quoted author no longer shows; a click on the quote goes to their message.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ui/replyCaption.ts`; e2e `e2e/tests/chat.e2e.ts`.
+
 ## D862. The example images of Personalization are drawn at 80 % (asked by Clément, 2026-12-02; updates D316, D686, completes D261)
 
 The examples took too much room in Settings › Personalization and in the first-run dialog.
@@ -11791,7 +11802,58 @@ The weekly analytics report of the bot came as run-together text: the bot sent n
 - **Risk**: every table is a stop of the Tab key, a narrow one too.
 - `src/ds/RichText/sanitizeMessageHtml.ts`, `src/ds/RichText/tableStyles.ts`, `src/ds/RichText/RichText.tsx`, `src/ds/PinnedCard/PinnedCard.tsx`; specs `sanitizeMessageHtml.spec.ts`, `RichText.spec.tsx`; e2e `formatting.e2e.ts` (nightly).
 
-## D864. The people picked show in the footer of the picker, the button counts them (asked by Clément, 2026-12-02; updates D256, D480, D321, and the « Select all » of 2026-10-28)
+## D864. The share link and the public link on one line, the invite-only note with a lock (asked by Clément, 2026-12-02; updates D749, D517)
+
+In the info of a room, the address wrapped over three lines or more, cut inside words, and the sentence « Only people invited can open it. » under it looked like the end of the address.
+
+- **The address**: the share link and the public link are each one line cut by an ellipsis. The text stays the whole address, also on hover; the copy button gives the whole address, as before.
+- **The note**: a lock and « Invitation only », in the secondary colour, in the 7 languages. The former sentence was meant to be secondary: `color="text.secondary"` on a Typography sets no colour on MUI 9.
+- **Set aside**: no address, only « Copy link » (D749 asks to show the address); the domain alone (the same text for every room, and a selection by hand copies an incomplete link).
+- **Matrix spec** (D418): nothing new; the link is the one of D749.
+- **Risk**: on a touch screen there is no hover, the copy is the only way to read the whole address. The translations are not reviewed by a native speaker.
+- `src/ds/ShareLinkParts/ShareLinkParts.tsx`, `src/ui/InfoPanel.tsx`; spec `InfoPanel.shareLink.spec.tsx`; e2e `room-info.e2e.ts` (nightly).
+
+## D865. No more « Add to contacts » banner; the row is in the Contact info (asked by Clément, 2026-12-02; updates D186, D356, D409, D586, D650, D742)
+
+Clément asked to remove the banner above a direct message for good, and to put « Add to contacts » above « Share contact » in the right panel.
+
+- **Banner**: gone at every width. The bar of notices (D356) keeps its other notices.
+- **Contact info of a direct message**: the row of the profile of a member (`ContactBookAction`, D650), just above « Share contact »: « Add to contacts », then « Remove from contacts ». None without an address book (ToM), nor in the room with the user's assistant. It saves the person's Matrix name, never the name of the room nor a nickname (D409).
+- **On a phone**: the « Add to contacts » item of the « … » stays (D586).
+- **Blocked person, Twake Space**: the row shows there, as in the profile; the banner did not.
+- **Matrix spec** (D418): not concerned, the address book is ToM's.
+- **Risk**: adding a person is found from their info only on a large screen. The profile of a member still saves the name it shows, which may be a nickname.
+- `src/ui/InfoPanel.tsx`, `src/ui/ContactBookAction.tsx`, `src/ui/DirectBanners.tsx`, `src/ui/ChatPaneTop.tsx`; specs `InfoPanel.contactRow.spec.tsx`, `ChatPane.spec.tsx`; e2e `room-header.e2e.ts`, `assistant-privacy.e2e.ts` (nightly).
+
+## D866. A short screen shows more messages, and every quote names its author (asked by Clément, 2026-12-02; amends D470, D782, D861)
+
+A user on a 1080p screen at 150 % (a window of 1267 × 627) saw fewer messages than in the Flutter client. Height was missing, not width. Nothing but the quote changes on a normal screen.
+
+- **Short screen**: at least 769 px wide, at most 700 px tall, with a mouse (`pointer: fine`). Tablets are out: their keyboard shrinks the page, and the layout would switch while typing. It is no setting, and works with Compact or without.
+- **Read receipts**: the avatars of D470 stand beside the bubble, right of the others' and left of the user's own. Reply, « Start a thread » and « … » take their place on hover, on keyboard focus and while the menu is open; nothing moves. Names stay under the bubble; ticks do not change.
+- **Time** (D782): at the end of a one-line text. A text of several lines, or a bubble with reactions, keeps it below.
+- **Thread row**: 28 px instead of 41.
+- **Quote, every screen**: one line, « ↩ **Bob** text ». Clément chose the bold name over the nameless line of D861, and the same quote on every screen. The name never gives way to the text; it is cut past 184 px only.
+- **Measured** in Chromium, Compact, 1267 × 627: a reply with a thread and a reader 198.8 → 128 px, an own one-line message 78 → 40 px. At 1440 × 900 the quote goes from 64 to 44 px, the other boxes measured do not change.
+- **Cost**: where the toolbar takes the place of the avatars, their names no longer show in a tip; « Seen » of the menu lists them.
+- **Not done here**: the one-row Modern composer, and the pinned message as a chip of the header.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/Density/Density.tsx` (`useShort`), `src/ds/MessageBubble/`, `src/ds/ThreadCard/ThreadCard.tsx`, `src/ui/MessageItem.tsx`, `src/ui/ImageAlbum.tsx`; e2e `short-screen-messages.e2e.ts`, `chat.e2e.ts` (nightly).
+
+## D867. The tiles of a call follow its window in the same frame (reported by Clément, 2026-12-02; completes D571, D629)
+
+> « après avoir redimensionné y'a comme un autre tick de redimensionnement »
+
+In Chromium, the tiles were drawn one frame after the window: pulled smaller, a call of four flipped between 2x2 and a clipped column.
+
+- **Tile width**: the `ResizeObserver` of the grid writes it as a CSS property (`--call-tile-width`), before the paint and with no render of React. `flushSync` was tried: right too, but slower than before on a slow processor (9 tiles, CPU / 4, gap between frames p95: 34 ms before, 36 with `flushSync`, 22 now).
+- **Lost release**: a press whose `pointerup` never comes (Chromium with an `alert()` open) ends on `lostpointercapture`; a hover resized the window before.
+- **Not explained**: in Dia, the window out of the tab (D618, D821) grows by itself from 559x500 to 659x600 when it opens. Not seen in Chromium, not changed here. That the flip is what Clément saw in Dia is inferred, not measured.
+- **Matrix spec** (D418): not concerned.
+- **Risk**: jsdom does not resolve `var()`; the specs read the property and the rule that uses it.
+- `src/ds/CallStage/CallStage.tsx`, `src/ds/CallWindow/windowDrag.ts`; specs `CallStage.spec.tsx`, `FloatingCall.spec.tsx`; e2e `calls.e2e.ts` (nightly).
+
+## D868. The people picked show in the footer of the picker, the button counts them (asked by Clément, 2026-12-02; updates D256, D480, D321, and the « Select all » of 2026-10-28)
 
 The first pick pushed the rows down under the pointer, and the strip, « Selected users: n » and the ticks said the same thing. Clément approved a mockup.
 

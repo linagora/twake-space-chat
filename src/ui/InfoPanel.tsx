@@ -49,12 +49,14 @@ import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ClampedText, PanelCard, PanelSurface } from '@/ds/PanelCard/PanelCard'
 import { HeroName } from '@/ds/PanelHero/PanelHero'
+import { InviteOnlyNote, LinkLine } from '@/ds/ShareLinkParts/ShareLinkParts'
 import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
 import { HERO_AVATAR_SIZE } from '@/ds/heroAvatar'
 import { NotificationsOff } from '@/ds/icons'
 
 import { AccessLine } from './AccessLine'
+import { ContactBookAction, contactNameOf } from './ContactBookAction'
 import { JumpToDate } from './JumpToDate'
 import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
@@ -500,6 +502,21 @@ export function InfoPanel({
               person={person ?? null}
               blockTestId="block-user"
               onFailed={setBlockProblem}
+              contactAction={
+                assistant.isRoom(info.roomId) ? undefined : (
+                  <ContactBookAction
+                    userId={contact.userId}
+                    name={contactNameOf({ peer: contact, view })}
+                    onFailed={error => {
+                      setBlockProblem(
+                        t('chat.actionFailed', {
+                          reason: describeError(t, error)
+                        })
+                      )
+                    }}
+                  />
+                )
+              }
             />
             {permissions?.canEncrypt ? (
               <PanelSurface>
@@ -556,16 +573,12 @@ export function InfoPanel({
                       title: t('info.shareLink'),
                       content: (
                         <>
-                          <span data-testid="share-link">{shareLink}</span>
+                          <LinkLine testId="share-link" address={shareLink} />
                           {/* The link alone lets nobody in (D749) */}
                           {info.isInviteOnly ? (
-                            <Typography
-                              variant="body2"
-                              color="text.secondary"
-                              component="p"
-                            >
-                              {t('info.shareLinkInviteOnly')}
-                            </Typography>
+                            <InviteOnlyNote
+                              label={t('info.shareLinkInviteOnly')}
+                            />
                           ) : null}
                         </>
                       ),
@@ -586,9 +599,11 @@ export function InfoPanel({
                 ? [
                     {
                       title: t('info.publicLink'),
-                      // Text, as the share link: it wraps rather than overflow
                       content: (
-                        <span data-testid="page-link">{publicLink.link}</span>
+                        <LinkLine
+                          testId="page-link"
+                          address={publicLink.link}
+                        />
                       ),
                       action: (
                         <CopyAction

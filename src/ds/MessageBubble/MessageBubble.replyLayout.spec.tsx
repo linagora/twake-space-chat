@@ -4,11 +4,13 @@
 // (Clément, 2026-11-28: its shadow is the one of any bubble); an emoji-only
 // reply (no bubble) overlaps nothing and draws nothing; the ghost of
 // someone else starts past the avatar column; the quick reactions of the hover
-// move above the quote. Between the bubble and the ghost it covers, a gap that
+// move right above the quote, one line of text high since its caption is no
+// longer shown (Clément, 2026-12-02); the quoted author, in the same line
+// between the arrow and the text, on every screen. Between the bubble and the ghost it covers, a gap that
 // shows the wallpaper of the conversation, never a flat colour nor a line
 // (Clément, 2026-11-28). Only declared styles are read, no layout: what shows
 // on screen (the contour of the gap) is for the e2e test and the screenshots.
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
 import { Box } from '@linagora/twake-mui'
@@ -16,6 +18,7 @@ import { Box } from '@linagora/twake-mui'
 import { MessageHoverReactions } from '@/ds/MessageToolbar/MessageToolbar'
 import { wallpaper } from '@/ds/wallpaper'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { arrowOf, ghostOf, nameOf } from '@/test/replyQuote'
 
 import { MessageBubble, type MessageBubbleProps } from './MessageBubble'
 
@@ -130,13 +133,11 @@ const columnGap = (): number =>
 const rowBottom = (): string =>
   styleOf(screen.getByTestId('message-hover-reactions'), 'bottom')
 
-/** From the top of the caption to the top of the bubble. */
+/** From the top of the ghost, all the quote shows, to the top of the bubble. */
 function quoteAboveBubble(): number {
-  const [caption, ghost] = [...quote().children] as [Element, Element]
+  const ghost = ghostOf(quote())
   return (
     [
-      [caption, 'line-height'],
-      [caption, 'margin-bottom'],
       [ghost, 'padding-top'],
       [ghost, 'line-height'],
       [ghost, 'padding-bottom'],
@@ -155,17 +156,19 @@ afterEach(() => {
 })
 
 describe('the quick reactions of the hover', () => {
+  // One line of 18 px and the 8 px over it, then what shows under it: 6 px
+  // over the bubble, or 8 px and the gap of the column with no overlap
   it.each([
-    ['a reply', reply],
-    ['an own reply', { ...reply, isOwn: true }],
-    ['an emoji-only reply', emojiReply]
-  ])('stand just above the quote of %s', (_, props) => {
+    ['a reply', reply, 18 + 8 + 6],
+    ['an own reply', { ...reply, isOwn: true }, 18 + 8 + 6],
+    ['an emoji-only reply', emojiReply, 18 + 8 + 8 + 4]
+  ])('stand just above the quote of %s', (_, props, height) => {
     renderBubble(props)
 
     expect(rowBottom()).toMatch(/^calc\(100% \+ /)
     // Above the quote, and touching it: the pointer reaches them (D493)
-    expect(px(rowBottom())).toBe(quoteAboveBubble())
-    expect(quoteAboveBubble()).toBeGreaterThan(0)
+    expect(px(rowBottom())).toBe(height)
+    expect(quoteAboveBubble()).toBe(height)
   })
 
   it('stay on top of the bubble of a message that answers nothing', () => {
@@ -226,6 +229,107 @@ describe('inside Twake Space, the line around a reply', () => {
 })
 
 describe('the ghost bubble of a reply', () => {
+  it('keeps its measures: small text on one line, cut by an ellipsis', () => {
+    renderBubble(reply)
+    const ghost = ghostOf(quote())
+
+    expect(px(styleOf(ghost, 'font-size'))).toBe(13)
+    expect(px(styleOf(ghost, 'line-height'))).toBe(18)
+    expect(styleOf(ghost, 'max-width')).toContain('460px')
+  })
+
+  it('cuts the quoted text alone by an ellipsis, the arrow always whole', () => {
+    renderBubble(reply)
+    const ghost = ghostOf(quote())
+    const text = within(ghost).getByText('Who brings the cake?')
+
+    expect(styleOf(text, 'white-space')).toBe('nowrap')
+    expect(styleOf(text, 'overflow')).toBe('hidden')
+    expect(styleOf(text, 'text-overflow')).toBe('ellipsis')
+    expect(styleOf(arrowOf(ghost), 'flex-shrink')).toBe('0')
+  })
+
+  it('holds the arrow, the author and the text side by side on one line', () => {
+    renderBubble(reply)
+    const ghost = ghostOf(quote())
+    const name = nameOf(ghost, 'Bob')
+    const text = within(ghost).getByText('Who brings the cake?')
+
+    expect(styleOf(ghost, 'display')).toBe('flex')
+    expect(styleOf(ghost, 'flex-direction')).not.toBe('column')
+    expect(styleOf(ghost, 'flex-wrap')).not.toBe('wrap')
+    const arrow = arrowOf(ghost)
+    for (const [one, other] of [
+      [arrow, name],
+      [arrow, text],
+      [name, text],
+      [text, name]
+    ] as [HTMLElement, HTMLElement][])
+      expect(one.contains(other)).toBe(false)
+  })
+
+  it('never shrinks the author, whatever the length of the text: the text alone gives way', () => {
+    renderBubble({
+      quote: {
+        author: 'Bob',
+        text: 'Two more issues on keyboard navigation: on the list screen, press the arrow keys and the focus jumps'
+      }
+    })
+    const ghost = ghostOf(quote())
+    const name = nameOf(ghost, 'Bob')
+    const text = within(ghost).getByText(/^Two more issues/)
+
+    // jsdom has no layout: the name keeps its width in the flex line (it
+    // cannot shrink, nor be cut by its own overflow below its content)...
+    expect(styleOf(name, 'flex-shrink')).toBe('0')
+    // ...and the text box can shrink below its content, cut by an ellipsis
+    expect(styleOf(text, 'flex-shrink')).not.toBe('0')
+    expect(['0', '0px']).toContain(styleOf(text, 'min-width') || '0')
+    expect(styleOf(text, 'overflow')).toBe('hidden')
+    expect(styleOf(text, 'text-overflow')).toBe('ellipsis')
+  })
+
+  it('caps the author by a length, never by a share of the ghost: a short text leaves a normal name whole', () => {
+    renderBubble({ quote: { author: 'Alexandre', text: 'ok' } })
+    const ghost = ghostOf(quote())
+    const name = nameOf(ghost, 'Alexandre')
+    let cap = ''
+    for (let box: Element | null = name; box; box = box.parentElement) {
+      cap = styleOf(box, 'max-width')
+      if (cap || box === ghost) break
+    }
+
+    // The ghost fits its content: a % of it is a % of "ok" and the name is cut
+    expect(cap).not.toContain('%')
+    // A name of 40 characters at 13 px and more shows whole; 200 px at most
+    // leaves the text some room in a column of 260 px
+    expect(px(cap)).toBeGreaterThan(120)
+    expect(px(cap)).toBeLessThanOrEqual(200)
+  })
+
+  it('cuts a very long author by an ellipsis, so that it pushes neither the text nor the ghost out of 460 px', () => {
+    renderBubble({
+      quote: { author: 'B'.repeat(200), text: 'Who brings the cake?' }
+    })
+    const ghost = ghostOf(quote())
+    const name = nameOf(ghost, 'B'.repeat(200))
+    const up = (property: string): string => {
+      for (let box: Element | null = name; box; box = box.parentElement) {
+        const value = styleOf(box, property)
+        if (value) return value
+        if (box === ghost) break
+      }
+      return ''
+    }
+
+    expect(up('white-space')).toBe('nowrap')
+    expect(up('overflow')).toBe('hidden')
+    expect(up('text-overflow')).toBe('ellipsis')
+    // A cap of its own: the arrow and the text keep their place in 460 px
+    expect(up('max-width')).toMatch(/\d/)
+    expect(styleOf(ghost, 'max-width')).toContain('460px')
+  })
+
   it.each([
     ['of someone else', false],
     ['of the user', true]

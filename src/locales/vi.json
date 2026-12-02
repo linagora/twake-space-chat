@@ -391,7 +391,7 @@
     "publicLink": "Liên kết công khai",
     "description": "Mô tả",
     "shareLink": "Chia sẻ liên kết",
-    "shareLinkInviteOnly": "Chỉ người được mời mới mở được.",
+    "shareLinkInviteOnly": "Chỉ dành cho người được mời",
     "linkCopied": "Đã sao chép liên kết",
     "linkRefused": "Trình duyệt từ chối sao chép liên kết",
     "copy": "Sao chép",
