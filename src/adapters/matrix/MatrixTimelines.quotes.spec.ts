@@ -147,7 +147,7 @@ async function setup({
   const asked: string[] = []
   let failure: Error | null = null
   let gate = Promise.resolve()
-  let gated = /^/
+  let gated = /./
   const paths: string[] = []
 
   const answerMembers = (path: string): unknown => {
@@ -195,7 +195,8 @@ async function setup({
       const error = failure
       const turn = asked.length
       if (gated.test(path)) await gate
-      if (isStaggered) await new Promise(next => setTimeout(next, turn * 2))
+      if (isStaggered)
+        await new Promise(resolve => setTimeout(resolve, turn * 2))
       if (error) throw error
       return answer(path)
     })
@@ -237,7 +238,7 @@ async function setup({
     failWith: error => {
       failure = error
     },
-    hold: (held = /^/) => {
+    hold: (held = /./) => {
       gated = held
       let release = (): void => undefined
       gate = new Promise(resolve => {

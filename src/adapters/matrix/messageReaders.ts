@@ -1,4 +1,4 @@
-import { type MatrixEvent, type Room } from 'matrix-js-sdk'
+import { type MatrixClient, type MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { type MessageReader } from '@/domain/message'
 
@@ -166,4 +166,16 @@ export function lastThreadReadersOf(
     placed.set(stopId, [...(placed.get(stopId) ?? []), id])
   }
   return placed
+}
+
+export function readMessageReaders(
+  client: MatrixClient,
+  roomId: string,
+  messageId: string
+): MessageReader[] {
+  const room = client.getRoom(roomId)
+  const event = room?.findEventById(messageId)
+  const userId = client.getUserId()
+  if (!room || !event) return []
+  return readersOf(room, event, userId ?? null).map(id => toReader(room, id))
 }
