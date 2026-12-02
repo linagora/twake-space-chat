@@ -19,6 +19,28 @@ import {
 
 import { RichText } from './RichText'
 
+describe('RichText tables', () => {
+  it('shows the table of a message as a table, with its headers and its cells', () => {
+    render(
+      <RichText
+        html="<p>Status</p><table><thead><tr><th>Name</th><th>State</th></tr></thead><tbody><tr><td>dev</td><td>up</td></tr><tr><td>ng</td><td>down</td></tr></tbody></table>"
+        text="Status"
+      />
+    )
+
+    const table = within(screen.getByRole('table'))
+    expect(
+      table.getAllByRole('columnheader').map(header => header.textContent)
+    ).toEqual(['Name', 'State'])
+    expect(table.getAllByRole('cell').map(cell => cell.textContent)).toEqual([
+      'dev',
+      'up',
+      'ng',
+      'down'
+    ])
+  })
+})
+
 describe('RichText links', () => {
   it('leaves a web link unfollowed once the caller opened it elsewhere', () => {
     const onWebLinkClick = jest.fn((href: string) => href.includes('meet'))

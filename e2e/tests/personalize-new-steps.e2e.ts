@@ -16,6 +16,13 @@ afterEach(async ({ browser }) => {
  */
 test('a user who did the first run before the update sees only the new steps, once', async fixtures => {
   const { app, browser, screen } = fixtures
+  // The scale the browser draws the first element of a test id at
+  const scaleOf = (testId: string): Promise<number> =>
+    browser.evaluate(
+      id =>
+        document.querySelector(`[data-testid="${id}"]`)?.currentCSSZoom ?? 0,
+      testId
+    )
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
@@ -37,6 +44,9 @@ test('a user who did the first run before the update sees only the new steps, on
   // Read receipts: one card per choice, each with its live preview
   await expect(screen.getByTestId('seen-style-preview')).toHaveCount(3)
   await expect(screen.getByTestId('preview-seen-names')).toHaveCount(1)
+  // Drawn 20 % smaller (Clément, 2026-12-02), the radio at its own size
+  expect(await scaleOf('preview-message')).toBeCloseTo(0.8)
+  expect(await scaleOf('personalize-seen-names')).toBe(1)
   await screen.getByTestId('personalize-seen-names').click()
   await expect(screen.getByTestId('personalize-seen-names')).toBeChecked()
   await expectNoAxeViolations(browser)
@@ -66,6 +76,9 @@ test('a user who did the first run before the update sees only the new steps, on
   await expect(screen.getByTestId('seen-style-names')).toBeChecked()
   await expect(screen.getByTestId('composer-style-classic')).toBeChecked()
   await expect(screen.getByTestId('align-left')).toBeChecked()
+  // The same smaller examples as in the dialog
+  expect(await scaleOf('preview-message')).toBeCloseTo(0.8)
+  expect(await scaleOf('seen-style-names')).toBe(1)
 
   // Once: the next load, here or on another browser of the account, is quiet
   await app.open('/')

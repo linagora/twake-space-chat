@@ -16,9 +16,10 @@ import { CreatePage } from './CreatePage'
  * Need (AGENTS.md « Create », D187, D365): the Create page opened by the pen
  * of the list lists the contacts A to Z, each opening its direct room. When
  * it cannot be opened the user is told why, under the header: an account
- * nobody holds says which id to check or delete, any other failure says the
- * conversation could not be opened. While one opens, that row alone waits:
- * a server that never answers must not hold the whole list.
+ * nobody holds says which id to check (nothing can be deleted there), a server
+ * that does not answer says to check the id or try later, any other failure
+ * says the conversation could not be opened. While one opens, that row alone
+ * waits: a server that never answers must not hold the whole list.
  */
 
 const mockNavigate = jest.fn()
@@ -88,7 +89,20 @@ describe('the Create page opened by the pen, a contact pressed', () => {
     )
   })
 
-  it('says no account answers to that id, when nobody holds it', async () => {
+  it('says the server of the person does not answer, when it cannot be reached', async () => {
+    const roomManagement = new InMemoryRoomManagement()
+    roomManagement.unreachableUsers.add(VEXMIRA.userId)
+    await renderPage(roomManagement)
+
+    fireEvent.click(await rowOf('Vexmira Quill'))
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      "This person's server does not answer: check the ID, or try again later."
+    )
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it('says no account answers to that id, and proposes no deletion, when nobody holds it', async () => {
     const roomManagement = new InMemoryRoomManagement()
     roomManagement.unknownUsers.add(VEXMIRA.userId)
     await renderPage(roomManagement)
@@ -96,7 +110,7 @@ describe('the Create page opened by the pen, a contact pressed', () => {
     fireEvent.click(await rowOf('Vexmira Quill'))
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'No account answers to @vexmira:localhost: check the ID, or delete this contact.'
+      'No account answers to @vexmira:localhost: check the ID.'
     )
     expect(mockNavigate).not.toHaveBeenCalled()
   })

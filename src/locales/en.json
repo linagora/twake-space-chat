@@ -1347,6 +1347,7 @@
     "inviteFailed": "The invitation could not be sent.",
     "openFailed": "The conversation could not be opened.",
     "unknownUser": "No account answers to %{id}: check the ID, or delete this contact.",
+    "unknownAccount": "No account answers to %{id}: check the ID.",
     "deleteContact": "Delete",
     "sent": "Invitations sent",
     "status": {
@@ -1423,6 +1424,7 @@
     "unknown": "Something went wrong.",
     "chat_start_failed": "The chat could not start. Reload the page.",
     "unknown_user": "No account answers to this Matrix ID.",
+    "server_unreachable": "This person's server does not answer: check the ID, or try again later.",
     "federation_restricted": "Unable to invite this user. Communication between your servers is restricted.",
     "invite_rejected": "Unable to add this user. The server rejected the invitation",
     "request_failed": "The server did not accept the request.",

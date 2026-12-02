@@ -58,6 +58,8 @@ export class InMemoryRoomManagement implements RoomManagement {
   #error: RoomManagementError | null = null
   /** The accounts nobody holds: a direct room or an invitation is refused. */
   readonly unknownUsers = new Set<string>()
+  /** The people whose server does not answer: refused as well, for now. */
+  readonly unreachableUsers = new Set<string>()
 
   constructor(private readonly userId = '@me:test') {}
 
@@ -177,6 +179,8 @@ export class InMemoryRoomManagement implements RoomManagement {
     if (this.#error) return Promise.resolve({ ok: false, error: this.#error })
     if (this.unknownUsers.has(userId))
       return Promise.resolve({ ok: false, error: 'unknown_user' })
+    if (this.unreachableUsers.has(userId))
+      return Promise.resolve({ ok: false, error: 'server_unreachable' })
     if (this.directWith.includes(userId))
       return Promise.resolve({ ok: true, roomId: `!dm-${userId}` })
     this.directWith.push(userId)
@@ -246,6 +250,8 @@ export class InMemoryRoomManagement implements RoomManagement {
   ): Promise<Result<RoomManagementError>> {
     if (this.unknownUsers.has(userId))
       return Promise.resolve({ ok: false, error: 'unknown_user' })
+    if (this.unreachableUsers.has(userId))
+      return Promise.resolve({ ok: false, error: 'server_unreachable' })
     const known = (this.members.get(roomId) ?? []).find(
       member => member.userId === userId
     )
