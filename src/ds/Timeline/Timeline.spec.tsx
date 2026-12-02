@@ -3,6 +3,7 @@ import { act, fireEvent, screen } from '@testing-library/react'
 import { createRef, Profiler } from 'react'
 
 import { itShowsItsBarWhileScrolling } from '@/test/barShownOnScroll'
+import { px } from '@/test/cssPx'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { moveToBottom, Timeline } from './Timeline'
@@ -27,6 +28,16 @@ function renderTimeline(count: number | null, onClick = jest.fn()): void {
       <p>hello</p>
     </Timeline>
   )
+}
+
+/**
+ * A computed length in px. jsdom keeps `calc(2 * var(--twake-spacing))` as
+ * written, one unit being `var(--twake-spacing)` alone: 8 px a unit.
+ */
+function length(value: string): number {
+  if (value === 'var(--twake-spacing)') return 8
+  const spacing = /^calc\(([\d.]+) \* var\(--twake-spacing\)\)$/.exec(value)
+  return spacing ? Number(spacing[1]) * 8 : px(value || '0')
 }
 
 /** A ResizeObserver whose report the test sends; returns that report. */
@@ -425,6 +436,43 @@ describe('Timeline', () => {
         expect(document.activeElement).toBe(first)
       }
     )
+  })
+
+  // Need of 2026-12-02 (Clément): the band between the last message and the
+  // message field was too tall, the list and its content each adding their own
+  it('keeps 8 px under the last message, the composer brings the rest, and 16 px at the top', () => {
+    renderTimeline(null)
+    const list = screen.getByTestId('timeline')
+    /** The padding of the list and of all that holds the message in it. */
+    const space = (side: 'paddingTop' | 'paddingBottom'): number => {
+      let total = length(getComputedStyle(list)[side])
+      let node = screen.getByText('hello').parentElement
+      while (node && node !== list) {
+        total += length(getComputedStyle(node)[side])
+        node = node.parentElement
+      }
+      return total
+    }
+
+    expect(space('paddingTop')).toBe(16)
+    expect(space('paddingBottom')).toBe(8)
+  })
+
+  it('keeps as much space at the top and at the bottom of a centred list', () => {
+    renderWithTheme(
+      <Timeline
+        label="Messages"
+        scroller={createRef()}
+        atBottom={{ current: true }}
+        isCentered
+      >
+        <p>hello</p>
+      </Timeline>
+    )
+    const style = getComputedStyle(screen.getByTestId('timeline'))
+
+    expect(length(style.paddingTop)).toBe(16)
+    expect(length(style.paddingBottom)).toBe(16)
   })
 
   it('counts the messages that came below', () => {
