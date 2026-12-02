@@ -5,7 +5,14 @@
 // 85 % the list jumps by 10 px at every frame, with nobody touching it. There
 // the skipping is off; everywhere else nothing changes.
 import { renderWithTheme } from '@/test/renderWithTheme'
-import { containKeywords, skippingOf } from '@/test/skippedOffScreen'
+import {
+  CHROMIUM,
+  containKeywords,
+  SAFARI_17,
+  SAFARI_18_3,
+  SAFARI_26,
+  skippingOf
+} from '@/test/skippedOffScreen'
 
 import { RoomRow } from './RoomRow'
 
@@ -39,7 +46,7 @@ describe('RoomRow, off-screen skipping', () => {
   ])(
     '%s is skipped off screen at %s outside an affected WebKit',
     (_n, props, px) => {
-      expect(skippingOf(rowOf(props), false)).toMatchObject({
+      expect(skippingOf(rowOf(props), CHROMIUM)).toMatchObject({
         contentVisibility: 'auto',
         containIntrinsicSize: `auto ${px}`
       })
@@ -47,27 +54,38 @@ describe('RoomRow, off-screen skipping', () => {
   )
 
   it('is drawn whole, never skipped, in an affected WebKit', () => {
-    expect(skippingOf(rowOf({}), true).contentVisibility).toBe('visible')
+    expect(skippingOf(rowOf({}), SAFARI_18_3).contentVisibility).toBe('visible')
   })
 
   it('names the affected WebKit by CSS alone, with one @supports rule', () => {
-    expect(skippingOf(rowOf({}), false).supportsConditions).toEqual([
-      '(font: -apple-system-body) and (not (anchor-name: --a))'
+    expect(skippingOf(rowOf({}), CHROMIUM).supportsConditions).toEqual([
+      '(font: -apple-system-body) and (content-visibility: auto) and (not (anchor-name: --a))'
     ])
   })
 
   // `content-visibility: auto` also gives layout, style and paint containment
-  // (stacking context, whole-pixel placement, clip: D410, D781): turning the
+  // (stacking context, whole-pixel placement, clip: D492, D410): turning the
   // skipping off must not lose it.
   it('keeps layout, style and paint containment of the row in an affected WebKit', () => {
-    expect(containKeywords(skippingOf(rowOf({}), true).contain)).toEqual([
-      'layout',
-      'paint',
-      'style'
-    ])
+    expect(containKeywords(skippingOf(rowOf({}), SAFARI_18_3).contain)).toEqual(
+      ['layout', 'paint', 'style']
+    )
   })
 
   it('declares no containment of its own of the row elsewhere', () => {
-    expect(skippingOf(rowOf({}), false).contain).toBe('')
+    expect(skippingOf(rowOf({}), CHROMIUM).contain).toBe('')
+  })
+
+  // Safari 16 and 17 know no `content-visibility`: a `contain` of ours would
+  // clip what overflows (the quick reactions) and make it unclickable.
+  it('declares no containment in a WebKit that knows no content-visibility', () => {
+    expect(skippingOf(rowOf({}), SAFARI_17).contain).toBe('')
+  })
+
+  it('keeps the skipping in a WebKit that knows anchor-name', () => {
+    expect(skippingOf(rowOf({}), SAFARI_26)).toMatchObject({
+      contentVisibility: 'auto',
+      contain: ''
+    })
   })
 })

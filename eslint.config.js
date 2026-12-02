@@ -126,7 +126,8 @@ const BASE_SYNTAX = [
 // Apart so that ds/skipOffScreen.ts and the specs, which write the value, keep
 // the rest
 const SKIP_OFF_SCREEN = {
-  selector: 'Property[key.name="contentVisibility"][value.value="auto"]',
+  selector:
+    'Property:matches([key.name="contentVisibility"], [key.value=/^content-?visibility$/i])',
   message:
     'Use skipOffScreen() of ds/skipOffScreen: an older Safari makes a list jump when the page is zoomed out.'
 }
@@ -373,9 +374,13 @@ export default defineConfig(
     rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
   },
   {
-    // The one place, and the specs that expect it, that say
-    // `contentVisibility: 'auto'`
-    files: ['src/ds/skipOffScreen.ts', '**/*.spec.{ts,tsx}'],
+    // The one place that writes `contentVisibility`, and the specs that expect
+    // it with their helper
+    files: [
+      'src/ds/skipOffScreen.ts',
+      'src/ds/**/*.skipOffScreen.spec.tsx',
+      'src/test/skippedOffScreen.ts'
+    ],
     rules: { 'no-restricted-syntax': ['error', ...BASE_SYNTAX] }
   },
   {

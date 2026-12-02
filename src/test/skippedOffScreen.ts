@@ -3,9 +3,56 @@
 // `@supports`, so the engine is chosen by the spec.
 
 /** The condition that recognises a WebKit that puts back the remembered size
- * of a skipped element without the page zoom (18.2 to 18.4), by CSS alone. */
+ * of a skipped element without the page zoom (18.2 to 18.4), by CSS alone:
+ * Apple's font keyword (WebKit), `content-visibility` known (Safari 16 and 17
+ * do not know it: they get no `contain` from us), `anchor-name` unknown
+ * (known in the WebKit 18.5 of Playwright and in 26; Safari 18.5 as Apple
+ * ships it was not tested). */
 export const AFFECTED_WEBKIT =
-  '(font: -apple-system-body) and (not (anchor-name: --a))'
+  '(font: -apple-system-body) and (content-visibility: auto) and (not (anchor-name: --a))'
+
+/** What an engine knows, by the three features the condition tests. */
+export interface Engine {
+  appleFont: boolean
+  skipsOffScreen: boolean
+  anchorName: boolean
+}
+
+export const CHROMIUM: Engine = {
+  appleFont: false,
+  skipsOffScreen: true,
+  anchorName: true
+}
+export const SAFARI_17: Engine = {
+  appleFont: true,
+  skipsOffScreen: false,
+  anchorName: false
+}
+export const SAFARI_18_3: Engine = {
+  appleFont: true,
+  skipsOffScreen: true,
+  anchorName: false
+}
+export const SAFARI_26: Engine = {
+  appleFont: true,
+  skipsOffScreen: true,
+  anchorName: true
+}
+
+const FEATURES: Record<string, keyof Engine> = {
+  font: 'appleFont',
+  'content-visibility': 'skipsOffScreen',
+  'anchor-name': 'anchorName'
+}
+
+/** Whether the engine matches a condition made of `and` and `(not (…))`. */
+const matches = (condition: string, engine: Engine): boolean =>
+  condition.split(' and ').every(part => {
+    const feature = /\(([\w-]+):/.exec(part)?.[1] ?? ''
+    const key = FEATURES[feature]
+    const known = key !== undefined && engine[key]
+    return part.startsWith('(not ') ? !known : known
+  })
 
 interface Skipping {
   contentVisibility: string
@@ -26,15 +73,14 @@ const declaredIn = (rule: CSSStyleRule, property: string): string | null =>
 
 /**
  * The `content-visibility` and `contain-intrinsic-size` the element ends up
- * with, in an engine that matches `@supports` conditions when `affected`
- * (all of them are matched or none is: the one a spec cares about is
- * `AFFECTED_WEBKIT`; any other condition never matches).
+ * with, in an engine that knows only what `engine` says (jsdom applies no
+ * `@supports`, so each condition is evaluated here).
  * `supportsConditions` lists the conditions of the `@supports` rules that
  * set `content-visibility` on the element.
  */
 export function skippingOf(
   element: Element,
-  affected: boolean
+  engine: Engine
 ): Skipping & { supportsConditions: string[] } {
   const seen: Skipping = {
     contentVisibility: '',
@@ -57,7 +103,7 @@ export function skippingOf(
   const walk = (list: CSSRuleList): void => {
     for (const rule of list) {
       if (rule instanceof CSSStyleRule) apply(rule)
-      else if ('conditionText' in rule) {
+      else if ('conditionText' in rule && !('media' in rule)) {
         const supports = rule as CSSGroupingRule & { conditionText: string }
         const condition = squash(supports.conditionText)
         const sets = [...supports.cssRules].some(
@@ -68,8 +114,7 @@ export function skippingOf(
               declaredIn(inner, 'contain') !== null)
         )
         if (sets) supportsConditions.push(condition)
-        if (affected && condition === squash(AFFECTED_WEBKIT))
-          walk(supports.cssRules)
+        if (matches(condition, engine)) walk(supports.cssRules)
       } else if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules)
     }
   }
