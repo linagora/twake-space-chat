@@ -4,6 +4,7 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { unfoldFormats } from './composerTools'
 import { openRoom, openRoomEdit, showRoomInfo, signIn } from './flows'
+import { bobSendsTwoPictures } from './pictures'
 import {
   aliceMarksDirectWithBob,
   createEncryptedChannel,
@@ -312,4 +313,50 @@ test('a reader translates a message of someone else into one of the languages ad
     bubble.getByRole('button', { name: 'Translated by Scribe · Show original' })
   ).toBeVisible()
   expect(services.asked).toContain('Translate the text to Mongolian')
+})
+
+test('a reader translates the caption of photos sent together, from a right click on the first photo', async fixtures => {
+  const { browser, screen } = fixtures
+  const services = await routeTwakeServices(browser)
+  const name = `Scribe album ${String(Date.now())}`
+  const caption = 'Who comes to the sea tomorrow?'
+  const roomId = await createRoom(name, 'Holiday pictures')
+  await bobSendsTwoPictures(roomId, caption)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const album = screen.getByTestId('image-album')
+  const tiles = album.getByTestId('album-tile')
+  await expect(tiles).toHaveCount(2, { timeout: 30_000 })
+  await expect(album).toContainText(caption)
+  // The caption goes with the last photo (D89): the first offers it too
+  await tiles.first().getByTestId('image-preview').click({ button: 'right' })
+  await screen.getByRole('menuitem', { name: 'Translate with Scribe' }).click()
+  await screen.getByRole('menuitem', { name: 'Russian' }).click()
+
+  // The answer of the AI of the stack, in place of the caption, photos kept
+  await expect(album).toContainText('Hello everyone.')
+  await expect(album).not.toContainText(caption)
+  await expect(tiles).toHaveCount(2)
+  // The text alone: neither a photo nor its name
+  expect(services.asked).toContain(caption)
+  expect(services.asked).toContain('Translate the text to Russian')
+  expect(services.asked).not.toContain('.png')
+  expect(services.asked).not.toContain('image')
+
+  // « Original » and « Translate », without asking again (D826, D832)
+  services.asked = ''
+  const mark = album.getByRole('button', {
+    name: 'Translated by Scribe · Show original'
+  })
+  await expect(mark).toHaveCount(1)
+  await mark.click()
+  await expect(album).toContainText(caption)
+  await expect(album).not.toContainText('Hello everyone.')
+  await album
+    .getByRole('button', { name: 'Translate · Show translation by Scribe' })
+    .click()
+  await expect(album).toContainText('Hello everyone.')
+  await expect(album).not.toContainText(caption)
+  expect(services.asked).toBe('')
 })
