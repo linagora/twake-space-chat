@@ -11757,6 +11757,17 @@ In the last week of November, 7 of 17 new direct messages on ng failed with `unk
 - **Risk**: a 5xx of the user's own homeserver reads as the person's server.
 - `src/adapters/matrix/roomInvites.ts`, `src/application/ports/RoomManagement.ts`, `src/ui/ContactsScreen.tsx`, `src/ui/CreatePage.tsx`, `src/locales/`; specs `MatrixRoomManagement.spec.ts`, `ContactsScreen.openFailure.spec.tsx`, `CreatePage.openContact.spec.tsx`, `CreateRoomScreen.direct.spec.tsx`, `serverUnreachable.spec.ts`; e2e `contacts.e2e.ts` (nightly).
 
+## D860. The time to the room list is split in three (asked by Clément, 2026-12-02)
+
+On ng `room_list` has a p75 of 6 s, and nothing said where it goes.
+
+- **Measures**: `accounts_start`, `sso_wait` (the wait for the Twake SSO, D511) and `first_rooms` are sent with `room_list`, as `performance_measured`. They add up to it within 2 ms of rounding.
+- **Left alone**: a mark missing or out of order sends `room_list` alone.
+- **Reading it**: the sync starts while the SSO is waited for, so `first_rooms` is what is left of it.
+- **Matrix spec** (D418): not concerned, analytics only.
+- **Risk**: when no account starts, both marks are set all the same, and a sign-in without a reload counts in `first_rooms`.
+- `src/app/startMarks.ts`, `src/app/session.tsx`, `src/ui/RoomList.tsx`, `src/ui/performanceReport.ts`, `src/application/analytics/events.ts`, `docs/analytics.md`, `docs/performance.md`; specs `performanceReport.spec.ts`, `session.spec.tsx`; e2e `analytics.e2e.ts` (nightly).
+
 ## D862. The example images of Personalization are drawn at 80 % (asked by Clément, 2026-12-02; updates D316, D686, completes D261)
 
 The examples took too much room in Settings › Personalization and in the first-run dialog.
