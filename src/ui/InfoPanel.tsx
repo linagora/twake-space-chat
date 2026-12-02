@@ -56,6 +56,7 @@ import { HERO_AVATAR_SIZE } from '@/ds/heroAvatar'
 import { NotificationsOff } from '@/ds/icons'
 
 import { AccessLine } from './AccessLine'
+import { ContactBookAction, contactNameOf } from './ContactBookAction'
 import { JumpToDate } from './JumpToDate'
 import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
@@ -501,6 +502,21 @@ export function InfoPanel({
               person={person ?? null}
               blockTestId="block-user"
               onFailed={setBlockProblem}
+              contactAction={
+                assistant.isRoom(info.roomId) ? undefined : (
+                  <ContactBookAction
+                    userId={contact.userId}
+                    name={contactNameOf({ peer: contact, view })}
+                    onFailed={error => {
+                      setBlockProblem(
+                        t('chat.actionFailed', {
+                          reason: describeError(t, error)
+                        })
+                      )
+                    }}
+                  />
+                )
+              }
             />
             {permissions?.canEncrypt ? (
               <PanelSurface>

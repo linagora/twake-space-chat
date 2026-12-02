@@ -1,14 +1,18 @@
 // Local design system: what a message answers, drawn above its bubble (reply
-// design B, asked by Clément, 2026-11-27): a caption « Reply to {name} », then
-// a pale « ghost » bubble with the quoted text, which the bubble of the
-// message overlaps.
+// design B, asked by Clément, 2026-11-27; smaller since 2026-12-02): a pale
+// « ghost » bubble with an arrow and the quoted text on one line, which the
+// bubble of the message overlaps. Between the arrow and the text stands the
+// quoted author in bold (Clément, 2026-12-02, reverses the part of D861 that
+// hid the name); « Reply to {name} » stays for screen readers.
 import { type Theme } from '@mui/material/styles'
 import { type ReactElement } from 'react'
 
 import { Box, ButtonBase, useTheme } from '@linagora/twake-mui'
 
+import { capitalisedName } from '@/ds/capitalisedName'
 import { rem } from '@/ds/rem'
 import { oneLine } from '@/ds/text'
+import { visuallyHidden } from '@/ds/visuallyHidden'
 import { wallpaper } from '@/ds/wallpaper'
 
 /** The message answered, as `MessageBubble` takes it. */
@@ -16,7 +20,7 @@ export interface Quote {
   /** The name of who wrote it; empty when unknown. */
   author: string
   text: string
-  /** The words of the caption before and after the name (« Reply to »). */
+  /** The words around the name (« Reply to »), for screen readers alone. */
   lead?: string
   trail?: string
   /** Goes to the message answered; without it, the quote is no button. */
@@ -29,15 +33,15 @@ const OVERLAP = 12
 const FOOT = 6 + OVERLAP
 /** The gap of the column that holds the quote and the bubble. */
 const COLUMN_GAP = 4
-const CAPTION_GAP = 4
 const GHOST_TOP = 8
 /** Under the quoted text of a ghost nothing covers. */
 const FLAT_FOOT = 8
-/** The heights of the two lines, scaled with the text size. */
-const CAPTION_LINE = 16
+/** The height of the line of text, scaled with the text size. */
 const TEXT_LINE = 18
 /** Between the bubble and the ghost it covers. */
 const GAP = 3
+/** 40 % of the 460 px ghost; a percentage would follow the content, which cuts a name before a short text. */
+const AUTHOR_MAX_WIDTH = '184px'
 /** The radius of the bubble, which the gap follows. */
 export const BUBBLE_RADIUS = 16
 
@@ -57,23 +61,22 @@ export function bubbleUnderQuote(
   isFlat: boolean
 ): object {
   if (!hasQuote) return {}
-  const lines = [CAPTION_LINE, TEXT_LINE].map(px => rem(px)(theme))
-  // What the quote takes above the bubble, beside its two lines of text
-  const rest =
-    CAPTION_GAP + GHOST_TOP + (isFlat ? FLAT_FOOT + COLUMN_GAP : FOOT - OVERLAP)
+  // What the quote takes above the bubble, beside its line of text
+  const rest = GHOST_TOP + (isFlat ? FLAT_FOOT + COLUMN_GAP : FOOT - OVERLAP)
   return {
     '& > [data-message-hover-reactions]': {
-      bottom: `calc(100% + ${lines.join(' + ')} + ${String(rest)}px)`
+      bottom: `calc(100% + ${rem(TEXT_LINE)(theme)} + ${String(rest)}px)`
     }
   }
 }
 
 /**
- * The quote of a reply: the caption and the ghost bubble, one block.
+ * The quote of a reply: the ghost bubble (arrow, quoted author, quoted text),
+ * and its caption for screen readers.
  *
  * How it works: a column aligned as the bubble under it, indented past the
  * place of the avatar. With `onClick` the block is one MUI `ButtonBase`, so a
- * click on the caption or the text, and the keyboard, go to the message. A
+ * click on the arrow or the text, and the keyboard, go to the message. A
  * negative bottom margin pulls the bubble over the foot of the ghost, which
  * its padding keeps free of text.
  *
@@ -115,6 +118,8 @@ export function ReplyQuote({
         data-testid="message-quote"
         {...(onClick ? { component: ButtonBase, onClick } : {})}
         sx={{
+          // Holds the hidden caption, which would else widen the timeline
+          position: 'relative',
           display: 'flex',
           flexDirection: 'column',
           alignItems: align,
@@ -127,28 +132,17 @@ export function ReplyQuote({
           }
         }}
       >
-        <Box
-          // The words of the app set the direction, not the document
-          dir="auto"
-          sx={{
-            maxWidth: '100%',
-            px: 0.5,
-            mb: `${String(CAPTION_GAP)}px`,
-            fontSize: rem(12),
-            lineHeight: rem(CAPTION_LINE),
-            ...oneLine
-          }}
-        >
-          {/* U+FE0E: the arrow as text, never as an emoji */}
-          <span aria-hidden>{'\u21A9\uFE0E '}</span>
+        <Box component="span" sx={visuallyHidden}>
           {lead}
           {/* A name in Arabic or Hebrew keeps its order in the sentence */}
           <bdi>{author}</bdi>
-          {trail}
+          {/* The space keeps the name apart from the quoted text */}
+          {trail}{' '}
         </Box>
         <Box
-          dir="auto"
           sx={{
+            display: 'flex',
+            gap: 0.5,
             // Narrower than the widest bubble (520 px)
             maxWidth: 'min(100%, 460px)',
             boxSizing: 'border-box',
@@ -162,11 +156,38 @@ export function ReplyQuote({
             outline: `1px solid ${palette.divider}`,
             outlineOffset: '-1px',
             fontSize: rem(13),
-            lineHeight: rem(TEXT_LINE),
-            ...oneLine
+            lineHeight: rem(TEXT_LINE)
           }}
         >
-          {text}
+          {/* U+FE0E: the arrow as text, never as an emoji */}
+          <Box component="span" aria-hidden sx={{ flexShrink: 0 }}>
+            {'\u21A9\uFE0E'}
+          </Box>
+          {author ? (
+            // A box that is not inline, for the capital of `::first-letter`
+            // (D209); aria-hidden, the hidden caption says the name. One
+            // line cut by an ellipsis, a max-width that leaves room for the
+            // text after a name of 200 characters.
+            <Box
+              component="bdi"
+              aria-hidden
+              className={capitalisedName(author)}
+              sx={{
+                ...oneLine,
+                display: 'block',
+                flexShrink: 0,
+                maxWidth: AUTHOR_MAX_WIDTH,
+                fontWeight: 600
+              }}
+            >
+              {author}
+            </Box>
+          ) : null}
+          {/* Its own box: a text in Arabic or Hebrew is cut at its own end,
+            and leaves the arrow in place */}
+          <Box component="span" dir="auto" sx={oneLine}>
+            {text}
+          </Box>
         </Box>
       </Box>
     </Box>

@@ -1,10 +1,21 @@
 /** @jest-environment jsdom */
 // Reply design B, asked by Clément, 2026-11-27: what a message answers is no
-// longer inside its bubble. A caption and a ghost bubble with the quoted text
-// stand above it; the name of the sender stays inside.
+// longer inside its bubble. A ghost bubble with the arrow, the quoted author
+// in bold and the quoted text stands above it, on every screen, its caption
+// for screen readers alone (Clément, 2026-12-02; the name shows again, which
+// reverses that part of D861); the name of the sender stays inside.
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
+import {
+  ARROW,
+  arrowOf,
+  ghostOf,
+  hiddenWords,
+  nameOf,
+  shownWords,
+  styleUp
+} from '@/test/replyQuote'
 
 import { MessageBubble, type MessageBubbleProps } from './MessageBubble'
 
@@ -52,6 +63,34 @@ describe.each([
     expect(isBefore(quote(), bubble())).toBe(true)
   })
 
+  it('shows the arrow, the quoted author, then the quoted text in the ghost, no caption', () => {
+    renderBubble({
+      isOwn,
+      quote: { author: 'Bob', text: QUOTED, lead: 'Before ', trail: ' after' }
+    })
+
+    expect(shownWords(quote())).toBe(`${ARROW} Bob ${QUOTED}`)
+    expect(shownWords(ghostOf(quote()))).toBe(`${ARROW} Bob ${QUOTED}`)
+    expect(arrowOf(quote()).closest('[aria-hidden="true"]')).not.toBeNull()
+  })
+
+  it('says its caption to screen readers, the name in a box of its own', () => {
+    renderBubble({
+      isOwn,
+      quote: { author: 'Bob', text: QUOTED, lead: 'Before ', trail: ' after' }
+    })
+
+    expect(hiddenWords(quote())).toBe('Before Bob after')
+    expect(
+      within(quote())
+        .getAllByText('Bob')
+        .some(name => name.tagName === 'BDI')
+    ).toBe(true)
+    expect(quote().textContent.indexOf('Before')).toBeLessThan(
+      quote().textContent.indexOf(QUOTED)
+    )
+  })
+
   it('keeps nothing of the quoted message inside its bubble', () => {
     reply()
 
@@ -73,7 +112,7 @@ describe.each([
     expect(bubble().contains(button)).toBe(false)
 
     fireEvent.click(within(button).getByText(QUOTED))
-    fireEvent.click(within(button).getByText(/Bob/))
+    fireEvent.click(arrowOf(button))
     expect(onClick).toHaveBeenCalledTimes(2)
   })
 
@@ -84,6 +123,79 @@ describe.each([
       screen.queryByRole('button', { name: /Who brings the cake/ })
     ).toBeNull()
     expect(bubble().contains(quote())).toBe(false)
+  })
+})
+
+describe('the quoted author drawn in the ghost', () => {
+  const drawn = (author: string): HTMLElement => {
+    renderBubble({
+      quote: { author, text: QUOTED, lead: 'Reply to ', onClick: jest.fn() }
+    })
+    return nameOf(quote(), author)
+  }
+
+  it('is set apart: weight 600, the quoted text not', () => {
+    const name = drawn('Bob')
+    const text = within(ghostOf(quote())).getByText(QUOTED)
+
+    expect(styleUp(name, quote(), 'font-weight')).toBe('600')
+    expect(styleUp(text, quote(), 'font-weight')).not.toBe('600')
+  })
+
+  it('is not read a second time: the caption already says it', () => {
+    drawn('Bob')
+
+    expect(
+      screen.getByRole('button', {
+        name: /^Reply to\s+Bob\s*Who brings the cake\?$/
+      })
+    ).toBe(quote())
+    expect(
+      nameOf(quote(), 'Bob').closest('[aria-hidden="true"]')
+    ).not.toBeNull()
+  })
+
+  it('takes the capital of a name, as the author of a bubble (D209)', () => {
+    expect(drawn('bob').closest('.capitalised-name')).not.toBeNull()
+  })
+
+  it('leaves a Matrix id as it is (D383)', () => {
+    const name = drawn('@bob:example.org')
+
+    expect(name.closest('.capitalised-name')).toBeNull()
+    expect(styleUp(name, quote(), 'font-weight')).toBe('600')
+  })
+
+  it.each([
+    ['Arabic', 'محمد'],
+    ['Hebrew', 'דוד']
+  ])(
+    'keeps its own order in the line when written in %s (bdi)',
+    (_, author) => {
+      expect(drawn(author).closest('bdi')).not.toBeNull()
+    }
+  )
+
+  it('goes to the quoted message on a click, as the rest of the ghost', () => {
+    const onClick = jest.fn()
+    renderBubble({
+      quote: { author: 'Bob', text: QUOTED, lead: 'Reply to ', onClick }
+    })
+
+    fireEvent.click(nameOf(quote(), 'Bob'))
+
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('a reply whose author is not known', () => {
+  it('draws no name: the arrow and the text alone', () => {
+    renderBubble({
+      quote: { author: '', text: QUOTED, lead: 'Reply', trail: '' }
+    })
+
+    expect(shownWords(quote())).toBe(`${ARROW} ${QUOTED}`)
+    expect(hiddenWords(quote())).toBe('Reply')
   })
 })
 
