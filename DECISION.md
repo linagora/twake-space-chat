@@ -10786,7 +10786,7 @@ Clément: « une plage horaire de notifications », on every device, « si on pe
 
 Feedback: « I replied to the message, but having a thread there would have been a better choice ». The hover offered Reply and « … » alone (D234), so a thread took one more click than a reply, through the menu.
 
-- **Behaviour**: the hover of a message shows « Start a thread » between Reply and « … », the Comment icon of the menu item, its name in a tooltip (`ds/IconAction`). It is offered exactly when the menu offers « Start a thread » (a message of the main timeline with no thread yet, where the user may answer, not undecryptable), the last image of an album too, and opens the thread window of that message, as the menu item does. Not inside a thread window, nor on a message that has a thread: its card opens it.
+- **Behaviour**: the hover of a message shows « Start a thread » between Reply and « … », the icon of the menu item (the thread logo, D858), its name in a tooltip (`ds/IconAction`). It is offered exactly when the menu offers « Start a thread » (a message of the main timeline with no thread yet, where the user may answer, not undecryptable), the last image of an album too, and opens the thread window of that message, as the menu item does. Not inside a thread window, nor on a message that has a thread: its card opens it.
 - **Touch**: hidden under a finger, as Reply and « … » (the long press opens the menu, which keeps the item).
 - **Not covered**: a reply already sent stays where it is; moving it to a thread is a later step.
 - `src/ui/MessageItem.tsx` (`MessageToolbarFor`), specs `MessageItem.hoverStartThread.spec.tsx`, `ImageAlbum.hoverActions.spec.tsx`, `e2e/tests/hover-start-thread.e2e.ts` (nightly).
@@ -11734,6 +11734,17 @@ Clément: a message with photos could not be translated from the right click, wh
 - **Matrix spec** (D418): not concerned, nothing is sent to the room.
 - **Risk**: a translation draws the tiles of its album again (ten at most), not the rest of the list; not measured.
 - `src/ui/ImageAlbum.tsx`, `src/ui/AlbumCaption.tsx`, `src/ui/albumToolbar.tsx`; spec `src/ui/ImageAlbum.translate.spec.tsx`; e2e `e2e/tests/scribe.e2e.ts` (nightly).
+
+## D858. « Start a thread » shows the thread logo, not a speech bubble (asked by Clément, 2026-12-02; updates D766)
+
+Clément: wherever the mobile app or the React app shows the speech bubble for a thread, it shows the thread logo instead.
+
+- **React**: the hover button and the item of the « … » menu « Start a thread » draw the path of `Thread` (`ds/icons.tsx`), as the « N comments » row (D800) and the room list (D835) do, framed tighter (`ThreadFramed`): at 16 px it looked smaller than the icons beside it.
+- **Mobile**: already so since twake-on-matrix #3862 (2026-11-30).
+- **Kept**: the bubble where it is not a thread (« Set my status », the « Mentions » level); « Move to thread » keeps its own icon.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: none known.
+- `src/ds/icons.tsx`, `src/ui/MessageItem.tsx`; spec `MessageItem.hoverStartThread.spec.tsx`; e2e `hover-start-thread.e2e.ts` (nightly).
 
 ## D862. The example images of Personalization are drawn at 80 % (asked by Clément, 2026-12-02; updates D316, D686, completes D261)
 
