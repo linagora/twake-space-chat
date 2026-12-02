@@ -8,6 +8,7 @@ import {
   metricValue,
   usePerformanceReport
 } from './performanceReport'
+import { markRoomOpenShown, markRoomOpenStart } from './roomOpenTiming'
 
 describe('performance report helpers', () => {
   it('sends the layout shift score times 1000 and times rounded', () => {
@@ -188,5 +189,185 @@ describe('the time to the room list, split in three', () => {
     becomes('hidden')
 
     expect(new Set(sent)).toEqual(new Set([measured('room_list', 6000)]))
+  })
+})
+
+// The page measures a speed once consent is given (docs/analytics.md,
+// `performance_measured`): one room opening in ten, and the Web Vitals
+describe('the room openings and the Web Vitals', () => {
+  type Observer = (metric: { name: string; value: number }) => void
+  const observers: Record<string, Observer> = {}
+  let sent: unknown[] = []
+  let duration = 0
+  const app: ChatApp = {
+    ...({} as ChatApp),
+    tracking: {
+      ...({} as ChatApp['tracking']),
+      trackUiAction: event => {
+        sent.push(event)
+      }
+    }
+  }
+
+  const openRoom = (roomId: string): void => {
+    markRoomOpenStart(roomId)
+    markRoomOpenShown(roomId)
+  }
+
+  beforeEach(() => {
+    sent = []
+    duration = 250
+    jest.useFakeTimers()
+    // jsdom lacks the User Timing
+    Object.assign(performance, {
+      mark: jest.fn(),
+      clearMarks: jest.fn(),
+      clearMeasures: jest.fn(),
+      measure: jest.fn(() => ({ duration }))
+    })
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+    jest.restoreAllMocks()
+    for (const key of ['mark', 'clearMarks', 'clearMeasures', 'measure']) {
+      Reflect.deleteProperty(performance, key)
+    }
+  })
+
+  it('sends one room opening in ten, with its sample rate', () => {
+    const random = jest.spyOn(Math, 'random')
+    renderHook(() => {
+      usePerformanceReport(app, true)
+    })
+
+    random.mockReturnValue(0.05)
+    openRoom('room-sampled')
+    random.mockReturnValue(0.5)
+    openRoom('room-skipped')
+
+    expect(sent).toEqual([
+      {
+        name: 'performance_measured',
+        metric: 'room_open',
+        value: 250,
+        sampleRate: 10
+      }
+    ])
+  })
+
+  it('sends no room opening without the consent', () => {
+    jest.spyOn(Math, 'random').mockReturnValue(0.05)
+    renderHook(() => {
+      usePerformanceReport(app, false)
+    })
+
+    openRoom('room-without-consent')
+
+    expect(sent).toEqual([])
+  })
+
+  describe('with the Web Vitals', () => {
+    beforeAll(() => {
+      jest.doMock('web-vitals', () => {
+        const observe = (name: string) => (cb: Observer) => {
+          observers[name] = cb
+        }
+        return {
+          onINP: observe('INP'),
+          onLCP: observe('LCP'),
+          onCLS: observe('CLS'),
+          onFCP: observe('FCP'),
+          onTTFB: observe('TTFB')
+        }
+      })
+    })
+    afterAll(() => {
+      jest.dontMock('web-vitals')
+    })
+    beforeEach(() => {
+      for (const key of Object.keys(observers))
+        Reflect.deleteProperty(observers, key)
+    })
+
+    // The dynamic import answers on a later tick
+    const afterFirstPaint = async (): Promise<void> => {
+      await jest.advanceTimersByTimeAsync(2000)
+    }
+
+    it('observes them after the first paint, not before', async () => {
+      renderHook(() => {
+        usePerformanceReport(app, true)
+      })
+
+      await jest.advanceTimersByTimeAsync(1999)
+      expect(Object.keys(observers)).toEqual([])
+
+      await afterFirstPaint()
+      expect(Object.keys(observers).sort()).toEqual([
+        'CLS',
+        'FCP',
+        'INP',
+        'LCP',
+        'TTFB'
+      ])
+    })
+
+    it('sends each as it is measured, the layout shift times 1000', async () => {
+      renderHook(() => {
+        usePerformanceReport(app, true)
+      })
+      await afterFirstPaint()
+
+      observers.LCP?.({ name: 'LCP', value: 1234.6 })
+      observers.CLS?.({ name: 'CLS', value: 0.1234 })
+
+      expect(sent).toEqual([
+        {
+          name: 'performance_measured',
+          metric: 'LCP',
+          value: 1235,
+          sampleRate: 1
+        },
+        {
+          name: 'performance_measured',
+          metric: 'CLS',
+          value: 123,
+          sampleRate: 1
+        }
+      ])
+    })
+
+    it('observes nothing when the page goes before the first paint', async () => {
+      const { unmount } = renderHook(() => {
+        usePerformanceReport(app, true)
+      })
+
+      unmount()
+      await afterFirstPaint()
+
+      expect(Object.keys(observers)).toEqual([])
+    })
+
+    it('observes nothing when the page goes while the vitals load', async () => {
+      const { unmount } = renderHook(() => {
+        usePerformanceReport(app, true)
+      })
+
+      jest.advanceTimersByTime(2000)
+      unmount()
+      await jest.advanceTimersByTimeAsync(0)
+
+      expect(Object.keys(observers)).toEqual([])
+    })
+
+    it('observes nothing without the consent', async () => {
+      renderHook(() => {
+        usePerformanceReport(app, false)
+      })
+
+      await afterFirstPaint()
+
+      expect(Object.keys(observers)).toEqual([])
+    })
   })
 })
