@@ -11791,7 +11791,7 @@ The weekly analytics report of the bot came as run-together text: the bot sent n
 - **Risk**: every table is a stop of the Tab key, a narrow one too.
 - `src/ds/RichText/sanitizeMessageHtml.ts`, `src/ds/RichText/tableStyles.ts`, `src/ds/RichText/RichText.tsx`, `src/ds/PinnedCard/PinnedCard.tsx`; specs `sanitizeMessageHtml.spec.ts`, `RichText.spec.tsx`; e2e `formatting.e2e.ts` (nightly).
 
-## D864. No more « Add to contacts » banner; the row is in the Contact info (asked by Clément, 2026-12-02; updates D186, D356, D409, D586, D650, D742)
+## D865. No more « Add to contacts » banner; the row is in the Contact info (asked by Clément, 2026-12-02; updates D186, D356, D409, D586, D650, D742)
 
 Clément asked to remove the banner above a direct message for good, and to put « Add to contacts » above « Share contact » in the right panel.
 
