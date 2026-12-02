@@ -5,6 +5,7 @@ import {
   type Room as ClientRoom
 } from 'matrix-js-sdk'
 
+import { REQUEST_TIMEOUT_MS } from '@/adapters/http'
 import {
   type FetchOlderMessagesError,
   type RoomRequestError,
@@ -45,6 +46,8 @@ import {
   readDirectRooms,
   readNotificationLevel
 } from './roomFlags'
+import { RoomEventFinder } from './roomEventFinder'
+import { loadedRoom } from './roomMembers'
 import { readResolvedThreadIds, THREAD_RESOLVED } from './threadResolved'
 import { isDetached, TimelineChains } from './timelineChain'
 
@@ -55,20 +58,69 @@ export class MatrixTimelines implements Timelines {
   readonly #client: MatrixClient
   readonly #prefs: MatrixAccountPrefs
   readonly #notifications: MatrixNotificationSettings
-  readonly #notify: () => void
+  readonly #notify: (roomId?: string) => void
   readonly #chains: TimelineChains
+  readonly #events: RoomEventFinder
+  /** Quoted messages asked: in flight, fetched, or gone for good. */
+  readonly #asked = new Set<string>()
 
   constructor(
     client: MatrixClient,
     prefs: MatrixAccountPrefs,
     notifications: MatrixNotificationSettings,
-    notify: () => void
+    notify: (roomId?: string) => void
   ) {
     this.#client = client
     this.#prefs = prefs
     this.#notifications = notifications
     this.#notify = notify
     this.#chains = new TimelineChains(client)
+    this.#events = new RoomEventFinder(client)
+  }
+
+  /**
+   * The quoted messages a read could not find, asked of the server in the
+   * background, once each; the next read finds them. Gone or refused (404,
+   * 403) is final; any other failure is asked again at a later read. One
+   * signal for the room once all settled, if any came.
+   */
+  #askQuotes(roomId: string, messages?: readonly Message[]): void {
+    const asking: Promise<boolean>[] = []
+    for (const { replyTo } of messages ?? []) {
+      if (!replyTo || replyTo.senderName !== null || replyTo.isDeleted) continue
+      const key = `${roomId}|${replyTo.messageId}`
+      if (this.#asked.has(key)) continue
+      this.#asked.add(key)
+      asking.push(this.#askQuote(roomId, replyTo.messageId, key))
+    }
+    if (asking.length === 0) return
+    void Promise.all(asking).then(results => {
+      if (results.includes(true)) this.#notify(roomId)
+    })
+  }
+
+  async #askQuote(
+    roomId: string,
+    eventId: string,
+    key: string
+  ): Promise<boolean> {
+    try {
+      const event = await this.#events.fetch(
+        roomId,
+        eventId,
+        REQUEST_TIMEOUT_MS
+      )
+      const sender = event.getSender()
+      // Lazy members: the author's name needs the list, shared with the composer
+      if (sender && !this.#client.getRoom(roomId)?.getMember(sender)) {
+        await loadedRoom(this.#client, roomId)
+      }
+      return true
+    } catch (error) {
+      const status = (error as { httpStatus?: number }).httpStatus
+      if (status !== 404 && status !== 403) this.#asked.delete(key)
+      return false
+    }
   }
 
   readonly #threadWatched = new WeakSet<ClientRoom>()
@@ -100,8 +152,10 @@ export class MatrixTimelines implements Timelines {
       userId,
       this.#prefs.threadPrefs(roomId),
       id => this.#prefs.isIgnored(id),
-      events
+      events,
+      id => this.#events.fetched(roomId, id)
     ).filter(message => !this.#prefs.isIgnored(message.senderId))
+    this.#askQuotes(roomId, messages)
     return withShields(this.#client, roomId, messages, events)
   }
 
@@ -307,9 +361,14 @@ export class MatrixTimelines implements Timelines {
         .catch(() => undefined)
     }
     if (thread) decryptShown(this.#client, thread.liveTimeline.getEvents())
-    const messages = readThreadMessages(room, threadId, userId, id =>
-      this.#prefs.isIgnored(id)
+    const messages = readThreadMessages(
+      room,
+      threadId,
+      userId,
+      id => this.#prefs.isIgnored(id),
+      id => this.#events.fetched(roomId, id)
     )?.filter(message => !this.#prefs.isIgnored(message.senderId))
+    this.#askQuotes(roomId, messages)
     return messages
       ? withShields(this.#client, roomId, messages, [
           ...(thread?.rootEvent ? [thread.rootEvent] : []),
