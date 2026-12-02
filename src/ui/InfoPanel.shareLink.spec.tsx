@@ -131,7 +131,7 @@ it('the menu copies the link by alias of a group with one', async () => {
   )
 })
 
-// Clément, 2026-12-02 (Dxxx): the link is on one line cut by an ellipsis, its
+// Clément, 2026-12-02 (D864): the link is on one line cut by an ellipsis, its
 // whole address kept as text and as title; the invite-only note is told apart
 const isOneLine = (el: HTMLElement): boolean => {
   const style = window.getComputedStyle(el)

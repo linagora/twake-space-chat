@@ -1,6 +1,6 @@
 // Local design system: the two small parts of the share link of the info panel,
 // its address on one line and the note of a room the link alone does not open
-// (Dxxx, D749).
+// (D864, D749).
 import type { ReactElement } from 'react'
 
 import { Icon, Lock } from '@linagora/twake-icons'

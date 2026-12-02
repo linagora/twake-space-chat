@@ -432,7 +432,7 @@ test('the info of a group without an alias shares a link to it by its id', async
     /^https?:\/\/[^/]+\/rooms\/[^?]+\?via=localhost$/,
     { timeout: 30_000 }
   )
-  // On one line (Dxxx): the whole address is its title, beside the ellipsis
+  // On one line (D864): the whole address is its title, beside the ellipsis
   const address = (await info.getByTestId('share-link').textContent()) ?? ''
   await expect(info.getByTestId('share-link')).toHaveAttribute('title', address)
   // The note stays under the link, apart from it
