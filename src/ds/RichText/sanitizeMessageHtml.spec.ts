@@ -353,4 +353,28 @@ describe('sanitizeMessageHtml, tables', () => {
     expect(dom.querySelector('script')).toBeNull()
     expect(dom.querySelector('td')?.textContent).toBe('safe')
   })
+
+  it('puts each table in a box the keyboard can reach, so a wide table scrolls with the arrow keys', () => {
+    const dom = sanitized(
+      '<table><tbody><tr><td>a</td></tr></tbody></table><table><tbody><tr><td>b</td></tr></tbody></table>'
+    )
+
+    const boxes = [...dom.querySelectorAll('[data-table-scroll]')]
+    expect(boxes).toHaveLength(2)
+    for (const box of boxes) {
+      expect(box.getAttribute('tabindex')).toBe('0')
+      expect(box.querySelectorAll(':scope > table')).toHaveLength(1)
+    }
+  })
+
+  it('does not let a sender forge the scroll box with data-table-scroll on their own tags', () => {
+    const dom = sanitized(
+      '<p><span data-table-scroll="" tabindex="0">x</span></p><table><tbody><tr><td data-table-scroll="">y</td></tr></tbody></table>'
+    )
+
+    expect(dom.querySelectorAll('span[data-table-scroll]')).toHaveLength(0)
+    expect(dom.querySelectorAll('td[data-table-scroll]')).toHaveLength(0)
+    expect(dom.querySelectorAll('[data-table-scroll]')).toHaveLength(1)
+    expect(dom.querySelector('span')?.hasAttribute('tabindex')).toBe(false)
+  })
 })
