@@ -11756,3 +11756,15 @@ The examples took too much room in Settings › Personalization and in the first
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: the smallest text of an example is harder to read; it is decorative and hidden from screen readers. The faint line in the tail of a bubble shows slightly more.
 - `src/ds/InertPreview/InertPreview.tsx`; spec `InertPreview.spec.tsx`; e2e `personalize-new-steps.e2e.ts` (nightly).
+
+## D863. The tables of a message show as tables (asked by Clément, 2026-12-02)
+
+The weekly analytics report of the bot came as run-together text: the bot sent no table, and the sanitiser dropped the table tags, and `thead` with its text.
+
+- **Tags**: `table`, `caption`, `thead`, `tbody`, `tr`, `th`, `td` are kept, with no attribute: no `colspan` nor `rowspan`.
+- **Wide table**: it scrolls sideways in its own box, which takes the keyboard focus; the page never scrolls. The box scrolls, not the table: `display: block` on a table loses its role in Safari before 17.
+- **Pinned card**: folded, a card with a table is cut at the height of its three lines, as `line-clamp` counts no line of a table.
+- **Matrix spec** (D418): the tags are in the list of `m.room.message`, which gives tables no attribute.
+- **Not done**: typing a table in the composer.
+- **Risk**: every table is a stop of the Tab key, a narrow one too.
+- `src/ds/RichText/sanitizeMessageHtml.ts`, `src/ds/RichText/tableStyles.ts`, `src/ds/RichText/RichText.tsx`, `src/ds/PinnedCard/PinnedCard.tsx`; specs `sanitizeMessageHtml.spec.ts`, `RichText.spec.tsx`; e2e `formatting.e2e.ts` (nightly).
