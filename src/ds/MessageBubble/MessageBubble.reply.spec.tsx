@@ -1,10 +1,18 @@
 /** @jest-environment jsdom */
 // Reply design B, asked by Clément, 2026-11-27: what a message answers is no
-// longer inside its bubble. A caption and a ghost bubble with the quoted text
-// stand above it; the name of the sender stays inside.
+// longer inside its bubble. A ghost bubble with the arrow and the quoted text
+// stands above it, its caption for screen readers alone (Clément, 2026-12-02);
+// the name of the sender stays inside.
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
+import {
+  ARROW,
+  arrowOf,
+  ghostOf,
+  hiddenWords,
+  shownWords
+} from '@/test/replyQuote'
 
 import { MessageBubble, type MessageBubbleProps } from './MessageBubble'
 
@@ -52,6 +60,30 @@ describe.each([
     expect(isBefore(quote(), bubble())).toBe(true)
   })
 
+  it('shows the arrow then the quoted text in the ghost, no caption', () => {
+    renderBubble({
+      isOwn,
+      quote: { author: 'Bob', text: QUOTED, lead: 'Before ', trail: ' after' }
+    })
+
+    expect(shownWords(quote())).toBe(`${ARROW} ${QUOTED}`)
+    expect(shownWords(ghostOf(quote()))).toBe(`${ARROW} ${QUOTED}`)
+    expect(arrowOf(quote()).closest('[aria-hidden="true"]')).not.toBeNull()
+  })
+
+  it('says its caption to screen readers, the name in a box of its own', () => {
+    renderBubble({
+      isOwn,
+      quote: { author: 'Bob', text: QUOTED, lead: 'Before ', trail: ' after' }
+    })
+
+    expect(hiddenWords(quote())).toBe('Before Bob after')
+    expect(within(quote()).getByText('Bob').tagName).toBe('BDI')
+    expect(quote().textContent.indexOf('Before')).toBeLessThan(
+      quote().textContent.indexOf(QUOTED)
+    )
+  })
+
   it('keeps nothing of the quoted message inside its bubble', () => {
     reply()
 
@@ -73,7 +105,7 @@ describe.each([
     expect(bubble().contains(button)).toBe(false)
 
     fireEvent.click(within(button).getByText(QUOTED))
-    fireEvent.click(within(button).getByText(/Bob/))
+    fireEvent.click(arrowOf(button))
     expect(onClick).toHaveBeenCalledTimes(2)
   })
 
