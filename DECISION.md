@@ -11900,6 +11900,30 @@ Clément: with the mouse over the banner of the pinned messages, the wheel shoul
 - **Matrix spec** (D418): not concerned, no event.
 - `src/ds/PinnedBanner/PinnedBanner.tsx`, `useWheelStep.ts`, `src/ui/PinnedBar.tsx`, `PinnedBar.wheel.spec.tsx`; e2e `pinned-bar-wheel.e2e.ts` (nightly).
 
+## D872. « @room » is orange and opens the room info; « @ » before a mentioned person (asked by Clément, 2026-12-02; updates D487, D648, D823)
+
+Reported to Clément: « I receive the mention ping but it's not highlighted », about « @room ». He also asked for « @ » before the name in the pill of a person, « pour confirmer que c'est une mention », and for « @room » to be « cliquable comme les autres mentions ».
+
+- **Orange**: « @room » names the reader too, so it takes the orange of a mention of the reader (D823) instead of the blue, in every bubble (own ones included), in the caption of an album and in a pinned card.
+- **Recognised**: in a message that names everyone, also in brackets, after an emoji or a punctuation mark, and in any case; never glued to a letter, a digit or « _ » (foo@room.com, @roommate), in a link or in code. The same rule reads the messages without `m.mentions` (`EVERYONE_IN_TEXT`).
+- **Click** (pointer or keyboard): the info of the room opens beside the conversation, from a thread window and in the frame of Twake Space too (`?info=1`, taken off the address at once, as `?search=1`). It never closes an info already open nor changes its view. « @room » is no link in Matrix, so nothing says what it opens: the info was chosen because it lists the members « @room » names. Tracked as `info_panel_toggled`.
+- **« @ » before a person**: drawn in CSS from `data-mention="@"`, as the icons of the links (D823), in the bubbles and the composer. The text sent, copied and edited keeps the name alone, as other clients write it; never doubled, never on a room (#general).
+- **Album captions** had no mention pill at all: they now get what a text message gets.
+- **Not done**: in a pinned card « @room » is orange but opens nothing, and a person there has no pill, as before. In an album caption a link to a room still opens matrix.to.
+- **Matrix spec** (D418): reads `m.mentions.room` (v1.7), sends nothing new.
+- **Risk**: the pattern is written twice, in `domain/mention.ts` and `ds/RichText/roomMention.tsx`, as `ds/` imports no domain; each copy has its spec. A copied selection of a bubble has no « @ » before the name.
+- `src/ds/mentionPill.ts`, `src/ds/RichText/roomMention.tsx`, `src/ui/RoomsScreen.tsx`; e2e `room-mention.e2e.ts` (nightly).
+
+## D871. The room list names the file sent (asked by Clément, 2026-12-02; updates D31)
+
+> « autant mettre le nom du fichier que j'ai envoyé non ? Plutôt que le placeholder fichier ? »
+
+- **Name**: a last message that is a file without a caption shows its name in the room list and the quick switcher, in a clear or an encrypted room. No name: « File », as before.
+- **Unchanged**: image, video, audio and voice keep their word; a caption wins; a deleted or undecrypted message shows no name.
+- **Drawn literally**: « 1. Contract.pdf » and « `__init__.py` » are no Markdown (`RoomPreview.isFileName`, `RoomRow.isPreviewPlain`).
+- **Matrix spec** (D418): not concerned, display only; `filename`, then `body`, are read as before.
+- **Risk**: the name of a file is read in the list without opening its room.
+- `src/adapters/matrix/readMessages.ts`, `src/domain/roomPreview.ts`, `src/ui/roomRowText.ts`, `src/ds/RoomRow/RoomRow.tsx`; specs `readMessages.spec.ts`, `roomRowText.spec.ts`, `RoomRow.spec.tsx`; e2e `room-list-preview.e2e.ts` (nightly).
 
 ## D874. An older Safari skips no row off screen (bug of a user, asked by Clément, 2026-12-02; updates D533)
 

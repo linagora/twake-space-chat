@@ -972,3 +972,21 @@ describe('RoomRow, a draft in place of the last message', () => {
     expect(screen.queryByText(/the last message/)).toBeNull()
   })
 })
+
+// Clément, 2026-12-02: the name of the last file, shown as it is
+describe('RoomRow, a plain preview', () => {
+  it.each(['__init__.py', '1. Contract.pdf', '```notes.txt'])(
+    'shows « %s » whole, its signs not read as Markdown',
+    name => {
+      renderRow({ sender: 'Bob', preview: name, isPreviewPlain: true })
+
+      expect(screen.getByTestId('room-preview').textContent).toBe(name)
+    }
+  )
+
+  it('any other preview still has its Markdown drawn', () => {
+    renderRow({ sender: 'Bob', preview: 'For **Monday**' })
+
+    expect(screen.getByTestId('room-preview').textContent).toBe('For Monday')
+  })
+})

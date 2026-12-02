@@ -8,6 +8,7 @@ import {
   aliceSays,
   bobReacts,
   bobReadsUpToLast,
+  bobSends,
   bobTypes,
   createRoom
 } from './rooms'
@@ -218,6 +219,27 @@ test('the preview of a code block is its first line of code, not an empty line',
 
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('room-preview')).toHaveText(`alpha ${stamp}`, {
+    timeout: 30_000
+  })
+})
+
+test('the preview of a file without a caption is its name, its signs not read as Markdown', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Filed ${stamp}`
+  const fileName = `__init__.${stamp}.py`
+  const roomId = await createRoom(name, 'Here it comes')
+  await bobSends(roomId, 'm.room.message', {
+    msgtype: 'm.file',
+    body: fileName,
+    filename: fileName,
+    url: 'mxc://localhost/previewfile',
+    info: { mimetype: 'text/x-python', size: 1_200 }
+  })
+  await signIn(fixtures)
+
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row.getByTestId('room-preview')).toHaveText(fileName, {
     timeout: 30_000
   })
 })

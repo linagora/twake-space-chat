@@ -437,7 +437,8 @@ across navigation, D3; its button expands it into the middle column, in place of
 conversation, D406; Escape with the focus in it folds the window, or sends the
 expanded thread back to its window, folded, after whatever else Escape closes
 there, `ds/escapeKey.ts`, D762) or
-`?user=` (the side pane shows the profile in place of the room info), and
+`?user=` (the side pane shows the profile in place of the room info),
+`?info=1` (the side pane opens on the room info, D872), and
 `?via=`: the servers of a matrix.to link, through which a room the user is not
 in is previewed (MSC3266 summary) and joined (D581; Spotchat offers « Join » for one such address typed whole, D678). `TWAKE_SPACE_URL` (run time) is the
 origin that may frame `/embed/`; there is no arrow back to Space in the

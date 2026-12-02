@@ -5,6 +5,7 @@ import { expectNoAxeViolations } from './a11y'
 import { type Fixtures, openRoom, signIn } from './flows'
 import {
   bobMentionsAlice,
+  bobMentionsRoom,
   bobReadsLastContent,
   createRoom,
   inviteAs,
@@ -344,4 +345,76 @@ test('a mention of the reader is orange, the others stay blue, readable in both 
   await screen.getByTestId('theme-system').click()
   await screen.getByTestId('nav-chat').click()
   await openRoom(fixtures, name)
+})
+
+// Clément, 2026-12-02: « @room » pings the reader but did not stand out. It is
+// orange as a mention of the reader (D823), clickable as the other mentions
+// (it opens the info of the room beside the conversation, never closes it),
+// and the pill of a person shows « @ » before the name (a CSS ::before, the
+// text unchanged).
+test('« @room » is orange, opens the info of the room, and a person shows « @ » before the name', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const name = `Room pill ${stamp}`
+  const roomId = await createRoom(name, 'Hello')
+  // Plain text, then formatted, then an older client (no `m.mentions`)
+  await bobMentionsRoom(roomId, `plain (@room) ${stamp}`)
+  await bobMentionsRoom(roomId, `html @room ${stamp}`, {
+    html: `html <b>@room</b> ${stamp}`
+  })
+  await bobMentionsRoom(roomId, `old @room ${stamp}`, { mentions: false })
+  await saysMentioning('bob', roomId, `person ${stamp}`, ['alice'])
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  for (const word of ['plain', 'html', 'old']) {
+    const message = screen
+      .getByTestId('message')
+      .filter({ hasText: `${word}` })
+      .filter({ hasText: stamp })
+    const pill = message.locator('[data-mention-room]')
+    await expect(pill).toHaveText('@room', { timeout: 30_000 })
+    // Orange to yellow, the colour of a mention of the reader
+    const hue = await pill.evaluate(element => {
+      const [r = 0, g = 0, b = 0] = (
+        getComputedStyle(element).color.match(/\d+(\.\d+)?/g) ?? []
+      ).map(n => Number(n) / 255)
+      const max = Math.max(r, g, b)
+      const d = max - Math.min(r, g, b)
+      const h =
+        max === r
+          ? ((g - b) / d) % 6
+          : max === g
+            ? (b - r) / d + 2
+            : (r - g) / d + 4
+      return (h * 60 + 360) % 360
+    })
+    expect(hue).toBeGreaterThanOrEqual(15)
+    expect(hue).toBeLessThanOrEqual(60)
+  }
+
+  // « @ » before the name of a person: a ::before, the text stays the name
+  const person = await browser.evaluate(() => {
+    const pills = [...document.querySelectorAll('[data-mention]')]
+    const pill = pills.find(p => p.textContent === 'alice')
+    return pill
+      ? {
+          text: pill.textContent,
+          before: getComputedStyle(pill, '::before').content
+        }
+      : null
+  })
+  expect(person).toEqual({ text: 'alice', before: '"@"' })
+
+  // A click on « @room » opens the info of the room beside the conversation
+  await expect(screen.getByTestId('info-panel')).toHaveCount(0)
+  const roomPill = screen
+    .getByTestId('message')
+    .filter({ hasText: `plain (@room) ${stamp}` })
+    .locator('[data-mention-room]')
+  await roomPill.click()
+  await expect(screen.getByTestId('info-panel')).toBeVisible()
+  // It never closes an info already open
+  await roomPill.click()
+  await expect(screen.getByTestId('info-panel')).toBeVisible()
 })

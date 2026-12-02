@@ -26,6 +26,7 @@ import { BUILD_ID } from '@/app/config'
 import { isEmbedded } from '@/app/embedSignIn'
 import { assignPage } from '@/app/navigatePage'
 import { type InputMethod } from '@/application/analytics/events'
+import { EVERYONE_MENTION } from '@/domain/mention'
 import { releaseNotesTarget } from '@/domain/releaseNotes'
 import { findSpaceGeneral } from '@/domain/room'
 import { roomIdOfRoute } from '@/domain/roomRoute'
@@ -229,7 +230,7 @@ type InfoPanelView = 'closed' | 'info' | 'search' | 'pins'
  */
 function useInfoPanel(
   id: string,
-  isSearchAsked: boolean,
+  asked: 'search' | 'info' | null,
   setSearchParams: SetURLSearchParams
 ): {
   infoPanel: InfoPanelView
@@ -256,19 +257,25 @@ function useInfoPanel(
   }
   const isInfoOpen = infoPanel !== 'closed'
   // `?search=1` (the Search tile of a person) opens the info of the room on
-  // its search, in place of the profile
+  // its search, in place of the profile; `?info=1` (« @room » of a message)
+  // opens its info, and never closes or changes one already open
   useEffect(() => {
-    if (!isSearchAsked) return
-    setInfoChoice({ roomId: id, panel: 'search' })
+    if (asked === null) return
+    setInfoChoice(choice =>
+      asked === 'info' && choice?.roomId === id && choice.panel !== 'closed'
+        ? choice
+        : { roomId: id, panel: asked }
+    )
     setSearchParams(
       params => {
         params.delete('search')
+        params.delete('info')
         params.delete('user')
         return params
       },
       { replace: true }
     )
-  }, [id, isSearchAsked, setSearchParams])
+  }, [id, asked, setSearchParams])
   const toggleInfo = (): void => {
     app.tracking.trackUiAction({
       name: 'info_panel_toggled',
@@ -378,6 +385,17 @@ function useProfilePanel(
       userId: string,
       source: 'author' | 'mention' | 'warning' | 'header_menu'
     ): void => {
+      if (userId === EVERYONE_MENTION.userId) {
+        // « @room » opens the info of the room, not a profile
+        app.tracking.trackUiAction({
+          name: 'info_panel_toggled',
+          roomId: id,
+          isOpen: true,
+          input: 'pointer'
+        })
+        setSearchParams({ info: '1' })
+        return
+      }
       app.profile.trackProfileOpened(id, source, 'pointer')
       setSearchParams({ user: userId })
     },
@@ -606,7 +624,11 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
   const [searchParams, setSearchParams] = useSearchParams()
   const info = useInfoPanel(
     id,
-    searchParams.get('search') !== null,
+    searchParams.get('search') !== null
+      ? 'search'
+      : searchParams.get('info') !== null
+        ? 'info'
+        : null,
     setSearchParams
   )
   const labels = useShellLabels()
@@ -1010,13 +1032,23 @@ export function RoomsScreen(): ReactElement {
         closeThread(thread)
       }}
       onOpenProfile={(userId, source) => {
-        app.profile.trackProfileOpened(thread.roomId, source, 'pointer')
+        const isEveryone = userId === EVERYONE_MENTION.userId
+        if (isEveryone) {
+          app.tracking.trackUiAction({
+            name: 'info_panel_toggled',
+            roomId: thread.roomId,
+            isOpen: true,
+            input: 'pointer'
+          })
+        } else app.profile.trackProfileOpened(thread.roomId, source, 'pointer')
         // The profile shows beside the room of the thread; in the frame,
         // under the id Space framed, never that of its General (D144)
         const room = encodeURIComponent(
           isInEmbed ? frameRoomOf(lastEmbedPath.current) : thread.roomId
         )
-        const query = new URLSearchParams({ user: userId }).toString()
+        const query = new URLSearchParams(
+          isEveryone ? { info: '1' } : { user: userId }
+        ).toString()
         void navigate(`${isInEmbed ? '/embed' : ''}/rooms/${room}?${query}`)
       }}
     />

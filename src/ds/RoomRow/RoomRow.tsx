@@ -77,6 +77,8 @@ export interface RoomRowProps {
   sender?: string
   /** The last message: one line under the sender, two without. */
   preview?: string
+  /** The preview is the name of a file: drawn as it is, not as Markdown. */
+  isPreviewPlain?: boolean
   /** The last message is a picture or a video: its icon before the text. */
   media?: 'image' | 'video'
   /** The last message is the user's: its ticks, when nothing is unread. */
@@ -573,6 +575,7 @@ export function RoomRow({
   time,
   sender,
   preview,
+  isPreviewPlain,
   media,
   tick,
   mutedLabel,
@@ -633,7 +636,11 @@ export function RoomRow({
       data-testid={isDot ? 'unread-dot' : 'unread-badge'}
     />
   ) : null
-  const firstLine = preview ? firstPreviewLine(preview) : ''
+  const firstLine = preview
+    ? isPreviewPlain
+      ? preview
+      : firstPreviewLine(preview)
+    : ''
   // Whether lines show under the name; the height does not depend on it
   const hasDetails =
     Boolean(detail ?? draft ?? summary ?? sender ?? preview) ||
@@ -896,6 +903,8 @@ export function RoomRow({
                     <span data-testid="room-preview">
                       {previewQuery ? (
                         <Highlight text={firstLine} query={previewQuery} />
+                      ) : isPreviewPlain ? (
+                        firstLine
                       ) : (
                         <InlineMarkdown text={firstLine} />
                       )}
