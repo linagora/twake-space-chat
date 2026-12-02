@@ -21,6 +21,19 @@ function renderDialog(
   )
 }
 
+function renderNamed(name: NonNullable<IntentDialogProps['name']>): void {
+  renderWithTheme(
+    <IntentDialog
+      open
+      title="Twake"
+      error={null}
+      onClose={jest.fn()}
+      onContainer={jest.fn()}
+      name={name}
+    />
+  )
+}
+
 describe('IntentDialog', () => {
   it('is 900 × 800 until the service asks for its size, which it then takes', () => {
     renderDialog(undefined)
@@ -34,6 +47,38 @@ describe('IntentDialog', () => {
     expect(getComputedStyle(picker).width).toBe('640px')
     expect(getComputedStyle(picker).height).toBe('480px')
   })
+
+  /*
+   * Need of 2026-12-02 (Clément, D868): the box of Chat STARTS at the size of
+   * the form of Twake Calendar, 570 px wide (the width Calendar asks for by
+   * `resize`) and 680 px high, until the service asks for another size. The
+   * single dialog (no second dialog inside it) needs
+   * linagora/twake-calendar-frontend#2218: below 600 px Calendar still keeps
+   * 32 px around its own dialog.
+   */
+
+  it('is 570 × 680 for the form of Twake Calendar, until the service asks for its size, which it then takes', () => {
+    renderNamed('meeting')
+    const box = screen.getByTestId('meeting-picker')
+
+    expect(getComputedStyle(box).width).toBe('570px')
+    expect(getComputedStyle(box).height).toBe('680px')
+    box.style.width = '640px'
+    box.style.height = '480px'
+    expect(getComputedStyle(box).width).toBe('640px')
+    expect(getComputedStyle(box).height).toBe('480px')
+  })
+
+  it.each(['drive', 'mail-compose', 'task'] as const)(
+    'stays 900 × 800 for the intent %s',
+    name => {
+      renderNamed(name)
+      const box = screen.getByTestId(`${name}-picker`)
+
+      expect(getComputedStyle(box).width).toBe('900px')
+      expect(getComputedStyle(box).height).toBe('800px')
+    }
+  )
 
   it('shows its close button only when asked, and closes on it and on Escape', () => {
     const onClose = jest.fn()
