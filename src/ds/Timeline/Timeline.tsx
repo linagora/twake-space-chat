@@ -263,7 +263,9 @@ export function Timeline({
           flex: 1,
           minHeight: 0,
           overflowY: 'auto',
-          py: 2,
+          pt: 2,
+          // As much as the top, so that a centred card stays in the middle
+          pb: isCentered ? 2 : 0,
           // The scroll bar keeps its place and its width, painted only while
           // the list scrolls: a bar that came and went moved the messages
           ...barShownOnScroll,
@@ -283,9 +285,8 @@ export function Timeline({
         {/* Few messages sit at the bottom, near the composer */}
         <Box sx={{ flex: 1 }} />
         {/* Never squeezed: a message off screen would shrink to nothing */}
-        {/* The bottom margin on the content: a scrolling flex box may drop
-          its own padding at the end, and the last bubble would touch the
-          composer */}
+        {/* The space under the last message is the content's alone: a
+          scrolling flex box may drop its own padding at the end */}
         <Box ref={content} sx={{ flexShrink: 0, pb: 1 }}>
           {children}
           {/* Inside the observed content: a reader at the bottom stays
