@@ -195,6 +195,7 @@ export function PeopleSelect({
           }
         })}
         isDetailed
+        isSpaced={!isSingle}
         start={contact => (
           <CheckCircle isSquare isChecked={picked.has(contact.userId)} />
         )}

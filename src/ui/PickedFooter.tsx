@@ -56,7 +56,6 @@ export function PickedFooter({
   return (
     <Stack
       data-testid={`${idPrefix}-footer`}
-      paddingX={2}
       paddingY={picked.size === 0 && !children ? 0 : 1}
       gap={1}
     >
@@ -85,7 +84,12 @@ export function PickedFooter({
         }}
       />
       {picked.size === 0 && !children ? null : (
-        <Stack direction="row" justify="space-between" align="center">
+        <Stack
+          direction="row"
+          justify="space-between"
+          align="center"
+          paddingX={2}
+        >
           {picked.size === 0 ? (
             <span />
           ) : (

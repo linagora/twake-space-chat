@@ -59,7 +59,10 @@ export function PickedStrip({
             gap: 1,
             listStyle: 'none',
             m: 0,
-            p: 0,
+            // The strip is as wide as its parent and holds the 16 px itself:
+            // it scrolls edge to edge, the last pill 16 px from the end
+            py: 0,
+            px: 2,
             overflowX: 'auto'
           },
           noBarOnPhone

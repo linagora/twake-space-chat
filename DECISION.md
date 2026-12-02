@@ -11799,6 +11799,7 @@ The first pick pushed the rows down under the pointer, and the strip, « Selecte
 - **Footer**: one line of pills (avatar, first name, cross; a press anywhere on a pill removes the person), « Clear all », and the count in the button: « Add (3) », « Invite (3) », « Next (3) ». Both give the focus back to the search.
 - **« Select all »** stays in Assign roles only: elsewhere one press ticked the whole address book.
 - **Steady rows**: the two dialogs are 640 px high and 480 px wide, full screen at the phone width (`usePickerDialog`). No scroll bar shows on a phone, touch scrolling stays.
+- **Air and edges** (Clément, 2026-12-02, on the pull request): 4 px on each side of the line between two rows, in these pickers only and not in Compact (`ListRows` `isSpaced`); the pills scroll from edge to edge, with 16 px at both ends.
 - **Rows**: `@localpart` for a person of the own server; the whole id, never cut, and « External » for another server, in Compact too. The e-mail line stays.
 - **Add members**: the room and its member count under the title. A search lists only who matches, the people picked being in the footer. From two letters it also lists, greyed (« Already a member », « Invited »), who is in the room; those who are no contact are capped at 20. No result: how to type a whole id.
 - **Matrix spec** (D418): not concerned, display only.
