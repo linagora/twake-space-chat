@@ -470,6 +470,27 @@ describe('RoomsScreen, a click on « @room » (D823)', () => {
     expect(info('!a:localhost')).not.toBe(null)
   })
 
+  it('opens the info again once it was opened then closed', () => {
+    renderAt('/rooms/!a:localhost')
+    fireEvent.click(screen.getByRole('button', { name: 'Room info' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close the info' }))
+    expect(info('!a:localhost')).toBe(null)
+
+    fireEvent.click(screen.getByRole('button', { name: '@room' }))
+
+    expect(info('!a:localhost')).not.toBe(null)
+  })
+
+  it('never changes the view of an info open on its search', () => {
+    renderAt('/rooms/!a:localhost')
+    fireEvent.click(screen.getByRole('button', { name: 'Search in the room' }))
+    expect(screen.getByRole('searchbox', { name: 'Search' })).not.toBe(null)
+
+    fireEvent.click(screen.getByRole('button', { name: '@room' }))
+
+    expect(screen.getByRole('searchbox', { name: 'Search' })).not.toBe(null)
+  })
+
   it('opens the info of the room too inside /embed/', () => {
     renderAt('/embed/rooms/!a:localhost')
 
