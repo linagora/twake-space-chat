@@ -24,6 +24,9 @@ const ESM_PACKAGES = [
 /** @type {import('jest').Config} */
 export default {
   testEnvironment: 'node',
+  // Several worktrees run Jest at once on one machine: the default, one worker
+  // per core but one, starves the CPU and fills the swap. The CI runs one Jest
+  ...(process.env.CI ? {} : { maxWorkers: 3 }),
   // Whole screens are rendered: a test takes 0.2 to 1 s alone but passed the
   // default 5 s when a full parallel run starves the CPU
   testTimeout: 20000,
@@ -39,7 +42,18 @@ export default {
   // Need the Docker stack: `npm run test:integration`
   testPathIgnorePatterns: ['/node_modules/', '\\.integration\\.spec\\.ts$'],
   transform: {
-    '^.+\\.[cm]?[jt]sx?$': ['ts-jest', { tsconfig: 'tsconfig.jest.json' }]
+    // SWC strips the types without checking them: `npm run typecheck` does
+    '^.+\\.[cm]?[jt]sx?$': [
+      '@swc/jest',
+      {
+        jsc: {
+          target: 'es2022',
+          parser: { syntax: 'typescript', tsx: true },
+          transform: { react: { runtime: 'automatic' } }
+        },
+        module: { type: 'commonjs' }
+      }
+    ]
   },
   transformIgnorePatterns: [`/node_modules/(?!(${ESM_PACKAGES.join('|')})/)`],
   moduleNameMapper: {
