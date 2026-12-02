@@ -11864,7 +11864,7 @@ Clément, on chat-ng: the form of Calendar shows as a dialog inside the dialog o
 - **Matrix spec** (D418): not concerned, no event.
 - `src/ds/IntentDialog/IntentDialog.tsx`, `IntentDialog.spec.tsx`; e2e `schedule-meeting.e2e.ts` (nightly).
 
-## D869. The quote of a reply loads by itself (reported by Clément, 2026-12-02; completes D138, D605)
+## D874. The quote of a reply loads by itself (reported by Clément, 2026-12-02; completes D138, D605)
 
 Clément, on chat-ng: messages sent from the Flutter app showed as « Message not loaded » in the React app, « alors que ça devrait être chargé »; a click on it made them load.
 
