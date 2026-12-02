@@ -11825,6 +11825,21 @@ Clément asked to remove the banner above a direct message for good, and to put 
 - **Risk**: adding a person is found from their info only on a large screen. The profile of a member still saves the name it shows, which may be a nickname.
 - `src/ui/InfoPanel.tsx`, `src/ui/ContactBookAction.tsx`, `src/ui/DirectBanners.tsx`, `src/ui/ChatPaneTop.tsx`; specs `InfoPanel.contactRow.spec.tsx`, `ChatPane.spec.tsx`; e2e `room-header.e2e.ts`, `assistant-privacy.e2e.ts` (nightly).
 
+## D866. A short screen shows more messages, and every quote names its author (asked by Clément, 2026-12-02; amends D470, D782, D861)
+
+A user on a 1080p screen at 150 % (a window of 1267 × 627) saw fewer messages than in the Flutter client. Height was missing, not width. Nothing but the quote changes on a normal screen.
+
+- **Short screen**: at least 769 px wide, at most 700 px tall, with a mouse (`pointer: fine`). Tablets are out: their keyboard shrinks the page, and the layout would switch while typing. It is no setting, and works with Compact or without.
+- **Read receipts**: the avatars of D470 stand beside the bubble, right of the others' and left of the user's own. Reply, « Start a thread » and « … » take their place on hover, on keyboard focus and while the menu is open; nothing moves. Names stay under the bubble; ticks do not change.
+- **Time** (D782): at the end of a one-line text. A text of several lines, or a bubble with reactions, keeps it below.
+- **Thread row**: 28 px instead of 41.
+- **Quote, every screen**: one line, « ↩ **Bob** text ». Clément chose the bold name over the nameless line of D861, and the same quote on every screen. The name never gives way to the text; it is cut past 184 px only.
+- **Measured** in Chromium, Compact, 1267 × 627: a reply with a thread and a reader 198.8 → 128 px, an own one-line message 78 → 40 px. At 1440 × 900 the quote goes from 64 to 44 px, the other boxes measured do not change.
+- **Cost**: where the toolbar takes the place of the avatars, their names no longer show in a tip; « Seen » of the menu lists them.
+- **Not done here**: the one-row Modern composer, and the pinned message as a chip of the header.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/Density/Density.tsx` (`useShort`), `src/ds/MessageBubble/`, `src/ds/ThreadCard/ThreadCard.tsx`, `src/ui/MessageItem.tsx`, `src/ui/ImageAlbum.tsx`; e2e `short-screen-messages.e2e.ts`, `chat.e2e.ts` (nightly).
+
 ## D867. The tiles of a call follow its window in the same frame (reported by Clément, 2026-12-02; completes D571, D629)
 
 > « après avoir redimensionné y'a comme un autre tick de redimensionnement »
