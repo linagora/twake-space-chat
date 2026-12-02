@@ -56,6 +56,12 @@ export interface IntentDialogProps {
   closeButton?: { label: string; isShown: boolean }
 }
 
+// Size of the box of the service until it asks for another: 900 × 800, as
+// the dialog of Drive; the form of Twake Calendar is 570 × 680, the width
+// it asks for by `resize`.
+const DEFAULT_SIZE = { width: 900, height: 800 }
+const MEETING_SIZE = { width: 570, height: 680 }
+
 export function IntentDialog({
   open,
   title,
@@ -68,6 +74,7 @@ export function IntentDialog({
   loadingLabel,
   placeholder
 }: IntentDialogProps): ReactElement {
+  const { width, height } = name === 'meeting' ? MEETING_SIZE : DEFAULT_SIZE
   const container = useRef<HTMLDivElement | null>(null)
   // The ref callback below has one identity, so React calls it only when the
   // box mounts and unmounts, not on every render (`onContainer` is a state
@@ -137,11 +144,10 @@ export function IntentDialog({
         data-testid={`${name}-picker`}
         aria-busy={placeholder ? true : undefined}
         // cozy-interapp writes the size the service asks for (`resize`) on
-        // this box, over these: 900 × 800 as Twake Calendar and the dialog
-        // of Drive
+        // this box, over these sizes
         sx={{
-          width: 900,
-          height: 800,
+          width,
+          height,
           maxWidth: '100%',
           minHeight: 0,
           flexShrink: 1,
