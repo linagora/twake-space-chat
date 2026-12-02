@@ -11863,3 +11863,14 @@ Clément, on chat-ng: the form of Calendar shows as a dialog inside the dialog o
 - **Attendees missing on chat-ng** (reported the same day, not changed here): in a room of four, the address book of ToM gave 468 people, 310 with an address, none for the three other members, whose directory entries have one. The code of ToM filters the addresses of the book by the visibility each person chose (D78), the likely cause; their choices were not read. D672 said the book did not hide them.
 - **Matrix spec** (D418): not concerned, no event.
 - `src/ds/IntentDialog/IntentDialog.tsx`, `IntentDialog.spec.tsx`; e2e `schedule-meeting.e2e.ts` (nightly).
+
+## D871. The room list names the file sent (asked by Clément, 2026-12-02; updates D31)
+
+> « autant mettre le nom du fichier que j'ai envoyé non ? Plutôt que le placeholder fichier ? »
+
+- **Name**: a last message that is a file without a caption shows its name in the room list and the quick switcher, in a clear or an encrypted room. No name: « File », as before.
+- **Unchanged**: image, video, audio and voice keep their word; a caption wins; a deleted or undecrypted message shows no name.
+- **Drawn literally**: « 1. Contract.pdf » and « `__init__.py` » are no Markdown (`RoomPreview.isFileName`, `RoomRow.isPreviewPlain`).
+- **Matrix spec** (D418): not concerned, display only; `filename`, then `body`, are read as before.
+- **Risk**: the name of a file is read in the list without opening its room.
+- `src/adapters/matrix/readMessages.ts`, `src/domain/roomPreview.ts`, `src/ui/roomRowText.ts`, `src/ds/RoomRow/RoomRow.tsx`; specs `readMessages.spec.ts`, `roomRowText.spec.ts`, `RoomRow.spec.tsx`; e2e `room-list-preview.e2e.ts` (nightly).
