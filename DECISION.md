@@ -11723,7 +11723,7 @@ Clément saw too much empty space between the « seen by » avatars and the mess
 - **Risk**: none known.
 - `src/ds/Timeline/Timeline.tsx`; spec `src/ds/Timeline/Timeline.spec.tsx`; e2e `e2e/tests/chat.e2e.ts` (nightly).
 
-## D858. The quote of a reply on one line, its arrow beside the text (asked by Clément, 2026-12-02; amends D834)
+## D861. The quote of a reply on one line, its arrow beside the text (asked by Clément, 2026-12-02; amends D834)
 
 « Maybe we can move the arrow of « replied » at the left of the quote text, and remove the « answer to Clément » so it will be smaller. »
 
