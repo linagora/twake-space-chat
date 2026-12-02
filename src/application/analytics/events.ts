@@ -105,8 +105,21 @@ export type UiActionEvent =
   | SettingsSnapshotEvent
   | {
       name: 'performance_measured'
-      /** The Web Vitals of the page, then the two measures of the app. */
-      metric: 'INP' | 'LCP' | 'CLS' | 'FCP' | 'TTFB' | 'room_list' | 'room_open'
+      /**
+       * The Web Vitals of the page, then the measures of the app:
+       * `accounts_start`, `sso_wait` and `first_rooms` add up to `room_list`.
+       */
+      metric:
+        | 'INP'
+        | 'LCP'
+        | 'CLS'
+        | 'FCP'
+        | 'TTFB'
+        | 'room_list'
+        | 'accounts_start'
+        | 'sso_wait'
+        | 'first_rooms'
+        | 'room_open'
       /** Milliseconds, rounded; CLS is its score times 1000. */
       value: number
       /** One report in `sampleRate` sends it; 1: every one. */

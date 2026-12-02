@@ -44,6 +44,17 @@ const storeCalls = jest.fn()
 const signOutCalls = jest.fn()
 // What the sign-in of a new account answers
 let signedIn: MatrixCredentials | null = null
+// The wait for the Twake SSO: true = the page leaves for it
+let ssoAnswer = (): Promise<boolean> => Promise.resolve(false)
+
+// The User Timing jsdom lacks: on the prototype, where the fake timers of
+// Jest find what they replace
+beforeEach(() => {
+  Object.assign(Object.getPrototypeOf(performance) as object, {
+    mark: () => ({}),
+    getEntriesByName: () => []
+  })
+})
 
 jest.mock('./sharedSession', () => ({
   connectSharedSession: () => ({
@@ -120,7 +131,7 @@ jest.mock('./wireChatApp', () => ({
 }))
 jest.mock('./twakeSso', () => ({
   completeTwakeSso: () => Promise.resolve(),
-  signInTwakeSso: () => () => Promise.resolve(false),
+  signInTwakeSso: () => () => ssoAnswer(),
   twakeSsoOf: () => null,
   platformOf: () => null,
   twakeSsoAsked: () => Promise.resolve()
@@ -703,6 +714,166 @@ describe('leaving for the SSO', () => {
     expect(assignPage).toHaveBeenCalledTimes(1)
     expect(assignPage.mock.calls[0]?.[0]).toContain(SSO)
     expect(replacePage).not.toHaveBeenCalled()
+  })
+})
+
+// The time to the room list (`room_list`) split in three: the start of the
+// accounts, the wait for the Twake SSO (D511), the first rooms. Two marks,
+// set once per page, say where the first two end
+describe('the marks of the start of the page', () => {
+  const ACCOUNTS_STARTED = 'twake-chat:accounts-started'
+  const SESSION_READY = 'twake-chat:session-ready'
+  const realFetch = globalThis.fetch
+  let marks: { name: string; startTime: number }[] = []
+  const names = (): string[] => marks.map(mark => mark.name)
+  const timeOf = (name: string): number =>
+    marks.find(mark => mark.name === name)?.startTime ?? NaN
+
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+    stored = [A]
+    runningNow = [A]
+    failing = new Set()
+    probeAnswer = true
+    hangStart = false
+    runningNever = false
+    runningDelayMs = 0
+    startDelayMs = 0
+    signedIn = null
+    listener = null
+    replacePage.mockClear()
+    globalThis.fetch = jest
+      .fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>()
+      .mockResolvedValue({ ok: true, status: 200 } as Response)
+    jest.useFakeTimers()
+    marks = []
+    // The fake timers put another `performance` in place: after them
+    Object.assign(performance, {
+      mark: (name: string) => {
+        const mark = { name, startTime: performance.now() }
+        marks.push(mark)
+        return mark
+      },
+      getEntriesByName: (name: string) =>
+        marks.filter(mark => mark.name === name)
+    })
+  })
+  afterEach(() => {
+    ssoAnswer = () => Promise.resolve(false)
+    jest.useRealTimers()
+    globalThis.fetch = realFetch
+  })
+
+  /** The SSO answers `isLeaving` this many ms after the page waits for it. */
+  const ssoAnswersAfter = (ms: number, isLeaving: boolean): void => {
+    ssoAnswer = () =>
+      new Promise(resolve => {
+        setTimeout(() => {
+          resolve(isLeaving)
+        }, ms)
+      })
+  }
+
+  // A fresh module each time: the page boots once per load
+  async function load(): Promise<{
+    state: () => typeof current
+    advance: (ms: number) => Promise<void>
+  }> {
+    jest.resetModules()
+    process.env.RTL_SKIP_AUTO_CLEANUP = 'true'
+    const { render: renderFresh, act: actFresh } =
+      await import('@testing-library/react')
+    const { StrictMode } = await import('react')
+    const { SessionProvider: Provider, useSession: useFreshSession } =
+      await import('./session')
+    let latest: typeof current = { status: 'loading' }
+    function Watch(): null {
+      latest = useFreshSession().state as typeof current
+      return null
+    }
+    // StrictMode, as in development: the effects run twice
+    actFresh(() => {
+      renderFresh(
+        <StrictMode>
+          <Provider config={config}>
+            <Watch />
+          </Provider>
+        </StrictMode>
+      )
+    })
+    return {
+      state: () => latest,
+      advance: ms =>
+        actFresh(async () => {
+          await jest.advanceTimersByTimeAsync(ms)
+        })
+    }
+  }
+
+  it('marks the accounts started only once they have started', async () => {
+    runningNow = []
+    startDelayMs = 5_000
+    const page = await load()
+
+    await page.advance(4_000)
+    expect(names()).toEqual([])
+
+    await page.advance(2_000)
+    expect(names()).toContain(ACCOUNTS_STARTED)
+  })
+
+  it('marks the session ready after the answer of the SSO, not before', async () => {
+    ssoAnswersAfter(2_000, false)
+    const page = await load()
+
+    await page.advance(1_000)
+    expect(names()).toEqual([ACCOUNTS_STARTED])
+
+    await page.advance(5_000)
+    expect(page.state().status).toBe('ready')
+    expect(names()).toEqual([ACCOUNTS_STARTED, SESSION_READY])
+    // The time between the two is the wait for the SSO
+    expect(timeOf(SESSION_READY) - timeOf(ACCOUNTS_STARTED)).toBeCloseTo(2_000)
+  })
+
+  it('never marks the session ready when the page leaves for the SSO', async () => {
+    ssoAnswersAfter(2_000, true)
+    const page = await load()
+
+    await page.advance(90_000)
+
+    expect(page.state().status).toBe('loading')
+    expect(names()).toEqual([ACCOUNTS_STARTED])
+  })
+
+  it('marks both when no account of the page waits for the SSO', async () => {
+    // An account of another homeserver alone: the Twake SSO is not asked
+    const elsewhere = { ...A, homeserverUrl: 'https://elsewhere.test' }
+    stored = [elsewhere]
+    runningNow = [elsewhere]
+    const page = await load()
+
+    await page.advance(90_000)
+
+    expect(page.state().status).toBe('ready')
+    expect(names()).toEqual([ACCOUNTS_STARTED, SESSION_READY])
+  })
+
+  it('marks each once for the page, whatever the accounts, even one that joins later', async () => {
+    stored = [A, B]
+    runningNow = [A, B]
+    const page = await load()
+    await page.advance(90_000)
+    expect(page.state().accounts).toHaveLength(2)
+
+    const C = credentials('c')
+    runningNow = [A, B, C]
+    listener?.(C.userId, 'started')
+    await page.advance(1_000)
+
+    expect(page.state().accounts).toHaveLength(3)
+    expect(names()).toEqual([ACCOUNTS_STARTED, SESSION_READY])
   })
 })
 

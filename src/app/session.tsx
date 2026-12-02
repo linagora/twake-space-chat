@@ -84,6 +84,7 @@ import {
 import { connectSharedSession } from './sharedSession'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
 import { newSsoState, takeSsoState } from './ssoState'
+import { markOnce, START_MARKS } from './startMarks'
 import { reloadForClosedStore } from './storeClosedReload'
 import { holdStoreLock } from './storeLock'
 import { clearThumbnailCache } from './thumbnailCache'
@@ -685,9 +686,11 @@ async function startAccounts(
     else failed = credentials.userId
   }
   sessionStorage.removeItem(TAKE_OVER_KEY)
+  markOnce(START_MARKS.accountsStarted)
   if (await leaveForTwakeSso?.()) {
     return { status: 'loading', homeserverUrl: config.homeserverUrl }
   }
+  markOnce(START_MARKS.sessionReady)
   // One that ended while the others started is gone from `stops` already
   ready = ready.filter(account => stops.has(account.userId))
   const [first] = ready

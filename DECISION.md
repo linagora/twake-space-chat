@@ -11746,6 +11746,28 @@ Clément: wherever the mobile app or the React app shows the speech bubble for a
 - **Risk**: none known.
 - `src/ds/icons.tsx`, `src/ui/MessageItem.tsx`; spec `MessageItem.hoverStartThread.spec.tsx`; e2e `hover-start-thread.e2e.ts` (nightly).
 
+## D859. A server that does not answer is not an unknown account (asked by Clément, 2026-12-02; updates D365, D417)
+
+In the last week of November, 7 of 17 new direct messages on ng failed with `unknown_user`. That code mixed a 404 (nobody holds the id) and a 5xx (the server of the person does not answer), and the text proposed to delete a contact where nothing can be deleted.
+
+- **Codes**: 404 stays `unknown_user`; 5xx is `server_unreachable`, « This person's server does not answer: check the ID, or try again later. » Still no room made and no invitation sent. A hidden profile (403) and a person gone (D673) are unchanged.
+- **Delete**: offered as in D365 for both codes, for a contact the user added, as a wrong domain gives a 5xx. Elsewhere the text only says to check the id (`contacts.unknownAccount`).
+- **Analytics**: `direct_room_create_failed` carries the new code.
+- **Matrix spec** (D418): the status of `GET /profile/{userId}`, nothing new.
+- **Risk**: a 5xx of the user's own homeserver reads as the person's server.
+- `src/adapters/matrix/roomInvites.ts`, `src/application/ports/RoomManagement.ts`, `src/ui/ContactsScreen.tsx`, `src/ui/CreatePage.tsx`, `src/locales/`; specs `MatrixRoomManagement.spec.ts`, `ContactsScreen.openFailure.spec.tsx`, `CreatePage.openContact.spec.tsx`, `CreateRoomScreen.direct.spec.tsx`, `serverUnreachable.spec.ts`; e2e `contacts.e2e.ts` (nightly).
+
+## D860. The time to the room list is split in three (asked by Clément, 2026-12-02)
+
+On ng `room_list` has a p75 of 6 s, and nothing said where it goes.
+
+- **Measures**: `accounts_start`, `sso_wait` (the wait for the Twake SSO, D511) and `first_rooms` are sent with `room_list`, as `performance_measured`. They add up to it within 2 ms of rounding.
+- **Left alone**: a mark missing or out of order sends `room_list` alone.
+- **Reading it**: the sync starts while the SSO is waited for, so `first_rooms` is what is left of it.
+- **Matrix spec** (D418): not concerned, analytics only.
+- **Risk**: when no account starts, both marks are set all the same, and a sign-in without a reload counts in `first_rooms`.
+- `src/app/startMarks.ts`, `src/app/session.tsx`, `src/ui/RoomList.tsx`, `src/ui/performanceReport.ts`, `src/application/analytics/events.ts`, `docs/analytics.md`, `docs/performance.md`; specs `performanceReport.spec.ts`, `session.spec.tsx`; e2e `analytics.e2e.ts` (nightly).
+
 ## D861. The quote of a reply on one line, its arrow beside the text (asked by Clément, 2026-12-02; amends D834)
 
 « Maybe we can move the arrow of « replied » at the left of the quote text, and remove the « answer to Clément » so it will be smaller. »
@@ -11767,3 +11789,26 @@ The examples took too much room in Settings › Personalization and in the first
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: the smallest text of an example is harder to read; it is decorative and hidden from screen readers. The faint line in the tail of a bubble shows slightly more.
 - `src/ds/InertPreview/InertPreview.tsx`; spec `InertPreview.spec.tsx`; e2e `personalize-new-steps.e2e.ts` (nightly).
+
+## D863. The tables of a message show as tables (asked by Clément, 2026-12-02)
+
+The weekly analytics report of the bot came as run-together text: the bot sent no table, and the sanitiser dropped the table tags, and `thead` with its text.
+
+- **Tags**: `table`, `caption`, `thead`, `tbody`, `tr`, `th`, `td` are kept, with no attribute: no `colspan` nor `rowspan`.
+- **Wide table**: it scrolls sideways in its own box, which takes the keyboard focus; the page never scrolls. The box scrolls, not the table: `display: block` on a table loses its role in Safari before 17.
+- **Pinned card**: folded, a card with a table is cut at the height of its three lines, as `line-clamp` counts no line of a table.
+- **Matrix spec** (D418): the tags are in the list of `m.room.message`, which gives tables no attribute.
+- **Not done**: typing a table in the composer.
+- **Risk**: every table is a stop of the Tab key, a narrow one too.
+- `src/ds/RichText/sanitizeMessageHtml.ts`, `src/ds/RichText/tableStyles.ts`, `src/ds/RichText/RichText.tsx`, `src/ds/PinnedCard/PinnedCard.tsx`; specs `sanitizeMessageHtml.spec.ts`, `RichText.spec.tsx`; e2e `formatting.e2e.ts` (nightly).
+
+## D864. The share link and the public link on one line, the invite-only note with a lock (asked by Clément, 2026-12-02; updates D749, D517)
+
+In the info of a room, the address wrapped over three lines or more, cut inside words, and the sentence « Only people invited can open it. » under it looked like the end of the address.
+
+- **The address**: the share link and the public link are each one line cut by an ellipsis. The text stays the whole address, also on hover; the copy button gives the whole address, as before.
+- **The note**: a lock and « Invitation only », in the secondary colour, in the 7 languages. The former sentence was meant to be secondary: `color="text.secondary"` on a Typography sets no colour on MUI 9.
+- **Set aside**: no address, only « Copy link » (D749 asks to show the address); the domain alone (the same text for every room, and a selection by hand copies an incomplete link).
+- **Matrix spec** (D418): nothing new; the link is the one of D749.
+- **Risk**: on a touch screen there is no hover, the copy is the only way to read the whole address. The translations are not reviewed by a native speaker.
+- `src/ds/ShareLinkParts/ShareLinkParts.tsx`, `src/ui/InfoPanel.tsx`; spec `InfoPanel.shareLink.spec.tsx`; e2e `room-info.e2e.ts` (nightly).
