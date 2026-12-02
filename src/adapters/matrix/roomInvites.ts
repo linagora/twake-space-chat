@@ -7,7 +7,12 @@ import { isOnOtherServer, type RoomInvite } from '@/domain/roomManagement'
 import { addDirectRoom } from './roomFlags'
 import { attempt } from './roomManagementSupport'
 
-/** Null when the account answers, or hides its profile (403). */
+/**
+ * Why this person cannot be invited: `unknown_user` (404, nobody holds the
+ * id) or `server_unreachable` (5xx, their server does not answer, a wrong
+ * domain too). Null when the account answers, or hides its profile (403).
+ * Used by: inviteMember, createDirectRoom.
+ */
 export async function findUnknownUser(
   client: MatrixClient,
   userId: string
@@ -17,10 +22,8 @@ export async function findUnknownUser(
     return null
   } catch (error) {
     if (!(error instanceof MatrixError)) return 'request_failed'
-    // 404: no such account; 5xx: its server cannot be reached
-    return error.httpStatus === 404 || (error.httpStatus ?? 0) >= 500
-      ? 'unknown_user'
-      : null
+    if (error.httpStatus === 404) return 'unknown_user'
+    return (error.httpStatus ?? 0) >= 500 ? 'server_unreachable' : null
   }
 }
 

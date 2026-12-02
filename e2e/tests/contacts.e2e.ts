@@ -533,6 +533,56 @@ test('a contact whose Matrix id nobody holds says so and can be deleted, the lis
   ).toHaveCount(0, { timeout: 30_000 })
 })
 
+test('a contact the user added whose server does not answer says so on the Create page and in Contacts, where it can be deleted', async fixtures => {
+  const { screen, browser } = fixtures
+  const far = `far-${String(Date.now())}`
+  // The client in the page (D19): the routes of the page see its requests.
+  // The homeserver answers 502 for a person whose server is down
+  await browser.addInitScript('delete window.SharedWorker')
+  await browser.route('**/profile/**', route =>
+    route.request.url.includes(far)
+      ? route.fulfill({
+          status: 502,
+          headers: { 'access-control-allow-origin': '*' },
+          json: { errcode: 'M_UNKNOWN', error: 'Failed to fetch profile' }
+        })
+      : route.continue()
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('nav-contacts').click()
+  await screen.getByTestId('contacts-add').click()
+  await screen.getByTestId('new-contact-id').fill(`@${far}:localhost`)
+  await screen.getByTestId('new-contact-first-name').fill('Faraway')
+  await screen.getByTestId('new-contact-save').click()
+  await expect(
+    screen.getByRole('status').filter({ hasText: /contact added/i })
+  ).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('nav-chat').click()
+  await screen.getByTestId('create-room').click()
+  const hub = screen.getByTestId('create-hub')
+  await hub.getByTestId('create-search').fill(far)
+  await hub.getByTestId('create-contact').first().click()
+  await expect(hub.getByTestId('contact-open-error')).toContainText(
+    /server does not answer/i,
+    { timeout: 30_000 }
+  )
+
+  // A wrong domain answers the same: the toast of Contacts offers the deletion
+  await hub.getByTestId('create-back').click()
+  await screen.getByTestId('nav-contacts').click()
+  await screen.getByTestId('contacts-search').fill(far)
+  const row = screen.getByTestId('contact').filter({ hasText: 'Faraway' })
+  await row.click()
+  const toast = screen
+    .getByRole('status')
+    .filter({ hasText: /server does not answer/i })
+  await expect(toast).toBeVisible({ timeout: 30_000 })
+  await toast.getByTestId('contacts-delete-unknown').click()
+  await expect(row).toHaveCount(0, { timeout: 30_000 })
+})
+
 test('the Create page says a Matrix id nobody holds at its top, its other rows never frozen', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
@@ -554,6 +604,8 @@ test('the Create page says a Matrix id nobody holds at its top, its other rows n
   await hub.getByTestId('create-contact').first().click()
   const error = hub.getByTestId('contact-open-error')
   await expect(error).toContainText(/no account answers/i, { timeout: 30_000 })
+  // Nothing can be deleted there
+  await expect(error).not.toContainText(/delete/i)
   // Under the header, above the search
   const errorBox = await error.boundingBox()
   const searchBox = await hub.getByTestId('create-search').boundingBox()

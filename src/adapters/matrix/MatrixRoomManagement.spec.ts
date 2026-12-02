@@ -525,6 +525,7 @@ describe('MatrixRoomManagement.saveInviteAnswer', () => {
 })
 
 describe('MatrixRoomManagement.saveMemberInvite', () => {
+  let sent: jest.SpyInstance
   const invite = (
     membership: string | undefined,
     profile: Promise<unknown> = Promise.resolve({})
@@ -534,7 +535,7 @@ describe('MatrixRoomManagement.saveMemberInvite', () => {
       userId: '@alice:t'
     })
     jest.spyOn(fake, 'getProfileInfo').mockReturnValue(profile as never)
-    jest
+    sent = jest
       .spyOn(fake, 'invite')
       .mockRejectedValue(new MatrixError({ errcode: 'M_FORBIDDEN' }, 403))
     jest.spyOn(fake, 'getRoom').mockReturnValue({
@@ -555,14 +556,22 @@ describe('MatrixRoomManagement.saveMemberInvite', () => {
     })
   })
 
-  it('invites no one whose server cannot be reached: Synapse would wait minutes', async () => {
-    await expect(
-      invite(
-        undefined,
-        Promise.reject(new MatrixError({ errcode: 'M_UNKNOWN' }, 502))
-      )
-    ).resolves.toEqual({ ok: false, error: 'unknown_user' })
-  })
+  it.each([
+    ['nobody holds the id', 404, 'unknown_user'],
+    ['its server fails', 500, 'server_unreachable'],
+    ['its server cannot be reached', 502, 'server_unreachable']
+  ])(
+    'sends no invitation when %s (%i), and says %s: Synapse would wait minutes',
+    async (_, status, error) => {
+      await expect(
+        invite(
+          undefined,
+          Promise.reject(new MatrixError({ errcode: 'M_UNKNOWN' }, status))
+        )
+      ).resolves.toEqual({ ok: false, error })
+      expect(sent).not.toHaveBeenCalled()
+    }
+  )
 })
 
 describe('MatrixRoomManagement.saveAssistantAnswer (D156)', () => {
@@ -932,12 +941,30 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
     expect(create).not.toHaveBeenCalled()
   })
 
+  it.each([500, 502])(
+    'opens the old room of a person gone whose server does not answer: invite fails, profile %i (D673)',
+    async status => {
+      const { rooms, create, invite, profile } = await directWithBob('leave', 1)
+      invite.mockRejectedValue(new Error('forbidden'))
+      profile.mockRejectedValue(
+        new MatrixError({ errcode: 'M_UNKNOWN' }, status)
+      )
+
+      await expect(rooms.saveDirectRoom('@bob:t')).resolves.toEqual({
+        ok: true,
+        roomId: '!dm:t'
+      })
+      expect(create).not.toHaveBeenCalled()
+    }
+  )
+
   it.each([
-    ['nobody holds the id', 404],
-    ['its server cannot be reached', 502]
+    ['nobody holds the id', 404, 'unknown_user'],
+    ['its server fails', 500, 'server_unreachable'],
+    ['its server cannot be reached', 502, 'server_unreachable']
   ])(
-    'makes no room when %s: Synapse would hold the request for minutes',
-    async (_, status) => {
+    'makes no room when %s (%i), and says %s: Synapse would hold the request for minutes',
+    async (_, status, error) => {
       const { rooms, create, profile } = await directWithBob(null, 0)
       profile.mockRejectedValue(
         new MatrixError({ errcode: 'M_UNKNOWN' }, status)
@@ -945,7 +972,7 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
 
       await expect(rooms.saveDirectRoom('@twake:ssdsd.com')).resolves.toEqual({
         ok: false,
-        error: 'unknown_user'
+        error
       })
       expect(create).not.toHaveBeenCalled()
     }
