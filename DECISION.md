@@ -11746,6 +11746,17 @@ Clément: wherever the mobile app or the React app shows the speech bubble for a
 - **Risk**: none known.
 - `src/ds/icons.tsx`, `src/ui/MessageItem.tsx`; spec `MessageItem.hoverStartThread.spec.tsx`; e2e `hover-start-thread.e2e.ts` (nightly).
 
+## D859. A server that does not answer is not an unknown account (asked by Clément, 2026-12-02; updates D365, D417)
+
+In the last week of November, 7 of 17 new direct messages on ng failed with `unknown_user`. That code mixed a 404 (nobody holds the id) and a 5xx (the server of the person does not answer), and the text proposed to delete a contact where nothing can be deleted.
+
+- **Codes**: 404 stays `unknown_user`; 5xx is `server_unreachable`, « This person's server does not answer: check the ID, or try again later. » Still no room made and no invitation sent. A hidden profile (403) and a person gone (D673) are unchanged.
+- **Delete**: offered as in D365 for both codes, for a contact the user added, as a wrong domain gives a 5xx. Elsewhere the text only says to check the id (`contacts.unknownAccount`).
+- **Analytics**: `direct_room_create_failed` carries the new code.
+- **Matrix spec** (D418): the status of `GET /profile/{userId}`, nothing new.
+- **Risk**: a 5xx of the user's own homeserver reads as the person's server.
+- `src/adapters/matrix/roomInvites.ts`, `src/application/ports/RoomManagement.ts`, `src/ui/ContactsScreen.tsx`, `src/ui/CreatePage.tsx`, `src/locales/`; specs `MatrixRoomManagement.spec.ts`, `ContactsScreen.openFailure.spec.tsx`, `CreatePage.openContact.spec.tsx`, `CreateRoomScreen.direct.spec.tsx`, `serverUnreachable.spec.ts`; e2e `contacts.e2e.ts` (nightly).
+
 ## D862. The example images of Personalization are drawn at 80 % (asked by Clément, 2026-12-02; updates D316, D686, completes D261)
 
 The examples took too much room in Settings › Personalization and in the first-run dialog.
