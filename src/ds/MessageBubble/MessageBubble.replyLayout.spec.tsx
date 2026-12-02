@@ -4,11 +4,12 @@
 // (Clément, 2026-11-28: its shadow is the one of any bubble); an emoji-only
 // reply (no bubble) overlaps nothing and draws nothing; the ghost of
 // someone else starts past the avatar column; the quick reactions of the hover
-// move above the quote. Between the bubble and the ghost it covers, a gap that
+// move right above the quote, one line of text high since its caption is no
+// longer shown (Clément, 2026-12-02). Between the bubble and the ghost it covers, a gap that
 // shows the wallpaper of the conversation, never a flat colour nor a line
 // (Clément, 2026-11-28). Only declared styles are read, no layout: what shows
 // on screen (the contour of the gap) is for the e2e test and the screenshots.
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
 import { Box } from '@linagora/twake-mui'
@@ -16,6 +17,7 @@ import { Box } from '@linagora/twake-mui'
 import { MessageHoverReactions } from '@/ds/MessageToolbar/MessageToolbar'
 import { wallpaper } from '@/ds/wallpaper'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { arrowOf, ghostOf } from '@/test/replyQuote'
 
 import { MessageBubble, type MessageBubbleProps } from './MessageBubble'
 
@@ -130,13 +132,11 @@ const columnGap = (): number =>
 const rowBottom = (): string =>
   styleOf(screen.getByTestId('message-hover-reactions'), 'bottom')
 
-/** From the top of the caption to the top of the bubble. */
+/** From the top of the ghost, all the quote shows, to the top of the bubble. */
 function quoteAboveBubble(): number {
-  const [caption, ghost] = [...quote().children] as [Element, Element]
+  const ghost = ghostOf(quote())
   return (
     [
-      [caption, 'line-height'],
-      [caption, 'margin-bottom'],
       [ghost, 'padding-top'],
       [ghost, 'line-height'],
       [ghost, 'padding-bottom'],
@@ -155,17 +155,19 @@ afterEach(() => {
 })
 
 describe('the quick reactions of the hover', () => {
+  // One line of 18 px and the 8 px over it, then what shows under it: 6 px
+  // over the bubble, or 8 px and the gap of the column with no overlap
   it.each([
-    ['a reply', reply],
-    ['an own reply', { ...reply, isOwn: true }],
-    ['an emoji-only reply', emojiReply]
-  ])('stand just above the quote of %s', (_, props) => {
+    ['a reply', reply, 18 + 8 + 6],
+    ['an own reply', { ...reply, isOwn: true }, 18 + 8 + 6],
+    ['an emoji-only reply', emojiReply, 18 + 8 + 8 + 4]
+  ])('stand just above the quote of %s', (_, props, height) => {
     renderBubble(props)
 
     expect(rowBottom()).toMatch(/^calc\(100% \+ /)
     // Above the quote, and touching it: the pointer reaches them (D493)
-    expect(px(rowBottom())).toBe(quoteAboveBubble())
-    expect(quoteAboveBubble()).toBeGreaterThan(0)
+    expect(px(rowBottom())).toBe(height)
+    expect(quoteAboveBubble()).toBe(height)
   })
 
   it('stay on top of the bubble of a message that answers nothing', () => {
@@ -226,6 +228,26 @@ describe('inside Twake Space, the line around a reply', () => {
 })
 
 describe('the ghost bubble of a reply', () => {
+  it('keeps its measures: small text on one line, cut by an ellipsis', () => {
+    renderBubble(reply)
+    const ghost = ghostOf(quote())
+
+    expect(px(styleOf(ghost, 'font-size'))).toBe(13)
+    expect(px(styleOf(ghost, 'line-height'))).toBe(18)
+    expect(styleOf(ghost, 'max-width')).toContain('460px')
+  })
+
+  it('cuts the quoted text alone by an ellipsis, the arrow always whole', () => {
+    renderBubble(reply)
+    const ghost = ghostOf(quote())
+    const text = within(ghost).getByText('Who brings the cake?')
+
+    expect(styleOf(text, 'white-space')).toBe('nowrap')
+    expect(styleOf(text, 'overflow')).toBe('hidden')
+    expect(styleOf(text, 'text-overflow')).toBe('ellipsis')
+    expect(styleOf(arrowOf(ghost), 'flex-shrink')).toBe('0')
+  })
+
   it.each([
     ['of someone else', false],
     ['of the user', true]
