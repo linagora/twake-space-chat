@@ -11900,7 +11900,7 @@ Clément: with the mouse over the banner of the pinned messages, the wheel shoul
 - **Matrix spec** (D418): not concerned, no event.
 - `src/ds/PinnedBanner/PinnedBanner.tsx`, `useWheelStep.ts`, `src/ui/PinnedBar.tsx`, `PinnedBar.wheel.spec.tsx`; e2e `pinned-bar-wheel.e2e.ts` (nightly).
 
-## D874. The quote of a reply loads by itself (reported by Clément, 2026-12-02; completes D138, D605)
+## D875. The quote of a reply loads by itself (reported by Clément, 2026-12-02; completes D138, D605)
 
 Clément, on chat-ng: messages sent from the Flutter app showed as « Message not loaded » in the React app, « alors que ça devrait être chargé »; a click on it made them load.
 
