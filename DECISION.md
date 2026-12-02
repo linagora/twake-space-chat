@@ -11900,6 +11900,40 @@ Clément: with the mouse over the banner of the pinned messages, the wheel shoul
 - **Matrix spec** (D418): not concerned, no event.
 - `src/ds/PinnedBanner/PinnedBanner.tsx`, `useWheelStep.ts`, `src/ui/PinnedBar.tsx`, `PinnedBar.wheel.spec.tsx`; e2e `pinned-bar-wheel.e2e.ts` (nightly).
 
+## D872. « @room » is orange and opens the room info; « @ » before a mentioned person (asked by Clément, 2026-12-02; updates D487, D648, D823)
+
+Reported to Clément: « I receive the mention ping but it's not highlighted », about « @room ». He also asked for « @ » before the name in the pill of a person, « pour confirmer que c'est une mention », and for « @room » to be « cliquable comme les autres mentions ».
+
+- **Orange**: « @room » names the reader too, so it takes the orange of a mention of the reader (D823) instead of the blue, in every bubble (own ones included), in the caption of an album and in a pinned card.
+- **Recognised**: in a message that names everyone, also in brackets, after an emoji or a punctuation mark, and in any case; never glued to a letter, a digit or « _ » (foo@room.com, @roommate), in a link or in code. The same rule reads the messages without `m.mentions` (`EVERYONE_IN_TEXT`).
+- **Click** (pointer or keyboard): the info of the room opens beside the conversation, from a thread window and in the frame of Twake Space too (`?info=1`, taken off the address at once, as `?search=1`). It never closes an info already open nor changes its view. « @room » is no link in Matrix, so nothing says what it opens: the info was chosen because it lists the members « @room » names. Tracked as `info_panel_toggled`.
+- **« @ » before a person**: drawn in CSS from `data-mention="@"`, as the icons of the links (D823), in the bubbles and the composer. The text sent, copied and edited keeps the name alone, as other clients write it; never doubled, never on a room (#general).
+- **Album captions** had no mention pill at all: they now get what a text message gets.
+- **Not done**: in a pinned card « @room » is orange but opens nothing, and a person there has no pill, as before. In an album caption a link to a room still opens matrix.to.
+- **Matrix spec** (D418): reads `m.mentions.room` (v1.7), sends nothing new.
+- **Risk**: the pattern is written twice, in `domain/mention.ts` and `ds/RichText/roomMention.tsx`, as `ds/` imports no domain; each copy has its spec. A copied selection of a bubble has no « @ » before the name.
+- `src/ds/mentionPill.ts`, `src/ds/RichText/roomMention.tsx`, `src/ui/RoomsScreen.tsx`; e2e `room-mention.e2e.ts` (nightly).
+
+## D871. The room list names the file sent (asked by Clément, 2026-12-02; updates D31)
+
+> « autant mettre le nom du fichier que j'ai envoyé non ? Plutôt que le placeholder fichier ? »
+
+- **Name**: a last message that is a file without a caption shows its name in the room list and the quick switcher, in a clear or an encrypted room. No name: « File », as before.
+- **Unchanged**: image, video, audio and voice keep their word; a caption wins; a deleted or undecrypted message shows no name.
+- **Drawn literally**: « 1. Contract.pdf » and « `__init__.py` » are no Markdown (`RoomPreview.isFileName`, `RoomRow.isPreviewPlain`).
+- **Matrix spec** (D418): not concerned, display only; `filename`, then `body`, are read as before.
+- **Risk**: the name of a file is read in the list without opening its room.
+- `src/adapters/matrix/readMessages.ts`, `src/domain/roomPreview.ts`, `src/ui/roomRowText.ts`, `src/ds/RoomRow/RoomRow.tsx`; specs `readMessages.spec.ts`, `roomRowText.spec.ts`, `RoomRow.spec.tsx`; e2e `room-list-preview.e2e.ts` (nightly).
+
+## D874. An older Safari skips no row off screen (bug of a user, asked by Clément, 2026-12-02; updates D533)
+
+On Safari 18.3.1 the room list of a user jumped by about 10 px at nearly every frame with nobody touching it. Reproduced with the page zoomed out (the zoom of the user is inferred from their video): WebKit puts the remembered size of an element skipped by `content-visibility: auto` back without the zoom (at 85 %, 56 CSS px seen, 65.9 once skipped). The messages and the emoji groups jumped too.
+
+- `ds/skipOffScreen` is the one place that writes `content-visibility` (ESLint), for `RoomRow`, `MessageBubble` and `EmojiPicker`. In a WebKit that knows `content-visibility` but not `anchor-name` (`@supports`, no user agent) nothing is skipped, and `contain: layout style paint` keeps the containment that skipping brings (D410). A WebKit without `content-visibility` gets neither, as before.
+- Measured in the app, Safari 18.3.1, CSS zoom 0.85, scroll positions that jump before and after: rooms 5/40 and 0/40, messages 4/40 and 0/40, emojis 3/40 and 0/40. With the real page zoom, on a minimal page: rows 2/18 and 0/18, bubbles 4/18 and 0/18.
+- **Cost**: there every row is laid out (500 at most, D527). A forced reflow of 337 rows took 23 to 31 ms with skipping and 25 to 32 ms without, in WebKit 18.4 on a busy Mac; the first mount was not measured, nor the cost for the messages and the emojis.
+- **Not tested**: Safari 18.5 and 18.6 as Apple ships them (the WebKit 18.5 of Playwright is sound): if they lack `anchor-name`, they skip nothing either. Nor Safari 16 and 17, nor the page zoom of Firefox. Drop the rule once Safari before 26 is no longer supported.
+
 ## D875. The quote of a reply loads by itself (reported by Clément, 2026-12-02; completes D138, D605)
 
 Clément, on chat-ng: messages sent from the Flutter app showed as « Message not loaded » in the React app, « alors que ça devrait être chargé »; a click on it made them load.

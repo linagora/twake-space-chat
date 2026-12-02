@@ -29,6 +29,7 @@ import { messageText } from '@/ds/text'
 
 import { CAN_HOVER, CANNOT_HOVER } from '../hover'
 import { EASE_OUT } from '../motion'
+import { skipOffScreen } from '../skipOffScreen'
 import { ForwardedMark, ShieldMark } from './ForwardedMark'
 import {
   BUBBLE_RADIUS,
@@ -454,8 +455,7 @@ function MessageBubbleView({
         pt: isFirstOfGroup ? (isDense ? 1 : 2) : isDense ? 0.25 : 0.5,
         // Off-screen messages are neither laid out nor painted: a long
         // timeline stays fluid without windowing (native, no dependency)
-        contentVisibility: 'auto',
-        containIntrinsicSize: 'auto 64px',
+        ...skipOffScreen(64),
         // Containment clips what overflows: the shadow of the bubble, the
         // place of the hover and the quick reactions above its top (up to
         // 42 px out with their shadow, D781) fit in this margin (D410). Never

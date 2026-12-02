@@ -16,6 +16,7 @@ import { Box, styled, Typography } from '@linagora/twake-mui'
 
 import { hasCommandModifier } from '@/ds/commandModifier'
 import { CAN_HOVER } from '@/ds/hover'
+import { skipOffScreen } from '@/ds/skipOffScreen'
 
 import { PICKER_SIZE } from './PickerPlaceholder'
 import { SearchField } from '../SearchField/SearchField'
@@ -241,10 +242,7 @@ export function EmojiPicker({
               role="group"
               aria-label={category.label}
               // Off screen groups are not drawn until scrolled to
-              sx={{
-                contentVisibility: 'auto',
-                containIntrinsicSize: 'auto 200px'
-              }}
+              sx={skipOffScreen(200)}
             >
               <Typography
                 variant="caption"

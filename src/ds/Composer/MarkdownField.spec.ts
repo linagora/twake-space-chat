@@ -44,7 +44,7 @@ describe('markdownHtml with the names picked', () => {
 
   it('marks each name in the text, every time it is there', () => {
     expect(markdownHtml('hi Ada and Ada', names('Ada'))).toBe(
-      'hi <span data-mention="">Ada</span> and <span data-mention="">Ada</span>'
+      'hi <span data-mention="@">Ada</span> and <span data-mention="@">Ada</span>'
     )
   })
 

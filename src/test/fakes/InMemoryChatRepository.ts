@@ -1410,6 +1410,14 @@ export class InMemoryChatRepository
         // The fake holds the whole history: a room with no message is known
         // empty (D774). Built apart so it types before and after the field.
         const known = last ? {} : { isKnownEmpty: true }
+        // As readRoomPreview: the name of a file without a caption, no other
+        const fileName =
+          last &&
+          !last.undecryptable &&
+          !last.text &&
+          last.attachment?.kind === 'file'
+            ? last.attachment.name.trim()
+            : ''
         return {
           ...known,
           room,
@@ -1419,7 +1427,8 @@ export class InMemoryChatRepository
                 kind: last.undecryptable
                   ? 'encrypted'
                   : (last.attachment?.kind ?? 'text'),
-                text: last.undecryptable ? '' : last.text,
+                text: last.undecryptable ? '' : last.text || fileName,
+                ...(fileName ? { isFileName: true as const } : {}),
                 senderName: last.senderName,
                 isOwn: last.isOwn,
                 sentAt: last.sentAt,
