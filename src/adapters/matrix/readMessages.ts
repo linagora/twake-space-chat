@@ -584,6 +584,14 @@ async function fetchEdgeMessage(
   return response.chunk.map(client.getEventMapper()).find(isListedMessage)
 }
 
+/** `readAttachment` invents « file » when the event holds no name */
+function hasFileName(event: MatrixEvent): boolean {
+  const { filename, body } = event.getContent()
+  return (
+    typeof filename === 'string' || (typeof body === 'string' && body !== '')
+  )
+}
+
 /**
  * The text of a preview: nothing for a message hidden (deleted, not
  * decrypted), the question of a poll, the caption of a file or, for a file
@@ -604,11 +612,7 @@ function previewText(
   if (caption !== '' || attachment.kind !== 'file') {
     return { text: toPreviewText(caption) }
   }
-  // `readAttachment` invents « file » when the event holds no name
-  const { filename, body } = event.getContent()
-  const hasName =
-    typeof filename === 'string' || (typeof body === 'string' && body !== '')
-  const name = hasName ? toPreviewText(attachment.name) : ''
+  const name = hasFileName(event) ? toPreviewText(attachment.name) : ''
   return name === '' ? { text: '' } : { text: name, isFileName: true }
 }
 
