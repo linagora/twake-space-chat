@@ -4,11 +4,77 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { unfoldFormats } from './composerTools'
 import { type Fixtures, openRoom, signIn } from './flows'
-import { bobReadsLastContent, createRoom } from './rooms'
+import { aliceSaysFormatted, bobReadsLastContent, createRoom } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
+})
+
+test('a message with a table shows a table, which scrolls inside its bubble on a phone', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Table ${String(Date.now())}`
+  const roomId = await createRoom(name, 'a table is coming')
+  // Eight columns of one word with nothing to break at: wider than a phone
+  const columns = Array.from({ length: 8 }, (_, i) => `Column${String(i)}`)
+  const cells = columns.map((_, i) => `unbreakablevalue${String(i)}`)
+  await aliceSaysFormatted(
+    roomId,
+    `${columns.join(' ')}\n${cells.join(' ')}`,
+    `<table><thead><tr>${columns.map(text => `<th>${text}</th>`).join('')}</tr></thead><tbody><tr>${cells.map(text => `<td>${text}</td>`).join('')}</tr></tbody></table>`
+  )
+  await browser.setViewport({ width: 390, height: 844 })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await expect(screen.getByRole('table')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByRole('columnheader')).toHaveCount(8)
+  await expect(screen.getByRole('cell')).toHaveCount(8)
+  await expect(
+    screen.getByRole('columnheader', { name: 'Column7' })
+  ).toHaveText('Column7')
+  await expect(
+    screen.getByRole('cell', { name: 'unbreakablevalue7' })
+  ).toHaveText('unbreakablevalue7')
+
+  const layout = await browser.evaluate(() => {
+    const table = document.querySelector(
+      '[data-testid="message-bubble"] table'
+    )!
+    const bubble = table.closest('[data-testid="message-bubble"]')!
+    const scrollsAcross = (element: Element): boolean =>
+      ['auto', 'scroll'].includes(getComputedStyle(element).overflowX) &&
+      element.scrollWidth > element.clientWidth + 1
+    const chain: Element[] = []
+    for (
+      let element: Element | null = table;
+      element;
+      element = element.parentElement
+    )
+      chain.push(element)
+    const scroller = chain.find(scrollsAcross)
+    // The end of the table is reached by scrolling
+    if (scroller) scroller.scrollLeft = scroller.scrollWidth
+    const around = bubble.getBoundingClientRect()
+    const last = [...table.querySelectorAll('td')].at(-1)!
+    return {
+      scrollsInBubble: scroller !== undefined && bubble.contains(scroller),
+      lastCellReached: last.getBoundingClientRect().right <= around.right + 1,
+      bubbleOnScreen: around.left >= 0 && around.right <= window.innerWidth,
+      // Nothing around the bubble scrolls sideways: list, pane, page
+      outsideScrolls: chain
+        .filter(element => element !== bubble && element.contains(bubble))
+        .some(scrollsAcross),
+      pageFits: document.documentElement.scrollWidth <= window.innerWidth
+    }
+  })
+  expect(layout).toEqual({
+    scrollsInBubble: true,
+    lastCellReached: true,
+    bubbleOnScreen: true,
+    outsideScrolls: false,
+    pageFits: true
+  })
 })
 
 test('a user formats a message from the toolbar and sends a code block', async fixtures => {

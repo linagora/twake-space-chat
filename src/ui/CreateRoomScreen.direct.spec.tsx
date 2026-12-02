@@ -182,6 +182,18 @@ describe('a new direct message', () => {
     expect(mockNavigate).not.toHaveBeenCalled()
   })
 
+  it('says when the server of the person does not answer, and stays', async () => {
+    const management = new InMemoryRoomManagement()
+    management.unreachableUsers.add('@bob:localhost')
+    show(management)
+    await pick('Bob')
+    fireEvent.click(submit())
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      "Creation failed. This person's server does not answer: check the ID, or try again later."
+    )
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
   it('says the server refused', async () => {
     const management = new InMemoryRoomManagement()
     management.failWith('request_failed')
