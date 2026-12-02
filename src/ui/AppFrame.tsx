@@ -299,9 +299,11 @@ function HelpMenu({
           {t('app.name')}
         </ClosableDialogTitle>
         <DialogContent>
-          <Typography data-testid="about-version">
-            {t('rooms.version', { version: APP_VERSION })}
-          </Typography>
+          <Stack paddingBottom={3}>
+            <Typography data-testid="about-version">
+              {t('rooms.version', { version: APP_VERSION })}
+            </Typography>
+          </Stack>
         </DialogContent>
       </Dialog>
     </>

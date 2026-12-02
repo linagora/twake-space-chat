@@ -228,14 +228,19 @@ test('people you already talk to are offered before any search, and the cross of
   await expect(
     screen.getByRole('heading', { name: 'People you talk to' })
   ).toBeVisible({ timeout: 30_000 })
+  const next = screen.getByTestId('create-group-next')
   await screen.getByTestId('create-people-option').first().click()
-  await expect(screen.getByTestId('create-people-count')).toContainText('1')
+  await expect(next).toHaveText('Next (1)')
   // Picking a person leaves the search ready for the next name (A10Y-3),
-  // and shows them in the strip of the people picked
+  // and shows them in the strip of the people picked, in the footer
   await expect(screen.getByTestId('create-people-search')).toBeFocused()
-  await expect(screen.getByTestId('create-people-picked-person')).toHaveCount(1)
+  await expect(
+    screen
+      .getByTestId('create-people-footer')
+      .getByTestId('create-people-picked-person')
+  ).toHaveCount(1)
   await screen.getByTestId('create-people-option').nth(1).click()
-  await expect(screen.getByTestId('create-people-count')).toContainText('2')
+  await expect(next).toHaveText('Next (2)')
   await expect(screen.getByTestId('create-people-picked-person')).toHaveCount(2)
   // The cross sits on the top corner of the avatar, whole, never under the
   // name where the strip cuts it (#935)
@@ -253,7 +258,7 @@ test('people you already talk to are offered before any search, and the cross of
   // The cross of the strip deselects one and gives the focus back to the search
   await screen.getByTestId('create-people-picked-remove').first().click()
   await expect(screen.getByTestId('create-people-picked-person')).toHaveCount(1)
-  await expect(screen.getByTestId('create-people-count')).toContainText('1')
+  await expect(next).toHaveText('Next (1)')
   await expect(screen.getByTestId('create-people-search')).toBeFocused()
   // A search says what it found (#729, WCAG 4.1.3)
   await screen.getByTestId('create-people-search').fill('zzz-nobody')

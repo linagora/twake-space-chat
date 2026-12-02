@@ -17,7 +17,7 @@ import {
   firstPreviewLine,
   toPlainText
 } from '@/ds/InlineMarkdown/parseInlineMarkdown'
-import { PinnedBanner } from '@/ds/PinnedBanner/PinnedBanner'
+import { PinnedBanner, windowStart } from '@/ds/PinnedBanner/PinnedBanner'
 import { capitalisedName } from '@/ds/capitalisedName'
 
 import { useChatApp } from './chatAppContext'
@@ -53,6 +53,14 @@ function pinCounter(
   }
 }
 
+/** The pins of a thread, or all of a room's when there is no thread. */
+function pinsIn(
+  all: readonly PinnedMessage[],
+  threadId?: string
+): readonly PinnedMessage[] {
+  return threadId ? pinsOfThread(all, threadId) : all
+}
+
 /**
  * The pinned messages of a room under its header (banner « A3 », Clément,
  * 2026-11-28). With `onShowAll` (a room, its side pane): a click on the
@@ -63,6 +71,8 @@ function pinCounter(
  * selected, and a row goes to its message, which the banner then shows.
  * The shown pin is local state, by id, so that a new pin does not move it;
  * it follows a pin opened elsewhere (`?event=`, « Go to message » of a card).
+ * The wheel over the banner browses them (Clément, 2026-12-02), stopping at
+ * the ends, and changes only the shown pin: no address, no event.
  * With a `threadId`, only the pins of that thread (D438).
  * Used by: ChatPaneTop, ThreadPanel.
  */
@@ -80,20 +90,14 @@ export function PinnedBar({
   const [, setSearchParams] = useSearchParams()
   const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   const [isMenuOpen, setMenuOpen] = useState(false)
-  const all = pins?.messages ?? []
-  const pinned = threadId ? pinsOfThread(all, threadId) : all
-  const [shownId, setShownId] = useShownPinId(pinned)
-  // The last pinned first, until the user picks another
-  const index = Math.max(
-    0,
-    pinned.findIndex(message => message.id === shownId)
-  )
+  const pinned = pinsIn(pins?.messages ?? [], threadId)
+  const { index, way, slide, select, step } = useShownPin(pinned)
   const shown = pinned[index]
   if (!shown) return null
   // The quick menu serves a thread alone, where no pane lists them all
   const hasMenu = !onShowAll && pinned.length > 1
   const show = (message: PinnedMessage): void => {
-    setShownId(message.id)
+    select(message.id)
     setSearchParams(pinnedLink(message))
     app.tracking.trackUiAction({
       name: 'pinned_message_opened',
@@ -119,6 +123,10 @@ export function PinnedBar({
       index={index}
       text={preview(shown)}
       spokenText={spokenPreview(shown)}
+      lineKey={shown.id}
+      arriveWay={way}
+      slideWay={slide}
+      onStep={step}
       onClick={
         onShowAll ??
         (hasMenu
@@ -161,27 +169,87 @@ export function PinnedBar({
 }
 
 /**
- * The id of the pin the banner shows, and its setter (a row of the menu).
- *
- * How it works: local state, by id, so that a new pin does not move it;
- * when the message of the address (`?event=`) becomes a pin, opened from a
- * card of the pane or a link, the state follows it, adjusted during render
- * as React advises for state that follows a changing input. Kept after the
- * address forgets the message. Used by: PinnedBar.
+ * The shown pin and what its last wheel step animates: `slideTo` is the
+ * window start the stepper slid to.
  */
-function useShownPinId(
-  pinned: readonly PinnedMessage[]
-): [string | undefined, (id: string) => void] {
+interface Shown {
+  id: string
+  way?: 1 | -1
+  slideTo?: number
+}
+
+/**
+ * The state after a wheel step from `index`, or nothing at the ends. The
+ * strip of the stepper slides only when the step moves its window.
+ */
+function stepFrom(
+  pinned: readonly PinnedMessage[],
+  index: number,
+  delta: 1 | -1
+): Shown | undefined {
+  const next = pinned[index + delta]
+  if (!next) return undefined
+  const start = windowStart(index + delta)
+  return {
+    id: next.id,
+    way: delta,
+    slideTo: start === windowStart(index) ? undefined : start
+  }
+}
+
+/** The way the stepper slides: only while its window is where the step put it. */
+function slideOf(shown: Shown | undefined, index: number): 1 | -1 | undefined {
+  return shown?.slideTo === windowStart(index) ? shown.way : undefined
+}
+
+/**
+ * The pin the banner shows, by id, and how to change it: `select` (a row of
+ * the menu, a click) and `step` (the wheel, which also gives the `way` the
+ * text arrives from, so that only a step animates).
+ *
+ * How it works: one local state `{ id, way?, slideTo? }`, by id, so that a
+ * new pin does not move it and the way counts only while the pin it belongs
+ * to is the one shown. `slideTo` is the window start of the stepper the step
+ * slid to: the strip slides only while the window is still there, so a pin
+ * added later that moves it does not slide it again. When the
+ * message of the address (`?event=`) becomes a pin, opened from a card of the
+ * pane or a link, the state follows it, without a way, adjusted during render
+ * as React advises for state that follows a changing input. Kept after the
+ * address forgets the message. The last pinned is shown until the user picks
+ * another. Used by: PinnedBar.
+ */
+function useShownPin(pinned: readonly PinnedMessage[]): {
+  index: number
+  way?: 1 | -1
+  slide?: 1 | -1
+  select: (id: string) => void
+  step: (delta: 1 | -1) => void
+} {
   const [searchParams] = useSearchParams()
   const linked = searchParams.get('event')
   const linkedPin = pinned.find(message => message.id === linked)?.id
-  const [shownId, setShownId] = useState<string>()
+  const [shown, setShown] = useState<Shown>()
   const [seenPin, setSeenPin] = useState<string>()
   if (linkedPin !== seenPin) {
     setSeenPin(linkedPin)
-    if (linkedPin) setShownId(linkedPin)
+    if (linkedPin) setShown({ id: linkedPin })
   }
-  return [shownId, setShownId]
+  const found = pinned.findIndex(message => message.id === shown?.id)
+  const index = Math.max(0, found)
+  // A pin that went away leaves no way behind: the fallback just shows
+  const current = found < 0 ? undefined : shown
+  return {
+    index,
+    way: current?.way,
+    slide: slideOf(current, index),
+    select: id => {
+      setShown({ id })
+    },
+    step: delta => {
+      const next = stepFrom(pinned, index, delta)
+      if (next) setShown(next)
+    }
+  }
 }
 
 /**

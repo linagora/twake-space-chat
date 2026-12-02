@@ -64,6 +64,25 @@ test('a room that follows every thread folds the window of a thread I never wrot
       dialog.getByRole('switch', { name: 'Badge every new message' })
     ).not.toBeChecked()
 
+    // The last row keeps 24 px down to the paper (0 px before, Clément,
+    // 2026-12-02); polled, the dialog is still opening
+    await expect
+      .poll(
+        () =>
+          fixtures.browser.evaluate(() => {
+            const row = document
+              .querySelector('[data-testid="room-badge-every-message"]')
+              ?.closest('label')
+            const paper = row?.closest('[role="dialog"]')
+            return paper && row
+              ? paper.getBoundingClientRect().bottom -
+                  row.getBoundingClientRect().bottom
+              : null
+          }),
+        { timeout: 5_000 }
+      )
+      .toBeGreaterThanOrEqual(23.5)
+
     await follow.click()
     await expect(follow).toBeChecked()
     // Kept for this room only, in the account data

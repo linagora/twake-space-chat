@@ -229,7 +229,7 @@ test(
     await screen.getByPlaceholder('Search contacts').fill('bob')
     await screen
       .getByTestId('add-member-option')
-      .filter({ hasText: '@bob:localhost' })
+      .filter({ hasText: '@bob' })
       .click({ timeout: 30_000 })
     await screen.getByTestId('add-members-submit').click()
     await expect(

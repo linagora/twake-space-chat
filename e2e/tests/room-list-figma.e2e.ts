@@ -93,19 +93,20 @@ test('a user creates an encrypted group: add people, then create a group', async
     await option.click()
     picked += 1
   }
-  await expect(screen.getByTestId('create-people-count')).toContainText('3')
+  const nextButton = screen.getByTestId('create-group-next')
+  await expect(nextButton).toHaveText('Next (3)')
   // Back arrow and search share the header row; the picked sit in one strip
   const back = await screen.getByTestId('create-cancel').boundingBox()
   const search = await screen.getByTestId('create-people-search').boundingBox()
   expect(Math.abs((back?.y ?? 0) - (search?.y ?? 99))).toBeLessThan(30)
   await expect(screen.getByTestId('create-people-picked')).toHaveCount(1)
   await expect(screen.getByTestId('create-people-picked-person')).toHaveCount(3)
-  // « Deselect all » empties the pick: no count then, « Select all » instead
+  // « Clear all » empties the pick: no number then, and no « Select all »
   await screen.getByTestId('create-people-deselect-all').click()
-  await expect(screen.getByTestId('create-people-count')).toHaveCount(0)
-  await expect(screen.getByTestId('create-people-select-all')).toBeEnabled()
+  await expect(nextButton).toHaveText('Next')
+  await expect(screen.getByTestId('create-people-select-all')).toHaveCount(0)
   await options.nth(0).click()
-  await expect(screen.getByTestId('create-people-count')).toContainText('1')
+  await expect(nextButton).toHaveText('Next (1)')
   // « Next » at its own width, not across the pane (Bob, 2026-10-23)
   const next = await screen.getByTestId('create-group-next').boundingBox()
   const step = await screen.getByTestId('create-group-people').boundingBox()
