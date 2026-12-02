@@ -11863,3 +11863,14 @@ Clément, on chat-ng: the form of Calendar shows as a dialog inside the dialog o
 - **Attendees missing on chat-ng** (reported the same day, not changed here): in a room of four, the address book of ToM gave 468 people, 310 with an address, none for the three other members, whose directory entries have one. The code of ToM filters the addresses of the book by the visibility each person chose (D78), the likely cause; their choices were not read. D672 said the book did not hide them.
 - **Matrix spec** (D418): not concerned, no event.
 - `src/ds/IntentDialog/IntentDialog.tsx`, `IntentDialog.spec.tsx`; e2e `schedule-meeting.e2e.ts` (nightly).
+
+## D869. The quote of a reply loads by itself (reported by Clément, 2026-12-02; completes D138, D605)
+
+Clément, on chat-ng: messages sent from the Flutter app showed as « Message not loaded » in the React app, « alors que ça devrait être chargé »; a click on it made them load.
+
+- **Cause**: the quote above a reply was read only among the events the room holds. A message answered from further back was never asked of the server, unless the user clicked the quote (D138).
+- **Now**: the read answers at once, and each missing quoted message is asked in the background with `GET /_matrix/client/v3/rooms/{roomId}/event/{eventId}`. Once all settled, one change of that room alone reads the conversation, or the open thread, again. The members are loaded when the author is unknown, so that the name shows.
+- **Errors**: 404 and 403 are final until a restart; any other failure is asked again at a later read.
+- **Matrix spec** (D418): a standard endpoint, no custom name.
+- **Risk**: an edit or a deletion of the quoted message after the fetch is not followed live. The case of chat-ng itself was not replayed.
+- `src/adapters/matrix/QuotedMessages.ts`, `roomEventFinder.ts`, `readMessages.ts`; spec `MatrixTimelines.quotes.spec.ts`; e2e `quote-far-back.e2e.ts` (nightly).
