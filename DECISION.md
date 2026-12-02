@@ -11722,3 +11722,14 @@ Clément saw too much empty space between the « seen by » avatars and the mess
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: none known.
 - `src/ds/Timeline/Timeline.tsx`; spec `src/ds/Timeline/Timeline.spec.tsx`; e2e `e2e/tests/chat.e2e.ts` (nightly).
+
+## D857. The quote of a reply on one line, its arrow beside the text (asked by Clément, 2026-12-02; amends D834)
+
+« Maybe we can move the arrow of « replied » at the left of the quote text, and remove the « answer to Clément » so it will be smaller. »
+
+- **Change**: the caption « ↩ Reply to {name} » above the ghost is gone. The ghost holds the arrow, then the quoted text, on one line; the text alone is cut by « … », the arrow stays whole. The quote takes 44 px instead of 64 (34 instead of 54 over emoji alone), measured in the app. The quick reactions of the hover come down with it.
+- **Kept**: « Reply to {name} » for screen readers, visually hidden in the quote, so the name of its button does not change; the click to the quoted message (D138); the ghost, its overlap and its gap (D839); albums, deleted and not loaded messages.
+- **Choice made without Clément**: in an Arabic or Hebrew quote the arrow stays at the start of the line of the app, the text reads its own way beside it.
+- **Cost**: the name of the quoted author no longer shows; a click on the quote goes to their message.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ui/replyCaption.ts`; e2e `e2e/tests/chat.e2e.ts`.
