@@ -11924,3 +11924,12 @@ Reported to Clément: « I receive the mention ping but it's not highlighted »,
 - **Matrix spec** (D418): not concerned, display only; `filename`, then `body`, are read as before.
 - **Risk**: the name of a file is read in the list without opening its room.
 - `src/adapters/matrix/readMessages.ts`, `src/domain/roomPreview.ts`, `src/ui/roomRowText.ts`, `src/ds/RoomRow/RoomRow.tsx`; specs `readMessages.spec.ts`, `roomRowText.spec.ts`, `RoomRow.spec.tsx`; e2e `room-list-preview.e2e.ts` (nightly).
+
+## D874. An older Safari skips no row off screen (bug of a user, asked by Clément, 2026-12-02; updates D533)
+
+On Safari 18.3.1 the room list of a user jumped by about 10 px at nearly every frame with nobody touching it. Reproduced with the page zoomed out (the zoom of the user is inferred from their video): WebKit puts the remembered size of an element skipped by `content-visibility: auto` back without the zoom (at 85 %, 56 CSS px seen, 65.9 once skipped). The messages and the emoji groups jumped too.
+
+- `ds/skipOffScreen` is the one place that writes `content-visibility` (ESLint), for `RoomRow`, `MessageBubble` and `EmojiPicker`. In a WebKit that knows `content-visibility` but not `anchor-name` (`@supports`, no user agent) nothing is skipped, and `contain: layout style paint` keeps the containment that skipping brings (D410). A WebKit without `content-visibility` gets neither, as before.
+- Measured in the app, Safari 18.3.1, CSS zoom 0.85, scroll positions that jump before and after: rooms 5/40 and 0/40, messages 4/40 and 0/40, emojis 3/40 and 0/40. With the real page zoom, on a minimal page: rows 2/18 and 0/18, bubbles 4/18 and 0/18.
+- **Cost**: there every row is laid out (500 at most, D527). A forced reflow of 337 rows took 23 to 31 ms with skipping and 25 to 32 ms without, in WebKit 18.4 on a busy Mac; the first mount was not measured, nor the cost for the messages and the emojis.
+- **Not tested**: Safari 18.5 and 18.6 as Apple ships them (the WebKit 18.5 of Playwright is sound): if they lack `anchor-name`, they skip nothing either. Nor Safari 16 and 17, nor the page zoom of Firefox. Drop the rule once Safari before 26 is no longer supported.

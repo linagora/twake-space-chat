@@ -181,7 +181,10 @@ bundle runs. The service worker routes navigations to the network
 Up to 500 rows are mounted (D527). `RoomRow` carries `content-visibility:
 auto` with an intrinsic size (56 px, 44 px compact or in a space), as the
 message bubbles do: the browser neither lays out nor paints the rows far from
-the view, and find-in-page, keyboard focus and the list semantics stay. The
+the view, and find-in-page, keyboard focus and the list semantics stay. A
+WebKit that knows `content-visibility` but not `anchor-name` (Safari 18.3.1)
+puts the remembered size back without the page zoom, which makes the list jump
+at 85 %: `ds/skipOffScreen` skips nothing there. The
 avatar of a row (`DeferredAvatar`) shows the initials until the row is within
 one screen of the scroll container (`useNearViewport`, one shared
 `IntersectionObserver` per container); only then does it fetch its picture and,
