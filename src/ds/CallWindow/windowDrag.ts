@@ -102,6 +102,7 @@ interface DragHandlers {
   onPointerMove: (event: PointerEvent<HTMLElement>) => void
   onPointerUp: () => void
   onPointerCancel: () => void
+  onLostPointerCapture: () => void
 }
 
 /**
@@ -110,7 +111,9 @@ interface DragHandlers {
  * How it works: the press captures the pointer and notes where it started;
  * each move asks `onDrag` where the window goes and writes it to the root
  * through `box` (`showAt`), with no state, so React draws nothing (D629).
- * The release clears the transform and hands the last rect to `onDone`.
+ * The release (pointerup, cancel or lostpointercapture, whichever comes
+ * first; the others find nothing open) clears the transform and hands the
+ * last rect to `onDone`.
  *
  * Used by: CallWindow.
  */
@@ -166,7 +169,10 @@ export function useWindowDrag({
         if (box.current) showAt(box.current, from.rect, from.shown, edge)
       },
       onPointerUp: release,
-      onPointerCancel: release
+      onPointerCancel: release,
+      // Always follows the release, and is all that comes when the browser
+      // never says the button went up (Chromium, an alert() open)
+      onLostPointerCapture: release
     }
   }
   return { box, dragging }

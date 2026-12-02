@@ -11839,3 +11839,16 @@ A user on a 1080p screen at 150 % (a window of 1267 × 627) saw fewer messages t
 - **Not done here**: the one-row Modern composer, and the pinned message as a chip of the header.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/Density/Density.tsx` (`useShort`), `src/ds/MessageBubble/`, `src/ds/ThreadCard/ThreadCard.tsx`, `src/ui/MessageItem.tsx`, `src/ui/ImageAlbum.tsx`; e2e `short-screen-messages.e2e.ts`, `chat.e2e.ts` (nightly).
+
+## D867. The tiles of a call follow its window in the same frame (reported by Clément, 2026-12-02; completes D571, D629)
+
+> « après avoir redimensionné y'a comme un autre tick de redimensionnement »
+
+In Chromium, the tiles were drawn one frame after the window: pulled smaller, a call of four flipped between 2x2 and a clipped column.
+
+- **Tile width**: the `ResizeObserver` of the grid writes it as a CSS property (`--call-tile-width`), before the paint and with no render of React. `flushSync` was tried: right too, but slower than before on a slow processor (9 tiles, CPU / 4, gap between frames p95: 34 ms before, 36 with `flushSync`, 22 now).
+- **Lost release**: a press whose `pointerup` never comes (Chromium with an `alert()` open) ends on `lostpointercapture`; a hover resized the window before.
+- **Not explained**: in Dia, the window out of the tab (D618, D821) grows by itself from 559x500 to 659x600 when it opens. Not seen in Chromium, not changed here. That the flip is what Clément saw in Dia is inferred, not measured.
+- **Matrix spec** (D418): not concerned.
+- **Risk**: jsdom does not resolve `var()`; the specs read the property and the rule that uses it.
+- `src/ds/CallStage/CallStage.tsx`, `src/ds/CallWindow/windowDrag.ts`; specs `CallStage.spec.tsx`, `FloatingCall.spec.tsx`; e2e `calls.e2e.ts` (nightly).

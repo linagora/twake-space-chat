@@ -254,6 +254,7 @@ describe('the call window under the pointer', () => {
     fireEvent.pointerDown(element, { button: 0, clientX: 500, clientY: 400 })
     for (let step = 1; step <= steps; step += 1) {
       fireEvent.pointerMove(element, {
+        buttons: 1,
         clientX: 500 + step * dx,
         clientY: 400 + step * dy
       })
@@ -322,12 +323,66 @@ describe('the call window under the pointer', () => {
     floating()
     const bar = screen.getByTestId('call-window-bar')
     fireEvent.pointerDown(bar, { button: 0, clientX: 500, clientY: 400 })
-    fireEvent.pointerMove(bar, { clientX: 540, clientY: 420 })
+    fireEvent.pointerMove(bar, { buttons: 1, clientX: 540, clientY: 420 })
     fireEvent.pointerCancel(bar)
     const end = { ...START, x: 240, y: 170 }
     expect(shown()).toEqual(end)
     expect(kept()).toEqual(end)
   })
+
+  // The browser may never say the button went up (Chromium, an alert() open at
+  // that moment): it only takes the capture back, at the next free move
+  describe.each(['call-window-edge-se', 'call-window-bar'])(
+    'when the release of the button is never heard (%s)',
+    part => {
+      function pullWithoutRelease(): {
+        element: HTMLElement
+        letGo: ReturnType<typeof shown>
+      } {
+        floating()
+        const element = screen.getByTestId(part)
+        fireEvent.pointerDown(element, {
+          button: 0,
+          clientX: 500,
+          clientY: 400
+        })
+        fireEvent.pointerMove(element, {
+          buttons: 1,
+          clientX: 530,
+          clientY: 420
+        })
+        const letGo = shown()
+        expect(letGo).not.toEqual(START)
+        fireEvent.lostPointerCapture(element)
+        return { element, letGo }
+      }
+
+      it('stays as it was under a pointer with no button pressed', () => {
+        const { element, letGo } = pullWithoutRelease()
+
+        fireEvent.pointerMove(element, {
+          buttons: 0,
+          clientX: 560,
+          clientY: 440
+        })
+
+        expect(shown()).toEqual(letGo)
+      })
+
+      it('starts the next pull from where it shows', () => {
+        const { element, letGo } = pullWithoutRelease()
+
+        pull(element, 1, 1, 1)
+
+        const isMove = part === 'call-window-bar'
+        expect(shown()).toEqual(
+          isMove
+            ? { ...letGo, x: letGo.x + 1, y: letGo.y + 1 }
+            : { ...letGo, width: letGo.width + 1, height: letGo.height + 1 }
+        )
+      })
+    }
+  )
 
   it('goes to a corner from its menu', () => {
     floating()
@@ -383,7 +438,11 @@ describe('the call window under the pointer', () => {
     fireEvent.pointerDown(bar, { button: 0, clientX: 500, clientY: 400 })
     const before = commits
     for (let step = 1; step <= 60; step += 1) {
-      fireEvent.pointerMove(bar, { clientX: 500 + step, clientY: 400 + step })
+      fireEvent.pointerMove(bar, {
+        buttons: 1,
+        clientX: 500 + step,
+        clientY: 400 + step
+      })
     }
     const duringMoves = commits - before
     // Still under the pointer, though React drew nothing
@@ -403,7 +462,11 @@ describe('the call window under the pointer', () => {
     fireEvent.pointerDown(edge, { button: 0, clientX: 500, clientY: 400 })
     const before = commits
     for (let step = 1; step <= 60; step += 1) {
-      fireEvent.pointerMove(edge, { clientX: 500 + step, clientY: 400 + step })
+      fireEvent.pointerMove(edge, {
+        buttons: 1,
+        clientX: 500 + step,
+        clientY: 400 + step
+      })
     }
     const duringMoves = commits - before
     expect(shown()).toEqual({ ...START, width: 480, height: 400 })
@@ -458,7 +521,7 @@ describe('the call in a frame of Meet, over the other screens (D657, D571)', () 
 
     const bar = screen.getByTestId('call-window-bar')
     fireEvent.pointerDown(bar, { button: 0, clientX: 200, clientY: 200 })
-    fireEvent.pointerMove(bar, { clientX: 150, clientY: 200 })
+    fireEvent.pointerMove(bar, { buttons: 1, clientX: 150, clientY: 200 })
     fireEvent.pointerUp(bar)
 
     expect(screen.getByTestId('call-frame-slot')).toBe(slot)
