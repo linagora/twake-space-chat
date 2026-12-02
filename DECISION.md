@@ -11790,3 +11790,17 @@ The weekly analytics report of the bot came as run-together text: the bot sent n
 - **Not done**: typing a table in the composer.
 - **Risk**: every table is a stop of the Tab key, a narrow one too.
 - `src/ds/RichText/sanitizeMessageHtml.ts`, `src/ds/RichText/tableStyles.ts`, `src/ds/RichText/RichText.tsx`, `src/ds/PinnedCard/PinnedCard.tsx`; specs `sanitizeMessageHtml.spec.ts`, `RichText.spec.tsx`; e2e `formatting.e2e.ts` (nightly).
+
+## D864. The people picked show in the footer of the picker, the button counts them (asked by Clément, 2026-12-02; updates D256, D480, D321, and the « Select all » of 2026-10-28)
+
+The first pick pushed the rows down under the pointer, and the strip, « Selected users: n » and the ticks said the same thing. Clément approved a mockup.
+
+- **Where**: Add members, Invite readers, New group and the pick step of Assign roles (`ui/PickedFooter`, outside the scroller). The pick of one person (direct chat, ownership) does not change.
+- **Footer**: one line of pills (avatar, first name, cross; a press anywhere on a pill removes the person), « Clear all », and the count in the button: « Add (3) », « Invite (3) », « Next (3) ». Both give the focus back to the search.
+- **« Select all »** stays in Assign roles only: elsewhere one press ticked the whole address book.
+- **Steady rows**: the two dialogs are 640 px high and 480 px wide, full screen at the phone width (`usePickerDialog`). No scroll bar shows on a phone, touch scrolling stays.
+- **Rows**: `@localpart` for a person of the own server; the whole id, never cut, and « External » for another server, in Compact too. The e-mail line stays.
+- **Add members**: the room and its member count under the title. A search lists only who matches, the people picked being in the footer. From two letters it also lists, greyed (« Already a member », « Invited »), who is in the room; those who are no contact are capped at 20. No result: how to type a whole id.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: in a large room, a member who is no contact may be past the 20 greyed rows; a longer search finds them.
+- Specs `src/ui/peoplePickerFooter.spec.tsx`, `src/ui/peoplePickerRows.spec.tsx`, `src/ds/PickedStrip/PickedStrip.spec.tsx`; e2e `e2e/tests/people-picker-footer.e2e.ts` (nightly).
