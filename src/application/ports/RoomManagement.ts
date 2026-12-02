@@ -31,8 +31,10 @@ export type RoomManagementError =
   | 'already_member'
   /** The suggestions listener may not join an encrypted room (D102). */
   | 'encrypted'
-  /** No account holds this Matrix id, or its server cannot be reached. */
+  /** No account holds this Matrix id. */
   | 'unknown_user'
+  /** The person's server does not answer: down, or a wrong domain. */
+  | 'server_unreachable'
   /** Synapse denies federation with the invitee's server (403 `Federation denied`). */
   | 'federation_restricted'
   /** The invitee's server or filter refused the invitation (`M_INVITE_BLOCKED`). */

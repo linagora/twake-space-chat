@@ -260,6 +260,8 @@ const realFetch = globalThis.fetch
 
 beforeEach(() => {
   jest.useFakeTimers()
+  // The User Timing jsdom lacks, which the start of the page marks itself with
+  Object.assign(performance, { mark: () => ({}), getEntriesByName: () => [] })
   localStorage.clear()
   sessionStorage.clear()
   stored = [A]
