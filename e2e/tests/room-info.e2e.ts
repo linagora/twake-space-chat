@@ -432,7 +432,13 @@ test('the info of a group without an alias shares a link to it by its id', async
     /^https?:\/\/[^/]+\/rooms\/[^?]+\?via=localhost$/,
     { timeout: 30_000 }
   )
-  await expect(info.getByText('Only people invited can open it.')).toBeVisible()
+  // On one line (Dxxx): the whole address is its title, beside the ellipsis
+  const address = (await info.getByTestId('share-link').textContent()) ?? ''
+  await expect(info.getByTestId('share-link')).toHaveAttribute('title', address)
+  // The note stays under the link, apart from it
+  await expect(info.getByTestId('share-link-invite-only')).toHaveText(
+    'Invitation only'
+  )
 })
 
 // Clément, 2026-11-09 (D646): the hover and the press of the title of a room

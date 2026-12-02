@@ -391,7 +391,7 @@
     "publicLink": "Link pubblico",
     "description": "Descrizione",
     "shareLink": "Condividi link",
-    "shareLinkInviteOnly": "Solo le persone invitate possono aprirlo.",
+    "shareLinkInviteOnly": "Solo su invito",
     "linkCopied": "Link copiato",
     "linkRefused": "Il browser ha rifiutato di copiare il link",
     "copy": "Copia",
