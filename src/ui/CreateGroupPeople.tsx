@@ -1,10 +1,11 @@
-import { useState, type ReactElement, type ReactNode } from 'react'
+import { useRef, useState, type ReactElement, type ReactNode } from 'react'
 
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PillButton } from '@/ds/PillButton/PillButton'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { PeopleSelect, type PickedPeople } from './PeopleSelect'
+import { PickedFooter, withCount } from './PickedFooter'
 import { useContactChoices, useRecentPeople } from './useContactChoices'
 import { useI18n } from './useI18n'
 
@@ -32,6 +33,7 @@ export function CreateGroupPeople({
 }): ReactElement {
   const { t } = useI18n()
   const [query, setQuery] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
   const choices = useContactChoices(query)
   const recent = useRecentPeople()
 
@@ -43,7 +45,7 @@ export function CreateGroupPeople({
         focusKey="people"
         title={t('create.addPeople')}
       />
-      <Stack grow scroll>
+      <Stack grow scroll isBarHiddenOnPhone>
         <PeopleSelect
           leading={back}
           people={choices}
@@ -53,8 +55,15 @@ export function CreateGroupPeople({
           picked={picked}
           onChange={onChange}
           idPrefix="create-people"
+          searchRef={searchRef}
         />
       </Stack>
+      <PickedFooter
+        idPrefix="create-people"
+        picked={picked}
+        onChange={onChange}
+        searchRef={searchRef}
+      />
       <PillButton
         data-testid="create-group-next"
         onClick={onNext}
@@ -64,7 +73,7 @@ export function CreateGroupPeople({
           onClick: onCancel
         }}
       >
-        {t('create.next')}
+        {withCount(t('create.next'), picked.size)}
       </PillButton>
     </Stack>
   )

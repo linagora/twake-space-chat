@@ -1,18 +1,20 @@
-import { useRef, type ReactElement, type ReactNode } from 'react'
+import {
+  useRef,
+  type ReactElement,
+  type ReactNode,
+  type RefObject
+} from 'react'
 
-import { Button, Typography } from '@linagora/twake-mui'
+import { Button, Chip, Typography } from '@linagora/twake-mui'
 
 import { type Contact } from '@/domain/contact'
-import { parseMatrixUserId } from '@/domain/roomManagement'
+import { isOnOtherServer, parseMatrixUserId } from '@/domain/roomManagement'
 import { CheckCircle } from '@/ds/CheckCircle/CheckCircle'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
-import { PickedStrip } from '@/ds/PickedStrip/PickedStrip'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ContactSections } from './ContactSections'
-import { PersonAvatar } from './PersonAvatar'
-import { inputOf } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
@@ -22,25 +24,18 @@ export type PickedPeople = ReadonlyMap<
   { name: string; avatarUrl: string | null }
 >
 
-/** What shows under an avatar: the first word of the name, or the localpart of an id. */
-function shortName(name: string): string {
-  const word = name.trim().split(/\s+/)[0] ?? ''
-  return word.startsWith('@') ? (word.slice(1).split(':')[0] ?? word) : word
-}
-
 /**
  * The one picker of people (Flutter « Add people », D187): a search field,
- * the people picked as a strip of avatars under it (D480: one line, scrolling
- * sideways, a cross on each to deselect), with their count and « Deselect all »
- * (« Select all » while none is picked),
- * then the people it is given A to Z, a checkbox before each row. The data source is the caller's: the
+ * then the people it is given A to Z, a checkbox before each row. The people
+ * picked show in the `PickedFooter` the caller puts outside its scroller. The data source is the caller's: the
  * contacts for a new group or a direct chat, the members of a space or a
  * room for « Add members » and « Assign roles ». The caller filters
  * `people` by `query`, which it owns, so that a source may search a server.
  *
  * With `isSingle`, picking a person replaces the one picked. With
  * `allowTypedId`, a Matrix id typed in full is offered as a person. Picking
- * a row clears the search.
+ * a row clears the search. With several people, a person of the own server
+ * shows `@localpart`; another server's shows the whole id and « External ».
  */
 export function PeopleSelect({
   people,
@@ -54,7 +49,10 @@ export function PeopleSelect({
   idPrefix,
   placeholder,
   locked,
-  leading
+  leading,
+  searchRef: givenSearchRef,
+  canSelectAll = false,
+  noMatchHint
 }: {
   people: readonly Contact[]
   /** « People you talk to », shown before any search. */
@@ -72,10 +70,17 @@ export function PeopleSelect({
   locked?: ReadonlyMap<string, string>
   /** Before the search field: the back arrow of a page. */
   leading?: ReactNode
+  /** The search field, to give it the focus from the footer of the caller. */
+  searchRef?: RefObject<HTMLInputElement | null>
+  /** « Select all » over the list (Assign roles only). */
+  canSelectAll?: boolean
+  /** Under « No contact matches »: how to find who the search does not. */
+  noMatchHint?: string
 }): ReactElement {
   const { t } = useI18n()
-  const { app } = useChatApp()
-  const searchRef = useRef<HTMLInputElement>(null)
+  const { userId: ownUserId } = useChatApp()
+  const ownSearchRef = useRef<HTMLInputElement>(null)
+  const searchRef = givenSearchRef ?? ownSearchRef
   const typed = allowTypedId ? parseMatrixUserId(query.trim()) : null
   const shown =
     typed && !people.some(person => person.userId === typed)
@@ -102,14 +107,14 @@ export function PeopleSelect({
     if (picked.has(userId)) next.delete(userId)
     else next.set(userId, person)
     onChange(next)
-    // Ready for the next name, from a row as from the cross of the strip
+    // Ready for the next name
     searchRef.current?.focus()
   }
 
   return (
     <>
-      {/* Sticky: the search (after the back arrow, if any), the people picked
-          as a strip and their count stay in view while the list scrolls */}
+      {/* Sticky: the search (after the back arrow, if any) stays in view while
+          the list scrolls */}
       <Stack sticky>
         <Stack direction="row" align="center" gap={1} paddingX={2} paddingY={1}>
           {leading}
@@ -135,84 +140,30 @@ export function PeopleSelect({
             />
           </Stack>
         </Stack>
-        {isSingle ? null : (
-          <PickedStrip
-            testId={`${idPrefix}-picked`}
-            items={[...picked].map(([userId, person]) => ({
-              id: userId,
-              label: shortName(person.name),
-              fullName: person.name,
-              removeLabel: t('create.removePicked', { name: person.name }),
-              avatar: (
-                <PersonAvatar
-                  name={person.name}
-                  mxcUrl={person.avatarUrl}
-                  size={44}
-                />
-              )
-            }))}
-            onRemove={(userId, event) => {
-              app.tracking.analytics.track({
-                name: 'picked_person_removed',
-                input: inputOf(event.nativeEvent)
-              })
-              const person = picked.get(userId)
-              if (person) toggle(userId, person)
-            }}
-          />
-        )}
-        {isSingle ? null : (
-          // None picked: no count, « Select all » in its place (Clément, 2026-10-28)
-          <Stack
-            direction="row"
-            align="center"
-            justify={picked.size === 0 ? 'end' : 'space-between'}
-            paddingX={2}
-            paddingY={0.5}
-          >
-            {picked.size === 0 ? null : (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                data-testid={`${idPrefix}-count`}
-              >
-                {t('create.selectedCount', { count: picked.size })}
-              </Typography>
-            )}
-            {picked.size === 0 ? (
-              <Button
-                size="small"
-                data-testid={`${idPrefix}-select-all`}
-                disabled={pickable.length === 0}
-                onClick={() => {
-                  onChange(
-                    new Map(
-                      pickable.map(person => [
-                        person.userId,
-                        {
-                          name: person.displayName,
-                          avatarUrl: person.avatarUrl
-                        }
-                      ])
-                    )
+        {canSelectAll ? (
+          <Stack direction="row" justify="end" paddingX={2} paddingY={0.5}>
+            <Button
+              size="small"
+              data-testid={`${idPrefix}-select-all`}
+              disabled={pickable.length === 0}
+              onClick={() => {
+                onChange(
+                  new Map(
+                    pickable.map(person => [
+                      person.userId,
+                      {
+                        name: person.displayName,
+                        avatarUrl: person.avatarUrl
+                      }
+                    ])
                   )
-                }}
-              >
-                {t('create.selectAll')}
-              </Button>
-            ) : (
-              <Button
-                size="small"
-                data-testid={`${idPrefix}-deselect-all`}
-                onClick={() => {
-                  onChange(new Map())
-                }}
-              >
-                {t('create.deselectAll')}
-              </Button>
-            )}
+                )
+              }}
+            >
+              {t('create.selectAll')}
+            </Button>
           </Stack>
-        )}
+        ) : null}
       </Stack>
       {/* What a search finds, said when it changes (WCAG 4.1.3) */}
       <LiveStatus
@@ -226,6 +177,8 @@ export function PeopleSelect({
         contacts={shown}
         recent={recent}
         query={query}
+        noMatchHint={noMatchHint}
+        ownUserId={isSingle ? undefined : ownUserId}
         rowProps={contact => ({
           'data-testid': `${idPrefix}-option`,
           role: 'checkbox',
@@ -242,6 +195,7 @@ export function PeopleSelect({
           }
         })}
         isDetailed
+        isSpaced={!isSingle}
         start={contact => (
           <CheckCircle isSquare isChecked={picked.has(contact.userId)} />
         )}
@@ -250,6 +204,12 @@ export function PeopleSelect({
             <Typography variant="caption" color="text.secondary">
               {locked.get(contact.userId)}
             </Typography>
+          ) : !isSingle && isOnOtherServer(contact.userId, ownUserId) ? (
+            <Chip
+              size="small"
+              variant="outlined"
+              label={t('members.external')}
+            />
           ) : null
         }
       />

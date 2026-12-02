@@ -6,6 +6,7 @@ import { type ReactElement } from 'react'
 import { type Sdk } from '@linagora/twake-sdk'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { spaceBelow } from '@/test/spaceBelow'
 
 import { FramedShell } from './AppFrame'
 import { staticIdOr } from './analyticsCapture'
@@ -504,6 +505,18 @@ describe('the help menu', () => {
     await waitFor(() => {
       expect(screen.queryByTestId('about-version')).toBe(null)
     })
+  })
+
+  // Need of Clément, 2026-12-02: no footer, so the version sat on the edge
+  it('leaves room under the version, down to the edge of the About dialog', () => {
+    renderAt('/')
+
+    pick('app-bar-help')
+    pick('help-about')
+    const version = screen.getByTestId('about-version')
+    const paper = version.closest<HTMLElement>('.MuiDialog-paper')
+    if (!paper) throw new Error('no paper')
+    expect(spaceBelow(version, paper)).toBeGreaterThanOrEqual(24)
   })
 
   // Need of 2026-11-09 (every page viewed is tracked): `dialog_left` names a
