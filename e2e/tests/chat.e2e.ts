@@ -644,9 +644,10 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
   await screen.getByTestId('composer-send').click()
   const reply = screen.getByTestId('message').filter({ hasText: answer })
   await expect(reply.getByTestId('message-quote')).toContainText(fixed)
-  // Reply design B: the arrow and the quoted text stand on one line above the
-  // bubble, outside it, and the bubble laid over the ghost hides no quoted
-  // word; « Reply to » is there for screen readers, clipped to one pixel
+  // Reply design B: the arrow, the quoted author in bold and the quoted text
+  // stand on one line above the bubble, outside it, and the bubble laid over
+  // the ghost hides no quoted word; « Reply to » is there for screen readers,
+  // clipped to one pixel, and says the author once
   await expect(reply.getByTestId('message-quote')).toContainText(
     /Reply to\s+alice/i
   )
@@ -661,18 +662,26 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
       if (!quote || !bubble) return null
       // The text node that says it, its box and the box drawn around it
       const find = (
-        wanted: string
-      ): { glyphs: DOMRect; box: DOMRect } | null => {
+        wanted: string,
+        isDrawn = false
+      ): { glyphs: DOMRect; box: DOMRect; weight: string } | null => {
         const walker = document.createTreeWalker(quote, NodeFilter.SHOW_TEXT)
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
           const start = (node.textContent ?? '').indexOf(wanted)
           if (start < 0 || !node.parentElement) continue
+          // The caption copy is clipped to one pixel: not the drawn name
+          if (
+            isDrawn &&
+            node.parentElement.closest('[aria-hidden="true"]') === null
+          )
+            continue
           const range = document.createRange()
           range.setStart(node, start)
           range.setEnd(node, start + wanted.length)
           return {
             glyphs: range.getBoundingClientRect(),
-            box: node.parentElement.getBoundingClientRect()
+            box: node.parentElement.getBoundingClientRect(),
+            weight: getComputedStyle(node.parentElement).fontWeight
           }
         }
         return null
@@ -680,7 +689,8 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
       const words = find(text)?.glyphs
       const arrow = find('\u21A9')?.glyphs
       const caption = find('Reply to')?.box
-      if (!words || !arrow || !caption) return null
+      const name = find('alice', true)
+      if (!words || !arrow || !caption || !name) return null
       const top = bubble.getBoundingClientRect().top
       return {
         isOutside: !bubble.contains(quote),
@@ -688,6 +698,13 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
         // A pixel of rounding
         wordsClear: words.bottom <= top + 1,
         arrowOnTheLeft: arrow.right <= words.left + 1,
+        // The author between the arrow and the words, on their line, bold
+        nameBetween:
+          arrow.right <= name.glyphs.left + 1 &&
+          name.glyphs.right <= words.left + 1,
+        nameSameLine:
+          name.glyphs.top < words.bottom && words.top < name.glyphs.bottom,
+        nameBold: Number(name.weight) >= 600,
         sameLine: arrow.top < words.bottom && words.top < arrow.bottom,
         captionUnseen: caption.width <= 1 && caption.height <= 1
       }
@@ -697,6 +714,9 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
     startsAbove: true,
     wordsClear: true,
     arrowOnTheLeft: true,
+    nameBetween: true,
+    nameSameLine: true,
+    nameBold: true,
     sameLine: true,
     captionUnseen: true
   })

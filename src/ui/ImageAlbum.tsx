@@ -15,9 +15,9 @@ import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { AlbumCaption } from './AlbumCaption'
 import {
   AVATAR_SIZE,
-  MessageSeenBy,
   MessageToolbarFor,
-  isOnRight
+  isOnRight,
+  useSeenPlacement
 } from './MessageItem'
 import { TranslationMark, useMessageTranslation } from './MessageTranslation'
 import { PersonAvatar } from './PersonAvatar'
@@ -203,6 +203,10 @@ export function ImageAlbum({
 }): ReactElement | null {
   const { t, lang } = useI18n()
   const display = useDisplayPreferences()
+  const seenPlacement = useSeenPlacement(
+    messages.flatMap(message => message.lastReadBy ?? []),
+    messages[0]?.isOwn ?? false
+  )
   const assistant = useIsMyAssistant()
   const first = messages[0]
   const last = messages.at(-1)
@@ -290,12 +294,8 @@ export function ImageAlbum({
       time={formatTime(last.sentAt, lang, display.clock)}
       isDense={display.density === 'compact'}
       isAllLeft={display.bubbleAlign === 'left'}
-      footer={
-        <MessageSeenBy
-          readers={messages.flatMap(message => message.lastReadBy ?? [])}
-          isOwn={first.isOwn}
-        />
-      }
+      footer={seenPlacement.footer}
+      seen={seenPlacement.seen}
       status={
         last.isOwn ? (
           <ReadTicks
