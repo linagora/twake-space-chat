@@ -11864,6 +11864,42 @@ Clément, on chat-ng: the form of Calendar shows as a dialog inside the dialog o
 - **Matrix spec** (D418): not concerned, no event.
 - `src/ds/IntentDialog/IntentDialog.tsx`, `IntentDialog.spec.tsx`; e2e `schedule-meeting.e2e.ts` (nightly).
 
+## D869. Room under the last row of « Advanced settings » and « About » (asked by Clément, 2026-12-02; completes D767, D770)
+
+Clément, with a screenshot of « Advanced settings »: « ça mériterait un peu plus de padding, notamment en bas ».
+
+- **Cause**: twake-mui gives a `DialogContent` no bottom padding; the room under it comes from `DialogActions`, which these two dialogs do not have. The last row sat on the edge (0 px at 1280 px).
+- **Now**: 24 px under the last row of both (32 px at 390 px, where the paper adds 8 px), and 24 px instead of 16 between the title and the first row of « Advanced settings ». A `Stack` inside the content, twake-mui untouched, as D704.
+- **Not changed**: « Keyboard shortcuts », without a footer either, has 16 px from the browser's margin of its `dl`. The title of every dialog with an X stands 8 px right of its content (`DialogTitleBar`).
+- **Matrix spec** (D418): not concerned.
+- `src/ui/RoomNotificationPrefsDialog.tsx`, `src/ui/AppFrame.tsx`; specs `InfoPanel.advancedSettings.spec.tsx`, `AppFrame.spec.tsx` (helper `src/test/spaceBelow.ts`, shared with `PollDialog.spec.tsx`); e2e in `room-notification-prefs.e2e.ts` (nightly).
+
+## D870. The people picked show in the footer of the picker, the button counts them (asked by Clément, 2026-12-02; updates D256, D480, D321, and the « Select all » of 2026-10-28)
+
+The first pick pushed the rows down under the pointer, and the strip, « Selected users: n » and the ticks said the same thing. Clément approved a mockup.
+
+- **Where**: Add members, Invite readers, New group and the pick step of Assign roles (`ui/PickedFooter`, outside the scroller). The pick of one person (direct chat, ownership) does not change.
+- **Footer**: one line of pills (avatar, first name, cross; a press anywhere on a pill removes the person), « Clear all », and the count in the button: « Add (3) », « Invite (3) », « Next (3) ». Both give the focus back to the search.
+- **« Select all »** stays in Assign roles only: elsewhere one press ticked the whole address book.
+- **Steady rows**: the two dialogs are 640 px high and 480 px wide, full screen at the phone width (`usePickerDialog`). No scroll bar shows on a phone, touch scrolling stays.
+- **Air and edges** (Clément, 2026-12-02, on the pull request): 4 px on each side of the line between two rows, in these pickers only and not in Compact (`ListRows` `isSpaced`); the pills scroll from edge to edge, with 16 px at both ends.
+- **Rows**: `@localpart` for a person of the own server; the whole id, never cut, and « External » for another server, in Compact too. The e-mail line stays.
+- **Add members**: the room and its member count under the title. A search lists only who matches, the people picked being in the footer. From two letters it also lists, greyed (« Already a member », « Invited »), who is in the room; those who are no contact are capped at 20. No result: how to type a whole id.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: in a large room, a member who is no contact may be past the 20 greyed rows; a longer search finds them.
+- Specs `src/ui/peoplePickerFooter.spec.tsx`, `src/ui/peoplePickerRows.spec.tsx`, `src/ds/PickedStrip/PickedStrip.spec.tsx`; e2e `e2e/tests/people-picker-footer.e2e.ts` (nightly).
+
+## Dxxx. The wheel over the pinned banner browses the pins (asked by Clément, 2026-12-02; updates D34, D851, D853)
+
+Clément: with the mouse over the banner of the pinned messages, the wheel should browse them, with an animation.
+
+- **Wheel**: anywhere on the bar, down shows the next pin, up the previous one, stopping at both ends. In a room and in an expanded thread. It changes the banner alone: the conversation does not move, the address keeps its `?event=`, no `pinned_message_opened`. The click is unchanged (D853). Ctrl + wheel, a mostly horizontal wheel and the open quick menu are left alone.
+- **Speed**: 40 px make a step (a notch is 100), and a step waits 250 ms after the last one, so that the inertia of a trackpad does not run through the list. Both are constants of `useWheelStep.ts`, tuned on simulated gestures, not on a real trackpad. A mouse that sends 4 px a notch needs ten notches.
+- **Motion** (updates D34, which keeps banners still): the text arrives from below going down, from above going up, in 180 ms; beyond 4 pins the stepper slides by one segment, as its last segment stayed solid from the 4th pin on. Only a wheel step animates: not the opening of a room, a pin added or removed, the menu nor `?event=`. « Reduce motion » cuts it.
+- **Stepper**: it keeps its 3 px beside a long text (it was squeezed below 1 px on a phone).
+- **Matrix spec** (D418): not concerned, no event.
+- `src/ds/PinnedBanner/PinnedBanner.tsx`, `useWheelStep.ts`, `src/ui/PinnedBar.tsx`, `PinnedBar.wheel.spec.tsx`; e2e `pinned-bar-wheel.e2e.ts` (nightly).
+
 ## D871. The room list names the file sent (asked by Clément, 2026-12-02; updates D31)
 
 > « autant mettre le nom du fichier que j'ai envoyé non ? Plutôt que le placeholder fichier ? »

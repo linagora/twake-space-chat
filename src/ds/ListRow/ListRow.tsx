@@ -26,8 +26,13 @@ const CONTENT_INSET = ROW_LINE.right
  */
 export function ListRows({
   hasAvatars = false,
+  isSpaced = false,
   ...props
-}: ListProps & { hasAvatars?: boolean }): ReactElement {
+}: ListProps & {
+  hasAvatars?: boolean
+  /** 4 px of air on each side of the line, so a grey pill never touches it. */
+  isSpaced?: boolean
+}): ReactElement {
   const isDense = useDense()
   return (
     <List
@@ -37,6 +42,7 @@ export function ListRows({
         // A row without a button (text and its own control) as far in as
         // the content of `ListRowButton`, and as its line
         '& > .MuiListItem-padding': { px: `${String(CONTENT_INSET)}px` },
+        ...(!isDense && isSpaced && { '& > li': { py: '4px' } }),
         ...(!isDense && {
           '& > li + li::before': {
             content: '""',

@@ -59,23 +59,80 @@ describe('PickedStrip', () => {
     expect(onRemove).toHaveBeenCalledWith('c', expect.anything())
   })
 
-  it('places each cross on the corner of its person, not under the name (#935)', () => {
+  it('shows each person as one pill, avatar and first name, that is the remove button', () => {
+    const onRemove = jest.fn()
+    renderWithTheme(
+      <PickedStrip
+        testId="s"
+        items={[
+          {
+            ...item('ann'),
+            label: 'Ann',
+            avatar: <img alt="" src="ann.png" data-testid="ann-avatar" />
+          }
+        ]}
+        onRemove={onRemove}
+      />
+    )
+    const people = screen.getAllByRole('listitem')
+    expect(people).toHaveLength(1)
+    const [person] = people
+    expect(person).toBe(screen.getByTestId('s-person'))
+    // One button per person, inside its list item: the whole pill
+    const buttons = screen.getAllByRole('button')
+    expect(buttons).toHaveLength(1)
+    const pill = screen.getByRole('button', { name: 'Remove ann' })
+    expect(pill).toBe(screen.getByTestId('s-remove'))
+    expect(person?.contains(pill)).toBe(true)
+    expect(pill.textContent).toContain('Ann')
+    expect(pill.contains(screen.getByTestId('ann-avatar'))).toBe(true)
+    // A click on the name or the avatar removes, not only on the cross
+    fireEvent.click(screen.getByText('Ann'))
+    fireEvent.click(screen.getByTestId('ann-avatar'))
+    expect(onRemove).toHaveBeenCalledTimes(2)
+    expect(onRemove).toHaveBeenCalledWith('ann', expect.anything())
+  })
+
+  it('keeps the pills in one line that scrolls sideways, never wraps', () => {
+    renderWithTheme(
+      <PickedStrip
+        testId="s"
+        items={[item('a'), item('b'), item('c')]}
+        onRemove={jest.fn()}
+      />
+    )
+    const list = screen.getByRole('list')
+    expect(list).toBe(screen.getByTestId('s'))
+    const style = getComputedStyle(list)
+    expect(style.display).toBe('flex')
+    expect(style.flexWrap).not.toBe('wrap')
+    expect(['auto', 'scroll']).toContain(style.overflowX)
+    for (const person of screen.getAllByTestId('s-person'))
+      expect(getComputedStyle(person).flexShrink).toBe('0')
+  })
+
+  it('gives the whole name on hover, as the first name is short', async () => {
+    renderWithTheme(
+      <PickedStrip
+        testId="s"
+        items={[{ ...item('ann'), label: 'Ann', fullName: 'Ann Lee-Martin' }]}
+        onRemove={jest.fn()}
+      />
+    )
+    fireEvent.mouseOver(screen.getByTestId('s-remove'))
+    expect(await screen.findByText('Ann Lee-Martin')).toBeTruthy()
+  })
+
+  it('is a target of at least 24 px', () => {
     renderWithTheme(
       <PickedStrip testId="s" items={[item('a')]} onRemove={jest.fn()} />
     )
-    const person = screen.getByTestId('s-person')
-    // The cross is placed in absolute against the first positioned box
-    // above it: that box must be its person, not a box in the flow under
-    // the name, cut by the strip
-    const positioned = (el: HTMLElement): boolean =>
-      /relative|absolute|fixed|sticky/.test(getComputedStyle(el).position)
-    let box: HTMLElement | null = screen.getByTestId('s-remove')
-    while (box && getComputedStyle(box).position !== 'absolute')
-      box = box.parentElement
-    expect(box).not.toBeNull()
-    let up = box?.parentElement ?? null
-    while (up && !positioned(up)) up = up.parentElement
-    expect(up).toBe(person)
+    const style = getComputedStyle(screen.getByTestId('s-remove'))
+    const height = Math.max(
+      parseFloat(style.height) || 0,
+      parseFloat(style.minHeight) || 0
+    )
+    expect(height).toBeGreaterThanOrEqual(24)
   })
 
   // What unfolds takes the 200 ms and the curve of D34, as the spaces of the
