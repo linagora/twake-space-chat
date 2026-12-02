@@ -288,3 +288,69 @@ describe('sanitizeMessageHtml, the tab a link opens in', () => {
     ).toEqual({ Twake: '_blank', 'https://a.b': '_blank' })
   })
 })
+
+// The Matrix spec allows table, caption, thead, tbody, tr, th and td in the
+// formatted body of m.room.message
+describe('sanitizeMessageHtml, tables', () => {
+  const sanitized = (html: string): HTMLElement => {
+    const dom = document.createElement('div')
+    dom.innerHTML = sanitizeMessageHtml(html)
+    return dom
+  }
+
+  it('keeps a table with its caption, its head and its cells', () => {
+    const dom = sanitized(
+      '<table><caption>Servers</caption><thead><tr><th>Name</th><th>State</th></tr></thead><tbody><tr><td>dev</td><td>up</td></tr></tbody></table>'
+    )
+
+    const textsOf = (selector: string): (string | null)[] =>
+      [...dom.querySelectorAll(selector)].map(node => node.textContent)
+    expect(textsOf('table > caption')).toEqual(['Servers'])
+    expect(textsOf('table > thead > tr > th')).toEqual(['Name', 'State'])
+    expect(textsOf('table > tbody > tr > td')).toEqual(['dev', 'up'])
+  })
+
+  it('drops the attributes the sender put on the parts of a table', () => {
+    const own =
+      'style="position:fixed" class="zorg" id="zorg" onclick="alert(1)" width="9000" data-testid="zorg"'
+    const dom = sanitized(
+      `<table ${own}><caption ${own}>c</caption><thead ${own}><tr ${own}><th ${own}>h</th></tr></thead><tbody ${own}><tr ${own}><td ${own}>d</td></tr></tbody></table>`
+    )
+
+    const parts = [
+      ...dom.querySelectorAll('table, caption, thead, tbody, tr, th, td')
+    ]
+    expect(parts).toHaveLength(8)
+    expect(
+      dom.querySelectorAll(
+        '[style*="fixed"], .zorg, #zorg, [onclick], [width], [data-testid="zorg"]'
+      )
+    ).toHaveLength(0)
+  })
+
+  it('keeps the links of a cell, and links its bare addresses', () => {
+    const dom = sanitized(
+      '<table><tbody><tr><td><a href="https://twake.app">Twake</a></td><td>https://a.b</td></tr></tbody></table>'
+    )
+
+    expect(
+      [...dom.querySelectorAll('td > a')].map(a => [
+        a.textContent,
+        a.getAttribute('href'),
+        a.getAttribute('rel')
+      ])
+    ).toEqual([
+      ['Twake', 'https://twake.app', 'noreferrer noopener'],
+      ['https://a.b', 'https://a.b', 'noreferrer noopener']
+    ])
+  })
+
+  it('drops a script in a cell, and keeps the text of the cell', () => {
+    const dom = sanitized(
+      '<table><tbody><tr><td>safe<script>alert(1)</script></td></tr></tbody></table>'
+    )
+
+    expect(dom.querySelector('script')).toBeNull()
+    expect(dom.querySelector('td')?.textContent).toBe('safe')
+  })
+})
