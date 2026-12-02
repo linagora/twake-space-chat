@@ -84,6 +84,12 @@ call follows its members (`useCallUpdates`), and only the call follows its media
 `e2e/tests/perf.e2e.ts`: the mark `twake-chat:room-list` on the demo
 account (a handful of rooms), after a reload. Budget 3 000 ms.
 
+Two marks before it (`src/app/startMarks.ts`) split that time in three, sent
+with `room_list` as `performance_measured`: `twake-chat:accounts-started` ends
+`accounts_start`, `twake-chat:session-ready` ends `sso_wait` (the wait for the
+Twake SSO, D511), the room list ends `first_rooms`. The sync starts while the
+SSO is waited for: `first_rooms` is what is left of it.
+
 Measured on production (87 rooms), a reload took about 5.4 s to the first
 rows: page and OIDC about 1 s, then the worker (crypto and the first sliding
 sync, 1 to 3.7 s on the server), the sync `ready` at 3.6 s, and the rows only
@@ -131,7 +137,8 @@ the « Main thread of a room switch » row below still lacks.
 
 With the analytics consent, `performance_measured` carries it to the
 server, with the Web Vitals (INP, LCP, CLS, FCP, TTFB, from the
-`web-vitals` package, loaded after the first paint) and `room_list`. One
+`web-vitals` package, loaded after the first paint) and `room_list` with its
+three durations (`accounts_start`, `sso_wait`, `first_rooms`). One
 room opening in 10 is sent (`sampleRate: 10`; multiply the count by it),
 the rest once per page. The room switch and the filters are React
 transitions: the router sets its location in `startTransition`, and the

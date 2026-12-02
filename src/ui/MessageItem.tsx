@@ -17,7 +17,6 @@ import {
   Assistant,
   CalendarToday,
   Check,
-  Comment,
   Copy,
   Dots,
   Download,
@@ -89,7 +88,7 @@ import { SeenBy } from '@/ds/SeenBy/SeenBy'
 import { Stack } from '@/ds/Stack/Stack'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
-import { DoneAll, ExpandMore, Forward, Smiley } from '@/ds/icons'
+import { DoneAll, ExpandMore, Forward, Smiley, ThreadFramed } from '@/ds/icons'
 import { EASE_OUT, MENU_TIMEOUT } from '@/ds/motion'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
 
@@ -419,7 +418,7 @@ export function MessageToolbarFor({
     [
       ...item(
         t('chat.startThread'),
-        Comment,
+        ThreadFramed,
         'message-start-thread',
         onStartThread
       ),
@@ -556,7 +555,7 @@ export function MessageToolbarFor({
           data-testid="message-start-thread-quick"
           onClick={onStartThread}
         >
-          <Icon icon={Comment} size={16} />
+          <Icon icon={ThreadFramed} size={16} />
         </IconAction>
       ) : null}
       <IconAction
