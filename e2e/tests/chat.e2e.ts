@@ -644,8 +644,9 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
   await screen.getByTestId('composer-send').click()
   const reply = screen.getByTestId('message').filter({ hasText: answer })
   await expect(reply.getByTestId('message-quote')).toContainText(fixed)
-  // Reply design B: the caption and the quoted text stand above the bubble,
-  // outside it, and the bubble laid over the ghost hides no quoted word
+  // Reply design B: the arrow and the quoted text stand on one line above the
+  // bubble, outside it, and the bubble laid over the ghost hides no quoted
+  // word; « Reply to » is there for screen readers, clipped to one pixel
   await expect(reply.getByTestId('message-quote')).toContainText(
     /Reply to\s+alice/i
   )
@@ -657,19 +658,48 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
       ].find(node => node.textContent?.includes(text))
       const message = quote?.closest('[data-testid="message"]')
       const bubble = message?.querySelector('[data-testid="message-bubble"]')
-      const words = [...(quote?.querySelectorAll('*') ?? [])]
-        .filter(node => node.textContent === text)
-        .at(-1)
-      if (!quote || !bubble || !words) return null
+      if (!quote || !bubble) return null
+      // The text node that says it, its box and the box drawn around it
+      const find = (
+        wanted: string
+      ): { glyphs: DOMRect; box: DOMRect } | null => {
+        const walker = document.createTreeWalker(quote, NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const start = (node.textContent ?? '').indexOf(wanted)
+          if (start < 0 || !node.parentElement) continue
+          const range = document.createRange()
+          range.setStart(node, start)
+          range.setEnd(node, start + wanted.length)
+          return {
+            glyphs: range.getBoundingClientRect(),
+            box: node.parentElement.getBoundingClientRect()
+          }
+        }
+        return null
+      }
+      const words = find(text)?.glyphs
+      const arrow = find('\u21A9')?.glyphs
+      const caption = find('Reply to')?.box
+      if (!words || !arrow || !caption) return null
       const top = bubble.getBoundingClientRect().top
       return {
         isOutside: !bubble.contains(quote),
         startsAbove: quote.getBoundingClientRect().top < top,
         // A pixel of rounding
-        wordsClear: words.getBoundingClientRect().bottom <= top + 1
+        wordsClear: words.bottom <= top + 1,
+        arrowOnTheLeft: arrow.right <= words.left + 1,
+        sameLine: arrow.top < words.bottom && words.top < arrow.bottom,
+        captionUnseen: caption.width <= 1 && caption.height <= 1
       }
     }, fixed)
-  ).toEqual({ isOutside: true, startsAbove: true, wordsClear: true })
+  ).toEqual({
+    isOutside: true,
+    startsAbove: true,
+    wordsClear: true,
+    arrowOnTheLeft: true,
+    sameLine: true,
+    captionUnseen: true
+  })
   // A click on the quote goes to the message answered
   await reply.getByTestId('message-quote').click()
   await expect(mine).toHaveAttribute('data-highlighted', 'true')
