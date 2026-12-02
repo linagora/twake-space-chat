@@ -11802,6 +11802,17 @@ The weekly analytics report of the bot came as run-together text: the bot sent n
 - **Risk**: every table is a stop of the Tab key, a narrow one too.
 - `src/ds/RichText/sanitizeMessageHtml.ts`, `src/ds/RichText/tableStyles.ts`, `src/ds/RichText/RichText.tsx`, `src/ds/PinnedCard/PinnedCard.tsx`; specs `sanitizeMessageHtml.spec.ts`, `RichText.spec.tsx`; e2e `formatting.e2e.ts` (nightly).
 
+## D864. The share link and the public link on one line, the invite-only note with a lock (asked by Clément, 2026-12-02; updates D749, D517)
+
+In the info of a room, the address wrapped over three lines or more, cut inside words, and the sentence « Only people invited can open it. » under it looked like the end of the address.
+
+- **The address**: the share link and the public link are each one line cut by an ellipsis. The text stays the whole address, also on hover; the copy button gives the whole address, as before.
+- **The note**: a lock and « Invitation only », in the secondary colour, in the 7 languages. The former sentence was meant to be secondary: `color="text.secondary"` on a Typography sets no colour on MUI 9.
+- **Set aside**: no address, only « Copy link » (D749 asks to show the address); the domain alone (the same text for every room, and a selection by hand copies an incomplete link).
+- **Matrix spec** (D418): nothing new; the link is the one of D749.
+- **Risk**: on a touch screen there is no hover, the copy is the only way to read the whole address. The translations are not reviewed by a native speaker.
+- `src/ds/ShareLinkParts/ShareLinkParts.tsx`, `src/ui/InfoPanel.tsx`; spec `InfoPanel.shareLink.spec.tsx`; e2e `room-info.e2e.ts` (nightly).
+
 ## D866. A short screen shows more messages, and every quote names its author (asked by Clément, 2026-12-02; amends D470, D782, D861)
 
 A user on a 1080p screen at 150 % (a window of 1267 × 627) saw fewer messages than in the Flutter client. Height was missing, not width. Nothing but the quote changes on a normal screen.
