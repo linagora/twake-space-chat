@@ -1,7 +1,8 @@
 /** @jest-environment jsdom */
-// Reply design B, asked by Clément, 2026-11-27: above a reply stands the
-// caption « Reply to {name} », then the quoted text, both outside the bubble
-// of the message. A click on either still goes to the quoted message (D138).
+// Reply design B (D834), made smaller by Clément, 2026-12-02: above a reply, a
+// ghost outside the bubble shows the arrow then the quoted text, and no
+// caption. « Reply to {name} » stays for screen readers, before the quoted
+// text. A click on the arrow or the text goes to the quoted message (D138).
 // Albums, deleted and unloaded quotes keep the same layout, in every language.
 import { fireEvent, screen, within } from '@testing-library/react'
 
@@ -12,6 +13,13 @@ import { type Message, type QuotedMessage } from '@/domain/message'
 import { aMessage, aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
+import {
+  ARROW,
+  arrowOf,
+  ghostOf,
+  hiddenWords,
+  shownWords
+} from '@/test/replyQuote'
 
 import { ImageAlbum } from './ImageAlbum'
 import { MessageItem } from './MessageItem'
@@ -27,8 +35,6 @@ const ROOM = '!r'
 const QUOTED = 'Who brings the cake?'
 const ANSWER = 'Count me in'
 const CAPTION = /Reply to\s+Bob/
-/** The arrow (with its text presentation selector), then « Reply », no more. */
-const ALONE = /^\u21A9\uFE0E?\s*Reply$/
 
 const aQuote = (overrides: Partial<QuotedMessage> = {}): QuotedMessage => ({
   messageId: '$cake',
@@ -109,12 +115,17 @@ function renderAlbum(replyTo: QuotedMessage): void {
 const bubble = (): HTMLElement => screen.getByTestId('message-bubble')
 const quote = (): HTMLElement => screen.getByTestId('message-quote')
 
-/** The caption then the quoted text, in one block before the bubble. */
-function expectReplyAbove(quoted: string): void {
+/**
+ * The ghost shows the arrow then the quoted text, nothing else; the caption is
+ * said before the text, never shown; all of it stands before the bubble.
+ */
+function expectReplyAbove(quoted: string, caption = 'Reply to Bob'): void {
+  expect(shownWords(quote())).toBe(`${ARROW} ${quoted}`)
+  expect(shownWords(ghostOf(quote()))).toBe(`${ARROW} ${quoted}`)
+  expect(hiddenWords(quote())).toBe(caption)
+  expect(arrowOf(quote()).closest('[aria-hidden="true"]')).not.toBeNull()
   const said = quote().textContent
-  expect(said).toMatch(CAPTION)
-  expect(said).toContain(quoted)
-  expect(said.search(CAPTION)).toBeLessThan(said.indexOf(quoted))
+  expect(said.indexOf('Reply')).toBeLessThan(said.indexOf(quoted))
   expect(bubble().contains(quote())).toBe(false)
   expect(
     quote().compareDocumentPosition(bubble()) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -128,7 +139,7 @@ beforeEach(() => {
 })
 
 describe('a reply', () => {
-  it('shows « Reply to {name} » and the quoted text above its bubble', () => {
+  it('shows the arrow and the quoted text alone above its bubble', () => {
     renderMessage(aQuote())
 
     expectReplyAbove(QUOTED)
@@ -136,22 +147,30 @@ describe('a reply', () => {
     expect(within(bubble()).getByText(ANSWER)).toBeTruthy()
   })
 
+  it('is named « Reply to {name} », then the quoted text, with no arrow', () => {
+    renderMessage(aQuote())
+
+    expect(
+      screen.getByRole('button', {
+        name: /^Reply to\s+Bob\s*Who brings the cake\?$/
+      })
+    ).toBe(quote())
+  })
+
   it.each([
-    ['caption', CAPTION],
+    ['arrow', ARROW],
     ['quoted text', QUOTED]
   ])('goes to the quoted message on a click on its %s', (_, part) => {
     renderMessage(aQuote())
 
     const button = screen.getByRole('button', { name: CAPTION })
     expect(button).toBe(quote())
-    expect(button.textContent).toContain(QUOTED)
 
     // The deepest element that says it, as a pointer would hit it
-    const says = (node: Element): boolean =>
-      typeof part === 'string'
-        ? node.textContent.includes(part)
-        : part.test(node.textContent)
-    const hit = [...button.querySelectorAll('*')].filter(says).at(-1) ?? button
+    const hit = [ghostOf(button), ...ghostOf(button).querySelectorAll('*')]
+      .filter(node => node.textContent.includes(part))
+      .at(-1)
+    if (!hit) throw new Error(`The ghost does not show « ${part} »`)
     fireEvent.click(hit)
 
     expect(mockSetParams).toHaveBeenCalledTimes(1)
@@ -170,24 +189,23 @@ describe('a reply', () => {
   it('to a message not loaded says so above its bubble', () => {
     renderMessage(aQuote({ text: '' }))
 
-    expect(quote().textContent).toContain('Message not loaded')
-    expect(bubble().contains(quote())).toBe(false)
-    expect(bubble().textContent).not.toContain('Message not loaded')
+    expectReplyAbove('Message not loaded')
   })
 
-  it('to a sender with no name known is captioned « Reply » alone', () => {
+  it('to a sender with no name known says « Reply » alone, unseen', () => {
     renderMessage(aQuote({ senderName: '' }))
 
-    expect(within(quote()).getByText(/Reply/).textContent.trim()).toMatch(ALONE)
+    expectReplyAbove(QUOTED, 'Reply')
   })
 
   it.each<SupportedLanguage>(['fr', 'de', 'es', 'it', 'ru', 'vi'])(
-    'captions what it answers in « %s », not in English',
+    'says whom it answers in « %s », not in English, and shows no caption',
     async lang => {
       renderMessage(aQuote(), lang)
 
       const block = await screen.findByTestId('message-quote')
-      const caption = block.textContent.replace(QUOTED, '').trim()
+      expect(shownWords(block)).toBe(`${ARROW} ${QUOTED}`)
+      const caption = hiddenWords(block)
       expect(caption).toContain('Bob')
       // Words around the name: the name alone is no caption
       expect(caption.replace('Bob', '')).toMatch(/\p{L}{2,}/u)
@@ -198,7 +216,7 @@ describe('a reply', () => {
 })
 
 describe('an album that answers a message', () => {
-  it('shows « Reply to {name} » and the quoted text above its bubble', () => {
+  it('shows the arrow and the quoted text alone above its bubble', () => {
     renderAlbum(aQuote())
 
     expectReplyAbove(QUOTED)
@@ -206,10 +224,10 @@ describe('an album that answers a message', () => {
     expect(within(bubble()).getByText('Alice')).toBeTruthy()
   })
 
-  it('with no name known is captioned « Reply » alone', () => {
+  it('with no name known says « Reply » alone, unseen', () => {
     renderAlbum(aQuote({ senderName: '' }))
 
-    expect(within(quote()).getByText(/Reply/).textContent.trim()).toMatch(ALONE)
+    expectReplyAbove(QUOTED, 'Reply')
   })
 })
 

@@ -1,17 +1,10 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type UseQueryResult
-} from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
-import { Hand, Icon, PersonAdd } from '@linagora/twake-icons'
+import { Hand, Icon } from '@linagora/twake-icons'
 import { Button, Typography } from '@linagora/twake-mui'
 
-import { type Contact } from '@/domain/contact'
 import { MAX_NAME_LENGTH } from '@/domain/text'
-import { type BannerItem } from '@/ds/BannerStack/BannerStack'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ConfirmDialog } from './ConfirmDialog'
@@ -22,52 +15,16 @@ import { showActionFailed, showToast } from './toasts'
 import { useI18n } from './useI18n'
 
 /**
- * Whether the person is offered to the contacts: in a direct message the
- * banner fits, not dismissed, with ToM able to add, and only once the
- * address book is read without them (no banner flashing for a contact).
- */
-function isOffered({
-  isOn,
-  isClosed,
-  canAdd,
-  book,
-  userId
-}: {
-  isOn: boolean
-  isClosed: boolean
-  canAdd: boolean
-  book: UseQueryResult<readonly Contact[]>
-  userId: string
-}): boolean {
-  return (
-    isOn &&
-    !isClosed &&
-    canAdd &&
-    book.isSuccess &&
-    !book.data.some(contact => contact.userId === userId && contact.contactId)
-  )
-}
-
-/**
  * The press that adds the person to the address book of ToM, and what came
- * of it: a toast once done; when it failed, `problem` for the banner, or on
- * a phone (`isInMenu`, no banner) an error toast. A TanStack Query mutation;
+ * of it: a toast once done, an error toast, kept until closed, when it
+ * failed (a menu item has no room for an error). A TanStack Query mutation;
  * the book is read again after a success.
- * Used by useAddContactBanner.
+ * Used by useAddContactMenuItem.
  */
-function useAddContact(
-  userId: string,
-  name: string,
-  isInMenu: boolean
-): {
-  addNow: () => void
-  isPending: boolean
-  problem: string | null
-} {
+function useAddContact(userId: string, name: string): () => void {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  const [problem, setProblem] = useState<string | null>(null)
   const add = useMutation({
     mutationFn: () =>
       // Their Matrix name may be longer than a name typed here (D351)
@@ -77,15 +34,9 @@ function useAddContact(
       ) ?? Promise.resolve(null),
     onSuccess: result => {
       if (result?.ok === false) {
-        // A menu item has no room for an error: a toast says it, until
-        // closed (WCAG 2.2.1)
-        if (isInMenu) showActionFailed(t, result.error, 'add-contact-problem')
-        else
-          setProblem(
-            t('chat.actionFailed', { reason: describeError(t, result.error) })
-          )
+        // A toast says it, until closed (WCAG 2.2.1)
+        showActionFailed(t, result.error, 'add-contact-problem')
       } else {
-        // The banner goes once the person is in the book: a toast says so
         if (result)
           showToast({
             message: t('profile.contactAdded', { name }),
@@ -97,79 +48,42 @@ function useAddContact(
       }
     }
   })
-  const addNow = (): void => {
-    setProblem(null)
+  return () => {
     add.mutate()
   }
-  return { addNow, isPending: add.isPending, problem }
 }
 
 /**
- * Under the header of a direct message with someone who is not in the
- * contacts of the user (ToM): a press adds them (D186). The last notice of
- * the bar under the header (D356); on a phone, where the bars would pile up,
- * an item of the « … » of the header instead (D586), never both. The toast
- * that says it is done, or on a phone that it failed, goes to the queue of
- * toasts (`showToast`).
- * Used by ChatPane, which hands `menuAction` to RoomHeaderMenu.
+ * « Add to contacts », an item of the « … » of the header of a direct
+ * message with someone who is not in the contacts of the user (ToM), on a
+ * phone only (D586); a larger screen has the row of their Contact info
+ * (`ContactBookAction`). The toast that says it is done, or failed, goes to
+ * the queue of toasts (`showToast`).
+ * Used by useAddContact of ChatPaneTop, which ChatPane hands to
+ * RoomHeaderMenu.
  */
-export function useAddContactBanner({
+export function useAddContactMenuItem({
   isOn,
-  isInMenu,
   userId,
   name
 }: {
-  /** False outside a direct message the banner fits. */
+  /** False but on a phone, in a direct message that offers it. */
   isOn: boolean
-  /** On a phone: the « … » of the header holds it, no banner (D586). */
-  isInMenu: boolean
   userId: string
   name: string
-}): {
-  item: BannerItem | null
-  menuAction: { label: string; onClick: () => void } | null
-} {
+}): { label: string; onClick: () => void } | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
-  // Read in a direct message only, as when the banner was its own component
+  // Read on a phone only: nothing else offers the person to the contacts
   const book = useQuery({ ...addressBookQuery(app, accountKey), enabled: isOn })
-  const [isClosed, setIsClosed] = useState(false)
-  const { addNow, isPending, problem } = useAddContact(userId, name, isInMenu)
-  const label = t('header.addContact')
-  const canAdd = app.contacts.addContact !== null
-  if (!isOffered({ isOn, isClosed, canAdd, book, userId })) {
-    return { item: null, menuAction: null }
-  }
-  if (isInMenu) return { item: null, menuAction: { label, onClick: addNow } }
-  return {
-    menuAction: null,
-    item: {
-      key: 'add-contact',
-      priority: 3,
-      'data-testid': 'add-contact-banner',
-      onClose: () => {
-        setIsClosed(true)
-      },
-      content: (
-        <>
-          <Button
-            size="small"
-            startIcon={<Icon icon={PersonAdd} />}
-            data-testid="add-contact"
-            disabled={isPending}
-            onClick={addNow}
-          >
-            {label}
-          </Button>
-          {problem ? (
-            <Typography variant="caption" role="alert" component="p">
-              {problem}
-            </Typography>
-          ) : null}
-        </>
-      )
-    }
-  }
+  const addNow = useAddContact(userId, name)
+  // Offered once the book is read without them (no item flashing for a contact)
+  const isOffered =
+    isOn &&
+    app.contacts.addContact !== null &&
+    book.isSuccess &&
+    !book.data.some(contact => contact.userId === userId && contact.contactId)
+  return isOffered ? { label: t('header.addContact'), onClick: addNow } : null
 }
 
 /** In place of the composer: the other person is blocked (D186). */

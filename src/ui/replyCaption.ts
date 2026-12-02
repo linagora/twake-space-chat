@@ -4,9 +4,9 @@ import { type Translate } from './useI18n'
 const NAME = '\u0000'
 
 /**
- * The caption above what a message answers, « Reply to {name} », cut around
- * the name so that the bubble draws the name in a box of its own (a name in
- * Arabic or Hebrew keeps its order). With no name known, « Reply » alone.
+ * What a screen reader says before the message answered, « Reply to {name} »,
+ * never shown. Cut around the name so that the name gets a box of its own (a
+ * name in Arabic or Hebrew keeps its order). With no name known, « Reply » alone.
  *
  * Used by: `MessageItem`, `ImageAlbum`.
  */
