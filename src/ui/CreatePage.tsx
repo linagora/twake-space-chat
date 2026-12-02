@@ -134,8 +134,10 @@ export function CreatePage(): ReactElement {
       {open.isError ? (
         <Alert severity="error" role="alert" data-testid="contact-open-error">
           {open.error.message === 'unknown_user'
-            ? t('contacts.unknownUser', { id: open.variables })
-            : t('contacts.openFailed')}
+            ? t('contacts.unknownAccount', { id: open.variables })
+            : open.error.message === 'server_unreachable'
+              ? t('errors.server_unreachable')
+              : t('contacts.openFailed')}
         </Alert>
       ) : null}
       <Stack paddingX={2} paddingY={1}>

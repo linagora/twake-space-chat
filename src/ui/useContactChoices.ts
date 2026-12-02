@@ -87,8 +87,8 @@ export function pickChoices(
 
 /**
  * The person a Matrix id typed in full stands for (#1244), with no lookup:
- * a wrong id is caught by `unknown_user` when it is picked. Null when the
- * text is no id. Used by: pickChoices, RoomList (the people under the rooms).
+ * a wrong id is caught by `unknown_user` or `server_unreachable` when it is
+ * picked. Null when the text is no id. Used by: pickChoices, RoomList (the people under the rooms).
  */
 export function typedContact(text: string): Contact | null {
   const id = parseMatrixUserId(text)

@@ -148,7 +148,7 @@ function useManualTranslation(text: string): {
  * the automatic one (useAutoTranslation). « Original » only puts it aside:
  * `showTranslation` shows it again without asking the Scribe.
  *
- * Used by: MessageItem.
+ * Used by: MessageItem; ImageAlbum, once for its caption.
  *
  * The choice between the automatic translation (D617) and the original is
  * kept by its store for the tab: it is never shown again by itself after
@@ -201,7 +201,7 @@ export function useMessageTranslation(
  * while the Scribe works, the original with « Scribe is translating… » under
  * it.
  *
- * Used by: MessageItem, around its RichText.
+ * Used by: MessageItem and AlbumCaption, around their RichText.
  *
  * @param children The original text, as the bubble draws it.
  */
@@ -245,7 +245,8 @@ export function TranslatedText({
  * How it works: both are the same element at the same place, so React keeps
  * the button, and the keyboard focus on it, from one to the other.
  *
- * Used by: MessageItem, as the `beforeTime` of its MessageBubble.
+ * Used by: MessageItem and ImageAlbum, as the `beforeTime` of their
+ * MessageBubble.
  */
 export function TranslationMark({
   translation,
