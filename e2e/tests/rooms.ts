@@ -479,7 +479,7 @@ export async function bobReadsRoomType(roomId: string): Promise<string | null> {
 }
 
 /** Bob sends an event of `type` in the room; its id. */
-async function bobSends(
+export async function bobSends(
   roomId: string,
   type: string,
   content: Record<string, unknown>

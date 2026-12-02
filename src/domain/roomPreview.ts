@@ -15,8 +15,13 @@ export interface RoomPreview {
   isEmote?: true
   /** Opens the thread of a call (D105): its time is drawn by the reader. */
   isCallThreadRoot?: true
-  /** The text, or the caption of a file; empty when there is none. */
+  /**
+   * The text, or the caption of a file, or the name of a file without one
+   * (`isFileName`); empty when there is none.
+   */
   text: string
+  /** `text` is the name of a file: drawn literally, never as Markdown. */
+  isFileName?: true
   senderId?: string
   senderName: string
   isOwn: boolean

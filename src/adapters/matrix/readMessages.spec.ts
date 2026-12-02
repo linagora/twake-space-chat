@@ -925,6 +925,88 @@ describe('readRoomPreview', () => {
     expect(previewOf(room)?.tick).toBe('read')
   })
 
+  // Clément, 2026-12-02: the name of the file in place of the word « File »
+  const previewOfFile = async (
+    content: Record<string, unknown>
+  ): Promise<RoomPreview | null> => {
+    const room = makeRoom()
+    await room.addLiveEvents(
+      [
+        new MatrixEvent({
+          event_id: '$file',
+          room_id: ROOM_ID,
+          sender: PIERRE,
+          type: EventType.RoomMessage,
+          origin_server_ts: 1,
+          content: { msgtype: 'm.file', url: 'mxc://twake.app/f', ...content }
+        })
+      ],
+      { addToState: false }
+    )
+    return previewOf(room)
+  }
+
+  it.each([
+    ['in its body', { body: 'report.pdf' }],
+    ['beside an equal body', { body: 'report.pdf', filename: 'report.pdf' }],
+    ['beside an empty body (Flutter)', { body: '', filename: 'report.pdf' }]
+  ])('gives the name of a file without a caption, %s', async (_, content) => {
+    expect(await previewOfFile(content)).toMatchObject({
+      kind: 'file',
+      text: 'report.pdf',
+      isFileName: true
+    })
+  })
+
+  it('gives the caption of a file before its name', async () => {
+    const preview = await previewOfFile({
+      body: 'For **Monday**',
+      filename: 'report.pdf'
+    })
+
+    expect(preview).toMatchObject({ kind: 'file', text: 'For **Monday**' })
+    expect(preview).not.toHaveProperty('isFileName')
+  })
+
+  it.each([
+    ['blank', { body: '  ', filename: '  ' }],
+    ['absent', { body: '' }]
+  ])('gives no text for a file whose name is %s', async (_, content) => {
+    const preview = await previewOfFile(content)
+
+    expect(preview).toMatchObject({ kind: 'file', text: '' })
+    expect(preview).not.toHaveProperty('isFileName')
+  })
+
+  it.each([
+    [
+      'image',
+      { msgtype: 'm.image', body: 'a.png', info: { mimetype: 'image/png' } }
+    ],
+    [
+      'video',
+      { msgtype: 'm.video', body: 'a.mp4', info: { mimetype: 'video/mp4' } }
+    ],
+    [
+      'audio',
+      { msgtype: 'm.audio', body: 'a.mp3', info: { mimetype: 'audio/mpeg' } }
+    ],
+    [
+      'voice',
+      {
+        msgtype: 'm.audio',
+        body: 'a.ogg',
+        info: { mimetype: 'audio/ogg' },
+        'org.matrix.msc3245.voice': {}
+      }
+    ]
+  ])('never gives the name of a message of kind %s', async (kind, content) => {
+    const preview = await previewOfFile(content)
+
+    expect(preview).toMatchObject({ kind, text: '' })
+    expect(preview).not.toHaveProperty('isFileName')
+  })
+
   it('names a file, a message deleted, or one not decrypted, never its body', async () => {
     const room = makeRoom()
     const image = new MatrixEvent({

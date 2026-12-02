@@ -11913,3 +11913,14 @@ Reported to Clément: « I receive the mention ping but it's not highlighted »,
 - **Matrix spec** (D418): reads `m.mentions.room` (v1.7), sends nothing new.
 - **Risk**: the pattern is written twice, in `domain/mention.ts` and `ds/RichText/roomMention.tsx`, as `ds/` imports no domain; each copy has its spec. A copied selection of a bubble has no « @ » before the name.
 - `src/ds/mentionPill.ts`, `src/ds/RichText/roomMention.tsx`, `src/ui/RoomsScreen.tsx`; e2e `room-mention.e2e.ts` (nightly).
+
+## D871. The room list names the file sent (asked by Clément, 2026-12-02; updates D31)
+
+> « autant mettre le nom du fichier que j'ai envoyé non ? Plutôt que le placeholder fichier ? »
+
+- **Name**: a last message that is a file without a caption shows its name in the room list and the quick switcher, in a clear or an encrypted room. No name: « File », as before.
+- **Unchanged**: image, video, audio and voice keep their word; a caption wins; a deleted or undecrypted message shows no name.
+- **Drawn literally**: « 1. Contract.pdf » and « `__init__.py` » are no Markdown (`RoomPreview.isFileName`, `RoomRow.isPreviewPlain`).
+- **Matrix spec** (D418): not concerned, display only; `filename`, then `body`, are read as before.
+- **Risk**: the name of a file is read in the list without opening its room.
+- `src/adapters/matrix/readMessages.ts`, `src/domain/roomPreview.ts`, `src/ui/roomRowText.ts`, `src/ds/RoomRow/RoomRow.tsx`; specs `readMessages.spec.ts`, `roomRowText.spec.ts`, `RoomRow.spec.tsx`; e2e `room-list-preview.e2e.ts` (nightly).
