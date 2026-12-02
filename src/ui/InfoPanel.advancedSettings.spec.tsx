@@ -7,6 +7,7 @@ import { aRoom } from '@/test/builders'
 import { controlsWithoutOwnId } from '@/test/controlIds'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
+import { spaceBelow } from '@/test/spaceBelow'
 import { withToasts } from '@/test/withToasts'
 
 import { InfoPanel } from './InfoPanel'
@@ -344,6 +345,20 @@ describe('the advanced settings of a room', () => {
         false
       )
     })
+  })
+
+  // Need of Clément, 2026-12-02 (screenshot): the last row sat on the bottom
+  // edge of the dialog, which has no footer
+  it('leaves room under the last switch, down to the edge of the dialog', async () => {
+    setup()
+    const dialog = await openAdvancedSettings()
+
+    const row = within(dialog)
+      .getByTestId('room-badge-every-message')
+      .closest('label')
+    const paper = dialog.closest<HTMLElement>('.MuiDialog-paper')
+    if (!row || !paper) throw new Error('no row or no paper')
+    expect(spaceBelow(row, paper)).toBeGreaterThanOrEqual(24)
   })
 
   it('close with its close button', async () => {

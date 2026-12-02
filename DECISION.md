@@ -11852,3 +11852,13 @@ In Chromium, the tiles were drawn one frame after the window: pulled smaller, a 
 - **Matrix spec** (D418): not concerned.
 - **Risk**: jsdom does not resolve `var()`; the specs read the property and the rule that uses it.
 - `src/ds/CallStage/CallStage.tsx`, `src/ds/CallWindow/windowDrag.ts`; specs `CallStage.spec.tsx`, `FloatingCall.spec.tsx`; e2e `calls.e2e.ts` (nightly).
+
+## D869. Room under the last row of « Advanced settings » and « About » (asked by Clément, 2026-12-02; completes D767, D770)
+
+Clément, with a screenshot of « Advanced settings »: « ça mériterait un peu plus de padding, notamment en bas ».
+
+- **Cause**: twake-mui gives a `DialogContent` no bottom padding; the room under it comes from `DialogActions`, which these two dialogs do not have. The last row sat on the edge (0 px at 1280 px).
+- **Now**: 24 px under the last row of both (32 px at 390 px, where the paper adds 8 px), and 24 px instead of 16 between the title and the first row of « Advanced settings ». A `Stack` inside the content, twake-mui untouched, as D704.
+- **Not changed**: « Keyboard shortcuts », without a footer either, has 16 px from the browser's margin of its `dl`. The title of every dialog with an X stands 8 px right of its content (`DialogTitleBar`).
+- **Matrix spec** (D418): not concerned.
+- `src/ui/RoomNotificationPrefsDialog.tsx`, `src/ui/AppFrame.tsx`; specs `InfoPanel.advancedSettings.spec.tsx`, `AppFrame.spec.tsx` (helper `src/test/spaceBelow.ts`, shared with `PollDialog.spec.tsx`); e2e in `room-notification-prefs.e2e.ts` (nightly).
