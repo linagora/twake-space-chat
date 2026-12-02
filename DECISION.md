@@ -9942,7 +9942,7 @@ Updated 2026-11-11: the reviewers of Calendar asked for a cozy-stack intent rath
 - **The dialog**: a progress bar while the attendees are read, then the form. Until Calendar shows it (`readyToUse`), its close button, Escape and a click beside it close the dialog; once shown, only its own close ends it, so a stray key or click never loses what is being written. Calendar hides the close button of Chat when it draws its own (`hideCross`). Inside Twake Space the dialog is on the overlay, as every intent (D111), cozy-interapp listening on the window of the overlay (D158): the former exception to D111, made for the greeting of the embed, no longer applies.
 - **Sign-in, as Drive** (Clément, 2026-11-11, « Se connecter comme Drive »): with the stack of the workplace but the Twake SSO not in the page (usual inside Twake Space, before Drive or the Scribe signed the frame in), the click signs in as the Drive picker does (`MeetingScheduler.signIn`, `WorkplaceStack.signIn`: the hidden frame, then a popup), asked within the click, before any await, so that the browser lets the popup open; the click after a refused hidden frame opens the popup at once. Signed in, the form opens in the dialog; the sign-in refused (popup blocked or closed) or the page still signed out, the tab below opens instead, a link when the browser refuses it. `meeting_form_opened` is tracked at the click either way. « Send an e-mail » signs in the same way since D659.
 - **Without the intent** (no stack of the workplace, or the sign-in above failed), the item opens `/newEvent?attendee=…` of Calendar in a tab, as « Send an e-mail » does without it: the tab opens during the click, then goes to Calendar once the attendees are read, since a tab opened after a request is blocked; a refused tab gets a link in a snackbar. Only `meeting_form_opened` is tracked there: nothing of the tab comes back.
-- The attendees: the other members, by their address in the address book of ToM (`/_twake/addressbook`), one request, read before the form shows. `/_twake/v1/user_info` is not used: it hides the address of a person who keeps it private (D78). The bots and the user are left out, and so is a member the address book does not know (another server, outside the organisation): `missingCount` counts them. Past 50 addresses, nobody is prefilled: a long link can be refused. A failed read opens the empty form; ToM down says so in a toast, and the next opening reads the book again.
+- The attendees: the other members, by their address in the address book of ToM (`/_twake/addressbook`), one request, read before the form shows. `/_twake/v1/user_info` is not used: it hides the address of a person who keeps it private (D78). Corrected 2026-12-02 (D868): the address book applies the same choice, so a member who hides their address is left out too. The bots and the user are left out, and so is a member the address book does not know (another server, outside the organisation): `missingCount` counts them. Past 50 addresses, nobody is prefilled: a long link can be refused. A failed read opens the empty form; ToM down says so in a toast, and the next opening reads the book again.
 - A meeting created closes the dialog and sends one plain `m.text` to the room through the same use case as a typed message: « 📅 » and the title, the date and hours in the language of the sender and the zone of the meeting, named (the zone of the sender when Calendar gives none it knows; an all-day event: its days in UTC, without hours, the end Calendar sends excluded as in RFC 5545, so one day reads as one date), the link of the video conference and the link of the event when there are. It starts with « 📅 » so that a title starting with « / » is never read as a command. No card, no custom event: any client reads it.
 - **Fallback**: Calendar failing, or not showing its form within 30 s (`READY_TIMEOUT_MS`: the stack without `calendar.embedded-app-url`, the page of Calendar failing), closes the dialog, removes its frame and opens `/newEvent?attendee=…` in a tab. That tab is opened without a click of the user: a browser that refuses it gets a link to it, in a snackbar. Once the form shows, there is no limit.
 - **CSP**: the frame of the intent is on the origin of Calendar (`calendar.embedded-app-url` of the stack, the origin of `TWAKE_CALENDAR_URL`), so that origin stays in `frame-src`, on the main page and on `/embed/`, whose overlay holds the dialog inside Twake Space (`docker/40-twake-env.sh`). A stack whose `calendar.embedded-app-url` is on another origin needs it in `CSP_FRAME_SRC`.
@@ -10786,7 +10786,7 @@ Clément: « une plage horaire de notifications », on every device, « si on pe
 
 Feedback: « I replied to the message, but having a thread there would have been a better choice ». The hover offered Reply and « … » alone (D234), so a thread took one more click than a reply, through the menu.
 
-- **Behaviour**: the hover of a message shows « Start a thread » between Reply and « … », the Comment icon of the menu item, its name in a tooltip (`ds/IconAction`). It is offered exactly when the menu offers « Start a thread » (a message of the main timeline with no thread yet, where the user may answer, not undecryptable), the last image of an album too, and opens the thread window of that message, as the menu item does. Not inside a thread window, nor on a message that has a thread: its card opens it.
+- **Behaviour**: the hover of a message shows « Start a thread » between Reply and « … », the icon of the menu item (the thread logo, D858), its name in a tooltip (`ds/IconAction`). It is offered exactly when the menu offers « Start a thread » (a message of the main timeline with no thread yet, where the user may answer, not undecryptable), the last image of an album too, and opens the thread window of that message, as the menu item does. Not inside a thread window, nor on a message that has a thread: its card opens it.
 - **Touch**: hidden under a finger, as Reply and « … » (the long press opens the menu, which keeps the item).
 - **Not covered**: a reply already sent stays where it is; moving it to a thread is a later step.
 - `src/ui/MessageItem.tsx` (`MessageToolbarFor`), specs `MessageItem.hoverStartThread.spec.tsx`, `ImageAlbum.hoverActions.spec.tsx`, `e2e/tests/hover-start-thread.e2e.ts` (nightly).
@@ -11722,3 +11722,144 @@ Clément saw too much empty space between the « seen by » avatars and the mess
 - **Matrix spec** (D418): not concerned, display only.
 - **Risk**: none known.
 - `src/ds/Timeline/Timeline.tsx`; spec `src/ds/Timeline/Timeline.spec.tsx`; e2e `e2e/tests/chat.e2e.ts` (nightly).
+
+## D857. The caption of an album is translated as any text (asked by Clément, 2026-12-02; completes D588, D617, D89)
+
+Clément: a message with photos could not be translated from the right click, when only its text should go to the Scribe. One photo with a caption already could; photos sent together, drawn as an album, could not.
+
+- **Behaviour**: in a received album with a caption, « Translate with Scribe » is in the menu of every photo (right click and « … ») and of the bubble. The translation takes the place of the caption, the photos stay, and « Original » / « Translate » sit beside the time (D826, D832). Not offered without a caption, on the user's own album or where the room does not offer the Scribe, as for a text.
+- **What goes to the Scribe**: the caption alone, never a photo nor its name.
+- **Automatic translation** (D617): the caption follows it too, with the same brakes.
+- **Choice made without Clément**: the automatic translation starts once the last photo is on screen, since it carries the caption (D89).
+- **Matrix spec** (D418): not concerned, nothing is sent to the room.
+- **Risk**: a translation draws the tiles of its album again (ten at most), not the rest of the list; not measured.
+- `src/ui/ImageAlbum.tsx`, `src/ui/AlbumCaption.tsx`, `src/ui/albumToolbar.tsx`; spec `src/ui/ImageAlbum.translate.spec.tsx`; e2e `e2e/tests/scribe.e2e.ts` (nightly).
+
+## D858. « Start a thread » shows the thread logo, not a speech bubble (asked by Clément, 2026-12-02; updates D766)
+
+Clément: wherever the mobile app or the React app shows the speech bubble for a thread, it shows the thread logo instead.
+
+- **React**: the hover button and the item of the « … » menu « Start a thread » draw the path of `Thread` (`ds/icons.tsx`), as the « N comments » row (D800) and the room list (D835) do, framed tighter (`ThreadFramed`): at 16 px it looked smaller than the icons beside it.
+- **Mobile**: already so since twake-on-matrix #3862 (2026-11-30).
+- **Kept**: the bubble where it is not a thread (« Set my status », the « Mentions » level); « Move to thread » keeps its own icon.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: none known.
+- `src/ds/icons.tsx`, `src/ui/MessageItem.tsx`; spec `MessageItem.hoverStartThread.spec.tsx`; e2e `hover-start-thread.e2e.ts` (nightly).
+
+## D859. A server that does not answer is not an unknown account (asked by Clément, 2026-12-02; updates D365, D417)
+
+In the last week of November, 7 of 17 new direct messages on ng failed with `unknown_user`. That code mixed a 404 (nobody holds the id) and a 5xx (the server of the person does not answer), and the text proposed to delete a contact where nothing can be deleted.
+
+- **Codes**: 404 stays `unknown_user`; 5xx is `server_unreachable`, « This person's server does not answer: check the ID, or try again later. » Still no room made and no invitation sent. A hidden profile (403) and a person gone (D673) are unchanged.
+- **Delete**: offered as in D365 for both codes, for a contact the user added, as a wrong domain gives a 5xx. Elsewhere the text only says to check the id (`contacts.unknownAccount`).
+- **Analytics**: `direct_room_create_failed` carries the new code.
+- **Matrix spec** (D418): the status of `GET /profile/{userId}`, nothing new.
+- **Risk**: a 5xx of the user's own homeserver reads as the person's server.
+- `src/adapters/matrix/roomInvites.ts`, `src/application/ports/RoomManagement.ts`, `src/ui/ContactsScreen.tsx`, `src/ui/CreatePage.tsx`, `src/locales/`; specs `MatrixRoomManagement.spec.ts`, `ContactsScreen.openFailure.spec.tsx`, `CreatePage.openContact.spec.tsx`, `CreateRoomScreen.direct.spec.tsx`, `serverUnreachable.spec.ts`; e2e `contacts.e2e.ts` (nightly).
+
+## D860. The time to the room list is split in three (asked by Clément, 2026-12-02)
+
+On ng `room_list` has a p75 of 6 s, and nothing said where it goes.
+
+- **Measures**: `accounts_start`, `sso_wait` (the wait for the Twake SSO, D511) and `first_rooms` are sent with `room_list`, as `performance_measured`. They add up to it within 2 ms of rounding.
+- **Left alone**: a mark missing or out of order sends `room_list` alone.
+- **Reading it**: the sync starts while the SSO is waited for, so `first_rooms` is what is left of it.
+- **Matrix spec** (D418): not concerned, analytics only.
+- **Risk**: when no account starts, both marks are set all the same, and a sign-in without a reload counts in `first_rooms`.
+- `src/app/startMarks.ts`, `src/app/session.tsx`, `src/ui/RoomList.tsx`, `src/ui/performanceReport.ts`, `src/application/analytics/events.ts`, `docs/analytics.md`, `docs/performance.md`; specs `performanceReport.spec.ts`, `session.spec.tsx`; e2e `analytics.e2e.ts` (nightly).
+
+## D861. The quote of a reply on one line, its arrow beside the text (asked by Clément, 2026-12-02; amends D834)
+
+« Maybe we can move the arrow of « replied » at the left of the quote text, and remove the « answer to Clément » so it will be smaller. »
+
+- **Change**: the caption « ↩ Reply to {name} » above the ghost is gone. The ghost holds the arrow, then the quoted text, on one line; the text alone is cut by « … », the arrow stays whole. The quote takes 44 px instead of 64 (34 instead of 54 over emoji alone), measured in the app. The quick reactions of the hover come down with it.
+- **Kept**: « Reply to {name} » for screen readers, visually hidden in the quote, so the name of its button does not change; the click to the quoted message (D138); the ghost, its overlap and its gap (D839); albums, deleted and not loaded messages.
+- **Choice made without Clément**: in an Arabic or Hebrew quote the arrow stays at the start of the line of the app, the text reads its own way beside it.
+- **Cost**: the name of the quoted author no longer shows; a click on the quote goes to their message.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/MessageBubble/ReplyQuote.tsx`, `src/ui/replyCaption.ts`; e2e `e2e/tests/chat.e2e.ts`.
+
+## D862. The example images of Personalization are drawn at 80 % (asked by Clément, 2026-12-02; updates D316, D686, completes D261)
+
+The examples took too much room in Settings › Personalization and in the first-run dialog.
+
+- **Frame**: `ds/InertPreview` has `zoom: 0.8`, so every example shrinks alike, with the same content: layout, room list, read receipts, message field, Markdown preview, messages. The radio and the label of a card keep their size.
+- **Why `zoom`**: D261 rules it out for the whole app, whose menus opened away from their button. Nothing opens in an inert example. `transform: scale` would keep the room of the full size.
+- **Measured** (real screens on made-up data): the page goes from 3049 to 2793 px at 1280 px wide, from 4284 to 3861 px at 390 px.
+- **Matrix spec** (D418): not concerned, display only.
+- **Risk**: the smallest text of an example is harder to read; it is decorative and hidden from screen readers. The faint line in the tail of a bubble shows slightly more.
+- `src/ds/InertPreview/InertPreview.tsx`; spec `InertPreview.spec.tsx`; e2e `personalize-new-steps.e2e.ts` (nightly).
+
+## D863. The tables of a message show as tables (asked by Clément, 2026-12-02)
+
+The weekly analytics report of the bot came as run-together text: the bot sent no table, and the sanitiser dropped the table tags, and `thead` with its text.
+
+- **Tags**: `table`, `caption`, `thead`, `tbody`, `tr`, `th`, `td` are kept, with no attribute: no `colspan` nor `rowspan`.
+- **Wide table**: it scrolls sideways in its own box, which takes the keyboard focus; the page never scrolls. The box scrolls, not the table: `display: block` on a table loses its role in Safari before 17.
+- **Pinned card**: folded, a card with a table is cut at the height of its three lines, as `line-clamp` counts no line of a table.
+- **Matrix spec** (D418): the tags are in the list of `m.room.message`, which gives tables no attribute.
+- **Not done**: typing a table in the composer.
+- **Risk**: every table is a stop of the Tab key, a narrow one too.
+- `src/ds/RichText/sanitizeMessageHtml.ts`, `src/ds/RichText/tableStyles.ts`, `src/ds/RichText/RichText.tsx`, `src/ds/PinnedCard/PinnedCard.tsx`; specs `sanitizeMessageHtml.spec.ts`, `RichText.spec.tsx`; e2e `formatting.e2e.ts` (nightly).
+
+## D864. The share link and the public link on one line, the invite-only note with a lock (asked by Clément, 2026-12-02; updates D749, D517)
+
+In the info of a room, the address wrapped over three lines or more, cut inside words, and the sentence « Only people invited can open it. » under it looked like the end of the address.
+
+- **The address**: the share link and the public link are each one line cut by an ellipsis. The text stays the whole address, also on hover; the copy button gives the whole address, as before.
+- **The note**: a lock and « Invitation only », in the secondary colour, in the 7 languages. The former sentence was meant to be secondary: `color="text.secondary"` on a Typography sets no colour on MUI 9.
+- **Set aside**: no address, only « Copy link » (D749 asks to show the address); the domain alone (the same text for every room, and a selection by hand copies an incomplete link).
+- **Matrix spec** (D418): nothing new; the link is the one of D749.
+- **Risk**: on a touch screen there is no hover, the copy is the only way to read the whole address. The translations are not reviewed by a native speaker.
+- `src/ds/ShareLinkParts/ShareLinkParts.tsx`, `src/ui/InfoPanel.tsx`; spec `InfoPanel.shareLink.spec.tsx`; e2e `room-info.e2e.ts` (nightly).
+
+## D865. No more « Add to contacts » banner; the row is in the Contact info (asked by Clément, 2026-12-02; updates D186, D356, D409, D586, D650, D742)
+
+Clément asked to remove the banner above a direct message for good, and to put « Add to contacts » above « Share contact » in the right panel.
+
+- **Banner**: gone at every width. The bar of notices (D356) keeps its other notices.
+- **Contact info of a direct message**: the row of the profile of a member (`ContactBookAction`, D650), just above « Share contact »: « Add to contacts », then « Remove from contacts ». None without an address book (ToM), nor in the room with the user's assistant. It saves the person's Matrix name, never the name of the room nor a nickname (D409).
+- **On a phone**: the « Add to contacts » item of the « … » stays (D586).
+- **Blocked person, Twake Space**: the row shows there, as in the profile; the banner did not.
+- **Matrix spec** (D418): not concerned, the address book is ToM's.
+- **Risk**: adding a person is found from their info only on a large screen. The profile of a member still saves the name it shows, which may be a nickname.
+- `src/ui/InfoPanel.tsx`, `src/ui/ContactBookAction.tsx`, `src/ui/DirectBanners.tsx`, `src/ui/ChatPaneTop.tsx`; specs `InfoPanel.contactRow.spec.tsx`, `ChatPane.spec.tsx`; e2e `room-header.e2e.ts`, `assistant-privacy.e2e.ts` (nightly).
+
+## D866. A short screen shows more messages, and every quote names its author (asked by Clément, 2026-12-02; amends D470, D782, D861)
+
+A user on a 1080p screen at 150 % (a window of 1267 × 627) saw fewer messages than in the Flutter client. Height was missing, not width. Nothing but the quote changes on a normal screen.
+
+- **Short screen**: at least 769 px wide, at most 700 px tall, with a mouse (`pointer: fine`). Tablets are out: their keyboard shrinks the page, and the layout would switch while typing. It is no setting, and works with Compact or without.
+- **Read receipts**: the avatars of D470 stand beside the bubble, right of the others' and left of the user's own. Reply, « Start a thread » and « … » take their place on hover, on keyboard focus and while the menu is open; nothing moves. Names stay under the bubble; ticks do not change.
+- **Time** (D782): at the end of a one-line text. A text of several lines, or a bubble with reactions, keeps it below.
+- **Thread row**: 28 px instead of 41.
+- **Quote, every screen**: one line, « ↩ **Bob** text ». Clément chose the bold name over the nameless line of D861, and the same quote on every screen. The name never gives way to the text; it is cut past 184 px only.
+- **Measured** in Chromium, Compact, 1267 × 627: a reply with a thread and a reader 198.8 → 128 px, an own one-line message 78 → 40 px. At 1440 × 900 the quote goes from 64 to 44 px, the other boxes measured do not change.
+- **Cost**: where the toolbar takes the place of the avatars, their names no longer show in a tip; « Seen » of the menu lists them.
+- **Not done here**: the one-row Modern composer, and the pinned message as a chip of the header.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/Density/Density.tsx` (`useShort`), `src/ds/MessageBubble/`, `src/ds/ThreadCard/ThreadCard.tsx`, `src/ui/MessageItem.tsx`, `src/ui/ImageAlbum.tsx`; e2e `short-screen-messages.e2e.ts`, `chat.e2e.ts` (nightly).
+
+## D867. The tiles of a call follow its window in the same frame (reported by Clément, 2026-12-02; completes D571, D629)
+
+> « après avoir redimensionné y'a comme un autre tick de redimensionnement »
+
+In Chromium, the tiles were drawn one frame after the window: pulled smaller, a call of four flipped between 2x2 and a clipped column.
+
+- **Tile width**: the `ResizeObserver` of the grid writes it as a CSS property (`--call-tile-width`), before the paint and with no render of React. `flushSync` was tried: right too, but slower than before on a slow processor (9 tiles, CPU / 4, gap between frames p95: 34 ms before, 36 with `flushSync`, 22 now).
+- **Lost release**: a press whose `pointerup` never comes (Chromium with an `alert()` open) ends on `lostpointercapture`; a hover resized the window before.
+- **Not explained**: in Dia, the window out of the tab (D618, D821) grows by itself from 559x500 to 659x600 when it opens. Not seen in Chromium, not changed here. That the flip is what Clément saw in Dia is inferred, not measured.
+- **Matrix spec** (D418): not concerned.
+- **Risk**: jsdom does not resolve `var()`; the specs read the property and the rule that uses it.
+- `src/ds/CallStage/CallStage.tsx`, `src/ds/CallWindow/windowDrag.ts`; specs `CallStage.spec.tsx`, `FloatingCall.spec.tsx`; e2e `calls.e2e.ts` (nightly).
+
+## D868. The dialog of Twake Calendar starts at the size of its form (asked by Clément, 2026-12-02; updates D672, D775)
+
+Clément, on chat-ng: the form of Calendar shows as a dialog inside the dialog of Chat; he wants the content of one dialog only.
+
+- **Size**: the box of the two dialogs of Calendar (a new event, D672; an event to answer, D775) starts at 570 × 680 instead of 900 × 800. 570 is the width Calendar gives its form, and the one linagora/twake-calendar-frontend#2218 asks for (`resize` of cozy-interapp, which still wins). Drive, Mail and Tasks stay at 900 × 800; a phone stays full screen.
+- **One dialog needs #2218**: it draws the form in the page, without a dialog of its own. The Calendar of today keeps 32 px around its form, seen on chat-ng and measured (165 px before). Chat cannot remove it: it is in the page of Calendar.
+- **« More options »** is laid out on 570 px, no longer 900. With #2218 the form asks for more height than the screen has: the frame scrolls as one, « Save » at its end. To settle in Calendar.
+- **Attendees missing on chat-ng** (reported the same day, not changed here): in a room of four, the address book of ToM gave 468 people, 310 with an address, none for the three other members, whose directory entries have one. The code of ToM filters the addresses of the book by the visibility each person chose (D78), the likely cause; their choices were not read. D672 said the book did not hide them.
+- **Matrix spec** (D418): not concerned, no event.
+- `src/ds/IntentDialog/IntentDialog.tsx`, `IntentDialog.spec.tsx`; e2e `schedule-meeting.e2e.ts` (nightly).

@@ -7,6 +7,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Icon } from '@linagora/twake-icons'
 import { Box, ButtonBase, useTheme } from '@linagora/twake-mui'
 
+import { useShort } from '@/ds/Density/Density'
 import { CAN_HOVER } from '@/ds/hover'
 import { rem } from '@/ds/rem'
 
@@ -54,6 +55,8 @@ export function ThreadCard({
   'data-testid': testId
 }: ThreadCardProps): ReactElement {
   const theme = useTheme()
+  // A short screen: the row is 28 px (1 border, 24 icon, 3 padding)
+  const isShort = useShort()
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
   return (
@@ -67,7 +70,7 @@ export function ThreadCard({
         gap: 1,
         width: '100%',
         px: 2,
-        py: 1,
+        py: isShort ? '1.5px' : 1,
         textAlign: 'left',
         borderTop: `1px solid ${palette.divider}`,
         // Hovered tens of times a day: a quick change of colour (D633)

@@ -188,6 +188,71 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
+    'a call window pulled by its corner keeps the size it was let go at, whatever the pointer does after',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Pull window ${stamp}`, 'Hello')
+      await signedIn(fixtures)
+      await browser.evaluate(() => {
+        localStorage.setItem(
+          'twake-chat:call-window',
+          JSON.stringify({ x: 200, y: 120, width: 420, height: 340 })
+        )
+      })
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 60_000
+      })
+      await screen.getByTestId('call-detach').click()
+      await expect(screen.getByTestId('call-window')).toBeVisible()
+      const sizeOf = async (): Promise<[number, number]> => {
+        const box = await screen.getByTestId('call-window').boundingBox()
+        return [Math.round(box?.width ?? 0), Math.round(box?.height ?? 0)]
+      }
+      const [width, height] = await sizeOf()
+      const box = await screen.getByTestId('call-window').boundingBox()
+      if (!box) throw new Error('no call window')
+
+      // Pull the bottom right corner out by hand, and let go
+      const corner = { x: box.x + box.width - 3, y: box.y + box.height - 3 }
+      await browser.mouse.move(corner.x, corner.y)
+      await browser.mouse.down()
+      await browser.mouse.move(corner.x + 40, corner.y + 20)
+      await browser.mouse.move(corner.x + 80, corner.y + 40)
+      await browser.mouse.up()
+      const [pulledWidth, pulledHeight] = await sizeOf()
+      expect(pulledWidth).toBeGreaterThan(width)
+      expect(pulledHeight).toBeGreaterThan(height)
+
+      // No button: over every edge and corner, and across the window, it
+      // stays as it was let go
+      const at = {
+        x: corner.x + 80,
+        y: corner.y + 40
+      }
+      for (const [x, y] of [
+        [at.x, at.y],
+        [at.x - 2, at.y - 2],
+        [at.x + 1, at.y],
+        [at.x - 100, at.y],
+        [box.x + 3, box.y + 3],
+        [box.x + 3, box.y + 100],
+        [at.x - 100, box.y + 3]
+      ] as const) {
+        await browser.mouse.move(x, y)
+      }
+      expect(await sizeOf()).toEqual([pulledWidth, pulledHeight])
+
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+    }
+  )
+
+  test(
     'on a touch screen, every edge of the call window is a target of 24 px at least (D629)',
     { timeout: 300_000 },
     async fixtures => {

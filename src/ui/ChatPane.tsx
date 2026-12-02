@@ -244,7 +244,6 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             isFramed={isFramed}
             privacyDialog={assistant.privacyDialog}
             banners={assistant.banners}
-            addContact={contact}
             isDirect={room.isDirect}
             isInCall={isInCall}
             problem={problem}

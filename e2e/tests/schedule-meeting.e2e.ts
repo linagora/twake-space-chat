@@ -237,6 +237,33 @@ test('a user schedules a meeting from the composer, in the form of Twake Calenda
   expect(JSON.stringify(key)).not.toContain('@twake.test')
 })
 
+// D868 (Clément, 2026-12-02): the box of Chat starts at the size of the form
+// of Calendar, 570 px wide, the width Calendar asks for. The single dialog
+// needs linagora/twake-calendar-frontend#2218 (below 600 px Calendar keeps
+// 32 px around its own dialog).
+test('the dialog of Twake Calendar is 570 px wide on a desktop screen', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  await routeTwakeServices(
+    browser,
+    calendarForm({ title: `Width ${stamp}` }),
+    ENV
+  )
+  await createRoom(`Meeting width ${stamp}`, 'Shall we meet?')
+  await stubAddressBook(fixtures)
+  await browser.setViewport({ width: 1280, height: 900 })
+  await signIn(fixtures)
+  await openRoom(fixtures, `Meeting width ${stamp}`)
+
+  await scheduleMeeting(fixtures)
+
+  await expect(
+    calendarIn(fixtures).getByRole('heading', { name: /^New event/ })
+  ).toBeVisible({ timeout: 30_000 })
+  const box = await screen.getByTestId('meeting-picker').boundingBox()
+  expect(Math.round(box?.width ?? 0)).toBe(570)
+})
+
 test('a user who closes the form of Twake Calendar without saving sends nothing to the room', async fixtures => {
   const { browser, screen } = fixtures
   const stamp = String(Date.now())

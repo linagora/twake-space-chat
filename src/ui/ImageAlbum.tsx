@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from 'react'
 
 import { type Message } from '@/domain/message'
+import { type ScribePrompt } from '@/domain/scribe'
 import {
   AlbumGrid,
   AlbumTile as AlbumTileFrame,
@@ -10,15 +11,15 @@ import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
 import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
-import { RichText } from '@/ds/RichText/RichText'
 
-import { notifyMessageFailed } from './MessageDialogs'
+import { AlbumCaption } from './AlbumCaption'
 import {
   AVATAR_SIZE,
-  MessageSeenBy,
   MessageToolbarFor,
-  isOnRight
+  isOnRight,
+  useSeenPlacement
 } from './MessageItem'
+import { TranslationMark, useMessageTranslation } from './MessageTranslation'
 import { PersonAvatar } from './PersonAvatar'
 import { albumToolbar } from './albumToolbar'
 import { useChatApp } from './chatAppContext'
@@ -61,7 +62,8 @@ function AlbumTile({
   isHighlighted,
   actions,
   onOpenThread,
-  onOpenProfile
+  onOpenProfile,
+  onTranslate
 }: {
   roomId: string
   message: Message
@@ -76,6 +78,8 @@ function AlbumTile({
   /** Absent in a thread. */
   onOpenThread?: (threadId: string) => void
   onOpenProfile?: (userId: string, source: 'author') => void
+  /** Translates the caption of the album, whichever tile is clicked. */
+  onTranslate?: (prompt: ScribePrompt) => void
 }): ReactElement | null {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -121,6 +125,7 @@ function AlbumTile({
             actions={actions}
             reactions={message.reactions}
             onOpenProfile={onOpenProfile}
+            onTranslate={onTranslate}
             hoverAlign={column}
             onStartThread={
               // The image leaves the album for its thread card
@@ -171,7 +176,10 @@ function AlbumTile({
 
 /**
  * Images one person sent together, in one bubble as a grid (`groupAlbums`):
- * the author, time and ticks of the last one, each tile its own message.
+ * the author, time and ticks of the last one, each tile its own message. Its
+ * caption is translated as a text (useMessageTranslation), from any tile.
+ *
+ * Used by: MessageRun.
  */
 export function ImageAlbum({
   roomId,
@@ -195,14 +203,27 @@ export function ImageAlbum({
 }): ReactElement | null {
   const { t, lang } = useI18n()
   const display = useDisplayPreferences()
+  const seenPlacement = useSeenPlacement(
+    messages.flatMap(message => message.lastReadBy ?? []),
+    messages[0]?.isOwn ?? false
+  )
   const assistant = useIsMyAssistant()
   const first = messages[0]
   const last = messages.at(-1)
-  if (!first || !last) return null
   // Asked once per image: the bubble and the tile of the last one share it
   const allActions = messages.map(message =>
     forwardingAlbum(actionsFor(message), messages)
   )
+  const lastActions = allActions.at(-1)
+  // One for the album, on the last image: it carries the caption (D89). Before
+  // the early return: React needs the same hooks at every render
+  const translation = useMessageTranslation(
+    last?.text ?? '',
+    lastActions?.translate,
+    last?.id,
+    lastActions?.autoTranslate
+  )
+  if (!first || !last) return null
   return (
     <MessageBubble
       data-testid="image-album"
@@ -233,34 +254,19 @@ export function ImageAlbum({
       toolbar={albumToolbar({
         roomId,
         last,
-        actions: allActions.at(-1),
+        actions: lastActions,
         isOnRight: isOnRight(first.isOwn, display.bubbleAlign),
         onOpenProfile,
-        onOpenThread
+        onOpenThread,
+        onTranslate: translation.pick
       })}
       // The caption of the album goes with its last image (D89)
       content={
         last.text ? (
-          <RichText
-            html={last.html}
-            text={last.text}
-            expandCode={{
-              buttonLabel: t('chat.expandCode'),
-              title: t('chat.codeBlock'),
-              closeLabel: t('common.close'),
-              copyLabel: t('chat.copyCode'),
-              copiedLabel: t('chat.codeCopied'),
-              onCopyRefused: () => {
-                notifyMessageFailed(t('chat.copyRefused'))
-              }
-            }}
-            onUserLinkClick={
-              onOpenProfile
-                ? userId => {
-                    onOpenProfile(userId, 'mention')
-                  }
-                : undefined
-            }
+          <AlbumCaption
+            last={last}
+            translation={translation.shown}
+            onOpenProfile={onOpenProfile}
           />
         ) : null
       }
@@ -278,15 +284,18 @@ export function ImageAlbum({
             }
           : null
       }
+      beforeTime={
+        <TranslationMark
+          translation={translation.shown}
+          onShowOriginal={translation.showOriginal}
+          onShowTranslation={translation.showTranslation}
+        />
+      }
       time={formatTime(last.sentAt, lang, display.clock)}
       isDense={display.density === 'compact'}
       isAllLeft={display.bubbleAlign === 'left'}
-      footer={
-        <MessageSeenBy
-          readers={messages.flatMap(message => message.lastReadBy ?? [])}
-          isOwn={first.isOwn}
-        />
-      }
+      footer={seenPlacement.footer}
+      seen={seenPlacement.seen}
       status={
         last.isOwn ? (
           <ReadTicks
@@ -308,6 +317,7 @@ export function ImageAlbum({
             actions={allActions[index]}
             onOpenThread={onOpenThread}
             onOpenProfile={onOpenProfile}
+            onTranslate={translation.pick}
           />
         ))}
       </AlbumGrid>

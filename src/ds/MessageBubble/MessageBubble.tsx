@@ -20,6 +20,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { TILE_MORE } from '@/ds/AlbumGrid/AlbumGrid'
+import { useShort } from '@/ds/Density/Density'
 import { HoverReactionsHost } from '@/ds/MessageToolbar/MessageToolbar'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { capitalisedName } from '@/ds/capitalisedName'
@@ -121,6 +122,11 @@ export interface MessageBubbleProps {
    * Null keeps their place: the bubble does not move once they come.
    */
   toolbar?: ReactNode
+  /**
+   * Short screen: the seen avatars, in the place of the toolbar, which
+   * replaces them while the message is hovered or focused.
+   */
+  seen?: ReactNode
   /**
    * Reactions: a pill on the left of the row of the time, straddling the
    * foot of the bubble (12 px over it, 12 px under it); the time stays on the
@@ -282,6 +288,7 @@ function MessageBubbleView({
   editedLabel,
   beforeTime,
   toolbar,
+  seen,
   reactions,
   isPinned = false,
   pinnedLabel,
@@ -310,8 +317,14 @@ function MessageBubbleView({
     : palette.background.paper
   // Under an image, a GIF or a poll, the time closes the bubble
   const hasChildren = Children.toArray(children).length > 0
-  const hasBottomRow = hasChildren && !isOneLine
+  // The time beside the text: reactions and children keep their own row
+  // (a normal screen: as before, whatever the reactions and children)
+  const isShort = useShort()
+  const isBeside = isOneLine && (!isShort || (!reactions && !hasChildren))
+  const hasBottomRow = hasChildren && !isBeside
   const underQuote = bubbleUnderQuote(theme, !!quote, !!jumboEmoji)
+  // The avatars give way to the toolbar: only where there is one to show
+  const swap = seenSwap(!!seen && toolbar !== undefined)
   // A thread row takes the foot of the bubble: the reactions go under it
   // (`ThreadSlot`), the time stays alone
   const timeReactions = thread ? undefined : reactions
@@ -458,6 +471,7 @@ function MessageBubbleView({
           opacity: 0,
           pointerEvents: 'none'
         },
+        ...swap.focus,
         [`&:focus-visible [data-message-hover-reactions], &:has(:focus-visible) [data-message-hover-reactions], &:has(${EXPANDED}) [data-message-hover-reactions]`]:
           { opacity: 1, pointerEvents: 'auto' },
         [`&:focus-visible [data-message-toolbar], &:has(:focus-visible) [data-message-toolbar], &:has(${EXPANDED}) [data-message-toolbar]`]:
@@ -467,6 +481,7 @@ function MessageBubbleView({
         // A finger reaches the menu by a long press (D634): a tap would only
         // light a hover that stays (iOS) over a toolbar it did not see
         [CAN_HOVER]: {
+          ...swap.hover,
           [`&:has(${HOVER}) [data-message-toolbar]`]: { opacity: 1 },
           [`&:has(${HOVER}) [data-message-toolbar] > *`]: {
             pointerEvents: 'auto'
@@ -661,7 +676,7 @@ function MessageBubbleView({
                   2026-11-23) */}
               <Box
                 sx={
-                  isOneLine
+                  isBeside
                     ? {
                         display: 'flex',
                         flexWrap: 'wrap',
@@ -748,7 +763,7 @@ function MessageBubbleView({
                 >
                   {content}
                 </Box>
-                {isOneLine ? (
+                {isBeside ? (
                   meta
                 ) : hasBottomRow ? null : (
                   <MessageFoot reactions={timeReactions} isDense={isDense}>
@@ -777,28 +792,7 @@ function MessageBubbleView({
                 </ThreadSlot>
               ) : null}
             </Box>
-            {toolbar === undefined ? null : (
-              // At the foot of the bubble, on the side of the middle of the
-              // pane, inside the highlight of the message
-              <Box
-                data-message-toolbar
-                data-testid="message-toolbar"
-                sx={{
-                  flexShrink: 0,
-                  minWidth: TOOLBAR_SIZE,
-                  // 8 px from the bubble, as before the avatar came closer
-                  [onRight ? 'mr' : 'ml']: `${String(8 - AVATAR_GAP)}px`,
-                  display: 'flex',
-                  // In a row, so that a short message keeps its height: the
-                  // quick action against the bubble, the « … » past it
-                  flexDirection: onRight ? 'row-reverse' : 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
-              >
-                {toolbar}
-              </Box>
-            )}
+            <ToolbarSlot toolbar={toolbar} seen={seen} onRight={onRight} />
           </Box>
           {footer ? (
             <Box
@@ -814,6 +808,98 @@ function MessageBubbleView({
           ) : null}
         </Box>
       </Box>
+    </Box>
+  )
+}
+
+/** The seen avatars of a short screen, in the slot of the toolbar. */
+const SEEN = '[data-message-seen]'
+
+/**
+ * The rules that hide the seen avatars where the toolbar shows (hover, focus,
+ * a menu open), with the same selectors; the pointer on a tile of an album
+ * hides the toolbar, so it shows them. Opacity only, no transition: both
+ * sit in one cell, the swap shifts nothing. Empty without a toolbar to
+ * swap with: the avatars then stay.
+ */
+function seenSwap(isSwapped: boolean): { focus: object; hover: object } {
+  if (!isSwapped) return { focus: {}, hover: {} }
+  return {
+    focus: {
+      [`&:focus-visible ${SEEN}, &:has(:focus-visible) ${SEEN}, &:has(${EXPANDED}) ${SEEN}`]:
+        { opacity: 0 }
+    },
+    hover: {
+      [`&:has(${HOVER}) ${SEEN}`]: { opacity: 0 },
+      [`&:has(${HOVER}):has([data-testid="album-tile"]:hover) ${SEEN}`]: {
+        opacity: 1
+      }
+    }
+  }
+}
+
+/**
+ * The place at the foot of the bubble, on the side of the middle of the pane,
+ * inside the highlight of the message: the toolbar, and on a short screen the
+ * seen avatars in the same grid cell, so the slot is as wide as the wider and
+ * nothing moves when one replaces the other (`seenSwap`).
+ *
+ * Used by: `MessageBubbleView`.
+ */
+function ToolbarSlot({
+  toolbar,
+  seen,
+  onRight
+}: {
+  toolbar: ReactNode
+  seen: ReactNode
+  onRight: boolean
+}): ReactElement | null {
+  if (toolbar === undefined && !seen) return null
+  return (
+    <Box
+      sx={{
+        flexShrink: 0,
+        // 8 px from the bubble, as before the avatar came closer
+        [onRight ? 'mr' : 'ml']: `${String(8 - AVATAR_GAP)}px`,
+        display: 'grid',
+        alignItems: 'center',
+        justifyItems: 'center'
+      }}
+    >
+      {seen ? (
+        <Box
+          data-message-seen
+          // On the side of the bubble, not the middle of the slot; where a
+          // toolbar shares the slot it gets the pointer, else the tooltip works
+          sx={{
+            gridArea: '1 / 1',
+            justifySelf: onRight ? 'end' : 'start',
+            ...(toolbar === undefined ? {} : { pointerEvents: 'none' }),
+            '&& > *': { mt: 0 }
+          }}
+        >
+          {seen}
+        </Box>
+      ) : null}
+      {toolbar === undefined ? null : (
+        <Box
+          data-message-toolbar
+          data-testid="message-toolbar"
+          sx={{
+            gridArea: '1 / 1',
+            minWidth: TOOLBAR_SIZE,
+            display: 'flex',
+            // In a row, so that a short message keeps its height: the
+            // quick action against the bubble, the « … » past it
+            flexDirection: onRight ? 'row-reverse' : 'row',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
+        >
+          {toolbar}
+        </Box>
+      )}
     </Box>
   )
 }
