@@ -11889,6 +11889,17 @@ The first pick pushed the rows down under the pointer, and the strip, « Selecte
 - **Risk**: in a large room, a member who is no contact may be past the 20 greyed rows; a longer search finds them.
 - Specs `src/ui/peoplePickerFooter.spec.tsx`, `src/ui/peoplePickerRows.spec.tsx`, `src/ds/PickedStrip/PickedStrip.spec.tsx`; e2e `e2e/tests/people-picker-footer.e2e.ts` (nightly).
 
+## Dxxx. The wheel over the pinned banner browses the pins (asked by Clément, 2026-12-02; updates D34, D851, D853)
+
+Clément: with the mouse over the banner of the pinned messages, the wheel should browse them, with an animation.
+
+- **Wheel**: anywhere on the bar, down shows the next pin, up the previous one, stopping at both ends. In a room and in an expanded thread. It changes the banner alone: the conversation does not move, the address keeps its `?event=`, no `pinned_message_opened`. The click is unchanged (D853). Ctrl + wheel, a mostly horizontal wheel and the open quick menu are left alone.
+- **Speed**: 40 px make a step (a notch is 100), and a step waits 250 ms after the last one, so that the inertia of a trackpad does not run through the list. Both are constants of `useWheelStep.ts`, tuned on simulated gestures, not on a real trackpad. A mouse that sends 4 px a notch needs ten notches.
+- **Motion** (updates D34, which keeps banners still): the text arrives from below going down, from above going up, in 180 ms; beyond 4 pins the stepper slides by one segment, as its last segment stayed solid from the 4th pin on. Only a wheel step animates: not the opening of a room, a pin added or removed, the menu nor `?event=`. « Reduce motion » cuts it.
+- **Stepper**: it keeps its 3 px beside a long text (it was squeezed below 1 px on a phone).
+- **Matrix spec** (D418): not concerned, no event.
+- `src/ds/PinnedBanner/PinnedBanner.tsx`, `useWheelStep.ts`, `src/ui/PinnedBar.tsx`, `PinnedBar.wheel.spec.tsx`; e2e `pinned-bar-wheel.e2e.ts` (nightly).
+
 ## D872. « @room » is orange and opens the room info; « @ » before a mentioned person (asked by Clément, 2026-12-02; updates D487, D648, D823)
 
 Reported to Clément: « I receive the mention ping but it's not highlighted », about « @room ». He also asked for « @ » before the name in the pill of a person, « pour confirmer que c'est une mention », and for « @room » to be « cliquable comme les autres mentions ».
