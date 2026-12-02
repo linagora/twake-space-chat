@@ -233,7 +233,7 @@ export interface AddContactFacts {
   hasView: boolean
 }
 
-/** The band that offers to add the other person of a direct message. */
+/** The « … » item that offers to add the other person of a direct message. */
 export function offersAddContact(facts: AddContactFacts): boolean {
   return (
     isAnotherPerson(facts) &&

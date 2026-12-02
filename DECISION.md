@@ -11813,6 +11813,18 @@ In the info of a room, the address wrapped over three lines or more, cut inside 
 - **Risk**: on a touch screen there is no hover, the copy is the only way to read the whole address. The translations are not reviewed by a native speaker.
 - `src/ds/ShareLinkParts/ShareLinkParts.tsx`, `src/ui/InfoPanel.tsx`; spec `InfoPanel.shareLink.spec.tsx`; e2e `room-info.e2e.ts` (nightly).
 
+## D865. No more « Add to contacts » banner; the row is in the Contact info (asked by Clément, 2026-12-02; updates D186, D356, D409, D586, D650, D742)
+
+Clément asked to remove the banner above a direct message for good, and to put « Add to contacts » above « Share contact » in the right panel.
+
+- **Banner**: gone at every width. The bar of notices (D356) keeps its other notices.
+- **Contact info of a direct message**: the row of the profile of a member (`ContactBookAction`, D650), just above « Share contact »: « Add to contacts », then « Remove from contacts ». None without an address book (ToM), nor in the room with the user's assistant. It saves the person's Matrix name, never the name of the room nor a nickname (D409).
+- **On a phone**: the « Add to contacts » item of the « … » stays (D586).
+- **Blocked person, Twake Space**: the row shows there, as in the profile; the banner did not.
+- **Matrix spec** (D418): not concerned, the address book is ToM's.
+- **Risk**: adding a person is found from their info only on a large screen. The profile of a member still saves the name it shows, which may be a nickname.
+- `src/ui/InfoPanel.tsx`, `src/ui/ContactBookAction.tsx`, `src/ui/DirectBanners.tsx`, `src/ui/ChatPaneTop.tsx`; specs `InfoPanel.contactRow.spec.tsx`, `ChatPane.spec.tsx`; e2e `room-header.e2e.ts`, `assistant-privacy.e2e.ts` (nightly).
+
 ## D866. A short screen shows more messages, and every quote names its author (asked by Clément, 2026-12-02; amends D470, D782, D861)
 
 A user on a 1080p screen at 150 % (a window of 1267 × 627) saw fewer messages than in the Flutter client. Height was missing, not width. Nothing but the quote changes on a normal screen.
