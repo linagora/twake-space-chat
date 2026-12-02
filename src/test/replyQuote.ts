@@ -1,5 +1,5 @@
 // What the quote of a reply shows, and what it says to screen readers alone
-// (Clément, 2026-12-02, amends D834). Told by the computed style, whatever
+// (Clément, 2026-12-02, amends D834): the arrow, the quoted author, the text. Told by the computed style, whatever
 // the class names.
 
 /** The arrow, as text (U+FE0E), never as an emoji. */
@@ -28,7 +28,8 @@ function wordsOf(root: Element, hidden: boolean): string {
     ) {
       isHidden ||= isVisuallyHidden(box)
     }
-    if (isHidden === hidden) words += node.nodeValue ?? ''
+    // A space between boxes: a CSS gap is no character
+    if (isHidden === hidden) words += `${node.nodeValue ?? ''} `
   }
   return (
     words
@@ -44,6 +45,48 @@ export const shownWords = (root: Element): string => wordsOf(root, false)
 
 /** The words of `root` only a screen reader gets. */
 export const hiddenWords = (root: Element): string => wordsOf(root, true)
+
+/**
+ * The author as the eye reads it in the ghost: the one box that holds the
+ * name alone, drawn (the copy of the caption is clipped to one pixel).
+ */
+export function nameOf(quote: Element, name: string): HTMLElement {
+  const names = [...quote.querySelectorAll<HTMLElement>('*')].filter(
+    node =>
+      node.textContent.trim() === name &&
+      ![node, ...ancestorsUpTo(node, quote)].some(isVisuallyHidden)
+  )
+  const shown = names.at(-1)
+  if (!shown) throw new Error(`« ${name} » is not drawn in the quote`)
+  return shown
+}
+
+function ancestorsUpTo(node: Element, root: Element): Element[] {
+  const boxes: Element[] = []
+  for (
+    let box = node.parentElement;
+    box && box !== root;
+    box = box.parentElement
+  )
+    boxes.push(box)
+  return boxes
+}
+
+/**
+ * A style of `element`, or of the closest box above it (up to `root`) that
+ * sets it: jsdom does not inherit.
+ */
+export function styleUp(
+  element: Element,
+  root: Element,
+  property: string
+): string {
+  for (const box of [element, ...ancestorsUpTo(element, root)]) {
+    const value = getComputedStyle(box).getPropertyValue(property)
+    if (value) return value
+  }
+  return ''
+}
 
 /** The one element that holds the arrow alone. */
 export function arrowOf(quote: Element): HTMLElement {

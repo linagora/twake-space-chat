@@ -1,7 +1,8 @@
 /** @jest-environment jsdom */
 // Reply design B (D834), made smaller by Clément, 2026-12-02: above a reply, a
-// ghost outside the bubble shows the arrow then the quoted text, and no
-// caption. « Reply to {name} » stays for screen readers, before the quoted
+// ghost outside the bubble shows the arrow, the quoted author in bold, then
+// the quoted text, and no caption (the name shows again: Clément, 2026-12-02,
+// reverses that part of D861). « Reply to {name} » stays for screen readers, before the quoted
 // text. A click on the arrow or the text goes to the quoted message (D138).
 // Albums, deleted and unloaded quotes keep the same layout, in every language.
 import { fireEvent, screen, within } from '@testing-library/react'
@@ -18,6 +19,7 @@ import {
   arrowOf,
   ghostOf,
   hiddenWords,
+  nameOf,
   shownWords
 } from '@/test/replyQuote'
 
@@ -116,12 +118,14 @@ const bubble = (): HTMLElement => screen.getByTestId('message-bubble')
 const quote = (): HTMLElement => screen.getByTestId('message-quote')
 
 /**
- * The ghost shows the arrow then the quoted text, nothing else; the caption is
- * said before the text, never shown; all of it stands before the bubble.
+ * The ghost shows the arrow, the author when known, then the quoted text,
+ * nothing else; the caption is said before the text, never shown; all of it
+ * stands before the bubble.
  */
 function expectReplyAbove(quoted: string, caption = 'Reply to Bob'): void {
-  expect(shownWords(quote())).toBe(`${ARROW} ${quoted}`)
-  expect(shownWords(ghostOf(quote()))).toBe(`${ARROW} ${quoted}`)
+  const shown = caption === 'Reply' ? '' : 'Bob '
+  expect(shownWords(quote())).toBe(`${ARROW} ${shown}${quoted}`)
+  expect(shownWords(ghostOf(quote()))).toBe(`${ARROW} ${shown}${quoted}`)
   expect(hiddenWords(quote())).toBe(caption)
   expect(arrowOf(quote()).closest('[aria-hidden="true"]')).not.toBeNull()
   const said = quote().textContent
@@ -139,12 +143,21 @@ beforeEach(() => {
 })
 
 describe('a reply', () => {
-  it('shows the arrow and the quoted text alone above its bubble', () => {
+  it('shows the arrow, the quoted author and the quoted text above its bubble', () => {
     renderMessage(aQuote())
 
     expectReplyAbove(QUOTED)
     expect(within(bubble()).getByText('Alice')).toBeTruthy()
     expect(within(bubble()).getByText(ANSWER)).toBeTruthy()
+  })
+
+  it('shows the author once drawn, set apart, and once said', () => {
+    renderMessage(aQuote({ senderName: 'bob' }))
+
+    const name = nameOf(quote(), 'bob')
+    expect(name.closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(name.closest('.capitalised-name')).not.toBeNull()
+    expect(hiddenWords(quote())).toBe('Reply to bob')
   })
 
   it('is named « Reply to {name} », then the quoted text, with no arrow', () => {
@@ -192,7 +205,7 @@ describe('a reply', () => {
     expectReplyAbove('Message not loaded')
   })
 
-  it('to a sender with no name known says « Reply » alone, unseen', () => {
+  it('to a sender with no name known draws no name and says « Reply » alone, unseen', () => {
     renderMessage(aQuote({ senderName: '' }))
 
     expectReplyAbove(QUOTED, 'Reply')
@@ -204,7 +217,7 @@ describe('a reply', () => {
       renderMessage(aQuote(), lang)
 
       const block = await screen.findByTestId('message-quote')
-      expect(shownWords(block)).toBe(`${ARROW} ${QUOTED}`)
+      expect(shownWords(block)).toBe(`${ARROW} Bob ${QUOTED}`)
       const caption = hiddenWords(block)
       expect(caption).toContain('Bob')
       // Words around the name: the name alone is no caption
@@ -216,7 +229,7 @@ describe('a reply', () => {
 })
 
 describe('an album that answers a message', () => {
-  it('shows the arrow and the quoted text alone above its bubble', () => {
+  it('shows the arrow, the quoted author and the quoted text above its bubble', () => {
     renderAlbum(aQuote())
 
     expectReplyAbove(QUOTED)

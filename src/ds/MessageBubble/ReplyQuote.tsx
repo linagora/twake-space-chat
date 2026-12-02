@@ -1,12 +1,15 @@
 // Local design system: what a message answers, drawn above its bubble (reply
 // design B, asked by Clément, 2026-11-27; smaller since 2026-12-02): a pale
 // « ghost » bubble with an arrow and the quoted text on one line, which the
-// bubble of the message overlaps. « Reply to {name} » is for screen readers.
+// bubble of the message overlaps. Between the arrow and the text stands the
+// quoted author in bold (Clément, 2026-12-02, reverses the part of D861 that
+// hid the name); « Reply to {name} » stays for screen readers.
 import { type Theme } from '@mui/material/styles'
 import { type ReactElement } from 'react'
 
 import { Box, ButtonBase, useTheme } from '@linagora/twake-mui'
 
+import { capitalisedName } from '@/ds/capitalisedName'
 import { rem } from '@/ds/rem'
 import { oneLine } from '@/ds/text'
 import { visuallyHidden } from '@/ds/visuallyHidden'
@@ -37,6 +40,8 @@ const FLAT_FOOT = 8
 const TEXT_LINE = 18
 /** Between the bubble and the ghost it covers. */
 const GAP = 3
+/** 40 % of the 460 px ghost; a percentage would follow the content, which cuts a name before a short text. */
+const AUTHOR_MAX_WIDTH = '184px'
 /** The radius of the bubble, which the gap follows. */
 export const BUBBLE_RADIUS = 16
 
@@ -66,7 +71,8 @@ export function bubbleUnderQuote(
 }
 
 /**
- * The quote of a reply: the ghost bubble, and its caption for screen readers.
+ * The quote of a reply: the ghost bubble (arrow, quoted author, quoted text),
+ * and its caption for screen readers.
  *
  * How it works: a column aligned as the bubble under it, indented past the
  * place of the avatar. With `onClick` the block is one MUI `ButtonBase`, so a
@@ -157,6 +163,26 @@ export function ReplyQuote({
           <Box component="span" aria-hidden sx={{ flexShrink: 0 }}>
             {'\u21A9\uFE0E'}
           </Box>
+          {author ? (
+            // A box that is not inline, for the capital of `::first-letter`
+            // (D209); aria-hidden, the hidden caption says the name. One
+            // line cut by an ellipsis, a max-width that leaves room for the
+            // text after a name of 200 characters.
+            <Box
+              component="bdi"
+              aria-hidden
+              className={capitalisedName(author)}
+              sx={{
+                ...oneLine,
+                display: 'block',
+                flexShrink: 0,
+                maxWidth: AUTHOR_MAX_WIDTH,
+                fontWeight: 600
+              }}
+            >
+              {author}
+            </Box>
+          ) : null}
           {/* Its own box: a text in Arabic or Hebrew is cut at its own end,
             and leaves the arrow in place */}
           <Box component="span" dir="auto" sx={oneLine}>

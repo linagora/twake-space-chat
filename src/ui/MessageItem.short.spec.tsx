@@ -220,7 +220,7 @@ describe.each(DENSITIES)('the seen avatars, %s', (_, isCompact) => {
         end: 'end',
         'flex-end': 'end',
         right: 'end'
-      }[raw as string]
+      }[raw]
       expect({ raw, held }).toEqual({ raw, held: edge })
     }
   )

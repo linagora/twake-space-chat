@@ -1,8 +1,8 @@
 // Short screen mode, PR 1 (need of 2026-12-02, mockups apres.png / survolA.png,
 // « Go A » by Clément): on a wide screen that is not tall, with a mouse
 // (min-width 769 px, max-height 700 px, pointer fine: here 1267x627), a
-// message takes less height: the quote is one line (no caption), the time is
-// at the end of a one-line text, the thread row is 28 px instead of 41, and
+// message takes less height: the time is at the end of a one-line text, the
+// thread row is 28 px instead of 41, and
 // the seen avatars (« avatars » style) stand beside the bubble, in the slot of
 // the toolbar, which replaces them on hover and focus, by opacity only, with
 // no shift. At 1440x900 nothing changes.
@@ -150,7 +150,7 @@ const sameBox = (a: Box | null, b: Box | null): void => {
   }
 }
 
-test('on a short screen a message takes less height: one-line quote, time at the end of a short text, thin thread row; at 1440x900 nothing changes', async fixtures => {
+test('on a short screen a message takes less height: time at the end of a short text, thin thread row, the same quote as on a normal screen; at 1440x900 nothing changes', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
   const room = `Short messages ${stamp}`
@@ -184,9 +184,10 @@ test('on a short screen a message takes less height: one-line quote, time at the
     answer: await measure(fixtures, answer)
   })
 
-  // Normal screen: the caption, the thread row of 41 px, the time under the text
+  // Normal screen: the one-line quote with its author, the thread row of
+  // 41 px, the time under the text
   const normal = await measures()
-  await expect(reply.getByTestId('message-quote')).toContainText('Reply to')
+  await expect(reply.getByTestId('message-quote')).toContainText(root)
   expect(Math.round(normal.thread.height)).toBe(41)
   expect(normal.answer.time!.y).toBeGreaterThanOrEqual(
     normal.answer.text!.y + normal.answer.text!.height - 1
@@ -196,10 +197,11 @@ test('on a short screen a message takes less height: one-line quote, time at the
   await browser.setViewport(SHORT)
   await expect(reply).toBeVisible()
   const short = await measures()
-  // No caption: the quote loses its line (16 px and the gap under it)
-  await expect(reply.getByTestId('message-quote')).not.toContainText('Reply to')
+  // The quote is the one of every screen (Clément, 2026-12-02): same text, same
+  // size, only the place it sits at moves with the layout
   await expect(reply.getByTestId('message-quote')).toContainText(root)
-  expect(short.quote.height).toBeLessThanOrEqual(normal.quote.height - 16)
+  expect(short.quote.height).toBe(normal.quote.height)
+  expect(short.quote.width).toBe(normal.quote.width)
   // The thread row: 28 px
   expect(Math.round(short.thread.height)).toBe(28)
   // The time on the line of a one-line text, the bubble not taller than a line
@@ -436,4 +438,77 @@ test('on a short screen the quick reactions end at the top of the one-line quote
   ] as const) {
     sameBox(focus[key], rest[key])
   }
+})
+
+test('in the quote of a reply a long quoted text is cut, never the name of its author', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const room = `Long quote ${stamp}`
+  const root = `Two more issues on keyboard navigation: on the list screen, press the arrow keys and the focus jumps to the top ${stamp}`
+  const answer = `Count me in ${stamp}`
+  const shortText = `ok ${stamp}`
+  const shortAnswer = `Me too ${stamp}`
+  await createRoom(room, root, ['I do', shortText])
+  await browser.setViewport(SHORT)
+  await signIn(fixtures)
+  await openRoom(fixtures, room)
+
+  const rootMessage = screen
+    .getByTestId('message')
+    .filter({ hasText: root })
+    .first()
+  await expect(rootMessage).toBeVisible({ timeout: 30_000 })
+  await rootMessage.getByTestId('message-hover').hover()
+  await rootMessage.getByRole('button', { name: 'Reply' }).click()
+  await alicePost(fixtures, answer)
+  const reply = screen.getByTestId('message').filter({ hasText: answer })
+  await expect(reply.getByTestId('message-quote')).toBeVisible({
+    timeout: 30_000
+  })
+
+  // The name is the bold box of the quote that holds the author alone
+  const measure = (quoted: string) =>
+    browser.evaluate(needle => {
+      const quote = [
+        ...document.querySelectorAll('[data-testid="message-quote"]')
+      ].find(node => node.textContent.includes(needle))
+      const boxes = [...(quote?.querySelectorAll<HTMLElement>('*') ?? [])]
+      const name = boxes.find(
+        node => node.tagName === 'BDI' && node.getAttribute('aria-hidden')
+      )
+      // The innermost box that holds the text: the one that is cut
+      const text = boxes
+        .filter(node => node.textContent.includes(needle))
+        .at(-1)
+      const of = (node?: HTMLElement) => ({
+        isCut: node ? node.scrollWidth > node.clientWidth : null,
+        width: node?.clientWidth ?? 0
+      })
+      return { name: of(name), text: of(text) }
+    }, quoted)
+  const cut = await measure(root.slice(0, 40))
+  // The name shows whole, the long text is the one that is cut
+  expect(cut.name.width).toBeGreaterThan(0)
+  expect(cut.name.isCut).toBe(false)
+  expect(cut.text.isCut).toBe(true)
+
+  // A short quoted text leaves the name whole too: its cap is no share of a
+  // ghost that fits its content
+  const shortMessage = screen
+    .getByTestId('message')
+    .filter({ hasText: shortText })
+    .first()
+  await expect(shortMessage).toBeVisible({ timeout: 30_000 })
+  await shortMessage.getByTestId('message-hover').hover()
+  await shortMessage.getByRole('button', { name: 'Reply' }).click()
+  await alicePost(fixtures, shortAnswer)
+  const shortReply = screen
+    .getByTestId('message')
+    .filter({ hasText: shortAnswer })
+  await expect(shortReply.getByTestId('message-quote')).toBeVisible({
+    timeout: 30_000
+  })
+  const whole = await measure(shortText)
+  expect(whole.name.width).toBeGreaterThan(0)
+  expect(whole.name.isCut).toBe(false)
 })

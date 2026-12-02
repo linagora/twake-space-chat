@@ -322,7 +322,7 @@ function MessageBubbleView({
   const isShort = useShort()
   const isBeside = isOneLine && (!isShort || (!reactions && !hasChildren))
   const hasBottomRow = hasChildren && !isBeside
-  const underQuote = bubbleUnderQuote(theme, !!quote, !!jumboEmoji, isShort)
+  const underQuote = bubbleUnderQuote(theme, !!quote, !!jumboEmoji)
   // The avatars give way to the toolbar: only where there is one to show
   const swap = seenSwap(!!seen && toolbar !== undefined)
   // A thread row takes the foot of the bubble: the reactions go under it
