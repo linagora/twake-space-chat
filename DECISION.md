@@ -12071,3 +12071,14 @@ Clément saw a message of 14:06 above a call of 10:03; a reload put them back in
 - **Not proved**: that the report came from such a gap (no log of that session).
 - **Matrix spec** (D418): `limited` and `prev_batch` of MSC4186, used as defined.
 - `src/adapters/matrix/resetOnGap.ts`; specs `resetOnGap.spec.ts`, `integration/timelineGap.integration.spec.ts`.
+
+## D888. An indented list line is sent as a nested list (colleague feedback, asked by Clément, 2026-12-03)
+
+A colleague had to write a list with sub-items in Element: the conversion of the typed Markdown read a list marker at the start of the line only, so an indented item became text and cut the list in pieces.
+
+- **Nesting**: an item at least 2 columns deeper than its level opens a list inside the item above (a tab counts as 4); a line less indented goes back to the outer list. One space more stays at the same level. 100 levels at most, the depth the spec advises.
+- **Continuation**: an indented line without a marker goes on with the item above, after a line break. A blank line ends the list, as before.
+- **Also**: the one-line previews drop the marker of an indented item; a list button of the composer swaps the marker of an item (« - a » gives « 1. a », it gave « 1. - a ») and keeps its indentation.
+- **Not done**: the Tab key does not indent in the composer; tables are still not converted.
+- **Matrix spec** (D418): `ul`, `ol` and `li` of `org.matrix.custom.html`, nothing new. The messages already sent keep their HTML.
+- `src/domain/markdown.ts`, `src/ds/InlineMarkdown/parseInlineMarkdown.ts`, `src/ds/Composer/applyFormat.ts`; specs beside them; e2e `formatting.e2e.ts` (nightly).
