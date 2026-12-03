@@ -7,7 +7,7 @@ on:
 
 jobs:
   publish:
-    uses: linagora/twake-workflows/.github/workflows/publish-manifest.yml@v1
+    uses: linagora/twake-workflows/.github/workflows/publish-manifest.yml@eb612a1ce9868fa9f83f55fb7ec83adc32fb14a6 # v1.8.0
     with:
       runs-on: linagora
     secrets:
