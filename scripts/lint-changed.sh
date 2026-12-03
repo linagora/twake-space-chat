@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The lint of a pull request (DECISION.md Dxxx): Oxlint on the whole tree, ESLint
+# The lint of a pull request (DECISION.md D884): Oxlint on the whole tree, ESLint
 # on the files that differ from the base branch. A change to what decides the
 # lint itself lints everything.
 set -euo pipefail

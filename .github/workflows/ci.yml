@@ -38,7 +38,7 @@ jobs:
       - run: npm ci
       - if: github.event_name != 'pull_request'
         run: npm run lint
-      # ESLint reads the changed files alone (DECISION.md Dxxx)
+      # ESLint reads the changed files alone (DECISION.md D884)
       - if: github.event_name == 'pull_request'
         run: |
           git fetch --depth=1 origin main
