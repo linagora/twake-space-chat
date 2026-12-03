@@ -471,15 +471,12 @@ test('a direct room whose other person left shows a ghost and « Discussion with
 test('a user mutes a room from the header once the Unread filter has dropped its row (#1546)', async fixtures => {
   const { screen } = fixtures
   const name = `Mute header ${String(Date.now())}`
-  const other = `Mute other ${String(Date.now())}`
-  await createRoom(other, 'Another room, open first')
   await createRoom(name, 'Read me, then mute me')
   await signIn(fixtures)
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
 
-  // With another room open, the filter survives opening a room
-  await openRoom(fixtures, other)
+  // From /, the Unread chip is kept while the row opens
   const unread = screen.getByTestId('room-view-unread')
   await unread.click()
   await expect(row).toBeVisible()

@@ -103,6 +103,7 @@ import { useCollapsingHeader } from './useCollapsingHeader'
 import { typedContact, useGonePeers } from './useContactChoices'
 import { folderEditPath, folderLabel, useFolders } from './useFolders'
 import { useI18n } from './useI18n'
+import { useKeptView } from './useKeptView'
 import { useMyAssistantRoomId } from './useMyBot'
 import { useRoomDrafts } from './useRoomDrafts'
 
@@ -202,11 +203,7 @@ export function RoomList(): ReactElement {
   const location = useLocation()
   const backState = location.state as { folderCreated?: string } | null
   // Back from « Create folder »: its chip chosen, and said (D326)
-  const [view, setView] = useState<RoomListView>(
-    backState?.folderCreated
-      ? (`${FOLDER_VIEW}${backState.folderCreated}` as RoomListView)
-      : 'all'
-  )
+  const [view, setView] = useKeptView(accountKey, backState?.folderCreated)
   // Read again when a conversation gains or loses its draft (#1359)
   const draftOf = useRoomDrafts(selectedId)
   // The compact view of the settings: smaller avatars, tighter rows
