@@ -1,7 +1,15 @@
 /** @jest-environment jsdom */
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
+import {
+  DESKTOP,
+  PHONE,
+  asTouchScreen,
+  keepsClearOf,
+  restoreScreen,
+  valueOf
+} from '@/test/touchScreen'
 
 import { ImageViewer, type ImageViewerProps } from './ImageViewer'
 
@@ -253,4 +261,343 @@ describe('ImageViewer', () => {
       expect(onClose).not.toHaveBeenCalled()
     })
   })
+})
+
+// Need of 2026-12-03 (Emil audit, touch, mobile-native and gestures): on a
+// phone the two arrows took 96 px of a 390 px screen from the picture, and
+// there was no way to step but to aim at them. On a touch screen the arrows
+// no longer take width from the picture, and a horizontal swipe on the picture
+// goes to the next or the previous one. The arrows and the keys keep working.
+// (jsdom lays nothing out: the width itself is for a phone, e2e/tests/
+// image-viewer-swipe.e2e.ts.)
+describe('ImageViewer on a touch screen', () => {
+  afterEach(restoreScreen)
+
+  /** A pointer event of `pointerType` (jsdom has no PointerEvent). */
+  function pointer(
+    target: Element,
+    type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel',
+    { x, y = 300, id = 1, kind = 'touch' }: PointerAt
+  ): void {
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX: x,
+      clientY: y
+    })
+    Object.defineProperty(event, 'pointerType', { value: kind })
+    Object.defineProperty(event, 'pointerId', { value: id })
+    Object.defineProperty(event, 'isPrimary', { value: id === 1 })
+    fireEvent(target, event)
+  }
+  interface PointerAt {
+    x: number
+    y?: number
+    id?: number
+    kind?: string
+  }
+
+  /** A finger from `from` to `to` on `target`, then lifted. */
+  function swipe(
+    target: Element,
+    from: { x: number; y?: number },
+    to: { x: number; y?: number }
+  ): void {
+    pointer(target, 'pointerdown', from)
+    pointer(target, 'pointermove', {
+      x: (from.x + to.x) / 2,
+      y: ((from.y ?? 300) + (to.y ?? 300)) / 2
+    })
+    pointer(target, 'pointermove', to)
+    pointer(target, 'pointerup', to)
+  }
+
+  const picture = (): HTMLElement => screen.getByRole('img', { name: 'one' })
+
+  function renderSteps(): { onPrevious: jest.Mock; onNext: jest.Mock } {
+    asTouchScreen()
+    const handlers = { onPrevious: jest.fn(), onNext: jest.fn() }
+    renderWithTheme(
+      <ImageViewer
+        {...base}
+        steps={steps(handlers.onPrevious, handlers.onNext)}
+      />
+    )
+    return handlers
+  }
+
+  it('goes to the next one on a swipe to the left', () => {
+    const { onNext, onPrevious } = renderSteps()
+
+    swipe(picture(), { x: 300 }, { x: 200 })
+
+    expect(onNext).toHaveBeenCalledTimes(1)
+    expect(onNext).toHaveBeenCalledWith('pointer')
+    expect(onPrevious).not.toHaveBeenCalled()
+  })
+
+  it('goes to the previous one on a swipe to the right', () => {
+    const { onNext, onPrevious } = renderSteps()
+
+    swipe(picture(), { x: 100 }, { x: 200 })
+
+    expect(onPrevious).toHaveBeenCalledTimes(1)
+    expect(onPrevious).toHaveBeenCalledWith('pointer')
+    expect(onNext).not.toHaveBeenCalled()
+  })
+
+  it('does nothing for a short move of the finger (a tap, a tremor)', () => {
+    const { onNext, onPrevious } = renderSteps()
+
+    swipe(picture(), { x: 300 }, { x: 270 })
+    swipe(picture(), { x: 100 }, { x: 130 })
+
+    expect(onNext).not.toHaveBeenCalled()
+    expect(onPrevious).not.toHaveBeenCalled()
+  })
+
+  it('does nothing for a vertical move, even a long one that drifts sideways', () => {
+    const { onNext, onPrevious } = renderSteps()
+
+    swipe(picture(), { x: 300, y: 100 }, { x: 240, y: 400 })
+    swipe(picture(), { x: 100, y: 400 }, { x: 160, y: 100 })
+
+    expect(onNext).not.toHaveBeenCalled()
+    expect(onPrevious).not.toHaveBeenCalled()
+  })
+
+  it('does nothing for a pinch: two fingers that move apart or together', () => {
+    const { onNext, onPrevious } = renderSteps()
+    const image = picture()
+
+    pointer(image, 'pointerdown', { x: 180, id: 1 })
+    pointer(image, 'pointerdown', { x: 220, id: 2 })
+    pointer(image, 'pointermove', { x: 80, id: 1 })
+    pointer(image, 'pointermove', { x: 320, id: 2 })
+    pointer(image, 'pointerup', { x: 80, id: 1 })
+    pointer(image, 'pointerup', { x: 320, id: 2 })
+
+    expect(onNext).not.toHaveBeenCalled()
+    expect(onPrevious).not.toHaveBeenCalled()
+  })
+
+  it('does nothing when the system takes the touch over (pointercancel)', () => {
+    const { onNext } = renderSteps()
+    const image = picture()
+
+    pointer(image, 'pointerdown', { x: 300 })
+    pointer(image, 'pointermove', { x: 200 })
+    pointer(image, 'pointercancel', { x: 200 })
+    pointer(image, 'pointerup', { x: 200 })
+
+    expect(onNext).not.toHaveBeenCalled()
+  })
+
+  it('stays where it is at an end: no step past the first or the last one', () => {
+    asTouchScreen()
+    const onPrevious = jest.fn()
+    renderWithTheme(<ImageViewer {...base} steps={steps(onPrevious, null)} />)
+
+    swipe(picture(), { x: 300 }, { x: 200 })
+
+    expect(onPrevious).not.toHaveBeenCalled()
+  })
+
+  it('does not step on a swipe over a PDF', () => {
+    asTouchScreen()
+    const { onNext } = { onNext: jest.fn() }
+    renderWithTheme(
+      <ImageViewer
+        {...base}
+        src="blob:doc"
+        isDocument
+        steps={steps(jest.fn(), onNext)}
+      />
+    )
+
+    swipe(screen.getByTestId('pdf-viewer-frame'), { x: 300 }, { x: 200 })
+
+    expect(onNext).not.toHaveBeenCalled()
+  })
+
+  it('does not step on a swipe that starts on the video (its seek bar, its volume)', () => {
+    asTouchScreen()
+    const onNext = jest.fn()
+    renderWithTheme(
+      <ImageViewer
+        {...base}
+        src="blob:clip"
+        video={video()}
+        steps={steps(jest.fn(), onNext)}
+      />
+    )
+
+    const clip = document.querySelector('video')
+    if (!clip) throw new Error('no video in the viewer')
+    swipe(clip, { x: 300 }, { x: 200 })
+
+    expect(onNext).not.toHaveBeenCalled()
+  })
+
+  it('still steps with the arrows and the keys', () => {
+    const { onNext, onPrevious } = renderSteps()
+
+    fireEvent.click(screen.getByLabelText('Next image'))
+    expect(onNext).toHaveBeenLastCalledWith('pointer')
+    fireEvent.click(screen.getByLabelText('Previous image'))
+    expect(onPrevious).toHaveBeenLastCalledWith('pointer')
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    expect(onNext).toHaveBeenLastCalledWith('keyboard')
+  })
+
+  // Need of 2026-12-03: a reader who pinched to zoom the picture moves around
+  // it with one finger. While the page is zoomed (`visualViewport.scale` > 1)
+  // that finger pans the page: no step, and the viewer does not restrict
+  // the pan. At scale 1 the horizontal pan is the swipe's. jsdom has no
+  // `visualViewport`: it is faked here.
+  describe('while the page is zoomed by a pinch', () => {
+    let viewport: EventTarget & { scale: number }
+    const setScale = (scale: number): void => {
+      act(() => {
+        viewport.scale = scale
+        viewport.dispatchEvent(new Event('resize'))
+      })
+    }
+    // jsdom computes no `touch-action`: read it from the rules of the page
+    const panAllowed = (): string | null =>
+      valueOf(screen.getByTestId('image-viewer-backdrop'), 'touch-action')
+
+    beforeEach(() => {
+      viewport = Object.assign(new EventTarget(), { scale: 1 })
+      Object.defineProperty(window, 'visualViewport', {
+        value: viewport,
+        configurable: true
+      })
+    })
+    afterEach(() => {
+      Reflect.deleteProperty(window, 'visualViewport')
+    })
+
+    it('does not step on a horizontal swipe, it is a pan of the picture', () => {
+      const { onNext, onPrevious } = renderSteps()
+      setScale(2)
+
+      swipe(picture(), { x: 300 }, { x: 200 })
+      swipe(picture(), { x: 100 }, { x: 200 })
+
+      expect(onNext).not.toHaveBeenCalled()
+      expect(onPrevious).not.toHaveBeenCalled()
+    })
+
+    it('does not restrict the pan of the finger', () => {
+      renderSteps()
+      setScale(2)
+
+      expect([null, 'auto']).toContain(panAllowed())
+    })
+
+    it('steps on a swipe at scale 1, and the horizontal pan is the swipe', () => {
+      const { onNext } = renderSteps()
+
+      swipe(picture(), { x: 300 }, { x: 200 })
+
+      expect(onNext).toHaveBeenCalledTimes(1)
+      expect(panAllowed()).toMatch(/pan-y/)
+      expect(panAllowed()).not.toMatch(/pan-x/)
+    })
+
+    it('gives the swipe back once the page is back at scale 1', () => {
+      const { onNext } = renderSteps()
+      setScale(2)
+      setScale(1)
+
+      swipe(picture(), { x: 300 }, { x: 200 })
+
+      expect(onNext).toHaveBeenCalledTimes(1)
+      expect(panAllowed()).toMatch(/pan-y/)
+      expect(panAllowed()).not.toMatch(/pan-x/)
+    })
+  })
+
+  it('swipes as ever where the browser has no visualViewport', () => {
+    const { onNext } = renderSteps()
+
+    expect(window.visualViewport).toBeUndefined()
+    swipe(picture(), { x: 300 }, { x: 200 })
+
+    expect(onNext).toHaveBeenCalledTimes(1)
+  })
+
+  describe('the arrows', () => {
+    // A box that leaves the flow of the row (absolute or fixed), or one of
+    // the boxes around it that does, takes no width from the picture
+    const leavesTheRow = (arrow: HTMLElement, on: typeof PHONE): boolean => {
+      const backdrop = screen.getByTestId('image-viewer-backdrop')
+      for (
+        let at: Element | null = arrow;
+        at && at !== backdrop;
+        at = at.parentElement
+      ) {
+        const position = valueOf(at, 'position', { screen: on })
+        if (position === 'absolute' || position === 'fixed') return true
+      }
+      return false
+    }
+
+    it.each(['Previous image', 'Next image'])(
+      'the %s arrow takes no width from the picture',
+      label => {
+        renderSteps()
+
+        expect(leavesTheRow(screen.getByLabelText(label), PHONE)).toBe(true)
+      }
+    )
+
+    it.each(['Previous image', 'Next image'])(
+      'with a mouse the %s arrow keeps its place beside the picture',
+      label => {
+        renderWithTheme(
+          <ImageViewer {...base} steps={steps(jest.fn(), jest.fn())} />
+        )
+
+        expect(leavesTheRow(screen.getByLabelText(label), DESKTOP)).toBe(false)
+      }
+    )
+  })
+})
+
+// Need of 2026-12-03 (Emil audit, notch): the page is drawn under the notch
+// (`viewport-fit=cover`, D634). The viewer is full screen: its title and its
+// buttons keep clear of the notch and of the rounded corners, its picture of
+// the home bar, as the side pane of ChatShell does.
+describe('ImageViewer, the notch', () => {
+  const asks = (
+    element: Element,
+    side: 'top' | 'bottom' | 'left' | 'right'
+  ): boolean => keepsClearOf(element, side)
+
+  beforeEach(() => {
+    renderWithTheme(
+      <ImageViewer {...base} steps={steps(jest.fn(), jest.fn())} />
+    )
+  })
+
+  it('keeps the close button clear of the top and the right edge', () => {
+    const close = screen.getByLabelText('Close')
+
+    expect(asks(close, 'top')).toBe(true)
+    expect(asks(close, 'right')).toBe(true)
+  })
+
+  it('keeps the title clear of the left edge', () => {
+    expect(asks(screen.getByText('one.png'), 'left')).toBe(true)
+  })
+
+  it('keeps the picture clear of the home bar', () => {
+    expect(asks(picture(), 'bottom')).toBe(true)
+  })
+
+  function picture(): HTMLElement {
+    return screen.getByRole('img', { name: 'one' })
+  }
 })

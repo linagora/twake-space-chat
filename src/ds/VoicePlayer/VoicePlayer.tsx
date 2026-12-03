@@ -15,6 +15,7 @@ import { Box, Typography, useTheme } from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
 import { hasCommandModifier } from '../commandModifier'
+import { CANNOT_HOVER } from '../hover'
 import { Pause, PlayArrow } from '../icons'
 import { playAlone } from '../playAlone'
 import { tabularNums } from '../text'
@@ -232,7 +233,11 @@ function Disc({
         borderRadius: '50%',
         backgroundColor: palette.primary.main,
         color: palette.primary.contrastText,
-        '&:hover': { backgroundColor: palette.primary.dark }
+        '&:hover': {
+          backgroundColor: palette.primary.dark,
+          // A tap leaves :hover on a touch screen: keep the colour at rest
+          [CANNOT_HOVER]: { backgroundColor: palette.primary.main }
+        }
       }}
     >
       <Icon icon={icon} />

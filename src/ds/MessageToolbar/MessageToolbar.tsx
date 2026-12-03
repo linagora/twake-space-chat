@@ -326,7 +326,7 @@ function Submenu({
         sx={{
           p: 0.5,
           borderRadius: '16px',
-          maxHeight: '50vh',
+          maxHeight: '50dvh',
           overflowY: 'auto'
         }}
       >

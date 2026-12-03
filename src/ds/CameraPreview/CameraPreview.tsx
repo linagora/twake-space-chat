@@ -5,6 +5,7 @@ import { useEffect, useRef, type ReactElement, type ReactNode } from 'react'
 import { Box, Typography } from '@linagora/twake-mui'
 
 import { IconAction, type IconActionProps } from '@/ds/IconAction/IconAction'
+import { CANNOT_HOVER } from '@/ds/hover'
 
 /** The space between the controls and the edge of the tile, in px. */
 const EDGE = 16
@@ -146,7 +147,11 @@ export function CameraPreviewButton({
           '&:hover': {
             backgroundColor: isDanger
               ? error.dark
-              : theme.alpha(common.white, 0.2)
+              : theme.alpha(common.white, 0.2),
+            // A tap leaves :hover on a touch screen: keep the colour at rest
+            [CANNOT_HOVER]: {
+              backgroundColor: isDanger ? error.main : 'transparent'
+            }
           },
           '&:active': {
             backgroundColor: isDanger

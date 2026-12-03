@@ -71,6 +71,7 @@ export function SettingsList({
   // Light blue, as the Twake Chat mockup selects a conversation
   const selectable = {
     [CAN_HOVER]: { '&:hover': { backgroundColor: palette.action.hover } },
+    // eslint-disable-next-line no-restricted-syntax -- harmless: the selected row has the same colour with or without a hover
     '&.Mui-selected, &.Mui-selected:hover': {
       backgroundColor: palette.action.selected,
       color: palette.primary.main

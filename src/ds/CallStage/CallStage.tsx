@@ -294,7 +294,7 @@ export function CallStage({
           overflowX: 'hidden',
           overflowY: 'auto',
           // Above the conversation: never more than half the screen
-          maxHeight: '50vh',
+          maxHeight: '50dvh',
           ...notFilling({ '& > li': { flex: '1 0 160px', maxWidth: 480 } }),
           '&:focus-visible': { outline: 2, outlineOffset: 2 },
           // ponytail: above the conversation (a phone), a shared screen
