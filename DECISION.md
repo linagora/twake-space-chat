@@ -12029,6 +12029,7 @@ Clément wants a full CI run, image included, under 10 minutes. `jest --shard` s
 - **Matrix spec** (D418): the push rules of D22, nothing new.
 - `src/ui/RoomHeaderMenu.tsx`, `src/ui/RoomHeaderMenuItems.tsx`; spec `RoomHeaderMenu.mute.spec.tsx`; e2e `room-header.e2e.ts` (nightly).
 
+<<<<<<< HEAD
 ## Dxxx. A direct call ends on its own only after 15 s of absence, and unasked media disconnections are recorded (asked by Clément, 2026-12-03)
 
 On ng, people are thrown out of calls at random.
@@ -12040,3 +12041,15 @@ On ng, people are thrown out of calls at random.
 - **Limit**: the cause of the drops in group calls is not known yet; `call_disconnected` is there to find it.
 - **Matrix spec** (D418): MSC4140 as the SDK uses it, nothing new.
 - `src/application/useCases/callSession.ts`, `src/adapters/livekit/LiveKitCallMedia.ts`, `src/application/ports/CallMedia.ts`, `src/application/analytics/events.ts`, `docs/analytics.md`.
+=======
+## D884. A pull request runs ESLint on its changed files alone (asked by Clément, 2026-12-03; updates D412, D541)
+
+Clément asked to drop ESLint for Oxlint, to shorten the check of a pull request. Tried on Oxlint 1.93.0 and given up: it has no equivalent of `eslint-suppressions.json` (D582), and it ignores the 118 `eslint-disable` comments of `no-restricted-syntax` once the rule comes from a JS plugin.
+
+- **Now**: `scripts/lint-changed.sh` runs Oxlint on the whole tree, then ESLint on the files that differ from `main`. A change to the lint setup (its configs, `package.json`, the lockfile, `ci.yml`…) runs ESLint on the whole tree.
+- **Unchanged**: `npm run lint`, and the whole tree on `main`, every night and on a tag. The ratchet of D582 too.
+- **Risk**: an ESLint error that a change causes in a file it does not touch shows on `main` only. Few rules of ESLint read another file.
+- **Checked** with planted errors: a layer violation, one more silent catch in a frozen file, and an entry dropped from the baseline all fail; a deleted file and a doc change run no ESLint.
+- **Matrix spec** (D418): not concerned, CI only.
+- `scripts/lint-changed.sh`, `.github/workflows/ci.yml`.
+>>>>>>> origin/main
