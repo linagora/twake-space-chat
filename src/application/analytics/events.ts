@@ -1,3 +1,4 @@
+import { type QuestionKind } from '@/domain/assistantQuestion'
 import { type AttachmentKind } from '@/domain/attachment'
 import { type AssistantTask } from '@/domain/bot'
 import {
@@ -610,15 +611,27 @@ export type AnalyticsEvent =
   | { name: 'direct_room_created'; input: InputMethod }
   | { name: 'direct_room_create_failed'; errorCode: string }
   | { name: 'assistant_opened'; input: InputMethod }
-  | { name: 'assistant_question_shown'; roomId: string }
+  | { name: 'assistant_question_shown'; roomId: string; kind: QuestionKind }
   | {
       name: 'assistant_question_answered'
       roomId: string
       answer: 'yes' | 'no'
       input: InputMethod
+      surface: 'card' | 'inline'
+      kind: QuestionKind
     }
-  | { name: 'assistant_question_opened'; roomId: string; input: InputMethod }
-  | { name: 'assistant_question_dismissed'; roomId: string; input: InputMethod }
+  | {
+      name: 'assistant_question_opened'
+      roomId: string
+      input: InputMethod
+      kind: QuestionKind
+    }
+  | {
+      name: 'assistant_question_dismissed'
+      roomId: string
+      input: InputMethod
+      kind: QuestionKind
+    }
   | {
       name: 'assistant_question_text_toggled'
       roomId: string

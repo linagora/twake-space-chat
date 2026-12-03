@@ -118,24 +118,37 @@ export type OpenMyAssistant = (
 ) => Promise<CreateRoomResult<OpenMyAssistantError>>
 
 /**
+ * The user opens the room of the assistant: counted, and its failure too.
+ * Asking it about a message or activating it open the room without this:
+ * they have their own events.
+ */
+export function makeOpenMyAssistant(
+  deps: Parameters<typeof makeOpenMyAssistantUntracked>[0] & {
+    analytics: Analytics
+  }
+): OpenMyAssistant {
+  const openUntracked = makeOpenMyAssistantUntracked(deps)
+  return (input, bot) =>
+    tracked(
+      deps.analytics,
+      { name: 'assistant_opened', input },
+      () => openUntracked(input, bot),
+      errorCode => ({ name: 'assistant_open_failed', errorCode })
+    )
+}
+
+/**
  * The encrypted direct room with the assistant of the user: the existing
  * one, or a new one. The device of the bot is marked verified on the word
  * of the harness first (« verified by Twake », D27).
  */
-export function makeOpenMyAssistant(deps: {
+export function makeOpenMyAssistantUntracked(deps: {
   botProvisioning: BotProvisioning
   roomManagement: RoomManagement
   encryption: Pick<Encryption, 'saveTrustedDevice'>
-  analytics: Analytics
 }): OpenMyAssistant {
-  const { botProvisioning, roomManagement, encryption, analytics } = deps
-  return (input, bot) =>
-    tracked(
-      analytics,
-      { name: 'assistant_opened', input },
-      () => open(bot),
-      errorCode => ({ name: 'assistant_open_failed', errorCode })
-    )
+  const { botProvisioning, roomManagement, encryption } = deps
+  return (_input, bot) => open(bot)
 
   /**
    * The assistant the harness gives. Asked again before a new room is made

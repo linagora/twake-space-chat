@@ -59,7 +59,12 @@ export class HttpAnalytics implements Analytics {
   }
 
   track(event: AnalyticsEvent): void {
-    const { name, ...properties } = event
+    // No room id leaves the browser: a direct one is stable and belongs to two people
+    const { name, ...properties } = { ...event } as Record<string, unknown> & {
+      name: string
+    }
+    delete properties.roomId
+    delete properties.toRoomId
     this.#push({ name, properties, at: new Date().toISOString() })
   }
 

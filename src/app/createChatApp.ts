@@ -60,6 +60,7 @@ import {
   makeRequestMyAssistant,
   makeAskAssistant,
   makeOpenMyAssistant,
+  makeOpenMyAssistantUntracked,
   makeFetchMyAssistantRoomId,
   makeWatchMyAssistantKeys
 } from '@/application/useCases/assistant'
@@ -490,13 +491,13 @@ export function createChatApp(deps: {
   })
   // Without an index of the device, what this page has read
   const searchIndex = deps.searchIndex ?? new InMemorySearchIndex()
+  const openingDeps = { roomManagement, encryption }
   const openMyAssistant = botProvisioning
-    ? makeOpenMyAssistant({
-        botProvisioning,
-        roomManagement,
-        encryption,
-        analytics
-      })
+    ? makeOpenMyAssistant({ ...openingDeps, botProvisioning, analytics })
+    : null
+  // Asking and activating open the room on the way: not an opening by the user
+  const openQuietly = botProvisioning
+    ? makeOpenMyAssistantUntracked({ ...openingDeps, botProvisioning })
     : null
   return {
     meetUrl,
@@ -841,17 +842,17 @@ export function createChatApp(deps: {
       openMyAssistant,
       /** Creates the assistant on request, then opens its room (D98). */
       activateMyAssistant:
-        botProvisioning && openMyAssistant
+        botProvisioning && openQuietly
           ? makeActivateMyAssistant({
               botProvisioning,
-              openMyAssistant,
+              openMyAssistant: openQuietly,
               analytics
             })
           : null,
       /** Sends a message to the assistant, on request only (D74). */
-      askAssistant: openMyAssistant
+      askAssistant: openQuietly
         ? makeAskAssistant({
-            openMyAssistant,
+            openMyAssistant: openQuietly,
             timelines,
             messageSender,
             analytics

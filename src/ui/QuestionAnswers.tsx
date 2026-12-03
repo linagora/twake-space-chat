@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react'
 
 import { findPreferredLanguage } from '@/app/languages'
-import { type OpenQuestion } from '@/domain/assistantQuestion'
+import { questionKind, type OpenQuestion } from '@/domain/assistantQuestion'
 import { QuestionButtons } from '@/ds/QuestionButtons/QuestionButtons'
 
 import { answerOnce } from './answerGuard'
@@ -40,6 +40,18 @@ export function QuestionAnswers({
   )
 }
 
+/** `answerOnce`, then `onSent` when the answer went out. */
+async function answerAndTrack<R extends { ok: boolean }>(
+  question: OpenQuestion,
+  sendAnswer: () => Promise<R>,
+  userId: string,
+  onSent: () => void
+): ReturnType<typeof answerOnce<R>> {
+  const result = await answerOnce(question, sendAnswer, userId)
+  if (result.ok) onSent()
+  return result
+}
+
 function AnswerButtons({
   roomId,
   question
@@ -51,15 +63,28 @@ function AnswerButtons({
   const { app, userId } = useChatApp()
   const [answering, setAnswering] = useState<Answering>({ step: 'idle' })
 
+  const trackAnswered = (answer: YesOrNo): void => {
+    app.tracking.analytics.track({
+      name: 'assistant_question_answered',
+      roomId,
+      answer,
+      input: 'pointer',
+      surface: 'inline',
+      kind: questionKind(question)
+    })
+  }
+
   const send = async (answer: YesOrNo): Promise<void> => {
     setAnswering({ step: 'sending' })
     const text = answerWord(answer, findPreferredLanguage(lang))
-    // One answer from all the tabs: another one sent it, the timeline closes
-    // the question
-    const result = await answerOnce(
+    // Another tab sent it: the timeline closes the question
+    const result = await answerAndTrack(
       question,
       () => app.messages.sendMessage(roomId, text, { input: 'pointer' }),
-      userId
+      userId,
+      () => {
+        trackAnswered(answer)
+      }
     )
     if (!result.ok && result.error !== 'already_answered') {
       setAnswering({
@@ -80,10 +105,13 @@ function AnswerButtons({
       return
     }
     setAnswering({ step: 'sending' })
-    const result = await answerOnce(
+    const result = await answerAndTrack(
       question,
       () => app.messages.retryMessage(roomId, unsentId, 'pointer'),
-      userId
+      userId,
+      () => {
+        trackAnswered(answer)
+      }
     )
     if (result.ok || result.error === 'already_answered') return
     setAnswering(

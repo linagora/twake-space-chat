@@ -44,6 +44,13 @@ export interface OpenQuestion {
   meeting?: QuestionMeeting
 }
 
+/** A suggestion of a meeting, or any other question of the assistant. */
+export type QuestionKind = 'meeting' | 'other'
+
+export const questionKind = (question: {
+  meeting?: QuestionMeeting
+}): QuestionKind => (question.meeting ? 'meeting' : 'other')
+
 /** Buttons answer a question for 24 h at most, whatever it says. */
 const QUESTION_MAX_AGE_MS = 24 * 60 * 60 * 1000
 

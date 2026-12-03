@@ -11963,3 +11963,16 @@ Clément, on chat-ng: messages sent from the Flutter app showed as « Message no
 - **Unchanged**: what is prefetched, and when. The Settings screen keeps its own `lazy`, not prefetched.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ui/lazyPanels.tsx`; spec `lazyPanels.firstOpen.spec.tsx`; e2e `polls.e2e.ts` and, for the focus, which jsdom cannot show, `chat.e2e.ts` (nightly).
+
+## Dxxx. The assistant is measured by anonymous totals, and no room id leaves the browser (decided by Clément, 2026-12-03; completes D805, D404, D193, D96)
+
+Clément asked for usage statistics of the assistant (messages exchanged per user, suggestions accepted, refused or closed, use of the message menu), then chose option A of `docs/assistant-analytics-plan.md` and the fix of the defects found: « A, corrige les défauts ».
+
+- **Messages per user**: anonymous totals and buckets per deployment and day, counted by Twake Harness, never a line per user. D805 stands. Not built yet.
+- **Room ids**: `HttpAnalytics` drops `roomId` and `toRoomId` from every event. A direct room id is stable and belongs to two people: on ng, 79 of 119 direct rooms opened in 7 days showed up in two visits or more. The types keep them, one place drops them.
+- **Answers**: « Oui » / « Non » under the message send `assistant_question_answered` as the card does, with `surface` (`card`, `inline`), once the answer went out.
+- **Kind**: the question events say `meeting` or `other`, so that a suggestion is told from a permission question.
+- **Openings**: `assistant_opened` is the user opening the room, no longer a message asked about nor an activation, which have their own events.
+- **Lost**: counts per room. **Risk**: older versions and other clients still send `roomId` until the side service drops it; events already in PostHog keep theirs.
+- **Matrix spec** (D418): not concerned, analytics only.
+- `src/adapters/analytics/HttpAnalytics.ts`, `src/ui/QuestionAnswers.tsx`, `src/ui/AssistantQuestionHost.tsx`, `src/application/useCases/assistant.ts`, `src/application/analytics/events.ts`; `docs/analytics.md`, `docs/assistant-analytics-plan.md`.

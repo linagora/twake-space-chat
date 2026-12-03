@@ -1,21 +1,20 @@
 # Assistant usage: tracking plan
 
-Status: proposal, 2026-12-03. Nothing here is built. It covers the assistant
-in Twake Chat and Twake Harness behind it, and completes `docs/analytics-plan.md`.
+Status, 2026-12-03: option A chosen by Clément (Dxxx). The Chat part is built
+with Dxxx; the Harness part is not. It covers the assistant in Twake Chat and
+Twake Harness behind it, and completes `docs/analytics-plan.md`.
 Sources read: Chat `1415ff61`, twake-harness `597b5cb`,
 twake-chat-side-service `a725b79`, twake-user-activity `e858cdd`.
 
-## Decision to take first
+## Decision
 
 « Messages exchanged per user » meets D805: no event says who did it, not even
 under a pseudonym.
 
 | Option | What product gets | Cost |
 |---|---|---|
-| **A. Anonymous distribution (recommended)** | per deployment and day: active owners, messages, median, and how many owners sent 1-5, 6-20, 21+ | keeps D805; no list of users, no retention per person |
-| B. Pseudonym per user | a line per user, retention, cohorts | reverses D805; needs the DPO, a legal basis and the erasure source of the bridge |
-
-The rest of this plan assumes A.
+| **A. Anonymous distribution (chosen)** | per deployment and day: active owners, messages, median, and how many owners sent 1-5, 6-20, 21+ | keeps D805; no list of users, no retention per person |
+| B. Pseudonym per user (rejected) | a line per user, retention, cohorts | reverses D805; needs the DPO, a legal basis and the erasure source of the bridge |
 
 ## Who measures what
 
@@ -53,6 +52,9 @@ Harness sends nothing to PostHog. It has:
 - log lines (`suggestion made`, `turn finished`…), which hold the owner.
 
 ## Gaps and faults found in Chat
+
+As found before Dxxx, which fixes 1, 2, 3, 5 and 6. Gap 4 stays: Harness counts
+these messages (H1).
 
 1. **Inline buttons are not tracked as answers.** `QuestionAnswers.tsx` sends
    « Oui » / « Non » by `sendMessage`: only `AssistantQuestionHost` sends
@@ -100,18 +102,17 @@ its message, and may still be accepted, refused or expire.
 Each is sent at the click. A failed request adds `message_ask_assistant_failed`:
 failure rate = failed / asked.
 
-## To build in Chat
+## Built in Chat (Dxxx)
 
-- **C1.** `assistant_question_*`: add `kind`: `meeting` or `other` (from
-  `question.meeting`), never the question's text or id.
-- **C2.** `assistant_question_answered`: add `surface`: `card` or `inline`, and
-  send it from `QuestionAnswers`. Once per answer, through `answerOnce`.
+- **C1.** `assistant_question_shown`, `_answered`, `_opened`, `_dismissed`:
+  `kind`, `meeting` or `other`, never the question's text or id.
+- **C2.** `assistant_question_answered`: `surface`, `card` or `inline`, sent by
+  the buttons under the message too, once per answer.
 - **C3.** Asking and activating open the room without `assistant_opened`.
-- **C4.** `message_sent`: add `isToAssistant`: boolean.
-- **C5.** No `roomId` on the assistant events, nor on `message_sent` when
-  `isToAssistant`.
+- **C4.** No `roomId` nor `toRoomId` leaves the browser, on any event.
 
-Each comes with its line in `docs/analytics.md`, its e2e test and a Dnn.
+Numbers of before and after this version do not compare for `assistant_opened`
+and `assistant_question_answered`.
 
 ## To build in Harness
 
@@ -173,9 +174,10 @@ failures and p95; actions by application.
 
 ## Order
 
-1. Settle option A or B, the DPO question and `roomId` (gap 5).
-2. Chat C1 to C5: one PR, about half a day.
-3. Dashboard on the Chat events: about an hour, useful before Harness.
-4. Harness H1 and H2, then H3 and H4: two PRs, about two days, merged by the Harness team.
-5. Broker rights, chart value, deployment: platform team, on request.
-6. After four weeks, set targets from the baseline.
+1. Chat: done with Dxxx.
+2. Dashboard on the Chat events, once a deployment has that version.
+3. DPO: are the server aggregates of Harness fine without the consent of Chat?
+4. Harness H1 and H2, then H3 and H4: two PRs, merged by the Harness team.
+5. Side service: drop `roomId` and `toRoomId` too, for older and other clients.
+6. Broker rights, chart value, deployment: platform team, on request.
+7. After four weeks, set targets from the baseline.
