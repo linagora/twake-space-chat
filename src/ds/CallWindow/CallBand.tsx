@@ -27,7 +27,22 @@ export function CallBand({
       icon={icon}
       data-testid="call-band"
       onClick={onClick}
-      sx={{ cursor: 'pointer' }}
+      sx={{
+        cursor: 'pointer',
+        // The band is one big button: it dips under the finger
+        '&:active': { filter: 'brightness(0.92)' },
+        // A narrow phone: the buttons go under the label, which keeps the
+        // whole width for the name of the room
+        '@media (max-width: 400px)': {
+          flexWrap: 'wrap',
+          '& .MuiAlert-action': {
+            flexBasis: '100%',
+            justifyContent: 'flex-end',
+            ml: 0,
+            pl: 0
+          }
+        }
+      }}
       action={
         <>
           <Button color="inherit" data-testid="call-band-expand">

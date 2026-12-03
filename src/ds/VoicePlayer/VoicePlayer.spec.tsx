@@ -8,6 +8,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 
 import { BLUE, ON_BLUE } from '@/test/badge'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { DESKTOP, PHONE, valueOf } from '@/test/touchScreen'
 
 import { VoicePlayer, type VoicePlayerProps } from './VoicePlayer'
 
@@ -337,5 +338,31 @@ describe('VoicePlayer', () => {
 
     const disc = screen.getByRole('button', { name: 'Play' })
     expect((disc as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
+// Need of 2026-12-03 (Emil audit, touch, D634): a tap on a touch screen
+// leaves `:hover` on the button until the next tap elsewhere. The disc of the
+// voice message must keep the colour it has at rest, as the send button does;
+// with a mouse it still darkens under the pointer.
+describe('VoicePlayer, the hover of the play button', () => {
+  const backgroundOf = (state: ':hover' | null, on = PHONE): string | null =>
+    valueOf(screen.getByTestId('voice-play'), 'background-color', {
+      screen: on,
+      state
+    })
+
+  it('keeps its colour at rest after a tap on a touch screen', () => {
+    renderPlayer()
+
+    expect(backgroundOf(':hover')).toBe(backgroundOf(null))
+  })
+
+  it('darkens under a mouse', () => {
+    renderPlayer()
+
+    expect(backgroundOf(':hover', DESKTOP)).not.toBe(
+      backgroundOf(null, DESKTOP)
+    )
   })
 })

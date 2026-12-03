@@ -104,6 +104,7 @@ export function PollCard({
                 ? {
                     color: palette.common.white,
                     backgroundColor: palette.primary.main,
+                    // eslint-disable-next-line no-restricted-syntax -- D634: the hover of the own answer is its colour at rest, MUI's own would turn it grey
                     '&:hover': { backgroundColor: palette.primary.main },
                     '&.Mui-disabled': {
                       color: palette.common.white,

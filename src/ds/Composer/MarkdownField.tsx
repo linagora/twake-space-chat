@@ -388,6 +388,8 @@ export function MarkdownField({
       // Arabic typed here runs right to left, caret and selection with it
       dir="auto"
       aria-multiline
+      // Enter sends here, on a touch keyboard too: its key says so
+      enterKeyHint="send"
       aria-disabled={disabled || undefined}
       aria-placeholder={placeholder}
       {...aria}
