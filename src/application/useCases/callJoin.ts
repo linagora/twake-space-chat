@@ -112,6 +112,7 @@ const startSession = (d: JoinDeps, call: Announce): void => {
     hasStartedSubtitles: false,
     isDirect: call.isDirect,
     hasHadPeer: false,
+    leaveTimer: null,
     closeFrame: call.closeFrame
   }
   d.state.attended.add(roomId)

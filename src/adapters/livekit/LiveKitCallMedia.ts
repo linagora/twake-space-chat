@@ -1,6 +1,7 @@
 import {
   BaseKeyProvider,
   createKeyMaterialFromBuffer,
+  DisconnectReason,
   Room,
   RoomEvent,
   supportsAudioOutputSelection,
@@ -202,6 +203,7 @@ async function openInputs(room: Room, choice: CallChoice): Promise<void> {
 export class LiveKitCallMedia implements CallMedia {
   #room: Room | null = null
   readonly #listeners = new Set<() => void>()
+  readonly #disconnectListeners = new Set<(reason: string) => void>()
   readonly #audio = new Map<string, HTMLMediaElement>()
   #keyProvider: MatrixKeyProvider | null = null
   /**
@@ -291,6 +293,13 @@ export class LiveKitCallMedia implements CallMedia {
     ]) {
       room.on(event, notify)
     }
+    room.on(RoomEvent.Disconnected, (reason?: DisconnectReason) => {
+      if (reason === DisconnectReason.CLIENT_INITIATED) return
+      const name = reason === undefined ? 'UNKNOWN' : DisconnectReason[reason]
+      this.#disconnectListeners.forEach(listener => {
+        listener(name)
+      })
+    })
     room.on(
       RoomEvent.TranscriptionReceived,
       (segments: TranscriptionSegment[], participant?: Participant) => {
@@ -519,6 +528,13 @@ export class LiveKitCallMedia implements CallMedia {
 
   captions(): readonly CallCaption[] {
     return this.#captions
+  }
+
+  subscribeDisconnected(listener: (reason: string) => void): () => void {
+    this.#disconnectListeners.add(listener)
+    return () => {
+      this.#disconnectListeners.delete(listener)
+    }
   }
 
   subscribe(listener: () => void): () => void {
