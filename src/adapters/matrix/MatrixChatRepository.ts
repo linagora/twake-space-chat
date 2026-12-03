@@ -170,8 +170,8 @@ export class MatrixChatRepository implements ChatRepository {
       client,
       this.accountPrefs,
       this.notificationRules,
-      () => {
-        this.#scheduleNotify()
+      roomId => {
+        this.#scheduleNotify(roomId ? { kind: 'timeline', roomId } : undefined)
       }
     )
     this.#pins = new MatrixPins(client, this.messageSender, () => {

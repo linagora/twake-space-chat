@@ -118,6 +118,24 @@ What changed (the room list shows without waiting for contact names):
   loading. Not measured: the cost of decrypting the previews of each step on
   an encrypted account.
 
+### The parents of the relations
+
+For a reaction, an edit or a poll answer whose parent is not loaded,
+matrix-js-sdk 43 asks the parent, one after the other, and the room list waits
+for all of them. `prefetchRelationParents` starts these requests together when
+the response arrives. Production images, account `perf` (318 rooms), 4 reloads
+per series, two series per image, alternated, median of each series
+(2026-12-03). The latency is added to every request to Synapse:
+
+| Reload                         | Before           | After            |
+| ------------------------------ | ---------------- | ---------------- |
+| First row, 80 ms per request   | 7 786 / 7 679 ms | 2 420 / 2 511 ms |
+| All the rooms, 80 ms           | 9 553 / 9 489 ms | 4 185 / 4 238 ms |
+| First row, no added latency    | 956 / 987 ms     | 502 / 471 ms     |
+
+The event requests stay the same in number: 53 / 53 before, 53 / 51 after.
+Not measured: how many such parents a real account has, which sets its gain.
+
 ## Time to send a message
 
 Two measures of the page, in DevTools (Performance, Timings) or the
