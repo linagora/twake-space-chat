@@ -364,6 +364,8 @@ describe('RoomList', () => {
     performance.mark = () => ({}) as PerformanceMark
     mockRoute.path = '/rooms/!room0'
     mockDrawn.length = 0
+    // The chip pressed is kept per tab: none from the test before
+    sessionStorage.clear()
   })
 
   it('lets go of the chosen folder when it is pressed again', async () => {
