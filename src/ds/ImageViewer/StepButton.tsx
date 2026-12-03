@@ -2,6 +2,9 @@
 import { type ReactElement, type ReactNode } from 'react'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { CANNOT_HOVER } from '@/ds/hover'
+
+const DISC = 'rgba(0, 0, 0, 0.4)'
 
 type Step = (input: 'pointer' | 'keyboard') => void
 
@@ -39,8 +42,10 @@ export function StepButton({
           transform: 'translateY(-50%)',
           [side]: 'calc(4px + env(safe-area-inset-' + side + ', 0px))',
           zIndex: 1,
-          backgroundColor: 'rgba(0, 0, 0, 0.4)'
-        }
+          backgroundColor: DISC
+        },
+        // A tap leaves :hover on and MUI then clears the disc: keep it
+        '&:hover': { [CANNOT_HOVER]: { backgroundColor: DISC } }
       }}
       onClick={() => {
         onStep?.('pointer')

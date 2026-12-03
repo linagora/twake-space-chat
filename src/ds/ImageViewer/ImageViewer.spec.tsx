@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { act, fireEvent, screen } from '@testing-library/react'
 
+import { declared } from '@/test/cssRules'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 import {
   DESKTOP,
@@ -8,6 +9,7 @@ import {
   asTouchScreen,
   keepsClearOf,
   restoreScreen,
+  rulesFor,
   valueOf
 } from '@/test/touchScreen'
 
@@ -670,4 +672,98 @@ describe('ImageViewer, the notch', () => {
   function picture(): HTMLElement {
     return screen.getByRole('img', { name: 'one' })
   }
+})
+
+// Need of 2026-12-03 (real Chromium capture, 375 px, pointer coarse): after a
+// tap on Next, the Previous arrow had its dark disc and the Next arrow had
+// none. On a touch screen an arrow keeps a dark disc (white icon readable
+// over a light picture) at rest, tapped (the browser leaves `:hover` on),
+// focused and disabled at an end. With a mouse nothing changes.
+// jsdom applies no `:hover` nor media query: the spec reads the rules the
+// button gets on a phone, a rule that names the state beating one that does
+// not (it is the more specific), the last of each kind winning.
+describe('ImageViewer, the dark disc of the arrows on a touch screen', () => {
+  const STATES = [
+    ['at rest', null],
+    ['just tapped (hover)', ':hover'],
+    ['focused', ':focus-visible'],
+    ['pressed', ':active']
+  ] as const
+
+  /** Every rule that names `state` and sets a background, in sheet order. */
+  function namedBackgrounds(
+    arrow: HTMLElement,
+    screenOf: typeof PHONE,
+    state: string
+  ): string[] {
+    return rulesFor(arrow, { screen: screenOf, state })
+      .filter(rule => rule.selectorText.includes(state))
+      .map(rule => declared(rule, 'background-color'))
+      .filter((value): value is string => value !== null)
+  }
+
+  const isDarkDisc = (value: string | null): boolean => {
+    const rgba = /^rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(
+      value ?? ''
+    )
+    if (!rgba) return false
+    const [r, g, b] = [rgba[1], rgba[2], rgba[3]].map(Number)
+    return (
+      Number(rgba[4] ?? 1) >= 0.3 && Math.max(r ?? 255, g ?? 255, b ?? 255) < 80
+    )
+  }
+
+  /** What the arrow is painted with in `state`: the rules that name the
+   * state win over those that do not. */
+  function paint(
+    arrow: HTMLElement,
+    screenOf: typeof PHONE,
+    state: string | null
+  ): string | null {
+    const named = state ? namedBackgrounds(arrow, screenOf, state) : []
+    return (
+      named.at(-1) ?? valueOf(arrow, 'background-color', { screen: screenOf })
+    )
+  }
+
+  function arrows(
+    previous: jest.Mock | null,
+    next: jest.Mock | null
+  ): { previous: HTMLElement; next: HTMLElement } {
+    renderWithTheme(<ImageViewer {...base} steps={steps(previous, next)} />)
+    return {
+      previous: screen.getByRole('button', { name: 'Previous image' }),
+      next: screen.getByRole('button', { name: 'Next image' })
+    }
+  }
+
+  for (const [name, state] of STATES) {
+    it(`both arrows keep a dark disc on a touch screen, ${name}`, () => {
+      const found = arrows(jest.fn(), jest.fn())
+
+      expect({
+        previous: isDarkDisc(paint(found.previous, PHONE, state)),
+        next: isDarkDisc(paint(found.next, PHONE, state))
+      }).toEqual({ previous: true, next: true })
+    })
+  }
+
+  it('keeps the dark disc of an arrow disabled at an end, on a touch screen', () => {
+    const { previous } = arrows(null, jest.fn())
+
+    expect(previous.getAttribute('aria-disabled')).toBe('true')
+    expect({
+      rest: isDarkDisc(paint(previous, PHONE, null)),
+      tapped: isDarkDisc(paint(previous, PHONE, ':hover'))
+    }).toEqual({ rest: true, tapped: true })
+  })
+
+  it('draws no dark disc with a mouse, and keeps the usual hover', () => {
+    const { previous } = arrows(jest.fn(), jest.fn())
+    const hover = paint(previous, DESKTOP, ':hover')
+
+    expect(isDarkDisc(paint(previous, DESKTOP, null))).toBe(false)
+    expect(hover).not.toBeNull()
+    expect(isDarkDisc(hover)).toBe(false)
+  })
 })
