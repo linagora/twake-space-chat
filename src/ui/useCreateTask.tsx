@@ -15,7 +15,7 @@ import {
 } from '@/domain/task'
 import { capitalisedText } from '@/ds/capitalisedName'
 
-import { RefusedTabNotice } from './RefusedTabNotice'
+import { showRefusedTab } from './RefusedTabNotice'
 import { type TaskEnd } from './TaskDialog'
 import { inputOf } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
@@ -59,7 +59,7 @@ export function useCreateTask(roomId: string): CreateTask {
   const { app, accountKey, twakeTasksUrl } = useChatApp()
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<TaskDraft | null>(null)
-  const { tabOfTasks, refusedNotice } = useTabOfTasks()
+  const tabOfTasks = useTabOfTasks()
   const actionFor = useCallback(
     (message: Message) => {
       if (!twakeTasksUrl || !canBecomeTask(message)) return undefined
@@ -99,49 +99,33 @@ export function useCreateTask(roomId: string): CreateTask {
   }
   return {
     actionFor,
-    dialog: (
-      <>
-        {draft ? <TaskDialog draft={draft} onClose={end} /> : null}
-        {refusedNotice}
-      </>
-    )
+    dialog: draft ? <TaskDialog draft={draft} onClose={end} /> : null
   }
 }
 
 /**
  * The new task page of Tasks in a tab (`tabOfTasks`, called with
- * TWAKE_TASKS_URL), and the link to it (`refusedNotice`) when the browser
- * refused the tab.
- *
- * How it works: keeps the address of the refused tab until its notice is
- * closed; `tabOfTasks` keeps one identity.
+ * TWAKE_TASKS_URL), and the link to it, on the toast host, when the browser
+ * refused the tab. `tabOfTasks` keeps one identity.
  *
  * Used by: useCreateTask.
  */
-function useTabOfTasks(): {
-  tabOfTasks: (tasksUrl: string) => void
-  refusedNotice: ReactElement | null
-} {
+function useTabOfTasks(): (tasksUrl: string) => void {
   const { t } = useI18n()
-  const [refusedTab, setRefusedTab] = useState<string | null>(null)
-  const tabOfTasks = useCallback((tasksUrl: string): void => {
-    openTab(Promise.resolve(newTaskUrl(tasksUrl)), setRefusedTab)
-  }, [])
-  return {
-    tabOfTasks,
-    refusedNotice: refusedTab ? (
-      <RefusedTabNotice
-        message={t('task.unavailable')}
-        openLabel={t('task.openTasks')}
-        testId="task-tab-refused"
-        linkTestId="task-open-tasks"
-        url={refusedTab}
-        onClose={() => {
-          setRefusedTab(null)
-        }}
-      />
-    ) : null
-  }
+  return useCallback(
+    (tasksUrl: string): void => {
+      openTab(Promise.resolve(newTaskUrl(tasksUrl)), url => {
+        showRefusedTab({
+          message: t('task.unavailable'),
+          openLabel: t('task.openTasks'),
+          testId: 'task-tab-refused',
+          linkTestId: 'task-open-tasks',
+          url
+        })
+      })
+    },
+    [t]
+  )
 }
 
 /**

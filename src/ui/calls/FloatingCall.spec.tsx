@@ -4,6 +4,9 @@ import { act, fireEvent, screen, within } from '@testing-library/react'
 import { Profiler } from 'react'
 
 import { type FrameState } from '@/application/useCases/callFrameJoin'
+import { EASE_DRAWER, prefersReducedMotion } from '@/ds/motion'
+import { styleRulesFor } from '@/test/cssRules'
+import { preferReducedMotion, transitionsOf } from '@/test/motion'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { FloatingCall } from './FloatingCall'
@@ -396,6 +399,87 @@ describe('the call window under the pointer', () => {
       y: SCREEN.height - START.height
     })
     expect(kept()).toEqual(shown())
+  })
+
+  // D34: a window that changes corner from its menu glides there, by
+  // `transform` alone (never `left` or `top`, which lay the page out again),
+  // in 250 ms on the curve of a drawer. Dragged by the hand, it follows the
+  // pointer and nothing eases it.
+  describe('its motion', () => {
+    const dialog = (): HTMLElement => screen.getByTestId('call-window')
+    const matchMedia = window.matchMedia
+    afterEach(() => {
+      window.matchMedia = matchMedia
+    })
+
+    /** What still plays on the window once the reader's setting is read:
+     * the transitions of its style, unless « reduce motion » cuts them. */
+    const playing = (): ReturnType<typeof transitionsOf> => {
+      const cut = styleRulesFor(true).some(
+        rule =>
+          /transition(-duration)?:\s*(none|0)/.test(rule.cssText) &&
+          rule.selectorText.split(',').some(selector => {
+            try {
+              return dialog().matches(selector.trim())
+            } catch {
+              return false
+            }
+          })
+      )
+      return prefersReducedMotion() && cut ? [] : transitionsOf(dialog())
+    }
+
+    const toBottomRight = (): void => {
+      fireEvent.click(screen.getByRole('button', { name: 'call.windowMenu' }))
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'call.windowBottomRight' })
+      )
+    }
+
+    it('glides to the corner by transform alone, in 250 ms', () => {
+      floating()
+
+      toBottomRight()
+
+      expect(playing()).toEqual([
+        { property: 'transform', ms: 250, easing: EASE_DRAWER }
+      ])
+    })
+
+    it('has nothing to ease while it is dragged by hand', () => {
+      floating()
+      toBottomRight()
+      const bar = screen.getByTestId('call-window-bar')
+
+      fireEvent.pointerDown(bar, { button: 0, clientX: 500, clientY: 400 })
+      fireEvent.pointerMove(bar, { buttons: 1, clientX: 450, clientY: 380 })
+
+      expect(playing()).toEqual([])
+      fireEvent.pointerUp(bar)
+    })
+
+    it('glides again to the next corner, after a drag', () => {
+      floating()
+      pull(screen.getByTestId('call-window-bar'), 3, 2, 2)
+
+      toBottomRight()
+
+      expect(playing().map(({ property }) => property)).toEqual(['transform'])
+    })
+
+    it('goes at once for a reader who prefers reduced motion', () => {
+      preferReducedMotion(true)
+      floating()
+
+      toBottomRight()
+
+      expect(playing()).toEqual([])
+      // Still there, in the corner
+      expect(shown()).toMatchObject({
+        x: SCREEN.width - START.width,
+        y: SCREEN.height - START.height
+      })
+    })
   })
 
   it('offers full screen and the four corners in its menu, no size', () => {

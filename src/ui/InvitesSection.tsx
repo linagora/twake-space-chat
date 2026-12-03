@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Alert, List } from '@linagora/twake-mui'
+import { Alert, Collapse, List } from '@linagora/twake-mui'
 
 import { InviteRow } from '@/ds/InviteRow/InviteRow'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
+import { UNFOLD } from '@/ds/motion'
 
 import { useChatApp } from './chatAppContext'
 import { invitesQuery, refreshAccount } from './queries'
@@ -20,7 +21,15 @@ export function InvitesSection(): ReactElement | null {
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { data: invites = [] } = useQuery(invitesQuery(app, accountKey))
+  const { data: invites = [], isSuccess } = useQuery(
+    invitesQuery(app, accountKey)
+  )
+  // The invitations of the first answer are just there; one that arrives
+  // after it unfolds (D34). Set once, while rendering, as the answer lands.
+  const [first, setFirst] = useState<ReadonlySet<string> | null>(null)
+  if (isSuccess && first === null) {
+    setFirst(new Set(invites.map(invite => invite.roomId)))
+  }
   const answer = useMutation({
     mutationFn: async ({
       roomId,
@@ -49,26 +58,45 @@ export function InvitesSection(): ReactElement | null {
       ) : null}
       <List disablePadding data-testid="invites">
         {invites.map(invite => (
-          <InviteRow
-            key={invite.roomId}
-            data-testid="invite"
-            name={invite.name}
-            from={
-              invite.inviterId
-                ? t('invites.from', { name: invite.inviterId })
-                : null
-            }
-            acceptLabel={t('invites.accept')}
-            declineLabel={t('invites.decline')}
-            onAccept={() => {
-              answer.mutate({ roomId: invite.roomId, accept: true })
-            }}
-            onDecline={() => {
-              answer.mutate({ roomId: invite.roomId, accept: false })
-            }}
-          />
+          <Unfolding key={invite.roomId} isLate={!first?.has(invite.roomId)}>
+            <InviteRow
+              data-testid="invite"
+              name={invite.name}
+              from={
+                invite.inviterId
+                  ? t('invites.from', { name: invite.inviterId })
+                  : null
+              }
+              acceptLabel={t('invites.accept')}
+              declineLabel={t('invites.decline')}
+              onAccept={() => {
+                answer.mutate({ roomId: invite.roomId, accept: true })
+              }}
+              onDecline={() => {
+                answer.mutate({ roomId: invite.roomId, accept: false })
+              }}
+            />
+          </Unfolding>
         ))}
       </List>
     </>
+  )
+}
+
+/** A row that arrived after the first answer unfolds; the others do not. */
+function Unfolding({
+  isLate,
+  children
+}: {
+  isLate: boolean
+  children: ReactElement
+}): ReactElement {
+  return isLate ? (
+    // `role="none"`: the row, an item of the list, stays the item of its list
+    <Collapse in appear role="none" {...UNFOLD}>
+      {children}
+    </Collapse>
+  ) : (
+    children
   )
 }

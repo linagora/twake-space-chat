@@ -7,6 +7,8 @@ import { Box, Tooltip, useTheme } from '@linagora/twake-mui'
 
 import { oneLine } from '@/ds/text'
 
+import { EASE_OUT } from '../motion'
+
 export function StatusLine({
   typing,
   status,
@@ -34,7 +36,7 @@ export function StatusLine({
         display: 'flex',
         minWidth: 0,
         ...(isSwap && {
-          animation: 'status-line-fade 150ms ease-out',
+          animation: `status-line-fade 150ms ${EASE_OUT}`,
           '@keyframes status-line-fade': {
             from: { opacity: 0 },
             to: { opacity: 1 }

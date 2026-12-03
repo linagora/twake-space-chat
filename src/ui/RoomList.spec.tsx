@@ -9,6 +9,7 @@ import type * as RoomRowModule from '@/ds/RoomRow/RoomRow'
 import { type RoomRowProps } from '@/ds/RoomRow/RoomRow'
 import { itShowsItsBarWhileScrolling } from '@/test/barShownOnScroll'
 import { aRoom } from '@/test/builders'
+import { longestFadeOrMove, withAncestors } from '@/test/motion'
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { withToasts } from '@/test/withToasts'
 
@@ -543,6 +544,62 @@ describe('the toasts of the room list', () => {
     mockRoute.state = { folderCreated: 'Work' }
     await renderWithToasts()
     expect(screen.queryByText('folders.created')).not.toBe(null)
+  })
+})
+
+// The menu of a folder (D633): opened by a right click it is just there, as a
+// context menu; opened by the « ⋮ » of the chosen chip, a click, it keeps its
+// motion. Nothing waits for its exit either way.
+describe('the menu of a folder, its motion', () => {
+  const work = { name: 'Work', include: [], exclude: [] }
+
+  async function renderList(): Promise<void> {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } }
+    })
+    client.setQueryData(chatKeys.rooms('account'), copied(rooms))
+    client.setQueryData(chatKeys.sync('account'), 'ready')
+    renderWithTheme(
+      <QueryClientProvider client={client}>
+        <RoomList />
+      </QueryClientProvider>
+    )
+    await screen.findByRole('button', { name: 'Work' })
+  }
+
+  const motionOfMenu = (): number =>
+    longestFadeOrMove(withAncestors(screen.getByTestId('folder-rename')))
+
+  beforeEach(() => {
+    performance.getEntriesByName = () => []
+    performance.mark = () => ({}) as PerformanceMark
+    mockRoute.path = '/rooms/!room0'
+    mockFolders.folders.push(work)
+    // jsdom lays nothing out: a menu as tall as a real one
+    jest
+      .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+      .mockReturnValue(300)
+  })
+  afterEach(() => {
+    mockFolders.folders.length = 0
+    jest.restoreAllMocks()
+  })
+
+  it('opens at once at a right click on the folder', async () => {
+    await renderList()
+
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Work' }))
+
+    expect(motionOfMenu()).toBe(0)
+  })
+
+  it('keeps its motion when opened by the « ⋮ » of the chosen folder', async () => {
+    await renderList()
+    fireEvent.click(screen.getByRole('button', { name: 'Work' }))
+
+    fireEvent.click(await screen.findByTestId('room-view-menu'))
+
+    expect(motionOfMenu()).toBeGreaterThan(0)
   })
 })
 

@@ -233,7 +233,7 @@ export function RoomList(): ReactElement {
   const [folderToDelete, setFolderToDelete] = useState<ChatFolder>()
   useFolderCreatedToast(backState?.folderCreated)
   const [folderMenu, setFolderMenu] = useState<
-    { folder: ChatFolder; anchor: HTMLElement } | undefined
+    { folder: ChatFolder; anchor: HTMLElement; isContext: boolean } | undefined
   >()
   // The people in each voice room, and the press on its row (D61)
   const voiceCalls = useVoiceCalls(
@@ -1023,8 +1023,8 @@ export function RoomList(): ReactElement {
             color: folder.color,
             // The name of a folder of the user stays out of its id (D404)
             ...(folder.builtin ? {} : { 'data-testid': 'room-view-folder' }),
-            onContextMenu: (anchor: HTMLElement) => {
-              setFolderMenu({ folder, anchor })
+            onContextMenu: (anchor: HTMLElement, isContext: boolean) => {
+              setFolderMenu({ folder, anchor, isContext })
             }
           }))
         ]}
@@ -1100,6 +1100,8 @@ export function RoomList(): ReactElement {
         <Menu
           open
           anchorEl={folderMenu.anchor}
+          // A right click: just there; from the « ⋮ » it keeps its motion (D633)
+          transitionDuration={folderMenu.isContext ? 0 : undefined}
           onClose={() => {
             setFolderMenu(undefined)
           }}

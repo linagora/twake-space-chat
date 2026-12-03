@@ -87,6 +87,7 @@ import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
 import { DoneAll, ExpandMore, Forward, Smiley, ThreadFramed } from '@/ds/icons'
 import { EASE_OUT, MENU_TIMEOUT } from '@/ds/motion'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
+import { useLongPressAround } from '@/ds/watchLongPress'
 
 import { CallMessage } from './CallMessage'
 import { LinkPreview } from './LinkPreview'
@@ -126,7 +127,6 @@ import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 import { useParseLink } from './useParseLink'
 import { useStillFrame } from './useStillFrame'
-import { useLongPressAround } from './watchLongPress'
 
 export const AVATAR_SIZE = 32
 

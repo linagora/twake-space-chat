@@ -54,6 +54,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
 import { HERO_AVATAR_SIZE } from '@/ds/heroAvatar'
 import { NotificationsOff } from '@/ds/icons'
+import { useHasChanged } from '@/ds/motion'
 
 import { AccessLine } from './AccessLine'
 import { ContactBookAction, contactNameOf } from './ContactBookAction'
@@ -848,7 +849,7 @@ export function InfoPanel({
   )
 }
 
-/** The copy button of a link of the card; its icon pops in at each change. */
+/** The copy button of a link of the card; its icon pops in at each change, never when the card is drawn (D34). */
 function CopyAction({
   isCopied,
   testId,
@@ -860,6 +861,7 @@ function CopyAction({
   onCopy: () => void
 }): ReactElement {
   const { t } = useI18n()
+  const hasChanged = useHasChanged(isCopied)
   return (
     <IconAction
       size="small"
@@ -871,7 +873,7 @@ function CopyAction({
         key={String(isCopied)}
         isInline
         from="scale(0.9)"
-        ms={150}
+        ms={hasChanged ? 150 : 0}
         data-testid={isCopied ? `${testId}-copied` : `${testId}-copy`}
       >
         <Icon icon={isCopied ? Check : Copy} />

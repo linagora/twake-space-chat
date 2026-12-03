@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 
+import { longestFadeOrMove, withAncestors } from '@/test/motion'
+
 import { Composer } from './Composer'
 
 const theme = createTheme({ cssVariables: true })
@@ -176,6 +178,15 @@ const longPress = (): void => {
   })
 }
 
+/** A touch of the finger on Send, at `x` (jsdom's pointer events carry no place). */
+const touch = (type: string, x: number): void => {
+  const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 0 })
+  Object.defineProperty(event, 'pointerType', { value: 'touch' })
+  act(() => {
+    sendButton().dispatchEvent(event)
+  })
+}
+
 describe.each(['new', 'classic'] as const)(
   'Composer, the menu of Send, edges (%s layout)',
   layout => {
@@ -196,6 +207,41 @@ describe.each(['new', 'classic'] as const)(
       fireEvent.click(sendButton())
 
       expect(onSend).not.toHaveBeenCalled()
+    })
+
+    // As watchLongPress of the rows (10 px): a finger that moves is scrolling
+    // or dragging, not asking for the menu
+    it.each([
+      ['more than 10 px: no menu', 25, false],
+      ['10 px or less: the menu opens', 8, true]
+    ])('after a touch that moved %s', (_name, move, isOpen) => {
+      renderComposer({ layout })
+      typeInto(field(), 'late news')
+
+      touch('pointerdown', 100)
+      touch('pointermove', 100 + move)
+      act(() => {
+        jest.advanceTimersByTime(1000)
+      })
+
+      expect(screen.queryByRole('menu') !== null).toBe(isOpen)
+    })
+
+    it('sends on the next click when a long press ended without a click', () => {
+      const onSend = jest.fn()
+      renderComposer({ layout, onSend })
+      typeInto(field(), 'late news')
+      longPress()
+      // The finger slid away: no click comes for that press
+      fireEvent.pointerCancel(sendButton())
+      fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+      act(() => {
+        jest.advanceTimersByTime(2000)
+      })
+
+      fireEvent.click(sendButton())
+
+      expect(onSend).toHaveBeenCalledTimes(1)
     })
 
     it('sends again on a short press after a long press', () => {
@@ -268,6 +314,24 @@ describe.each(['new', 'classic'] as const)(
       expect(screen.queryByRole('menu')).toBeNull()
     })
 
+    // Nothing to open: the touch is a plain tap, however long it was held
+    it('sends on the click that ends a long touch when Send offers no menu', () => {
+      const onSend = jest.fn()
+      renderComposer({ layout, onSend, sendSilentLabel: undefined })
+      typeInto(field(), 'late news')
+
+      touch('pointerdown', 100)
+      act(() => {
+        jest.advanceTimersByTime(600)
+      })
+      touch('pointerup', 100)
+      fireEvent.click(sendButton())
+
+      expect(screen.queryByRole('menu')).toBeNull()
+      expect(onSend).toHaveBeenCalledTimes(1)
+      expect(onSend.mock.calls[0]).toEqual(['late news', []])
+    })
+
     it('announces the menu on Send when it is offered', () => {
       renderComposer({ layout })
       typeInto(field(), 'late news')
@@ -276,3 +340,27 @@ describe.each(['new', 'classic'] as const)(
     })
   }
 )
+
+// Opened by a right click, the menu of Send is just there, as a context menu;
+// nothing moves (D633).
+describe('Composer, the menu of Send, its motion', () => {
+  beforeEach(() => {
+    // jsdom lays nothing out: a menu as tall as a real one
+    jest
+      .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+      .mockReturnValue(300)
+  })
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('opens at once on a right click of Send', () => {
+    renderComposer()
+    typeInto(field(), 'late news')
+
+    fireEvent.contextMenu(sendButton())
+
+    const entry = screen.getByRole('menuitem', { name: ENTRY })
+    expect(longestFadeOrMove(withAncestors(entry))).toBe(0)
+  })
+})
