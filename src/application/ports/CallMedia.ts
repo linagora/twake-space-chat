@@ -31,6 +31,12 @@ export interface CallMedia {
     choice: CallChoice
   ): Promise<Result<Extract<CallError, 'media_failed' | 'connection_failed'>>>
   disconnect(): Promise<void>
+  /**
+   * Tells the media lost the call without `disconnect()` being asked (the
+   * server, the network), with the name of the reason, `UNKNOWN` when there is
+   * none. Nothing is said for the app's own `disconnect()`.
+   */
+  subscribeDisconnected(listener: (reason: string) => void): () => void
   /** A media key of a participant (end-to-end encrypted calls). */
   setMediaKey(key: Uint8Array, index: number, participantId: string): void
   /** False when the browser refused the microphone (permission, device). */

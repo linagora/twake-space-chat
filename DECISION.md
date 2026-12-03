@@ -12040,7 +12040,19 @@ Clément asked to drop ESLint for Oxlint, to shorten the check of a pull request
 - **Matrix spec** (D418): not concerned, CI only.
 - `scripts/lint-changed.sh`, `.github/workflows/ci.yml`.
 
-## D885. The main timeline starts afresh after a gap of the sync (reported by Clément, 2026-12-03)
+## D885. A direct call ends on its own only after 15 s of absence, and unasked media disconnections are recorded (asked by Clément, 2026-12-03)
+
+On ng, people are thrown out of calls at random.
+
+- **Was**: in a direct call that had a peer, the one who stays left at once when the count fell to one person (Bob, 2026-10-22).
+- **Cause, evidence**: a MatrixRTC membership can vanish for 2 to 3 s and come back: the homeserver sends the delayed leave (MSC4140, delay 8 s, restarted every 5 s) when one restart is late, then the SDK sends the membership again. A real Synapse empties a membership for 2.5 s when one restart stalls 9 s. PostHog on ng: 13 `call_left` with `input: auto` out of 51 in 14 days, several followed by a new join in the same room 6 to 27 s later (the events are anonymous: the same person is a deduction). Both sides hung up.
+- **Now**: the automatic leave waits 15 s (`LEAVE_GRACE_MS`, `callSession.ts`), then reads the members again and leaves only if the other is still gone. The timer lives with the session and is cancelled when the count is back above one and when the session ends. A declined ring still ends the call at once.
+- **`call_disconnected`** (`roomId`, `reason`): every disconnection of the media the app did not ask for (not `CLIENT_INITIATED`), with the name of the LiveKit `DisconnectReason`, `UNKNOWN` when none. Recording only: the screen does as before.
+- **Limit**: the cause of the drops in group calls is not known yet; `call_disconnected` is there to find it.
+- **Matrix spec** (D418): MSC4140 as the SDK uses it, nothing new.
+- `src/application/useCases/callSession.ts`, `src/adapters/livekit/LiveKitCallMedia.ts`, `src/application/ports/CallMedia.ts`, `src/application/analytics/events.ts`, `docs/analytics.md`.
+
+## D886. The main timeline starts afresh after a gap of the sync (reported by Clément, 2026-12-03)
 
 Clément saw a message of 14:06 above a call of 10:03; a reload put them back in order. Reproduced on the e2e Synapse: a client that misses more than 20 events of a room (`timeline_limit`) gets the latest 20 with `limited: true`. matrix-js-sdk 43 adds them behind the old ones and takes the new backward token (its reset is a TODO, `sliding-sync-sdk.ts`, `processRoomData`). The missed messages then showed above the old ones, or never when the room was held since its creation.
 
