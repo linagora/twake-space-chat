@@ -1352,6 +1352,43 @@ describe('readRoomInfo', () => {
     expect(readRoomInfo(room, 'all').memberCount).toBe(2)
   })
 
+  describe('whether the room has pins', () => {
+    const withPins = (content?: unknown): Room => {
+      const room = makeRoom()
+      if (content !== undefined) {
+        room
+          .getLiveTimeline()
+          .getState(EventTimeline.FORWARDS)
+          ?.setStateEvents([
+            new MatrixEvent({
+              type: 'm.room.pinned_events',
+              state_key: '',
+              sender: ME,
+              event_id: '$pins',
+              room_id: ROOM_ID,
+              content: content as Record<string, unknown>
+            })
+          ])
+      }
+      return room
+    }
+
+    it('says so when the pinned events list one id', () => {
+      const room = withPins({ pinned: ['$one'] })
+
+      expect(readRoomInfo(room, 'all').hasPins).toBe(true)
+    })
+
+    it.each([
+      ['has no pinned events state', undefined],
+      ['lists none', { pinned: [] }],
+      ['is malformed', { pinned: 'not-a-list' }],
+      ['holds no id as a string', { pinned: [42, null] }]
+    ])('says nothing when the state %s', (_name, content) => {
+      expect(readRoomInfo(withPins(content), 'all').hasPins).toBeUndefined()
+    })
+  })
+
   it('has no description nor alias when the room sets none', () => {
     const info = readRoomInfo(makeRoom(), 'all')
 

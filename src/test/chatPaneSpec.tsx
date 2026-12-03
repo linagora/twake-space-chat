@@ -142,6 +142,8 @@ export interface Seed {
   readStates?: readonly RoomReadState[]
   /** The ids of the pinned messages of the room, the last pinned last. */
   pinnedIds?: readonly string[]
+  /** The pinned messages are still being fetched: `fetchPins` never answers. */
+  isPinsPending?: boolean
   /** The presence of the people; none: no presence. */
   presence?: InMemoryPresence
 }
@@ -209,6 +211,9 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
   repository.ignoredUsers = seed.ignoredUsers ?? []
   repository.roomEvents[ROOM] = seed.events ?? []
   if (seed.pinnedIds) repository.pinnedIds.set(ROOM, [...seed.pinnedIds])
+  if (seed.isPinsPending) {
+    repository.fetchPins = () => new Promise(() => undefined)
+  }
   if (seed.deletedBefore !== undefined) {
     repository.deletedChats = { [ROOM]: { before_ts: seed.deletedBefore } }
   }

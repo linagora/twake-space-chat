@@ -253,6 +253,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             searchMatches={highlight.searchMatches}
             focusEventId={focusEventId}
             onCloseSearch={highlight.clearLink}
+            hasPins={room.view?.info.hasPins === true}
             onShowPins={props.onShowPins}
           />
         }

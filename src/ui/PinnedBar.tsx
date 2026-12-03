@@ -17,7 +17,11 @@ import {
   firstPreviewLine,
   toPlainText
 } from '@/ds/InlineMarkdown/parseInlineMarkdown'
-import { PinnedBanner, windowStart } from '@/ds/PinnedBanner/PinnedBanner'
+import {
+  PinnedBanner,
+  PinnedBannerPlaceholder,
+  windowStart
+} from '@/ds/PinnedBanner/PinnedBanner'
 import { capitalisedName } from '@/ds/capitalisedName'
 
 import { useChatApp } from './chatAppContext'
@@ -53,6 +57,14 @@ function pinCounter(
   }
 }
 
+/** While the pins of a room that has some are fetched: the place of the bar. */
+function placeholderWhile(
+  hasPins: boolean | undefined,
+  isPending: boolean
+): ReactElement | null {
+  return hasPins && isPending ? <PinnedBannerPlaceholder /> : null
+}
+
 /** The pins of a thread, or all of a room's when there is no thread. */
 function pinsIn(
   all: readonly PinnedMessage[],
@@ -79,21 +91,28 @@ function pinsIn(
 export function PinnedBar({
   roomId,
   threadId,
+  hasPins,
   onShowAll
 }: {
   roomId: string
   threadId?: string
+  /**
+   * The state of the room lists pins: until they are fetched the bar is an
+   * inert placeholder of its height, so the conversation does not jump.
+   * Not for a thread.
+   */
+  hasPins?: boolean
   onShowAll?: () => void
 }): ReactElement | null {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const [, setSearchParams] = useSearchParams()
-  const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
+  const { data: pins, isPending } = useQuery(pinsQuery(app, accountKey, roomId))
   const [isMenuOpen, setMenuOpen] = useState(false)
   const pinned = pinsIn(pins?.messages ?? [], threadId)
   const { index, way, slide, select, step } = useShownPin(pinned)
   const shown = pinned[index]
-  if (!shown) return null
+  if (!shown) return placeholderWhile(hasPins, isPending)
   // The quick menu serves a thread alone, where no pane lists them all
   const hasMenu = !onShowAll && pinned.length > 1
   const show = (message: PinnedMessage): void => {
