@@ -11994,3 +11994,21 @@ Clément asked for usage statistics of the assistant (messages exchanged per use
 - **Lost**: counts per room. **Risk**: older versions and other clients still send `roomId` until the side service drops it; events already in PostHog keep theirs.
 - **Matrix spec** (D418): not concerned, analytics only.
 - `src/adapters/analytics/HttpAnalytics.ts`, `src/ui/QuestionAnswers.tsx`, `src/ui/AssistantQuestionHost.tsx`, `src/application/useCases/assistant.ts`, `src/application/analytics/events.ts`; `docs/analytics.md`, `docs/assistant-analytics-plan.md`.
+
+## D881. The unit tests run in eight parallel CI jobs (asked by Clément, 2026-12-03: « la dev doit être déployé avec une CI qui prend moins de 20 minutes »; updates D411)
+
+- **Was**: one `check` job played every spec file one after the other on its runner. It went from 24 to 29 minutes in a week, then was cut twice at 30 minutes: no image, no deploy.
+- **Now**: the job `test` runs `jest --shard=N/8` on eight runners beside `check`, which keeps the rest. The image waits for both. The limit of both jobs is 20 minutes.
+- **Unchanged**: every spec file runs, once. A pull request still runs the lint alone (D412).
+- **Risk**: nine runners at once, shared with the other repositories.
+- **Matrix spec** (D418): not concerned, CI only.
+- `.github/workflows/ci.yml`.
+
+## D882. The Jest shards are balanced by known durations (asked by Clément, 2026-12-03; completes D881)
+
+Clément wants a full CI run, image included, under 10 minutes. `jest --shard` spreads the files by a hash of their path: once `ChatPane.spec` is split in four, two of its files fall in the same shard (382 s of tests there, 206 s on average, simulated on the durations of run 47097414451).
+
+- **`jest.sequencer.js`**, the `testSequencer` of Jest: the longest file first, each to the shard with the least to do. A file out of the list counts for 1 s. Without `--shard`, nothing changes.
+- **`jest.slow-specs.json`**: the 30 slowest spec files and their seconds in the CI. A renamed or deleted file fails `src/test/jestSequencer.spec.ts`. An outdated duration only makes the shards less even, no test is lost: refresh it from the logs when one shard lags. The values are those of run 47102098349.
+- **Measured** (run 47102098349, branch, no image, with a first list where the `ChatPane` files were estimated): 6 min 48 s; 149 to 282 s of tests in each shard, 797 files, each once. The list now holds the measured values.
+- `@jest/test-sequencer`, already installed by Jest, becomes a devDependency.

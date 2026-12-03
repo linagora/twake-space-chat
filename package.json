@@ -60,6 +60,7 @@
     "web-vitals": "6.2.3"
   },
   "devDependencies": {
+    "@jest/test-sequencer": "^30.5.2",
     "@rsbuild/core": "^2.3.2",
     "@rsbuild/plugin-react": "^2.1.1",
     "@tanstack/eslint-plugin-query": "^5.107.1",
