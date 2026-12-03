@@ -11964,7 +11964,7 @@ Clément, on chat-ng: messages sent from the Flutter app showed as « Message no
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ui/lazyPanels.tsx`; spec `lazyPanels.firstOpen.spec.tsx`; e2e `polls.e2e.ts` and, for the focus, which jsdom cannot show, `chat.e2e.ts` (nightly).
 
-## Dxxx. The assistant is measured by anonymous totals, and no room id leaves the browser (decided by Clément, 2026-12-03; completes D805, D404, D193, D96)
+## D880. The assistant is measured by anonymous totals, and no room id leaves the browser (decided by Clément, 2026-12-03; completes D805, D404, D193, D96)
 
 Clément asked for usage statistics of the assistant (messages exchanged per user, suggestions accepted, refused or closed, use of the message menu), then chose option A of `docs/assistant-analytics-plan.md` and the fix of the defects found: « A, corrige les défauts ».
 

@@ -88,7 +88,7 @@ autocapture and no session recording. Page views carry the route pattern
 | Property | Type | Values |
 |---|---|---|
 | `input` | enum | `pointer`, `keyboard`, `touch`, `auto` (the app, as the other left a direct call): how the action was triggered |
-| `roomId`, `toRoomId` | string | in the code only, for the action: `HttpAnalytics` drops both from every event, they never leave the browser (Dxxx) |
+| `roomId`, `toRoomId` | string | in the code only, for the action: `HttpAnalytics` drops both from every event, they never leave the browser (D880) |
 | `errorCode` | string | a code of the app or of the server (`request_failed`, `M_FORBIDDEN`...), never a message |
 
 An action that calls a server reports how it ended: `<action>_succeeded` /

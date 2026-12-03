@@ -1,7 +1,7 @@
 # Assistant usage: tracking plan
 
-Status, 2026-12-03: option A chosen by Clément (Dxxx). The Chat part is built
-with Dxxx; the Harness part is not. It covers the assistant in Twake Chat and
+Status, 2026-12-03: option A chosen by Clément (D880). The Chat part is built
+with D880; the Harness part is not. It covers the assistant in Twake Chat and
 Twake Harness behind it, and completes `docs/analytics-plan.md`.
 Sources read: Chat `1415ff61`, twake-harness `597b5cb`,
 twake-chat-side-service `a725b79`, twake-user-activity `e858cdd`.
@@ -53,7 +53,7 @@ Harness sends nothing to PostHog. It has:
 
 ## Gaps and faults found in Chat
 
-As found before Dxxx, which fixes 1, 2, 3, 5 and 6. Gap 4 stays: Harness counts
+As found before D880, which fixes 1, 2, 3, 5 and 6. Gap 4 stays: Harness counts
 these messages (H1).
 
 1. **Inline buttons are not tracked as answers.** `QuestionAnswers.tsx` sends
@@ -102,7 +102,7 @@ its message, and may still be accepted, refused or expire.
 Each is sent at the click. A failed request adds `message_ask_assistant_failed`:
 failure rate = failed / asked.
 
-## Built in Chat (Dxxx)
+## Built in Chat (D880)
 
 - **C1.** `assistant_question_shown`, `_answered`, `_opened`, `_dismissed`:
   `kind`, `meeting` or `other`, never the question's text or id.
@@ -174,7 +174,7 @@ failures and p95; actions by application.
 
 ## Order
 
-1. Chat: done with Dxxx.
+1. Chat: done with D880.
 2. Dashboard on the Chat events, once a deployment has that version.
 3. DPO: are the server aggregates of Harness fine without the consent of Chat?
 4. Harness H1 and H2, then H3 and H4: two PRs, merged by the Harness team.
