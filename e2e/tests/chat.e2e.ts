@@ -1328,6 +1328,26 @@ test('a user finds an emoji by its name in the full picker', async fixtures => {
   await expect(screen.getByTestId('emoji-empty')).toBeVisible()
 })
 
+// D534: the picker is fetched on idle; its first opening in a page a few
+// seconds old puts the focus in its search field, as the next ones do
+test('the first opening of the emoji picker, once the page is a few seconds old, has the focus in its search field', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Emoji focus ${stamp}`, 'Focus tonight')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Emoji focus ${stamp}`)
+  // The idle prefetch runs at 5 s at the latest
+  await browser.evaluate(
+    () => new Promise(resolve => setTimeout(resolve, 7000))
+  )
+
+  await screen.getByTestId('composer-emoji').click()
+
+  await expect(
+    screen.getByTestId('emoji-search').getByRole('textbox')
+  ).toBeFocused()
+})
+
 test('a user picks a bot command from the « / » menu, as in Telegram', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())

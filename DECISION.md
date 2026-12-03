@@ -11933,3 +11933,12 @@ On Safari 18.3.1 the room list of a user jumped by about 10 px at nearly every f
 - Measured in the app, Safari 18.3.1, CSS zoom 0.85, scroll positions that jump before and after: rooms 5/40 and 0/40, messages 4/40 and 0/40, emojis 3/40 and 0/40. With the real page zoom, on a minimal page: rows 2/18 and 0/18, bubbles 4/18 and 0/18.
 - **Cost**: there every row is laid out (500 at most, D527). A forced reflow of 337 rows took 23 to 31 ms with skipping and 25 to 32 ms without, in WebKit 18.4 on a busy Mac; the first mount was not measured, nor the cost for the messages and the emojis.
 - **Not tested**: Safari 18.5 and 18.6 as Apple ships them (the WebKit 18.5 of Playwright is sound): if they lack `anchor-name`, they skip nothing either. Nor Safari 16 and 17, nor the page zoom of Firefox. Drop the rule once Safari before 26 is no longer supported.
+
+## D877. A prefetched panel shows at once at its first opening (asked by Clément, 2026-12-03: « trouver les bottleneck et essayer de les corriger »)
+
+- **Was**: `React.lazy` suspends at its first render even when the chunk is loaded, and React holds the content about 300 ms. The search of the emoji picker did not get the focus at that first opening.
+- **Now**: `ui/lazyPanels.tsx` draws a panel whose chunk is loaded directly, else through `lazy`. The choice is made once per mounted panel: an open one never remounts.
+- **Measured** (production images, median of 10): emoji picker 345 to 54 ms, poll 332 to 32 ms.
+- **Unchanged**: what is prefetched, and when. The Settings screen keeps its own `lazy`, not prefetched.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ui/lazyPanels.tsx`; spec `lazyPanels.firstOpen.spec.tsx`; e2e `polls.e2e.ts` and, for the focus, which jsdom cannot show, `chat.e2e.ts` (nightly).
