@@ -236,6 +236,8 @@
     "linkCopied": "Link copied",
     "expandCode": "Expand the code block",
     "codeBlock": "Code block",
+    "expandTable": "Expand the table",
+    "tableTitle": "Table",
     "copyCode": "Copy the code",
     "codeCopied": "Code copied",
     "sessionDiscarded": "Your next message in this conversation will use new keys.",
