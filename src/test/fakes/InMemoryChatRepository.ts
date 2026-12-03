@@ -889,7 +889,13 @@ export class InMemoryChatRepository
   }
 
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
-    return Promise.resolve(this.#infos.get(roomId) ?? null)
+    const info = this.#infos.get(roomId)
+    // As the adapter: the pinned ids of the state, readable or not
+    return Promise.resolve(
+      info && (this.pinnedIds.get(roomId)?.length ?? 0) > 0
+        ? { ...info, hasPins: true }
+        : (info ?? null)
+    )
   }
 
   /** The message a failed `saveMessage` leaves as not sent; null: none. */

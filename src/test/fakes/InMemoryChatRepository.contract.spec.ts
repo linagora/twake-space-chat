@@ -8,7 +8,21 @@ const ROOM = '!room:test'
 describe('InMemoryChatRepository as ChatRepository', () => {
   describeChatRepositoryContract(() => {
     const ports = chatPorts(
-      new InMemoryChatRepository({ messages: { [ROOM]: [] } })
+      new InMemoryChatRepository({
+        messages: { [ROOM]: [] },
+        // The fake answers null for a room it does not know
+        infos: [
+          {
+            roomId: ROOM,
+            name: 'General',
+            avatarUrl: null,
+            memberCount: 1,
+            description: null,
+            shareAlias: null,
+            notificationLevel: 'all'
+          }
+        ]
+      })
     )
     return Promise.resolve({
       chatRepository: ports.chatRepository,

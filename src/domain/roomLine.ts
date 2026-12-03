@@ -16,10 +16,19 @@ export interface RoomEvent {
   name?: string
 }
 
-/** A line between the messages: one change, or a run of them folded. */
+/** One change of a room, as a line. */
+export type EventLine = Omit<RoomEvent, 'kind'> & {
+  kind: RoomEvent['kind'] | 'added'
+}
+
+/**
+ * A line between the messages: one change, a run of them folded, or the new
+ * security keys of a member (D292, placed once where it first showed).
+ */
 export type RoomLine =
-  | (Omit<RoomEvent, 'kind'> & { kind: RoomEvent['kind'] | 'added' })
-  | { id: string; at: number; kind: 'group'; lines: readonly RoomLine[] }
+  | EventLine
+  | { id: string; at: number; kind: 'group'; lines: readonly EventLine[] }
+  | { id: string; at: number; kind: 'identity'; name: string }
 
 /** A run of this many lines or more folds into one (D101: bursts of the bridge). */
 const FOLD_MIN = 3
@@ -62,7 +71,7 @@ export function toRoomLines(
       !isQuiet(event.actorId, listenerId) &&
       !isQuiet(event.targetId, listenerId)
   )
-  const merged: RoomLine[] = []
+  const merged: EventLine[] = []
   for (const event of kept) {
     const previous = merged.at(-1)
     if (
@@ -80,7 +89,7 @@ export function toRoomLines(
     } else merged.push(event)
   }
   const lines: RoomLine[] = []
-  let run: RoomLine[] = []
+  let run: EventLine[] = []
   const flush = (): void => {
     const [first] = run
     if (first && run.length >= FOLD_MIN) {
@@ -107,4 +116,28 @@ export function toRoomLines(
   }
   flush()
   return lines
+}
+
+/**
+ * The server time of the newest thing a conversation shows: its latest
+ * message or line, whichever is later; null when it shows nothing.
+ */
+export function newestShownAt(
+  messages: readonly { sentAt: number }[],
+  lines: readonly { at: number }[] = []
+): number | null {
+  const times = [messages.at(-1)?.sentAt, lines.at(-1)?.at].filter(
+    time => time !== undefined
+  )
+  return times.length === 0 ? null : Math.max(...times)
+}
+
+/** The lines among which the messages are drawn, in order of time. */
+export function mergeLines(
+  lines: readonly RoomLine[] = [],
+  extra: readonly RoomLine[]
+): RoomLine[] {
+  return extra.length === 0
+    ? [...lines]
+    : [...lines, ...extra].sort((a, b) => a.at - b.at)
 }

@@ -227,3 +227,37 @@ test('the « Aa » button and the info pane play no entrance of their own', asyn
     )) ?? ''
   ).toBe('none')
 })
+
+// Emil pass 2 (2026-12-03), D633: the menu of Send at a right click is just
+// there; the same menu is not a click away from motion for the others.
+test('the menu of Send opens at once at a right click', async fixtures => {
+  const { screen } = fixtures
+  await inRoom(fixtures, 'Send menu')
+  await screen.getByTestId('composer-input').fill('quiet')
+
+  const opening = await fadesAfter(
+    fixtures,
+    { kind: 'contextmenu', selector: '[data-testid="composer-send"]' },
+    '[data-testid="composer-send-silently"]'
+  )
+
+  await expect(screen.getByTestId('composer-send-silently')).toBeVisible()
+  expect(longest(opening)).toBe(0)
+})
+
+// D34: the icon of a copy button arrives when it turns to « copied », never
+// when the panel opens.
+test('the copy icon of the share link animates on « copied » only', async fixtures => {
+  const { screen } = fixtures
+  await inRoom(fixtures, 'Copy icon')
+  await showRoomInfo(fixtures)
+  await expect(screen.getByTestId('link-copy')).toBeVisible()
+
+  expect(await entrancesOf(fixtures, '[data-testid="link-copy"]')).toEqual([])
+
+  await screen.getByTestId('link-copy-button').click()
+  await expect(screen.getByTestId('link-copied')).toBeVisible()
+  expect(
+    (await entrancesOf(fixtures, '[data-testid="link-copied"]')).length
+  ).toBeGreaterThan(0)
+})

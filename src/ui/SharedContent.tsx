@@ -133,6 +133,8 @@ function SharedMedia({
           onClose={closeMenu}
           anchorReference="anchorPosition"
           anchorPosition={menu}
+          // A right click: the menu is just there (D633)
+          transitionDuration={0}
           data-testid="shared-media-menu"
           slotProps={{ list: { 'aria-label': menu.item.attachment.name } }}
         >

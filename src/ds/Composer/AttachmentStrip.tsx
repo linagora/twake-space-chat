@@ -90,6 +90,7 @@ export function AttachmentStrip({
               p: 0,
               color: 'common.white',
               backgroundColor: 'rgba(0, 0, 0, 0.6)',
+              // eslint-disable-next-line no-restricted-syntax -- a tap on this button removes its tile, so no hover is left behind
               '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.8)' }
             }}
           >

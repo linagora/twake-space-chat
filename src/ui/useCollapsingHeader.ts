@@ -18,6 +18,27 @@ function nextHidden(top: number, last: number, height = 0): boolean | null {
 }
 
 /**
+ * iOS rubber-bands at the end of the list: scrollTop goes past its maximum,
+ * then falls back to it, which looks like a finger going up. A fall that
+ * stays at or past the end is that rebound: it changes nothing.
+ */
+function isRebound(
+  top: number,
+  last: number,
+  scroller: HTMLElement | null | undefined
+): boolean {
+  const end = scroller ? scroller.scrollHeight - scroller.clientHeight : 0
+  return end > 0 && top > JITTER && top >= end && top < last
+}
+
+/** Only a text field opens the phone keyboard. */
+function isTextField(target: EventTarget): boolean {
+  return (
+    target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+  )
+}
+
+/**
  * Folds a header when a list scrolls down and brings it back when it scrolls
  * up, on a phone (below 769 px) only.
  *
@@ -52,6 +73,13 @@ export function useCollapsingHeader(locked: boolean): {
   const headerRef = useRef<HTMLDivElement>(null)
 
   const onScroll = (top: number): void => {
+    // The header sits first in the scroller (Stack, which reports only
+    // `scrollTop`), so its parent tells where the end is.
+    const scroller = headerRef.current?.parentElement
+    if (isRebound(top, last.current, scroller)) {
+      last.current = top
+      return
+    }
     const next = nextHidden(top, last.current, headerRef.current?.offsetHeight)
     if (next === null) return
     setIsHidden(next)
@@ -68,10 +96,7 @@ export function useCollapsingHeader(locked: boolean): {
       // phone keyboard, so a chip or the bell (even right after the field)
       // leaves the header free to fold
       onFocus: event => {
-        setHasFocus(
-          event.target instanceof HTMLInputElement ||
-            event.target instanceof HTMLTextAreaElement
-        )
+        setHasFocus(isTextField(event.target))
       },
       // Focus leaving the header releases the guard; focus moving inside it
       // is settled by the next onFocus

@@ -18,7 +18,6 @@ import { ChatPaneFooter, useBroadcastFollowers } from './ChatPaneFooter'
 import { ChatPaneHeader } from './ChatPaneHeader'
 import { ChatPaneTop, useAddContact } from './ChatPaneTop'
 import { useAdoptOnOpen } from './FormerConversations'
-import { IdentityLines } from './IdentityLines'
 import { MessageRun } from './MessageRun'
 import { MessageSelectionBar } from './MessageSelectionBar'
 import { TimelineHead, useJumpToLatest } from './TimelineHead'
@@ -28,6 +27,7 @@ import { showToast } from './toasts'
 import { useAnnouncement } from './useAnnouncement'
 import { useConversationRoom } from './useConversationRoom'
 import { useI18n } from './useI18n'
+import { useIdentityLines } from './useIdentityLines'
 import { useJumpToMention } from './useJumpToMention'
 import { useLinkedHighlight } from './useLinkedHighlight'
 import { useOpenQuestion } from './useOpenQuestion'
@@ -160,6 +160,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
     uploads.attachments.outgoing !== null
   )
   const assistant = useRoomAssistant(roomId, room)
+  const lines = useIdentityLines(roomId, assistant.myBotId, history.shown)
   const contact = useAddContact(room, isEmbedded, assistant.isAssistantRoom)
   const newBelow = useJumpToLatest(roomId, history, scroller)
   const mentionJump = useJumpToMention(roomId, onOpenThread)
@@ -253,6 +254,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             searchMatches={highlight.searchMatches}
             focusEventId={focusEventId}
             onCloseSearch={highlight.clearLink}
+            hasPins={room.view?.info.hasPins === true}
             onShowPins={props.onShowPins}
           />
         }
@@ -312,11 +314,10 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             onOpenProfile={onOpenProfile}
             selection={messageActions.selection}
             openQuestion={openQuestion}
-            lines={history.shown.lines}
+            lines={lines}
           />
           {cardBelow}
           {assistant.requestCard}
-          <IdentityLines roomId={roomId} myBotId={assistant.myBotId} />
           {uploads.attachments.outgoing}
         </Timeline>
         <ChatPaneFooter

@@ -2,6 +2,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useEffect, useState, type ReactElement } from 'react'
 
+import { declared, rulesForReducedTransparency } from '@/test/cssRules'
 import { fadesAndMovesOf, withAncestors } from '@/test/motion'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
@@ -791,4 +792,37 @@ describe('MessageToolbar, its keyboard', () => {
       expect(document.activeElement).toBe(heart)
     }
   )
+})
+
+// The strip of quick reactions over the menu is see-through and blurs the
+// page behind it; a reader who asks the system for less transparency gets it
+// opaque, with no blur.
+describe('MessageToolbarMenu, with reduced transparency', () => {
+  it('draws its quick reactions on an opaque strip, with no blur', () => {
+    const anchor = document.createElement('button')
+    document.body.append(anchor)
+    renderWithTheme(
+      <MessageToolbarMenu
+        anchor={anchor}
+        label="Message actions"
+        header={<button>Reply</button>}
+        onClose={jest.fn()}
+        items={[{ label: 'Copy', icon: null, onClick: jest.fn() }]}
+      />
+    )
+
+    const rules = rulesForReducedTransparency(
+      screen.getByTestId('message-menu-quick')
+    )
+    const backgrounds = rules
+      .map(rule => declared(rule, 'background-color'))
+      .filter((value): value is string => value !== null)
+    const blurs = rules
+      .map(rule => declared(rule, 'backdrop-filter'))
+      .filter((value): value is string => value !== null)
+
+    expect(blurs.at(-1)).toBe('none')
+    expect(backgrounds.at(-1)).toBeDefined()
+    expect(backgrounds.at(-1)).not.toMatch(/rgba|\/\s*0?\.\d|alpha|color-mix/)
+  })
 })

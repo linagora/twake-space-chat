@@ -795,3 +795,68 @@ describe('RoomList, the cost of a fold', () => {
     expect(worst).toBeLessThanOrEqual(1)
   })
 })
+
+// Need of 2026-12-03 (Emil audit, gestures): on iOS the list rubber-bands at
+// its end. Dragged past the bottom, scrollTop goes over its maximum, then
+// the list springs back to it: scrollTop falls, as for a finger that goes
+// up, and the header came back at the foot of the list. Only a real scroll
+// up, away from the end, brings it back.
+describe('RoomList, the rebound at the bottom of the list', () => {
+  const HEIGHT = 1000
+  const VIEW = 600
+  const MAX = HEIGHT - VIEW
+
+  beforeEach(() => {
+    performance.getEntriesByName = () => []
+    performance.mark = () => ({}) as PerformanceMark
+    mockRoute.path = '/rooms/!room0'
+    setNarrow(true)
+  })
+
+  async function renderAtTheEnd(): Promise<void> {
+    await renderList()
+    const list = screen.getByTestId('room-list')
+    Object.defineProperty(list, 'scrollHeight', { value: HEIGHT })
+    Object.defineProperty(list, 'clientHeight', { value: VIEW })
+    scrollTo(300)
+    scrollTo(MAX)
+    expect(isCollapsed()).toBe(true)
+  }
+
+  it('keeps the header folded while the list springs back to its end', async () => {
+    await renderAtTheEnd()
+
+    // The finger drags past the end, lets go, the list returns to the end
+    for (const top of [MAX + 20, MAX + 45, MAX + 30, MAX + 12, MAX]) {
+      scrollTo(top)
+      expect(isCollapsed()).toBe(true)
+    }
+  })
+
+  it('keeps it folded through a second rebound in a row', async () => {
+    await renderAtTheEnd()
+
+    for (const top of [MAX + 40, MAX + 10, MAX, MAX + 30, MAX + 8, MAX]) {
+      scrollTo(top)
+    }
+
+    expect(isCollapsed()).toBe(true)
+  })
+
+  it('brings it back on a real scroll up, after a rebound too', async () => {
+    await renderAtTheEnd()
+    for (const top of [MAX + 40, MAX + 10, MAX]) scrollTo(top)
+
+    scrollTo(MAX - 60)
+
+    expect(isCollapsed()).toBe(false)
+  })
+
+  it('brings it back on a real scroll up from the end, with no rebound', async () => {
+    await renderAtTheEnd()
+
+    scrollTo(MAX - 100)
+
+    expect(isCollapsed()).toBe(false)
+  })
+})

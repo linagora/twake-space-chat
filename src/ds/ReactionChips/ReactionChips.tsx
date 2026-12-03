@@ -12,6 +12,7 @@ import { Fragment, type ReactElement } from 'react'
 import { Box, Tooltip, type Theme } from '@linagora/twake-mui'
 
 import { capitalisedName } from '@/ds/capitalisedName'
+import { pressable } from '@/ds/motion'
 import { rem } from '@/ds/rem'
 import { formatCount, tabularNums } from '@/ds/text'
 
@@ -58,6 +59,7 @@ const PILL = {
   lineHeight: 1,
   // 2 → 3: the pill keeps its width
   ...tabularNums,
+  ...pressable,
   '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' }
 }
 

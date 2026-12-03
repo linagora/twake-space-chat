@@ -229,7 +229,12 @@ export function PaneHeader({
                 component="p"
                 noWrap
                 // The grey of the secondary line of a room row
-                sx={{ color: theme.vars.palette.text.secondary }}
+                // minHeight: an empty line (D466, a direct message not yet
+                // known) keeps its height, so the header does not jump
+                sx={{
+                  color: theme.vars.palette.text.secondary,
+                  minHeight: '1lh'
+                }}
                 data-testid="pane-subtitle"
               >
                 {subtitle}

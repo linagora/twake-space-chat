@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Alert, Box, CircularProgress, Typography } from '@linagora/twake-mui'
+import { Box, CircularProgress, Typography } from '@linagora/twake-mui'
 
 import { type PublicRoom } from '@/domain/roomManagement'
 import { normalizeForSearch } from '@/domain/search'
@@ -13,6 +13,7 @@ import { isSubmitEnter } from '@/ds/imeEnter'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys, roomListQuery } from './queries'
+import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
 /**
@@ -55,8 +56,22 @@ export function PublicRoomsDialog({
       if (!result.ok) throw new Error('join_failed')
       return isOnApproval ? null : room.roomId
     },
+    // Toasts, not an alert above the list: the row under the pointer stays
+    onError: () => {
+      showToast({
+        message: t('switcher.joinFailed'),
+        isError: true,
+        testId: 'public-join-error'
+      })
+    },
     onSuccess: roomId => {
-      if (roomId === null) return
+      if (roomId === null) {
+        showToast({
+          message: t('switcher.asked'),
+          testId: 'public-join-asked'
+        })
+        return
+      }
       void queryClient.invalidateQueries({
         queryKey: roomListQuery(app, accountKey).queryKey
       })
@@ -119,16 +134,6 @@ export function PublicRoomsDialog({
         }
       }}
     >
-      {join.isError ? (
-        <Alert severity="error" role="alert" data-testid="public-join-error">
-          {t('switcher.joinFailed')}
-        </Alert>
-      ) : null}
-      {join.isSuccess && join.data === null ? (
-        <Alert severity="success" role="status" data-testid="public-join-asked">
-          {t('switcher.asked')}
-        </Alert>
-      ) : null}
       {isPending ? (
         <Stack direction="row" justify="center" paddingY={3}>
           <CircularProgress

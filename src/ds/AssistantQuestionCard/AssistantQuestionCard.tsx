@@ -280,8 +280,9 @@ export function AssistantQuestionStack({
       ref={ref}
       sx={{
         position: 'fixed',
-        top: 16,
-        right: 16,
+        // Clear of the notch (D634; 0 elsewhere)
+        top: 'calc(16px + env(safe-area-inset-top, 0px))',
+        right: 'calc(16px + env(safe-area-inset-right, 0px))',
         // Under the dialogs, which cover it
         zIndex: theme => theme.zIndex.modal - 1,
         width: 'min(360px, calc(100vw - 32px))',

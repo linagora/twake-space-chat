@@ -190,3 +190,54 @@ describe('the toasts of Contacts', () => {
     expect(screen.queryByText('Link copied')).not.toBe(null)
   })
 })
+
+// Emil audit, 2026-12-03 (layout-shift): the dialog « New contact ».
+describe('the dialog New contact', () => {
+  async function openDialog(): Promise<HTMLElement> {
+    const withBook = createChatApp({
+      ...chatPorts(new InMemoryChatRepository({})),
+      roomManagement: new InMemoryRoomManagement(),
+      encryption: new InMemoryEncryption({ validKey: 'k' }),
+      verification: new InMemoryEncryption({ validKey: 'k' }),
+      analytics: new InMemoryAnalytics(),
+      directory: new InMemoryDirectory({})
+    })
+    renderWithTheme(
+      <I18nProvider lang="en">
+        <QueryClientProvider client={new QueryClient()}>
+          <ChatAppProvider
+            value={{ app: withBook, accountKey: 'a', userId: '@me:x' }}
+          >
+            <ContactsList />
+          </ChatAppProvider>
+        </QueryClientProvider>
+      </I18nProvider>
+    )
+    fireEvent.click(await screen.findByTestId('contacts-add'))
+    return screen.findByTestId('new-contact-id')
+  }
+
+  it('does not capitalise, correct or spell-check a Matrix id or an e-mail', async () => {
+    const field = await openDialog()
+
+    expect(field.getAttribute('autocapitalize')).toBe('none')
+    expect(field.getAttribute('autocorrect')).toBe('off')
+    expect(field.getAttribute('spellcheck')).toBe('false')
+  })
+
+  it('has a place for the error of the id before it is wrong, and says it in that place', async () => {
+    const field = await openDialog()
+    const placeId = field.getAttribute('aria-describedby')
+
+    // Reserved: there before any error, empty of words
+    expect(placeId).not.toBeNull()
+    const place = document.getElementById(placeId ?? '')
+    expect(place).not.toBeNull()
+    expect(screen.queryByText('Enter an ID like @name:server.')).toBeNull()
+
+    fireEvent.change(field, { target: { value: '@@@' } })
+
+    expect(field.getAttribute('aria-describedby')).toBe(placeId)
+    expect(place?.textContent).toBe('Enter an ID like @name:server.')
+  })
+})

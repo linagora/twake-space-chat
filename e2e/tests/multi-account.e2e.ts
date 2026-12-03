@@ -333,3 +333,24 @@ test('Enter that confirms an IME candidate does not advance the add-account dial
     timeout: 30_000
   })
 })
+
+test('the server of a new account is typed without a phone keyboard correcting it', async fixtures => {
+  const { screen, browser } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+
+  await openAccountMenu(fixtures)
+  await screen.getByTestId('add-account').click()
+
+  // « Matrix.example.org » is a wrong server: no capital, no correction
+  expect(
+    await browser.evaluate(() => {
+      const field = document.querySelector('[data-testid="add-account-server"]')
+      return ['autocapitalize', 'autocorrect', 'spellcheck', 'inputmode'].map(
+        name => field?.getAttribute(name)
+      )
+    })
+  ).toEqual(['none', 'off', 'false', 'url'])
+})
