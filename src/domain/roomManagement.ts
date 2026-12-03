@@ -429,15 +429,15 @@ export interface PublicRoom {
  * a link shows before the user joins it, whatever server holds it.
  */
 export interface RoomPreview extends PublicRoom {
+  /** The mxc of its picture. */
+  avatarUrl: string | null
   isJoined: boolean
   /** The user asked to join it and waits for an answer (knock). */
   hasAsked?: true
 }
 
 /** A Broadcast of the public directory: open, or followed on approval. */
-export interface PublicPage extends PublicRoom {
-  avatarUrl: string | null
-}
+export type PublicPage = PublicRoom & Pick<RoomPreview, 'avatarUrl'>
 
 /** Someone who asks to follow a Broadcast on approval (knock). */
 export interface FollowRequest {
