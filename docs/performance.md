@@ -346,6 +346,18 @@ loads every page on the way (166 `/messages`, about 2.5 GB of heap), as
 scrolling up does: the list is not windowed. `tests/perf-pin-jump.e2e.ts`
 (tag `perf`) checks 1 500 ms and a heap under 190 MB at the latest view.
 
+## The first opening of a panel
+
+`React.lazy` suspends at its first render even when the chunk is loaded, and
+React then keeps the fallback about 300 ms. `ui/lazyPanels.tsx` draws a panel
+whose chunk is there directly. Production images, alternated, 10 openings each,
+median (2026-12-03):
+
+| First opening in the page | Before | After |
+| ------------------------- | ------ | ----- |
+| Emoji picker              | 345 ms | 54 ms |
+| Poll dialog               | 332 ms | 32 ms |
+
 ## Every action, under load
 
 `scripts/perf-bench/` times every page and action of the app in a real
