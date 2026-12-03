@@ -89,7 +89,22 @@ jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))
 jest.mock('./RoomRowMenu', () => ({ RoomRowMenu: () => null }))
 jest.mock('./InvitesSection', () => ({ InvitesSection: () => null }))
 jest.mock('@/ds/SidebarHeader/SidebarHeader', () => ({
-  SidebarHeader: () => null
+  // Only its search field: the tests type in it
+  SidebarHeader: ({
+    search
+  }: {
+    search?: {
+      value?: string
+      onChange?: (event: { target: { value: string } }) => void
+    }
+  }) => (
+    <input
+      aria-label="search"
+      data-testid="room-list-search"
+      value={search?.value ?? ''}
+      onChange={event => search?.onChange?.(event)}
+    />
+  )
 }))
 
 const entry = (
@@ -111,6 +126,7 @@ const entry = (
   notificationLevel: 'all'
 })
 // « Waiting » is unread and in the folder « Work », « Quiet » is neither
+const copied = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 const entries = [
   { ...entry('!waiting', 'Waiting', 2), folders: ['Work'] },
   entry('!quiet', 'Quiet', 0)
@@ -300,5 +316,69 @@ describe('the chip of the room list when the list is drawn again', () => {
 
     expect(folderChip().getAttribute('aria-pressed')).toBe('true')
     expect(shows('Quiet')).toBe(false)
+  })
+})
+
+// Seen in the app: « Unread » kept over a reload, the unread rooms still to
+// load: the list said « Nothing here » beside « Loading 671 more ».
+describe('the room list while rooms are still loading', () => {
+  const quiet = entries.filter(e => e.room.id === '!quiet')
+  function mountLoading(shown: number, total: number): void {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } }
+    })
+    client.setQueryData(chatKeys.rooms('account'), copied(quiet))
+    client.setQueryData(chatKeys.sync('account'), 'ready')
+    client.setQueryData(chatKeys.roomListProgress('account'), {
+      shown,
+      total,
+      isLoadingMore: shown < total
+    })
+    renderWithTheme(
+      <QueryClientProvider client={client}>
+        <RoomList />
+      </QueryClientProvider>
+    )
+  }
+  const pageText = (): string => document.body.textContent
+  beforeEach(() => {
+    performance.getEntriesByName = () => []
+    performance.mark = () => ({}) as PerformanceMark
+    sessionStorage.clear()
+    localStorage.clear()
+    mockRoute.path = '/'
+    mockRoute.state = null
+    mockAccountKey = 'account'
+    mockFolders.folders.push(unreadFolder, work)
+  })
+  afterEach(() => {
+    mockFolders.folders.length = 0
+  })
+
+  it('says the view is empty nowhere, the loading line alone shows', async () => {
+    mountLoading(20, 691)
+    fireEvent.click(chip('unread'))
+
+    const footer = await screen.findByTestId('room-list-more')
+    expect(footer.textContent).toContain('rooms.loadingMore')
+    expect(pageText()).not.toContain('rooms.emptyView')
+  })
+
+  it('says the view is empty once everything is loaded', async () => {
+    mountLoading(20, 20)
+    fireEvent.click(chip('unread'))
+
+    expect((await screen.findAllByText('rooms.emptyView')).length).toBe(2)
+    expect(screen.queryByTestId('room-list-more')).toBeNull()
+  })
+
+  it('a search that finds nothing says so, rooms to load or not', async () => {
+    mountLoading(20, 691)
+    fireEvent.change(screen.getByTestId('room-list-search'), {
+      target: { value: 'zzzz' }
+    })
+
+    expect((await screen.findAllByText('rooms.emptySearch')).length).toBe(2)
+    expect(screen.getByTestId('room-list-more')).toBeTruthy()
   })
 })

@@ -12100,6 +12100,7 @@ A table that has to be scrolled cannot be understood. Full screen for all the Ma
 
 - **Was**: each route (`/`, a room, Create, folders) draws its own `RoomList`, and the chip was a state of it. « Unread » went back to « All » when a first room opened from `/`.
 - **Now**: the chip is kept in `sessionStorage`, per account (`twake-chat.room-list-view:<user id>`, `useKeptView`). It also survives Settings, Contacts, Create, the way back to the list on a phone, and a reload. A new tab starts on « All »; a folder deleted or renamed reads as « All ».
+- **While the list loads**: an empty view no longer says « Nothing here. » beside « Loading N more conversations… », seen after a reload with « Unread »; it says it once nothing is left to load. A search is unchanged.
 - **Why the tab**: a filter left on from another day would hide conversations without the user knowing why.
 - **Matrix spec** (D418): not concerned, display only, nothing sent.
 - `src/ui/useKeptView.ts`, `src/ui/RoomList.tsx`, `src/domain/extensions.ts`; spec `RoomList.keptView.spec.tsx`; e2e `organise.e2e.ts` (nightly).

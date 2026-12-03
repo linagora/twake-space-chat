@@ -38,8 +38,10 @@ import {
   splitShownUnread
 } from '@/domain/readState'
 import {
+  canBeEmpty,
   FOLDER_VIEW,
   folderView,
+  hasRoomsLeftToLoad,
   isInView,
   type RoomListView
 } from '@/domain/roomListView'
@@ -250,6 +252,7 @@ export function RoomList(): ReactElement {
   const { data: progress } = useQuery(roomListProgressQuery(app, accountKey))
   const isSyncing =
     syncState === 'initial' || (progress?.shown === 0 && progress.total > 0)
+  const hasMoreToLoad = hasRoomsLeftToLoad(progress)
 
   // A folder deleted, or a built-in hidden, gives way to « All »
   const shownView: RoomListView = folders.some(
@@ -921,7 +924,10 @@ export function RoomList(): ReactElement {
       )
     })
   })
+  // Rooms still to load may be the ones this view wants: not empty yet. A
+  // search stays final, it reads the whole index.
   const isEmpty =
+    canBeEmpty(needle, hasMoreToLoad) &&
     visible.length === 0 &&
     contactSection.rows.length === 0 &&
     messageRows.length === 0 &&
@@ -1234,7 +1240,7 @@ export function RoomList(): ReactElement {
         {/* After the lists: a list holds list items only. Past the rooms the
             list loads by itself, 80 % of the scroll or this line in view
             loads the next ones, in every view */}
-        {!isSyncing && progress && progress.shown < progress.total ? (
+        {!isSyncing && progress && hasMoreToLoad ? (
           <ListFooter
             data-testid="room-list-more"
             text={t('rooms.loadingMore', {
