@@ -653,6 +653,10 @@
     "status": "no-figma",
     "note": "Chat only: the DialogContent of the people picker, with no scroll bar on a phone"
   },
+  "UserText": {
+    "status": "no-figma",
+    "note": "Text layout only: words a user wrote, shown as written"
+  },
   "TwoLineCut": {
     "status": "no-figma",
     "note": "Text layout only: a Matrix id on one or two lines in member rows (D755)"

@@ -144,6 +144,7 @@ export function PinnedBanner({
           <Box sx={{ overflow: 'hidden' }}>
             <Box
               key={lineKey}
+              dir="auto"
               sx={{
                 color: 'text.primary',
                 overflow: 'hidden',

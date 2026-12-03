@@ -1,9 +1,10 @@
 /** @jest-environment jsdom */
 import { screen } from '@testing-library/react'
 
+import { exposedText, isHiddenFromReaders } from '@/test/exposedText'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
-import { MiddleCut } from './MiddleCut'
+import { FileNameCut, MiddleCut } from './MiddleCut'
 
 // D632: one line, cut in its middle, the end always whole. FileChip (the end
 // of a file name and its size) and CallStage (the status after a name) depend
@@ -52,5 +53,67 @@ describe('MiddleCut', () => {
     expect(start.parentElement?.textContent).toBe(
       'IMG_2025_holidays_v12.HEIC · 4.2 MB'
     )
+  })
+})
+
+// Measured in Chromium: the two spans are flex items, so made blocks. A
+// button around them was named « n otes.txt » and its innerText, read by the
+// e2e runner, was « n\notes.txt ». jsdom makes no block of a flex item, so
+// what a person gets is judged here by the DOM: the whole name, and the size
+// after it, is one text in one element open to assistive technology, and the
+// two drawn pieces are hidden from it.
+describe('FileNameCut, read whole', () => {
+  const NAME = 'IMG_0042.HEIC'
+  const SIZE = ' · 4.2 MB'
+
+  const draw = (): HTMLElement => {
+    renderWithTheme(
+      <button type="button">
+        <FileNameCut name={NAME} after={SIZE} />
+      </button>
+    )
+    return screen.getByRole('button')
+  }
+
+  it('gives the name and its size as one text in one element open to assistive technology', () => {
+    draw()
+
+    const whole = screen.getByText(`${NAME}${SIZE}`)
+    expect(isHiddenFromReaders(whole)).toBe(false)
+  })
+
+  it('names the button around it by the whole name and size, nothing else', () => {
+    const button = draw()
+
+    expect(exposedText(button)).toBe(`${NAME}${SIZE}`)
+    expect(screen.getByRole('button', { name: `${NAME}${SIZE}` })).toBe(button)
+  })
+
+  it('hides the two drawn pieces from assistive technology', () => {
+    draw()
+
+    expect(isHiddenFromReaders(screen.getByText('IMG_0'))).toBe(true)
+    expect(isHiddenFromReaders(screen.getByText(`042.HEIC${SIZE}`))).toBe(true)
+  })
+
+  it('keeps the last 8 characters, and the size, in a part that never shrinks', () => {
+    draw()
+
+    const end = screen.getByText(`042.HEIC${SIZE}`)
+    expect(getComputedStyle(end).flexShrink).toBe('0')
+  })
+
+  it('reads a name alone, without size, whole as well', () => {
+    renderWithTheme(
+      <button type="button">
+        <FileNameCut name="quarterly-report-final-2025.pdf" />
+      </button>
+    )
+
+    const button = screen.getByRole('button')
+    expect(exposedText(button)).toBe('quarterly-report-final-2025.pdf')
+    expect(
+      isHiddenFromReaders(screen.getByText('quarterly-report-final-2025.pdf'))
+    ).toBe(false)
   })
 })

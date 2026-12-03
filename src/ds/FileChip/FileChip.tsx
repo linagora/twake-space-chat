@@ -4,7 +4,7 @@ import { type ReactElement } from 'react'
 
 import { Chip, Tooltip } from '@linagora/twake-mui'
 
-import { MiddleCut } from '../MiddleCut/MiddleCut'
+import { FileNameCut } from '../MiddleCut/MiddleCut'
 
 export interface FileChipProps {
   icon: ReactElement
@@ -18,9 +18,6 @@ export interface FileChipProps {
   isBelowText: boolean
   onClick: () => void
 }
-
-/** The end of a name kept in view: its extension and version tell files apart. */
-const KEPT_END = 8
 
 /**
  * A file of a message as a chip: its name, then its size. A long name is cut
@@ -37,10 +34,6 @@ export function FileChip({
   isBelowText,
   onClick
 }: FileChipProps): ReactElement {
-  // By code point: an emoji at the cut is never split in two
-  const letters = Array.from(label)
-  const start = letters.slice(0, -KEPT_END).join('')
-  const end = letters.slice(-KEPT_END).join('')
   const text = size === undefined ? label : `${label} · ${size}`
   return (
     <Tooltip title={action} describeChild>
@@ -51,9 +44,9 @@ export function FileChip({
         // The whole name and size, never two pieces read apart
         aria-label={text}
         label={
-          <MiddleCut
-            start={start}
-            end={size === undefined ? end : `${end} · ${size}`}
+          <FileNameCut
+            name={label}
+            after={size === undefined ? '' : ` · ${size}`}
           />
         }
         onClick={onClick}

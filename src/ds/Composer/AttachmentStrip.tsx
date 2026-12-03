@@ -1,11 +1,12 @@
 // Local design system: the files waiting to be sent, as fixed-size tiles
 // above the text field of the composer. Candidate for twake-ui.
-import { type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 
 import { Cross, File, Icon } from '@linagora/twake-icons'
 import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { FileNameCut } from '@/ds/MiddleCut/MiddleCut'
 
 /** A file picked and not sent yet. */
 export type ComposerAttachment = {
@@ -109,16 +110,19 @@ function Content({
   openLabel: (name: string) => string
   onOpen: (id: string) => void
 }): ReactElement {
+  // A picture the browser cannot decode (a HEIC outside Safari) falls back
+  // to the tile of any other file, with no viewer to open
+  const [isBroken, setIsBroken] = useState(false)
   const name = (
     <Typography
       variant="caption"
       noWrap
       sx={{ display: 'block', maxWidth: '100%', px: 0.5 }}
     >
-      {item.name}
+      <FileNameCut name={item.name} />
     </Typography>
   )
-  if (item.kind === 'file') {
+  if (item.kind === 'file' || isBroken) {
     return (
       <Box
         sx={{
@@ -146,7 +150,15 @@ function Content({
       sx={{ width: '100%', height: '100%', display: 'block' }}
     >
       {item.kind === 'image' ? (
-        <Box component="img" src={item.src} alt={item.name} sx={FILL} />
+        <Box
+          component="img"
+          src={item.src}
+          alt={item.name}
+          onError={() => {
+            setIsBroken(true)
+          }}
+          sx={FILL}
+        />
       ) : (
         <Box
           component="video"

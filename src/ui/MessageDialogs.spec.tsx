@@ -12,6 +12,7 @@ import { type Message, type MessageVersion } from '@/domain/message'
 import { type Poll } from '@/domain/poll'
 import { type Room } from '@/domain/room'
 import { aMessage, aRoom } from '@/test/builders'
+import { isolatesText } from '@/test/isolatesText'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import {
@@ -718,6 +719,48 @@ describe('MessageDialogs, the earlier versions of a message', () => {
     expect(rows[0]?.textContent).toMatch(/01:05 PM · chat\.currentVersion$/)
     expect(rows[1]?.textContent).toMatch(/10:00 AM$/)
     expect(rows[2]?.textContent).toMatch(/09:00 AM$/)
+  })
+
+  // D632: what the user wrote is shown as written, in its own direction
+  it('keeps the line breaks of a version', async () => {
+    const text = 'Dear all,\n\nthe meeting is at noon.'
+    mockApp.messages.fetchMessageVersions.mockResolvedValue([
+      { text, sentAt: at('2026-03-01T09:00:00Z') }
+    ])
+    openDialog(versions)
+    await versionRows()
+
+    const shown = screen.getByText(content =>
+      content.includes('the meeting is at noon')
+    )
+    expect(['pre-wrap', 'pre-line', 'break-spaces']).toContain(
+      getComputedStyle(shown).whiteSpace
+    )
+  })
+
+  it('breaks a link of 300 characters in the dialog instead of scrolling it sideways', async () => {
+    const link = `https://example.org/${'a'.repeat(280)}`
+    mockApp.messages.fetchMessageVersions.mockResolvedValue([
+      { text: link, sentAt: at('2026-03-01T09:00:00Z') }
+    ])
+    openDialog(versions)
+    await versionRows()
+
+    const shown = screen.getByText(link)
+    expect(['anywhere', 'break-word']).toContain(
+      getComputedStyle(shown).overflowWrap
+    )
+  })
+
+  it('reads a version in Arabic from right to left', async () => {
+    const text = 'مرحبا بالجميع، الاجتماع عند الظهر'
+    mockApp.messages.fetchMessageVersions.mockResolvedValue([
+      { text, sentAt: at('2026-03-01T09:00:00Z') }
+    ])
+    openDialog(versions)
+    await versionRows()
+
+    expect(isolatesText(text)).toBe(true)
   })
 
   it('names the day of each version', async () => {

@@ -232,3 +232,30 @@ describe('SpaceTree in a dialog under StrictMode', () => {
     expect(document.activeElement).not.toBe(dialog)
   })
 })
+
+// D632: a name with no break (a bridged id, a long German word) never pushes
+// the row wider than its dialog. The name was bare text in the flex button:
+// an item that cannot shrink under its longest word.
+describe('SpaceTree, a name with no break', () => {
+  const name = 'Benachrichtigungseinstellungen'.repeat(4)
+
+  it('gives the name a box of its own that may shrink and cuts it', () => {
+    renderWithTheme(
+      <SpaceTree
+        items={[{ id: '!a', name, depth: 0, isCurrent: false }]}
+        label="Move"
+        onPick={jest.fn()}
+      />
+    )
+
+    const row = screen.getByRole('treeitem', { name })
+    const text = within(row).getByText(name)
+    expect(text).not.toBe(row)
+    const style = getComputedStyle(text)
+    expect(style.minWidth).toBe('0')
+    expect(
+      ['anywhere', 'break-word'].includes(style.overflowWrap) ||
+        style.textOverflow === 'ellipsis'
+    ).toBe(true)
+  })
+})

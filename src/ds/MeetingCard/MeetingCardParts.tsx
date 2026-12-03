@@ -7,6 +7,7 @@ import { Box, Button, Link } from '@linagora/twake-mui'
 
 import { modifiedClick } from '../RichText/modifiedClick'
 import { Videocam } from '../icons'
+import { rem } from '../rem'
 
 /** The tile of the mockup: a small calendar page. */
 const TILE = 48
@@ -143,7 +144,8 @@ export function DateTile({
           ...theme.applyStyles('dark', {
             color: theme.vars.palette.warning.main
           }),
-          fontSize: 10,
+          fontSize: rem(10),
+          whiteSpace: 'nowrap',
           fontWeight: 700,
           letterSpacing: '0.08em',
           textTransform: 'uppercase'
@@ -153,7 +155,7 @@ export function DateTile({
       </Box>
       <Box
         component="span"
-        sx={{ fontSize: 22, fontWeight: 600, lineHeight: 1.1 }}
+        sx={{ fontSize: rem(22), fontWeight: 600, lineHeight: 1.1 }}
       >
         {day}
       </Box>

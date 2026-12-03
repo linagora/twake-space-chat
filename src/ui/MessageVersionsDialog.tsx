@@ -11,6 +11,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { type Message } from '@/domain/message'
+import { UserText } from '@/ds/UserText/UserText'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
@@ -82,7 +83,7 @@ export function MessageVersionsDialog({
           {(versions ?? []).toReversed().map((version, index) => (
             <ListItem key={`${String(version.sentAt)}-${String(index)}`}>
               <ListItemText
-                primary={version.text}
+                primary={<UserText>{version.text}</UserText>}
                 secondary={`${formatDay(version.sentAt, Date.now(), lang)} ${formatTime(version.sentAt, lang, clock)}${
                   index === 0 ? ` · ${t('chat.currentVersion')}` : ''
                 }`}

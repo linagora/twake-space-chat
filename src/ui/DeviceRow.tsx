@@ -51,7 +51,7 @@ function OtherDeviceActions({
   const canVerify =
     !device.isVerified && device.hasEncryption && !isNotificationService(device)
   return (
-    <Stack direction="row" gap={1}>
+    <Stack direction="row" wrap gap={1}>
       {canVerify ? (
         <Button
           size="small"
