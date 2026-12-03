@@ -11934,6 +11934,17 @@ On Safari 18.3.1 the room list of a user jumped by about 10 px at nearly every f
 - **Cost**: there every row is laid out (500 at most, D527). A forced reflow of 337 rows took 23 to 31 ms with skipping and 25 to 32 ms without, in WebKit 18.4 on a busy Mac; the first mount was not measured, nor the cost for the messages and the emojis.
 - **Not tested**: Safari 18.5 and 18.6 as Apple ships them (the WebKit 18.5 of Playwright is sound): if they lack `anchor-name`, they skip nothing either. Nor Safari 16 and 17, nor the page zoom of Firefox. Drop the rule once Safari before 26 is no longer supported.
 
+## D875. The quote of a reply loads by itself (reported by Clément, 2026-12-02; completes D138, D605)
+
+Clément, on chat-ng: messages sent from the Flutter app showed as « Message not loaded » in the React app, « alors que ça devrait être chargé »; a click on it made them load.
+
+- **Cause**: the quote above a reply was read only among the events the room holds. A message answered from further back was never asked of the server, unless the user clicked the quote (D138).
+- **Now**: the read answers at once, and each missing quoted message is asked in the background with `GET /_matrix/client/v3/rooms/{roomId}/event/{eventId}`. Once all settled, one change of that room alone reads the conversation, or the open thread, again. The members are loaded when the author is unknown, so that the name shows.
+- **Errors**: 404 and 403 are final until a restart; any other failure is asked again at a later read.
+- **Matrix spec** (D418): a standard endpoint, no custom name.
+- **Risk**: an edit or a deletion of the quoted message after the fetch is not followed live. The case of chat-ng itself was not replayed.
+- `src/adapters/matrix/QuotedMessages.ts`, `roomEventFinder.ts`, `readMessages.ts`; spec `MatrixTimelines.quotes.spec.ts`; e2e `quote-far-back.e2e.ts` (nightly).
+
 ## D876. The parents of the relations are asked together at the start (asked by Clément, 2026-12-03: « trouver les bottleneck et essayer de les corriger »)
 
 - **Was**: matrix-js-sdk 43 asks the parent of each reaction, edit or poll answer that is not loaded, one after the other, and the room list waits for all of them.
