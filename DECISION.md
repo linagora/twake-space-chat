@@ -12039,3 +12039,17 @@ Clément asked to drop ESLint for Oxlint, to shorten the check of a pull request
 - **Checked** with planted errors: a layer violation, one more silent catch in a frozen file, and an entry dropped from the baseline all fail; a deleted file and a doc change run no ESLint.
 - **Matrix spec** (D418): not concerned, CI only.
 - `scripts/lint-changed.sh`, `.github/workflows/ci.yml`.
+
+## D885. The main timeline starts afresh after a gap of the sync (reported by Clément, 2026-12-03)
+
+Clément saw a message of 14:06 above a call of 10:03; a reload put them back in order. Reproduced on the e2e Synapse: a client that misses more than 20 events of a room (`timeline_limit`) gets the latest 20 with `limited: true`. matrix-js-sdk 43 adds them behind the old ones and takes the new backward token (its reset is a TODO, `sliding-sync-sdk.ts`, `processRoomData`). The missed messages then showed above the old ones, or never when the room was held since its creation.
+
+- **Now**: `resetOnGap` resets the main timeline before the SDK adds the events, when none of them is held already. The older pages bring the rest, in the order of the server.
+- **Unsent messages** (sending or failed) come back after the received ones.
+- **A page asked before the gap** no longer reaches the conversation: the forgotten timelines leave their set (`getTimelineSet` overridden on them alone). Emptying them was tried and given up: it hid messages.
+- **Threads** are not reset: `participatedThreads` catches up with them, and `room.resetLiveTimeline` sends a request for each.
+- **Cost**: after a gap, the history loaded before is asked again, as after a reload; old mentions leave the Activity the same way.
+- **Risk**: an event of the gap fetched into a thread before the sync counts as held, and the gap is not seen. A sort by date was not chosen: it hides the gap without filling it.
+- **Not proved**: that the report came from such a gap (no log of that session).
+- **Matrix spec** (D418): `limited` and `prev_batch` of MSC4186, used as defined.
+- `src/adapters/matrix/resetOnGap.ts`; specs `resetOnGap.spec.ts`, `integration/timelineGap.integration.spec.ts`.

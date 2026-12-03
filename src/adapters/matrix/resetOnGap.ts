@@ -87,9 +87,7 @@ function startAfresh(room: Room | null, data: MSC3575RoomData): MatrixEvent[] {
  * in the set, where a later page would join it to the new one.
  */
 function detach(timeline: EventTimeline): void {
-  const orphans = new EventTimelineSet(timeline.getTimelineSet().room, {
-    timelineSupport: true
-  })
+  const orphans = new EventTimelineSet(timeline.getTimelineSet().room)
   timeline.getTimelineSet = () => orphans
 }
 
