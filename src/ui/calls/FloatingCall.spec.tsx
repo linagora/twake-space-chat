@@ -467,6 +467,37 @@ describe('the call window under the pointer', () => {
       expect(playing().map(({ property }) => property)).toEqual(['transform'])
     })
 
+    it('starts from where it stood: old place minus new place, on both axes', () => {
+      floating()
+      const seen: string[] = []
+      const proto = Object.getPrototypeOf(dialog().style) as object
+      const real = Object.getOwnPropertyDescriptor(proto, 'transform')
+      Object.defineProperty(proto, 'transform', {
+        ...real,
+        set(value: string) {
+          seen.push(value)
+          real?.set?.call(this, value)
+        }
+      })
+      try {
+        toBottomRight()
+      } finally {
+        Object.defineProperty(proto, 'transform', real as PropertyDescriptor)
+      }
+
+      // From (200, 150) to (604, 428)
+      expect(seen).toContain('translate(-404px, -278px)')
+    })
+
+    it('sets no glide at all for a reader who prefers reduced motion', () => {
+      preferReducedMotion(true)
+      floating()
+
+      toBottomRight()
+
+      expect(dialog().style.transition).toBe('')
+    })
+
     it('goes at once for a reader who prefers reduced motion', () => {
       preferReducedMotion(true)
       floating()

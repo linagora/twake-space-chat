@@ -341,6 +341,23 @@ describe.each(['new', 'classic'] as const)(
   }
 )
 
+// The classic layout keeps Send, disabled, on an empty text
+it('opens no menu on the Send of an empty text', () => {
+  jest.useFakeTimers()
+  try {
+    renderComposer({ layout: 'classic' })
+
+    fireEvent.contextMenu(sendButton())
+    fireEvent.keyDown(sendButton(), { key: 'ContextMenu' })
+    fireEvent.keyDown(sendButton(), { key: 'F10', shiftKey: true })
+    longPress()
+
+    expect(screen.queryByRole('menu')).toBeNull()
+  } finally {
+    jest.useRealTimers()
+  }
+})
+
 // Opened by a right click, the menu of Send is just there, as a context menu;
 // nothing moves (D633).
 describe('Composer, the menu of Send, its motion', () => {
@@ -362,5 +379,23 @@ describe('Composer, the menu of Send, its motion', () => {
 
     const entry = screen.getByRole('menuitem', { name: ENTRY })
     expect(longestFadeOrMove(withAncestors(entry))).toBe(0)
+  })
+
+  it('opens with its motion on a long press of Send', () => {
+    jest.useFakeTimers()
+    try {
+      renderComposer()
+      typeInto(field(), 'late news')
+
+      fireEvent.pointerDown(sendButton())
+      act(() => {
+        jest.advanceTimersByTime(1000)
+      })
+
+      const entry = screen.getByRole('menuitem', { name: ENTRY })
+      expect(longestFadeOrMove(withAncestors(entry))).toBeGreaterThan(0)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 })
