@@ -1,4 +1,10 @@
-import { toRoomLines, type RoomEvent, type RoomLine } from './roomLine'
+import {
+  mergeLines,
+  newestShownAt,
+  toRoomLines,
+  type RoomEvent,
+  type RoomLine
+} from './roomLine'
 
 const ev = (
   id: string,
@@ -101,5 +107,74 @@ describe('the creation', () => {
       '!r'
     )
     expect(result.map(line => line.id)).toEqual(['c'])
+  })
+})
+
+describe('newestShownAt', () => {
+  it('is null when nothing is shown', () => {
+    expect(newestShownAt([], [])).toBeNull()
+    expect(newestShownAt([])).toBeNull()
+  })
+
+  it('is the last message when only messages are shown', () => {
+    expect(newestShownAt([{ sentAt: 5 }, { sentAt: 9 }])).toBe(9)
+  })
+
+  it('is the last line when only lines are shown', () => {
+    expect(newestShownAt([], [{ at: 3 }, { at: 7 }])).toBe(7)
+  })
+
+  it('is the message when it is later than the lines', () => {
+    expect(newestShownAt([{ sentAt: 20 }], [{ at: 3 }, { at: 7 }])).toBe(20)
+  })
+
+  it('is the line when it is later than the messages', () => {
+    expect(newestShownAt([{ sentAt: 2 }, { sentAt: 4 }], [{ at: 30 }])).toBe(30)
+  })
+})
+
+describe('mergeLines', () => {
+  const at = (id: string, time: number): RoomLine => ({
+    id,
+    at: time,
+    kind: 'identity',
+    name: id
+  })
+  const ids = (list: RoomLine[]): string[] => list.map(line => line.id)
+
+  it('keeps the lines in order when there is nothing to add', () => {
+    const base = [at('a', 1), at('b', 2)]
+    expect(ids(mergeLines(base, []))).toEqual(['a', 'b'])
+  })
+
+  it('puts an extra line between the two lines it falls between', () => {
+    expect(ids(mergeLines([at('a', 1), at('c', 9)], [at('b', 5)]))).toEqual([
+      'a',
+      'b',
+      'c'
+    ])
+  })
+
+  it('puts an extra line before all the others', () => {
+    expect(ids(mergeLines([at('b', 5)], [at('a', 1)]))).toEqual(['a', 'b'])
+  })
+
+  it('puts an extra line after all the others', () => {
+    expect(ids(mergeLines([at('a', 1)], [at('b', 5)]))).toEqual(['a', 'b'])
+  })
+
+  it('takes the extra lines alone when there are no lines', () => {
+    expect(ids(mergeLines(undefined, [at('a', 1)]))).toEqual(['a'])
+    expect(mergeLines(undefined, [])).toEqual([])
+  })
+
+  it('does not change what it is given', () => {
+    const base = [at('a', 1), at('c', 9)]
+    const extra = [at('b', 5)]
+    const result = mergeLines(base, extra)
+    expect(ids(base)).toEqual(['a', 'c'])
+    expect(ids(extra)).toEqual(['b'])
+    expect(result).not.toBe(base)
+    expect(mergeLines(base, [])).not.toBe(base)
   })
 })
