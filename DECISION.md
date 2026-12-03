@@ -11934,6 +11934,35 @@ On Safari 18.3.1 the room list of a user jumped by about 10 px at nearly every f
 - **Cost**: there every row is laid out (500 at most, D527). A forced reflow of 337 rows took 23 to 31 ms with skipping and 25 to 32 ms without, in WebKit 18.4 on a busy Mac; the first mount was not measured, nor the cost for the messages and the emojis.
 - **Not tested**: Safari 18.5 and 18.6 as Apple ships them (the WebKit 18.5 of Playwright is sound): if they lack `anchor-name`, they skip nothing either. Nor Safari 16 and 17, nor the page zoom of Firefox. Drop the rule once Safari before 26 is no longer supported.
 
+## D875. The quote of a reply loads by itself (reported by Clément, 2026-12-02; completes D138, D605)
+
+Clément, on chat-ng: messages sent from the Flutter app showed as « Message not loaded » in the React app, « alors que ça devrait être chargé »; a click on it made them load.
+
+- **Cause**: the quote above a reply was read only among the events the room holds. A message answered from further back was never asked of the server, unless the user clicked the quote (D138).
+- **Now**: the read answers at once, and each missing quoted message is asked in the background with `GET /_matrix/client/v3/rooms/{roomId}/event/{eventId}`. Once all settled, one change of that room alone reads the conversation, or the open thread, again. The members are loaded when the author is unknown, so that the name shows.
+- **Errors**: 404 and 403 are final until a restart; any other failure is asked again at a later read.
+- **Matrix spec** (D418): a standard endpoint, no custom name.
+- **Risk**: an edit or a deletion of the quoted message after the fetch is not followed live. The case of chat-ng itself was not replayed.
+- `src/adapters/matrix/QuotedMessages.ts`, `roomEventFinder.ts`, `readMessages.ts`; spec `MatrixTimelines.quotes.spec.ts`; e2e `quote-far-back.e2e.ts` (nightly).
+
+## D876. The parents of the relations are asked together at the start (asked by Clément, 2026-12-03: « trouver les bottleneck et essayer de les corriger »)
+
+- **Was**: matrix-js-sdk 43 asks the parent of each reaction, edit or poll answer that is not loaded, one after the other, and the room list waits for all of them.
+- **Now**: `prefetchRelationParents` starts these requests when the sliding sync response arrives; `client.fetchRoomEvent` is wrapped so that the loop of the SDK, unchanged, takes each result once. A failed request is asked again once; what nobody takes is dropped.
+- **Measured** (production images, 318 rooms, 80 ms added to each request): first row 7.7 s before, 2.5 s after, same data. Details in `docs/performance.md`. The gain on a real account was not measured.
+- **Matrix spec** (D418): the same `GET /rooms/{roomId}/event/{eventId}` as before, only earlier. No new endpoint, no new event.
+- **Risk**: no cap on the parallel requests; Synapse `develop` has no rate limit on this path as far as read, the proxy in front of it was not checked. To re-evaluate with matrix-js-sdk 44.
+- `src/adapters/matrix/prefetchRelationParents.ts`, `startMatrixChat.ts`; spec `prefetchRelationParents.spec.ts`.
+
+## D877. A prefetched panel shows at once at its first opening (asked by Clément, 2026-12-03: « trouver les bottleneck et essayer de les corriger »)
+
+- **Was**: `React.lazy` suspends at its first render even when the chunk is loaded, and React holds the content about 300 ms. The search of the emoji picker did not get the focus at that first opening.
+- **Now**: `ui/lazyPanels.tsx` draws a panel whose chunk is loaded directly, else through `lazy`. The choice is made once per mounted panel: an open one never remounts.
+- **Measured** (production images, median of 10): emoji picker 345 to 54 ms, poll 332 to 32 ms.
+- **Unchanged**: what is prefetched, and when. The Settings screen keeps its own `lazy`, not prefetched.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ui/lazyPanels.tsx`; spec `lazyPanels.firstOpen.spec.tsx`; e2e `polls.e2e.ts` and, for the focus, which jsdom cannot show, `chat.e2e.ts` (nightly).
+
 ## D878. « Jump to the beginning » asks for the first message once (asked by Clément, 2026-12-03: « trouver les bottleneck et essayer de les corriger »; part of #1357)
 
 - **Was**: the address leaves the date in a React transition, later than the success of the request. The Effect of `useDateJump` saw the old date, asked again, and each answer interrupted the transition until React forced it after about 5 s.

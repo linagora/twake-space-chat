@@ -318,3 +318,47 @@ test('a long answer of another client stays three lines', async fixtures => {
   // Three lines of text and the padding of the button, never the whole text
   expect((await answer.boundingBox())?.height ?? 999).toBeLessThan(120)
 })
+
+// D534, « the first use does not wait »: the poll dialog was fetched on idle, so
+// its first opening in a page that is a few seconds old is as quick as the next
+// ones (~30 ms), not held ~300 ms behind a placeholder by React.lazy
+test('the first opening of the poll dialog, once the page is a few seconds old, waits for nothing', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Poll first ${stamp}`
+  await createRoom(name, 'Who is hungry')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  // The idle prefetch runs at 5 s at the latest
+  await browser.evaluate(
+    () => new Promise(resolve => setTimeout(resolve, 7000))
+  )
+  await screen.getByTestId('composer-attach').click()
+  await expect(screen.getByTestId('composer-poll')).toBeVisible()
+
+  // From the click on « Poll » to the first frame that holds its question
+  await browser.evaluate(() => {
+    const w = window as unknown as { pollOpenedIn?: number }
+    document.addEventListener(
+      'click',
+      () => {
+        const start = performance.now()
+        const seen = new MutationObserver(() => {
+          if (!document.querySelector('[data-testid="poll-question"]')) return
+          w.pollOpenedIn = performance.now() - start
+          seen.disconnect()
+        })
+        seen.observe(document.body, { childList: true, subtree: true })
+      },
+      { capture: true, once: true }
+    )
+  })
+  await screen.getByTestId('composer-poll').click()
+  await expect(screen.getByTestId('poll-question')).toBeVisible()
+
+  const openedIn = await browser.evaluate(
+    () => (window as unknown as { pollOpenedIn?: number }).pollOpenedIn
+  )
+  // Measured on the production image: 329 ms behind the placeholder, 32 ms warm
+  expect(openedIn).toBeLessThan(150)
+})

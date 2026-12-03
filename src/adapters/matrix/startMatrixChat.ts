@@ -36,6 +36,7 @@ import { type MatrixTimelines } from './MatrixTimelines'
 import { MatrixVerification } from './MatrixVerification'
 import { nameRoomsAfterPeople } from './botCommands'
 import { type MatrixCredentials } from './matrixLogin'
+import { prefetchRelationParents } from './prefetchRelationParents'
 import { quietLogger } from './quietLogger'
 import { catchUpRemoteJoin } from './remoteJoin'
 import { historyRestorer } from './restoreHistoryWhenKeyArrives'
@@ -220,6 +221,8 @@ export async function startMatrixChat(
   nameRoomsAfterPeople(client, slidingSync)
   // The history before the join of a room of another server
   catchUpRemoteJoin(client, slidingSync)
+  // The first list does not wait for the parents of its relations one by one
+  prefetchRelationParents(client, slidingSync)
   const repository = new MatrixChatRepository(
     client,
     slidingSync,
