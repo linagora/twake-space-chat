@@ -94,6 +94,8 @@ export function PinnedCard({
             variant="caption"
             color="primary"
             className={authorClassName}
+            dir="auto"
+            sx={{ overflowWrap: 'anywhere' }}
           >
             {author}
           </Typography>
@@ -108,11 +110,14 @@ export function PinnedCard({
       <Box
         ref={body}
         id={bodyId}
+        dir="auto"
         sx={{
           mt: 1,
           // As the bubble: body2 of twake-mui is weight 500 (ui-auditor)
           typography: 'body1',
           ...messageText,
+          // A word with no break (an id, a long link) wraps at the card
+          overflowWrap: 'anywhere',
           ...(isExpanded
             ? {}
             : {

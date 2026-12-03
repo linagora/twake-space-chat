@@ -371,3 +371,91 @@ test('a poll whose question holds a long link stays inside the poll', async fixt
   expect(await overflowingAcross(browser, '[data-testid="poll"]')).toEqual([])
   expect(await overflowsWidth(browser)).toBe(false)
 })
+
+// Chromium decodes no TIFF, as it decodes no HEIC: both are `image/*` to the
+// composer, whose tile must not stay a broken image nor open an empty viewer.
+const UNDECODABLE = new URL('../fixtures/photo.tiff', import.meta.url).pathname
+
+test('a picture the browser cannot decode waits as a file tile and opens no viewer', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Undecodable ${String(Date.now())}`
+  await createRoom(name, 'A file follows')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen.getByTestId('composer-file').setInputFiles(UNDECODABLE)
+
+  const tile = screen.getByTestId('composer-attachment')
+  await expect(tile).toBeVisible({ timeout: 30_000 })
+  await expect(tile).toContainText('photo.tiff')
+  // No broken image, nothing to press that opens a viewer
+  await expect(tile.locator('img')).toHaveCount(0)
+  await expect(screen.getByTestId('composer-attachment-open')).toHaveCount(0)
+  await tile.click()
+  await expect(screen.getByTestId('image-viewer')).toHaveCount(0)
+  expect(await overflowsWidth(browser)).toBe(false)
+})
+
+test('the longest key of Settings › Shortcuts stays beside its name and clear of « Change », on a phone', async fixtures => {
+  const { browser, screen } = fixtures
+  await browser.setViewport({ width: 320, height: 760 })
+  await signIn(fixtures)
+  try {
+    await browser.evaluate(() => {
+      const key = (code: string, alt = false): object => ({
+        code,
+        mod: false,
+        alt,
+        shift: false
+      })
+      localStorage.setItem(
+        'twake-chat.shortcuts',
+        JSON.stringify({
+          openSpotchat: {
+            code: 'PageDown',
+            mod: true,
+            alt: true,
+            shift: true,
+            label: 'PageDown'
+          },
+          previousRoom: key('ArrowUp', true),
+          nextRoom: key('ArrowDown', true),
+          openThread: key('KeyT', true),
+          closeThread: { ...key('KeyT', true), shift: true }
+        })
+      )
+      return true
+    })
+    await browser.reload()
+    await screen.getByTestId('open-settings').click()
+    await screen.getByTestId('open-shortcuts').click()
+
+    const row = screen.getByTestId('shortcut-openSpotchat')
+    await expect(row.locator('kbd')).toBeVisible({ timeout: 30_000 })
+    // Real geometry: the key never goes under « Change », nor past the row
+    const boxes = await browser.evaluate(() => {
+      const row = document.querySelector(
+        '[data-testid="shortcut-openSpotchat"]'
+      )
+      const key = row?.querySelector('kbd')?.getBoundingClientRect()
+      const change = row
+        ?.querySelector('[data-testid="shortcut-change-openSpotchat"]')
+        ?.getBoundingClientRect()
+      const frame = row?.getBoundingClientRect()
+      if (!key || !change || !frame) return null
+      const overlaps =
+        key.left < change.right &&
+        change.left < key.right &&
+        key.top < change.bottom &&
+        change.top < key.bottom
+      return { overlaps, past: key.right > frame.right + 1 }
+    })
+    expect(boxes).toEqual({ overlaps: false, past: false })
+    expect(await overflowsWidth(browser)).toBe(false)
+  } finally {
+    await browser.evaluate(() => {
+      localStorage.removeItem('twake-chat.shortcuts')
+      return true
+    })
+  }
+})

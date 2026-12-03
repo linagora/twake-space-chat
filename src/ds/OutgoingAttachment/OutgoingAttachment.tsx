@@ -11,6 +11,7 @@ import { Box, Button, CircularProgress, Typography } from '@linagora/twake-mui'
 import { CANNOT_HOVER } from '@/ds/hover'
 
 import { IconAction } from '../IconAction/IconAction'
+import { FileNameCut } from '../MiddleCut/MiddleCut'
 import { Stack } from '../Stack/Stack'
 import { PlayArrow } from '../icons'
 
@@ -153,7 +154,7 @@ export function OutgoingAttachment({
           {ring}
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="body2" noWrap>
-              {name}
+              <FileNameCut name={name} />
             </Typography>
             <Typography variant="caption" color="text.secondary">
               {sizeLabel}

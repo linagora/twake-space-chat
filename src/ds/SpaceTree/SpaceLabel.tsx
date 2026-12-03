@@ -5,6 +5,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Box } from '@linagora/twake-mui'
 
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
+import { clampLines } from '@/ds/text'
 
 /**
  * Logo or initials (28 px, hidden from assistive tech so the accessible name
@@ -39,7 +40,10 @@ export function SpaceLabel({
               <NameAvatar name={name} size={28} src={avatarUrl ?? undefined} />
             ))}
       </Box>
-      {name}
+      {/* Its own box: it shrinks and cuts, a long word never widens the row */}
+      <Box component="span" sx={{ minWidth: 0, ...clampLines(1) }}>
+        {name}
+      </Box>
     </>
   )
 }

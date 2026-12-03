@@ -202,7 +202,9 @@ function ShortcutRow({
       <Stack direction="row" align="center" wrap gap={1}>
         {/* The recorder fills the slot and its helper text wraps in it
             rather than widening it (RU at 320 px) */}
-        <Stack width={KEY_SLOT}>
+        {/* From 10 rem, wider for the longest key (« Ctrl + Alt + Shift +
+            PageDown »): « Change » wraps under it, never goes beneath it */}
+        <Stack basis={KEY_SLOT}>
           {isRecording ? (
             <ShortcutRecorder
               action={action}

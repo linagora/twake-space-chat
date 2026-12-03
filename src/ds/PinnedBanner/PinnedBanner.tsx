@@ -127,7 +127,7 @@ export function PinnedBanner({
           py: 0.25,
           gap: 1.5,
           borderRadius: '12px',
-          textAlign: 'left',
+          textAlign: 'start',
           [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } },
           '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
         }}
@@ -144,6 +144,7 @@ export function PinnedBanner({
           <Box sx={{ overflow: 'hidden' }}>
             <Box
               key={lineKey}
+              dir="auto"
               sx={{
                 color: 'text.primary',
                 overflow: 'hidden',

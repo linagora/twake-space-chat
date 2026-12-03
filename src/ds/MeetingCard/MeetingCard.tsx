@@ -119,6 +119,7 @@ export function MeetingCard({
         <Box sx={{ display: 'grid', gap: 0.5, minWidth: 0 }}>
           <Typography
             component="p"
+            dir="auto"
             // 16 px semibold, as the mockup: not a heading of the theme
             sx={{
               fontSize: 16,

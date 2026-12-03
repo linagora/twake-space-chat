@@ -1,10 +1,11 @@
 /** @jest-environment jsdom */
 // The Media tab of the room info opens a video in the viewer of Chat, as a
 // picture, instead of jumping to its message (Clément, 2026-11-06).
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type Attachment } from '@/domain/attachment'
 import { aMessage } from '@/test/builders'
+import { exposedText, isHiddenFromReaders } from '@/test/exposedText'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { longestFadeOrMove, withAncestors } from '@/test/motion'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
@@ -52,6 +53,60 @@ it('opens a video of the Media tab in the viewer, where it plays, and stays in t
     )
   })
   expect(mockSetSearchParams).not.toHaveBeenCalled()
+})
+
+// D632: in the Files tab a name is cut in its middle, its last 8 characters
+// (extension, version) kept in view.
+it('keeps the last 8 characters of a long file name in the Files tab', async () => {
+  const name = `${'quarterly-report-'.repeat(11)}final-2025.pdf`
+  const file: Attachment = {
+    kind: 'file',
+    name,
+    mimeType: 'application/pdf',
+    size: 1000,
+    isEncrypted: false,
+    dimensions: null,
+    duration: null
+  }
+  const repository = new InMemoryChatRepository({
+    messages: { '!r': [aMessage({ id: '$f', text: '', attachment: file })] }
+  })
+  renderInChatApp(<SharedContent roomId="!r" tab="files" />, repository)
+
+  const row = await screen.findByTestId('shared-file')
+
+  const end = within(row).getByText('2025.pdf')
+  expect(getComputedStyle(end).flexShrink).toBe('0')
+  const start = within(row).getByText(name.slice(0, -8))
+  expect(getComputedStyle(start).textOverflow).toBe('ellipsis')
+})
+
+// Measured in Chromium, the two drawn pieces of a name are blocks: the row
+// was named « n otes.txt », and its innerText read « n\notes.txt ». jsdom
+// makes no block of a flex item: what a person gets is judged by the DOM, the
+// whole name one text open to assistive technology, the pieces hidden.
+it('reads a file name of the Files tab whole, its two drawn pieces hidden from assistive technology', async () => {
+  const file: Attachment = {
+    kind: 'file',
+    name: 'notes.txt',
+    mimeType: 'text/plain',
+    size: 1000,
+    isEncrypted: false,
+    dimensions: null,
+    duration: null
+  }
+  const repository = new InMemoryChatRepository({
+    messages: { '!r': [aMessage({ id: '$n', text: '', attachment: file })] }
+  })
+  renderInChatApp(<SharedContent roomId="!r" tab="files" />, repository)
+
+  const row = await screen.findByTestId('shared-file')
+
+  const whole = within(row).getByText('notes.txt')
+  expect(isHiddenFromReaders(whole)).toBe(false)
+  expect(isHiddenFromReaders(within(row).getByText('n'))).toBe(true)
+  expect(isHiddenFromReaders(within(row).getByText('otes.txt'))).toBe(true)
+  expect(exposedText(row)).toContain('notes.txt')
 })
 
 // The menu of a right click on a tile is just there at the pointer, as a
