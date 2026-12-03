@@ -60,3 +60,45 @@ describe('a click on the words of a link of a message', () => {
     expect(resolveClickTarget(node)?.target).toBe('message-link')
   })
 })
+
+// D404, D651: the « @room » button is a control, named by its own static id
+describe('a click on « @room » of a message', () => {
+  it.each<[string, ReactElement]>([
+    [
+      'in a plain text',
+      <RichText
+        key="text"
+        html={null}
+        text="hello @room"
+        everyone
+        onEveryoneClick={() => undefined}
+      />
+    ],
+    [
+      'in a formatted body',
+      <RichText
+        key="html"
+        html="<p>hello @room</p>"
+        text=""
+        everyone
+        onEveryoneClick={() => undefined}
+      />
+    ]
+  ])('%s is named message-room-mention', (_case, text) => {
+    render(<div data-testid="message-bubble">{text}</div>)
+
+    const pill = screen.getByRole('button', { name: '@room' })
+
+    expect(resolveClickTarget(pill)?.target).toBe('message-room-mention')
+  })
+
+  it('is not named when it opens nothing', () => {
+    render(
+      <div data-testid="message-bubble">
+        <RichText html={null} text="hello @room" everyone />
+      </div>
+    )
+
+    expect(screen.queryByTestId('message-room-mention')).toBeNull()
+  })
+})

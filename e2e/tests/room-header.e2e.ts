@@ -379,7 +379,18 @@ test('« Jump to the beginning » of a long room reaches the first message in a 
   await expect(
     screen.getByTestId('message').filter({ hasText: `first ${stamp}` })
   ).toHaveAttribute('data-highlighted', 'true', { timeout: 30_000 })
-  // One /messages?dir=f for the first event; a page of 30 a time would be 4
+  // Exactly one press, exactly one request for the first message (issue
+  // #1357: a loop sent hundreds), still one once the jump has settled. The
+  // view then loads the next page around that message, with a `from`: normal.
+  // No fixed alternative in docs/e2e.md; nothing to wait for when the thing
+  // to prove is that no more request comes.
+  await new Promise(resolve => setTimeout(resolve, 1_000))
+  const forward = pagings
+    .map(url => new URL(url).searchParams)
+    .filter(params => params.get('dir') === 'f')
+  expect(forward.filter(params => !params.has('from'))).toHaveLength(1)
+  // The first message plus the next page of the view: two requests, where a
+  // page of 30 at a time from the bottom would be 4
   expect(pagings.length).toBeLessThanOrEqual(2)
 })
 

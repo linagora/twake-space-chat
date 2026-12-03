@@ -10,6 +10,10 @@ const ESM_PACKAGES = [
   '@linagora/twake-bar',
   '@linagora/twake-react-new-version',
   'matrix-js-sdk',
+  // The real router, for the specs that run a navigation (useDateJump.router)
+  'react-router',
+  '@remix-run/route-pattern',
+  'cookie-es',
   'p-retry',
   'is-network-error',
   'content-type',
@@ -52,6 +56,9 @@ export default {
     // unified ecosystem, published as ES modules only
     '^(react-markdown|remark-gfm|remark-parse)$':
       '<rootDir>/src/test/esmStub.cjs',
+    // Loads route modules by a dynamic import(): the router of a framework app,
+    // which Chat does not use (see useDateJump.router.spec)
+    'routeModules\\.js$': '<rootDir>/src/test/esmStub.cjs',
     '^unified$': '<rootDir>/src/test/unifiedStub.cjs',
     // The pictures of the dialogs of twake-mui (InstallFlagshipAppDialog)
     '\\.(png|jpe?g|gif|svg|webp)$': '<rootDir>/src/test/fileStub.cjs',

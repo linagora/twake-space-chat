@@ -118,6 +118,24 @@ What changed (the room list shows without waiting for contact names):
   loading. Not measured: the cost of decrypting the previews of each step on
   an encrypted account.
 
+### The parents of the relations
+
+For a reaction, an edit or a poll answer whose parent is not loaded,
+matrix-js-sdk 43 asks the parent, one after the other, and the room list waits
+for all of them. `prefetchRelationParents` starts these requests together when
+the response arrives. Production images, account `perf` (318 rooms), 4 reloads
+per series, two series per image, alternated, median of each series
+(2026-12-03). The latency is added to every request to Synapse:
+
+| Reload                         | Before           | After            |
+| ------------------------------ | ---------------- | ---------------- |
+| First row, 80 ms per request   | 7 786 / 7 679 ms | 2 420 / 2 511 ms |
+| All the rooms, 80 ms           | 9 553 / 9 489 ms | 4 185 / 4 238 ms |
+| First row, no added latency    | 956 / 987 ms     | 502 / 471 ms     |
+
+The event requests stay the same in number: 53 / 53 before, 53 / 51 after.
+Not measured: how many such parents a real account has, which sets its gain.
+
 ## Time to send a message
 
 Two measures of the page, in DevTools (Performance, Timings) or the
@@ -345,6 +363,27 @@ request. Scrolling down by hand from 5 000 messages back to the live ones
 loads every page on the way (166 `/messages`, about 2.5 GB of heap), as
 scrolling up does: the list is not windowed. `tests/perf-pin-jump.e2e.ts`
 (tag `perf`) checks 1 500 ms and a heap under 190 MB at the latest view.
+
+« Jump to the beginning » asks for the first message once. Before, the Effect
+of `useDateJump` asked again at every render until React had taken the date
+out of the address, about 5 s later. Production images, a room of 5 000
+messages, 8 jumps each, alternated (2026-12-03): 5 251 to 5 335 ms before, 130
+to 189 ms after. Four jumps read in the log of Synapse after the change: four
+requests for the first message and four for the page after it; before, close
+to 300 per jump. The way back and the memory kept (#1357) were not measured
+again.
+
+## The first opening of a panel
+
+`React.lazy` suspends at its first render even when the chunk is loaded, and
+React then keeps the fallback about 300 ms. `ui/lazyPanels.tsx` draws a panel
+whose chunk is there directly. Production images, alternated, 10 openings each,
+median (2026-12-03):
+
+| First opening in the page | Before | After |
+| ------------------------- | ------ | ----- |
+| Emoji picker              | 345 ms | 54 ms |
+| Poll dialog               | 332 ms | 32 ms |
 
 ## The layout shift of a reload in a room
 
