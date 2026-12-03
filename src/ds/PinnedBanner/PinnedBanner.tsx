@@ -127,7 +127,7 @@ export function PinnedBanner({
           py: 0.25,
           gap: 1.5,
           borderRadius: '12px',
-          textAlign: 'left',
+          textAlign: 'start',
           [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } },
           '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
         }}

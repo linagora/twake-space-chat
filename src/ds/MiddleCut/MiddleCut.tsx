@@ -41,17 +41,19 @@ export function MiddleCut({
 const KEPT_END = 8
 
 /**
- * A file name cut in its middle: all but its last 8 characters give way
- * under an ellipsis, `after` (a size) stays beside the end.
+ * A file name cut in its middle: all but its last `keep` characters (8 by
+ * default) give way under an ellipsis, `after` (a size) stays beside the end.
  *
  * Used by: FileChip, AttachmentStrip, OutgoingAttachment, SharedContent.
  */
 export function FileNameCut({
   name,
-  after = ''
+  after = '',
+  keep = KEPT_END
 }: {
   name: string
   after?: string
+  keep?: number
 }): ReactElement {
   // By code point: an emoji at the cut is never split in two
   const letters = Array.from(name)
@@ -68,8 +70,8 @@ export function FileNameCut({
       </Box>
       <Box component="span" aria-hidden sx={{ display: 'flex', minWidth: 0 }}>
         <MiddleCut
-          start={letters.slice(0, -KEPT_END).join('')}
-          end={letters.slice(-KEPT_END).join('') + after}
+          start={letters.slice(0, -keep).join('')}
+          end={letters.slice(-keep).join('') + after}
         />
       </Box>
     </Box>

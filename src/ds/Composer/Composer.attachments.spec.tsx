@@ -224,20 +224,22 @@ describe('Composer, files waiting to be sent', () => {
   })
 })
 
-// D632: a file name is cut in its middle, its last 8 characters kept in view
-// (the extension and the version tell files apart), as in the chip of a
-// message. Worst data: a name of 200 characters.
+// D632: a file name is cut in its middle, its end kept in view (the extension
+// tells files apart). In the 72 px tile that end is the last 5 characters
+// (8 left 5 px to the start: no ellipsis fitted and `IMG_0042.HEIC` read
+// « I042.HEIC »); the chip of a message, the outgoing attachment and the
+// Files tab keep 8. Worst data: a name of 200 characters.
 describe('Composer, a long name of a file waiting', () => {
   const LONG = `${'quarterly-report-'.repeat(11)}final-2025.pdf`
-  const KEPT = '2025.pdf'
-  const START = LONG.slice(0, -8)
+  const KEPT = '5.pdf'
+  const START = LONG.slice(0, -5)
 
   const drawn = (item: Attachments['items'][number]): HTMLElement => {
     renderComposer({ attachments: strip([item]) })
     return screen.getByTestId('composer-attachment')
   }
 
-  it('keeps the last 8 characters of a file name whole and cuts its start under an ellipsis', () => {
+  it('keeps the last 5 characters of a file name whole and cuts its start under an ellipsis', () => {
     const tile = drawn({ id: 'l', name: LONG, kind: 'file', src: null })
 
     const end = within(tile).getByText(KEPT)
@@ -247,8 +249,8 @@ describe('Composer, a long name of a file waiting', () => {
     expect(getComputedStyle(start).overflow).toBe('hidden')
   })
 
-  it('keeps the last 8 characters of a 13-character name in a part that never shrinks', () => {
-    // D632: whatever its length; a name this short must not lose its extension
+  it('keeps the last 5 characters of a 13-character name in a part that never shrinks, its start in the other', () => {
+    // The start needs room for its ellipsis: IMG_0042.HEIC is not « I042.HEIC »
     const tile = drawn({
       id: 's',
       name: 'IMG_0042.HEIC',
@@ -256,9 +258,28 @@ describe('Composer, a long name of a file waiting', () => {
       src: null
     })
 
-    const end = within(tile).getByText('042.HEIC')
+    const end = within(tile).getByText('.HEIC')
     expect(getComputedStyle(end).flexShrink).toBe('0')
-    expect(tile.textContent).toContain('IMG_0042.HEIC')
+    const start = within(tile).getByText('IMG_0042')
+    expect(getComputedStyle(start).textOverflow).toBe('ellipsis')
+    expect(getComputedStyle(start).flexShrink).not.toBe('0')
+  })
+
+  it('reads the whole name once to assistive technology', () => {
+    const tile = drawn({
+      id: 's',
+      name: 'IMG_0042.HEIC',
+      kind: 'file',
+      src: null
+    })
+
+    expect(within(tile).getAllByText('IMG_0042.HEIC')).toHaveLength(1)
+    expect(
+      within(tile).getByText('IMG_0042.HEIC').getAttribute('aria-hidden')
+    ).toBeNull()
+    expect(
+      within(tile).getByText('IMG_0042').closest('[aria-hidden]')
+    ).not.toBeNull()
   })
 
   it('keeps the whole name in the page', () => {
@@ -272,6 +293,20 @@ describe('Composer, a long name of a file waiting', () => {
 
     const end = within(tile).getByText(KEPT)
     expect(getComputedStyle(end).flexShrink).toBe('0')
+  })
+
+  it('keeps .HEIC apart from IMG_0042 on the foot of a picture', () => {
+    const tile = drawn({
+      id: 'h',
+      name: 'IMG_0042.HEIC',
+      kind: 'image',
+      src: 'blob:h'
+    })
+
+    expect(getComputedStyle(within(tile).getByText('.HEIC')).flexShrink).toBe(
+      '0'
+    )
+    expect(within(tile).getByText('IMG_0042')).toBeTruthy()
   })
 })
 
@@ -293,6 +328,17 @@ describe('Composer, a picture the browser cannot decode', () => {
 
     expect(tile.querySelector('img')).toBeNull()
     expect(tile.textContent).toContain('IMG_0042.HEIC')
+  })
+
+  it('keeps .HEIC in the part that never shrinks and IMG_0042 in the other', () => {
+    renderComposer({ attachments: strip([heic]) })
+    const tile = screen.getByTestId('composer-attachment')
+    fireEvent.error(tile.querySelector('img') ?? tile)
+
+    expect(getComputedStyle(within(tile).getByText('.HEIC')).flexShrink).toBe(
+      '0'
+    )
+    expect(within(tile).getByText('IMG_0042')).toBeTruthy()
   })
 
   it('opens no viewer from it: nothing to press but the cross', () => {

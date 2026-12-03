@@ -119,7 +119,9 @@ function Content({
       noWrap
       sx={{ display: 'block', maxWidth: '100%', px: 0.5 }}
     >
-      <FileNameCut name={item.name} />
+      {/* Keeps 5, not 8: in this 72 px tile 8 leave 5 px to the start, no
+          ellipsis fits and `IMG_0042.HEIC` reads « I042.HEIC », another name. */}
+      <FileNameCut name={item.name} keep={5} />
     </Typography>
   )
   if (item.kind === 'file' || isBroken) {
