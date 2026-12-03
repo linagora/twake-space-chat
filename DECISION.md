@@ -11912,6 +11912,7 @@ Reported to Clément: « I receive the mention ping but it's not highlighted »,
 - **Not done**: in a pinned card « @room » is orange but opens nothing, and a person there has no pill, as before. In an album caption a link to a room still opens matrix.to.
 - **Matrix spec** (D418): reads `m.mentions.room` (v1.7), sends nothing new.
 - **Risk**: the pattern is written twice, in `domain/mention.ts` and `ds/RichText/roomMention.tsx`, as `ds/` imports no domain; each copy has its spec. A copied selection of a bubble has no « @ » before the name.
+- **Analytics** (D404, D651; Clément, 2026-12-03): the button of « @room » is named `message-room-mention`, in a plain text and in a formatted body; its clicks were told as `message-bubble`.
 - `src/ds/mentionPill.ts`, `src/ds/RichText/roomMention.tsx`, `src/ui/RoomsScreen.tsx`; e2e `room-mention.e2e.ts` (nightly).
 
 ## D871. The room list names the file sent (asked by Clément, 2026-12-02; updates D31)
