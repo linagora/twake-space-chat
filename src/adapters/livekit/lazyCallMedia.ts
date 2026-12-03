@@ -14,6 +14,7 @@ export function lazyCallMedia(
   let media: CallMedia | null = null
   let loading: Promise<CallMedia> | null = null
   const listeners = new Set<() => void>()
+  const disconnectListeners = new Set<(reason: string) => void>()
   const pendingKeys: [Uint8Array, number, string][] = []
 
   const loaded = (): Promise<CallMedia> => {
@@ -24,6 +25,11 @@ export function lazyCallMedia(
         loadedMedia.subscribe(() => {
           listeners.forEach(listener => {
             listener()
+          })
+        })
+        loadedMedia.subscribeDisconnected(reason => {
+          disconnectListeners.forEach(listener => {
+            listener(reason)
           })
         })
         return loadedMedia
@@ -89,6 +95,12 @@ export function lazyCallMedia(
     captions: () => media?.captions() ?? [],
     attach: (tileId, element) =>
       media ? media.attach(tileId, element) : () => undefined,
+    subscribeDisconnected: listener => {
+      disconnectListeners.add(listener)
+      return () => {
+        disconnectListeners.delete(listener)
+      }
+    },
     subscribe: listener => {
       listeners.add(listener)
       return () => {

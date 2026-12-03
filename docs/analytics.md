@@ -436,6 +436,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `call_joined` | The user is in the call | `roomId` |
 | `call_failed` | | `roomId`, `errorCode`: `no_focus`, `no_permission`, `room_not_found`, `token_failed`, `token_refused`, `token_bad_response`, `token_timeout`, `media_failed`, `connection_failed`, `joined_elsewhere`, `frame_failed` |
 | `call_left` | The user hangs up | `roomId`, `input` |
+| `call_disconnected` | The media lost the call without the user or the app asking (never for a hang-up); recorded to find why people drop out | `roomId`, `reason`: the LiveKit `DisconnectReason` name (`ROOM_DELETED`, `PARTICIPANT_REMOVED`, `DUPLICATE_IDENTITY`, `UNKNOWN`…) |
 | `call_declined` | The user declines a ring in the page (the button of the notification sends nothing: the worker has no analytics) | `roomId`, `input` |
 | `call_media_toggled` | Microphone, camera or screen sharing | `roomId`, `kind`: `microphone`, `camera`, `screen`, `isOn`: boolean, `input` |
 | `call_device_switched` | Another microphone, speaker or camera chosen during a call (the device itself is never sent) | `roomId`, `kind`: `audioinput`, `audiooutput`, `videoinput`, `input` |
