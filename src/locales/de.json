@@ -236,6 +236,8 @@
     "linkCopied": "Link kopiert",
     "expandCode": "Codeblock vergrößern",
     "codeBlock": "Codeblock",
+    "expandTable": "Tabelle vergrößern",
+    "tableTitle": "Tabelle",
     "copyCode": "Code kopieren",
     "codeCopied": "Code kopiert",
     "sessionDiscarded": "Ihre nächste Nachricht in dieser Unterhaltung verwendet neue Schlüssel.",

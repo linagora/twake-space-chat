@@ -310,6 +310,8 @@ export const STORAGE_KEYS = {
   shortcuts: 'twake-chat.shortcuts',
   foldedSpaces: 'twake-chat.folded-spaces',
   foldedSections: 'twake-chat.folded-sections',
+  /** The chip of the room list chosen in this tab, per account: `all`, a built-in or `folder:<name>` (sessionStorage). */
+  roomListView: 'twake-chat.room-list-view',
   driveReopen: 'twake-chat.drive-reopen',
   question: 'twake-chat.question',
   answered: 'twake-chat.answered:',
