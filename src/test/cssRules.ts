@@ -192,3 +192,77 @@ export function expectPill(link: HTMLElement): void {
     expect(strengthOf(value)).toBeGreaterThan(strengthOf(rest))
   }
 }
+
+/**
+ * The style rules that apply to the page when it prefers reduced motion
+ * (`reduce`) or not: a media rule on `prefers-reduced-motion` counts only on
+ * its side, any other media rule is left out (jsdom has no screen).
+ */
+export function styleRulesFor(reduce: boolean): CSSStyleRule[] {
+  const rules: CSSStyleRule[] = []
+  const walk = (list: CSSRuleList): void => {
+    for (const rule of list) {
+      if (rule instanceof CSSStyleRule) rules.push(rule)
+      else if ('media' in rule && 'cssRules' in rule) {
+        const query = (rule as CSSMediaRule).media.mediaText
+        const isReduce = /prefers-reduced-motion:\s*reduce/.test(query)
+        const isAllowed = /prefers-reduced-motion:\s*no-preference/.test(query)
+        if (isReduce ? reduce : isAllowed ? !reduce : false) {
+          walk(rule.cssRules as CSSRuleList)
+        }
+      } else if ('cssRules' in rule) walk(rule.cssRules as CSSRuleList)
+    }
+  }
+  for (const sheet of document.styleSheets) walk(sheet.cssRules)
+  return rules
+}
+
+/**
+ * What `property` says for `element` while `pseudo` is on it (`:active`),
+ * last rule winning, as the page reads it with or without « reduce motion »;
+ * null when no rule says it.
+ */
+export function declaredWhile(
+  element: Element,
+  pseudo: RegExp,
+  property: string,
+  reduce: boolean
+): string | null {
+  const values = styleRulesFor(reduce)
+    .filter(rule => reachesWith(rule, pseudo, element))
+    .map(rule => declared(rule, property))
+    .filter((value): value is string => value !== null)
+  return values.at(-1) ?? null
+}
+
+/**
+ * The style rules that apply only when the page asks for reduced
+ * transparency (`@media (prefers-reduced-transparency: reduce)`), and reach
+ * `element`.
+ */
+export function rulesForReducedTransparency(element: Element): CSSStyleRule[] {
+  const rules: CSSStyleRule[] = []
+  const walk = (list: CSSRuleList, isIn: boolean): void => {
+    for (const rule of list) {
+      if (rule instanceof CSSStyleRule) {
+        const reaches = rule.selectorText.split(',').some(selector => {
+          try {
+            return element.matches(selector.trim())
+          } catch {
+            return false
+          }
+        })
+        if (isIn && reaches) rules.push(rule)
+      } else if ('cssRules' in rule) {
+        const query =
+          'media' in rule ? (rule as CSSMediaRule).media.mediaText : ''
+        walk(
+          (rule as CSSGroupingRule).cssRules,
+          isIn || /prefers-reduced-transparency:\s*reduce/.test(query)
+        )
+      }
+    }
+  }
+  for (const sheet of document.styleSheets) walk(sheet.cssRules, false)
+  return rules
+}

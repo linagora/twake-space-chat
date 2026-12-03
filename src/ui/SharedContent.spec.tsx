@@ -6,6 +6,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { type Attachment } from '@/domain/attachment'
 import { aMessage } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { longestFadeOrMove, withAncestors } from '@/test/motion'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { SharedContent } from './SharedContent'
@@ -31,6 +32,9 @@ const clip: Attachment = {
 beforeEach(() => {
   stubMediaBrowser()
 })
+afterEach(() => {
+  jest.restoreAllMocks()
+})
 
 it('opens a video of the Media tab in the viewer, where it plays, and stays in the info', async () => {
   const repository = new InMemoryChatRepository({
@@ -48,4 +52,26 @@ it('opens a video of the Media tab in the viewer, where it plays, and stays in t
     )
   })
   expect(mockSetSearchParams).not.toHaveBeenCalled()
+})
+
+// The menu of a right click on a tile is just there at the pointer, as a
+// context menu: no motion (D633).
+it('opens the menu of a right click on a tile at once', async () => {
+  // jsdom lays nothing out: a menu as tall as a real one
+  jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300)
+  const repository = new InMemoryChatRepository({
+    messages: { '!r': [aMessage({ id: '$v', text: '', attachment: clip })] }
+  })
+  renderInChatApp(<SharedContent roomId="!r" tab="media" />, repository)
+
+  fireEvent.contextMenu(
+    await screen.findByRole('button', { name: 'clip.mp4' }),
+    {
+      clientX: 40,
+      clientY: 40
+    }
+  )
+
+  const item = await screen.findByTestId('shared-media-open')
+  expect(longestFadeOrMove(withAncestors(item))).toBe(0)
 })

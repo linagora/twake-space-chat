@@ -17,6 +17,8 @@ import {
   ThemeProvider
 } from '@linagora/twake-mui'
 
+import { longestFadeOrMove, withAncestors } from '@/test/motion'
+
 import { RichText } from './RichText'
 
 describe('RichText tables', () => {
@@ -1184,5 +1186,65 @@ describe('RichText mention pills', () => {
     expect(
       screen.getByRole('link', { name: '@work:twake.app' }).getAttribute('href')
     ).toBe('https://matrix.to/#/@work:twake.app')
+  })
+})
+
+// The menu of a right click on a phone number or an e-mail address is just
+// there, as a context menu: no motion (D633).
+describe('RichText, the menus of a right click', () => {
+  const motionOf = (item: HTMLElement): number =>
+    longestFadeOrMove(withAncestors(item))
+
+  beforeEach(() => {
+    // jsdom lays nothing out: a menu as tall as a real one
+    jest
+      .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+      .mockReturnValue(300)
+  })
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('opens the menu of a phone number at once', () => {
+    render(
+      <RichText
+        html={null}
+        text="Call +33 1 23 45 67 89 now"
+        phone={{
+          callLabel: n => `Call ${n}`,
+          copyLabel: 'Copy',
+          onAction: jest.fn()
+        }}
+      />
+    )
+
+    fireEvent.contextMenu(
+      screen.getByRole('link', { name: '+33 1 23 45 67 89' })
+    )
+
+    expect(motionOf(screen.getByRole('menuitem', { name: 'Copy' }))).toBe(0)
+  })
+
+  it('opens the menu of an e-mail address at once', () => {
+    render(
+      <RichText
+        html={null}
+        text="write to bob@linagora.com"
+        email={{
+          composeLabel: 'Compose an e-mail',
+          openInMailLabel: 'Open in Mail',
+          mailHref: address => `https://mail.test/?to=${address}`,
+          onCompose: jest.fn()
+        }}
+      />
+    )
+
+    fireEvent.contextMenu(
+      screen.getByRole('link', { name: 'bob@linagora.com' })
+    )
+
+    expect(
+      motionOf(screen.getByRole('menuitem', { name: 'Compose an e-mail' }))
+    ).toBe(0)
   })
 })

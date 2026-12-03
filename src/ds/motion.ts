@@ -69,7 +69,11 @@ const UNFOLD_EXIT_GRACE_MS = 50
 export const PRESS_MS = 140
 export const pressable = {
   transition: `transform ${String(PRESS_MS)}ms ${EASE_OUT}, background-color 150ms`,
-  '&:active:not(.Mui-disabled)': { transform: 'scale(0.97)' }
+  '&:active:not(.Mui-disabled)': { transform: 'scale(0.97)' },
+  // The scale is a movement: « reduce motion » keeps the colour change only
+  '@media (prefers-reduced-motion: reduce)': {
+    '&:active:not(.Mui-disabled)': { transform: 'none' }
+  }
 } as const
 
 const unfoldFrames = {

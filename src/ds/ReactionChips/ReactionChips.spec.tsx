@@ -7,6 +7,7 @@
 // emojis, « +N » counts the others (D632).
 import { fireEvent, screen, within } from '@testing-library/react'
 
+import { declaredWhile } from '@/test/cssRules'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { ReactionChips, type ReactionChip } from './ReactionChips'
@@ -401,5 +402,34 @@ describe('ReactionChips, a message with very many reactions', () => {
       <ReactionChips reactions={manyKeys(13)} onToggle={jest.fn()} />
     )
     expect(screen.getByTestId('reactions').textContent).toMatch(/\+1$/)
+  })
+})
+
+describe('the press of a pill', () => {
+  // The press feedback of the app (`pressable`): sunk to 0.97 while pressed
+  const PRESSED = /:active(:not\([^)]*\))?/
+
+  it('sinks a little while it is pressed', () => {
+    renderWithTheme(
+      <ReactionChips reactions={[chip('👍')]} onToggle={jest.fn()} />
+    )
+
+    expect(declaredWhile(pill('👍'), PRESSED, 'transform', false)).toBe(
+      'scale(0.97)'
+    )
+  })
+
+  it('does not sink for a reader who prefers reduced motion', () => {
+    renderWithTheme(
+      <ReactionChips reactions={[chip('👍')]} onToggle={jest.fn()} />
+    )
+
+    // The feedback exists (above) and is off here
+    expect(declaredWhile(pill('👍'), PRESSED, 'transform', false)).not.toBe(
+      null
+    )
+    expect(declaredWhile(pill('👍'), PRESSED, 'transform', true)).toMatch(
+      /^(none|scale\(1\))$/
+    )
   })
 })

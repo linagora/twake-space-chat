@@ -5,6 +5,8 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, useTheme } from '@linagora/twake-mui'
 
+import { EASE_OUT } from '../motion'
+
 export type PresenceDotState = 'online' | 'away' | 'offline'
 
 export function PresenceBadge({
@@ -44,7 +46,7 @@ export function PresenceBadge({
             // The ring in the colour behind the avatar
             boxShadow: `0 0 0 2px ${theme.vars.palette.background.paper}`,
             // Nothing on first render: only a later change fades
-            transition: 'background-color 150ms ease-out',
+            transition: `background-color 150ms ${EASE_OUT}`,
             '@media (prefers-reduced-motion: reduce)': { transition: 'none' }
           }}
         />

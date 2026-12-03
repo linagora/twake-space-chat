@@ -1,11 +1,11 @@
 // The round Send of the composer and its menu: « Send without sound » (D714)
 // and « Schedule message » (#1185).
 import {
-  useRef,
+  useEffect,
+  useEffectEvent,
   useState,
   type KeyboardEvent,
   type MouseEvent,
-  type PointerEvent,
   type ReactElement
 } from 'react'
 
@@ -17,60 +17,32 @@ import {
 } from '@/ds/MessageToolbar/MessageToolbar'
 
 import { Schedule } from '../icons'
+import { watchLongPress } from '../watchLongPress'
 import { RoundButton } from './RoundButton'
 
-/** How long a press must last to count as a long press of Send. */
-const LONG_PRESS_MS = 500
-
 /**
- * What opens the menu of Send: a right click, a long press or the menu key
- * (Shift+F10), never a plain click. `open` gets the button. Returns the props
- * of the button, and `swallowClick`, true once for the release of a long
- * press, which must not send.
+ * What opens the menu of Send besides a long press: a right click or the menu
+ * key (Shift+F10), never a plain click. Both open it at once, nothing moves
+ * (D633). `open` gets the button. Returns the props of the button.
  *
  * Used by: SendButton.
  */
-function useSendMenuTriggers(open: (button: HTMLElement) => void): {
-  props: Record<string, unknown>
-  swallowClick: () => boolean
-} {
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const isLongPress = useRef(false)
-  const cancel = (): void => {
-    clearTimeout(timer.current)
-  }
+function sendMenuTriggers(
+  open: (button: HTMLElement) => void
+): Record<string, unknown> {
   return {
-    swallowClick: () => {
-      const wasLongPress = isLongPress.current
-      isLongPress.current = false
-      return wasLongPress
+    'aria-haspopup': 'menu',
+    onContextMenu: (event: MouseEvent<HTMLElement>) => {
+      event.preventDefault()
+      open(event.currentTarget)
     },
-    props: {
-      'aria-haspopup': 'menu',
-      onContextMenu: (event: MouseEvent<HTMLElement>) => {
+    onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+      if (
+        event.key === 'ContextMenu' ||
+        (event.key === 'F10' && event.shiftKey)
+      ) {
         event.preventDefault()
         open(event.currentTarget)
-      },
-      onPointerDown: (event: PointerEvent<HTMLElement>) => {
-        const button = event.currentTarget
-        isLongPress.current = false
-        cancel()
-        timer.current = setTimeout(() => {
-          isLongPress.current = true
-          open(button)
-        }, LONG_PRESS_MS)
-      },
-      onPointerUp: cancel,
-      onPointerLeave: cancel,
-      onPointerCancel: cancel,
-      onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-        if (
-          event.key === 'ContextMenu' ||
-          (event.key === 'F10' && event.shiftKey)
-        ) {
-          event.preventDefault()
-          open(event.currentTarget)
-        }
       }
     }
   }
@@ -145,13 +117,26 @@ export function SendButton({
   children: ReactElement
 }): ReactElement {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  // Opened by a right click or the keyboard: just there, no motion (D633)
+  const [isInstant, setIsInstant] = useState(false)
+  const [button, setButton] = useState<HTMLElement | null>(null)
   const items = sendMenuItems(silentLabel, onSendSilently, schedule)
   const isOffered = items.length > 0
   // The text wiped while the menu was open: it goes, and stays closed
   if (!canSend && anchor) setAnchor(null)
-  const triggers = useSendMenuTriggers(button => {
-    if (isOffered && canSend) setAnchor(button)
+  const open = (target: HTMLElement, isInstantOpen: boolean): void => {
+    if (!isOffered || !canSend) return
+    setIsInstant(isInstantOpen)
+    setAnchor(target)
+  }
+  // A long press, as on the rows: it swallows the click that ends it, so it
+  // is watched only when Send offers a menu; otherwise that click must send
+  const onLongPress = useEffectEvent(() => {
+    if (button) open(button, false)
   })
+  useEffect(() => {
+    if (button && isOffered) return watchLongPress(button, onLongPress)
+  }, [button, isOffered])
   return (
     <>
       <RoundButton
@@ -159,16 +144,20 @@ export function SendButton({
         label={label}
         disabled={!canSend}
         data-testid="composer-send"
-        onClick={() => {
-          if (!triggers.swallowClick()) onSend()
-        }}
-        {...(isOffered ? triggers.props : {})}
+        ref={setButton}
+        onClick={onSend}
+        {...(isOffered
+          ? sendMenuTriggers(target => {
+              open(target, true)
+            })
+          : {})}
       >
         {children}
       </RoundButton>
       {isOffered ? (
         <MessageToolbarMenu
           anchor={anchor}
+          isInstant={isInstant}
           placement="above"
           // The menu closes itself before it runs the entry picked
           onClose={() => {

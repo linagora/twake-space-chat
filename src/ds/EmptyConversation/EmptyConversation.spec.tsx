@@ -4,6 +4,7 @@
 // card: its translucent surface and its rounded corners.
 import { screen } from '@testing-library/react'
 
+import { declared, rulesForReducedTransparency } from '@/test/cssRules'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { EmptyConversation } from './EmptyConversation'
@@ -79,5 +80,25 @@ describe('the empty card', () => {
     )
 
     expectBorderlessCard(cardOf('No contact yet'))
+  })
+})
+
+// A reader who asks the system for less transparency gets the card opaque,
+// with no blur of what is behind it (the blur is a see-through effect).
+describe('the empty card, with reduced transparency', () => {
+  it('is opaque and does not blur the wallpaper behind it', () => {
+    renderWithTheme(<EmptyConversation title="No message yet" />)
+
+    const rules = rulesForReducedTransparency(cardOf('No message yet'))
+    const backgrounds = rules
+      .map(rule => declared(rule, 'background-color'))
+      .filter((value): value is string => value !== null)
+    const blurs = rules
+      .map(rule => declared(rule, 'backdrop-filter'))
+      .filter((value): value is string => value !== null)
+
+    expect(blurs.at(-1)).toBe('none')
+    expect(backgrounds.at(-1)).toBeDefined()
+    expect(backgrounds.at(-1)).not.toMatch(/rgba|\/\s*0?\.\d|alpha|color-mix/)
   })
 })

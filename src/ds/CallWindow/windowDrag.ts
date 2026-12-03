@@ -1,6 +1,13 @@
 // The edges of the call window and its drag (D571): the DOM follows the
 // pointer, React draws only when it lets go (D629).
-import { type PointerEvent, type RefObject, useRef } from 'react'
+import {
+  type PointerEvent,
+  type RefObject,
+  useLayoutEffect,
+  useRef
+} from 'react'
+
+import { EASE_DRAWER, prefersReducedMotion } from '../motion'
 
 export interface CallWindowRect {
   x: number
@@ -150,6 +157,8 @@ export function useWindowDrag({
       onPointerDown: event => {
         if (event.button !== 0) return
         event.currentTarget.setPointerCapture(event.pointerId)
+        // The hand takes over a glide: nothing eases a drag
+        if (box.current) box.current.style.transition = ''
         press.current = {
           x: event.clientX,
           y: event.clientY,
@@ -176,4 +185,34 @@ export function useWindowDrag({
     }
   }
   return { box, dragging }
+}
+
+/** A window that changes corner from its menu glides there in 250 ms (D34). */
+const GLIDE_MS = 250
+
+/**
+ * Makes the window glide to its new `rect` when a menu action chose it
+ * (`from` is where it stood): the box already sits at the new place, a
+ * `transform` puts it back where it was, then runs to nothing in 250 ms on
+ * the curve of a drawer. A `transform` alone, so no layout and no render of
+ * React; the loop of CallFrameHost reads the box each frame and follows.
+ * Never for a drag (the press clears it) nor with « reduce motion ».
+ */
+export function useGlide(
+  box: RefObject<HTMLElement | null>,
+  rect: CallWindowRect,
+  from: RefObject<CallWindowRect | null>
+): void {
+  useLayoutEffect(() => {
+    const start = from.current
+    from.current = null
+    const element = box.current
+    if (!start || !element || prefersReducedMotion()) return
+    element.style.transition = 'none'
+    element.style.transform = `translate(${String(start.x - rect.x)}px, ${String(start.y - rect.y)}px)`
+    // Read, to commit that start before the transition is set
+    void element.offsetWidth
+    element.style.transition = `transform ${String(GLIDE_MS)}ms ${EASE_DRAWER}`
+    element.style.transform = ''
+  }, [rect, box, from])
 }

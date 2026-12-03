@@ -1,15 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
-import { createPortal } from 'react-dom'
-
-import { Snackbar } from '@linagora/twake-mui'
+import { useEffect, useState, type ReactElement } from 'react'
 
 import { type CreatedMeeting, type MeetingAttendees } from '@/domain/meeting'
 import { IntentDialog } from '@/ds/IntentDialog/IntentDialog'
 
-import { ToastClose } from './ToastClose'
 import { useChatApp } from './chatAppContext'
 import { meetingAttendeesQuery } from './queries'
+import { dismissToasts, showToast } from './toasts'
 import { useI18n } from './useI18n'
 import { useIntentForm } from './useIntentForm'
 
@@ -17,6 +14,9 @@ import { useIntentForm } from './useIntentForm'
 export type MeetingEnd =
   | { outcome: 'created'; meeting: CreatedMeeting }
   | { outcome: 'cancelled' | 'unavailable' }
+
+/** Kind of the toast that says the address book could not be read. */
+const ATTENDEES_TOAST = 'meeting-attendees'
 
 /** Who the form invited; nobody when it ended before the members were read. */
 const NOBODY: MeetingAttendees = { emails: [], missingCount: 0 }
@@ -77,50 +77,37 @@ export function MeetingDialog({
       }
     }
   )
+  const isBookUnreadable = attendees?.isBookUnreadable === true
+  // ToM could not give the address book: an error toast (D636), which stays
+  // until closed and leaves with the dialog. A synchronisation with the toast
+  // host, outside React: hence an Effect.
+  useEffect(() => {
+    if (!isBookUnreadable) return undefined
+    showToast({
+      message: t('meeting.attendeesUnavailable'),
+      testId: 'meeting-attendees-unavailable',
+      isError: true,
+      kind: ATTENDEES_TOAST
+    })
+    return () => {
+      dismissToasts(ATTENDEES_TOAST)
+    }
+  }, [isBookUnreadable, t])
   return (
-    <>
-      <IntentDialog
-        open
-        name="meeting"
-        title={t('meeting.schedule')}
-        error={null}
-        onClose={() => {
-          finish({ outcome: 'cancelled' })
-        }}
-        onContainer={setContainer}
-        isClosedByService={isReady}
-        // Calendar draws its own when it says so
-        closeButton={{ label: t('common.close'), isShown: !isCrossHidden }}
-        // The members first: never an empty form that fills afterwards
-        loadingLabel={attendees ? undefined : t('common.loading')}
-      />
-      {/* After the dialog, so that the dialog does not hide it */}
-      {attendees?.isBookUnreadable ? <AttendeesNotice /> : null}
-    </>
-  )
-}
-
-/**
- * ToM could not give the address book: the form opened without attendees.
- * An error, so it stays until closed (WCAG 2.2.1). On the body, beside the
- * dialog: inline, the toast would be in the part of the page the open
- * dialog hides from assistive technology. Used by: MeetingDialog.
- */
-function AttendeesNotice(): ReactElement | null {
-  const { t } = useI18n()
-  const [isClosed, setIsClosed] = useState(false)
-  if (isClosed) return null
-  const close = (): void => {
-    setIsClosed(true)
-  }
-  return createPortal(
-    <Snackbar
+    <IntentDialog
       open
-      message={t('meeting.attendeesUnavailable')}
-      data-testid="meeting-attendees-unavailable"
-      onClose={close}
-      action={<ToastClose onClose={close} />}
-    />,
-    document.body
+      name="meeting"
+      title={t('meeting.schedule')}
+      error={null}
+      onClose={() => {
+        finish({ outcome: 'cancelled' })
+      }}
+      onContainer={setContainer}
+      isClosedByService={isReady}
+      // Calendar draws its own when it says so
+      closeButton={{ label: t('common.close'), isShown: !isCrossHidden }}
+      // The members first: never an empty form that fills afterwards
+      loadingLabel={attendees ? undefined : t('common.loading')}
+    />
   )
 }
