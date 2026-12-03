@@ -364,6 +364,15 @@ loads every page on the way (166 `/messages`, about 2.5 GB of heap), as
 scrolling up does: the list is not windowed. `tests/perf-pin-jump.e2e.ts`
 (tag `perf`) checks 1 500 ms and a heap under 190 MB at the latest view.
 
+« Jump to the beginning » asks for the first message once. Before, the Effect
+of `useDateJump` asked again at every render until React had taken the date
+out of the address, about 5 s later. Production images, a room of 5 000
+messages, 8 jumps each, alternated (2026-12-03): 5 251 to 5 335 ms before, 130
+to 189 ms after. Four jumps read in the log of Synapse after the change: four
+requests for the first message and four for the page after it; before, close
+to 300 per jump. The way back and the memory kept (#1357) were not measured
+again.
+
 ## The first opening of a panel
 
 `React.lazy` suspends at its first render even when the chunk is loaded, and
