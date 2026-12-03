@@ -472,17 +472,18 @@ describe('the call window under the pointer', () => {
       const seen: string[] = []
       const proto = Object.getPrototypeOf(dialog().style) as object
       const real = Object.getOwnPropertyDescriptor(proto, 'transform')
+      if (!real) throw new Error('no transform property on the style prototype')
       Object.defineProperty(proto, 'transform', {
         ...real,
         set(value: string) {
           seen.push(value)
-          real?.set?.call(this, value)
+          real.set?.call(this, value)
         }
       })
       try {
         toBottomRight()
       } finally {
-        Object.defineProperty(proto, 'transform', real as PropertyDescriptor)
+        Object.defineProperty(proto, 'transform', real)
       }
 
       // From (200, 150) to (604, 428)
