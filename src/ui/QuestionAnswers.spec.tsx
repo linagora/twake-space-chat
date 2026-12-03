@@ -1,10 +1,11 @@
 /** @jest-environment jsdom */
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useState, type ReactElement } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { type OpenQuestion } from '@/domain/assistantQuestion'
+import { STORAGE_KEYS } from '@/domain/extensions'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
@@ -35,15 +36,15 @@ const QUESTION: OpenQuestion = {
 }
 
 /** The question of the room, that its assistant may ask anew. */
-function Asked(): ReactElement {
-  const [question, setQuestion] = useState(QUESTION)
+function Asked({ first }: { first: OpenQuestion }): ReactElement {
+  const [question, setQuestion] = useState(first)
   return (
     <>
       <QuestionAnswers roomId={ROOM} question={question} />
       <button
         type="button"
         onClick={() => {
-          setQuestion({ ...QUESTION, questionId: 'q-2' })
+          setQuestion({ ...first, questionId: 'q-2' })
         }}
       >
         Ask again
@@ -52,7 +53,7 @@ function Asked(): ReactElement {
   )
 }
 
-function renderAnswers(): {
+function renderAnswers(question: OpenQuestion = QUESTION): {
   chatRepository: InMemoryChatRepository
   analytics: InMemoryAnalytics
 } {
@@ -73,7 +74,7 @@ function renderAnswers(): {
         userId: '@alice:localhost'
       }}
     >
-      <Asked />
+      <Asked first={question} />
     </ChatAppProvider>
   )
   return { chatRepository, analytics }
@@ -103,7 +104,7 @@ describe('QuestionAnswers', () => {
         { roomId: ROOM, text: 'yes', replyToId: null }
       ])
     })
-    // No event of its own: a message sent with the pointer
+    // Sent first as the message the user would type, with the pointer
     expect(analytics.events[0]).toEqual({
       name: 'message_sent',
       roomId: ROOM,
@@ -204,5 +205,119 @@ describe('QuestionAnswers', () => {
 
     expect(screen.queryByRole('alert')).toBe(null)
     expect(waiting()).toEqual([false, false])
+  })
+
+  /*
+   * Need of 2026-12-03 (docs/assistant-analytics-plan.md, gap 1 and C2): an
+   * answer by the buttons under the message counts as an answer, as the one of
+   * the card does: once, and only when it really went out.
+   */
+  describe('the answer as an event', () => {
+    const answered = (analytics: InMemoryAnalytics): object[] =>
+      analytics.events.filter(
+        event => event.name === 'assistant_question_answered'
+      )
+
+    it('counts the answer sent, with where it was given', async () => {
+      const { chatRepository, analytics } = renderAnswers()
+
+      fireEvent.click(button('assistant.answerNo'))
+
+      await waitFor(() => {
+        expect(chatRepository.sentMessages).toHaveLength(1)
+      })
+      expect(answered(analytics)).toEqual([
+        {
+          name: 'assistant_question_answered',
+          roomId: ROOM,
+          answer: 'no',
+          input: 'pointer',
+          surface: 'inline',
+          kind: 'other'
+        }
+      ])
+    })
+
+    it('tells a question about a meeting', async () => {
+      const { chatRepository, analytics } = renderAnswers({
+        ...QUESTION,
+        meeting: {
+          withIds: ['@bob:localhost'],
+          startTs: Date.now() + 3_600_000,
+          endTs: Date.now() + 7_200_000
+        }
+      })
+
+      fireEvent.click(button('assistant.answerYes'))
+
+      await waitFor(() => {
+        expect(chatRepository.sentMessages).toHaveLength(1)
+      })
+      expect(answered(analytics)).toMatchObject([
+        { answer: 'yes', surface: 'inline', kind: 'meeting' }
+      ])
+    })
+
+    it('counts nothing when the answer did not go out', async () => {
+      const { chatRepository, analytics } = renderAnswers()
+      chatRepository.failSendingWith('room_not_ready')
+
+      fireEvent.click(button('assistant.answerYes'))
+      await screen.findByRole('alert')
+
+      expect(answered(analytics)).toEqual([])
+    })
+
+    it('counts nothing when another tab already answered', async () => {
+      const { chatRepository, analytics } = renderAnswers()
+      localStorage.setItem(
+        `${STORAGE_KEYS.answered}@alice:localhost|q-1`,
+        String(Date.now() + 60_000)
+      )
+
+      fireEvent.click(button('assistant.answerYes'))
+      await act(async () => {
+        await Promise.resolve()
+      })
+
+      expect(chatRepository.sentMessages).toEqual([])
+      expect(answered(analytics)).toEqual([])
+    })
+
+    it('counts once an answer that failed, then went out on retry', async () => {
+      const { chatRepository, analytics } = renderAnswers()
+      chatRepository.failSendingWith('room_not_ready')
+      fireEvent.click(button('assistant.answerYes'))
+      await screen.findByRole('alert')
+      chatRepository.failSendingWith(null)
+
+      fireEvent.click(button('common.retry'))
+
+      await waitFor(() => {
+        expect(chatRepository.sentMessages).toHaveLength(1)
+      })
+      expect(answered(analytics)).toMatchObject([
+        { answer: 'yes', surface: 'inline' }
+      ])
+      expect(answered(analytics)).toHaveLength(1)
+    })
+
+    it('counts once an answer whose kept message went again', async () => {
+      const { chatRepository, analytics } = renderAnswers()
+      chatRepository.failSendingWith('request_failed', '~unsent')
+      fireEvent.click(button('assistant.answerNo'))
+      await screen.findByRole('alert')
+      chatRepository.failSendingWith(null)
+
+      fireEvent.click(button('common.retry'))
+
+      await waitFor(() => {
+        expect(chatRepository.resent).toEqual(['~unsent'])
+      })
+      expect(answered(analytics)).toMatchObject([
+        { answer: 'no', surface: 'inline' }
+      ])
+      expect(answered(analytics)).toHaveLength(1)
+    })
   })
 })

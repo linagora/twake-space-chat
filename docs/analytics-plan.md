@@ -9,6 +9,9 @@ Analytics are anonymous (DECISION.md D805): one `distinct_id` is one visit
 per visit, per browser (the weekly snapshot) or per deployment, never per
 person. Split by `deployment` (`linagora.com` is ng).
 
+The assistant and Twake Harness have their own plan:
+`docs/assistant-analytics-plan.md`.
+
 ## Questions and their answers
 
 | Question | Measure | Where |

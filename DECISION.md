@@ -11990,6 +11990,19 @@ Clément, on chat-ng: messages sent from the Flutter app showed as « Message no
 - **Matrix spec** (D418): not concerned, display only.
 - `src/domain/conversationParts.ts`, `src/ui/ChatPane.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `conversationParts.spec.ts`, `ChatPane.spec.tsx`; e2e `composer-kept.e2e.ts` (nightly).
 
+## D880. The assistant is measured by anonymous totals, and no room id leaves the browser (decided by Clément, 2026-12-03; completes D805, D404, D193, D96)
+
+Clément asked for usage statistics of the assistant (messages exchanged per user, suggestions accepted, refused or closed, use of the message menu), then chose option A of `docs/assistant-analytics-plan.md` and the fix of the defects found: « A, corrige les défauts ».
+
+- **Messages per user**: anonymous totals and buckets per deployment and day, counted by Twake Harness, never a line per user. D805 stands. Not built yet.
+- **Room ids**: `HttpAnalytics` drops `roomId` and `toRoomId` from every event. A direct room id is stable and belongs to two people: on ng, 79 of 119 direct rooms opened in 7 days showed up in two visits or more. The types keep them, one place drops them.
+- **Answers**: « Oui » / « Non » under the message send `assistant_question_answered` as the card does, with `surface` (`card`, `inline`), once the answer went out.
+- **Kind**: the question events say `meeting` or `other`, so that a suggestion is told from a permission question.
+- **Openings**: `assistant_opened` is the user opening the room, no longer a message asked about nor an activation, which have their own events.
+- **Lost**: counts per room. **Risk**: older versions and other clients still send `roomId` until the side service drops it; events already in PostHog keep theirs.
+- **Matrix spec** (D418): not concerned, analytics only.
+- `src/adapters/analytics/HttpAnalytics.ts`, `src/ui/QuestionAnswers.tsx`, `src/ui/AssistantQuestionHost.tsx`, `src/application/useCases/assistant.ts`, `src/application/analytics/events.ts`; `docs/analytics.md`, `docs/assistant-analytics-plan.md`.
+
 ## D881. The unit tests run in eight parallel CI jobs (asked by Clément, 2026-12-03: « la dev doit être déployé avec une CI qui prend moins de 20 minutes »; updates D411)
 
 - **Was**: one `check` job played every spec file one after the other on its runner. It went from 24 to 29 minutes in a week, then was cut twice at 30 minutes: no image, no deploy.

@@ -1,7 +1,6 @@
 # Analytics
 
-What Twake Chat sends, event by event: the contract ToM checks the events
-against, and the page a data protection review reads (twake-react-app §12,
+What Twake Chat sends, event by event: the contract of the events, and the page a data protection review reads (twake-react-app §12,
 DECISION.md D26). It changes in the same commit as
 `src/application/analytics/events.ts`; `events.spec.ts` fails when an event
 of the catalogue is missing here.
@@ -32,7 +31,7 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
     "version": "1.4.0",
     "visit": "3f2b8c1e-5a4d-4e6f-9b7a-1c2d3e4f5a6b",
     "events": [
-      { "name": "message_sent", "properties": { "roomId": "!a:x", "input": "keyboard", "isReply": false, "mentionCount": 0 }, "at": "2026-10-05T10:00:00.000Z" },
+      { "name": "message_sent", "properties": { "input": "keyboard", "isReply": false, "mentionCount": 0 }, "at": "2026-10-05T10:00:00.000Z" },
       { "name": "page_viewed", "properties": {}, "view": "/rooms/:roomId", "at": "2026-10-05T10:00:01.000Z" }
     ]
   }
@@ -51,13 +50,14 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
 ## What the side service and the bridge do
 
 1. The side service checks the OpenID token, skips bots (`@bot_…`,
-   `@hermes_…`), finds the user's `mail` (and organization) in the LDAP, and
-   publishes one CloudEvent `com.twake.chat.user.active.v1` per event on the
-   `user-activity` exchange: `data.action` is the event name,
-   `data.properties` its properties plus `view` and `appVersion`. A bad event
-   is dropped alone; a too long string is cut to 200 characters.
-2. The bridge pseudonymizes the address (keyed hash) and sends the event to
-   PostHog with its properties; the address never leaves it.
+   `@hermes_…`), and publishes one anonymous CloudEvent
+   `com.twake.chat.user.active.v1` per event on the `user-activity` exchange,
+   with no actor nor organization (D805): `data.action` is the event name,
+   `data.visit` the visit, `data.properties` its properties plus `view`,
+   `appVersion` and `deployment`. A bad event is dropped alone; a too long
+   string is cut to 200 characters.
+2. The bridge sends the event to PostHog with its properties, under the visit
+   as `distinct_id` (a random one without it), with no person profile.
 3. Consent is checked by the app only: nothing is kept nor sent before
    `granted: true` (the side service cannot read the account data).
 
@@ -71,7 +71,7 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
   (D40).
 - Changed at any time in the settings (« Usage measurement »).
 - Stored in the account data `app.twake.chat.analytics_consent`: it follows
-  the user from device to device, and ToM reads it.
+  the user from device to device.
 - Before a yes, nothing is sent nor kept: a later yes sends nothing older.
   After a no, what waits is dropped. A refusal sends nothing, not even itself.
 
@@ -79,7 +79,7 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
 
 The text of a message, a file name, a room or space name, a topic, a search
 query, an e-mail address, a phone number, a display name, a Matrix user id,
-a token, a URL with an id in it, the content of a page. There is no
+a room id, a token, a URL with an id in it, the content of a page. There is no
 autocapture and no session recording. Page views carry the route pattern
 (`/rooms/:roomId`), never the resolved URL.
 
@@ -88,7 +88,7 @@ autocapture and no session recording. Page views carry the route pattern
 | Property | Type | Values |
 |---|---|---|
 | `input` | enum | `pointer`, `keyboard`, `touch`, `auto` (the app, as the other left a direct call): how the action was triggered |
-| `roomId` | string | the Matrix room id (`!opaque:server`): an id, not a name |
+| `roomId`, `toRoomId` | string | in the code only, for the action: `HttpAnalytics` drops both from every event, they never leave the browser (D880) |
 | `errorCode` | string | a code of the app or of the server (`request_failed`, `M_FORBIDDEN`...), never a message |
 
 An action that calls a server reports how it ended: `<action>_succeeded` /
@@ -341,11 +341,11 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_create_failed` | | `errorCode` |
 | `direct_room_created` | A direct conversation is started | `input` |
 | `direct_room_create_failed` | | `errorCode` |
-| `assistant_opened` | The direct room with the assistant of the user is opened (D27) | `input` |
-| `assistant_question_shown` | The card of a yes/no question of the assistant appears over the app (D193) | `roomId` (the assistant room) |
-| `assistant_question_answered` | « Yes » or « No » on the card | `roomId`, `answer`: `yes`, `no`, `input` |
-| `assistant_question_opened` | « Open » on the card goes to the assistant room | `roomId`, `input` |
-| `assistant_question_dismissed` | The card is closed with × or Escape | `roomId`, `input` |
+| `assistant_opened` | The user opens the direct room with their assistant (D27); not when a message is asked about nor when the assistant is activated | `input` |
+| `assistant_question_shown` | The card of a yes/no question of the assistant appears over the app (D193) | `kind`: `meeting` (a meeting suggestion) or `other` |
+| `assistant_question_answered` | « Yes » or « No » on the card or under the message, once the answer went out; a typed answer is a `message_sent` only | `surface`: `card`, `inline`, `kind`, `answer`: `yes`, `no`, `input` |
+| `assistant_question_opened` | « Open » on the card goes to the assistant room | `kind`, `input` |
+| `assistant_question_dismissed` | The card is closed with × or Escape: no refusal, the question stays under its message | `kind`, `input` |
 | `assistant_question_text_toggled` | « More » or « Less » on the text of the card | `roomId`, `isExpanded` |
 | `assistant_question_popups_changed` | The switch of the questions in a pop-up, in the assistant settings | `isEnabled`, `input` |
 | `assistant_question_dismiss_failed` | Closing a card could not be stored in the account data: the card comes back with a notice | `errorCode` |

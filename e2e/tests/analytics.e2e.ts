@@ -2,9 +2,10 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { type Fixtures, openRoom, signIn } from './flows'
+import { type Fixtures, bobIsTheAssistant, openRoom, signIn } from './flows'
 import {
   aliceMarksDirectWithBob,
+  bobAsks,
   bobRoomAliceJoined,
   createRoom
 } from './rooms'
@@ -535,25 +536,63 @@ test('three quick clicks on one control are told as one rage click with its targ
 })
 
 // Need of 2026-11-25 (analytics plan: « How many DMs, rooms, threads does a
-// visit open? »): an opening says the kind of the conversation
-test('opening a direct conversation is told as a room opened of kind direct', async fixtures => {
+// visit open? »): an opening says the kind of the conversation. D805,
+// 2026-12-03: and no event leaves with a room id, so the opening is found by
+// what follows the click, never by the id of the room
+test('opening a direct conversation is told as a room opened of kind direct, and no event carries a room id', async fixtures => {
   const name = `Direct analytics ${String(Date.now())}`
   const roomId = await createRoom(name, 'Hello Alice')
   await aliceMarksDirectWithBob(roomId)
   const sent = await signInConsenting(fixtures)
+  const before = sent().length
 
   await openRoom(fixtures, name)
 
   const opened = (): Batch['events'] =>
-    sent().filter(
-      event =>
-        event.name === 'room_opened' &&
-        (event.properties as { roomId?: string }).roomId === roomId
-    )
+    sent()
+      .slice(before)
+      .filter(event => event.name === 'room_opened')
   await expect
     .poll(() => opened().length, { timeout: 15_000 })
     .toBeGreaterThan(0)
   expect((opened()[0]?.properties as { kind?: string }).kind).toBe('direct')
+  for (const event of sent()) {
+    expect(Object.keys(event.properties)).not.toContain('roomId')
+    expect(Object.keys(event.properties)).not.toContain('toRoomId')
+  }
+  expect(JSON.stringify(sent())).not.toContain(roomId)
+})
+
+// Need of 2026-12-03 (assistant analytics plan, C1 and C2): « Oui » / « Non »
+// under the message count as an answer, once, with where it was given and the
+// kind of the question, and nothing of the question itself
+test('answering a question of the assistant under its message tells one inline answer of kind other', async fixtures => {
+  const { screen } = fixtures
+  const name = `Inline answer ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Hello')
+  await bobIsTheAssistant(fixtures)
+  await bobAsks(roomId, 'Shall I tell the others?')
+  const sent = await signInConsenting(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen
+    .getByTestId('message')
+    .filter({ hasText: 'Shall I tell the others?' })
+    .getByRole('button', { name: 'Yes' })
+    .click({ timeout: 30_000 })
+
+  const answers = (): Batch['events'] =>
+    sent().filter(event => event.name === 'assistant_question_answered')
+  await expect
+    .poll(() => answers().length, { timeout: 15_000 })
+    .toBeGreaterThan(0)
+  expect(answers().length).toBe(1)
+  const answer = answers()[0]?.properties as Record<string, unknown>
+  expect(answer.answer).toBe('yes')
+  expect(answer.input).toBe('pointer')
+  expect(answer.surface).toBe('inline')
+  expect(answer.kind).toBe('other')
+  expect(JSON.stringify(answer)).not.toContain('Shall I tell the others?')
 })
 
 // Need of 2026-12-02: the time to the room list says where it goes, the start

@@ -350,3 +350,77 @@ describe('HttpAnalytics', () => {
     expect(sent).toEqual([])
   })
 })
+
+/*
+ * Need of 2026-12-03 (D805): no event leaves the browser with a room id. A
+ * direct room id is stable and belongs to two people: it would link visits that
+ * the visit id keeps apart. The events keep `roomId` and `toRoomId` in their
+ * types; only the wire drops them.
+ */
+describe('HttpAnalytics, rooms stay on the device', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+    localStorage.clear()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+    localStorage.clear()
+  })
+
+  const propertiesSentFor = (
+    event: Parameters<HttpAnalytics['track']>[0]
+  ): Record<string, unknown> => {
+    const { analytics, sent } = setup()
+    analytics.setConsent(true)
+    analytics.track(event)
+    jest.advanceTimersByTime(1000)
+    return (sent[0]?.init.body as Body).events[0]?.properties as Record<
+      string,
+      unknown
+    >
+  }
+
+  it('sends no roomId, and keeps the other properties', () => {
+    expect(
+      propertiesSentFor({
+        name: 'message_sent',
+        roomId: '!dm:localhost',
+        input: 'keyboard',
+        isReply: false,
+        mentionCount: 2,
+        isBotCommand: false
+      })
+    ).toEqual({
+      input: 'keyboard',
+      isReply: false,
+      mentionCount: 2,
+      isBotCommand: false
+    })
+  })
+
+  it('sends no toRoomId, and keeps the other properties', () => {
+    const properties = propertiesSentFor({
+      name: 'message_forwarded',
+      roomId: '!from:localhost',
+      toRoomId: '!to:localhost',
+      input: 'pointer'
+    })
+    expect(properties).not.toHaveProperty('roomId')
+    expect(properties).not.toHaveProperty('toRoomId')
+    expect(properties).toEqual({ input: 'pointer' })
+  })
+
+  it('keeps no room id in the batch whatever the event', () => {
+    const { analytics, sent } = setup()
+    analytics.setConsent(true)
+    analytics.track({
+      name: 'room_link_copied',
+      roomId: '!a:localhost',
+      input: 'pointer'
+    })
+    analytics.track({ name: 'room_list_filtered', input: 'keyboard' })
+    jest.advanceTimersByTime(1000)
+    expect(JSON.stringify(sent[0]?.init.body)).not.toContain('!a:localhost')
+    expect(JSON.stringify(sent[0]?.init.body)).not.toContain('roomId')
+  })
+})
