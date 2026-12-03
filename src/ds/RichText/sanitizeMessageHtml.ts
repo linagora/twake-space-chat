@@ -121,15 +121,23 @@ function markBareLinks(root: DocumentFragment): void {
 
 /**
  * Each table in a box of its own, which scrolls sideways (`tableStyles`) and
- * takes the focus, so that the arrow keys scroll it.
+ * takes the focus, so that the arrow keys scroll it. The box sits in a frame
+ * (`data-table-wrap`), with an empty slot after it (`data-table-slot`) where
+ * RichText puts the expand button: after the box in the Tab order, and fixed
+ * at the corner of the frame while the box scrolls.
  */
 function wrapTables(root: DocumentFragment): void {
   for (const table of root.querySelectorAll('table')) {
     const box = document.createElement('div')
     box.setAttribute('data-table-scroll', '')
     box.setAttribute('tabindex', '0')
-    table.replaceWith(box)
+    const wrap = document.createElement('div')
+    wrap.setAttribute('data-table-wrap', '')
+    const slot = document.createElement('span')
+    slot.setAttribute('data-table-slot', '')
+    table.replaceWith(wrap)
     box.append(table)
+    wrap.append(box, slot)
   }
 }
 
@@ -173,7 +181,13 @@ export function sanitizeMessageHtml(html: string): string {
       // one (D651). DOMPurify drops it before `afterSanitizeAttributes`
       // runs, so the hook's own `message-link` stays; `data-mx-*` still pass.
       // Nor which link is cut to one line, nor what scrolls as a table.
-      FORBID_ATTR: ['data-testid', 'data-bare-link', 'data-table-scroll'],
+      FORBID_ATTR: [
+        'data-testid',
+        'data-bare-link',
+        'data-table-scroll',
+        'data-table-wrap',
+        'data-table-slot'
+      ],
       ALLOWED_URI_REGEXP: /^(?:https?|mailto):/i
     })
   )

@@ -377,4 +377,28 @@ describe('sanitizeMessageHtml, tables', () => {
     expect(dom.querySelectorAll('[data-table-scroll]')).toHaveLength(1)
     expect(dom.querySelector('span')?.hasAttribute('tabindex')).toBe(false)
   })
+
+  it('does not let a sender forge the frame nor the slot of the expand button, and gives each table one frame with its scroll box then one empty slot', () => {
+    const dom = sanitized(
+      '<p><span data-table-wrap="" data-table-slot="">x</span></p><table><tbody><tr><td data-table-wrap="" data-table-slot="">y</td></tr></tbody></table><table><tbody><tr><td>z</td></tr></tbody></table>'
+    )
+
+    expect(
+      dom.querySelectorAll('p span[data-table-wrap], p span[data-table-slot]')
+    ).toHaveLength(0)
+    expect(
+      dom.querySelectorAll('td[data-table-wrap], td[data-table-slot]')
+    ).toHaveLength(0)
+    const frames = [...dom.querySelectorAll('[data-table-wrap]')]
+    expect(frames).toHaveLength(2)
+    expect(dom.querySelectorAll('[data-table-slot]')).toHaveLength(2)
+    for (const frame of frames) {
+      expect(frame.children).toHaveLength(2)
+      expect(frame.children.item(0)?.hasAttribute('data-table-scroll')).toBe(
+        true
+      )
+      expect(frame.children.item(1)?.hasAttribute('data-table-slot')).toBe(true)
+      expect(frame.children.item(1)?.childNodes).toHaveLength(0)
+    }
+  })
 })
