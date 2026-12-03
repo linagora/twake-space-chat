@@ -19,7 +19,7 @@ import { useI18n } from './useI18n'
  * change from another device shows. A refusal puts the level before the
  * click back and says so in an error toast.
  *
- * Used by: InfoPanel (« More » of the room info).
+ * Used by: InfoPanel (« More » of the room info), RoomHeaderMenu (Mute).
  *
  * @param viewLevel the level the view of the room read, undefined while loading
  */

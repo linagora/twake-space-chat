@@ -12020,3 +12020,11 @@ Clément wants a full CI run, image included, under 10 minutes. `jest --shard` s
 - **`jest.slow-specs.json`**: the 30 slowest spec files and their seconds in the CI. A renamed or deleted file fails `src/test/jestSequencer.spec.ts`. An outdated duration only makes the shards less even, no test is lost: refresh it from the logs when one shard lags. The values are those of run 47102098349.
 - **Measured** (run 47102098349, branch, no image, with a first list where the `ChatPane` files were estimated): 6 min 48 s; 149 to 282 s of tests in each shard, 797 files, each once. The list now holds the measured values.
 - `@jest/test-sequencer`, already installed by Jest, becomes a devDependency.
+
+## D883. Mute / Unmute is in the « … » of the open room (user feedback TWAKE-CHAT-2Z, issue #1546, asked by Clément, 2026-12-03; updates D231, D247)
+
+- **Was**: the row menu of the list had Mute (D247), the « … » of the header did not (D231). Under the « Unread » filter the row of the open room leaves the list once read, and its menu with it: Mute was left only in the info panel.
+- **Now**: the « … » of the header has Mute / Unmute after the info item, for a group and a direct message. Same meaning, words and icons as the row: muted is the level `none`, Mute sets `none`, Unmute sets `all`; a room on mentions only offers Mute.
+- **Unchanged**: the three levels stay in the info panel (D188, D231). Inside Twake Space the header has no « … ».
+- **Matrix spec** (D418): the push rules of D22, nothing new.
+- `src/ui/RoomHeaderMenu.tsx`, `src/ui/RoomHeaderMenuItems.tsx`; spec `RoomHeaderMenu.mute.spec.tsx`; e2e `room-header.e2e.ts` (nightly).

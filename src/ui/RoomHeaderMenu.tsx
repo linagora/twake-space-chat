@@ -13,6 +13,7 @@ import {
 } from '@linagora/twake-icons'
 import { Menu } from '@linagora/twake-mui'
 
+import { type NotificationLevel } from '@/domain/notifications'
 import { type Result } from '@/domain/result'
 import { infoKindOf } from '@/domain/room'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -26,12 +27,14 @@ import {
   blockItem,
   contactItems,
   makeItem,
+  muteItem,
   phoneItems
 } from './RoomHeaderMenuItems'
 import { useChatApp } from './chatAppContext'
 import { refreshAccount, roomListQuery } from './queries'
 import { showActionFailed, showToast } from './toasts'
 import { useI18n } from './useI18n'
+import { useRoomNotificationLevel } from './useRoomNotificationLevel'
 import { BEGINNING_DATE } from './useTimelineJumps'
 
 /** After a use case: `onOk` when it worked, else `fail` with its error. */
@@ -47,8 +50,9 @@ function settle<E extends string>(
 
 /**
  * The « … » of the header of a conversation (D186, trimmed by D231): Report,
- * the info of the room, titled as its panel (#1479), and Leave room; for a
- * direct message the person's info, Report,
+ * the info of the room, titled as its panel (#1479), Mute / Unmute (issue
+ * #1546: the row menu leaves the list under the « Unread » filter) and Leave
+ * room; for a direct message the person's info, Mute / Unmute, Report,
  * Block user (a direct message is deleted from the row menu of the chat
  * list only, workshop 2.4). The rest is in the info panel (D188). On a
  * phone, Search and the assistant come first (D473), and « Add to contacts »
@@ -59,6 +63,7 @@ export function RoomHeaderMenu({
   isDirect,
   peerId,
   name,
+  notificationLevel,
   onOpenInfo,
   onOpenProfile,
   onSearch,
@@ -70,6 +75,8 @@ export function RoomHeaderMenu({
   peerId: string | null
   /** The room, or the other person of a direct message. */
   name: string
+  /** The level the room view read: `none` is muted. */
+  notificationLevel: NotificationLevel
   /** Opens the info of the room (closed or not). */
   onOpenInfo: () => void
   onOpenProfile: (userId: string) => void
@@ -130,6 +137,8 @@ export function RoomHeaderMenu({
       setSearchParams({ date: BEGINNING_DATE })
     })
   ]
+  const { level, choose } = useRoomNotificationLevel(roomId, notificationLevel)
+  const mute = muteItem(item, t, level === 'none', choose)
   const headerItems = phoneItems(item, t, onSearch, assistant)
   // The words of the title of the panel it opens (issue #1479)
   const infoLabel = t(`info.title.${infoKind}`)
@@ -137,6 +146,7 @@ export function RoomHeaderMenu({
     ? [
         ...headerItems,
         ...contactItems(item, infoLabel, peerId, onOpenProfile, addContact),
+        mute,
         ...jumpItems,
         reportItem,
         blockItem(item, t, peerId, ownUserId, () => {
@@ -148,6 +158,7 @@ export function RoomHeaderMenu({
         ...jumpItems,
         reportItem,
         item('menu-room-info', Account, infoLabel, onOpenInfo),
+        mute,
         item('menu-delete-chat', Trash, t('header.deleteChat'), () => {
           setDialog('delete')
         }),
