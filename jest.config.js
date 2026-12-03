@@ -28,6 +28,8 @@ const ESM_PACKAGES = [
 /** @type {import('jest').Config} */
 export default {
   testEnvironment: 'node',
+  // Balances the shards of the CI (`--shard`)
+  testSequencer: '<rootDir>/jest.sequencer.js',
   // Whole screens are rendered: a test takes 0.2 to 1 s alone but passed the
   // default 5 s when a full parallel run starves the CPU
   testTimeout: 20000,
