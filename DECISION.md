@@ -11889,6 +11889,43 @@ The first pick pushed the rows down under the pointer, and the strip, « Selecte
 - **Risk**: in a large room, a member who is no contact may be past the 20 greyed rows; a longer search finds them.
 - Specs `src/ui/peoplePickerFooter.spec.tsx`, `src/ui/peoplePickerRows.spec.tsx`, `src/ds/PickedStrip/PickedStrip.spec.tsx`; e2e `e2e/tests/people-picker-footer.e2e.ts` (nightly).
 
+## Dxxx. The wheel over the pinned banner browses the pins (asked by Clément, 2026-12-02; updates D34, D851, D853)
+
+Clément: with the mouse over the banner of the pinned messages, the wheel should browse them, with an animation.
+
+- **Wheel**: anywhere on the bar, down shows the next pin, up the previous one, stopping at both ends. In a room and in an expanded thread. It changes the banner alone: the conversation does not move, the address keeps its `?event=`, no `pinned_message_opened`. The click is unchanged (D853). Ctrl + wheel, a mostly horizontal wheel and the open quick menu are left alone.
+- **Speed**: 40 px make a step (a notch is 100), and a step waits 250 ms after the last one, so that the inertia of a trackpad does not run through the list. Both are constants of `useWheelStep.ts`, tuned on simulated gestures, not on a real trackpad. A mouse that sends 4 px a notch needs ten notches.
+- **Motion** (updates D34, which keeps banners still): the text arrives from below going down, from above going up, in 180 ms; beyond 4 pins the stepper slides by one segment, as its last segment stayed solid from the 4th pin on. Only a wheel step animates: not the opening of a room, a pin added or removed, the menu nor `?event=`. « Reduce motion » cuts it.
+- **Stepper**: it keeps its 3 px beside a long text (it was squeezed below 1 px on a phone).
+- **Matrix spec** (D418): not concerned, no event.
+- `src/ds/PinnedBanner/PinnedBanner.tsx`, `useWheelStep.ts`, `src/ui/PinnedBar.tsx`, `PinnedBar.wheel.spec.tsx`; e2e `pinned-bar-wheel.e2e.ts` (nightly).
+
+## D872. « @room » is orange and opens the room info; « @ » before a mentioned person (asked by Clément, 2026-12-02; updates D487, D648, D823)
+
+Reported to Clément: « I receive the mention ping but it's not highlighted », about « @room ». He also asked for « @ » before the name in the pill of a person, « pour confirmer que c'est une mention », and for « @room » to be « cliquable comme les autres mentions ».
+
+- **Orange**: « @room » names the reader too, so it takes the orange of a mention of the reader (D823) instead of the blue, in every bubble (own ones included), in the caption of an album and in a pinned card.
+- **Recognised**: in a message that names everyone, also in brackets, after an emoji or a punctuation mark, and in any case; never glued to a letter, a digit or « _ » (foo@room.com, @roommate), in a link or in code. The same rule reads the messages without `m.mentions` (`EVERYONE_IN_TEXT`).
+- **Click** (pointer or keyboard): the info of the room opens beside the conversation, from a thread window and in the frame of Twake Space too (`?info=1`, taken off the address at once, as `?search=1`). It never closes an info already open nor changes its view. « @room » is no link in Matrix, so nothing says what it opens: the info was chosen because it lists the members « @room » names. Tracked as `info_panel_toggled`.
+- **« @ » before a person**: drawn in CSS from `data-mention="@"`, as the icons of the links (D823), in the bubbles and the composer. The text sent, copied and edited keeps the name alone, as other clients write it; never doubled, never on a room (#general).
+- **Album captions** had no mention pill at all: they now get what a text message gets.
+- **Not done**: in a pinned card « @room » is orange but opens nothing, and a person there has no pill, as before. In an album caption a link to a room still opens matrix.to.
+- **Matrix spec** (D418): reads `m.mentions.room` (v1.7), sends nothing new.
+- **Risk**: the pattern is written twice, in `domain/mention.ts` and `ds/RichText/roomMention.tsx`, as `ds/` imports no domain; each copy has its spec. A copied selection of a bubble has no « @ » before the name.
+- **Analytics** (D404, D651; Clément, 2026-12-03): the button of « @room » is named `message-room-mention`, in a plain text and in a formatted body; its clicks were told as `message-bubble`.
+- `src/ds/mentionPill.ts`, `src/ds/RichText/roomMention.tsx`, `src/ui/RoomsScreen.tsx`; e2e `room-mention.e2e.ts` (nightly).
+
+## D871. The room list names the file sent (asked by Clément, 2026-12-02; updates D31)
+
+> « autant mettre le nom du fichier que j'ai envoyé non ? Plutôt que le placeholder fichier ? »
+
+- **Name**: a last message that is a file without a caption shows its name in the room list and the quick switcher, in a clear or an encrypted room. No name: « File », as before.
+- **Unchanged**: image, video, audio and voice keep their word; a caption wins; a deleted or undecrypted message shows no name.
+- **Drawn literally**: « 1. Contract.pdf » and « `__init__.py` » are no Markdown (`RoomPreview.isFileName`, `RoomRow.isPreviewPlain`).
+- **Matrix spec** (D418): not concerned, display only; `filename`, then `body`, are read as before.
+- **Risk**: the name of a file is read in the list without opening its room.
+- `src/adapters/matrix/readMessages.ts`, `src/domain/roomPreview.ts`, `src/ui/roomRowText.ts`, `src/ds/RoomRow/RoomRow.tsx`; specs `readMessages.spec.ts`, `roomRowText.spec.ts`, `RoomRow.spec.tsx`; e2e `room-list-preview.e2e.ts` (nightly).
+
 ## D873. The title of a dialog with an X starts where its content starts (asked by Clément, 2026-12-02; completes D869)
 
 - **Cause**: `DialogTitleBar` added 8 px on the left of the padding twake-mui gives the title, which already equals the one of the content (title at 440 px, content at 432 in a window of 1280 px; 48 and 40 at 390 px).
@@ -11896,3 +11933,77 @@ The first pick pushed the rows down under the pointer, and the strip, « Selecte
 - **Seen**: in « Move to a Space » the title lines up with the rows, no longer with the avatars, which the rows indent by 8 px. The focus ring of the title of « Advanced settings » touches the left edge of the dialog.
 - **Matrix spec** (D418): not concerned.
 - `src/ds/DialogTitleBar/DialogTitleBar.tsx`, spec beside it; e2e in `room-archive.e2e.ts` (nightly).
+
+## D874. An older Safari skips no row off screen (bug of a user, asked by Clément, 2026-12-02; updates D533)
+
+On Safari 18.3.1 the room list of a user jumped by about 10 px at nearly every frame with nobody touching it. Reproduced with the page zoomed out (the zoom of the user is inferred from their video): WebKit puts the remembered size of an element skipped by `content-visibility: auto` back without the zoom (at 85 %, 56 CSS px seen, 65.9 once skipped). The messages and the emoji groups jumped too.
+
+- `ds/skipOffScreen` is the one place that writes `content-visibility` (ESLint), for `RoomRow`, `MessageBubble` and `EmojiPicker`. In a WebKit that knows `content-visibility` but not `anchor-name` (`@supports`, no user agent) nothing is skipped, and `contain: layout style paint` keeps the containment that skipping brings (D410). A WebKit without `content-visibility` gets neither, as before.
+- Measured in the app, Safari 18.3.1, CSS zoom 0.85, scroll positions that jump before and after: rooms 5/40 and 0/40, messages 4/40 and 0/40, emojis 3/40 and 0/40. With the real page zoom, on a minimal page: rows 2/18 and 0/18, bubbles 4/18 and 0/18.
+- **Cost**: there every row is laid out (500 at most, D527). A forced reflow of 337 rows took 23 to 31 ms with skipping and 25 to 32 ms without, in WebKit 18.4 on a busy Mac; the first mount was not measured, nor the cost for the messages and the emojis.
+- **Not tested**: Safari 18.5 and 18.6 as Apple ships them (the WebKit 18.5 of Playwright is sound): if they lack `anchor-name`, they skip nothing either. Nor Safari 16 and 17, nor the page zoom of Firefox. Drop the rule once Safari before 26 is no longer supported.
+
+## D875. The quote of a reply loads by itself (reported by Clément, 2026-12-02; completes D138, D605)
+
+Clément, on chat-ng: messages sent from the Flutter app showed as « Message not loaded » in the React app, « alors que ça devrait être chargé »; a click on it made them load.
+
+- **Cause**: the quote above a reply was read only among the events the room holds. A message answered from further back was never asked of the server, unless the user clicked the quote (D138).
+- **Now**: the read answers at once, and each missing quoted message is asked in the background with `GET /_matrix/client/v3/rooms/{roomId}/event/{eventId}`. Once all settled, one change of that room alone reads the conversation, or the open thread, again. The members are loaded when the author is unknown, so that the name shows.
+- **Errors**: 404 and 403 are final until a restart; any other failure is asked again at a later read.
+- **Matrix spec** (D418): a standard endpoint, no custom name.
+- **Risk**: an edit or a deletion of the quoted message after the fetch is not followed live. The case of chat-ng itself was not replayed.
+- `src/adapters/matrix/QuotedMessages.ts`, `roomEventFinder.ts`, `readMessages.ts`; spec `MatrixTimelines.quotes.spec.ts`; e2e `quote-far-back.e2e.ts` (nightly).
+
+## D876. The parents of the relations are asked together at the start (asked by Clément, 2026-12-03: « trouver les bottleneck et essayer de les corriger »)
+
+- **Was**: matrix-js-sdk 43 asks the parent of each reaction, edit or poll answer that is not loaded, one after the other, and the room list waits for all of them.
+- **Now**: `prefetchRelationParents` starts these requests when the sliding sync response arrives; `client.fetchRoomEvent` is wrapped so that the loop of the SDK, unchanged, takes each result once. A failed request is asked again once; what nobody takes is dropped.
+- **Measured** (production images, 318 rooms, 80 ms added to each request): first row 7.7 s before, 2.5 s after, same data. Details in `docs/performance.md`. The gain on a real account was not measured.
+- **Matrix spec** (D418): the same `GET /rooms/{roomId}/event/{eventId}` as before, only earlier. No new endpoint, no new event.
+- **Risk**: no cap on the parallel requests; Synapse `develop` has no rate limit on this path as far as read, the proxy in front of it was not checked. To re-evaluate with matrix-js-sdk 44.
+- `src/adapters/matrix/prefetchRelationParents.ts`, `startMatrixChat.ts`; spec `prefetchRelationParents.spec.ts`.
+
+## D877. A prefetched panel shows at once at its first opening (asked by Clément, 2026-12-03: « trouver les bottleneck et essayer de les corriger »)
+
+- **Was**: `React.lazy` suspends at its first render even when the chunk is loaded, and React holds the content about 300 ms. The search of the emoji picker did not get the focus at that first opening.
+- **Now**: `ui/lazyPanels.tsx` draws a panel whose chunk is loaded directly, else through `lazy`. The choice is made once per mounted panel: an open one never remounts.
+- **Measured** (production images, median of 10): emoji picker 345 to 54 ms, poll 332 to 32 ms.
+- **Unchanged**: what is prefetched, and when. The Settings screen keeps its own `lazy`, not prefetched.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ui/lazyPanels.tsx`; spec `lazyPanels.firstOpen.spec.tsx`; e2e `polls.e2e.ts` and, for the focus, which jsdom cannot show, `chat.e2e.ts` (nightly).
+
+## D878. « Jump to the beginning » asks for the first message once (asked by Clément, 2026-12-03: « trouver les bottleneck et essayer de les corriger »; part of #1357)
+
+- **Was**: the address leaves the date in a React transition, later than the success of the request. The Effect of `useDateJump` saw the old date, asked again, and each answer interrupted the transition until React forced it after about 5 s.
+- **Now**: once the beginning is named, the Effect waits for the address.
+- **Measured** (production images, 5 000 messages, 8 jumps): 5.3 s before, 0.13 to 0.19 s after; one first-message request per jump.
+- **Not done**: the way back and the memory kept, the other parts of #1357.
+- **Matrix spec** (D418): the same `/messages` request as before, sent once.
+- `src/ui/useTimelineJumps.ts`; spec `useDateJump.router.spec.tsx` (real router); e2e `room-header.e2e.ts` (nightly).
+
+## D879. The composer keeps its place while a room is awaited (asked by Clément, 2026-12-03: « trouver les bottleneck et essayer de les corriger »; updates D166)
+
+- **Was**: on a reload in a room, the view is null before the first sync. The footer took it for a room that is not there and drew no composer, while the head waited with its skeleton: the conversation jumped twice by 120 px.
+- **Now**: `footerOf` waits as the head does (`isSettled`, `isOutside`). Meanwhile the composer is drawn disabled, with its usual hint: nobody writes to a room the app does not know yet. The real composer mounts when the room comes, with its draft and its focus.
+- **Unchanged**: no composer in a room that is really absent or that the user is not in (D166), nor on the landing of a space (D170).
+- **Measured** (production images): layout shift of a reload 0.18 to 0.21 before, 0.10 to 0.12 after in text rooms; a room of images stays near 0.5, its album is another matter.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/domain/conversationParts.ts`, `src/ui/ChatPane.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `conversationParts.spec.ts`, `ChatPane.spec.tsx`; e2e `composer-kept.e2e.ts` (nightly).
+
+## D881. The unit tests run in eight parallel CI jobs (asked by Clément, 2026-12-03: « la dev doit être déployé avec une CI qui prend moins de 20 minutes »; updates D411)
+
+- **Was**: one `check` job played every spec file one after the other on its runner. It went from 24 to 29 minutes in a week, then was cut twice at 30 minutes: no image, no deploy.
+- **Now**: the job `test` runs `jest --shard=N/8` on eight runners beside `check`, which keeps the rest. The image waits for both. The limit of both jobs is 20 minutes.
+- **Unchanged**: every spec file runs, once. A pull request still runs the lint alone (D412).
+- **Risk**: nine runners at once, shared with the other repositories.
+- **Matrix spec** (D418): not concerned, CI only.
+- `.github/workflows/ci.yml`.
+
+## D882. The Jest shards are balanced by known durations (asked by Clément, 2026-12-03; completes D881)
+
+Clément wants a full CI run, image included, under 10 minutes. `jest --shard` spreads the files by a hash of their path: once `ChatPane.spec` is split in four, two of its files fall in the same shard (382 s of tests there, 206 s on average, simulated on the durations of run 47097414451).
+
+- **`jest.sequencer.js`**, the `testSequencer` of Jest: the longest file first, each to the shard with the least to do. A file out of the list counts for 1 s. Without `--shard`, nothing changes.
+- **`jest.slow-specs.json`**: the 30 slowest spec files and their seconds in the CI. A renamed or deleted file fails `src/test/jestSequencer.spec.ts`. An outdated duration only makes the shards less even, no test is lost: refresh it from the logs when one shard lags. The values are those of run 47102098349.
+- **Measured** (run 47102098349, branch, no image, with a first list where the `ChatPane` files were estimated): 6 min 48 s; 149 to 282 s of tests in each shard, 797 files, each once. The list now holds the measured values.
+- `@jest/test-sequencer`, already installed by Jest, becomes a devDependency.

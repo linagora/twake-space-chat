@@ -423,7 +423,7 @@ in the shared worker) and the adapter jumps there with one `/context`
 (`timelineSupport: true`); `loadNewerMessages` pages down until the window
 joins live, `hasNewerMessages` says it has not, and no receipt is sent
 meanwhile (DECISION.md D605). Readers of the view read the chain of
-neighbouring timelines (`mainTimelineOf`), never the live one alone. An open room mounts its latest 50 messages, reaching back to what it must show (the first unread, where the reader left, a linked message, a day), and widens from memory first as the reader goes up (`timelineWindowOf`, DECISION.md D628). `setUpRecovery` creates the
+neighbouring timelines (`mainTimelineOf`), never the live one alone. The quoted message a read does not find is asked of the server in the background (`QuotedMessages`, D875). An open room mounts its latest 50 messages, reaching back to what it must show (the first unread, where the reader left, a linked message, a day), and widens from memory first as the reader goes up (`timelineWindowOf`, DECISION.md D628). `setUpRecovery` creates the
 cross-signing identity, the recovery key and the key backup of a new account,
 and refuses to replace an existing one (`already_set_up`). It needs the
 `reauthenticate` callback of `startMatrixChat`: a password in tests, the SSO
@@ -437,7 +437,8 @@ across navigation, D3; its button expands it into the middle column, in place of
 conversation, D406; Escape with the focus in it folds the window, or sends the
 expanded thread back to its window, folded, after whatever else Escape closes
 there, `ds/escapeKey.ts`, D762) or
-`?user=` (the side pane shows the profile in place of the room info), and
+`?user=` (the side pane shows the profile in place of the room info),
+`?info=1` (the side pane opens on the room info, D872), and
 `?via=`: the servers of a matrix.to link, through which a room the user is not
 in is previewed (MSC3266 summary) and joined (D581; Spotchat offers « Join » for one such address typed whole, D678). `TWAKE_SPACE_URL` (run time) is the
 origin that may frame `/embed/`; there is no arrow back to Space in the

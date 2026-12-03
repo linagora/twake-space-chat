@@ -1,5 +1,4 @@
 /** @jest-environment jsdom */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   act,
   cleanup,
@@ -8,43 +7,51 @@ import {
   waitFor,
   within
 } from '@testing-library/react'
-import { type ReactElement } from 'react'
 
-import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { createChatApp } from '@/app/createChatApp'
 import { type AssistantConsent } from '@/domain/assistantConsent'
-import { type MyBot } from '@/domain/bot'
-import { DEFAULT_CALL_CHOICE } from '@/domain/call'
-import { type Contact } from '@/domain/contact'
-import { type Message, type RoomInfo } from '@/domain/message'
-import { type RoomReadState } from '@/domain/readState'
+import { type Message } from '@/domain/message'
 import { type Room } from '@/domain/room'
-import { type RoomEvent } from '@/domain/roomLine'
+import { NO_PERMISSIONS } from '@/domain/roomManagement'
+import { aMessage } from '@/test/builders'
+import { routerState } from '@/test/chatPaneMocks'
+import type * as Mocks from '@/test/chatPaneMocks'
 import {
-  ADMIN_LEVEL,
-  NO_PERMISSIONS,
-  computeRole,
-  type RoomMemberDetail,
-  type RoomPermissions
-} from '@/domain/roomManagement'
-import { aMessage, aRoom, aThread } from '@/test/builders'
-import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
-import { InMemoryCallMedia, InMemoryCalls } from '@/test/fakes/InMemoryCalls'
-import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
-import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
-import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+  ADD_PEER,
+  ASSISTANT_ROOM,
+  BOT,
+  DESKTOP,
+  DIRECT,
+  ME,
+  OWNER,
+  PEER,
+  PEER_ADDED,
+  PHONE,
+  type Pane,
+  type PaneProps,
+  ROOM,
+  ROOM_EVENTS,
+  type Seed,
+  UNBLOCK_PEER,
+  aContact,
+  anInfo,
+  atWidth,
+  boxesUpToTimeline,
+  channel,
+  composerField,
+  direct,
+  directInfo,
+  followsTheLines,
+  openHeaderMenu,
+  opened,
+  pressEscape,
+  renderPane,
+  setUpChatPaneSpec,
+  typeInto
+} from '@/test/chatPaneSpec'
+import { type InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryPresence } from '@/test/fakes/InMemoryPresence'
-import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
-import { chatPorts } from '@/test/fakes/chatPorts'
-import { renderWithTheme, themed } from '@/test/renderWithTheme'
-import { withToasts } from '@/test/withToasts'
-
-import { ChatPane } from './ChatPane'
-import { expandCall } from './calls/callPlacement'
-import { ChatAppProvider } from './chatAppContext'
-import { formatShortDate } from './format'
-import { setRoomSearchMatches } from './roomSearchMatches'
-import { savePosition, savedPosition } from './scrollMemory'
+import { formatShortDate } from '@/ui/format'
+import { setRoomSearchMatches } from '@/ui/roomSearchMatches'
 
 /*
  * The conversation pane (header, waits, empty states, composer area, head of
@@ -53,484 +60,17 @@ import { savePosition, savedPosition } from './scrollMemory'
  */
 
 // react-router ships as ES modules only
-const mockNavigations: string[] = []
-/** What the screen that opened the room left in its navigation (D509). */
-let mockLocationState: unknown = null
-let mockAddress = ''
-const mockAddressWrites: string[] = []
-jest.mock('react-router', () => ({
-  useLocation: () => ({
-    pathname: '/',
-    search: '',
-    state: mockLocationState,
-    key: 'k'
-  }),
-  useNavigate: () => (to: string) => {
-    mockNavigations.push(to)
-  },
-  useSearchParams: () => [
-    new URLSearchParams(mockAddress),
-    (
-      change:
-        ((params: URLSearchParams) => URLSearchParams) | Record<string, string>
-    ) => {
-      // A whole new address replaces the one read (« Go to a date »)
-      if (typeof change !== 'function') {
-        mockAddress = new URLSearchParams(change).toString()
-      }
-      mockAddressWrites.push(
-        (typeof change === 'function'
-          ? change(new URLSearchParams(mockAddress))
-          : new URLSearchParams(change)
-        ).toString()
-      )
-    }
-  ],
-  useMatch: () => null,
-  useParams: () => ({}),
-  useNavigationType: () => 'POP',
-  NavigationType: { Replace: 'REPLACE', Pop: 'POP', Push: 'PUSH' }
-}))
-// The keys, with what they are given: two labels never read the same
-jest.mock('./useI18n', () => ({
-  useI18n: () => ({
-    t: (key: string, params?: object) =>
-      params ? `${key} ${JSON.stringify(params)}` : key,
-    lang: 'en'
-  })
-}))
-
-/** The width of the window: MUI reads the breakpoints through matchMedia. */
-function atWidth(width: number): void {
-  // A window never resized: nobody is told of a change
-  window.matchMedia = jest.fn().mockImplementation((query: string) => {
-    const min = /min-width:\s*([\d.]+)px/.exec(query)
-    const max = /max-width:\s*([\d.]+)px/.exec(query)
-    return {
-      matches:
-        (!min || width >= Number(min[1])) && (!max || width <= Number(max[1])),
-      media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-      addListener: () => undefined,
-      removeListener: () => undefined
-    }
-  })
-}
-const PHONE = 375
-const DESKTOP = 1280
-
-const ME = '@me:test'
-const PEER = '@peer:test'
-const ROOM = '!room:test'
-const BOT: MyBot = { userId: '@bot_me:test', deviceId: 'BOT', masterKey: 'K' }
-
-const anInfo = (overrides: Partial<RoomInfo> = {}): RoomInfo => ({
-  roomId: ROOM,
-  name: 'General',
-  avatarUrl: null,
-  memberCount: 3,
-  description: null,
-  shareAlias: null,
-  notificationLevel: 'all',
-  ...overrides
-})
-
-/** The names the people of the room go by. */
-const NAMES: Record<string, string> = {
-  [ME]: 'Me',
-  [PEER]: 'Peer',
-  [BOT.userId]: 'Assistant'
-}
-
-/** A member who joined, with no power: the other party of a test. */
-const member = (userId: string): RoomMemberDetail => ({
-  userId,
-  name: NAMES[userId] ?? userId,
-  avatarUrl: null,
-  powerLevel: 0,
-  role: computeRole(0),
-  isInvited: false,
-  isBot: false,
-  isReadOnly: false,
-  isCreator: false,
-  isOwner: false
-})
-
-const OWNER: RoomPermissions = {
-  ...NO_PERMISSIONS,
-  canInvite: true,
-  canEncrypt: true,
-  ownPowerLevel: ADMIN_LEVEL
-}
-
-interface Seed {
-  /** The room as the list has it; none: not in the list. */
-  room?: Room
-  /** The room as its timeline has it; none: the user is not in it. */
-  info?: RoomInfo
-  messages?: readonly Message[]
-  olderPages?: readonly (readonly Message[])[]
-  /** The lines of the room: created, joined… */
-  events?: readonly RoomEvent[]
-  permissions?: RoomPermissions
-  memberIds?: readonly string[]
-  ignoredUsers?: readonly string[]
-  syncState?: 'initial' | 'ready'
-  /** The view of the room is still being read: its query never answers. */
-  isViewPending?: boolean
-  /** The timeline is still being read: it answers at the first `receive`. */
-  isTimelinePending?: boolean
-  deletedBefore?: number
-  bot?: MyBot
-  publicPagesUrl?: string
-  /** A public room of the directory: seen from outside. */
-  isPublicOutside?: boolean
-  /** The deployment has calls (LiveKit): the header offers one. */
-  hasCalls?: boolean
-  /** The room is the direct room of the user with their assistant. */
-  isAssistantRoom?: boolean
-  /** The deployment has the Scribe (the AI of the composer). */
-  hasScribe?: boolean
-  /** The address book of the user; none: no address book (no ToM). */
-  contacts?: readonly Contact[]
-  /** What the user has read of the room, as the sync says it. */
-  readStates?: readonly RoomReadState[]
-  /** The ids of the pinned messages of the room, the last pinned last. */
-  pinnedIds?: readonly string[]
-  /** The presence of the people; none: no presence. */
-  presence?: InMemoryPresence
-}
-
-interface PaneProps {
-  isEmbedded?: boolean
-  isInfoOpen?: boolean
-  focusEventId?: string | null
-  onToggleInfo?: () => void
-  onSearch?: () => void
-  onOpenThread?: (threadId: string) => void
-}
-
-interface Pane {
-  repository: InMemoryChatRepository
-  analytics: InMemoryAnalytics
-  /** The messages of the room are now these, as a sync would bring them. */
-  receive: (messages: readonly Message[]) => Promise<void>
-  /** The address now links to this message, or to none. */
-  follow: (focusEventId: string | null) => void
-  /** The user joins the call of the room (needs `hasCalls`). */
-  joinCall: () => Promise<void>
-  /** The user goes to another room and comes back: the pane opens again. */
-  reopen: () => void
-  /** The address book, wired to the app when the seed has `contacts`. */
-  directory: InMemoryDirectory
-  /**
-   * Every read of the pane answered, the address book too unless the room
-   * has no reason to read it: what is not shown by then never is.
-   */
-  settled: (isBookExpected?: boolean) => Promise<void>
-}
-
-function renderPane(seed: Seed, props: PaneProps = {}): Pane {
-  // Read again on every fetch: `receive` changes it in place
-  const served: Message[] = [...(seed.messages ?? [])]
-  const repository = new InMemoryChatRepository({
-    rooms: seed.room ? [seed.room] : [],
-    infos: seed.info ? [seed.info] : [],
-    messages: { [ROOM]: served },
-    olderPages: seed.olderPages ? { [ROOM]: seed.olderPages } : {},
-    ...(seed.readStates && { readStates: seed.readStates })
-  })
-  repository.syncState = seed.syncState ?? 'ready'
-  if (seed.isViewPending) {
-    repository.fetchRoomInfo = () => new Promise(() => undefined)
-  }
-  let releaseTimeline = (): void => undefined
-  if (seed.isTimelinePending) {
-    const readTimeline = repository.fetchRoomMessages.bind(repository)
-    const held = new Promise<void>(resolve => {
-      releaseTimeline = resolve
-    })
-    repository.fetchRoomMessages = roomId =>
-      held.then(() => readTimeline(roomId))
-  }
-  repository.ignoredUsers = seed.ignoredUsers ?? []
-  repository.roomEvents[ROOM] = seed.events ?? []
-  if (seed.pinnedIds) repository.pinnedIds.set(ROOM, [...seed.pinnedIds])
-  if (seed.deletedBefore !== undefined) {
-    repository.deletedChats = { [ROOM]: { before_ts: seed.deletedBefore } }
-  }
-  const roomManagement = new InMemoryRoomManagement(ME)
-  if (seed.permissions) roomManagement.permissions.set(ROOM, seed.permissions)
-  if (seed.isAssistantRoom) {
-    roomManagement.fetchDirectRoomId = () => Promise.resolve(ROOM)
-  }
-  if (seed.memberIds) {
-    roomManagement.members.set(ROOM, seed.memberIds.map(member))
-  }
-  if (seed.isPublicOutside) {
-    roomManagement.publicRooms = [
-      {
-        roomId: ROOM,
-        alias: null,
-        name: 'Outside',
-        topic: null,
-        memberCount: 9,
-        access: 'open',
-        kind: 'channel'
-      }
-    ]
-  }
-  const directory = new InMemoryDirectory({ contacts: seed.contacts ?? [] })
-  const hasBook = seed.contacts !== undefined
-  // The book read, whichever screen reads it: what it hides is known then
-  let isBookRead = false
-  const read = directory.fetchAddressBook.bind(directory)
-  directory.fetchAddressBook = () => {
-    isBookRead = true
-    return read()
-  }
-  const analytics = new InMemoryAnalytics()
-  const app = createChatApp({
-    ...chatPorts(repository),
-    roomManagement,
-    encryption: new InMemoryEncryption({ validKey: 'k' }),
-    verification: new InMemoryEncryption({ validKey: 'k' }),
-    analytics,
-    ...(seed.bot && { botProvisioning: new InMemoryBotProvisioning(seed.bot) }),
-    ...(seed.hasCalls && {
-      calls: new InMemoryCalls(),
-      callMedia: new InMemoryCallMedia()
-    }),
-    ...(hasBook && { directory }),
-    ...(seed.presence && { presence: seed.presence }),
-    ...(seed.hasScribe && {
-      scribe: {
-        isSignedIn: () => true,
-        signIn: () => Promise.resolve(),
-        host: () => 'ai.test',
-        rewrite: (_roomId: string, _prompt: string, text: string) =>
-          Promise.resolve(text)
-      }
-    })
-  })
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } }
-  })
-  // ChatPane is keyed by its room: opened again, it mounts again
-  let opening = 0
-  let linked = props.focusEventId ?? null
-  const tree = (focusEventId: string | null): ReactElement => (
-    <QueryClientProvider client={client}>
-      <ChatAppProvider
-        value={{
-          app,
-          accountKey: ME,
-          userId: ME,
-          ...(seed.publicPagesUrl && { publicPagesUrl: seed.publicPagesUrl })
-        }}
-      >
-        {withToasts(
-          <ChatPane
-            key={opening}
-            roomId={ROOM}
-            isInfoOpen={props.isInfoOpen ?? false}
-            onToggleInfo={props.onToggleInfo ?? (() => undefined)}
-            onSearch={props.onSearch ?? (() => undefined)}
-            onOpenThread={props.onOpenThread ?? (() => undefined)}
-            onOpenProfile={() => undefined}
-            focusEventId={focusEventId}
-            isListFolded={false}
-            onToggleList={() => undefined}
-            isEmbedded={props.isEmbedded ?? false}
-          />
-        )}
-      </ChatAppProvider>
-    </QueryClientProvider>
-  )
-  const { rerender } = renderWithTheme(tree(props.focusEventId ?? null))
-  return {
-    repository,
-    analytics,
-    follow: focusEventId => {
-      linked = focusEventId
-      rerender(themed(tree(focusEventId)))
-    },
-    reopen: () => {
-      opening += 1
-      rerender(themed(tree(linked)))
-    },
-    receive: async messages => {
-      served.splice(0, served.length, ...messages)
-      releaseTimeline()
-      await act(() => client.invalidateQueries())
-    },
-    joinCall: async () => {
-      await act(async () => {
-        await app.calls.callControls?.join(
-          ROOM,
-          DEFAULT_CALL_CHOICE,
-          false,
-          'pointer'
-        )
-      })
-    },
-    directory,
-    settled: async (isBookExpected = true) => {
-      await waitFor(() => {
-        expect(!hasBook || !isBookExpected || isBookRead).toBe(true)
-        expect(client.isFetching()).toBe(0)
-      })
-    }
-  }
-}
-
-const channel = (overrides: Partial<Room> = {}): Room =>
-  aRoom({ id: ROOM, name: 'General', ...overrides })
-const direct = (overrides: Partial<Room> = {}): Room =>
-  aRoom({
-    id: ROOM,
-    name: 'Peer',
-    kind: 'direct',
-    directUserId: PEER,
-    ...overrides
-  })
-const directInfo = anInfo({ name: 'Peer', directUserId: PEER, memberCount: 2 })
-/** A direct message with Peer, both in it. */
-const DIRECT: Seed = { room: direct(), info: directInfo, memberIds: [ME, PEER] }
-/** The direct room of the user with their assistant. */
-const ASSISTANT_ROOM: Seed = {
-  room: direct({ name: 'Assistant', directUserId: BOT.userId }),
-  info: anInfo({ name: 'Assistant', directUserId: BOT.userId }),
-  memberIds: [ME, BOT.userId],
-  bot: BOT,
-  isAssistantRoom: true
-}
-
-/** « Peer created the conversation », « Me joined »: no message yet. */
-const ROOM_EVENTS: readonly RoomEvent[] = [
-  {
-    id: '$create',
-    at: 1000,
-    kind: 'created',
-    actorId: PEER,
-    actorName: 'Peer'
-  },
-  {
-    id: '$join',
-    at: 2000,
-    kind: 'joined',
-    actorId: ME,
-    actorName: 'Me',
-    targetId: ME,
-    targetName: 'Me'
-  }
-]
-
-const aContact = (
-  userId: string,
-  displayName: string,
-  contactId?: string
-): Contact => ({
-  userId,
-  displayName,
-  firstName: null,
-  lastName: null,
-  emails: [],
-  phones: [],
-  avatarUrl: null,
-  ...(contactId ? { contactId } : {})
-})
-
-const ADD_PEER = 'header.addContact'
-const PEER_ADDED = 'profile.contactAdded {"name":"Peer"}'
-const UNBLOCK_PEER = 'header.unblockTitle {"name":"Peer"}'
-
-/** The pane once the room has come: its heading is its name. */
-const opened = (name = 'General'): Promise<HTMLElement> =>
-  screen.findByRole('heading', { level: 1, name })
-
-const composerField = (): HTMLElement | null =>
-  screen.queryByRole('textbox', { name: 'chat.composer' })
-
-const openHeaderMenu = async (): Promise<HTMLElement> => {
-  fireEvent.click(await screen.findByRole('button', { name: 'info.more' }))
-  return screen.findByRole('menu')
-}
-
-/** The user dismisses a toast or a dialog with Escape. */
-const pressEscape = (): void => {
-  fireEvent.keyDown(document.activeElement ?? document.body, {
-    key: 'Escape'
-  })
-}
-
-// The text of the composer is a contenteditable: the browser writes the
-// page, then says so with an input event
-const typeInto = (field: HTMLElement, value: string): void => {
-  act(() => {
-    field.focus()
-  })
-  field.textContent = value
-  const node = field.firstChild ?? field
-  document
-    .getSelection()
-    ?.setBaseAndExtent(node, value.length, node, value.length)
-  fireEvent.input(field)
-}
-
-/** The ancestors of the card inside the conversation, the card included. */
-function boxesUpToTimeline(card: HTMLElement): HTMLElement[] {
-  const timeline = screen.getByRole('log')
-  const boxes: HTMLElement[] = []
-  for (
-    let box: HTMLElement | null = card;
-    box && box !== timeline;
-    box = box.parentElement
-  ) {
-    boxes.push(box)
-  }
-  return boxes
-}
-
-/** The card comes after the last line of the room, in reading order. */
-function followsTheLines(card: HTMLElement): boolean {
-  const last = screen.getAllByTestId('room-line').at(-1)
-  return (
-    last !== undefined &&
-    (last.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING) !==
-      0
-  )
-}
+jest.mock(
+  'react-router',
+  () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').routerMock
+)
+jest.mock(
+  './useI18n',
+  () => jest.requireActual<typeof Mocks>('@/test/chatPaneMocks').i18nMock
+)
 
 describe('ChatPane', () => {
-  // jsdom lays nothing out
-  beforeAll(() => {
-    globalThis.ResizeObserver = class {
-      observe = (): void => undefined
-      unobserve = (): void => undefined
-      disconnect = (): void => undefined
-    }
-    Element.prototype.scrollIntoView = () => undefined
-  })
-
-  beforeEach(() => {
-    // Set again before each test: Jest resets the mocks (`resetMocks`)
-    atWidth(DESKTOP)
-    mockNavigations.length = 0
-    mockLocationState = null
-    mockAddress = ''
-    mockAddressWrites.length = 0
-  })
-
-  afterEach(() => {
-    // First: a test that failed under fake timers never leaves them on
-    jest.useRealTimers()
-    // The search of a room is kept out of the query cache
-    act(() => {
-      setRoomSearchMatches(ME, ROOM, null)
-    })
-  })
+  setUpChatPaneSpec()
 
   describe('header', () => {
     it('counts the members of a channel under its name', async () => {
@@ -839,6 +379,71 @@ describe('ChatPane', () => {
       expect(screen.queryByTestId('cannot-post')).toBeNull()
     })
 
+    describe('the composer keeps its place under the skeleton', () => {
+      /** Every composer field the page has drawn, away or there, in order. */
+      function watchComposer(): { seen: () => string[] } {
+        const seen: string[] = []
+        const note = (): void => {
+          const field = composerField()
+          const state =
+            field === null
+              ? 'absent'
+              : field.getAttribute('aria-disabled') === 'true'
+                ? 'disabled'
+                : 'enabled'
+          if (seen[seen.length - 1] !== state) seen.push(state)
+        }
+        const observer = new MutationObserver(note)
+        observer.observe(document.body, {
+          subtree: true,
+          childList: true,
+          attributes: true
+        })
+        note()
+        return { seen: () => seen }
+      }
+
+      it('is disabled, with its usual placeholder, while the room is awaited, and enabled when it comes', async () => {
+        const pane = renderPane({
+          room: channel(),
+          info: anInfo(),
+          isRoomLate: true,
+          syncState: 'initial'
+        })
+        const composer = watchComposer()
+
+        expect(await screen.findByTestId('chat-loading')).toBeTruthy()
+        await pane.settled()
+        expect(composerField()).not.toBeNull()
+        expect(composerField()?.getAttribute('aria-disabled')).toBe('true')
+        expect(screen.queryByTestId('cannot-post')).toBeNull()
+
+        await pane.arrive()
+        await opened()
+        await waitFor(() => {
+          expect(composerField()?.getAttribute('aria-disabled')).toBeNull()
+        })
+        // Never away between the first render and the room: no flash
+        expect(composer.seen()).not.toContain('absent')
+        expect(screen.queryByTestId('chat-loading')).toBeNull()
+      })
+
+      it('goes away once the room is really absent: settled, no composer (D166)', async () => {
+        jest.useFakeTimers()
+        renderPane({ isRoomLate: true })
+        await act(() => jest.advanceTimersByTimeAsync(100))
+        expect(screen.getByTestId('chat-loading')).toBeTruthy()
+        expect(composerField()).not.toBeNull()
+        expect(composerField()?.getAttribute('aria-disabled')).toBe('true')
+
+        await act(() => jest.advanceTimersByTimeAsync(4000))
+
+        expect(screen.getByTestId('room-unavailable')).toBeTruthy()
+        expect(composerField()).toBeNull()
+        expect(screen.queryByTestId('cannot-post')).toBeNull()
+      })
+    })
+
     it('previews a room the user is not in at once, without a wait', async () => {
       renderPane({ syncState: 'initial', isPublicOutside: true })
 
@@ -847,6 +452,8 @@ describe('ChatPane', () => {
       expect(
         screen.getByRole('heading', { level: 1, name: 'Outside' })
       ).toBeTruthy()
+      // Outside: no composer, not even a disabled one (D166)
+      expect(composerField()).toBeNull()
     })
   })
 
@@ -1154,7 +761,7 @@ describe('ChatPane', () => {
     })
 
     it('takes the caret when the room was picked to write in it (D509)', async () => {
-      mockLocationState = { compose: true }
+      routerState.locationState = { compose: true }
       renderPane({ room: channel(), info: anInfo(), messages: [aMessage()] })
 
       await waitFor(() => {
@@ -1418,6 +1025,49 @@ describe('ChatPane', () => {
       expect((await screen.findByTestId('composer-problem')).textContent).toBe(
         'chat.notReady'
       )
+    })
+  })
+
+  describe('a voice message', () => {
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'mediaDevices')
+      Reflect.deleteProperty(globalThis, 'MediaRecorder')
+    })
+
+    it('shows the recording bar in place of the composer, and gives the composer back on cancel', async () => {
+      class Recorder {
+        static isTypeSupported = (): boolean => true
+        mimeType = 'audio/webm'
+        stream = { getTracks: (): unknown[] => [] }
+        addEventListener = (): void => undefined
+        start = (): void => undefined
+        stop = (): void => undefined
+      }
+      Object.defineProperty(globalThis, 'MediaRecorder', {
+        value: Recorder,
+        configurable: true
+      })
+      Object.defineProperty(navigator, 'mediaDevices', {
+        value: { getUserMedia: () => Promise.resolve({}) },
+        configurable: true
+      })
+      renderPane({
+        room: channel(),
+        info: anInfo(),
+        messages: [aMessage()]
+      })
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'voice.record' })
+      )
+
+      const bar = await screen.findByTestId('voice-recorder')
+      expect(composerField()).toBeNull()
+      fireEvent.click(within(bar).getByTestId('voice-cancel'))
+      await waitFor(() => {
+        expect(screen.queryByTestId('voice-recorder')).toBeNull()
+      })
+      expect(composerField()).toBeTruthy()
     })
   })
 
@@ -1738,7 +1388,7 @@ describe('ChatPane', () => {
       fireEvent.click(
         within(link).getByRole('button', { name: 'chat.openPredecessor' })
       )
-      expect(mockNavigations).toEqual([
+      expect(routerState.navigations).toEqual([
         `/rooms/${encodeURIComponent('!old:test')}`
       ])
     })
@@ -1850,7 +1500,7 @@ describe('ChatPane', () => {
     })
 
     it('goes from the message shown to the older and the newer', async () => {
-      mockAddress = 'q=cat&event=%242'
+      routerState.address = 'q=cat&event=%242'
       setRoomSearchMatches(ME, ROOM, matches)
       renderPane(
         { room: channel(), info: anInfo(), messages },
@@ -1862,13 +1512,13 @@ describe('ChatPane', () => {
         'chat.searchPosition {"index":2,"count":3}'
       )
       fireEvent.click(screen.getByTestId('search-match-older'))
-      expect(mockAddressWrites.at(-1)).toBe('q=cat&event=%241')
+      expect(routerState.addressWrites.at(-1)).toBe('q=cat&event=%241')
       fireEvent.click(screen.getByTestId('search-match-newer'))
-      expect(mockAddressWrites.at(-1)).toBe('q=cat&event=%243')
+      expect(routerState.addressWrites.at(-1)).toBe('q=cat&event=%243')
     })
 
     it('has no newer message past the newest found', async () => {
-      mockAddress = 'q=cat&event=%243'
+      routerState.address = 'q=cat&event=%243'
       setRoomSearchMatches(ME, ROOM, matches)
       renderPane(
         { room: channel(), info: anInfo(), messages },
@@ -1908,7 +1558,7 @@ describe('ChatPane', () => {
       }
 
       it('stays highlighted while the bar points at it', async () => {
-        mockAddress = 'q=cat&event=%242'
+        routerState.address = 'q=cat&event=%242'
         setRoomSearchMatches(ME, ROOM, matches)
         renderPane(
           { room: channel(), info: anInfo(), messages: found },
@@ -1924,7 +1574,7 @@ describe('ChatPane', () => {
       })
 
       it('moves to the next match, which stays highlighted too', async () => {
-        mockAddress = 'q=cat&event=%242'
+        routerState.address = 'q=cat&event=%242'
         setRoomSearchMatches(ME, ROOM, matches)
         const pane = renderPane(
           { room: channel(), info: anInfo(), messages: found },
@@ -1943,7 +1593,7 @@ describe('ChatPane', () => {
     })
 
     it('ends the search on close', async () => {
-      mockAddress = 'q=cat&event=%242'
+      routerState.address = 'q=cat&event=%242'
       setRoomSearchMatches(ME, ROOM, matches)
       renderPane(
         { room: channel(), info: anInfo(), messages },
@@ -1954,7 +1604,7 @@ describe('ChatPane', () => {
       fireEvent.click(screen.getByTestId('search-match-close'))
 
       expect(screen.queryByTestId('search-match-bar')).toBeNull()
-      expect(mockAddressWrites.at(-1)).toBe('')
+      expect(routerState.addressWrites.at(-1)).toBe('')
     })
   })
 
@@ -2012,601 +1662,6 @@ describe('ChatPane', () => {
       await screen.findByTestId('header-more')
       expect(screen.queryByTestId('header-invite-assistant')).toBeNull()
       expect(screen.queryByTestId('header-assistant-pending')).toBeNull()
-    })
-  })
-
-  describe('a call of the room', () => {
-    afterEach(() => {
-      // Where the call shows outlives a test
-      act(() => {
-        expandCall()
-      })
-    })
-
-    /** The message that opens the thread of a call started now (D105). */
-    const callRoot = (overrides: Partial<Message> = {}): Message =>
-      aMessage({
-        id: '$call',
-        text: 'Meeting started',
-        isCallThreadRoot: true,
-        sentAt: Date.now(),
-        ...overrides
-      })
-    const said = aMessage({ id: '$said', text: 'Standup at ten', sentAt: 1 })
-
-    /** A channel in a call, the user in it; its thread holds `reply`. */
-    async function inCall(
-      seed: Seed = {},
-      props: PaneProps = {}
-    ): Promise<Pane> {
-      const pane = renderPane(
-        {
-          room: channel(),
-          info: anInfo(),
-          messages: [said, callRoot()],
-          hasCalls: true,
-          ...seed
-        },
-        props
-      )
-      pane.repository.seedThread('$call', [
-        callRoot(),
-        aMessage({ id: '$reply', text: 'Can you hear me', sentAt: Date.now() })
-      ])
-      await opened(seed.info?.name ?? 'General')
-      await pane.joinCall()
-      await screen.findByTestId('leave-call')
-      return pane
-    }
-
-    const channelTimeline = (): HTMLElement | null =>
-      screen.queryByRole('log', { name: 'chat.timeline' })
-
-    describe('in a channel', () => {
-      it('puts its chat in a thread of its own, the channel put away', async () => {
-        await inCall()
-
-        expect(
-          await screen.findByRole('heading', { name: 'call.thread' })
-        ).toBeTruthy()
-        expect(await screen.findByText('Can you hear me')).toBeTruthy()
-        expect(
-          screen.getByRole('button', { name: 'call.showChannel' })
-        ).toBeTruthy()
-        expect(channelTimeline()).toBeNull()
-      })
-
-      it('shows the channel a press away, and the thread again', async () => {
-        const { analytics } = await inCall()
-
-        fireEvent.click(
-          await screen.findByRole('button', { name: 'call.showChannel' })
-        )
-
-        expect(
-          await screen.findByRole('log', { name: 'chat.timeline' })
-        ).toBeTruthy()
-        expect(screen.getByText('Standup at ten')).toBeTruthy()
-        expect(
-          screen.queryByRole('heading', { name: 'call.thread' })
-        ).toBeNull()
-        expect(screen.queryByText('Can you hear me')).toBeNull()
-        expect(analytics.events).toContainEqual({
-          name: 'call_channel_shown',
-          roomId: ROOM,
-          isShown: true,
-          input: 'pointer'
-        })
-
-        fireEvent.click(screen.getByRole('button', { name: 'call.showThread' }))
-
-        expect(
-          await screen.findByRole('heading', { name: 'call.thread' })
-        ).toBeTruthy()
-        expect(channelTimeline()).toBeNull()
-        expect(analytics.events).toContainEqual({
-          name: 'call_channel_shown',
-          roomId: ROOM,
-          isShown: false,
-          input: 'pointer'
-        })
-      })
-
-      it('shows the thread of a new call, even after the user chose the channel', async () => {
-        const pane = await inCall()
-        fireEvent.click(
-          await screen.findByRole('button', { name: 'call.showChannel' })
-        )
-        await screen.findByRole('button', { name: 'call.showThread' })
-
-        // A minute later, another call thread opens (outside the race)
-        const next = callRoot({ id: '$next', sentAt: Date.now() + 60_000 })
-        pane.repository.seedThread('$next', [next])
-        await pane.receive([
-          said,
-          callRoot({ sentAt: Date.now() - 60_000 }),
-          next
-        ])
-
-        expect(
-          await screen.findByRole('heading', { name: 'call.thread' })
-        ).toBeTruthy()
-        expect(
-          screen.getByRole('button', { name: 'call.showChannel' })
-        ).toBeTruthy()
-      })
-
-      it('keeps the channel when the call has no thread yet', async () => {
-        await inCall({ messages: [said] })
-
-        expect(await screen.findByText('Standup at ten')).toBeTruthy()
-        expect(screen.queryByTestId('call-thread-toggle')).toBeNull()
-      })
-
-      it('keeps the channel when its call thread is of an old call', async () => {
-        await inCall({
-          messages: [said, callRoot({ sentAt: Date.now() - 13 * 3_600_000 })]
-        })
-
-        expect(await screen.findByText('Standup at ten')).toBeTruthy()
-        expect(screen.queryByTestId('call-thread-toggle')).toBeNull()
-      })
-
-      it('inside Twake Space, has its thread too', async () => {
-        const pane = renderPane(
-          {
-            room: channel(),
-            info: anInfo(),
-            messages: [said, callRoot()],
-            hasCalls: true
-          },
-          { isEmbedded: true }
-        )
-        await opened()
-        await pane.joinCall()
-
-        expect(
-          await screen.findByRole('heading', { name: 'call.thread' })
-        ).toBeTruthy()
-      })
-    })
-
-    describe('a thread opened from the channel shown beside the call (#962)', () => {
-      const lunch = aMessage({
-        id: '$lunch',
-        text: 'Lunch plans',
-        sentAt: 2,
-        thread: aThread({
-          threadId: '$lunch',
-          replyCount: 1,
-          lastReply: {
-            senderId: '@a:t',
-            senderName: 'A',
-            text: 'Pizza at noon',
-            sentAt: 3
-          }
-        })
-      })
-      // The card under the root « Lunch plans » (D800: it no longer shows the last reply)
-      const lunchCard = (): HTMLElement => {
-        const root = screen
-          .getAllByTestId('message')
-          .find(each => each.textContent.includes('Lunch plans'))
-        if (!root) throw new Error('no message « Lunch plans »')
-        return within(root).getByTestId('thread-card')
-      }
-      const inChannelView = async (
-        onOpenThread = jest.fn()
-      ): Promise<{ pane: Pane; onOpenThread: jest.Mock }> => {
-        const pane = await inCall(
-          { messages: [said, lunch, callRoot()] },
-          { onOpenThread }
-        )
-        pane.repository.seedThread('$lunch', [
-          lunch,
-          aMessage({ id: '$pizza', text: 'Pizza at noon', sentAt: 3 })
-        ])
-        fireEvent.click(
-          await screen.findByRole('button', { name: 'call.showChannel' })
-        )
-        await screen.findByRole('log', { name: 'chat.timeline' })
-        return { pane, onOpenThread }
-      }
-
-      it('shows the thread in the column of the call, not in a floating window', async () => {
-        const { onOpenThread } = await inChannelView()
-
-        fireEvent.click(lunchCard())
-
-        const replies = await screen.findByRole('log', {
-          name: 'chat.threadTimeline'
-        })
-        expect(await within(replies).findByText('Pizza at noon')).toBeTruthy()
-        expect(onOpenThread).not.toHaveBeenCalled()
-      })
-
-      it('offers a Back button in place of the channel', async () => {
-        await inChannelView()
-
-        fireEvent.click(lunchCard())
-
-        expect(
-          await screen.findByRole('button', { name: 'common.back' })
-        ).toBeTruthy()
-        expect(channelTimeline()).toBeNull()
-      })
-
-      it('goes back to the channel with Back', async () => {
-        await inChannelView()
-        fireEvent.click(lunchCard())
-        fireEvent.click(
-          await screen.findByRole('button', { name: 'common.back' })
-        )
-
-        expect(
-          await screen.findByRole('log', { name: 'chat.timeline' })
-        ).toBeTruthy()
-        expect(screen.queryByRole('button', { name: 'common.back' })).toBeNull()
-        // The card of the thread is under its root again
-        expect(lunchCard()).toBeTruthy()
-      })
-
-      it('goes back to the thread of the call from the toggle', async () => {
-        await inChannelView()
-        fireEvent.click(lunchCard())
-        await screen.findByRole('button', { name: 'common.back' })
-
-        fireEvent.click(screen.getByRole('button', { name: 'call.showThread' }))
-
-        expect(
-          await screen.findByRole('heading', { name: 'call.thread' })
-        ).toBeTruthy()
-        expect(screen.queryByRole('button', { name: 'common.back' })).toBeNull()
-      })
-
-      // Review of #962: a call joined again starts as any join does, with its
-      // thread (D105), not on the thread opened during the previous one
-      it('joined again after the call ended, shows the call thread, not the thread opened before', async () => {
-        const { pane } = await inChannelView()
-        fireEvent.click(lunchCard())
-        await screen.findByRole('button', { name: 'common.back' })
-
-        fireEvent.click(screen.getByTestId('leave-call'))
-        await waitFor(() => {
-          expect(screen.queryByTestId('leave-call')).toBeNull()
-        })
-        await pane.joinCall()
-        await screen.findByTestId('leave-call')
-
-        expect(screen.queryByRole('button', { name: 'common.back' })).toBeNull()
-        expect(
-          await screen.findByRole('heading', { name: 'call.thread' })
-        ).toBeTruthy()
-        expect(await screen.findByText('Can you hear me')).toBeTruthy()
-      })
-
-      // D509: a thread opened with a mouse puts the caret in its reply field
-      it('puts the caret in the reply field of the thread opened beside the call', async () => {
-        await inChannelView()
-
-        fireEvent.click(lunchCard())
-        await screen.findByRole('button', { name: 'common.back' })
-
-        await waitFor(() => {
-          expect(document.activeElement).toBe(
-            screen.getByRole('textbox', { name: 'chat.replyInThread' })
-          )
-        })
-      })
-
-      it('gives the focus back to the channel with Back, never to the page', async () => {
-        await inChannelView()
-        fireEvent.click(lunchCard())
-        // A press focuses the button first, as a browser does
-        const back = await screen.findByRole('button', { name: 'common.back' })
-        act(() => {
-          back.focus()
-        })
-        fireEvent.click(back)
-        const timeline = await screen.findByRole('log', {
-          name: 'chat.timeline'
-        })
-
-        await waitFor(() => {
-          expect(document.activeElement).not.toBe(document.body)
-        })
-        const focused = document.activeElement
-        const inChannel =
-          focused === screen.getByRole('button', { name: 'call.showThread' }) ||
-          focused === composerField() ||
-          timeline.contains(focused)
-        expect(inChannel).toBe(true)
-      })
-
-      describe('Escape (D762)', () => {
-        const backButton = (): HTMLElement | null =>
-          screen.queryByRole('button', { name: 'common.back' })
-        const inLunchThread = async (): Promise<void> => {
-          await inChannelView()
-          fireEvent.click(lunchCard())
-          await screen.findByRole('button', { name: 'common.back' })
-          act(() => {
-            screen.getByRole('textbox', { name: 'chat.replyInThread' }).focus()
-          })
-        }
-
-        it('goes back to the channel from the thread, as Back does', async () => {
-          await inLunchThread()
-
-          pressEscape()
-
-          expect(
-            await screen.findByRole('log', { name: 'chat.timeline' })
-          ).toBeTruthy()
-          expect(backButton()).toBeNull()
-        })
-
-        it('closes the menu of a reply first, then goes back to the channel', async () => {
-          await inLunchThread()
-          const replies = screen.getByRole('log', {
-            name: 'chat.threadTimeline'
-          })
-          await within(replies).findByText('Pizza at noon')
-          const pizza = within(replies)
-            .getAllByTestId('message')
-            .find(each => each.textContent.includes('Pizza at noon'))
-          if (!pizza) throw new Error('no reply « Pizza at noon »')
-          fireEvent.click(
-            within(pizza).getByRole('button', { name: 'chat.actions' })
-          )
-          const menu = await screen.findByRole('menu')
-          act(() => {
-            within(menu).getAllByRole('menuitem')[0]?.focus()
-          })
-
-          pressEscape()
-
-          await waitFor(() => {
-            expect(screen.queryByRole('menu')).toBeNull()
-          })
-          // One press, one thing: the thread is still there
-          expect(backButton()).not.toBeNull()
-          expect(channelTimeline()).toBeNull()
-
-          act(() => {
-            screen.getByRole('textbox', { name: 'chat.replyInThread' }).focus()
-          })
-          pressEscape()
-
-          expect(
-            await screen.findByRole('log', { name: 'chat.timeline' })
-          ).toBeTruthy()
-          expect(backButton()).toBeNull()
-        })
-
-        it('leaves the channel beside the call as it is when no thread is open', async () => {
-          await inChannelView()
-          act(() => {
-            screen.getByRole('log', { name: 'chat.timeline' }).focus()
-          })
-
-          pressEscape()
-
-          expect(
-            screen.getByRole('log', { name: 'chat.timeline' })
-          ).toBeTruthy()
-          expect(
-            screen.queryByRole('heading', { name: 'call.thread' })
-          ).toBeNull()
-        })
-
-        it('leaves the thread of the call as it is', async () => {
-          await inCall()
-          await screen.findByRole('heading', { name: 'call.thread' })
-          act(() => {
-            screen.getByRole('textbox', { name: 'chat.replyInThread' }).focus()
-          })
-
-          pressEscape()
-
-          expect(
-            screen.getByRole('heading', { name: 'call.thread' })
-          ).toBeTruthy()
-          expect(channelTimeline()).toBeNull()
-        })
-      })
-
-      // « Back returns to the channel where the reader left it » (Dxxx of
-      // #962). jsdom lays nothing out, so the scroll cannot be measured (the
-      // toggle of the call thread, which keeps the place in a browser, also
-      // lands at 0 here): the place kept for the channel is read where the
-      // app keeps it. Back, pressed while the channel is put away, must not
-      // write over the place noted when the thread opened
-      it('keeps the place noted when the thread opened, not one read at Back', async () => {
-        await inChannelView()
-        fireEvent.click(lunchCard())
-        await screen.findByRole('button', { name: 'common.back' })
-        // Where the reader was, as the opening of the thread noted it
-        const noted = { messageId: '$lunch', offset: 40 }
-        savePosition(ROOM, noted)
-
-        fireEvent.click(screen.getByRole('button', { name: 'common.back' }))
-        await screen.findByRole('log', { name: 'chat.timeline' })
-
-        expect(savedPosition(ROOM)).toEqual(noted)
-      })
-    })
-
-    it('opens a thread in its floating window outside a call, as before', async () => {
-      const onOpenThread = jest.fn()
-      const lunch = aMessage({
-        id: '$lunch',
-        text: 'Lunch plans',
-        sentAt: 2,
-        thread: aThread({ threadId: '$lunch' })
-      })
-      renderPane(
-        { room: channel(), info: anInfo(), messages: [said, lunch] },
-        { onOpenThread }
-      )
-      await opened()
-
-      fireEvent.click(await screen.findByTestId('thread-card'))
-
-      expect(onOpenThread).toHaveBeenCalledWith('$lunch')
-      expect(screen.queryByRole('button', { name: 'common.back' })).toBeNull()
-    })
-
-    it('opens a thread in its floating window in the call of a direct room, as before', async () => {
-      const onOpenThread = jest.fn()
-      const lunch = aMessage({
-        id: '$lunch',
-        text: 'Lunch plans',
-        sentAt: 2,
-        thread: aThread({ threadId: '$lunch' })
-      })
-      await inCall({ ...DIRECT, messages: [said, lunch] }, { onOpenThread })
-
-      fireEvent.click(await screen.findByTestId('thread-card'))
-
-      expect(onOpenThread).toHaveBeenCalledWith('$lunch')
-    })
-
-    it('keeps the conversation of a direct call, never a thread', async () => {
-      await inCall({ ...DIRECT, messages: [said, callRoot()] })
-
-      expect(await screen.findByText('Standup at ten')).toBeTruthy()
-      expect(screen.queryByTestId('call-thread-toggle')).toBeNull()
-    })
-
-    it('keeps the conversation of a voice room, never a thread', async () => {
-      await inCall({ room: channel({ isVoice: true }) })
-
-      expect(await screen.findByText('Standup at ten')).toBeTruthy()
-      expect(screen.queryByTestId('call-thread-toggle')).toBeNull()
-    })
-
-    it('keeps the conversation where the user may not post', async () => {
-      await inCall({ room: channel({ postPowerLevel: 50 }) })
-
-      expect(await screen.findByText('Standup at ten')).toBeTruthy()
-      expect(screen.queryByTestId('call-thread-toggle')).toBeNull()
-    })
-
-    it('shows no call thread to a user who is not in the call', async () => {
-      renderPane({
-        room: channel(),
-        info: anInfo(),
-        messages: [said, callRoot()],
-        hasCalls: true
-      })
-
-      expect(await screen.findByText('Standup at ten')).toBeTruthy()
-      expect(screen.queryByTestId('call-thread-toggle')).toBeNull()
-      expect(screen.queryByTestId('leave-call')).toBeNull()
-    })
-
-    it('goes to a window of its own on request, the room as without a call', async () => {
-      const { analytics } = await inCall()
-
-      fireEvent.click(screen.getByTestId('call-detach'))
-
-      await waitFor(() => {
-        expect(screen.queryByTestId('leave-call')).toBeNull()
-      })
-      expect(screen.getByText('Standup at ten')).toBeTruthy()
-      expect(screen.queryByTestId('call-thread-toggle')).toBeNull()
-      expect(analytics.events).toContainEqual({
-        name: 'call_window_changed',
-        roomId: ROOM,
-        change: 'detached',
-        input: 'pointer'
-      })
-    })
-
-    it('stays in its place inside Twake Space, which draws the call (D91)', async () => {
-      const pane = renderPane(
-        { room: channel(), info: anInfo(), messages: [said], hasCalls: true },
-        { isEmbedded: true }
-      )
-      await opened()
-      await pane.joinCall()
-
-      expect(await screen.findByTestId('leave-call')).toBeTruthy()
-      expect(screen.queryByTestId('call-detach')).toBeNull()
-    })
-
-    // In a meeting the band of the pinned messages is not needed (Clément,
-    // 2026-11-25): none while the user is in the call of the room, the band
-    // as before outside it.
-    describe('the band of its pinned messages', () => {
-      /** « Pinned message », then its text (D851: words joined by commas). */
-      const PINNED_BAND = /^chat\.pinned, (.+, )?Standup at ten$/
-      const pinnedBand = (): HTMLElement | null =>
-        screen.queryByRole('button', { name: PINNED_BAND })
-
-      it.each([
-        ['a channel', { room: channel(), info: anInfo() }],
-        ['a direct message', DIRECT]
-      ] as const)(
-        'shows above %s while the user is not in its call',
-        async (_kind, seed) => {
-          renderPane({
-            ...seed,
-            messages: [said],
-            pinnedIds: ['$said'],
-            hasCalls: true
-          })
-
-          expect(
-            await screen.findByRole('button', { name: PINNED_BAND })
-          ).toBeTruthy()
-        }
-      )
-
-      it.each([
-        ['a channel', { room: channel(), info: anInfo() }, 'General'],
-        ['a direct message', DIRECT, 'Peer']
-      ] as const)(
-        'goes away above %s once the user is in its call',
-        async (_kind, seed, name) => {
-          const pane = renderPane({
-            ...seed,
-            messages: [said],
-            pinnedIds: ['$said'],
-            hasCalls: true
-          })
-          await opened(name)
-          await screen.findByRole('button', { name: PINNED_BAND })
-
-          await pane.joinCall()
-          await screen.findByTestId('leave-call')
-
-          expect(pinnedBand()).toBeNull()
-        }
-      )
-
-      it('shows again once the user left the call', async () => {
-        const pane = renderPane({
-          room: channel(),
-          info: anInfo(),
-          messages: [said],
-          pinnedIds: ['$said'],
-          hasCalls: true
-        })
-        await opened()
-        await screen.findByRole('button', { name: PINNED_BAND })
-        await pane.joinCall()
-
-        fireEvent.click(await screen.findByTestId('leave-call'))
-
-        await waitFor(() => {
-          expect(screen.queryByTestId('leave-call')).toBeNull()
-        })
-        expect(
-          await screen.findByRole('button', { name: PINNED_BAND })
-        ).toBeTruthy()
-      })
     })
   })
 
@@ -3107,880 +2162,6 @@ describe('ChatPane', () => {
       expect(
         screen.queryByRole('button', { name: 'chat.jumpToLatest' })
       ).toBeNull()
-    })
-  })
-
-  // During a call, people write in its channel while the user is away: each
-  // return to it mounted every message held since the page loaded, slower
-  // and slower until a reload (2026-11-09). A room opens on its latest page,
-  // as after a reload, and shows more from memory as the reader goes up
-  describe('a room with many messages held in memory', () => {
-    /** One page of the conversation: what a room shows as it opens. */
-    const PAGE = 50
-    // Hundreds of bubbles mount in jsdom while the bug is there
-    const SLOW = 30_000
-    /** `count` messages of Peer, `m0` the oldest, a minute apart. */
-    const held = (count: number, from = 0): Message[] =>
-      Array.from({ length: count }, (_, offset) => {
-        const index = from + offset
-        return aMessage({
-          id: `$m${String(index)}`,
-          senderId: PEER,
-          senderName: 'Peer',
-          text: `m${String(index)}`,
-          sentAt: 10_000_000 + index * 60_000
-        })
-      })
-    /** The bubbles the conversation mounted. */
-    const bubbles = (): number =>
-      document.querySelectorAll('[data-message]').length
-    const shows = (text: string): boolean => screen.queryByText(text) !== null
-    // « Load earlier » by its text: a role query over hundreds of bubbles
-    // takes minutes in jsdom
-    const earlierButton = (): HTMLElement | null =>
-      screen.queryByText('chat.older')?.closest('button') ?? null
-    const loadEarlier = async (): Promise<void> => {
-      fireEvent.click(await screen.findByText('chat.older'))
-    }
-    /** The room open on its latest message, every read answered. */
-    /** The room, read after the sync, nothing unread unless the seed says so. */
-    function renderHolding(seed: Seed, props: PaneProps = {}): Pane {
-      const lastId = seed.messages?.at(-1)?.id ?? null
-      const readStates: readonly RoomReadState[] = [
-        {
-          roomId: ROOM,
-          main: { unreadCount: 0, mentionCount: 0, latestEventId: lastId },
-          threads: []
-        }
-      ]
-      return renderPane(
-        { room: channel(), info: anInfo(), readStates, ...seed },
-        props
-      )
-    }
-    async function openHolding(
-      seed: Seed,
-      props: PaneProps = {}
-    ): Promise<Pane> {
-      const pane = renderHolding(seed, props)
-      await screen.findByText(seed.messages?.at(-1)?.text ?? '')
-      await pane.settled()
-      return pane
-    }
-
-    // A first page that fills the timeline: no older page loads by itself
-    beforeEach(() => {
-      jest
-        .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
-        .mockReturnValue(1000)
-      jest
-        .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
-        .mockReturnValue(400)
-      // Never left: the room opens at its bottom
-      savePosition(ROOM, 'bottom')
-      // jsdom has no layout: nothing covers the timeline
-      document.elementFromPoint = () => null
-    })
-    afterEach(() => {
-      jest.restoreAllMocks()
-      savePosition(ROOM, 'bottom')
-    })
-
-    it(
-      'opens on its latest page only, as after a reload',
-      async () => {
-        await openHolding({ messages: held(200) })
-
-        expect(shows('m199')).toBe(true)
-        expect(shows('m150')).toBe(true)
-        expect(shows('m149')).toBe(false)
-        expect(bubbles()).toBe(PAGE)
-      },
-      SLOW
-    )
-
-    it(
-      'shows no room line older than the first message shown',
-      async () => {
-        const lateJoin: RoomEvent = {
-          id: '$late-join',
-          at: 10_000_000 + 180 * 60_000 + 30_000,
-          kind: 'joined',
-          actorId: PEER,
-          actorName: 'Peer',
-          targetId: PEER,
-          targetName: 'Peer'
-        }
-        await openHolding({
-          messages: held(200),
-          events: [...ROOM_EVENTS, lateJoin]
-        })
-
-        // « Peer created », « Me joined » lie above the page: only the join
-        // among the messages shown is there
-        expect(screen.getAllByTestId('room-line')).toHaveLength(1)
-        expect(screen.queryByText(/^roomLine\.created/)).toBeNull()
-      },
-      SLOW
-    )
-
-    it(
-      'offers « Load earlier » while messages are held above, though the server has no more',
-      async () => {
-        await openHolding({
-          messages: held(200),
-          info: anInfo({ predecessor: '!old:test' })
-        })
-
-        expect(
-          (await screen.findByText('chat.older')).closest('button')
-        ).not.toBeNull()
-        // Not the start of the history yet: no link to the older room
-        expect(screen.queryByTestId('room-predecessor')).toBeNull()
-      },
-      SLOW
-    )
-
-    it(
-      'shows the next page held in memory on « Load earlier », without asking the server',
-      async () => {
-        const pane = await openHolding({
-          messages: held(200),
-          olderPages: [[aMessage({ id: '$server', text: 'from the server' })]]
-        })
-        const older = jest.spyOn(pane.repository, 'saveOlderMessages')
-
-        await loadEarlier()
-
-        expect(await screen.findByText('m100')).toBeTruthy()
-        expect(shows('m99')).toBe(false)
-        expect(bubbles()).toBe(2 * PAGE)
-        expect(older).not.toHaveBeenCalled()
-      },
-      SLOW
-    )
-
-    it(
-      'asks the server for older messages only once every message held is shown',
-      async () => {
-        const pane = await openHolding({
-          messages: held(100),
-          olderPages: [[aMessage({ id: '$server', text: 'from the server' })]]
-        })
-        const older = jest.spyOn(pane.repository, 'saveOlderMessages')
-
-        await loadEarlier()
-        expect(await screen.findByText('m0')).toBeTruthy()
-        await pane.settled()
-        expect(older).not.toHaveBeenCalled()
-
-        await loadEarlier()
-        expect(await screen.findByText('from the server')).toBeTruthy()
-        expect(older).toHaveBeenCalledTimes(1)
-      },
-      SLOW
-    )
-
-    it(
-      'offers no « Load earlier » once every message held is shown and the server has no more',
-      async () => {
-        const pane = await openHolding({ messages: held(80) })
-
-        await loadEarlier()
-        expect(await screen.findByText('m0')).toBeTruthy()
-        await pane.settled()
-
-        expect(earlierButton()).toBeNull()
-      },
-      SLOW
-    )
-
-    it(
-      'keeps the earlier messages shown as new ones arrive',
-      async () => {
-        const pane = await openHolding({ messages: held(200) })
-
-        await pane.receive(held(210))
-
-        expect(await screen.findByText('m209')).toBeTruthy()
-        // Appended under what was shown: nothing goes at the top
-        expect(shows('m150')).toBe(true)
-        expect(shows('m149')).toBe(false)
-        expect(bubbles()).toBe(PAGE + 10)
-      },
-      SLOW
-    )
-
-    it(
-      'keeps what « Load earlier » showed as new ones arrive',
-      async () => {
-        const pane = await openHolding({ messages: held(200) })
-        await loadEarlier()
-        await screen.findByText('m100')
-
-        await pane.receive(held(205))
-
-        expect(await screen.findByText('m204')).toBeTruthy()
-        expect(shows('m100')).toBe(true)
-        expect(bubbles()).toBe(2 * PAGE + 5)
-      },
-      SLOW
-    )
-
-    it(
-      'opens again on the latest page when the user comes back to the room',
-      async () => {
-        const pane = await openHolding({ messages: held(200) })
-        await loadEarlier()
-        await screen.findByText('m100')
-
-        pane.reopen()
-
-        expect(await screen.findByText('m199')).toBeTruthy()
-        await pane.settled()
-        expect(shows('m100')).toBe(false)
-        expect(bubbles()).toBe(PAGE)
-      },
-      SLOW
-    )
-
-    it(
-      'reaches back to the first unread message, under its « New messages » separator',
-      async () => {
-        await openHolding({
-          messages: held(200),
-          readStates: [
-            {
-              roomId: ROOM,
-              main: {
-                unreadCount: 80,
-                mentionCount: 0,
-                latestEventId: '$m199'
-              },
-              threads: []
-            }
-          ]
-        })
-
-        // The 80 latest are unread: the first of them is m120
-        expect(await screen.findByText('chat.newMessages')).toBeTruthy()
-        expect(shows('m120')).toBe(true)
-        expect(shows('m0')).toBe(false)
-        expect(bubbles()).toBeLessThan(200)
-      },
-      SLOW
-    )
-
-    it(
-      'reaches back to the message where the reader left the room',
-      async () => {
-        savePosition(ROOM, { messageId: '$m60', offset: 0 })
-
-        await openHolding({ messages: held(200) })
-
-        expect(shows('m60')).toBe(true)
-        expect(shows('m0')).toBe(false)
-        expect(bubbles()).toBeLessThan(200)
-      },
-      SLOW
-    )
-
-    it(
-      'reaches back to a linked message held in memory, without a jump',
-      async () => {
-        const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
-
-        await openHolding({ messages: held(200) }, { focusEventId: '$m60' })
-
-        expect(shows('m60')).toBe(true)
-        expect(shows('m0')).toBe(false)
-        expect(bubbles()).toBeLessThan(200)
-        // Scrolled to where it is
-        await waitFor(() => {
-          expect(
-            shown.mock.contexts.some(
-              element => (element as Element).id === 'message-$m60'
-            )
-          ).toBe(true)
-        })
-        // No view far back read around it: the latest messages stay
-        expect(shows('m199')).toBe(true)
-      },
-      SLOW
-    )
-
-    it(
-      'counts the new messages below over the whole room',
-      async () => {
-        const pane = await openHolding({ messages: held(200) })
-        const timeline = screen.getByRole('log', { name: 'chat.timeline' })
-        timeline.scrollTop = 0
-        fireEvent.scroll(timeline)
-
-        await pane.receive(held(203))
-
-        expect(
-          await screen.findByLabelText(
-            'chat.jumpToLatest, chat.newBelow {"smart_count":3}'
-          )
-        ).toBeTruthy()
-      },
-      SLOW
-    )
-
-    // Images and videos above the message a room opened on take their
-    // height as they load (the Timeline sees a resize): the message stays
-    // where it was on screen, until the reader moves or is at the bottom
-    describe('content above the message it opened on growing', () => {
-      /** Where the message sits in the list, before anything grows. */
-      const TOP_IN_LIST = 300
-      /** The « New messages » separator just above a message, px. */
-      const SEPARATOR = 30
-      const GROWTH = 120
-      const resizes: ResizeObserverCallback[] = []
-      let grown = 0
-      let watched = ''
-      const timeline = (): HTMLElement =>
-        screen.getByRole('log', { name: 'chat.timeline' })
-      /** The distance of the message from the top of the timeline on screen. */
-      const topOnScreen = (id: string): number =>
-        (document.getElementById(`message-${id}`)?.getBoundingClientRect()
-          .top ?? Number.NaN) - timeline().getBoundingClientRect().top
-      /** Images above the message loaded: it is lower in the list. */
-      const growAbove = (): void => {
-        grown += GROWTH
-        act(() => {
-          for (const resized of resizes) {
-            resized([], {} as ResizeObserver)
-          }
-        })
-      }
-      const rect = (top: number): DOMRect => ({
-        top,
-        bottom: top + 40,
-        y: top,
-        left: 0,
-        right: 0,
-        x: 0,
-        width: 0,
-        height: 40,
-        toJSON: () => ({})
-      })
-      /** A layout of the watched message only; the list scrolls over it. */
-      function layOut(id: string): void {
-        watched = `message-${id}`
-        jest
-          .spyOn(Element.prototype, 'getBoundingClientRect')
-          .mockImplementation(function (this: Element): DOMRect {
-            const scrolled = this.closest('[role="log"]')?.scrollTop ?? 0
-            const top = TOP_IN_LIST + grown - scrolled
-            if (this.id === watched) return rect(top)
-            if (
-              this.getAttribute('role') === 'separator' &&
-              this.nextElementSibling?.id === watched
-            ) {
-              return rect(top - SEPARATOR)
-            }
-            return rect(0)
-          })
-      }
-
-      // The wheel of the reader is told apart from a pointer: jsdom has none
-      const hadPointerEvent = 'PointerEvent' in globalThis
-      beforeAll(() => {
-        if (!hadPointerEvent) {
-          Object.assign(globalThis, {
-            PointerEvent: class extends MouseEvent {}
-          })
-        }
-      })
-      afterAll(() => {
-        if (!hadPointerEvent) Reflect.deleteProperty(globalThis, 'PointerEvent')
-      })
-
-      let noLayout: typeof ResizeObserver
-      beforeEach(() => {
-        grown = 0
-        resizes.length = 0
-        noLayout = globalThis.ResizeObserver
-        globalThis.ResizeObserver = class {
-          constructor(callback: ResizeObserverCallback) {
-            resizes.push(callback)
-          }
-          observe = (): void => undefined
-          unobserve = (): void => undefined
-          disconnect = (): void => undefined
-        }
-      })
-      afterEach(() => {
-        globalThis.ResizeObserver = noLayout
-      })
-
-      it(
-        'keeps the message where the reader left the room in place',
-        async () => {
-          savePosition(ROOM, { messageId: '$m60', offset: 40 })
-          layOut('$m60')
-
-          await openHolding({ messages: held(200) })
-          await waitFor(() => {
-            expect(topOnScreen('$m60')).toBe(40)
-          })
-          growAbove()
-          growAbove()
-
-          expect(topOnScreen('$m60')).toBe(40)
-        },
-        SLOW
-      )
-
-      it(
-        'keeps the first unread message in place, under its separator',
-        async () => {
-          layOut('$m120')
-
-          await openHolding({
-            messages: held(200),
-            readStates: [
-              {
-                roomId: ROOM,
-                main: {
-                  unreadCount: 80,
-                  mentionCount: 0,
-                  latestEventId: '$m199'
-                },
-                threads: []
-              }
-            ]
-          })
-          await waitFor(() => {
-            expect(topOnScreen('$m120')).toBe(SEPARATOR)
-          })
-          growAbove()
-
-          expect(topOnScreen('$m120')).toBe(SEPARATOR)
-        },
-        SLOW
-      )
-
-      it(
-        'no longer moves the timeline once the reader scrolled by themselves',
-        async () => {
-          savePosition(ROOM, { messageId: '$m60', offset: 40 })
-          layOut('$m60')
-          await openHolding({ messages: held(200) })
-          await waitFor(() => {
-            expect(topOnScreen('$m60')).toBe(40)
-          })
-
-          // The wheel, then the scroll it makes
-          fireEvent.wheel(timeline())
-          timeline().scrollTop += 50
-          fireEvent.scroll(timeline())
-          const scrolled = timeline().scrollTop
-          growAbove()
-
-          expect(timeline().scrollTop).toBe(scrolled)
-          expect(topOnScreen('$m60')).toBe(40 - 50 + GROWTH)
-        },
-        SLOW
-      )
-
-      it(
-        'stays at the latest messages once the reader went down to them',
-        async () => {
-          savePosition(ROOM, { messageId: '$m60', offset: 40 })
-          layOut('$m60')
-          await openHolding({ messages: held(200) })
-          await waitFor(() => {
-            expect(topOnScreen('$m60')).toBe(40)
-          })
-
-          // Down to the end of the list (1000 high, 400 shown)
-          timeline().scrollTop = 600
-          fireEvent.scroll(timeline())
-          growAbove()
-
-          expect(timeline().scrollTop).toBeGreaterThanOrEqual(600)
-        },
-        SLOW
-      )
-    })
-
-    // Every way to a message still reaches it (Clément, 2026-11-09): the
-    // window widens to it from memory, and only what memory lacks is asked
-    // to the server
-    describe('every way to a message', () => {
-      const DAY = 24 * 60 * 60 * 1000
-      // Noon: each message on a day of its own
-      const FIRST_DAY = Date.UTC(2026, 0, 1, 12)
-      // Tens of server pages, each one rendering every bubble while the
-      // bug is there
-      const SLOWER = 120_000
-      /** `count` messages of Peer from `from` on, one a day. */
-      const daily = (count: number, from = 0): Message[] =>
-        held(count, from).map((message, offset) => ({
-          ...message,
-          sentAt: FIRST_DAY + (from + offset) * DAY
-        }))
-      /** Pages of `size` messages from `from` on, oldest first, as the server keeps them. */
-      const serverPages = (
-        pages: number,
-        size: number,
-        from = 0
-      ): Message[][] =>
-        Array.from({ length: pages }, (_, page) =>
-          daily(size, from + page * size)
-        )
-      /** « Go to a date » (`?date=`): the day of the message `index`. */
-      const dayOf = (index: number): string =>
-        new Date(FIRST_DAY + index * DAY).toISOString().slice(0, 10)
-      /**
-       * The room opened on `?date=`, its pages of the server counted from
-       * the start; once it found its message, the address links to it, and
-       * RoomsScreen hands the link to the pane.
-       */
-      async function goToDate(
-        seed: Seed,
-        date: string,
-        prepare: (repository: InMemoryChatRepository) => void = () => undefined
-      ): Promise<{ pane: Pane; older: jest.SpyInstance; eventId: string }> {
-        mockAddress = `date=${date}`
-        const pane = renderHolding({ events: ROOM_EVENTS, ...seed })
-        prepare(pane.repository)
-        const older = jest.spyOn(pane.repository, 'saveOlderMessages')
-        const eventId = await waitFor(
-          () => {
-            const found = mockAddressWrites
-              .map(write => new URLSearchParams(write).get('event'))
-              .find(id => id !== null)
-            expect(found).toBeTruthy()
-            return found ?? ''
-          },
-          { timeout: SLOWER }
-        )
-        mockAddress = `event=${eventId}`
-        pane.follow(eventId)
-        return { pane, older, eventId }
-      }
-      /** The message was scrolled to, as a link does. */
-      const scrolledTo = (shown: jest.SpyInstance, id: string): boolean =>
-        shown.mock.contexts.some(
-          element => (element as Element).id === `message-${id}`
-        )
-      /** The views read around a message far back (D605). */
-      const anchoredReads = (read: jest.SpyInstance): unknown[] =>
-        read.mock.calls
-          .map(call => (call as unknown[])[1])
-          .filter(anchor => anchor !== undefined)
-
-      it(
-        '« Jump to the beginning » shows the first message, held in memory, without the server',
-        async () => {
-          const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
-          const { pane, older } = await goToDate(
-            { messages: daily(200) },
-            '1970-01-01'
-          )
-
-          expect(await screen.findByText('m0')).toBeTruthy()
-          await pane.settled()
-          await waitFor(() => {
-            expect(scrolledTo(shown, '$m0')).toBe(true)
-          })
-          // The start of the room: its creation shows above it
-          expect(screen.getByText(/^roomLine\.created/)).toBeTruthy()
-          expect(older).not.toHaveBeenCalled()
-        },
-        SLOWER
-      )
-
-      // Bug measured on chat-ng (a room of ~97 000 px of history, 2026-11-12):
-      // 30 events a page in series, ~35 s with no sign, 1.5 GB of heap. The
-      // server knows the first event of a room with one /messages?dir=f
-      it(
-        '« Jump to the beginning » of a long room asks the server once for the first message, not once a page, and ends on it',
-        async () => {
-          const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
-          // 40 pages of 10 on the server, the latest 120 held
-          let asked: jest.SpyInstance | undefined
-          const { pane, older, eventId } = await goToDate(
-            { messages: daily(120, 400), olderPages: serverPages(40, 10) },
-            '1970-01-01',
-            repository => {
-              asked = jest.spyOn(repository, 'fetchFirstMessageId')
-            }
-          )
-
-          expect(eventId).toBe('$m0')
-          expect(await screen.findByText('m0')).toBeTruthy()
-          await pane.settled()
-          await waitFor(() => {
-            expect(scrolledTo(shown, '$m0')).toBe(true)
-          })
-          // No page read back at all: the server named the first message
-          expect(older).not.toHaveBeenCalled()
-          expect(asked).toHaveBeenCalledTimes(1)
-          expect(screen.getByText(/^roomLine\.created/)).toBeTruthy()
-          expect(earlierButton()).toBeNull()
-        },
-        SLOWER
-      )
-
-      it(
-        '« Jump to the beginning » reads no view far back when the first message is held already',
-        async () => {
-          mockAddress = 'date=1970-01-01'
-          const pane = renderHolding({
-            events: ROOM_EVENTS,
-            messages: daily(200)
-          })
-          const read = jest.spyOn(pane.repository, 'fetchRoomMessages')
-          const older = jest.spyOn(pane.repository, 'saveOlderMessages')
-
-          expect(await screen.findByText('m0')).toBeTruthy()
-          await pane.settled()
-
-          expect(older).not.toHaveBeenCalled()
-          expect(anchoredReads(read)).toEqual([])
-        },
-        SLOWER
-      )
-
-      it(
-        'a page of the server that fails stops « Go to a date » with an error toast, not a loop',
-        async () => {
-          mockAddress = `date=${dayOf(2)}`
-          const pane = renderHolding({
-            events: ROOM_EVENTS,
-            messages: daily(120, 42),
-            olderPages: serverPages(21, 2)
-          })
-          const older = jest
-            .spyOn(pane.repository, 'saveOlderMessages')
-            .mockResolvedValue({ ok: false, error: 'request_failed' })
-
-          expect(await screen.findByRole('alert')).toBeTruthy()
-          await pane.settled()
-          await pane.settled()
-
-          expect(older).toHaveBeenCalledTimes(1)
-        },
-        SLOWER
-      )
-
-      it(
-        '« Jump to the beginning » that cannot ask the server for the first message says so in a toast, leaves the date and does not try again',
-        async () => {
-          mockAddress = 'date=1970-01-01'
-          const pane = renderHolding({
-            events: ROOM_EVENTS,
-            messages: daily(120, 400),
-            olderPages: serverPages(40, 10)
-          })
-          const asked = jest
-            .spyOn(pane.repository, 'fetchFirstMessageId')
-            .mockRejectedValue(new Error('offline'))
-          const older = jest.spyOn(pane.repository, 'saveOlderMessages')
-
-          expect(await screen.findByRole('alert')).toBeTruthy()
-          await pane.settled()
-          await pane.settled()
-
-          // The address no longer holds the date
-          expect(
-            mockAddressWrites.some(
-              write => !new URLSearchParams(write).has('date')
-            )
-          ).toBe(true)
-          expect(asked).toHaveBeenCalledTimes(1)
-          expect(older).not.toHaveBeenCalled()
-        },
-        SLOWER
-      )
-
-      it(
-        '« Jump to the beginning » when the server names no message lands on the oldest message held',
-        async () => {
-          const { eventId } = await goToDate(
-            { messages: daily(120, 20), olderPages: serverPages(2, 10) },
-            '1970-01-01',
-            repository => {
-              jest
-                .spyOn(repository, 'fetchFirstMessageId')
-                .mockResolvedValue(null)
-            }
-          )
-
-          expect(eventId).toBe('$m20')
-          expect(await screen.findByText('m20')).toBeTruthy()
-        },
-        SLOWER
-      )
-
-      it(
-        'a date far back lands on its message, held in memory, without the server',
-        async () => {
-          const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
-          const { pane, older, eventId } = await goToDate(
-            { messages: daily(200) },
-            dayOf(10)
-          )
-
-          expect(eventId).toBe('$m10')
-          expect(await screen.findByText('m10')).toBeTruthy()
-          await pane.settled()
-          await waitFor(() => {
-            expect(scrolledTo(shown, '$m10')).toBe(true)
-          })
-          expect(older).not.toHaveBeenCalled()
-        },
-        SLOWER
-      )
-
-      it(
-        'a date far back still gets its 20 pages of the server, whatever memory holds',
-        async () => {
-          const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
-          // 21 pages of 2 on the server, 120 held: the day of m2 is 20
-          // pages back, past what memory holds
-          const { older, eventId } = await goToDate(
-            { messages: daily(120, 42), olderPages: serverPages(21, 2) },
-            dayOf(2)
-          )
-
-          // The first message of that day, not one of a later day
-          expect(eventId).toBe('$m2')
-          expect(older).toHaveBeenCalledTimes(20)
-          expect(await screen.findByText('m2')).toBeTruthy()
-          await waitFor(() => {
-            expect(scrolledTo(shown, '$m2')).toBe(true)
-          })
-        },
-        SLOWER
-      )
-
-      it(
-        'a link to a message held in memory shows it at once, without a view far back',
-        async () => {
-          const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
-          const pane = await openHolding({ messages: held(200) })
-          const read = jest.spyOn(pane.repository, 'fetchRoomMessages')
-          const older = jest.spyOn(pane.repository, 'saveOlderMessages')
-
-          // A search result, a pin, a link of `?event=`
-          pane.follow('$m10')
-
-          expect(await screen.findByText('m10')).toBeTruthy()
-          await waitFor(() => {
-            expect(scrolledTo(shown, '$m10')).toBe(true)
-          })
-          await pane.settled()
-          expect(anchoredReads(read)).toEqual([])
-          expect(older).not.toHaveBeenCalled()
-          // The latest messages stay under it
-          expect(shows('m199')).toBe(true)
-        },
-        SLOWER
-      )
-
-      it(
-        'a link to a message not held reads the view around it, then « Jump to latest » shows the latest page only',
-        async () => {
-          const pane = await openHolding({
-            messages: held(200, 100),
-            olderPages: [held(30), held(30, 30), held(40, 60)]
-          })
-          const read = jest.spyOn(pane.repository, 'fetchRoomMessages')
-
-          pane.follow('$m5')
-
-          // The view far back of D605, as today
-          expect(await screen.findByText('m5')).toBeTruthy()
-          expect(anchoredReads(read)).toContain('$m5')
-          fireEvent.click(await screen.findByTestId('jump-to-latest'))
-
-          expect(await screen.findByText('m299')).toBeTruthy()
-          await pane.settled()
-          expect(shows('m5')).toBe(false)
-          expect(shows('m250')).toBe(true)
-          expect(shows('m249')).toBe(false)
-          expect(bubbles()).toBe(PAGE)
-        },
-        SLOWER
-      )
-
-      it(
-        'a message the view far back brings late is still highlighted two seconds after it shows (#1203)',
-        async () => {
-          jest.useFakeTimers({ advanceTimers: true })
-          try {
-            const pane = await openHolding({
-              messages: held(200, 100),
-              olderPages: [held(30), held(30, 30), held(40, 60)]
-            })
-            const repository = pane.repository
-            const real = repository.fetchRoomMessages.bind(repository)
-            // The view around the message takes 3 s to come
-            jest
-              .spyOn(repository, 'fetchRoomMessages')
-              .mockImplementation(async (...args) => {
-                if (args[1] !== undefined) {
-                  await new Promise(resolve => setTimeout(resolve, 3000))
-                }
-                return real(...args)
-              })
-            const marked = (): boolean =>
-              screen
-                .queryByText('m5')
-                ?.closest('[data-message]')
-                ?.hasAttribute('data-highlighted') === true
-            const after = async (ms: number): Promise<void> => {
-              await act(async () => {
-                await jest.advanceTimersByTimeAsync(ms)
-              })
-            }
-
-            pane.follow('$m5')
-            await after(3100)
-            expect(await screen.findByText('m5')).toBeTruthy()
-            await after(1000)
-
-            // 1 s after it shows: the 2 s are not over
-            expect(marked()).toBe(true)
-            await after(2000)
-            expect(marked()).toBe(false)
-          } finally {
-            jest.useRealTimers()
-          }
-        },
-        SLOWER
-      )
-
-      it(
-        '« Load earlier » goes on with the server once memory is shown, until the room has no older history',
-        async () => {
-          const pane = await openHolding({
-            messages: held(100, 20),
-            olderPages: [held(10), held(10, 10)],
-            events: ROOM_EVENTS
-          })
-          const older = jest.spyOn(pane.repository, 'saveOlderMessages')
-
-          for (let click = 0; click < 6 && earlierButton(); click += 1) {
-            fireEvent.click(screen.getByText('chat.older'))
-            await pane.settled()
-          }
-
-          // Every page of the server read, the oldest message shown
-          expect(older).toHaveBeenCalledTimes(2)
-          expect(shows('m0')).toBe(true)
-          expect(shows('m10')).toBe(true)
-          expect(screen.getByText(/^roomLine\.created/)).toBeTruthy()
-          expect(earlierButton()).toBeNull()
-        },
-        SLOWER
-      )
     })
   })
 })

@@ -29,7 +29,10 @@ export function describeLastMessage(
   t: ReturnType<typeof useI18n>['t'],
   lang: string,
   clock: ClockFormat = readDisplayPreferences().clock
-): Pick<RoomRowProps, 'sender' | 'preview' | 'tick' | 'media'> {
+): Pick<
+  RoomRowProps,
+  'sender' | 'preview' | 'isPreviewPlain' | 'tick' | 'media'
+> {
   // A space is no conversation in Chat alone: its card no longer shows the
   // messages of its room, nor does its row (D170)
   if (entry.room.isSpace) return {}
@@ -65,6 +68,7 @@ export function describeLastMessage(
         : last.kind === 'text'
           ? last.text
           : last.text || t(`rooms.preview.${last.kind}`),
+    ...(last.isFileName && !last.isEmote ? { isPreviewPlain: true } : {}),
     tick: last.tick
       ? { isRead: last.tick === 'read', label: t(`chat.${last.tick}`) }
       : undefined

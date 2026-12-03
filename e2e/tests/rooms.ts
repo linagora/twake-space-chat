@@ -479,7 +479,7 @@ export async function bobReadsRoomType(roomId: string): Promise<string | null> {
 }
 
 /** Bob sends an event of `type` in the room; its id. */
-async function bobSends(
+export async function bobSends(
   roomId: string,
   type: string,
   content: Record<string, unknown>
@@ -852,6 +852,31 @@ export async function bobMentionsAlice(
       msgtype: 'm.text',
       body: text,
       'm.mentions': { user_ids: [`@${user}:localhost`] }
+    }
+  )
+  return json.event_id as string
+}
+
+/**
+ * Bob names everyone (`m.mentions.room`), in plain text or, with `html`, in
+ * formatted text; with `mentions: false` he leaves `m.mentions` out, as an
+ * older client does.
+ */
+export async function bobMentionsRoom(
+  roomId: string,
+  body: string,
+  { html, mentions = true }: { html?: string; mentions?: boolean } = {}
+): Promise<string> {
+  sequence += 1
+  const json = await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/e2e${String(Date.now())}${String(sequence)}`,
+    await login('bob'),
+    {
+      msgtype: 'm.text',
+      body,
+      ...(html && { format: 'org.matrix.custom.html', formatted_body: html }),
+      ...(mentions && { 'm.mentions': { room: true } })
     }
   )
   return json.event_id as string

@@ -29,7 +29,7 @@ function readRemembered(accountKey: string): ComposerStyle {
  * classic composer never sees the new one flash. `new` when nothing is kept.
  * An effect writes the style back whenever the query data changes.
  *
- * Used by: ConversationComposer, CannotPost, ComposerStyleSetting.
+ * Used by: ConversationComposer, DisabledComposer, ComposerStyleSetting.
  */
 export function useComposerStyle(): ComposerStyle {
   const { app, accountKey } = useChatApp()

@@ -48,7 +48,9 @@ const marked = (text: string, pattern: RegExp | null | undefined): string =>
         .split(pattern)
         .map((piece, index) =>
           index % 2 === 1
-            ? `<span data-mention="">${escape(piece)}</span>`
+            ? // « @ » before a name is drawn by CSS (mentionPill.ts), never
+              // doubled on a piece that starts with « @ » or « # »
+              `<span data-mention="${/^[@#]/.test(piece) ? '' : '@'}">${escape(piece)}</span>`
             : escape(piece)
         )
         .join('')

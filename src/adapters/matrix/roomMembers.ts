@@ -39,7 +39,7 @@ const loading = new WeakMap<Room, Promise<void>>()
  * `strict` (the Members tab) rejects instead, and never takes a partial list
  * for the full one (#1361).
  */
-async function loadedRoom(
+export async function loadedRoom(
   client: MatrixClient,
   roomId: string,
   strict = false

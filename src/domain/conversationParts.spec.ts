@@ -39,6 +39,8 @@ const cardFacts = (
 const footerFacts = (over: Partial<FooterFacts> = {}): FooterFacts => ({
   hasView: true,
   isAbsent: false,
+  isSettled: true,
+  isOutside: false,
   isLanding: false,
   isPeerGone: false,
   isPeerBlocked: false,
@@ -194,6 +196,34 @@ describe('footerOf', () => {
     })
   })
 
+  describe('while the room is awaited', () => {
+    // The head shows its skeleton meanwhile: the composer keeps its place,
+    // disabled, so that nothing jumps when the room comes
+    const awaited = (over: Partial<FooterFacts> = {}): FooterFacts =>
+      footerFacts({
+        hasView: false,
+        isAbsent: true,
+        isSettled: false,
+        isOutside: false,
+        mayPost: false,
+        ...over
+      })
+
+    it('the composer stays, disabled, with its usual placeholder', () => {
+      expect(footerOf(awaited())).toEqual({ kind: 'waiting' })
+    })
+
+    it('a query not answered yet (undefined view): as ever, no disabled flash', () => {
+      expect(footerOf(awaited({ isAbsent: false, mayPost: true }))).toEqual({
+        kind: 'composer'
+      })
+    })
+
+    it('once the room has had its time: nothing (D166)', () => {
+      expect(footerOf(awaited({ isSettled: true }))).toBeNull()
+    })
+  })
+
   describe('where the user may not post', () => {
     const closed = (over: Partial<FooterFacts>): Partial<FooterFacts> => ({
       mayPost: false,
@@ -215,7 +245,15 @@ describe('footerOf', () => {
 
     it.each<[string, Partial<FooterFacts>]>([
       ['a room that is not there (D166)', { isAbsent: true }],
-      ['a space, which has its landing', { isLanding: true }]
+      [
+        'a room the user is not in, its preview read (D166)',
+        { isAbsent: true, isSettled: false, isOutside: true }
+      ],
+      ['a space, which has its landing', { isLanding: true }],
+      [
+        'a space, while its room is awaited (D170)',
+        { isAbsent: true, isSettled: false, isLanding: true }
+      ]
     ])('%s: nothing', (_, over) => {
       expect(footerOf(footerFacts(closed(over)))).toBeNull()
     })

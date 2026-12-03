@@ -107,7 +107,7 @@ const ADAPTERS_IMPORTS = {
   patterns: [...ADAPTERS_PATTERNS, MATRIX_ONLY_IN_ITS_ADAPTER]
 }
 
-const FORBIDDEN_SYNTAX = [
+const BASE_SYNTAX = [
   {
     selector: 'ExportDefaultDeclaration',
     message: 'Named exports only (twake-javascript-conventions).'
@@ -122,6 +122,17 @@ const FORBIDDEN_SYNTAX = [
     message: 'No `as unknown as T`: fix the type model instead.'
   }
 ]
+
+// Apart so that ds/skipOffScreen.ts and the specs, which write the value, keep
+// the rest
+const SKIP_OFF_SCREEN = {
+  selector:
+    'Property:matches([key.name="contentVisibility"], [key.value=/^content-?visibility$/i])',
+  message:
+    'Use skipOffScreen() of ds/skipOffScreen: an older Safari makes a list jump when the page is zoomed out.'
+}
+
+const FORBIDDEN_SYNTAX = [...BASE_SYNTAX, SKIP_OFF_SCREEN]
 
 // A failure that vanishes leaves nothing to read in the field (issue 738):
 // use the error (report it, map it to a code with its cause) or say why it
@@ -361,6 +372,16 @@ export default defineConfig(
     // Queries are typed by queryOptions: that is their contract
     files: ['src/ui/queries.ts'],
     rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
+  },
+  {
+    // The one place that writes `contentVisibility`, and the specs that expect
+    // it with their helper
+    files: [
+      'src/ds/skipOffScreen.ts',
+      'src/ds/**/*.skipOffScreen.spec.tsx',
+      'src/test/skippedOffScreen.ts'
+    ],
+    rules: { 'no-restricted-syntax': ['error', ...BASE_SYNTAX] }
   },
   {
     // Tool configuration files: their tools expect a default export
