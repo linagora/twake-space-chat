@@ -446,6 +446,47 @@ test('a chip does not make the line taller, and the code card has room around it
   expect(gaps[1]).toBe(8)
 })
 
+// A colleague typed a list with indented sub-items in Chat: the indentation
+// was lost and they sent it from Element. The nested list now shows in the
+// message and goes out as nested ul / li.
+test('typing a list with indented sub-items sends a nested list', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Nested list ${String(Date.now())}`
+  const roomId = await createRoom(name, 'nested lists')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const input = screen.getByTestId('composer-input')
+  await input.click()
+  const lines = [
+    '- *Question one*',
+    '  - answer one',
+    '- *Question two*',
+    '  - answer two'
+  ]
+  for (const [index, line] of lines.entries()) {
+    if (index > 0) await browser.keyboard.press('Shift+Enter')
+    await browser.keyboard.type(line)
+  }
+  await screen.getByTestId('composer-send').click()
+
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: 'answer two' })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+  // Two items in the outer list, each holding a list of its own answer
+  await expect(message.getByRole('list')).toHaveCount(3)
+  await expect(message.getByRole('listitem')).toHaveCount(4)
+  const outer = message.getByRole('list').first()
+  await expect(outer.getByRole('list')).toHaveCount(2)
+  await expect(outer.getByRole('listitem').first()).toContainText('answer one')
+  await expect
+    .poll(async () => (await bobReadsLastContent(roomId)).formatted_body)
+    .toBe(
+      '<ul><li><em>Question one</em><ul><li>answer one</li></ul></li>' +
+        '<li><em>Question two</em><ul><li>answer two</li></ul></li></ul>'
+    )
+})
+
 // Clément, 2026-12-03: a table that has to be scrolled cannot be understood.
 // A message with a table may be as wide as the column allows (a message
 // without one keeps its width), and each table opens in a window as a code

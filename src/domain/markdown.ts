@@ -7,8 +7,9 @@
  * and # headings (one to six, each line its own).
  * The text is escaped first: nothing typed becomes a tag of its own.
  *
- * ponytail: a subset, line by line; CommonMark (tables, nesting)
- * through a library if users write more than chat Markdown
+ * ponytail: a subset, line by line; lists nest by indentation, quotes and
+ * tables do not; CommonMark through a library if users write more than chat
+ * Markdown
  */
 
 const HTML_ESCAPES: Record<string, string> = {
@@ -53,21 +54,72 @@ function inline(escaped: string): string {
 }
 
 interface Block {
-  kind: 'quote' | 'ul' | 'ol' | 'heading' | 'text'
+  kind: 'quote' | 'list' | 'heading' | 'text'
   lines: string[]
 }
 
 const QUOTE = /^&gt; ?/
-const BULLET = /^[-*] +/
-const NUMBER = /^\d+[.)] +/
+// An item: its indentation, its marker, its text
+const ITEM = /^([ \t]*)([-*]|\d+[.)]) +(.*)$/
+// Nested from this many columns more than the item above (a tab is 4)
+const NEST_AT = 2
+const MAX_DEPTH = 100
 const HEADING = /^#{1,6} +(?=\S)/
 
-function kindOf(escapedLine: string): Block['kind'] {
+function kindOf(escapedLine: string, last?: Block): Block['kind'] {
   if (QUOTE.test(escapedLine)) return 'quote'
-  if (BULLET.test(escapedLine)) return 'ul'
-  if (NUMBER.test(escapedLine)) return 'ol'
+  if (ITEM.test(escapedLine)) return 'list'
   if (HEADING.test(escapedLine)) return 'heading'
+  // An indented line after an item goes on with it
+  if (last?.kind === 'list' && /^[ \t]+\S/.test(escapedLine)) return 'list'
   return 'text'
+}
+
+const columns = (indent: string): number =>
+  indent.length + 3 * (indent.split('\t').length - 1)
+
+interface Level {
+  indent: number
+  tag: 'ul' | 'ol'
+}
+
+/** The tags that put an item of `indent` in the open levels, `open` updated. */
+function placeItem(open: Level[], indent: number, tag: Level['tag']): string {
+  const top = open.at(-1)
+  if (!top || (indent >= top.indent + NEST_AT && open.length < MAX_DEPTH)) {
+    open.push({ indent, tag })
+    return `<${tag}>`
+  }
+  let html = ''
+  let level = top
+  while (open.length > 1 && level.indent > indent) {
+    html += `</li></${level.tag}>`
+    open.pop()
+    level = open.at(-1) ?? level
+  }
+  html += '</li>'
+  if (level.tag !== tag) {
+    html += `</${level.tag}><${tag}>`
+    level.tag = tag
+  }
+  return html
+}
+
+/** The lines of a list block as nested lists, by indentation. */
+function renderList(lines: string[]): string {
+  const open: Level[] = []
+  let html = ''
+  for (const line of lines) {
+    const item = ITEM.exec(line)
+    if (!item) {
+      html += `<br>${inline(line.trim())}`
+      continue
+    }
+    const tag = /^[-*]/.test(item[2] ?? '') ? 'ul' : 'ol'
+    html += placeItem(open, columns(item[1] ?? ''), tag)
+    html += `<li>${inline(item[3] ?? '')}`
+  }
+  return html + open.reduceRight((end, { tag }) => `${end}</li></${tag}>`, '')
 }
 
 function renderBlock(block: Block): string {
@@ -76,14 +128,8 @@ function renderBlock(block: Block): string {
       return `<blockquote>${block.lines
         .map(line => inline(line.replace(QUOTE, '')))
         .join('<br>')}</blockquote>`
-    case 'ul':
-    case 'ol':
-      return `<${block.kind}>${block.lines
-        .map(
-          line =>
-            `<li>${inline(line.replace(BULLET, '').replace(NUMBER, ''))}</li>`
-        )
-        .join('')}</${block.kind}>`
+    case 'list':
+      return renderList(block.lines)
     case 'heading':
       return block.lines
         .map(line => {
@@ -147,8 +193,8 @@ export function markdownToHtml(text: string): string | null {
       }
     }
     const escaped = escapeHtml(line)
-    const kind = kindOf(escaped)
     const last = blocks.at(-1)
+    const kind = kindOf(escaped, last)
     if (last?.kind === kind) last.lines.push(escaped)
     else blocks.push({ kind, lines: [escaped] })
   }
