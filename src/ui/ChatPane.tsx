@@ -325,6 +325,8 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
           footer={footerOf({
             hasView: Boolean(room.view),
             isAbsent: room.view === null,
+            isSettled: room.isSettled,
+            isOutside: room.isOutside,
             isLanding: room.isLanding,
             isPeerGone: room.isPeerGone,
             isPeerBlocked: room.isPeerBlocked,

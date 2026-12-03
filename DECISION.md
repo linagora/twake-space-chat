@@ -11933,3 +11933,12 @@ On Safari 18.3.1 the room list of a user jumped by about 10 px at nearly every f
 - Measured in the app, Safari 18.3.1, CSS zoom 0.85, scroll positions that jump before and after: rooms 5/40 and 0/40, messages 4/40 and 0/40, emojis 3/40 and 0/40. With the real page zoom, on a minimal page: rows 2/18 and 0/18, bubbles 4/18 and 0/18.
 - **Cost**: there every row is laid out (500 at most, D527). A forced reflow of 337 rows took 23 to 31 ms with skipping and 25 to 32 ms without, in WebKit 18.4 on a busy Mac; the first mount was not measured, nor the cost for the messages and the emojis.
 - **Not tested**: Safari 18.5 and 18.6 as Apple ships them (the WebKit 18.5 of Playwright is sound): if they lack `anchor-name`, they skip nothing either. Nor Safari 16 and 17, nor the page zoom of Firefox. Drop the rule once Safari before 26 is no longer supported.
+
+## D879. The composer keeps its place while a room is awaited (asked by Clément, 2026-12-03: « trouver les bottleneck et essayer de les corriger »; updates D166)
+
+- **Was**: on a reload in a room, the view is null before the first sync. The footer took it for a room that is not there and drew no composer, while the head waited with its skeleton: the conversation jumped twice by 120 px.
+- **Now**: `footerOf` waits as the head does (`isSettled`, `isOutside`). Meanwhile the composer is drawn disabled, with its usual hint: nobody writes to a room the app does not know yet. The real composer mounts when the room comes, with its draft and its focus.
+- **Unchanged**: no composer in a room that is really absent or that the user is not in (D166), nor on the landing of a space (D170).
+- **Measured** (production images): layout shift of a reload 0.18 to 0.21 before, 0.10 to 0.12 after in text rooms; a room of images stays near 0.5, its album is another matter.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/domain/conversationParts.ts`, `src/ui/ChatPane.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `conversationParts.spec.ts`, `ChatPane.spec.tsx`; e2e `composer-kept.e2e.ts` (nightly).

@@ -346,6 +346,22 @@ loads every page on the way (166 `/messages`, about 2.5 GB of heap), as
 scrolling up does: the list is not windowed. `tests/perf-pin-jump.e2e.ts`
 (tag `perf`) checks 1 500 ms and a heap under 190 MB at the latest view.
 
+## The layout shift of a reload in a room
+
+Reloading on `/rooms/:id`, the composer showed, went away while the room was
+awaited, then came back with the messages: the conversation jumped twice by
+120 px. It now keeps its place, disabled, under the skeleton. Production
+images, two rounds, with and without 80 ms per request, sum of the layout
+shifts up to 5 s after the first message (2026-12-03, good is under 0.1):
+
+| Reload in           | Before         | After          |
+| ------------------- | -------------- | -------------- |
+| A text room (three) | 0.183 to 0.208 | 0.098 to 0.117 |
+| A room of images    | 0.475 to 0.508 | 0.462 to 0.505 |
+
+What is left in a text room is the skeleton replaced by the messages. In the
+room of images it is the album (an entry of 0.29), not touched.
+
 ## Every action, under load
 
 `scripts/perf-bench/` times every page and action of the app in a real

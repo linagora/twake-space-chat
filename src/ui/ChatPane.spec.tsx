@@ -179,6 +179,11 @@ interface Seed {
   syncState?: 'initial' | 'ready'
   /** The view of the room is still being read: its query never answers. */
   isViewPending?: boolean
+  /**
+   * The sync has not brought the room yet: the view answers « not there »
+   * (null) until `arrive`, which also ends the first sync.
+   */
+  isRoomLate?: boolean
   /** The timeline is still being read: it answers at the first `receive`. */
   isTimelinePending?: boolean
   deletedBefore?: number
@@ -218,6 +223,8 @@ interface Pane {
   receive: (messages: readonly Message[]) => Promise<void>
   /** The address now links to this message, or to none. */
   follow: (focusEventId: string | null) => void
+  /** The room comes (needs `isRoomLate`), as a sync would bring it. */
+  arrive: () => Promise<void>
   /** The user joins the call of the room (needs `hasCalls`). */
   joinCall: () => Promise<void>
   /** The user goes to another room and comes back: the pane opens again. */
@@ -244,6 +251,12 @@ function renderPane(seed: Seed, props: PaneProps = {}): Pane {
   repository.syncState = seed.syncState ?? 'ready'
   if (seed.isViewPending) {
     repository.fetchRoomInfo = () => new Promise(() => undefined)
+  }
+  let hasArrived = !seed.isRoomLate
+  if (seed.isRoomLate) {
+    const readInfo = repository.fetchRoomInfo.bind(repository)
+    repository.fetchRoomInfo = roomId =>
+      hasArrived ? readInfo(roomId) : Promise.resolve(null)
   }
   let releaseTimeline = (): void => undefined
   if (seed.isTimelinePending) {
@@ -363,6 +376,11 @@ function renderPane(seed: Seed, props: PaneProps = {}): Pane {
     receive: async messages => {
       served.splice(0, served.length, ...messages)
       releaseTimeline()
+      await act(() => client.invalidateQueries())
+    },
+    arrive: async () => {
+      hasArrived = true
+      repository.syncState = 'ready'
       await act(() => client.invalidateQueries())
     },
     joinCall: async () => {
@@ -839,6 +857,71 @@ describe('ChatPane', () => {
       expect(screen.queryByTestId('cannot-post')).toBeNull()
     })
 
+    describe('the composer keeps its place under the skeleton', () => {
+      /** Every composer field the page has drawn, away or there, in order. */
+      function watchComposer(): { seen: () => string[] } {
+        const seen: string[] = []
+        const note = (): void => {
+          const field = composerField()
+          const state =
+            field === null
+              ? 'absent'
+              : field.getAttribute('aria-disabled') === 'true'
+                ? 'disabled'
+                : 'enabled'
+          if (seen[seen.length - 1] !== state) seen.push(state)
+        }
+        const observer = new MutationObserver(note)
+        observer.observe(document.body, {
+          subtree: true,
+          childList: true,
+          attributes: true
+        })
+        note()
+        return { seen: () => seen }
+      }
+
+      it('is disabled, with its usual placeholder, while the room is awaited, and enabled when it comes', async () => {
+        const pane = renderPane({
+          room: channel(),
+          info: anInfo(),
+          isRoomLate: true,
+          syncState: 'initial'
+        })
+        const composer = watchComposer()
+
+        expect(await screen.findByTestId('chat-loading')).toBeTruthy()
+        await pane.settled()
+        expect(composerField()).not.toBeNull()
+        expect(composerField()?.getAttribute('aria-disabled')).toBe('true')
+        expect(screen.queryByTestId('cannot-post')).toBeNull()
+
+        await pane.arrive()
+        await opened()
+        await waitFor(() => {
+          expect(composerField()?.getAttribute('aria-disabled')).toBeNull()
+        })
+        // Never away between the first render and the room: no flash
+        expect(composer.seen()).not.toContain('absent')
+        expect(screen.queryByTestId('chat-loading')).toBeNull()
+      })
+
+      it('goes away once the room is really absent: settled, no composer (D166)', async () => {
+        jest.useFakeTimers()
+        renderPane({ isRoomLate: true })
+        await act(() => jest.advanceTimersByTimeAsync(100))
+        expect(screen.getByTestId('chat-loading')).toBeTruthy()
+        expect(composerField()).not.toBeNull()
+        expect(composerField()?.getAttribute('aria-disabled')).toBe('true')
+
+        await act(() => jest.advanceTimersByTimeAsync(4000))
+
+        expect(screen.getByTestId('room-unavailable')).toBeTruthy()
+        expect(composerField()).toBeNull()
+        expect(screen.queryByTestId('cannot-post')).toBeNull()
+      })
+    })
+
     it('previews a room the user is not in at once, without a wait', async () => {
       renderPane({ syncState: 'initial', isPublicOutside: true })
 
@@ -847,6 +930,8 @@ describe('ChatPane', () => {
       expect(
         screen.getByRole('heading', { level: 1, name: 'Outside' })
       ).toBeTruthy()
+      // Outside: no composer, not even a disabled one (D166)
+      expect(composerField()).toBeNull()
     })
   })
 
@@ -1418,6 +1503,49 @@ describe('ChatPane', () => {
       expect((await screen.findByTestId('composer-problem')).textContent).toBe(
         'chat.notReady'
       )
+    })
+  })
+
+  describe('a voice message', () => {
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'mediaDevices')
+      Reflect.deleteProperty(globalThis, 'MediaRecorder')
+    })
+
+    it('shows the recording bar in place of the composer, and gives the composer back on cancel', async () => {
+      class Recorder {
+        static isTypeSupported = (): boolean => true
+        mimeType = 'audio/webm'
+        stream = { getTracks: (): unknown[] => [] }
+        addEventListener = (): void => undefined
+        start = (): void => undefined
+        stop = (): void => undefined
+      }
+      Object.defineProperty(globalThis, 'MediaRecorder', {
+        value: Recorder,
+        configurable: true
+      })
+      Object.defineProperty(navigator, 'mediaDevices', {
+        value: { getUserMedia: () => Promise.resolve({}) },
+        configurable: true
+      })
+      renderPane({
+        room: channel(),
+        info: anInfo(),
+        messages: [aMessage()]
+      })
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'voice.record' })
+      )
+
+      const bar = await screen.findByTestId('voice-recorder')
+      expect(composerField()).toBeNull()
+      fireEvent.click(within(bar).getByTestId('voice-cancel'))
+      await waitFor(() => {
+        expect(screen.queryByTestId('voice-recorder')).toBeNull()
+      })
+      expect(composerField()).toBeTruthy()
     })
   })
 
