@@ -12051,3 +12051,16 @@ On ng, people are thrown out of calls at random.
 - **Limit**: the cause of the drops in group calls is not known yet; `call_disconnected` is there to find it.
 - **Matrix spec** (D418): MSC4140 as the SDK uses it, nothing new.
 - `src/application/useCases/callSession.ts`, `src/adapters/livekit/LiveKitCallMedia.ts`, `src/application/ports/CallMedia.ts`, `src/application/analytics/events.ts`, `docs/analytics.md`.
+
+## D887. A table of a message is read in full: wider bubble, expand button (colleague feedback, asked by Clément, 2026-12-03; completes D656, D863)
+
+A table that has to be scrolled cannot be understood. Full screen for all the Markdown was refused: everything is Markdown. So: tables only.
+
+- **Width**: the bubble of a message with a table may take the width of the column, in CSS alone (`:has([data-table-scroll])`). A message without a table keeps its cap. Measured at 1440 px: 524 px before, 864 px after. On a touch screen the bubble also takes the place of the hover toolbar, which is then out of the flow and still shown on keyboard focus.
+- **Expand button**: one per table, on hover, on keyboard focus, always on a touch screen. It opens the table in the window of the code block (`ExpandWindow`, shared), without Copy; the header row stays in view. The content is the sanitised HTML of the message.
+- **Safety**: the place of the button comes from the sanitiser (`data-table-slot`), which refuses that attribute in what a sender writes.
+- **Lesson turned into a check**: the styles of the window are an `sx` array, not a spread (a rule with the same key replaced a shared one twice); a spec compares the cells of the message and of the window.
+- **Performance**: 162 bubbles, 3200 DOM changes, median of 6 runs: 1256 ms of style with the `:has()` rules, 1236 ms without, within the noise.
+- **Limits**: with a mouse the button covers the top right corner of the table while hovered, as on a code block. At 769 px with a mouse, and at 360 px, the bubble is no wider than a plain one: the window is the way. On touch a 36 px row above each table holds the button. A table wider than the window still scrolls in it.
+- **Matrix spec** (D418): not concerned, rendering only.
+- `src/ds/RichText/` (`TableExpand`, `ExpandWindow`, `Expansions`, `formattedStyles`, `tableStyles`, `sanitizeMessageHtml`), `src/ds/MessageBubble/MessageBubble.tsx`; specs `RichText.spec.tsx`, `MessageItem.tableExpand.spec.tsx`, `tableExpand.spec.ts`; e2e `formatting.e2e.ts` (nightly).
