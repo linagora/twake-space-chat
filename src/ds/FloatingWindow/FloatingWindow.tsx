@@ -199,7 +199,13 @@ export function FloatingWindow({
               height: 'auto',
               // Full screen: the default cap holds
               [FIELD_MAX_VAR]: '60dvh',
-              borderRadius: 0
+              borderRadius: 0,
+              // The whole screen: clear of the notch and the rounded corners
+              // (D634; 0 elsewhere). No bottom inset: the composer keeps
+              // clear of the home bar itself
+              paddingTop: 'env(safe-area-inset-top, 0px)',
+              paddingRight: 'env(safe-area-inset-right, 0px)',
+              paddingLeft: 'env(safe-area-inset-left, 0px)'
             }
       }}
     >

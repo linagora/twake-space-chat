@@ -52,7 +52,9 @@ export function MiniPlayer(): ReactElement | null {
       sx={{
         position: 'fixed',
         // Above the composer, at the bottom right of the page
-        inset: 'auto 16px 96px auto',
+        // and clear of the notch and the home bar (D634; 0 elsewhere)
+        inset:
+          'auto calc(16px + env(safe-area-inset-right, 0px)) calc(96px + env(safe-area-inset-bottom, 0px)) auto',
         width: 'min(320px, calc(100vw - 32px))',
         aspectRatio: String(video.ratio),
         zIndex: theme => theme.zIndex.drawer + 1,

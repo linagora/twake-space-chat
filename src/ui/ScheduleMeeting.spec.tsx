@@ -26,6 +26,7 @@ import { InMemoryMeetingScheduler } from '@/test/fakes/InMemoryMeetingScheduler'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { linkTo, stubTabs } from '@/test/stubTabs'
+import { withToasts } from '@/test/withToasts'
 
 import { ChatPane } from './ChatPane'
 import { ChatAppProvider } from './chatAppContext'
@@ -179,18 +180,20 @@ function renderPane(seed: Seed = {}): Pane {
               twakeCalendarUrl: calendarUrl
             }}
           >
-            <ChatPane
-              roomId={ROOM}
-              isInfoOpen={false}
-              onToggleInfo={() => undefined}
-              onSearch={() => undefined}
-              onOpenThread={() => undefined}
-              onOpenProfile={() => undefined}
-              focusEventId={null}
-              isListFolded={false}
-              onToggleList={() => undefined}
-              isEmbedded={false}
-            />
+            {withToasts(
+              <ChatPane
+                roomId={ROOM}
+                isInfoOpen={false}
+                onToggleInfo={() => undefined}
+                onSearch={() => undefined}
+                onOpenThread={() => undefined}
+                onOpenProfile={() => undefined}
+                focusEventId={null}
+                isListFolded={false}
+                onToggleList={() => undefined}
+                isEmbedded={false}
+              />
+            )}
           </ChatAppProvider>
         </QueryClientProvider>
       </I18nProvider>
@@ -1013,6 +1016,43 @@ describe('Schedule a meeting from the composer', () => {
       expect(screen.getByText(UNAVAILABLE)).toBeTruthy()
     })
 
+    // Twake-mui's Snackbar hides itself after 2 s: the link would go before
+    // it is read. It goes through the toast host (D636): it stays until closed.
+    it('keeps the link to the form past the 2 s of a default toast', async () => {
+      stubTabs(true)
+      const { scheduler } = renderPane()
+      await openMeetingForm(scheduler)
+      await fromCalendar(() => {
+        scheduler.fail()
+      })
+      await waitFor(() => {
+        expect(linkTo(TAB)).toBe(true)
+      })
+
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 2400))
+      })
+
+      expect(linkTo(TAB)).toBe(true)
+      expect(screen.getByText(UNAVAILABLE)).toBeTruthy()
+    })
+
+    it('lets the user close the notice of the refused tab', async () => {
+      stubTabs(true)
+      const { scheduler } = renderPane()
+      await openMeetingForm(scheduler)
+      await fromCalendar(() => {
+        scheduler.fail()
+      })
+      await screen.findByText(UNAVAILABLE)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+      await waitFor(() => {
+        expect(screen.queryByText(UNAVAILABLE)).toBeNull()
+      })
+    })
+
     it('opens an empty form in the tab when nobody could be read', async () => {
       const tabs = stubTabs()
       const { scheduler } = renderPane({
@@ -1144,6 +1184,23 @@ describe('Schedule a meeting from the composer', () => {
 
       await screen.findByRole('alert')
       expect(within(dialog).queryByText(ATTENDEES_UNAVAILABLE)).toBeNull()
+    })
+
+    it('keeps the toast past the 2 s of a default toast', async () => {
+      const { directory, scheduler } = renderPane()
+      jest
+        .spyOn(directory, 'fetchAddressBook')
+        .mockRejectedValue(new Error('ToM answered 500'))
+
+      await openMeetingForm(scheduler)
+      await screen.findByRole('alert')
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 2400))
+      })
+
+      expect(screen.getByRole('alert').textContent).toContain(
+        ATTENDEES_UNAVAILABLE
+      )
     })
 
     it('closes the toast by its close button, the form still open', async () => {

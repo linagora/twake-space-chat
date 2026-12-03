@@ -133,7 +133,13 @@ function PhoneLink({
       >
         {number}
       </a>
-      <Menu open={anchor !== null} anchorEl={anchor} onClose={close}>
+      <Menu
+        open={anchor !== null}
+        anchorEl={anchor}
+        onClose={close}
+        // A right click: the menu is just there (D633)
+        transitionDuration={0}
+      >
         <MenuItem
           component="a"
           href={href}

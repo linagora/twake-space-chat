@@ -3,7 +3,7 @@
 // button opens a menu that does the same without dragging (WCAG 2.5.7). Its
 // bands stand in for it on a phone, and while the call is out of the tab.
 // Candidate for twake-ui.
-import { type ReactElement, type ReactNode, useState } from 'react'
+import { type ReactElement, type ReactNode, useRef, useState } from 'react'
 
 import {
   Alert,
@@ -22,6 +22,7 @@ import {
   COARSE_EDGES,
   EDGES,
   FINE_EDGES,
+  useGlide,
   useWindowDrag,
   type CallWindowRect,
   type WindowDragCallbacks
@@ -101,6 +102,7 @@ interface CallWindowProps extends WindowDragCallbacks {
  * `onDrag` answers where the window goes and `showAt` writes it to the DOM
  * through a ref, so React draws nothing during the drag (D629). On release
  * `onDone` hands the last rect to the parent, which commits it as `rect`.
+ * An action of the menu that moves the window glides there (`useGlide`).
  *
  * Used by: FloatingCall (`CallInWindow`).
  */
@@ -118,7 +120,18 @@ export function CallWindow({
 }: CallWindowProps): ReactElement {
   const theme = useTheme()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const { box, dragging } = useWindowDrag({ rect, onDrag, onDone })
+  // Where the window stood when a menu action was chosen, until `rect` follows
+  const glideFrom = useRef<CallWindowRect | null>(null)
+  const { box, dragging } = useWindowDrag({
+    rect,
+    onDrag,
+    onDone: (kind, next) => {
+      // A drag is no glide
+      glideFrom.current = null
+      onDone(kind, next)
+    }
+  })
+  useGlide(box, rect, glideFrom)
 
   return (
     <Box
@@ -239,6 +252,7 @@ export function CallWindow({
             data-testid={`call-window-${action.id}`}
             onClick={() => {
               setAnchor(null)
+              glideFrom.current = rect
               action.onClick()
             }}
           >

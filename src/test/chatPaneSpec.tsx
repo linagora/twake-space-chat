@@ -146,6 +146,8 @@ export interface Seed {
   isPinsPending?: boolean
   /** The presence of the people; none: no presence. */
   presence?: InMemoryPresence
+  /** Members whose identity changed (new device, new sign-in) and wait. */
+  changedIdentities?: readonly string[]
 }
 
 export interface PaneProps {
@@ -160,6 +162,8 @@ export interface PaneProps {
 export interface Pane {
   repository: InMemoryChatRepository
   analytics: InMemoryAnalytics
+  /** The encryption fake: `changedIdentities` shrinks as people are pinned. */
+  encryption: InMemoryEncryption
   /** The messages of the room are now these, as a sync would bring them. */
   receive: (messages: readonly Message[]) => Promise<void>
   /** The address now links to this message, or to none. */
@@ -248,10 +252,14 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
     return read()
   }
   const analytics = new InMemoryAnalytics()
+  const encryption = new InMemoryEncryption({ validKey: 'k' })
+  for (const userId of seed.changedIdentities ?? []) {
+    encryption.changedIdentities.add(userId)
+  }
   const app = createChatApp({
     ...chatPorts(repository),
     roomManagement,
-    encryption: new InMemoryEncryption({ validKey: 'k' }),
+    encryption,
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics,
     ...(seed.bot && { botProvisioning: new InMemoryBotProvisioning(seed.bot) }),
@@ -309,6 +317,7 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
   return {
     repository,
     analytics,
+    encryption,
     follow: focusEventId => {
       linked = focusEventId
       rerender(themed(tree(focusEventId)))

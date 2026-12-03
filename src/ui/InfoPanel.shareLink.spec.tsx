@@ -9,6 +9,7 @@ import { type RoomInfo } from '@/domain/message'
 import { type Room } from '@/domain/room'
 import { aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { entranceOf } from '@/test/motion'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 import { withToasts } from '@/test/withToasts'
 
@@ -179,6 +180,28 @@ it('the copy button of the share link copies the whole address', async () => {
 
   await screen.findByTestId('link-copied')
   expect(writeText).toHaveBeenCalledWith(LINK)
+})
+
+// D34: the icon arrives when it changes to « copied », never when the panel
+// opens (what is drawn with its room does not move)
+it('the copy icon does not animate when the panel opens', async () => {
+  setup()
+
+  expect(entranceOf(await screen.findByTestId('link-copy'))).toBeNull()
+})
+
+it('the copied tick arrives, in 150 ms, once the link is copied', async () => {
+  setup()
+
+  fireEvent.click(await screen.findByTestId('link-copy-button'))
+
+  expect(entranceOf(await screen.findByTestId('link-copied'))?.ms).toBe(150)
+})
+
+it('the public link icon does not animate when the panel opens', async () => {
+  setup({}, 'discussion', publicRoom)
+
+  expect(entranceOf(await screen.findByTestId('page-link-copy'))).toBeNull()
 })
 
 it('the copy button of the public link copies the whole address', async () => {
