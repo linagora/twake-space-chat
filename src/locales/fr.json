@@ -214,6 +214,8 @@
       "view": "Voir",
       "private": "Salon privé",
       "link": "Lien de salon",
+      "privateHint": "Demandez une invitation à un membre",
+      "linkHint": "Aperçu non chargé",
       "channel": "Canal",
       "space": "Espace",
       "broadcast": "Diffusion",

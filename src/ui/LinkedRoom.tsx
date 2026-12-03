@@ -1,16 +1,24 @@
 import { useQuery } from '@tanstack/react-query'
 import { type ReactElement, type ReactNode } from 'react'
 
+import { Link, Lock } from '@linagora/twake-icons'
+
 import { type ParsedPermalink } from '@/domain/permalink'
 import { type Room } from '@/domain/room'
 import { roomCardAction, type RoomCardAction } from '@/domain/roomLinkCard'
 import { type RoomPreview } from '@/domain/roomManagement'
-import { RoomLinkCard } from '@/ds/RoomLinkCard/RoomLinkCard'
+import { RoomLinkCard, RoomLinkMark } from '@/ds/RoomLinkCard/RoomLinkCard'
 
 import { PersonAvatar } from './PersonAvatar'
 import { useJoin } from './RoomUnavailable'
 import { useChatApp } from './chatAppContext'
-import { actionOf, detailsOf, factsOf, nameOf } from './linkedRoomFacts'
+import {
+  actionOf,
+  detailsOf,
+  factsOf,
+  nameOf,
+  type Facts
+} from './linkedRoomFacts'
 import { roomListQuery, roomPreviewQuery } from './queries'
 import { showToast } from './toasts'
 import { useI18n } from './useI18n'
@@ -193,6 +201,28 @@ function LinkedRoomCard({
   )
 }
 
+/** The picture of the room, else the neutral mark of a card with no facts. */
+function CardPicture({
+  facts,
+  name,
+  action
+}: {
+  facts: Facts | null
+  name: string
+  action: RoomCardAction
+}): ReactElement {
+  return facts ? (
+    <PersonAvatar
+      name={name}
+      mxcUrl={facts.avatarUrl}
+      size={AVATAR_SIZE}
+      inButton
+    />
+  ) : (
+    <RoomLinkMark icon={action === 'view' ? Link : Lock} />
+  )
+}
+
 /** The card of a room whose facts are read: its one button, its clicks. */
 function ResolvedCard({
   link,
@@ -227,16 +257,9 @@ function ResolvedCard({
           ? t('chat.roomCard.label', { name })
           : t('chat.roomCard.labelNeutral')
       }
-      avatar={
-        <PersonAvatar
-          name={name}
-          mxcUrl={facts?.avatarUrl ?? null}
-          size={AVATAR_SIZE}
-          inButton
-        />
-      }
+      avatar={<CardPicture facts={facts} name={name} action={action} />}
       name={name}
-      details={detailsOf(t, facts)}
+      details={detailsOf(t, facts, action)}
       topic={facts?.topic ?? undefined}
       {...actionOf(t, action)}
       onAction={act}

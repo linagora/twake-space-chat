@@ -159,6 +159,7 @@ describe('a link to a room in a message: the card', () => {
       expect(await shown.findByText('Club')).toBeTruthy()
       expect(shown.getByText(/Channel\s*·\s*12 members/)).toBeTruthy()
       expect(shown.getByText(TOPIC)).toBeTruthy()
+      expect(shown.queryByTestId('room-link-card-mark')).toBeNull()
       await settle()
       expect(
         screen
@@ -420,6 +421,17 @@ describe('a link to a room the reader is not in', () => {
     expect(screen.queryByTestId('room-link-card-action')).toBeNull()
   })
 
+  it('shows « Private room » with a neutral mark, not initials, and says what to do', async () => {
+    renderMessage(linkOf(SECRET))
+
+    const shown = within(await card())
+    await shown.findByText('Private room')
+    expect(shown.getByText('Ask a member to invite you')).toBeTruthy()
+    const mark = shown.getByTestId('room-link-card-mark')
+    expect(mark.closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(shown.queryByText('PR')).toBeNull()
+  })
+
   it('tells a failed join by a toast, and keeps the button', async () => {
     const { rooms } = renderMessage(CLUB_LINK, {
       prepare: (_repository, management) => {
@@ -485,6 +497,17 @@ describe('a link to a room, read in an encrypted room (D211)', () => {
     expect(screen.queryByText('Club')).toBeNull()
     await settle()
     expect(asked).not.toHaveBeenCalled()
+  })
+
+  it('shows « Room link » with a neutral mark, not initials, and says the preview is not loaded', async () => {
+    renderMessage(CLUB_LINK, { here: { isEncrypted: true } })
+
+    const shown = within(await card())
+    await shown.findByText('Room link')
+    expect(shown.getByText('Preview not loaded')).toBeTruthy()
+    const mark = shown.getByTestId('room-link-card-mark')
+    expect(mark.closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(shown.queryByText('RL')).toBeNull()
   })
 
   it('opens the link as today on « View », and still asks nothing', async () => {

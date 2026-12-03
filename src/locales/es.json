@@ -214,6 +214,8 @@
       "view": "Ver",
       "private": "Sala privada",
       "link": "Enlace de sala",
+      "privateHint": "Pide a un miembro que te invite",
+      "linkHint": "Vista previa no cargada",
       "channel": "Canal",
       "space": "Espacio",
       "broadcast": "Difusión",

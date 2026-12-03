@@ -214,6 +214,8 @@
       "view": "Ansehen",
       "private": "Privater Raum",
       "link": "Raumlink",
+      "privateHint": "Bitte ein Mitglied, dich einzuladen",
+      "linkHint": "Vorschau nicht geladen",
       "channel": "Kanal",
       "space": "Space",
       "broadcast": "Broadcast",

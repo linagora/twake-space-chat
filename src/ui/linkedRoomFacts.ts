@@ -49,9 +49,19 @@ export function factsOf(
 
 type Translate = ReturnType<typeof useI18n>['t']
 
-/** « Channel · 128 members »; just the kind for a room of the list. */
-export function detailsOf(t: Translate, facts: Facts | null): string {
-  if (!facts?.kind) return ''
+/**
+ * « Channel · 128 members »; just the kind for a room of the list; for a
+ * card with no facts, what the reader can do about it.
+ */
+export function detailsOf(
+  t: Translate,
+  facts: Facts | null,
+  action: RoomCardAction
+): string {
+  if (!facts) {
+    return t(`chat.roomCard.${action === 'view' ? 'linkHint' : 'privateHint'}`)
+  }
+  if (!facts.kind) return ''
   const kind = t(`chat.roomCard.${facts.kind}`)
   return facts.memberCount === null
     ? kind

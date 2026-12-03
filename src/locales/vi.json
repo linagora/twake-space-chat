@@ -214,6 +214,8 @@
       "view": "Xem",
       "private": "Phòng riêng tư",
       "link": "Liên kết phòng",
+      "privateHint": "Hãy nhờ một thành viên mời bạn",
+      "linkHint": "Chưa tải được bản xem trước",
       "channel": "Kênh",
       "space": "Space",
       "broadcast": "Thông báo",

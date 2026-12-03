@@ -214,6 +214,8 @@
       "view": "Vedi",
       "private": "Stanza privata",
       "link": "Link di stanza",
+      "privateHint": "Chiedi a un membro di invitarti",
+      "linkHint": "Anteprima non caricata",
       "channel": "Canale",
       "space": "Spazio",
       "broadcast": "Broadcast",

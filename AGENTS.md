@@ -449,7 +449,7 @@ there, `ds/escapeKey.ts`, D762) or
 `?user=` (the side pane shows the profile in place of the room info),
 `?info=1` (the side pane opens on the room info, D872), and
 `?via=`: the servers of a matrix.to link, through which a room the user is not
-in is previewed (MSC3266 summary) and joined (D581; Spotchat offers « Join » for one such address typed whole, D678). `TWAKE_SPACE_URL` (run time) is the
+in is previewed (MSC3266 summary) and joined (D581; Spotchat offers « Join » for one such address typed whole, D678). In a message, a link to a room draws the card of that room (`ui/LinkedRoom`): a room of the list read locally, any other by that summary, with one button by reader (Open, Join, Ask, Request sent); in an encrypted room the summary of a room the reader is not in is never asked before a click (as D211). `TWAKE_SPACE_URL` (run time) is the
 origin that may frame `/embed/`; there is no arrow back to Space in the
 room list (Clément, 2026-10-07). The search of a room reads the local index (`SearchIndex`, D21),
 encrypted on the device with a key derived from the one of the crypto store

@@ -214,6 +214,8 @@
       "view": "View",
       "private": "Private room",
       "link": "Room link",
+      "privateHint": "Ask a member to invite you",
+      "linkHint": "Preview not loaded",
       "channel": "Channel",
       "space": "Space",
       "broadcast": "Broadcast",

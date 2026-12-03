@@ -1,8 +1,9 @@
 // Local design system: the room a link points at, drawn as a card in the
 // message that links it (Clément, 2026-12-03, mock-up « A »), of the family
 // of `LinkedMessageCard`. Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+import { type ComponentProps, type ReactElement, type ReactNode } from 'react'
 
+import { Icon } from '@linagora/twake-icons'
 import { Box, Button, ButtonBase, useTheme } from '@linagora/twake-mui'
 
 import { CAN_HOVER } from '../hover'
@@ -27,6 +28,39 @@ export interface RoomLinkCardProps {
   onOpen: () => void
   /** Words of the message above it: it keeps its distance from them. */
   isBelowText?: boolean
+}
+
+/**
+ * The round 40 px mark of a card that has no picture to show (a link read
+ * as it is, a room nobody describes): a neutral disc with an icon, never
+ * initials that would read as a name. Decorative (`aria-hidden`).
+ *
+ * Used by: `ui/LinkedRoom`.
+ */
+export function RoomLinkMark({
+  icon
+}: {
+  icon: ComponentProps<typeof Icon>['icon']
+}): ReactElement {
+  const { palette } = useTheme().vars
+  return (
+    <Box
+      aria-hidden="true"
+      data-testid="room-link-card-mark"
+      sx={{
+        width: 40,
+        height: 40,
+        borderRadius: '50%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: palette.text.secondary,
+        backgroundColor: palette.action.hover
+      }}
+    >
+      <Icon icon={icon} size={20} />
+    </Box>
+  )
 }
 
 /**
@@ -100,7 +134,7 @@ export function RoomLinkCard({
           <Box
             component="span"
             dir="auto"
-            sx={{ typography: 'subtitle2', fontWeight: 600, ...oneLine }}
+            sx={{ typography: 'subtitle2', fontWeight: 600, ...clampLines(2) }}
           >
             {name}
           </Box>
