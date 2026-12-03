@@ -61,7 +61,16 @@ sends none (D94).
 ## Decisions
 
 The product decisions (a space and its channels, Discord-like threads, entry
-point) are in `DECISION.md`: read it first.
+point) are in `DECISION.md`: search it before a change, by number or by word.
+
+An entry is written only for a rule that the next changes must follow and
+that the code does not give, chosen among real options (D891, the
+`twake-decisions` skill of twake-guidelines). A bug fix, a visual detail or
+the behaviour of one feature is a commit message and a test, never an entry;
+most changes add none, and when in doubt the report says none was written.
+The older entries that are no such rule are in `docs/decisions-archive.md`
+under their number: a `Dnn` cited here or in the code is in one of the two
+files. `DECISION.md` stays under 400 kB (`src/test/decisions.spec.ts`).
 
 When an instruction file and the existing code disagree, follow the
 conventions in the code, and point out each mismatch in your final reply. A
