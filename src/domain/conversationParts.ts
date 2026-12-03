@@ -73,12 +73,21 @@ export type Footer =
   | { kind: 'replaced'; replacedBy: string }
   /** The composer stays, disabled, its hint saying why. */
   | { kind: 'cannot-post' }
+  /**
+   * The room is not there yet (the head shows its skeleton): the composer
+   * keeps its place, disabled, so that nothing jumps when the room comes.
+   */
+  | { kind: 'waiting' }
 
 export interface FooterFacts {
   /** The room is read. */
   hasView: boolean
   /** The room is not there: gone, or the user is not in it (D166). */
   isAbsent: boolean
+  /** The room had time to arrive once the first sync was done. */
+  isSettled: boolean
+  /** A room the user is not in, its preview read. */
+  isOutside: boolean
   isLanding: boolean
   isPeerGone: boolean
   isPeerBlocked: boolean
@@ -103,7 +112,12 @@ export function footerOf(facts: FooterFacts): Footer | null {
 function closedFooterOf(facts: FooterFacts): Footer | null {
   const { replacedBy } = facts
   if (replacedBy) return { kind: 'replaced', replacedBy }
-  return facts.isAbsent || facts.isLanding ? null : { kind: 'cannot-post' }
+  if (facts.isLanding) return null
+  if (facts.isAbsent) {
+    // Same moment as `isUnavailable` of the head: the wait, then nothing (D166)
+    return facts.isSettled || facts.isOutside ? null : { kind: 'waiting' }
+  }
+  return { kind: 'cannot-post' }
 }
 
 /** What shows at the top of the timeline, above the messages. */

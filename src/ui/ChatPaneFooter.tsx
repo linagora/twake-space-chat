@@ -4,7 +4,7 @@ import { useLocation } from 'react-router'
 
 import { type Footer } from '@/domain/conversationParts'
 import { offersScribe } from '@/domain/room'
-import { Composer } from '@/ds/Composer/Composer'
+import { Composer, type ComposerProps } from '@/ds/Composer/Composer'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -14,6 +14,7 @@ import { ConversationComposer } from './ConversationComposer'
 import { UnavailableNotice, UnblockBar } from './DirectBanners'
 import { RoomReplaced } from './RoomReplaced'
 import { useChatApp } from './chatAppContext'
+import { composerFormatting } from './composerFormatting'
 import { chatKeys } from './queries'
 import { useOpenScheduled } from './scheduledRoute'
 import { useComposerStyle } from './useComposerStyle'
@@ -81,7 +82,8 @@ function FooterBar({
     case 'replaced':
       return <RoomReplaced roomId={roomId} replacedBy={footer.replacedBy} />
     case 'cannot-post':
-      return <CannotPost isBroadcast={room.isBroadcast} />
+    case 'waiting':
+      return <DisabledFooter kind={footer.kind} {...props} />
     default:
       return null
   }
@@ -92,18 +94,57 @@ function nameOf({ view }: FooterRoom): string {
   return view?.info.name ?? ''
 }
 
-/** The composer stays, disabled, its hint saying why. */
-function CannotPost({ isBroadcast }: { isBroadcast: boolean }): ReactElement {
+/** The composer stays, disabled: its hint says why, or it awaits the room. */
+function DisabledFooter({
+  kind,
+  roomId,
+  room
+}: FooterBarProps & { kind: 'cannot-post' | 'waiting' }): ReactElement {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  if (kind === 'cannot-post') {
+    return (
+      <DisabledComposer
+        testId="cannot-post"
+        placeholder={t(
+          room.isBroadcast ? 'chat.cannotPost' : 'chat.cannotPostAlone'
+        )}
+      />
+    )
+  }
+  // The usual hint and the formats row, so that it is as tall as the real
+  // composer (the classic one draws a toolbar row above the text)
+  return (
+    <DisabledComposer
+      placeholder={t('chat.composer')}
+      formatting={composerFormatting(t, app, roomId)}
+    />
+  )
+}
+
+/**
+ * The composer, disabled: its hint says why (cannot post) or nothing (the
+ * room is awaited). Not the real field, which mounts anew once the room is
+ * there, so that its draft and its focus start as ever.
+ */
+function DisabledComposer({
+  placeholder,
+  testId,
+  formatting
+}: {
+  placeholder: string
+  testId?: string
+  formatting?: ComposerProps['formatting']
+}): ReactElement {
   const { t } = useI18n()
   const composerStyle = useComposerStyle()
   return (
-    <Stack data-testid="cannot-post">
+    <Stack data-testid={testId}>
       <Composer
         disabled
         layout={composerStyle}
-        placeholder={t(
-          isBroadcast ? 'chat.cannotPost' : 'chat.cannotPostAlone'
-        )}
+        placeholder={placeholder}
+        formatting={formatting}
         attachLabel={t('chat.attach')}
         sendLabel={t('common.send')}
         onSend={() => undefined}

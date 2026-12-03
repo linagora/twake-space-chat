@@ -11972,3 +11972,12 @@ Clément, on chat-ng: messages sent from the Flutter app showed as « Message no
 - **Not done**: the way back and the memory kept, the other parts of #1357.
 - **Matrix spec** (D418): the same `/messages` request as before, sent once.
 - `src/ui/useTimelineJumps.ts`; spec `useDateJump.router.spec.tsx` (real router); e2e `room-header.e2e.ts` (nightly).
+
+## D879. The composer keeps its place while a room is awaited (asked by Clément, 2026-12-03: « trouver les bottleneck et essayer de les corriger »; updates D166)
+
+- **Was**: on a reload in a room, the view is null before the first sync. The footer took it for a room that is not there and drew no composer, while the head waited with its skeleton: the conversation jumped twice by 120 px.
+- **Now**: `footerOf` waits as the head does (`isSettled`, `isOutside`). Meanwhile the composer is drawn disabled, with its usual hint: nobody writes to a room the app does not know yet. The real composer mounts when the room comes, with its draft and its focus.
+- **Unchanged**: no composer in a room that is really absent or that the user is not in (D166), nor on the landing of a space (D170).
+- **Measured** (production images): layout shift of a reload 0.18 to 0.21 before, 0.10 to 0.12 after in text rooms; a room of images stays near 0.5, its album is another matter.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/domain/conversationParts.ts`, `src/ui/ChatPane.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `conversationParts.spec.ts`, `ChatPane.spec.tsx`; e2e `composer-kept.e2e.ts` (nightly).
