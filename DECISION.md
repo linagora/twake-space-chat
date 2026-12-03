@@ -5539,8 +5539,9 @@ The mockup (« create new contact ») has First name, Last name and Username. To
   that user was verified (`errorOnVerifiedUserProblems` is off).
 - The new identity is pinned again (`approveIdentity`, the path of D284) as
   the line « X has new security keys (new device or new sign-in) » shows,
-  after the messages, like the request card of the assistant. The identity is
-  never marked verified.
+  after the messages shown then: it keeps that place, and what arrives later
+  is drawn below it, as for the other lines of a room (2026-12-03). The
+  identity is never marked verified.
 - The line stays in the screen after the pin (`IdentityLines`), as the room
   no longer reports the person once pinned.
 - The assistant of the user has no line and is not pinned here:
