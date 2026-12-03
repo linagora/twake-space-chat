@@ -73,6 +73,43 @@ const setup = (
   }
 }
 
+describe('a disconnection of the media the user did not ask for', () => {
+  it('is recorded with its room and its reason', async () => {
+    const { callMedia, analytics, controls } = setup()
+    await controls.join('!team', CHOICE, false, 'pointer')
+
+    callMedia.emitDisconnected('ROOM_DELETED')
+
+    expect(analytics.events).toContainEqual({
+      name: 'call_disconnected',
+      roomId: '!team',
+      reason: 'ROOM_DELETED'
+    })
+  })
+
+  it('is not recorded once the user left', async () => {
+    const { callMedia, analytics, controls } = setup()
+    await controls.join('!team', CHOICE, false, 'pointer')
+    await controls.leave('pointer')
+
+    callMedia.emitDisconnected('CLIENT_INITIATED')
+
+    expect(analytics.events).not.toContainEqual(
+      expect.objectContaining({ name: 'call_disconnected' })
+    )
+  })
+
+  it('is not recorded with no call', () => {
+    const { callMedia, analytics } = setup()
+
+    callMedia.emitDisconnected('ROOM_DELETED')
+
+    expect(analytics.events).not.toContainEqual(
+      expect.objectContaining({ name: 'call_disconnected' })
+    )
+  })
+})
+
 describe('callControls.join', () => {
   it('connects the media, then announces the user, ringing in a direct room', async () => {
     const { calls, callMedia, controls, analytics } = setup()
@@ -543,37 +580,119 @@ describe('callControls.leave and incoming calls', () => {
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
   })
 
-  it('leaves a direct call once the other left it, a group call never (Bob, 2026-10-22)', async () => {
-    const { calls, controls } = setup()
-    await controls.join('!dm', CHOICE, true, 'pointer')
-    // Alone, waiting for the other to answer: stays
-    calls.members.set('!dm', [{ userId: '@me:t', deviceId: 'A' }])
-    calls.notify()
-    await new Promise(resolve => setTimeout(resolve, 0))
-    expect(controls.currentRoomId()).toBe('!dm')
+  describe('the other leaves for good', () => {
+    beforeEach(() => jest.useFakeTimers())
+    afterEach(() => jest.useRealTimers())
 
-    calls.members.set('!dm', [
+    it('leaves a direct call once the other left it, a group call never (Bob, 2026-10-22)', async () => {
+      const { calls, analytics, controls } = setup()
+      await controls.join('!dm', CHOICE, true, 'pointer')
+      // Alone, waiting for the other to answer: stays
+      calls.members.set('!dm', [{ userId: '@me:t', deviceId: 'A' }])
+      calls.notify()
+      await jest.advanceTimersByTimeAsync(60_000)
+      expect(controls.currentRoomId()).toBe('!dm')
+
+      calls.members.set('!dm', [
+        { userId: '@me:t', deviceId: 'A' },
+        { userId: '@bob:t', deviceId: 'B' }
+      ])
+      calls.notify()
+      calls.members.set('!dm', [{ userId: '@me:t', deviceId: 'A' }])
+      calls.notify()
+      await jest.advanceTimersByTimeAsync(30_000)
+
+      expect(controls.currentRoomId()).toBeNull()
+      expect(calls.left).toEqual(['!dm'])
+      expect(analytics.events).toContainEqual({
+        name: 'call_left',
+        roomId: '!dm',
+        input: 'auto'
+      })
+
+      await controls.join('!team', CHOICE, false, 'pointer')
+      calls.members.set('!team', [
+        { userId: '@me:t', deviceId: 'A' },
+        { userId: '@bob:t', deviceId: 'B' }
+      ])
+      calls.notify()
+      calls.members.set('!team', [{ userId: '@me:t', deviceId: 'A' }])
+      calls.notify()
+      await jest.advanceTimersByTimeAsync(60_000)
+      expect(controls.currentRoomId()).toBe('!team')
+    })
+  })
+
+  describe('when the other one drops out of a direct call', () => {
+    const both = [
       { userId: '@me:t', deviceId: 'A' },
       { userId: '@bob:t', deviceId: 'B' }
-    ])
-    calls.notify()
-    calls.members.set('!dm', [{ userId: '@me:t', deviceId: 'A' }])
-    calls.notify()
-    await new Promise(resolve => setTimeout(resolve, 0))
+    ]
+    const alone = [{ userId: '@me:t', deviceId: 'A' }]
 
-    expect(controls.currentRoomId()).toBeNull()
-    expect(calls.left).toEqual(['!dm'])
+    const inCallWithBob = async (): Promise<ReturnType<typeof setup>> => {
+      const ctx = setup()
+      await ctx.controls.join('!dm', CHOICE, true, 'pointer')
+      ctx.calls.members.set('!dm', both)
+      ctx.calls.notify()
+      await jest.advanceTimersByTimeAsync(0)
+      return ctx
+    }
 
-    await controls.join('!team', CHOICE, false, 'pointer')
-    calls.members.set('!team', [
-      { userId: '@me:t', deviceId: 'A' },
-      { userId: '@bob:t', deviceId: 'B' }
-    ])
-    calls.notify()
-    calls.members.set('!team', [{ userId: '@me:t', deviceId: 'A' }])
-    calls.notify()
-    await new Promise(resolve => setTimeout(resolve, 0))
-    expect(controls.currentRoomId()).toBe('!team')
+    beforeEach(() => jest.useFakeTimers())
+    afterEach(() => jest.useRealTimers())
+
+    it('keeps the call when the membership of the other is back after 5 s', async () => {
+      const { calls, callMedia, analytics, controls } = await inCallWithBob()
+
+      calls.members.set('!dm', alone)
+      calls.notify()
+      await jest.advanceTimersByTimeAsync(5000)
+      calls.members.set('!dm', both)
+      calls.notify()
+      await jest.advanceTimersByTimeAsync(60_000)
+
+      expect(controls.currentRoomId()).toBe('!dm')
+      expect(calls.left).toEqual([])
+      expect(callMedia.connected).not.toBeNull()
+      expect(analytics.events).not.toContainEqual(
+        expect.objectContaining({ name: 'call_left' })
+      )
+    })
+
+    it('keeps the call when the own membership is back after 5 s, the other staying', async () => {
+      const { calls, callMedia, analytics, controls } = await inCallWithBob()
+
+      calls.members.set('!dm', [{ userId: '@bob:t', deviceId: 'B' }])
+      calls.notify()
+      await jest.advanceTimersByTimeAsync(5000)
+      calls.members.set('!dm', both)
+      calls.notify()
+      await jest.advanceTimersByTimeAsync(60_000)
+
+      expect(controls.currentRoomId()).toBe('!dm')
+      expect(calls.left).toEqual([])
+      expect(callMedia.connected).not.toBeNull()
+      expect(analytics.events).not.toContainEqual(
+        expect.objectContaining({ name: 'call_left' })
+      )
+    })
+
+    it('leaves on its own when the other is still gone after 30 s', async () => {
+      const { calls, analytics, controls } = await inCallWithBob()
+
+      calls.members.set('!dm', alone)
+      calls.notify()
+      await jest.advanceTimersByTimeAsync(30_000)
+
+      expect(controls.currentRoomId()).toBeNull()
+      expect(calls.left).toEqual(['!dm'])
+      expect(analytics.events).toContainEqual({
+        name: 'call_left',
+        roomId: '!dm',
+        input: 'auto'
+      })
+    })
   })
 
   it('does not ring for a call the user left from another tab, frame or device (Bob, 2026-10-22)', async () => {

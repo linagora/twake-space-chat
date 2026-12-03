@@ -63,6 +63,11 @@ export function AlbumCaption({
             notifyMessageFailed(t('chat.copyRefused'))
           }
         }}
+        expandTable={{
+          buttonLabel: t('chat.expandTable'),
+          title: t('chat.tableTitle'),
+          closeLabel: t('common.close')
+        }}
         onUserLinkClick={
           onOpenProfile
             ? userId => {

@@ -552,13 +552,14 @@ test('Assign roles: one line between the two roles, none after the last, and eve
       '[data-testid="assign-roles"] .MuiDialogContent-root'
     )
     const chip = content?.querySelector('.MuiChip-root')
+    const body = content?.querySelector('[data-testid="assign-roles-body"]')
     const roles = [
       ...(content?.querySelectorAll('[data-testid^="assign-"]') ?? [])
     ].filter(node =>
       /^assign-(moderator|admin)$/.test(node.getAttribute('data-testid') ?? '')
     )
     const last = roles[roles.length - 1]
-    if (!content || !chip || !last) return null
+    if (!content || !chip || !last || !body) return null
     const area = content.getBoundingClientRect()
     const first = chip.getBoundingClientRect()
     // The row of the last role: up to the line under it, if any
@@ -566,7 +567,8 @@ test('Assign roles: one line between the two roles, none after the last, and eve
     return {
       separators: document.querySelectorAll('[data-testid="assign-roles"] hr')
         .length,
-      left: first.left - area.left,
+      // The 32 px margin is the one of the body; the chips sit inside it
+      left: body.getBoundingClientRect().left - area.left,
       top: first.top - area.top,
       bottom: area.bottom - (row?.bottom ?? 0)
     }
@@ -580,6 +582,50 @@ test('Assign roles: one line between the two roles, none after the last, and eve
   expect(gaps?.top).toBeLessThanOrEqual(33)
   expect(gaps?.bottom).toBeGreaterThanOrEqual(31)
   expect(gaps?.bottom).toBeLessThanOrEqual(33)
+})
+
+test('Assign roles: the chips start where « Select role » does, and a role has air around it', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Roles insets ${String(Date.now())}`
+  await createRoom(name, 'Hello', [], { roomVersion: '10' })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures, { toPermissions: true })
+  await screen.getByTestId('permissions-add').click()
+  const dialog = screen.getByTestId('assign-roles')
+  await dialog.getByTestId('assign-option').first().click({ timeout: 30_000 })
+  await dialog.getByTestId('assign-next').click()
+  await expect(screen.getByTestId('assign-admin')).toBeVisible()
+
+  const layout = await browser.evaluate(() => {
+    const root = document.querySelector('[data-testid="assign-roles"]')
+    const chip = root?.querySelector('.MuiChip-root')
+    const label = [...(root?.querySelectorAll('*') ?? [])].find(
+      node => node.children.length === 0 && node.textContent === 'Select role'
+    )
+    const divider = root?.querySelector('hr')
+    const rows = [
+      ...(root?.querySelectorAll('[data-testid="assign-role-row"]') ?? [])
+    ]
+    const help = rows[0]?.querySelector('.MuiTypography-body2')
+    if (!chip || !label || !divider || !help) return null
+    // Left edge of the text of the label, with its own padding
+    const range = document.createRange()
+    range.selectNodeContents(label)
+    return {
+      chipLeft: chip.getBoundingClientRect().left,
+      labelLeft: range.getBoundingClientRect().left,
+      helpToDivider:
+        divider.getBoundingClientRect().top -
+        help.getBoundingClientRect().bottom
+    }
+  })
+  expect(layout).not.toBeNull()
+  expect(
+    Math.abs((layout?.chipLeft ?? 0) - (layout?.labelLeft ?? 99))
+  ).toBeLessThanOrEqual(1)
+  expect(layout?.helpToDivider).toBeGreaterThanOrEqual(8)
 })
 
 test('an admin changes the role of a member from his profile, and « Permissions » follows (D727)', async fixtures => {

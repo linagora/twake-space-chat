@@ -5,7 +5,6 @@
 // Candidate for twake-ui.
 import {
   useEffect,
-  useId,
   useRef,
   useState,
   type KeyboardEvent,
@@ -13,9 +12,10 @@ import {
   type ReactElement
 } from 'react'
 
-import { Check, Copy, Cross, Icon } from '@linagora/twake-icons'
-import { Box, Dialog, Typography } from '@linagora/twake-mui'
+import { Check, Copy, Icon } from '@linagora/twake-icons'
+import { Box } from '@linagora/twake-mui'
 
+import { ExpandWindow } from './ExpandWindow'
 import { IconAction } from '../IconAction/IconAction'
 import { LiveStatus } from '../LiveStatus/LiveStatus'
 import { OpenInFull } from '../icons'
@@ -181,41 +181,20 @@ export function CodeExpandDialog({
   onClose: () => void
   onCopyRefused?: () => void
 }): ReactElement {
-  const titleId = useId()
   const pre = useRef<HTMLPreElement>(null)
   const { isCopied, copy } = useCopied(onCopyRefused)
   return (
-    <Dialog
-      open
-      size="full"
+    <ExpandWindow
+      title={title}
+      closeLabel={closeLabel}
+      testIdPrefix="code-expand"
       onClose={onClose}
-      onKeyDown={(event: KeyboardEvent) => {
+      onKeyDown={event => {
         if (!isSelectAll(event) || !pre.current) return
         event.preventDefault()
         pre.current.ownerDocument.getSelection()?.selectAllChildren(pre.current)
       }}
-      aria-labelledby={titleId}
-      data-testid="code-expand-dialog"
-      slotProps={{
-        paper: {
-          sx: { display: 'flex', flexDirection: 'column', height: '100%' }
-        }
-      }}
-    >
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          p: 1,
-          pl: 2,
-          borderBottom: 1,
-          borderColor: 'divider'
-        }}
-      >
-        <Typography id={titleId} variant="subtitle1" sx={{ flex: 1 }}>
-          {title}
-        </Typography>
+      actions={
         <IconAction
           label={isCopied ? copiedLabel : copyLabel}
           data-testid="code-expand-copy"
@@ -225,14 +204,8 @@ export function CodeExpandDialog({
         >
           <Icon icon={isCopied ? Check : Copy} size={20} />
         </IconAction>
-        <IconAction
-          label={closeLabel}
-          data-testid="code-expand-close"
-          onClick={onClose}
-        >
-          <Icon icon={Cross} size={20} />
-        </IconAction>
-      </Box>
+      }
+    >
       <Box
         component="pre"
         ref={pre}
@@ -256,6 +229,6 @@ export function CodeExpandDialog({
         {code}
       </Box>
       <LiveStatus text={isCopied ? copiedLabel : ''} />
-    </Dialog>
+    </ExpandWindow>
   )
 }
