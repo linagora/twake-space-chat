@@ -1,6 +1,7 @@
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 
 import { afterEach, test, type Browser } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
@@ -2655,4 +2656,57 @@ test('a fresh visit with no session goes straight to the SSO form, without the w
   })
   await expect(screen.getByTestId('login')).toHaveCount(0)
   await expect(screen.getByTestId('sign-in')).toHaveCount(0)
+})
+
+// D292: the line of a changed identity sits where it appeared (#identity-line)
+test('a message that arrives after the « new security keys » line is drawn below it', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const newIdentity = async (): Promise<void> => {
+    const { stdout } = await promisify(execFile)(
+      process.execPath,
+      [fileURLToPath(new URL('bob-new-identity.mjs', import.meta.url))],
+      { env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' } }
+    )
+    expect(stdout.trim().split('\n').at(-1)).toBe('DONE')
+  }
+  const roomId = await createRoom(`Identity ${stamp}`, `first ${stamp}`, [], {
+    encrypted: true
+  })
+  // Alice learns an identity of bob, then he signs in again: a new one
+  await newIdentity()
+  await signIn(fixtures)
+  await openRoom(fixtures, `Identity ${stamp}`)
+  await expect(screen.getByText(`first ${stamp}`)).toBeVisible({
+    timeout: 30_000
+  })
+  await newIdentity()
+  await expect(screen.getByTestId('identity-line')).toBeVisible({
+    timeout: 60_000
+  })
+
+  await bobSays(roomId, `after ${stamp}`)
+  await expect(screen.getByText(`after ${stamp}`)).toBeVisible({
+    timeout: 30_000
+  })
+  // In reading order: the first message, the line, the new message
+  const order = await browser.evaluate((stampValue: string) => {
+    const rows = [
+      ...document.querySelectorAll('[role="log"] *')
+    ] as HTMLElement[]
+    const at = (match: (node: HTMLElement) => boolean): number =>
+      rows.findIndex(
+        node =>
+          match(node) &&
+          ![...node.children].some(child => match(child as HTMLElement))
+      )
+    return [
+      at(node => node.textContent === `first ${stampValue}`),
+      at(node => node.getAttribute('data-testid') === 'identity-line'),
+      at(node => node.textContent === `after ${stampValue}`)
+    ]
+  }, stamp)
+  expect(order[0]).toBeGreaterThanOrEqual(0)
+  expect(order[0]).toBeLessThan(order[1])
+  expect(order[1]).toBeLessThan(order[2])
 })
