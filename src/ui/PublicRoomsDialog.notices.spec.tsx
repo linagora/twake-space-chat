@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type PublicRoom } from '@/domain/roomManagement'
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -92,5 +92,39 @@ describe('PublicRoomsDialog, what a join says', () => {
     expect(within(dialog).queryByText('switcher.asked')).toBeNull()
     expect(within(dialog).queryByRole('status')).toBeNull()
     expect(screen.getByTestId('public-rooms-dialog')).toBeTruthy()
+  })
+
+  // An error stays after a click elsewhere, a toast of information goes (D636)
+  it('keeps a failed join on screen after a click elsewhere', async () => {
+    shown = room
+    joined = { ok: false }
+    await clickRoom('Public one')
+    await screen.findByText('switcher.joinFailed')
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+
+    fireEvent.click(document.body)
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 50))
+    })
+
+    expect(screen.queryByText('switcher.joinFailed')).not.toBeNull()
+  })
+
+  it('lets a request sent on approval go on a click elsewhere', async () => {
+    shown = onApproval
+    joined = { ok: true }
+    await clickRoom('Ask first')
+    await screen.findByText('switcher.asked')
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+
+    fireEvent.click(document.body)
+
+    await waitFor(() => {
+      expect(screen.queryByText('switcher.asked')).toBeNull()
+    })
   })
 })
