@@ -18,6 +18,8 @@ export interface Session {
   isDirect: boolean
   /** Someone else was in the call: leaving it then ends a direct call. */
   hasHadPeer: boolean
+  /** The automatic leave of a direct call waiting for its grace time. */
+  leaveTimer: ReturnType<typeof setTimeout> | null
   /** Closes the frame of the call; null for a call of the media of Chat. */
   closeFrame: (() => void) | null
 }
