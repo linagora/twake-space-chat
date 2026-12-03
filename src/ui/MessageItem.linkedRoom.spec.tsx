@@ -12,6 +12,7 @@
 // preview. Written for the need, red until the card exists.
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { I18nProvider } from '@/app/i18n'
 import { type Message } from '@/domain/message'
 import { messageLink, roomLink } from '@/domain/permalink'
@@ -78,6 +79,8 @@ interface Seed {
   ) => void
   /** Text of further messages rendered in the same page. */
   alsoText?: string
+  /** Where the events of the reader's actions go. */
+  analytics?: InMemoryAnalytics
 }
 
 function renderMessage(
@@ -123,7 +126,9 @@ function renderMessage(
       <ToastHost />
     </I18nProvider>,
     repository,
-    rooms
+    rooms,
+    {},
+    seed.analytics ? { analytics: seed.analytics } : {}
   )
   return { rooms, asked }
 }
@@ -361,6 +366,49 @@ describe('a link to a room of the room list', () => {
 
     expect(await within(await card()).findByText(/Broadcast/)).toBeTruthy()
   })
+
+  it('shows a room of the list that only moderators post in as a Broadcast', async () => {
+    renderMessage(knownLink, {
+      listed: [{ ...known, isSpace: false, kind: 'broadcast' }]
+    })
+
+    expect(await within(await card()).findByText(/Broadcast/)).toBeTruthy()
+  })
+
+  it('shows a plain room of the list as a Channel', async () => {
+    renderMessage(knownLink, { listed: [{ ...known, isSpace: false }] })
+
+    expect(await within(await card()).findByText(/Channel/)).toBeTruthy()
+  })
+
+  it('draws no card while the room list is not read, so no « Private room » flashes', async () => {
+    renderMessage(knownLink, { listed: [known] })
+
+    expect(screen.queryByTestId('room-link-card')).toBeNull()
+    expect(await within(await card()).findByText('Design')).toBeTruthy()
+  })
+
+  it('tells a click on the card from a click on its button', async () => {
+    const analytics = new InMemoryAnalytics()
+    renderMessage(knownLink, { listed: [known], analytics })
+    const shown = await card()
+
+    fireEvent.click(await within(shown).findByText('Design'))
+    fireEvent.click(within(shown).getByRole('button', { name: 'Open' }))
+
+    expect(analytics.events).toEqual([
+      expect.objectContaining({
+        name: 'room_link_card_opened',
+        roomId: KNOWN,
+        isButton: false
+      }),
+      expect.objectContaining({
+        name: 'room_link_card_opened',
+        roomId: KNOWN,
+        isButton: true
+      })
+    ])
+  })
 })
 
 describe('a link to a room the reader is not in', () => {
@@ -374,6 +422,7 @@ describe('a link to a room the reader is not in', () => {
     await settle()
     expect(rooms.joined).toEqual([CLUB])
     expect(rooms.joinedVia).toEqual([via])
+    expect(screen.queryByRole('button', { name: 'Request sent' })).toBeNull()
     expect(mockNavigate).toHaveBeenCalledTimes(1)
     expect(mockNavigate).toHaveBeenCalledWith(
       expect.stringContaining(`/rooms/${encodeURIComponent(CLUB)}`)
@@ -447,6 +496,8 @@ describe('a link to a room the reader is not in', () => {
     ).toBeTruthy()
     expect(rooms.joined).toEqual([])
     expect(mockNavigate).not.toHaveBeenCalled()
+    // An error toast stays until closed
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
     const again = screen.getByRole('button', { name: 'Join' })
     expect((again as HTMLButtonElement).disabled).toBe(false)
   })
