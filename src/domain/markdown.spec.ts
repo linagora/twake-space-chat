@@ -208,3 +208,149 @@ describe('escapeHtml', () => {
     expect(escapeHtml('a < b && c > d')).toBe('a &lt; b &amp;&amp; c &gt; d')
   })
 })
+
+describe('markdownToHtml, nested lists', () => {
+  it('nests an indented list inside the item above it (the reported message)', () => {
+    expect(
+      markdownToHtml(
+        '- "*Question one*"\n  - answer one\n- "*Question two*"\n  - answer two'
+      )
+    ).toBe(
+      '<ul><li>&quot;<em>Question one</em>&quot;<ul><li>answer one</li></ul></li>' +
+        '<li>&quot;<em>Question two</em>&quot;<ul><li>answer two</li></ul></li></ul>'
+    )
+  })
+
+  it.each([
+    ['two spaces', '  '],
+    ['three spaces', '   '],
+    ['four spaces', '    '],
+    ['a tab', '\t']
+  ])('reads %s as one level', (_name, indent) => {
+    expect(markdownToHtml(`- a\n${indent}- b`)).toBe(
+      '<ul><li>a<ul><li>b</li></ul></li></ul>'
+    )
+  })
+
+  it('goes down several levels, and back to the outer list without cutting it', () => {
+    expect(markdownToHtml('- a\n  - b\n    - c\n- d\n  - e\n- f')).toBe(
+      '<ul><li>a<ul><li>b<ul><li>c</li></ul></li></ul></li>' +
+        '<li>d<ul><li>e</li></ul></li><li>f</li></ul>'
+    )
+    expect(markdownToHtml('- a\n    - b\n        - c\n- d')).toBe(
+      '<ul><li>a<ul><li>b<ul><li>c</li></ul></li></ul></li><li>d</li></ul>'
+    )
+  })
+
+  it('puts a second item at the same indentation beside the first, in the same nested list', () => {
+    expect(markdownToHtml('- a\n  - b\n  - c')).toBe(
+      '<ul><li>a<ul><li>b</li><li>c</li></ul></li></ul>'
+    )
+  })
+
+  it('puts bullets inside numbers and numbers inside bullets', () => {
+    expect(markdownToHtml('1. one\n   - x\n   - y\n2. two')).toBe(
+      '<ol><li>one<ul><li>x</li><li>y</li></ul></li><li>two</li></ol>'
+    )
+    expect(markdownToHtml('- one\n  1. x\n  2) y\n- two')).toBe(
+      '<ul><li>one<ol><li>x</li><li>y</li></ol></li><li>two</li></ul>'
+    )
+  })
+
+  it('formats the marks of a nested item, never lets a tag through', () => {
+    expect(
+      markdownToHtml('- a\n  - **b** `c < d`\n  - <img src=x onerror=alert(1)>')
+    ).toBe(
+      '<ul><li>a<ul><li><strong>b</strong> <code>c &lt; d</code></li>' +
+        '<li>&lt;img src=x onerror=alert(1)&gt;</li></ul></li></ul>'
+    )
+  })
+
+  it('continues the item with an indented line that has no marker, after a <br>', () => {
+    expect(markdownToHtml('- a\n  more of a\n- b')).toBe(
+      '<ul><li>a<br>more of a</li><li>b</li></ul>'
+    )
+    expect(markdownToHtml('- a\n  - b\n    more of **b**\n- c')).toBe(
+      '<ul><li>a<ul><li>b<br>more of <strong>b</strong></li></ul></li><li>c</li></ul>'
+    )
+  })
+
+  it('makes a list of an indented line that starts with a marker and follows no item', () => {
+    expect(markdownToHtml('  - a\n  - b')).toBe('<ul><li>a</li><li>b</li></ul>')
+    expect(markdownToHtml('text\n  - a')).toBe('text<ul><li>a</li></ul>')
+  })
+
+  it('leaves an indented line that follows no list item as it is today', () => {
+    expect(markdownToHtml('  hello')).toBeNull()
+    expect(markdownToHtml('text\n    indented')).toBeNull()
+    expect(markdownToHtml('> q\n  more')).toBe(
+      '<blockquote>q</blockquote>  more'
+    )
+  })
+
+  it('keeps flat lists, and text after a nested list, as they are', () => {
+    expect(markdownToHtml('- a\n- b\n1. c')).toBe(
+      '<ul><li>a</li><li>b</li></ul><ol><li>c</li></ol>'
+    )
+    expect(markdownToHtml('- a\n  - b\nend')).toBe(
+      '<ul><li>a<ul><li>b</li></ul></li></ul>end'
+    )
+  })
+
+  it('counts a tab as 4 columns, then the spaces after it', () => {
+    expect(markdownToHtml('- a\n\t- b\n      - c')).toBe(
+      '<ul><li>a<ul><li>b<ul><li>c</li></ul></li></ul></li></ul>'
+    )
+    expect(markdownToHtml('- a\n\t- b\n     - c')).toBe(
+      '<ul><li>a<ul><li>b</li><li>c</li></ul></li></ul>'
+    )
+  })
+
+  it('makes one list of two items when the first line is more indented than the next', () => {
+    expect(markdownToHtml('    - a\n- b')).toBe('<ul><li>a</li><li>b</li></ul>')
+  })
+
+  it('keeps an item one space deeper beside the one above', () => {
+    expect(markdownToHtml('- a\n - b')).toBe('<ul><li>a</li><li>b</li></ul>')
+  })
+
+  it('opens a second list in the same item when the marker kind changes in a nested level', () => {
+    expect(markdownToHtml('- a\n  - b\n  1. c')).toBe(
+      '<ul><li>a<ul><li>b</li></ul><ol><li>c</li></ol></li></ul>'
+    )
+  })
+
+  it('takes a marker after a marker as the text of the item', () => {
+    expect(markdownToHtml('- 1. x')).toBe('<ul><li>1. x</li></ul>')
+  })
+
+  it('keeps a code fence between two lists a code block', () => {
+    expect(markdownToHtml('- a\n```\ncode\n```\n  - b')).toBe(
+      '<ul><li>a</li></ul><pre><code>code</code></pre><ul><li>b</li></ul>'
+    )
+  })
+
+  it('does not throw, nor nest past 100 levels, on a hostile message of growing indents', () => {
+    const text = Array.from(
+      { length: 5000 },
+      (_, depth) => `${' '.repeat(depth + 1)}- item ${String(depth)}`
+    ).join('\n')
+    const start = performance.now()
+    // a throw fails the test here
+    const html = markdownToHtml(text)
+    expect(performance.now() - start).toBeLessThan(1000)
+    let depth = 0
+    let deepest = 0
+    for (const tag of (html ?? '').match(/<\/?[uo]l>/g) ?? []) {
+      depth += tag.startsWith('</') ? -1 : 1
+      deepest = Math.max(deepest, depth)
+    }
+    expect(deepest).toBeGreaterThan(1)
+    expect(deepest).toBeLessThanOrEqual(100)
+    expect(depth).toBe(0)
+  })
+
+  it('does not throw on one huge indentation', () => {
+    expect(() => markdownToHtml(`${' '.repeat(200000)}- a`)).not.toThrow()
+  })
+})
