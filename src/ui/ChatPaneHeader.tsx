@@ -255,6 +255,7 @@ function RoomMenu(
       isDirect={props.isDirect}
       peerId={props.peerId}
       name={info.name}
+      notificationLevel={info.notificationLevel}
       {...(props.isInMenu
         ? { onSearch: props.onSearch, assistant: props.assistant }
         : {})}

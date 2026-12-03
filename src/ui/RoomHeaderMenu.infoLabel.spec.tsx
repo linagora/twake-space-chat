@@ -96,6 +96,7 @@ function renderBoth(room: Room): void {
             isDirect={isDirect}
             peerId={isDirect ? PEER : null}
             name="Team"
+            notificationLevel="all"
             onOpenInfo={() => undefined}
             onOpenProfile={() => undefined}
           />

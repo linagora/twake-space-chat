@@ -6,10 +6,13 @@ import {
   Forbidden,
   Icon,
   Magnifier,
-  PersonAdd
+  PersonAdd,
+  Sound
 } from '@linagora/twake-icons'
 
+import { type NotificationLevel } from '@/domain/notifications'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
+import { VolumeOff } from '@/ds/icons'
 
 import { type Translate } from './useI18n'
 
@@ -106,4 +109,21 @@ export function blockItem(
   return peerId && peerId !== ownUserId
     ? item('menu-block', Forbidden, t('header.blockUser'), onBlock)
     : null
+}
+
+/** Mute / Unmute, as the row menu does it (D247): muted is level `none`. */
+export function muteItem(
+  item: MakeItem,
+  t: Translate,
+  isMuted: boolean,
+  choose: (level: NotificationLevel) => void
+): ReactElement {
+  return item(
+    'menu-toggle-mute',
+    isMuted ? Sound : VolumeOff,
+    t(isMuted ? 'rooms.unmute' : 'rooms.bulkMute'),
+    () => {
+      choose(isMuted ? 'all' : 'none')
+    }
+  )
 }
