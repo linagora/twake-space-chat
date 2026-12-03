@@ -11981,3 +11981,12 @@ Clément, on chat-ng: messages sent from the Flutter app showed as « Message no
 - **Measured** (production images): layout shift of a reload 0.18 to 0.21 before, 0.10 to 0.12 after in text rooms; a room of images stays near 0.5, its album is another matter.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/domain/conversationParts.ts`, `src/ui/ChatPane.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `conversationParts.spec.ts`, `ChatPane.spec.tsx`; e2e `composer-kept.e2e.ts` (nightly).
+
+## D881. The unit tests run in eight parallel CI jobs (asked by Clément, 2026-12-03: « la dev doit être déployé avec une CI qui prend moins de 20 minutes »; updates D411)
+
+- **Was**: one `check` job played every spec file one after the other on its runner. It went from 24 to 29 minutes in a week, then was cut twice at 30 minutes: no image, no deploy.
+- **Now**: the job `test` runs `jest --shard=N/8` on eight runners beside `check`, which keeps the rest. The image waits for both. The limit of both jobs is 20 minutes.
+- **Unchanged**: every spec file runs, once. A pull request still runs the lint alone (D412).
+- **Risk**: nine runners at once, shared with the other repositories.
+- **Matrix spec** (D418): not concerned, CI only.
+- `.github/workflows/ci.yml`.
