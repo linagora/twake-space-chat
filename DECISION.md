@@ -12065,5 +12065,6 @@ Clément: « Associate a meeting » opened the form of a new event, not a choice
 - **Limit**: the section shows the series as associated; a later change in Calendar is not read again (D810).
 - **Matrix spec** (D418): no new type, a key more in `app.twake.chat.meeting`; a client that does not know it shows the first occurrence.
 - Analytics: `meeting_associated` with `source: 'picked'`.
+- **Duplicate**: picking an event whose non-empty uid is already that of a meeting of the room (`hasMeetingUid`, the rule of « Associate with the room » too) sends and keeps nothing, tracks nothing, and says « This meeting is already in this room. » in an information toast.
 - **Order**: Twake Calendar with `PICK` and its manifest go out before Chat; until then « Pick from my calendar » ends in the toast.
 - `src/domain/meetingRecurrence.ts`, `meetingRule.ts`, `meetingDays.ts`, `meetingZone.ts`, `meetingRecurrenceContent.ts`, `src/adapters/calendar/TwakeCalendarScheduler.ts`, `src/ui/RoomMeetingAssociate.tsx`, `src/ui/usePickMeeting.tsx`; specs beside them, `e2e/tests/room-meetings.e2e.ts` (nightly).

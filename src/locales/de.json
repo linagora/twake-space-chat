@@ -1268,7 +1268,8 @@
     "detailsUnavailable": "Details nicht verfügbar",
     "actionsOf": "Aktionen für %{title}",
     "associateCard": "Dem Raum zuordnen",
-    "associatedToast": "Besprechung zu den Rauminfos hinzugefügt"
+    "associatedToast": "Besprechung zu den Rauminfos hinzugefügt",
+    "alreadyAssociated": "Diese Besprechung ist bereits in diesem Raum."
   },
   "status": {
     "set": "Meinen Status festlegen",

@@ -9,7 +9,7 @@ import { MenuAction } from '@/ds/MenuAction/MenuAction'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
-import { showActionFailed } from './toasts'
+import { showActionFailed, showToast } from './toasts'
 import { useI18n } from './useI18n'
 import { usePickMeeting } from './usePickMeeting'
 import { useScheduleMeeting } from './useScheduleMeeting'
@@ -46,7 +46,13 @@ export function useAssociateMeeting(
       void app.meetings
         .associateNewMeeting(roomId, text, meeting, 'pointer', source)
         .then(result => {
-          if (!result.ok) showActionFailed(t, result.error)
+          if (!result.ok && result.error === 'already_associated') {
+            // Not an error: the room has it
+            showToast({
+              message: t('meeting.alreadyAssociated'),
+              testId: 'meeting-already-associated'
+            })
+          } else if (!result.ok) showActionFailed(t, result.error)
           return queryClient.invalidateQueries({
             queryKey: chatKeys.roomMeetings(accountKey, roomId)
           })

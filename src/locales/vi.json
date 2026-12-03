@@ -1268,7 +1268,8 @@
     "detailsUnavailable": "Không có thông tin chi tiết",
     "actionsOf": "Thao tác cho %{title}",
     "associateCard": "Liên kết với phòng",
-    "associatedToast": "Đã thêm cuộc họp vào thông tin phòng"
+    "associatedToast": "Đã thêm cuộc họp vào thông tin phòng",
+    "alreadyAssociated": "Cuộc họp này đã có trong phòng này."
   },
   "status": {
     "set": "Đặt trạng thái của tôi",

@@ -430,6 +430,32 @@ describe('the meetings of a room in its info pane', () => {
       expect(row.textContent).toMatch(/11:00/)
     })
 
+    /*
+     * The hours of a row are never cut (Clément, 2026-12-03). jsdom measures
+     * no layout, so a clip (ellipsis, overflow) cannot be seen here, and a
+     * test of class names would pin the code, not the need. What it can see
+     * honestly: the whole range is in the text of the row, in one piece, with
+     * no ellipsis, in either language. The width itself is for the e2e
+     * (nightly) and the eyes.
+     */
+    it.each([
+      ['en' as const, SECTION, /10:00.*11:00/],
+      ['fr' as const, 'Réunions', /10:00.*11:00/]
+    ])(
+      'gives the whole range of the hours in the row, uncut (%s)',
+      async (lang, heading, hours) => {
+        renderPane({ meetings: [associated('r', REVIEW)], lang })
+
+        const section = await meetingsSection(heading)
+        const title = await within(section).findByText(REVIEW.title)
+        const row = title.closest('li') ?? section
+
+        expect(row.textContent).toMatch(hours)
+        expect(row.textContent).not.toContain('…')
+        expect(row.textContent).not.toContain('...')
+      }
+    )
+
     it('offers « See all » when the room has more meetings than it shows', async () => {
       renderPane({
         meetings: [
@@ -1103,6 +1129,86 @@ describe('the meetings of a room in its info pane', () => {
       expect(
         within(section).getByRole('button', { name: ASSOCIATE })
       ).toBeTruthy()
+    })
+
+    // D887: the event picked is already in the room: an information, no failure
+    it('says in a toast that the meeting is already in the room, and sends and associates nothing', async () => {
+      const { scheduler, repository, analytics } = renderPane({
+        meetings: [associated('r', REVIEW)]
+      })
+      await openPicker(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.ready()
+        scheduler.create({ ...CREATED, uid: REVIEW.uid, title: 'Same event' })
+      })
+
+      const toast = await screen.findByTestId('meeting-already-associated')
+      expect(toast.textContent).toMatch(/already/i)
+      expect(toast.textContent).not.toMatch(/failed/i)
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull()
+      })
+      await settle()
+      expect(await cardTitles(repository)).toEqual([])
+      expect(
+        (await repository.fetchRoomMeetings(ROOM)).meetings.map(
+          entry => entry.meeting?.title
+        )
+      ).toEqual([REVIEW.title])
+      expect(tracked(analytics, 'meeting_associated')).toEqual([])
+      expect(tracked(analytics, 'meeting_associate_failed')).toEqual([])
+    })
+
+    it('says a failure, not « already in the room », when the meetings of the room cannot be read', async () => {
+      const { scheduler, repository } = renderPane()
+      await openPicker(scheduler)
+      jest
+        .spyOn(repository, 'fetchRoomMeetings')
+        .mockRejectedValueOnce(new Error('offline'))
+
+      await fromCalendar(() => {
+        scheduler.ready()
+        scheduler.create(CREATED)
+      })
+
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      expect(screen.queryByTestId('meeting-already-associated')).toBeNull()
+      await settle()
+      expect(await cardTitles(repository)).toEqual([])
+      expect((await repository.fetchRoomMeetings(ROOM)).meetings).toEqual([])
+    })
+
+    it('still associates a new event after one that was already in the room', async () => {
+      const { scheduler, repository } = renderPane({
+        meetings: [associated('r', REVIEW)]
+      })
+      await openPicker(scheduler)
+      await fromCalendar(() => {
+        scheduler.ready()
+        scheduler.create({ ...CREATED, uid: REVIEW.uid })
+      })
+      await screen.findByTestId('meeting-already-associated')
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull()
+      })
+
+      const menu = await openMenu()
+      fireEvent.click(within(menu).getByRole('menuitem', { name: PICK }), {
+        detail: 1
+      })
+      await screen.findByRole('dialog')
+      await waitFor(() => {
+        expect(scheduler.picked).toHaveLength(2)
+      })
+      await fromCalendar(() => {
+        scheduler.ready()
+        scheduler.create(CREATED)
+      })
+
+      await waitFor(async () => {
+        expect(await cardTitles(repository)).toEqual([CREATED.title])
+      })
     })
 
     it('still opens the form of a new event after a pick that failed', async () => {

@@ -91,7 +91,13 @@ export function RoomMeetingRow({
           secondary={
             shown ? meetingCardWhen(shown, lang, readerZone).when : null
           }
-          slotProps={{ primary: { noWrap: true } }}
+          // The title keeps its line; the hours wrap, to read whole in 360 px.
+          // A secondary slot replaces the ellipsis of twake-mui, so its
+          // caption variant is given again.
+          slotProps={{
+            primary: { noWrap: true },
+            secondary: { variant: 'caption' }
+          }}
         />
         {meeting && isMeetingOn(meeting, now) ? (
           <Join href={meeting.videoConferenceUrl} meetUrl={app.meetUrl} />

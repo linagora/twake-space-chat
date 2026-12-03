@@ -1268,7 +1268,8 @@
     "detailsUnavailable": "Details unavailable",
     "actionsOf": "Actions of %{title}",
     "associateCard": "Associate with the room",
-    "associatedToast": "Meeting added to the room info"
+    "associatedToast": "Meeting added to the room info",
+    "alreadyAssociated": "This meeting is already in this room."
   },
   "status": {
     "set": "Set my status",

@@ -29,6 +29,7 @@ import {
 } from '@/domain/message'
 import { type Result } from '@/domain/result'
 import { offersScribe, type Room } from '@/domain/room'
+import { hasMeetingUid, type RoomMeeting } from '@/domain/roomMeetings'
 import { type ScribePrompt } from '@/domain/scribe'
 import {
   type ComposerContext,
@@ -250,11 +251,9 @@ export function useMessageActions(
   const { data: meetings } = useQuery(
     roomMeetingsQuery(app, accountKey, roomId)
   )
-  // A string: the memo below changes only when the associated meetings do;
-  // null when the user may not associate one
-  const associatedUids = meetings?.canChange
-    ? meetings.meetings.map(entry => entry.meeting?.uid ?? '').join('\n')
-    : null
+  // Kept by TanStack Query while the meetings are the same, so the memo below
+  // changes only when they do; null when the user may not associate one
+  const associated = meetings?.canChange ? meetings.meetings : null
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -592,7 +591,7 @@ export function useMessageActions(
               }
             }
           : undefined,
-        onAssociateMeeting: canAssociate(message, associatedUids)
+        onAssociateMeeting: canAssociate(message, associated)
           ? () => {
               void associateMeeting(message.id)
             }
@@ -605,7 +604,7 @@ export function useMessageActions(
     app,
     accountKey,
     associateMeeting,
-    associatedUids,
+    associated,
     autoPrompt,
     autoTranslateText,
     canReply,
@@ -826,14 +825,14 @@ export function useMessageActions(
 
 /**
  * Whether « Associate with the room » is offered on a message: a meeting
- * card, for who may change the meetings (`associatedUids` not null), whose
+ * card, for who may change the meetings (`associated` not null), whose
  * meeting (by its uid of Calendar) is not associated yet.
  */
 function canAssociate(
   message: Message,
-  associatedUids: string | null
+  associated: readonly RoomMeeting[] | null
 ): boolean {
   const uid = message.calendarEvent?.uid
-  if (uid === undefined || associatedUids === null) return false
-  return uid === '' || !associatedUids.split('\n').includes(uid)
+  if (uid === undefined || associated === null) return false
+  return !hasMeetingUid(associated, uid)
 }

@@ -1268,7 +1268,8 @@
     "detailsUnavailable": "Подробности недоступны",
     "actionsOf": "Действия: %{title}",
     "associateCard": "Привязать к комнате",
-    "associatedToast": "Встреча добавлена в сведения о комнате"
+    "associatedToast": "Встреча добавлена в сведения о комнате",
+    "alreadyAssociated": "Эта встреча уже есть в этой комнате."
   },
   "status": {
     "set": "Задать мой статус",

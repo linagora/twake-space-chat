@@ -304,6 +304,30 @@ test('a moderator picks a meeting already in their calendar from the room info: 
   // By Matrix id, never by address: every member reads the key
   expect(JSON.stringify(association?.content)).not.toContain('alice@twake.test')
   await expect(screen.getByTestId('timeline')).toContainText(title)
+
+  // The same event again (D887, « Duplicate »): a toast says it is there,
+  // and nothing is sent or kept twice
+  await chooseToAssociate(fixtures, 'Pick from my calendar')
+  await browser
+    .frameLocator('[data-testid="meeting-picker"] iframe')
+    .getByRole('button', { name: 'Choose' })
+    .click({ timeout: 30_000 })
+
+  await expect(screen.getByTestId('meeting-already-associated')).toBeVisible({
+    timeout: 15_000
+  })
+  await expect(
+    meetingsSection(fixtures).getByRole('button', {
+      name: `Actions of ${title}`
+    })
+  ).toHaveCount(1)
+  await expect(
+    screen.getByTestId('message').filter({ hasText: title })
+  ).toHaveCount(1)
+  expect(
+    (await bobReads(roomId)).filter(text => text.includes(title))
+  ).toHaveLength(1)
+  expect(await bobReadsRoomMeetings(roomId)).toHaveLength(1)
 })
 
 test('a moderator picks a series: the room keeps its recurrence, and the section lists its next occurrence', async fixtures => {

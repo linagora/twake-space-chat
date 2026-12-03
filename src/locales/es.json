@@ -1268,7 +1268,8 @@
     "detailsUnavailable": "Detalles no disponibles",
     "actionsOf": "Acciones de %{title}",
     "associateCard": "Asociar a la sala",
-    "associatedToast": "Reunión añadida a la info de la sala"
+    "associatedToast": "Reunión añadida a la info de la sala",
+    "alreadyAssociated": "Esta reunión ya está en esta sala."
   },
   "status": {
     "set": "Definir mi estado",

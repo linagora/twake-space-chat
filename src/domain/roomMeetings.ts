@@ -18,6 +18,18 @@ export interface RoomMeetings {
   canChange: boolean
 }
 
+/**
+ * Whether a meeting of Calendar (by its non-empty uid) is already one of the
+ * `meetings` of the room: the one rule of « Associate with the room » on a
+ * card and of picking an event in the calendar.
+ */
+export function hasMeetingUid(
+  meetings: readonly RoomMeeting[],
+  uid: string | undefined
+): boolean {
+  return !!uid && meetings.some(entry => entry.meeting?.uid === uid)
+}
+
 /** A meeting whose details can be read. */
 type ReadableMeeting = RoomMeeting & { meeting: AnnouncedMeeting }
 

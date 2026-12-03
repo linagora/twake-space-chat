@@ -1268,7 +1268,8 @@
     "detailsUnavailable": "Dettagli non disponibili",
     "actionsOf": "Azioni di %{title}",
     "associateCard": "Associa alla stanza",
-    "associatedToast": "Riunione aggiunta alle info della stanza"
+    "associatedToast": "Riunione aggiunta alle info della stanza",
+    "alreadyAssociated": "Questa riunione è già in questa stanza."
   },
   "status": {
     "set": "Imposta il mio stato",
