@@ -434,7 +434,14 @@ function AssignRolesDialog({
             </>
           ) : (
             <>
-              <Stack direction="row" gap={0.5} paddingY={1} wrap>
+              <Stack
+                direction="row"
+                gap={0.5}
+                paddingX={2}
+                paddingY={1}
+                wrap
+                data-testid="assign-picked"
+              >
                 {[...picked].map(([userId, member]) => (
                   <Chip
                     key={userId}
@@ -454,7 +461,14 @@ function AssignRolesDialog({
               {roles.map((each, index) => (
                 <Fragment key={each}>
                   {index > 0 ? <Divider /> : null}
-                  <Stack direction="row" align="center" gap={1} paddingX={2}>
+                  <Stack
+                    direction="row"
+                    align="center"
+                    gap={1}
+                    paddingX={2}
+                    paddingY={1}
+                    data-testid="assign-role-row"
+                  >
                     <Radio
                       checked={role === each}
                       value={each}
