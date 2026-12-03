@@ -12051,3 +12051,9 @@ On ng, people are thrown out of calls at random.
 - **Limit**: the cause of the drops in group calls is not known yet; `call_disconnected` is there to find it.
 - **Matrix spec** (D418): MSC4140 as the SDK uses it, nothing new.
 - `src/application/useCases/callSession.ts`, `src/adapters/livekit/LiveKitCallMedia.ts`, `src/application/ports/CallMedia.ts`, `src/application/analytics/events.ts`, `docs/analytics.md`.
+
+## D886. « Assign roles »: the chips start where « Select role » does, each role has air around it (asked by Clément, 2026-12-03; completes D704)
+
+- **Was**: in the step of the role, the chips of the picked people sat 4 px from the edge of the body (the padding of `PickerBody` alone), 16 px left of the « Select role » label; the role rows had no vertical padding, so the line between Moderator and Admin touched the help text of the first.
+- **Now**: the chips row takes the 16 px inset of the label; each role row takes 8 px above and below. The 32 px margins of the body and the single line between the roles (D704) stay: with the 8 px of the rows, top and bottom both read 40 px.
+- `src/ui/RoomPermissions.tsx`; unit spec on the emitted spacing (`src/test/emittedCss.ts`, shared with `Stack.spec`), e2e in `room-moderation.e2e.ts` (written, nightly, D616).
