@@ -508,6 +508,8 @@ describe('the toasts of the room list', () => {
     performance.getEntriesByName = () => []
     performance.mark = () => ({}) as PerformanceMark
     mockRoute.path = '/rooms/!room0'
+    // The chip pressed is kept per tab: none from the test before
+    sessionStorage.clear()
     mockFolders.folders.push(work)
   })
   afterEach(() => {
@@ -576,6 +578,8 @@ describe('the menu of a folder, its motion', () => {
     performance.getEntriesByName = () => []
     performance.mark = () => ({}) as PerformanceMark
     mockRoute.path = '/rooms/!room0'
+    // The chip pressed is kept per tab: none from the test before
+    sessionStorage.clear()
     mockFolders.folders.push(work)
     // jsdom lays nothing out: a menu as tall as a real one
     jest
@@ -665,6 +669,8 @@ describe('a space in the room list, by its most recent room', () => {
     performance.getEntriesByName = () => []
     performance.mark = () => ({}) as PerformanceMark
     mockRoute.path = '/rooms/!room0'
+    // The chip pressed is kept per tab: none from the test before
+    sessionStorage.clear()
   })
   afterEach(() => {
     localStorage.clear()
