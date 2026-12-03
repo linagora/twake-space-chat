@@ -11953,3 +11953,12 @@ Clément, on chat-ng: messages sent from the Flutter app showed as « Message no
 - **Matrix spec** (D418): the same `GET /rooms/{roomId}/event/{eventId}` as before, only earlier. No new endpoint, no new event.
 - **Risk**: no cap on the parallel requests; Synapse `develop` has no rate limit on this path as far as read, the proxy in front of it was not checked. To re-evaluate with matrix-js-sdk 44.
 - `src/adapters/matrix/prefetchRelationParents.ts`, `startMatrixChat.ts`; spec `prefetchRelationParents.spec.ts`.
+
+## D877. A prefetched panel shows at once at its first opening (asked by Clément, 2026-12-03: « trouver les bottleneck et essayer de les corriger »)
+
+- **Was**: `React.lazy` suspends at its first render even when the chunk is loaded, and React holds the content about 300 ms. The search of the emoji picker did not get the focus at that first opening.
+- **Now**: `ui/lazyPanels.tsx` draws a panel whose chunk is loaded directly, else through `lazy`. The choice is made once per mounted panel: an open one never remounts.
+- **Measured** (production images, median of 10): emoji picker 345 to 54 ms, poll 332 to 32 ms.
+- **Unchanged**: what is prefetched, and when. The Settings screen keeps its own `lazy`, not prefetched.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ui/lazyPanels.tsx`; spec `lazyPanels.firstOpen.spec.tsx`; e2e `polls.e2e.ts` and, for the focus, which jsdom cannot show, `chat.e2e.ts` (nightly).

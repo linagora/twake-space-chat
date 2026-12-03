@@ -5,7 +5,8 @@ import {
   type ComponentProps,
   type ComponentType,
   type ReactElement,
-  type ReactNode
+  type ReactNode,
+  useState
 } from 'react'
 
 import { requestVersionCheck } from '@linagora/twake-react-new-version'
@@ -91,15 +92,43 @@ export function orLoadFailed<P extends object>(
     })
 }
 
+type Loader<P extends object> = () => Promise<{ default: ComponentType<P> }>
+
+// The components whose chunk loaded, by loader. A failed load never lands here.
+const loadedComponents = new WeakMap<object, ComponentType<never>>()
+
+// Same loader, and it notes the component once the chunk is there (prefetch
+// and first use both go through it)
+function remember<P extends object>(load: Loader<P>): Loader<P> {
+  return () =>
+    load().then(module => {
+      loadedComponents.set(load, module.default as ComponentType<never>)
+      return module
+    })
+}
+
 function panel<P extends object>(
-  load: () => Promise<{ default: ComponentType<P> }>,
+  load: Loader<P>,
   Frame: ComponentType<{ children?: ReactNode }> = Fragment
 ): (props: P) => ReactElement {
-  const Lazy = lazy(orLoadFailed(load, Frame))
+  const Lazy = lazy(orLoadFailed(remember(load), Frame))
   return function Panel(props: P): ReactElement {
+    // Chosen once per mounted panel, never at each render: `React.lazy`
+    // suspends at its first render even when the module is loaded, and React
+    // then holds the content ~300 ms behind the fallback. A chunk already
+    // fetched (by `prefetchPanels`) is drawn directly. A panel open through
+    // `Lazy` keeps `Lazy`, or it would remount and lose its state when the
+    // prefetch ends.
+    const [Loaded] = useState(
+      () => loadedComponents.get(load) as ComponentType<P> | undefined
+    )
     return (
       <Suspense fallback={<Frame />}>
-        <Lazy {...(props as ComponentProps<typeof Lazy>)} />
+        {Loaded ? (
+          <Loaded {...props} />
+        ) : (
+          <Lazy {...(props as ComponentProps<typeof Lazy>)} />
+        )}
       </Suspense>
     )
   }
@@ -147,7 +176,8 @@ const savesData = (): boolean =>
  * How it works: one `requestIdleCallback` (five seconds at most; a timer of
  * two seconds where the browser has none) imports every chunk of `loaders`
  * and calls `loadEmojiCatalog`, which keeps the catalogue it builds: the
- * picker then reads it from memory. A chunk that fails is fetched again at its
+ * picker then reads it from memory. A panel opened after its chunk arrived is
+ * drawn at once, with no placeholder. A chunk that fails is fetched again at its
  * first use, and so are emoji names that failed: `loadEmojiCatalog` forgets a
  * failed fetch, the picker asks again when it opens.
  * Nothing is fetched for a user who asked the browser to save data.
@@ -160,7 +190,8 @@ const savesData = (): boolean =>
 export function prefetchPanels(lang?: string): () => void {
   if (savesData()) return () => undefined
   const run = (): void => {
-    for (const load of Object.values(loaders)) void load().catch(() => null)
+    for (const load of Object.values(loaders) as Loader<object>[])
+      void remember(load)().catch(() => null)
     if (lang) void loadEmojiCatalog(lang).catch(() => null)
   }
   if (typeof requestIdleCallback !== 'function') {
