@@ -350,6 +350,22 @@ export class InMemoryCallMedia implements CallMedia {
     }
   }
 
+  readonly #disconnectListeners = new Set<(reason: string) => void>()
+
+  subscribeDisconnected(listener: (reason: string) => void): () => void {
+    this.#disconnectListeners.add(listener)
+    return () => {
+      this.#disconnectListeners.delete(listener)
+    }
+  }
+
+  /** The media lost the call, as LiveKit says: the reason is its name. */
+  emitDisconnected(reason: string): void {
+    this.#disconnectListeners.forEach(listener => {
+      listener(reason)
+    })
+  }
+
   /** A change of the media, as a speaker who starts talking. */
   notifyChange(): void {
     this.#listeners.forEach(listener => {

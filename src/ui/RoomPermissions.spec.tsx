@@ -6,6 +6,7 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { I18nProvider } from '@/app/i18n'
 import { NO_PERMISSIONS, type RoomMemberDetail } from '@/domain/roomManagement'
+import { emittedCss } from '@/test/emittedCss'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
@@ -116,6 +117,39 @@ describe('RoomPermissions, Assign roles, step of the role', () => {
       within(dialog).getAllByTestId(/^assign-(moderator|admin)$/)
     ).toHaveLength(2)
     expect(within(dialog).getAllByRole('separator')).toHaveLength(1)
+  })
+
+  const openRoleStep = async (): Promise<HTMLElement> => {
+    setup([member(ME, 'Me'), member('@swann:test', 'Swann')], 100)
+    const dialog = await openAssignRoles()
+    fireEvent.click(await within(dialog).findByText('Swann'))
+    fireEvent.click(screen.getByTestId('assign-next'))
+    await screen.findByTestId('assign-done')
+    return dialog
+  }
+
+  it('starts the chips of the picked people at the inset of « Select role » (16 px)', async () => {
+    const dialog = await openRoleStep()
+
+    const chips = within(dialog).getByTestId('assign-picked')
+    // 2 theme units = 16 px (the e2e measures the pixels)
+    const css = emittedCss(chips)
+    expect(css).toMatch(/padding-left:\s*calc\(2 \*/)
+    expect(css).toMatch(/padding-right:\s*calc\(2 \*/)
+    expect(within(chips).getByText('Swann')).toBeTruthy()
+  })
+
+  it('gives each role row 8 px above and below', async () => {
+    const dialog = await openRoleStep()
+
+    const rows = within(dialog).getAllByTestId('assign-role-row')
+    expect(rows).toHaveLength(2)
+    for (const row of rows) {
+      // 1 theme unit = 8 px (the e2e measures the pixels)
+      const css = emittedCss(row)
+      expect(css).toMatch(/padding-top:\s*var\(--twake-spacing\)/)
+      expect(css).toMatch(/padding-bottom:\s*var\(--twake-spacing\)/)
+    }
   })
 })
 

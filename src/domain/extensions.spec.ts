@@ -45,6 +45,7 @@ describe('the registry of extensions', () => {
       shortcuts: 'twake-chat.shortcuts',
       foldedSpaces: 'twake-chat.folded-spaces',
       foldedSections: 'twake-chat.folded-sections',
+      roomListView: 'twake-chat.room-list-view',
       driveReopen: 'twake-chat.drive-reopen',
       question: 'twake-chat.question',
       answered: 'twake-chat.answered:',

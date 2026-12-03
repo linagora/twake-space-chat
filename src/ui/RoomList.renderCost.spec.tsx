@@ -179,6 +179,8 @@ function switchChips(): void {
 }
 
 beforeEach(() => {
+  // The chip pressed is kept per tab: none from the test before
+  sessionStorage.clear()
   // jsdom has no User Timing: the mark of the time to the room list
   performance.getEntriesByName = () => []
   performance.mark = () => ({}) as PerformanceMark

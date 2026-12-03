@@ -1054,6 +1054,11 @@ function MessageItemView({
                       notifyMessageFailed(t('chat.copyRefused'))
                     }
                   }}
+                  expandTable={{
+                    buttonLabel: t('chat.expandTable'),
+                    title: t('chat.tableTitle'),
+                    closeLabel: t('common.close')
+                  }}
                   onWebLinkClick={href =>
                     openCallInTwakeSpace(href, app.meetUrl)
                   }

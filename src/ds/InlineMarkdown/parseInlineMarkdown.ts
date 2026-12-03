@@ -59,7 +59,7 @@ export function parseInlineMarkdown(text: string): InlineRun[] {
     .filter(row => !row.startsWith('```'))
     .map(row =>
       row
-        .replace(/^(> ?|[-*] +|\d+[.)] +|#{1,6} +)/, '')
+        .replace(/^(> ?|#{1,6} +|[ \t]*(?:[-*]|\d+[.)]) +)/, '')
         .replace(/\s+/g, ' ')
         .trim()
     )
