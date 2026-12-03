@@ -12039,3 +12039,14 @@ Clément asked to drop ESLint for Oxlint, to shorten the check of a pull request
 - **Checked** with planted errors: a layer violation, one more silent catch in a frozen file, and an entry dropped from the baseline all fail; a deleted file and a doc change run no ESLint.
 - **Matrix spec** (D418): not concerned, CI only.
 - `scripts/lint-changed.sh`, `.github/workflows/ci.yml`.
+
+## D885. An indented list line is sent as a nested list (colleague feedback, asked by Clément, 2026-12-03)
+
+A colleague had to write a list with sub-items in Element: the conversion of the typed Markdown read a list marker at the start of the line only, so an indented item became text and cut the list in pieces.
+
+- **Nesting**: an item at least 2 columns deeper than its level opens a list inside the item above (a tab counts as 4); a line less indented goes back to the outer list. One space more stays at the same level. 100 levels at most, the depth the spec advises.
+- **Continuation**: an indented line without a marker goes on with the item above, after a line break. A blank line ends the list, as before.
+- **Also**: the one-line previews drop the marker of an indented item; a list button of the composer swaps the marker of an item (« - a » gives « 1. a », it gave « 1. - a ») and keeps its indentation.
+- **Not done**: the Tab key does not indent in the composer; tables are still not converted.
+- **Matrix spec** (D418): `ul`, `ol` and `li` of `org.matrix.custom.html`, nothing new. The messages already sent keep their HTML.
+- `src/domain/markdown.ts`, `src/ds/InlineMarkdown/parseInlineMarkdown.ts`, `src/ds/Composer/applyFormat.ts`; specs beside them; e2e `formatting.e2e.ts` (nightly).
