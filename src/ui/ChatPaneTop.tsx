@@ -39,6 +39,7 @@ export function ChatPaneTop({
   searchMatches,
   focusEventId,
   onCloseSearch,
+  hasPins,
   onShowPins
 }: {
   roomId: string
@@ -57,6 +58,8 @@ export function ChatPaneTop({
   searchMatches: RoomSearchMatches | null
   focusEventId: string | null
   onCloseSearch: () => void
+  /** The room has pins: the banner holds its place while they are fetched. */
+  hasPins: boolean
   onShowPins?: (() => void) | undefined
 }): ReactElement {
   const { t } = useI18n()
@@ -72,7 +75,9 @@ export function ChatPaneTop({
         nextLabel={t('chat.noticeNext')}
         closeLabel={t('common.close')}
       />
-      {isInCall ? null : <PinnedBar roomId={roomId} onShowAll={onShowPins} />}
+      {isInCall ? null : (
+        <PinnedBar roomId={roomId} hasPins={hasPins} onShowAll={onShowPins} />
+      )}
       <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
       {/* A banner at the top, as the others: never between the
           conversation and the composer */}

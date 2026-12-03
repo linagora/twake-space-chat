@@ -87,7 +87,8 @@ export function LinkDialog({
             margin="dense"
             autoFocus={target.text !== ''}
             error={isInvalid}
-            helperText={isInvalid ? labels.invalidLabel : undefined}
+            // A space when fine: the line is reserved, the buttons do not jump
+            helperText={isInvalid ? labels.invalidLabel : ' '}
             slotProps={{ htmlInput: { 'data-testid': 'link-url' } }}
             onChange={event => {
               setUrl(event.target.value)

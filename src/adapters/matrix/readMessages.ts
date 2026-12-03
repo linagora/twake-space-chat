@@ -883,6 +883,18 @@ export function readRoomInfo(
     notificationLevel,
     replacedBy: readReplacementRoom(room),
     predecessor: readPredecessorRoom(room),
-    assistantConsent: readAssistantConsent(room)
+    assistantConsent: readAssistantConsent(room),
+    ...(hasPinnedIds(room) ? { hasPins: true } : {})
   }
+}
+
+/** The `m.room.pinned_events` state lists a pin (as `MatrixPins` reads it). */
+function hasPinnedIds(room: Room): boolean {
+  return (
+    readPinnedIds(
+      liveState(room)
+        ?.getStateEvents(EventType.RoomPinnedEvents, '')
+        ?.getContent()
+    ).length > 0
+  )
 }
