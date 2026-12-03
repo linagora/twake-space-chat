@@ -11944,3 +11944,12 @@ Clément, on chat-ng: messages sent from the Flutter app showed as « Message no
 - **Matrix spec** (D418): a standard endpoint, no custom name.
 - **Risk**: an edit or a deletion of the quoted message after the fetch is not followed live. The case of chat-ng itself was not replayed.
 - `src/adapters/matrix/QuotedMessages.ts`, `roomEventFinder.ts`, `readMessages.ts`; spec `MatrixTimelines.quotes.spec.ts`; e2e `quote-far-back.e2e.ts` (nightly).
+
+## D876. The parents of the relations are asked together at the start (asked by Clément, 2026-12-03: « trouver les bottleneck et essayer de les corriger »)
+
+- **Was**: matrix-js-sdk 43 asks the parent of each reaction, edit or poll answer that is not loaded, one after the other, and the room list waits for all of them.
+- **Now**: `prefetchRelationParents` starts these requests when the sliding sync response arrives; `client.fetchRoomEvent` is wrapped so that the loop of the SDK, unchanged, takes each result once. A failed request is asked again once; what nobody takes is dropped.
+- **Measured** (production images, 318 rooms, 80 ms added to each request): first row 7.7 s before, 2.5 s after, same data. Details in `docs/performance.md`. The gain on a real account was not measured.
+- **Matrix spec** (D418): the same `GET /rooms/{roomId}/event/{eventId}` as before, only earlier. No new endpoint, no new event.
+- **Risk**: no cap on the parallel requests; Synapse `develop` has no rate limit on this path as far as read, the proxy in front of it was not checked. To re-evaluate with matrix-js-sdk 44.
+- `src/adapters/matrix/prefetchRelationParents.ts`, `startMatrixChat.ts`; spec `prefetchRelationParents.spec.ts`.
