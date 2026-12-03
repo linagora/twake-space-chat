@@ -630,7 +630,7 @@ describe('callControls.leave and incoming calls', () => {
     ]
     const alone = [{ userId: '@me:t', deviceId: 'A' }]
 
-    const inCallWithBob = async () => {
+    const inCallWithBob = async (): Promise<ReturnType<typeof setup>> => {
       const ctx = setup()
       await ctx.controls.join('!dm', CHOICE, true, 'pointer')
       ctx.calls.members.set('!dm', both)
