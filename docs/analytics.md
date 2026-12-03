@@ -188,6 +188,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `quick_switcher_room_opened` | A conversation opened from Spotchat | `input`, `isFromDirectory`: a channel of the public directory, joined on the way (D42), `isMessage`: a message of the local index (D21), opened at its place |
 | `room_mention_inserted` | A room picked after « # » in the composer, linked in the text (`roomId`: the room being written in) | `roomId`, `input` |
 | `replacement_room_opened` | « Open the new room » on an upgraded room (`m.room.tombstone`) | `roomId`: the old room, `input` |
+| `room_link_card_opened` | The card of a room linked in a message (D827), opened: its « Open » or « View » button, or a click on the card (« Join » and « Ask » are `room_joined` and `page_followed`) | `roomId`, `input`, `isButton` |
 | `inbox_room_opened` | A conversation opened from the inbox of the activity view | `roomId`, `input` |
 | `activity_missed_call_opened` | A room opened from a missed call in the activity | `roomId`, `input` |
 | `activity_missed_call_back` | The call-back button of a missed call in the activity | `roomId`, `input` |

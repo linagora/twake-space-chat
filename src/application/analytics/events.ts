@@ -476,6 +476,13 @@ export type UiActionEvent =
   | { name: 'room_list_message_opened'; input: InputMethod }
   | { name: 'room_mention_inserted'; roomId: string; input: InputMethod }
   | { name: 'replacement_room_opened'; roomId: string; input: InputMethod }
+  | {
+      name: 'room_link_card_opened'
+      roomId: string
+      input: InputMethod
+      /** The button of the card (Open, View), else a click on the card. */
+      isButton: boolean
+    }
   | { name: 'inbox_room_opened'; roomId: string; input: InputMethod }
   | { name: 'activity_reaction_opened'; roomId: string; input: InputMethod }
   | { name: 'activity_missed_call_opened'; roomId: string; input: InputMethod }

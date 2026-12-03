@@ -148,6 +148,10 @@
     "status": "no-figma",
     "note": "Presence dot over the corner of an avatar"
   },
+  "RoomLinkCard": {
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake: the card of a linked room, from the mock-up Clément chose (2026-12-03, option A)"
+  },
   "StatusLine": {
     "status": "no-figma",
     "note": "status · presence line under a name"
