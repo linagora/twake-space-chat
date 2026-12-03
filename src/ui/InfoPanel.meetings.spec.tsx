@@ -1131,7 +1131,7 @@ describe('the meetings of a room in its info pane', () => {
       ).toBeTruthy()
     })
 
-    // D887: the event picked is already in the room: an information, no failure
+    // D888: the event picked is already in the room: an information, no failure
     it('says in a toast that the meeting is already in the room, and sends and associates nothing', async () => {
       const { scheduler, repository, analytics } = renderPane({
         meetings: [associated('r', REVIEW)]

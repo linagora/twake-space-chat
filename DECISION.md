@@ -11242,7 +11242,7 @@ The plan of « Meetings in Chat » (`docs/meetings-in-chat-plan.md`, lot 3, « E
 - **Who may**: who may send that state event (`maySendStateEvent`): `state_default` unless the room names the type, enforced by the server; in a direct room both people (its preset `trusted_private_chat` gives the invitee the level of the creator). A public room may have them too: they are its state, readable as its other state.
 - **Share again**: a member who joined after the card was sent may hold no key for it (a `restricted` join has no inviter, `invited`/`joined` history never shares it): a moderator sends it again, a new card and a new pointer. No automatic resend on each join, which would fill the timeline.
 - **Matrix spec (D418)**: no deviation: a custom state type under `app.twake.*`. MSC4496 and MSC4569 set aside as in D769; MSC4362 (encrypted state) set aside: open, and it encrypts the whole state of a room (name, topic, pins), which breaks the readers of state in the clear (bots, the harness, other clients).
-- **Not in v1**: « Pick from my calendar » and recurrence (both done since: D887), reading the meeting again in Calendar for its changes (endpoint and CORS unknown: the section shows the meeting as associated), the reminders at the time of a meeting (lot 4).
+- **Not in v1**: « Pick from my calendar » and recurrence (both done since: D888), reading the meeting again in Calendar for its changes (endpoint and CORS unknown: the section shows the meeting as associated), the reminders at the time of a meeting (lot 4).
 - Analytics: `meeting_associated` (`source`: `new` or `card`), `meeting_associate_failed`, `meeting_shared_again`, `meeting_share_failed`, `meeting_removed`, `meeting_remove_failed`, `room_meetings_opened`.
 - `src/domain/roomMeetings.ts`, `src/adapters/matrix/MatrixRoomMeetings.ts` (with `roomEventFinder.ts`, shared with `MatrixPins`), `ChatRepository` (`fetchRoomMeetings`, `saveNewRoomMeeting`, `saveRoomMeeting`, `saveMeetingShared`, `saveMeetingRemoved`; contract `ChatRepository.contract.ts`), `app.meetings` (`src/application/useCases/roomMeetings.ts`), `src/ui/RoomMeetings.tsx`, `src/ui/RoomMeetingRow.tsx`, `src/ui/useMessageActions.tsx`; specs beside them, `e2e/tests/room-meetings.e2e.ts` (nightly).
 
@@ -12052,7 +12052,27 @@ On ng, people are thrown out of calls at random.
 - **Matrix spec** (D418): MSC4140 as the SDK uses it, nothing new.
 - `src/application/useCases/callSession.ts`, `src/adapters/livekit/LiveKitCallMedia.ts`, `src/application/ports/CallMedia.ts`, `src/application/analytics/events.ts`, `docs/analytics.md`.
 
-## D887. A meeting already in the calendar is associated with a room, series included (asked by Clément, 2026-12-02 and 2026-12-03; completes D810, D769)
+## D886. « Assign roles »: the chips start where « Select role » does, each role has air around it (asked by Clément, 2026-12-03; completes D704)
+
+- **Was**: in the step of the role, the chips of the picked people sat 4 px from the edge of the body (the padding of `PickerBody` alone), 16 px left of the « Select role » label; the role rows had no vertical padding, so the line between Moderator and Admin touched the help text of the first.
+- **Now**: the chips row takes the 16 px inset of the label; each role row takes 8 px above and below. The 32 px margins of the body and the single line between the roles (D704) stay: with the 8 px of the rows, top and bottom both read 40 px.
+- `src/ui/RoomPermissions.tsx`; unit spec on the emitted spacing (`src/test/emittedCss.ts`, shared with `Stack.spec`), e2e in `room-moderation.e2e.ts` (written, nightly, D616).
+
+## D887. The main timeline starts afresh after a gap of the sync (reported by Clément, 2026-12-03)
+
+Clément saw a message of 14:06 above a call of 10:03; a reload put them back in order. Reproduced on the e2e Synapse: a client that misses more than 20 events of a room (`timeline_limit`) gets the latest 20 with `limited: true`. matrix-js-sdk 43 adds them behind the old ones and takes the new backward token (its reset is a TODO, `sliding-sync-sdk.ts`, `processRoomData`). The missed messages then showed above the old ones, or never when the room was held since its creation.
+
+- **Now**: `resetOnGap` resets the main timeline before the SDK adds the events, when none of them is held already. The older pages bring the rest, in the order of the server.
+- **Unsent messages** (sending or failed) come back after the received ones.
+- **A page asked before the gap** no longer reaches the conversation: the forgotten timelines leave their set (`getTimelineSet` overridden on them alone). Emptying them was tried and given up: it hid messages.
+- **Threads** are not reset: `participatedThreads` catches up with them, and `room.resetLiveTimeline` sends a request for each.
+- **Cost**: after a gap, the history loaded before is asked again, as after a reload; old mentions leave the Activity the same way.
+- **Risk**: an event of the gap fetched into a thread before the sync counts as held, and the gap is not seen. A sort by date was not chosen: it hides the gap without filling it.
+- **Not proved**: that the report came from such a gap (no log of that session).
+- **Matrix spec** (D418): `limited` and `prev_batch` of MSC4186, used as defined.
+- `src/adapters/matrix/resetOnGap.ts`; specs `resetOnGap.spec.ts`, `integration/timelineGap.integration.spec.ts`.
+
+## D888. A meeting already in the calendar is associated with a room, series included (asked by Clément, 2026-12-02 and 2026-12-03; completes D810, D769)
 
 Clément: « Associate a meeting » opened the form of a new event, not a choice in the calendar; the daily must be one of the choices.
 
