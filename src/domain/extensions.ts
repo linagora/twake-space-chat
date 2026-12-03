@@ -249,6 +249,17 @@ export interface MeetingContent {
    * which every member reads. A key of v1 has none: read as nobody.
    */
   attendees: { user_id: string | null; name: string | null }[]
+  /** A series picked in Calendar; absent for a meeting that happens once. */
+  recurrence?: {
+    rrule: string
+    exdates: string[]
+    overrides: {
+      recurrence_id: string
+      start: string
+      end: string
+      cancelled: boolean
+    }[]
+  }
 }
 /** Key of a message content: sent without a notification (silent message). */
 export const SILENT_KEY = 'app.twake.chat.silent'

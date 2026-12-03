@@ -826,11 +826,11 @@ export type AnalyticsEvent =
   | {
       /**
        * A meeting associated with a room (lot 3 of Meetings in Chat): a new
-       * one from the form of Twake Calendar, or a card already in the room.
+       * one from the form of Twake Calendar, one picked in its list, or a card already in the room.
        */
       name: 'meeting_associated'
       roomId: string
-      source: 'new' | 'card'
+      source: 'new' | 'picked' | 'card'
       input: InputMethod
     }
   | { name: 'meeting_associate_failed'; roomId: string; errorCode: string }

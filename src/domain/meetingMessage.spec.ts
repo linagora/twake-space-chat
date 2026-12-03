@@ -299,3 +299,328 @@ describe('the message the room gets for a new meeting', () => {
     expect(text).not.toMatch(/null|undefined|https?:/)
   })
 })
+
+/*
+ * « Pick from my calendar » (Clément, 2026-12-03): the intent PICK gives
+ * back the event as CREATE does, its start and end those of the master of a
+ * series, and its `recurrence`: null, or the rule (RFC 5545 text), the dates
+ * excluded and the occurrences changed. Read as untrusted, as the rest.
+ */
+describe('the recurrence of the event Calendar gives for a pick', () => {
+  const SERIES = {
+    rrule: 'FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20261231T090000Z',
+    exdates: ['2026-11-16T10:00:00'],
+    overrides: [
+      {
+        recurrenceId: '2026-11-18T10:00:00',
+        start: '2026-11-18T14:00:00',
+        end: '2026-11-18T15:00:00',
+        cancelled: false
+      },
+      {
+        recurrenceId: '2026-11-23T10:00:00',
+        start: '2026-11-23T10:00:00',
+        end: '2026-11-23T11:00:00',
+        cancelled: true
+      }
+    ]
+  }
+
+  it('reads the rule, the dates excluded and the occurrences changed', () => {
+    expect(read({ ...RESULT, recurrence: SERIES }).recurrence).toEqual(SERIES)
+  })
+
+  it('reads an event of Calendar without recurrence as a one-off', () => {
+    expect(read(RESULT).recurrence ?? null).toBeNull()
+    expect(read({ ...RESULT, recurrence: null }).recurrence ?? null).toBeNull()
+  })
+
+  it('keeps the rest of the event as it was read before', () => {
+    const { recurrence: _recurrence, ...meeting } = read({
+      ...RESULT,
+      recurrence: SERIES
+    })
+
+    expect(meeting).toEqual(RESULT)
+  })
+
+  it('reads a series with no date excluded and no occurrence changed', () => {
+    const daily = { rrule: 'FREQ=DAILY', exdates: [], overrides: [] }
+
+    expect(read({ ...RESULT, recurrence: daily }).recurrence).toEqual(daily)
+  })
+
+  it.each([
+    ['a string', 'FREQ=DAILY'],
+    ['a number', 7],
+    ['an array', [SERIES]],
+    ['a series without a rule', { ...SERIES, rrule: undefined }],
+    ['a series whose rule is no text', { ...SERIES, rrule: 42 }],
+    ['a series whose rule is empty', { ...SERIES, rrule: '' }],
+    ['a series whose exdates are no list', { ...SERIES, exdates: 'x' }],
+    ['a series whose exdates hold a number', { ...SERIES, exdates: [3] }],
+    ['a series whose overrides are no list', { ...SERIES, overrides: {} }],
+    [
+      'a series with an override that is no record',
+      { ...SERIES, overrides: ['x'] }
+    ],
+    [
+      'a series with an override without an id',
+      {
+        ...SERIES,
+        overrides: [{ start: 'a', end: 'b', cancelled: false }]
+      }
+    ]
+  ])('drops %s and keeps the event as a one-off', (_case, recurrence) => {
+    const meeting = read({ ...RESULT, recurrence })
+
+    expect(meeting.recurrence ?? null).toBeNull()
+    expect(meeting).toMatchObject({ uid: 'uid-1', title: 'Sprint review' })
+  })
+
+  it('keeps at most a bounded number of dates excluded and of occurrences changed', () => {
+    const many = {
+      rrule: 'FREQ=DAILY',
+      exdates: Array.from(
+        { length: 5000 },
+        (_, i) => `2027-01-01T10:${String(i)}`
+      ),
+      overrides: Array.from({ length: 5000 }, (_, i) => ({
+        recurrenceId: `2027-01-01T10:${String(i)}`,
+        start: '2027-01-01T10:00:00',
+        end: '2027-01-01T11:00:00',
+        cancelled: true
+      }))
+    }
+
+    const { recurrence } = read({ ...RESULT, recurrence: many })
+
+    expect(recurrence?.exdates.length ?? 0).toBeLessThan(5000)
+    expect(recurrence?.overrides.length ?? 0).toBeLessThan(5000)
+  })
+
+  // The day of the i-th occurrence of a daily, as a local time
+  const dayOf = (i: number): string =>
+    new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 19)
+  const change = (i: number): Record<string, unknown> => ({
+    recurrenceId: dayOf(i),
+    start: dayOf(i),
+    end: dayOf(i),
+    cancelled: true
+  })
+  const upTo = (n: number): number[] => Array.from({ length: n }, (_, i) => i)
+
+  it.each([
+    ['oldest first', false],
+    ['latest first', true]
+  ])(
+    'keeps the LATEST dates excluded and occurrences changed past the bound, given %s',
+    (_case, reversed) => {
+      const order = (list: number[]): number[] =>
+        reversed ? [...list].reverse() : list
+      const { recurrence } = read({
+        ...RESULT,
+        recurrence: {
+          rrule: 'FREQ=DAILY',
+          exdates: order(upTo(5000)).map(dayOf),
+          overrides: order(upTo(5000)).map(change)
+        }
+      })
+
+      const kept = recurrence?.exdates ?? []
+      const changed = (recurrence?.overrides ?? []).map(o => o.recurrenceId)
+      expect(kept.length).toBeLessThan(5000)
+      expect(changed.length).toBeLessThan(5000)
+      // A coming cancellation is never lost to an old one
+      expect(kept).toContain(dayOf(4999))
+      expect(kept).not.toContain(dayOf(0))
+      expect(changed).toContain(dayOf(4999))
+      expect(changed).not.toContain(dayOf(0))
+    }
+  )
+
+  it('drops a rule that is too long whole, and keeps the meeting as a one-off', () => {
+    // Cut short, it would still be a rule, but not this one: it would never end
+    const rrule = `FREQ=DAILY;X-FILL=${'a'.repeat(10_000)};COUNT=2`
+
+    const meeting = read({
+      ...RESULT,
+      recurrence: { rrule, exdates: [], overrides: [] }
+    })
+
+    expect(meeting.recurrence ?? null).toBeNull()
+    expect(meeting).toMatchObject({ uid: 'uid-1', title: 'Sprint review' })
+  })
+
+  it('keeps no rule that is far longer than any rule needs', () => {
+    const rrule = `FREQ=DAILY;BYDAY=${'MO,'.repeat(10_000)}MO`
+
+    const { recurrence } = read({
+      ...RESULT,
+      recurrence: { rrule, exdates: [], overrides: [] }
+    })
+
+    expect(recurrence?.rrule.length ?? 0).toBeLessThan(rrule.length)
+  })
+
+  // Until their page is open, Calendar may give the day alone (contract)
+  it('reads an all-day start and end given as a date, or as midnight UTC', () => {
+    const asDate = read({
+      ...RESULT,
+      allDay: true,
+      start: '2026-11-09',
+      end: '2026-11-10'
+    })
+    const asInstant = read({
+      ...RESULT,
+      allDay: true,
+      start: '2026-11-09T00:00:00.000Z',
+      end: '2026-11-10T00:00:00.000Z'
+    })
+
+    expect(Date.parse(asDate.start)).toBe(Date.UTC(2026, 10, 9))
+    expect(Date.parse(asDate.end)).toBe(Date.UTC(2026, 10, 10))
+    expect(Date.parse(asInstant.start)).toBe(Date.UTC(2026, 10, 9))
+    expect(Date.parse(asInstant.end)).toBe(Date.UTC(2026, 10, 10))
+  })
+
+  it('reads an all-day series whose dates are given as dates', () => {
+    const recurrence = {
+      rrule: 'FREQ=WEEKLY;BYDAY=MO',
+      exdates: ['2026-11-16'],
+      overrides: [
+        {
+          recurrenceId: '2026-11-23',
+          start: '2026-11-24',
+          end: '2026-11-25',
+          cancelled: false
+        }
+      ]
+    }
+
+    expect(
+      read({
+        ...RESULT,
+        allDay: true,
+        start: '2026-11-09',
+        end: '2026-11-10',
+        recurrence
+      }).recurrence
+    ).toEqual(recurrence)
+  })
+})
+
+/*
+ * The text of the message of a series (Clément, 2026-12-03): every Matrix
+ * client reads it, so it gives the day and hours of the occurrence on or
+ * next, not those of the master, which may be months old. The meeting in the
+ * key keeps the master's start and the recurrence. A series already over
+ * gives the master's dates; a one-off is unchanged. `Date` is frozen at the
+ * clock of the spec.
+ */
+describe('the message the room gets for a series', () => {
+  const DAILY = { rrule: 'FREQ=DAILY', exdates: [], overrides: [] }
+  /** A daily made in June, 09:00 – 10:00 in its zone. */
+  const daily = (overrides: Partial<CreatedMeeting> = {}): CreatedMeeting =>
+    aMeeting({
+      start: '2026-06-01T09:00:00Z',
+      end: '2026-06-01T10:00:00Z',
+      timeZone: 'UTC',
+      recurrence: DAILY,
+      ...overrides
+    })
+  const clockAt = (iso: string): void => {
+    jest.useFakeTimers({ now: new Date(iso) })
+  }
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('gives the day of its next occurrence, not the day of its master', () => {
+    clockAt('2026-11-25T12:00:00Z')
+
+    const text = meetingMessageText(daily(), 'en', 'UTC')
+
+    // Tomorrow, 26 November, 9:00 – 10:00
+    expect(text).toContain('November')
+    expect(text).toMatch(/\b26\b/)
+    expect(text).toMatch(/\b9:00/)
+    expect(text).toMatch(/\b10:00/)
+    expect(text).not.toContain('June')
+  })
+
+  it('gives the occurrence that is on, not the next one', () => {
+    clockAt('2026-11-25T09:30:00Z')
+
+    const text = meetingMessageText(daily(), 'en', 'UTC')
+
+    expect(text).toContain('November')
+    expect(text).toMatch(/\b25\b/)
+    expect(text).not.toMatch(/\b26\b/)
+    expect(text).not.toContain('June')
+  })
+
+  it('names the day in the language of the user', () => {
+    clockAt('2026-11-25T12:00:00Z')
+
+    const text = meetingMessageText(daily(), 'fr', 'UTC')
+
+    expect(text).toContain('novembre')
+    expect(text).toMatch(/\b26\b/)
+    expect(text).not.toContain('juin')
+  })
+
+  // 09:00 in Paris is 07:00Z in June (summer time), 08:00Z in November
+  it('gives the hours of the occurrence in the zone of the meeting, across the change of time', () => {
+    clockAt('2026-11-25T12:00:00Z')
+
+    const text = meetingMessageText(
+      daily({
+        start: '2026-06-01T07:00:00Z',
+        end: '2026-06-01T08:00:00Z',
+        timeZone: 'Europe/Paris'
+      }),
+      'en',
+      'America/New_York'
+    )
+
+    expect(text).toContain('November')
+    expect(text).toMatch(/\b9:00/)
+    expect(text).toMatch(/\bGMT\+1\b/)
+    expect(text).not.toMatch(/GMT\+2/)
+  })
+
+  it('gives the dates of the master once the series is over', () => {
+    clockAt('2026-11-25T12:00:00Z')
+
+    const text = meetingMessageText(
+      daily({
+        recurrence: { rrule: 'FREQ=DAILY;COUNT=3', exdates: [], overrides: [] }
+      }),
+      'en',
+      'UTC'
+    )
+
+    expect(text).toContain('June')
+    expect(text).toMatch(/\b1\b/)
+    expect(text).not.toContain('November')
+  })
+
+  it('gives the dates of a one-off, as before', () => {
+    clockAt('2026-11-25T12:00:00Z')
+
+    const text = meetingMessageText(
+      aMeeting({
+        start: '2026-06-01T09:00:00Z',
+        end: '2026-06-01T10:00:00Z',
+        timeZone: 'UTC'
+      }),
+      'en',
+      'UTC'
+    )
+
+    expect(text).toContain('June')
+    expect(text).not.toContain('November')
+  })
+})

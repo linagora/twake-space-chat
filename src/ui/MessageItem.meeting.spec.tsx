@@ -511,4 +511,69 @@ describe('a meeting of Twake Calendar in the conversation', () => {
       ).toBe(EVENT)
     })
   })
+
+  // A series picked in Twake Calendar (Clément, 2026-12-03): the card shows
+  // the occurrence that is on or the next one, not the master of June
+  describe('a series', () => {
+    const DAILY = {
+      start: '2026-06-01T09:00:00Z',
+      end: '2026-06-01T10:00:00Z',
+      recurrence: { rrule: 'FREQ=DAILY', exdates: [], overrides: [] }
+    }
+
+    /** Freezes the clock of `Date` at that instant; every timer still runs. */
+    const clockAt = (iso: string): void => {
+      jest.useFakeTimers({
+        now: new Date(iso),
+        doNotFake: [
+          'hrtime',
+          'nextTick',
+          'performance',
+          'queueMicrotask',
+          'requestAnimationFrame',
+          'cancelAnimationFrame',
+          'requestIdleCallback',
+          'cancelIdleCallback',
+          'setImmediate',
+          'clearImmediate',
+          'setInterval',
+          'clearInterval',
+          'setTimeout',
+          'clearTimeout'
+        ]
+      })
+    }
+
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('shows the day and the hours of its next occurrence on its tile and its line', async () => {
+      clockAt('2026-11-25T12:00:00Z')
+      renderMeeting({ meeting: DAILY })
+
+      const shown = await card()
+
+      // Thursday 26 November: the master is 11:00 in Paris in June, so 10:00 – 11:00
+      // in UTC in November (the local hour holds across the change of time)
+      expect(within(shown).getByText('Nov')).toBeTruthy()
+      expect(within(shown).getByText('26')).toBeTruthy()
+      expect(
+        within(shown).getByText(/^Thursday, Nov 26 · 10:00\s–\s11:00(\sAM)?$/)
+      ).toBeTruthy()
+      expect(shown.textContent).not.toMatch(/Jun/)
+    })
+
+    it('shows the occurrence that is on today', async () => {
+      clockAt('2026-11-25T10:30:00Z')
+      renderMeeting({ meeting: DAILY })
+
+      const shown = await card()
+
+      expect(within(shown).getByText('25')).toBeTruthy()
+      expect(
+        within(shown).getByText(/^Wednesday, Nov 25 · 10:00\s–\s11:00(\sAM)?$/)
+      ).toBeTruthy()
+    })
+  })
 })

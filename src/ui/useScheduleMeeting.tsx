@@ -3,8 +3,6 @@ import { useState, type ReactElement } from 'react'
 
 import {
   type AnnouncedMeeting,
-  announceMeeting,
-  meetingMessageText,
   newEventUrl,
   type MeetingAttendees
 } from '@/domain/meeting'
@@ -15,7 +13,8 @@ import { inputOf } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
 import { openTab, signInThenOpen } from './intentTab'
 import { MeetingDialog } from './lazyPanels'
-import { meetingAttendeesQuery, readAddressBookOnce } from './queries'
+import { meetingAttendeesQuery } from './queries'
+import { useAnnounceMeeting } from './useAnnounceMeeting'
 import { useI18n } from './useI18n'
 
 /** « Schedule a meeting » in the « + » of the composer, and what it opens. */
@@ -30,9 +29,7 @@ export interface ScheduleMeeting {
  * « Schedule a meeting » of a room (D672), only with TWAKE_CALENDAR_URL: the
  * form of Twake Calendar in a dialog (`MeetingDialog`), a cozy-stack intent,
  * then, the event created, a message to the room through `send`, the
- * composer's: the text every client reads, and the meeting itself, which
- * Twake Chat draws as a card (D769), its attendees by their Matrix id, found
- * by address in the address book of ToM, never their address (D775). Not signed in to the Twake SSO in this
+ * composer's (`useAnnounceMeeting`: the text and the card, D769, D775). Not signed in to the Twake SSO in this
  * page, the click signs in first, as the Drive picker does (hidden frame,
  * then popup); without the
  * stack of the workplace, or when that sign-in fails, `/newEvent` of
@@ -50,8 +47,9 @@ export function useScheduleMeeting(
   roomId: string,
   send: (text: string, meeting: AnnouncedMeeting) => void
 ): ScheduleMeeting {
-  const { t, lang } = useI18n()
+  const { t } = useI18n()
   const { app, accountKey, userId, twakeCalendarUrl } = useChatApp()
+  const announce = useAnnounceMeeting(send)
   const queryClient = useQueryClient()
   const [isOpen, setIsOpen] = useState(false)
   const [refusedTab, setRefusedTab] = useState<string | null>(null)
@@ -71,19 +69,7 @@ export function useScheduleMeeting(
       missingCount: attendees.missingCount
     })
     if (ending.outcome === 'created') {
-      // The zone of the sender, when Calendar names none it knows
-      const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
-      const text = meetingMessageText(ending.meeting, lang, timeZone)
-      const created = ending.meeting
-      // Every member reads the key: the attendees go out by their Matrix id
-      // (the book the dialog already read), never by address; no book (no
-      // ToM, ToM down) names nobody by an id, and the room is told all the same
-      void readAddressBookOnce(app, queryClient, accountKey)
-        .catch(() => [])
-        .then(book => {
-          send(text, announceMeeting(created, book))
-          return book
-        })
+      announce(ending.meeting)
     } else if (ending.outcome === 'unavailable') {
       openTab(Promise.resolve(formUrl(attendees.emails)), setRefusedTab)
     }

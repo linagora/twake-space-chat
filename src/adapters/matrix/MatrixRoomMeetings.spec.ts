@@ -365,6 +365,59 @@ describe('MatrixRoomMeetings', () => {
       expect(statesSent(sendStateEvent)).toEqual([])
     })
 
+    // The body every Matrix client reads (Clément, 2026-12-03): the
+    // occurrence on or next of a series, the key keeps the master
+    describe('a series shared again', () => {
+      const SERIES: MeetingContent = {
+        ...KEY,
+        start: '2026-06-01T09:00:00Z',
+        end: '2026-06-01T10:00:00Z',
+        time_zone: 'UTC',
+        recurrence: { rrule: 'FREQ=DAILY', exdates: [], overrides: [] }
+      }
+      const bodySent = (sendEvent: SentCalls): string[] =>
+        sendEvent.mock.calls.flatMap(args => {
+          const content = args.find(
+            (arg: unknown): arg is Record<string, unknown> =>
+              typeof arg === 'object' && arg !== null && 'msgtype' in arg
+          )
+          return content ? [String(content.body)] : []
+        })
+
+      afterEach(() => {
+        jest.useRealTimers()
+      })
+
+      it('gives the day of its next occurrence in the text, and keeps its master in the key', async () => {
+        const { meetings, sendEvent } = await setup({
+          meetings: { k1: { ...SERIES } }
+        })
+        jest.useFakeTimers({
+          now: new Date('2026-11-25T12:00:00Z'),
+          doNotFake: [
+            'nextTick',
+            'queueMicrotask',
+            'setImmediate',
+            'clearImmediate',
+            'setTimeout',
+            'clearTimeout',
+            'setInterval',
+            'clearInterval'
+          ]
+        })
+
+        expect(await meetings.saveMeetingShared(ROOM_ID, 'k1')).toEqual({
+          ok: true
+        })
+
+        const [body] = bodySent(sendEvent)
+        expect(body).toContain('November')
+        expect(body).toMatch(/\b26\b/)
+        expect(body).not.toContain('June')
+        expect(cardsSent(sendEvent)).toEqual([SERIES])
+      })
+    })
+
     it('removes a meeting by emptying its state', async () => {
       const { meetings, sendStateEvent } = await setup({
         meetings: { k1: { ...KEY } }

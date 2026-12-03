@@ -1259,6 +1259,8 @@
     "no": "No",
     "section": "Meetings",
     "associate": "Associate a meeting",
+    "pick": "Pick from my calendar",
+    "newMeeting": "New meeting",
     "seeAll": "See all",
     "allTitle": "Meetings of the room",
     "share": "Share in the room",

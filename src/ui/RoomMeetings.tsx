@@ -1,10 +1,9 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 
-import { Icon, Plus, Previous } from '@linagora/twake-icons'
+import { Icon, Previous } from '@linagora/twake-icons'
 import { Button, List } from '@linagora/twake-mui'
 
-import { type AnnouncedMeeting } from '@/domain/meeting'
 import { allMeetings, upcomingMeetings } from '@/domain/roomMeetings'
 import { DetailPage } from '@/ds/DetailPage/DetailPage'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -12,13 +11,12 @@ import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PanelSurface, PanelTitle } from '@/ds/PanelCard/PanelCard'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { useAssociateMeeting } from './RoomMeetingAssociate'
 import { RoomMeetingRow } from './RoomMeetingRow'
 import { inputOf } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
-import { chatKeys, roomMeetingsQuery } from './queries'
-import { showActionFailed } from './toasts'
+import { roomMeetingsQuery } from './queries'
 import { useI18n } from './useI18n'
-import { useScheduleMeeting } from './useScheduleMeeting'
 
 /** The meetings the section shows; « See all » shows the rest. */
 const SHOWN = 3
@@ -27,13 +25,14 @@ const SHOWN = 3
  * The section « Meetings » of the info pane of a room (lot 3 of Meetings in
  * Chat): its next three meetings not yet ended, the soonest first, « See
  * all » when it has more, and « Associate a meeting » for who may change
- * them. None when there is nothing to show nor to do.
+ * them. A series is listed at its next occurrence (`upcomingMeetings`).
+ * None when there is nothing to show nor to do.
  *
  * How it works: reads the meetings with TanStack Query (`roomMeetingsQuery`,
- * read again with the room's state); « Associate a meeting » is the flow of
- * « Schedule a meeting » (`useScheduleMeeting`: the form of Twake Calendar in
- * a dialog of Chat), whose event goes to the room as its card and is
- * associated. Only where the form can show in Chat (`meetingScheduler`).
+ * read again with the room's state); « Associate a meeting » is a menu, pick
+ * an event of Twake Calendar or make a new one (`useAssociateMeeting`),
+ * whose event goes to the room as its card and is associated. Only where
+ * Calendar can show in Chat (`meetingScheduler`).
  *
  * Used by: InfoPanel.
  */
@@ -48,10 +47,9 @@ export function RoomMeetings({
   const { app, accountKey } = useChatApp()
   const { data } = useQuery(roomMeetingsQuery(app, accountKey, roomId))
   const canChange = data?.canChange === true
-  const associate = useAssociateNewMeeting(roomId, canChange)
-  const { onAssociate } = associate
+  const associate = useAssociateMeeting(roomId, canChange)
   const meetings = data?.meetings ?? []
-  if (meetings.length === 0 && !onAssociate) return null
+  if (meetings.length === 0 && !associate.button) return null
   const now = Date.now()
   const shown = upcomingMeetings(meetings, now).slice(0, SHOWN)
   return (
@@ -81,9 +79,9 @@ export function RoomMeetings({
               }
             : undefined
         }
-        onAssociate={onAssociate}
+        associate={associate.button}
       />
-      {associate.dialog}
+      {associate.dialogs}
     </PanelSurface>
   )
 }
@@ -91,10 +89,10 @@ export function RoomMeetings({
 /** « See all » and « Associate a meeting » under the rows; an absent one is hidden. */
 function SectionButtons({
   onSeeAll,
-  onAssociate
+  associate
 }: {
   onSeeAll: ((event: MouseEvent) => void) | undefined
-  onAssociate: ((event: MouseEvent) => void) | undefined
+  associate: ReactElement | null
 }): ReactElement {
   const { t } = useI18n()
   return (
@@ -110,53 +108,9 @@ function SectionButtons({
           {t('meeting.seeAll')}
         </Button>
       ) : null}
-      {onAssociate ? (
-        <Button
-          size="small"
-          startIcon={<Icon icon={Plus} />}
-          data-testid="room-meetings-associate"
-          onClick={event => {
-            onAssociate(event.nativeEvent)
-          }}
-        >
-          {t('meeting.associate')}
-        </Button>
-      ) : null}
+      {associate}
     </Stack>
   )
-}
-
-/**
- * « Associate a meeting »: the form of Calendar, as « Schedule a meeting »,
- * whose event goes to the room as its card and is associated with it.
- */
-function useAssociateNewMeeting(
-  roomId: string,
-  canChange: boolean
-): {
-  /** Absent for who may not change the meetings, or without the form in Chat. */
-  onAssociate: ((event: MouseEvent) => void) | undefined
-  dialog: ReactElement | null
-} {
-  const { t } = useI18n()
-  const { app, accountKey } = useChatApp()
-  const queryClient = useQueryClient()
-  const { action, dialog } = useScheduleMeeting(
-    roomId,
-    (text: string, meeting: AnnouncedMeeting) => {
-      void app.meetings
-        .associateNewMeeting(roomId, text, meeting, 'pointer')
-        .then(result => {
-          if (!result.ok) showActionFailed(t, result.error)
-          return queryClient.invalidateQueries({
-            queryKey: chatKeys.roomMeetings(accountKey, roomId)
-          })
-        })
-    }
-  )
-  // Only where the form shows in Chat: a tab of Calendar associates nothing
-  const isOffered = canChange && app.meetingScheduler !== null
-  return { onAssociate: isOffered ? action?.onClick : undefined, dialog }
 }
 
 /**

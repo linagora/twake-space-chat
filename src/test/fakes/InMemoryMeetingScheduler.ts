@@ -22,6 +22,8 @@ export type SignInOutcome = 'signsIn' | 'fails' | 'staysSignedOut'
 export class InMemoryMeetingScheduler implements MeetingScheduler {
   /** Every form asked for: where it was shown and with whom. */
   readonly scheduled: { container: HTMLElement; draft: MeetingDraft }[] = []
+  /** Every list of the events of Calendar asked for (PICK): where it was shown. */
+  readonly picked: { container: HTMLElement }[] = []
   /**
    * Every event opened for an answer: where, which event, which answer, and
    * the title and start the card showed (which Calendar checks before it
@@ -73,6 +75,22 @@ export class InMemoryMeetingScheduler implements MeetingScheduler {
     events: MeetingScheduleEvents
   ): Promise<CreatedMeeting | null> {
     this.scheduled.push({ container, draft })
+    this.#events = events
+    return new Promise((resolve, reject) => {
+      this.#resolve = resolve
+      this.#reject = reject
+    })
+  }
+
+  /**
+   * Calendar's list of events (PICK): `create` gives the event chosen,
+   * `cancel` closes it without choosing, `fail` is a stack with no PICK.
+   */
+  pickEvent(
+    container: HTMLElement,
+    events: MeetingScheduleEvents
+  ): Promise<CreatedMeeting | null> {
+    this.picked.push({ container })
     this.#events = events
     return new Promise((resolve, reject) => {
       this.#resolve = resolve

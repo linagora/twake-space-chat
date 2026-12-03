@@ -29,6 +29,10 @@ const loaders = {
     import('./MeetingDialog').then(module => ({
       default: module.MeetingDialog
     })),
+  MeetingPickerDialog: () =>
+    import('./MeetingPickerDialog').then(module => ({
+      default: module.MeetingPickerDialog
+    })),
   MeetingEventDialog: () =>
     import('./MeetingEventDialog').then(module => ({
       default: module.MeetingEventDialog
@@ -137,6 +141,7 @@ function panel<P extends object>(
 export const CallView = panel(loaders.CallView)
 export const PollDialog = panel(loaders.PollDialog)
 export const MeetingDialog = panel(loaders.MeetingDialog)
+export const MeetingPickerDialog = panel(loaders.MeetingPickerDialog)
 export const MeetingEventDialog = panel(loaders.MeetingEventDialog)
 export const TaskDialog = panel(loaders.TaskDialog)
 export const SpaceLanding = panel(loaders.SpaceLanding)

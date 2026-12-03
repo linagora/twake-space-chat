@@ -33,12 +33,16 @@ export function makeRoomMeetings({
   analytics: Analytics
 }): {
   fetchRoomMeetings: (roomId: string) => Promise<RoomMeetings>
-  /** The meeting Calendar created goes to the room as its card, associated. */
+  /**
+   * The meeting Calendar created, or the event the user picked there, goes to
+   * the room as its card, associated.
+   */
   associateNewMeeting: (
     roomId: string,
     text: string,
     meeting: AnnouncedMeeting,
-    input: InputMethod
+    input: InputMethod,
+    source?: 'new' | 'picked'
   ) => Promise<Result<SendMessageError>>
   /** The meeting of a card of the room, associated; nothing is sent. */
   associateMeeting: (
@@ -64,10 +68,10 @@ export function makeRoomMeetings({
   })
   return {
     fetchRoomMeetings: roomId => chatRepository.fetchRoomMeetings(roomId),
-    associateNewMeeting: (roomId, text, meeting, input) =>
+    associateNewMeeting: (roomId, text, meeting, input, source = 'new') =>
       tracked(
         analytics,
-        { name: 'meeting_associated', roomId, source: 'new', input },
+        { name: 'meeting_associated', roomId, source, input },
         () => chatRepository.saveNewRoomMeeting(roomId, text, meeting),
         associateFailed(roomId)
       ),
