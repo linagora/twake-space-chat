@@ -326,6 +326,76 @@ describe('ImageViewer on a touch screen', () => {
     return handlers
   }
 
+  /** The errors a gesture throws: React reports one of a handler on `window`. */
+  function errorsOf(gesture: () => void): unknown[] {
+    const errors: unknown[] = []
+    const onError = (event: ErrorEvent): void => {
+      event.preventDefault()
+      errors.push(event.error)
+    }
+    window.addEventListener('error', onError)
+    try {
+      gesture()
+    } finally {
+      window.removeEventListener('error', onError)
+    }
+    return errors
+  }
+
+  it('does nothing, and throws nothing, on the dimmed arrow at an end', () => {
+    asTouchScreen()
+    const onNext = jest.fn()
+    renderWithTheme(<ImageViewer {...base} steps={steps(null, onNext)} />)
+
+    const errors = errorsOf(() => {
+      fireEvent.click(screen.getByLabelText('Previous image'))
+    })
+
+    expect(errors).toEqual([])
+    expect(onNext).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Previous image')).toBeTruthy()
+  })
+
+  it('does nothing, and throws nothing, on the dimmed next arrow at the last picture', () => {
+    asTouchScreen()
+    const onPrevious = jest.fn()
+    renderWithTheme(<ImageViewer {...base} steps={steps(onPrevious, null)} />)
+
+    const errors = errorsOf(() => {
+      fireEvent.click(screen.getByLabelText('Next image'))
+    })
+
+    expect(errors).toEqual([])
+    expect(onPrevious).not.toHaveBeenCalled()
+  })
+
+  it('does nothing, and throws nothing, on a swipe over a picture alone', () => {
+    asTouchScreen()
+    renderWithTheme(<ImageViewer {...base} />)
+
+    const errors = errorsOf(() => {
+      swipe(picture(), { x: 300 }, { x: 200 })
+      swipe(picture(), { x: 100 }, { x: 200 })
+    })
+
+    expect(errors).toEqual([])
+    expect(picture()).toBeTruthy()
+  })
+
+  it('does nothing, and throws nothing, on a swipe past an end', () => {
+    asTouchScreen()
+    const onPrevious = jest.fn()
+    renderWithTheme(<ImageViewer {...base} steps={steps(onPrevious, null)} />)
+
+    // To the left: the next one, which the last picture has not
+    const errors = errorsOf(() => {
+      swipe(picture(), { x: 300 }, { x: 200 })
+    })
+
+    expect(errors).toEqual([])
+    expect(onPrevious).not.toHaveBeenCalled()
+  })
+
   it('goes to the next one on a swipe to the left', () => {
     const { onNext, onPrevious } = renderSteps()
 
