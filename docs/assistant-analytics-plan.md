@@ -1,7 +1,8 @@
 # Assistant usage: tracking plan
 
 Status, 2026-12-03: option A chosen by Clément (D880). The Chat part is built
-with D880; the Harness part is not. It covers the assistant in Twake Chat and
+with D880; H1 and H2 of Harness are in linagora/twake-harness#288, off by
+default; H3 and H4 are not built. It covers the assistant in Twake Chat and
 Twake Harness behind it, and completes `docs/analytics-plan.md`.
 Sources read: Chat `1415ff61`, twake-harness `597b5cb`,
 twake-chat-side-service `a725b79`, twake-user-activity `e858cdd`.
@@ -114,7 +115,18 @@ failure rate = failed / asked.
 Numbers of before and after this version do not compare for `assistant_opened`
 and `assistant_question_answered`.
 
-## To build in Harness
+## Harness
+
+H1 and H2 are in linagora/twake-harness#288, whose `docs/statistics.md` is the
+reference. They differ from the first plan:
+
+- H2 is counted when the hourly purge forgets a suggestion, without `done`,
+  `failed` nor `notMade`: the database keeps no result of an accepted call.
+- The day is the one of `ASSISTANT_TIMEZONE`, not UTC.
+- The counters per owner go back to 0 once their day is published, instead of a
+  retention of 30 days.
+
+The first plan:
 
 Only the worker role reaches RabbitMQ, so the api and matrix roles cannot
 publish. They count in the database, the worker publishes once a day:
@@ -136,7 +148,7 @@ api, matrix → counters in PostgreSQL → worker, daily → RabbitMQ `user-acti
 | | Event | Properties |
 |---|---|---|
 | H1 | `assistant_daily_usage` | `assistants`, `activeOwners`, `ownerMessages`, `assistantMessages`, `medianMessages`, `owners1to5`, `owners6to20`, `owners21plus` |
-| H2 | `assistant_daily_suggestions` | `made`, `accepted`, `refused`, `refusedAnotherTime`, `refusedNotUseful`, `expired`, `superseded`, `done`, `failed`, `notMade` (model or calendar failed) |
+| H2 | `assistant_daily_suggestions` | `made`, `accepted`, `refused`, `refusedAnotherTime`, `refusedNotUseful`, `expired`, `superseded`; later `done`, `failed`, `notMade` (model or calendar failed) |
 | H3 | `assistant_daily_turns` | by `origin` (`owner`, `event`, `suggestion`, `brief`): `answered`, `limited`, `failed`, `refused`, `p50Ms`, `p95Ms`, `tokens` |
 | H4 | `assistant_daily_actions` | by `domain` and `level`: `asked`, `allowed`, `denied`, `done`, `failed` |
 
@@ -177,7 +189,8 @@ failures and p95; actions by application.
 1. Chat: done with D880.
 2. Dashboard on the Chat events, once a deployment has that version.
 3. DPO: are the server aggregates of Harness fine without the consent of Chat?
-4. Harness H1 and H2, then H3 and H4: two PRs, merged by the Harness team.
+4. Harness H1 and H2 (twake-harness#288), then H3 and H4: merged by the Harness
+   team.
 5. Side service: drop `roomId` and `toRoomId` too, for older and other clients.
 6. Broker rights, chart value, deployment: platform team, on request.
 7. After four weeks, set targets from the baseline.
