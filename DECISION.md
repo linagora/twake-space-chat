@@ -11242,7 +11242,7 @@ The plan of « Meetings in Chat » (`docs/meetings-in-chat-plan.md`, lot 3, « E
 - **Who may**: who may send that state event (`maySendStateEvent`): `state_default` unless the room names the type, enforced by the server; in a direct room both people (its preset `trusted_private_chat` gives the invitee the level of the creator). A public room may have them too: they are its state, readable as its other state.
 - **Share again**: a member who joined after the card was sent may hold no key for it (a `restricted` join has no inviter, `invited`/`joined` history never shares it): a moderator sends it again, a new card and a new pointer. No automatic resend on each join, which would fill the timeline.
 - **Matrix spec (D418)**: no deviation: a custom state type under `app.twake.*`. MSC4496 and MSC4569 set aside as in D769; MSC4362 (encrypted state) set aside: open, and it encrypts the whole state of a room (name, topic, pins), which breaks the readers of state in the clear (bots, the harness, other clients).
-- **Not in v1**: « Pick from my calendar » (the intent `PICK` is not in Calendar yet), recurrence (`CREATE` gives none), reading the meeting again in Calendar for its changes (endpoint and CORS unknown: the section shows the meeting as associated), the reminders at the time of a meeting (lot 4).
+- **Not in v1**: « Pick from my calendar » and recurrence (both done since: D887), reading the meeting again in Calendar for its changes (endpoint and CORS unknown: the section shows the meeting as associated), the reminders at the time of a meeting (lot 4).
 - Analytics: `meeting_associated` (`source`: `new` or `card`), `meeting_associate_failed`, `meeting_shared_again`, `meeting_share_failed`, `meeting_removed`, `meeting_remove_failed`, `room_meetings_opened`.
 - `src/domain/roomMeetings.ts`, `src/adapters/matrix/MatrixRoomMeetings.ts` (with `roomEventFinder.ts`, shared with `MatrixPins`), `ChatRepository` (`fetchRoomMeetings`, `saveNewRoomMeeting`, `saveRoomMeeting`, `saveMeetingShared`, `saveMeetingRemoved`; contract `ChatRepository.contract.ts`), `app.meetings` (`src/application/useCases/roomMeetings.ts`), `src/ui/RoomMeetings.tsx`, `src/ui/RoomMeetingRow.tsx`, `src/ui/useMessageActions.tsx`; specs beside them, `e2e/tests/room-meetings.e2e.ts` (nightly).
 
@@ -12051,3 +12051,19 @@ On ng, people are thrown out of calls at random.
 - **Limit**: the cause of the drops in group calls is not known yet; `call_disconnected` is there to find it.
 - **Matrix spec** (D418): MSC4140 as the SDK uses it, nothing new.
 - `src/application/useCases/callSession.ts`, `src/adapters/livekit/LiveKitCallMedia.ts`, `src/application/ports/CallMedia.ts`, `src/application/analytics/events.ts`, `docs/analytics.md`.
+
+## D887. A meeting already in the calendar is associated with a room, series included (asked by Clément, 2026-12-02 and 2026-12-03; completes D810, D769)
+
+Clément: « Associate a meeting » opened the form of a new event, not a choice in the calendar; the daily must be one of the choices.
+
+- **Menu**: « Associate a meeting » (info of the room) opens « Pick from my calendar » and « New meeting » (the form, as before).
+- **Pick**: the cozy-stack intent `PICK io.cozy.calendar.events`, no data; its list is drawn by Twake Calendar (linagora/twake-calendar-frontend#2269). The event chosen goes to the room as its card and is associated, as a new one. A failure (a stack or a Calendar without `PICK`, nothing shown in 30 s) is a toast.
+- **Series**: the result has `recurrence` (`rrule`, `exdates`, `overrides`), kept in the key and the state `app.twake.chat.meeting`. The section, the card and the text of the message show the occurrence on or next, not the first one.
+- **Engine**: RFC 5545 rules are computed in `src/domain` by hand. No ical.js: the domain takes no library, its install failed (ERESOLVE), it weighs 23 kB gzip, and on the rules compared it differs from the RFC (BYSETPOS, BYDAY with BYMONTHDAY). DTSTART always counts as the first occurrence (RFC 5545 3.3.10).
+- **Never a made-up date**: a rule the engine does not support (below the day, BYHOUR, BYMINUTE, BYSECOND, BYWEEKNO, BYYEARDAY) or cannot read shows the first occurrence alone; an exception that does not fit the series is ignored.
+- **Untrusted**: a rule over 1000 characters is dropped, never cut; the latest 365 exceptions and 100 changes are kept; the walk is bounded.
+- **Limit**: the section shows the series as associated; a later change in Calendar is not read again (D810).
+- **Matrix spec** (D418): no new type, a key more in `app.twake.chat.meeting`; a client that does not know it shows the first occurrence.
+- Analytics: `meeting_associated` with `source: 'picked'`.
+- **Order**: Twake Calendar with `PICK` and its manifest go out before Chat; until then « Pick from my calendar » ends in the toast.
+- `src/domain/meetingRecurrence.ts`, `meetingRule.ts`, `meetingDays.ts`, `meetingZone.ts`, `meetingRecurrenceContent.ts`, `src/adapters/calendar/TwakeCalendarScheduler.ts`, `src/ui/RoomMeetingAssociate.tsx`, `src/ui/usePickMeeting.tsx`; specs beside them, `e2e/tests/room-meetings.e2e.ts` (nightly).
