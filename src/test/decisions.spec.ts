@@ -42,7 +42,7 @@ const headingNumbers = (file: string): Set<string> =>
           ...readFileSync(join(root, file), 'utf8').matchAll(
             /^#{2,3} (D\d{1,3}[a-z]?)\b/gm
           )
-        ].map(match => match[1])
+        ].flatMap(match => match[1] ?? [])
       )
     : new Set()
 
