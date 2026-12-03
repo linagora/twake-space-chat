@@ -11963,3 +11963,12 @@ Clément, on chat-ng: messages sent from the Flutter app showed as « Message no
 - **Unchanged**: what is prefetched, and when. The Settings screen keeps its own `lazy`, not prefetched.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ui/lazyPanels.tsx`; spec `lazyPanels.firstOpen.spec.tsx`; e2e `polls.e2e.ts` and, for the focus, which jsdom cannot show, `chat.e2e.ts` (nightly).
+
+## D878. « Jump to the beginning » asks for the first message once (asked by Clément, 2026-12-03: « trouver les bottleneck et essayer de les corriger »; part of #1357)
+
+- **Was**: the address leaves the date in a React transition, later than the success of the request. The Effect of `useDateJump` saw the old date, asked again, and each answer interrupted the transition until React forced it after about 5 s.
+- **Now**: once the beginning is named, the Effect waits for the address.
+- **Measured** (production images, 5 000 messages, 8 jumps): 5.3 s before, 0.13 to 0.19 s after; one first-message request per jump.
+- **Not done**: the way back and the memory kept, the other parts of #1357.
+- **Matrix spec** (D418): the same `/messages` request as before, sent once.
+- `src/ui/useTimelineJumps.ts`; spec `useDateJump.router.spec.tsx` (real router); e2e `room-header.e2e.ts` (nightly).
