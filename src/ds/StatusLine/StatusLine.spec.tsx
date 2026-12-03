@@ -2,8 +2,10 @@
 import { screen } from '@testing-library/react'
 
 import { isolatesText } from '@/test/isolatesText'
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { entranceOf } from '@/test/motion'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
+import { EASE_OUT } from '../motion'
 import { StatusLine } from './StatusLine'
 
 describe('StatusLine', () => {
@@ -55,5 +57,21 @@ describe('StatusLine, a status written right to left', () => {
     )
 
     expect(isolatesText('في إجازة حتى الأحد')).toBe(true)
+  })
+})
+
+describe('StatusLine, its swap', () => {
+  it('fades the line that replaces the typing on a curve of the app', () => {
+    const { rerender } = renderWithTheme(
+      <StatusLine typing="Ana is typing…" presence="Online" />
+    )
+    // Drawn with the header: nothing moves
+    expect(entranceOf(screen.getByTestId('status-line'))).toBeNull()
+
+    rerender(themed(<StatusLine presence="Online" />))
+
+    const fade = entranceOf(screen.getByTestId('status-line'))
+    expect(fade?.ms).toBe(150)
+    expect(fade?.easing).toBe(EASE_OUT)
   })
 })

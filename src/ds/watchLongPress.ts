@@ -66,6 +66,7 @@ export function watchLongPress(
   element.addEventListener('pointermove', move)
   element.addEventListener('pointerup', end)
   element.addEventListener('pointercancel', end)
+  element.addEventListener('pointerleave', end)
   element.addEventListener('keydown', stopSwallowing)
   return () => {
     cancel()
@@ -74,6 +75,7 @@ export function watchLongPress(
     element.removeEventListener('pointermove', move)
     element.removeEventListener('pointerup', end)
     element.removeEventListener('pointercancel', end)
+    element.removeEventListener('pointerleave', end)
     element.removeEventListener('keydown', stopSwallowing)
   }
 }

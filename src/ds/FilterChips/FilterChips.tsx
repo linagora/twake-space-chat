@@ -26,8 +26,11 @@ export interface FilterChipOption<T extends string> {
   label: string
   /** A dot of this colour before the label (a folder, D348). */
   color?: string
-  /** The press of the right button or the menu key on the chip. */
-  onContextMenu?: (anchor: HTMLElement) => void
+  /**
+   * The menu of the chip: from its « ⋮ » (`isContext` false) or from the
+   * right button or the menu key (true: its menu is just there, D633).
+   */
+  onContextMenu?: (anchor: HTMLElement, isContext: boolean) => void
   /** Its own test id, for a value that holds what the user typed. */
   'data-testid'?: string
 }
@@ -282,7 +285,7 @@ export function FilterChips<T extends string>({
                 ? (event: MouseEvent<HTMLElement>) => {
                     const chip = event.currentTarget.closest('.MuiChip-root')
                     if (chip instanceof HTMLElement)
-                      option.onContextMenu?.(chip)
+                      option.onContextMenu?.(chip, false)
                   }
                 : undefined
             }
@@ -300,7 +303,7 @@ export function FilterChips<T extends string>({
               option.onContextMenu
                 ? event => {
                     event.preventDefault()
-                    option.onContextMenu?.(event.currentTarget)
+                    option.onContextMenu?.(event.currentTarget, true)
                   }
                 : undefined
             }

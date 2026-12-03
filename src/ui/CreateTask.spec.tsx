@@ -842,6 +842,48 @@ describe('« Create a task » on a message', () => {
         expect(linkTo(TAB)).toBe(true)
       })
     })
+
+    // The default Snackbar of twake-mui hides after 2 s: the link would go
+    // before it is read. Through the toast host it stays until closed (D636).
+    it('keeps the link to Tasks past the 2 s of a default toast', async () => {
+      stubTabs(true)
+      renderPane({
+        creator: new InMemoryTaskCreator({
+          isSignedIn: false,
+          signIn: 'fails'
+        })
+      })
+      await chooseCreateTask()
+      await waitFor(() => {
+        expect(linkTo(TAB)).toBe(true)
+      })
+
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 2400))
+      })
+
+      expect(linkTo(TAB)).toBe(true)
+    })
+
+    it('lets the user close the notice of the refused tab', async () => {
+      stubTabs(true)
+      renderPane({
+        creator: new InMemoryTaskCreator({
+          isSignedIn: false,
+          signIn: 'fails'
+        })
+      })
+      await chooseCreateTask()
+      await waitFor(() => {
+        expect(linkTo(TAB)).toBe(true)
+      })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+      await waitFor(() => {
+        expect(linkTo(TAB)).toBe(false)
+      })
+    })
   })
 
   describe('when the form cannot show in Chat', () => {
