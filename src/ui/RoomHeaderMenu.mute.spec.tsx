@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { type NotificationLevel } from '@/domain/notifications'
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -145,6 +145,41 @@ describe('Mute from the « … » of the header (#1546)', () => {
     const item = await screen.findByTestId('menu-toggle-mute')
     expect(within(item).getByText('rooms.unmute')).toBeTruthy()
   })
+
+  // The menu fades out for about 0.2 s after a press; the item must keep the
+  // words it had when the menu opened until the menu is gone.
+  it.each([
+    ['all', 'Mute', 'rooms.bulkMute', 'none'],
+    ['none', 'Unmute', 'rooms.unmute', 'all']
+  ] as const)(
+    'while the menu fades out after %s, the item keeps « %s »',
+    async (level, _label, words, next) => {
+      renderMenu(level)
+      openMenu()
+      await screen.findByTestId('menu-toggle-mute')
+      jest.useFakeTimers()
+      try {
+        fireEvent.click(screen.getByTestId('menu-toggle-mute'))
+        await act(async () => {
+          await Promise.resolve()
+        })
+        expect(mockRooms.setNotificationLevel).toHaveBeenCalledWith(
+          ROOM,
+          next,
+          'pointer'
+        )
+        // The menu is closing, not gone: the check cannot pass on an absent menu
+        const item = screen.getByTestId('menu-toggle-mute')
+        expect(item.isConnected).toBe(true)
+        expect(within(item).getByText(words)).toBeTruthy()
+      } finally {
+        act(() => {
+          jest.runOnlyPendingTimers()
+        })
+        jest.useRealTimers()
+      }
+    }
+  )
 
   it('a refusal shows the error toast, and the item goes back to « Mute »', async () => {
     mockRooms.setNotificationLevel.mockResolvedValue({

@@ -103,6 +103,9 @@ export function RoomHeaderMenu({
   const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [isOpen, setIsOpen] = useState(false)
+  // Read when the menu opens: the level is optimistic, so reading it live
+  // flips « Mute » to « Unmute » while the menu fades out
+  const [isMuted, setIsMuted] = useState(false)
   const [dialog, setDialog] = useState<
     'report' | 'block' | 'delete' | 'leave' | null
   >(null)
@@ -138,7 +141,7 @@ export function RoomHeaderMenu({
     })
   ]
   const { level, choose } = useRoomNotificationLevel(roomId, notificationLevel)
-  const mute = muteItem(item, t, level === 'none', choose)
+  const mute = muteItem(item, t, isMuted, choose)
   const headerItems = phoneItems(item, t, onSearch, assistant)
   // The words of the title of the panel it opens (issue #1479)
   const infoLabel = t(`info.title.${infoKind}`)
@@ -181,6 +184,7 @@ export function RoomHeaderMenu({
         aria-haspopup="menu"
         onClick={event => {
           setAnchor(event.currentTarget)
+          setIsMuted(level === 'none')
           setIsOpen(true)
         }}
       >
