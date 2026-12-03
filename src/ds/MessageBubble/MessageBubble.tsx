@@ -485,8 +485,10 @@ function MessageBubbleView({
         [CANNOT_HOVER]: {
           '&:has([data-table-scroll]) [data-message-toolbar]': {
             position: 'absolute',
-            top: '50%',
-            transform: 'translateY(-50%)',
+            // The slot sits at the foot of the bubble: the toolbar rises
+            // above the time of the foot (up to 32 px with its padding),
+            // inside the bubble, never on the next message
+            bottom: 36,
             [onRight ? 'left' : 'right']: 0
           }
         },

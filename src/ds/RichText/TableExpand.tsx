@@ -12,6 +12,7 @@ import { ExpandWindow } from './ExpandWindow'
 import { formattedStyles } from './formattedStyles'
 import { IconAction } from '../IconAction/IconAction'
 import { OpenInFull } from '../icons'
+import { messageText } from '../text'
 
 export interface TableExpandLabels {
   /** The name of the button. */
@@ -112,44 +113,50 @@ export function TableExpand({
             onClick={onClick}
             onContextMenu={onContextMenu}
             dangerouslySetInnerHTML={{ __html: table }}
-            sx={theme => ({
-              ...formattedStyles(theme),
-              flex: 1,
-              p: 2,
-              overflowX: 'auto',
-              overflowY: 'auto',
-              // The table keeps its natural width: the area scrolls, the
-              // cells do not squeeze. Separate borders, each drawn once (top
-              // and left on the table, right and bottom on the cells), look
-              // as the collapsed grid of the message, and stay with a sticky
-              // header, which a collapsed table does not paint
-              '& table': {
-                borderCollapse: 'separate',
-                borderSpacing: 0,
-                width: 'max-content',
-                borderTop: '1px solid',
-                borderLeft: '1px solid',
-                borderColor: 'divider'
-              },
-              '& th, & td': {
-                border: 0,
-                borderRight: '1px solid',
-                borderBottom: '1px solid',
-                borderColor: 'divider'
-              },
-              // The header row stays in view; opaque, or the rows would show
-              // through (the tint of a header is translucent)
-              '& thead th': {
-                position: 'sticky',
-                // Sticky counts from the padding edge of the area: the margin
-                // of the area (`p: 2`) is taken back so that the header
-                // stops at the very top
-                top: theme.spacing(-2),
-                zIndex: 1,
-                backgroundColor: theme.vars.palette.background.paper,
-                backgroundImage: `linear-gradient(${theme.vars.palette.action.hover}, ${theme.vars.palette.action.hover})`
-              }
-            })}
+            // An array, not a spread: a rule of the window with the key of a
+            // shared one would replace it; here both are emitted and the
+            // window's only adds. The text size is the message's
+            sx={[
+              theme => formattedStyles(theme),
+              messageText,
+              theme => ({
+                flex: 1,
+                p: 2,
+                overflowX: 'auto',
+                overflowY: 'auto',
+                // The table keeps its natural width: the area scrolls, the
+                // cells do not squeeze. Separate borders, each drawn once (top
+                // and left on the table, right and bottom on the cells), look
+                // as the collapsed grid of the message, and stay with a sticky
+                // header, which a collapsed table does not paint
+                '& table': {
+                  borderCollapse: 'separate',
+                  borderSpacing: 0,
+                  width: 'max-content',
+                  borderTop: '1px solid',
+                  borderLeft: '1px solid',
+                  borderColor: 'divider'
+                },
+                '& th, & td': {
+                  border: 0,
+                  borderRight: '1px solid',
+                  borderBottom: '1px solid',
+                  borderColor: 'divider'
+                },
+                // The header row stays in view; opaque, or the rows would show
+                // through (the tint of a header is translucent)
+                '& thead th': {
+                  position: 'sticky',
+                  // Sticky counts from the padding edge of the area: the margin
+                  // of the area (`p: 2`) is taken back so that the header
+                  // stops at the very top
+                  top: theme.spacing(-2),
+                  zIndex: 1,
+                  backgroundColor: theme.vars.palette.background.paper,
+                  backgroundImage: `linear-gradient(${theme.vars.palette.action.hover}, ${theme.vars.palette.action.hover})`
+                }
+              })
+            ]}
           />
         </ExpandWindow>
       ) : null}

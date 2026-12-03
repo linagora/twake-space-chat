@@ -592,6 +592,31 @@ test('the window of a table keeps its header row in view, scrolls a wide table w
     stuck: true,
     pageFits: true
   })
+  // The cells keep what they have in the message (padding, alignment, header
+  // weight), real pixels here: the window once lost them to a local rule
+  const cellStyles = await browser.evaluate(() => {
+    const read = (root: ParentNode, tag: string): string[] => {
+      const style = getComputedStyle(root.querySelector(tag)!)
+      return [
+        style.paddingTop,
+        style.paddingRight,
+        style.paddingBottom,
+        style.paddingLeft,
+        style.textAlign,
+        style.verticalAlign,
+        style.fontWeight
+      ]
+    }
+    const message = document.querySelector('[data-table-scroll]')!
+    const dialog = document.querySelector(
+      '[data-testid="table-expand-dialog"]'
+    )!
+    return ['th', 'td'].map(tag => ({
+      message: read(message, tag),
+      window: read(dialog, tag)
+    }))
+  })
+  for (const { message, window } of cellStyles) expect(window).toEqual(message)
   // The scroll area takes the keyboard: Tab from the close button lands on it
   await screen.getByTestId('table-expand-close').focus()
   await browser.keyboard.press('Tab')

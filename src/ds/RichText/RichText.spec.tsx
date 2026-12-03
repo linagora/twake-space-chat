@@ -877,6 +877,44 @@ describe('RichText table window', () => {
     expect(['auto', 'scroll']).toContain(style.overflowY)
   })
 
+  // Found by the visual audit: a local rule of the window with the same key
+  // as a shared one replaced it, the cells lost their padding and the header
+  // its alignment. Read from the same cell in the message and in the window.
+  it('keeps the padding, alignment and header weight of the message in the cells of the window', () => {
+    render(view())
+    const styled = (
+      root: ParentNode,
+      selector: string
+    ): CSSStyleDeclaration => {
+      const cell = root.querySelector(selector)
+      if (!cell) throw new Error(`no ${selector}`)
+      return getComputedStyle(cell)
+    }
+    const props = [
+      'paddingTop',
+      'paddingRight',
+      'paddingBottom',
+      'paddingLeft',
+      'textAlign',
+      'verticalAlign',
+      'fontWeight'
+    ] as const
+    const inMessage = Object.fromEntries(
+      ['th', 'td'].map(tag => {
+        const style = styled(document.body, `[data-table-scroll] ${tag}`)
+        return [tag, props.map(prop => style[prop])]
+      })
+    )
+    // The message must give the cells something to keep
+    expect(inMessage.td?.[0]).not.toBe('')
+    fireEvent.click(buttonAt(0))
+    const dialog = screen.getByTestId('table-expand-dialog')
+    for (const tag of ['th', 'td'])
+      expect({ [tag]: props.map(prop => styled(dialog, tag)[prop]) }).toEqual({
+        [tag]: inMessage[tag]
+      })
+  })
+
   it('has no Copy button in the window of a table', () => {
     const dialog = openFirst()
     expect(within(dialog).queryByRole('button', { name: /copy/i })).toBeNull()
