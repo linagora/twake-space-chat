@@ -1,19 +1,10 @@
 /** @jest-environment jsdom */
 import { screen } from '@testing-library/react'
 
+import { emittedCss } from '@/test/emittedCss'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { Stack } from './Stack'
-
-/** The CSS emitted for the element: jsdom resolves no padding longhand. */
-function emittedCss(element: HTMLElement): string {
-  const own = [...element.classList].filter(name => name.startsWith('css-'))
-  return [...document.querySelectorAll('style')]
-    .flatMap(sheet => [...(sheet.sheet?.cssRules ?? [])])
-    .filter(rule => own.some(name => rule.cssText.includes(`.${name}`)))
-    .map(rule => rule.cssText)
-    .join('\n')
-}
 
 describe('Stack', () => {
   it('takes its bottom padding from paddingBottom, over paddingY', () => {
