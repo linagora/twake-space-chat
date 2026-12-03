@@ -49,7 +49,11 @@ export function RoomPill({
   asButton: boolean
 }): ReactElement {
   return asButton ? (
-    <button type="button" data-mention-room="">
+    <button
+      type="button"
+      data-mention-room=""
+      data-testid="message-room-mention"
+    >
       {text}
     </button>
   ) : (
@@ -59,7 +63,11 @@ export function RoomPill({
 
 function pillElement(text: string, asButton: boolean): HTMLElement {
   const pill = document.createElement(asButton ? 'button' : 'span')
-  if (asButton) pill.setAttribute('type', 'button')
+  if (asButton) {
+    pill.setAttribute('type', 'button')
+    // Static id (D404, D651): the guard of controlIdsInSources reads JSX only
+    pill.setAttribute('data-testid', 'message-room-mention')
+  }
   pill.setAttribute('data-mention-room', '')
   pill.textContent = text
   return pill
