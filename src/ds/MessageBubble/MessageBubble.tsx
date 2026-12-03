@@ -478,6 +478,20 @@ function MessageBubbleView({
           { opacity: 1 },
         [`&:focus-visible [data-message-toolbar] > *, &:has(:focus-visible) [data-message-toolbar] > *, &:has(${EXPANDED}) [data-message-toolbar] > *`]:
           { pointerEvents: 'auto' },
+        // A message with a table gives the empty place of the toolbar to its
+        // bubble: the toolbar leaves the flow (not `display: none`, which
+        // would take its buttons from a screen reader and a keyboard) and
+        // stretches over the bubble, so that it stays inside the screen
+        [CANNOT_HOVER]: {
+          '&:has([data-table-scroll]) [data-message-toolbar]': {
+            position: 'absolute',
+            // The slot sits at the foot of the bubble: the toolbar rises
+            // above the time of the foot (up to 32 px with its padding),
+            // inside the bubble, never on the next message
+            bottom: 36,
+            [onRight ? 'left' : 'right']: 0
+          }
+        },
         // A finger reaches the menu by a long press (D634): a tap would only
         // light a hover that stays (iOS) over a toolbar it did not see
         [CAN_HOVER]: {
@@ -521,6 +535,12 @@ function MessageBubbleView({
           // The avatar, the bubble, its « … » and its reactions, with a
           // margin that leaves the layout as it is
           maxWidth: `calc(min(75%, 520px) + ${String(AVATAR_SIZE + TOOLBAR_SIZE * 3 + 40)}px)`,
+          // A table must not be scrolled to be understood: a message that
+          // holds one may take the whole column (its box still scrolls a
+          // table wider than that). Pure CSS: no layout read in JS on the
+          // hot path of the timeline
+          // (the row is 24 px wider than its column, its margins being -12 px)
+          '&:has([data-table-scroll])': { maxWidth: 'calc(100% + 24px)' },
           // Wide on the sides, short above and below: never over the message
           // before it (4 px apart inside a group)
           px: 1.5,
@@ -860,6 +880,8 @@ function ToolbarSlot({
     <Box
       sx={{
         flexShrink: 0,
+        // The place of a toolbar that leaves the flow (message with a table)
+        position: 'relative',
         // 8 px from the bubble, as before the avatar came closer
         [onRight ? 'mr' : 'ml']: `${String(8 - AVATAR_GAP)}px`,
         display: 'grid',

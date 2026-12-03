@@ -61,7 +61,16 @@ sends none (D94).
 ## Decisions
 
 The product decisions (a space and its channels, Discord-like threads, entry
-point) are in `DECISION.md`: read it first.
+point) are in `DECISION.md`: search it before a change, by number or by word.
+
+An entry is written only for a rule that the next changes must follow and
+that the code does not give, chosen among real options (D891, the
+`twake-decisions` skill of twake-guidelines). A bug fix, a visual detail or
+the behaviour of one feature is a commit message and a test, never an entry;
+most changes add none, and when in doubt the report says none was written.
+The older entries that are no such rule are in `docs/decisions-archive.md`
+under their number: a `Dnn` cited here or in the code is in one of the two
+files. `DECISION.md` stays under 400 kB (`src/test/decisions.spec.ts`).
 
 When an instruction file and the existing code disagree, follow the
 conventions in the code, and point out each mismatch in your final reply. A
@@ -423,7 +432,7 @@ in the shared worker) and the adapter jumps there with one `/context`
 (`timelineSupport: true`); `loadNewerMessages` pages down until the window
 joins live, `hasNewerMessages` says it has not, and no receipt is sent
 meanwhile (DECISION.md D605). Readers of the view read the chain of
-neighbouring timelines (`mainTimelineOf`), never the live one alone. The quoted message a read does not find is asked of the server in the background (`QuotedMessages`, D875). An open room mounts its latest 50 messages, reaching back to what it must show (the first unread, where the reader left, a linked message, a day), and widens from memory first as the reader goes up (`timelineWindowOf`, DECISION.md D628). `setUpRecovery` creates the
+neighbouring timelines (`mainTimelineOf`), never the live one alone. After a gap of the sync (`limited`, nothing received already held) the main timeline starts afresh (`resetOnGap`, D887). The quoted message a read does not find is asked of the server in the background (`QuotedMessages`, D875). An open room mounts its latest 50 messages, reaching back to what it must show (the first unread, where the reader left, a linked message, a day), and widens from memory first as the reader goes up (`timelineWindowOf`, DECISION.md D628). `setUpRecovery` creates the
 cross-signing identity, the recovery key and the key backup of a new account,
 and refuses to replace an existing one (`already_set_up`). It needs the
 `reauthenticate` callback of `startMatrixChat`: a password in tests, the SSO
