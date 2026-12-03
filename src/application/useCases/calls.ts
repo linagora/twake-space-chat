@@ -29,7 +29,8 @@ import {
   leaveCall,
   switchCallDevice,
   toggleMedia,
-  watchDirectCall
+  watchDirectCall,
+  watchMediaDisconnects
 } from './callSession'
 import { type CallState, type CallView } from './callState'
 
@@ -252,5 +253,6 @@ export function makeCallControls(deps: {
     }
   }
   watchDirectCall(session, () => controls.leave('auto'))
+  watchMediaDisconnects(session)
   return controls
 }

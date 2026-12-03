@@ -36,7 +36,13 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run lint
+      - if: github.event_name != 'pull_request'
+        run: npm run lint
+      # ESLint reads the changed files alone (DECISION.md D884)
+      - if: github.event_name == 'pull_request'
+        run: |
+          git fetch --depth=1 origin main
+          scripts/lint-changed.sh
       # Unused files and dependencies only: unused exports are left (DECISION.md D582)
       - run: npm run knip
       # A high or critical advisory of a shipped package blocks the merge
@@ -47,9 +53,7 @@ jobs:
       - if: github.event_name != 'pull_request'
         run: npm audit --prefix e2e --audit-level=high
       - if: github.event_name == 'pull_request'
-        run: |
-          git fetch --depth=1 origin main
-          node scripts/check-suppressions.mjs
+        run: node scripts/check-suppressions.mjs
       - if: github.event_name != 'pull_request'
         run: |
           npm run format:check

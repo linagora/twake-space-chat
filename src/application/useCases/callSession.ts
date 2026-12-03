@@ -26,6 +26,7 @@ export const leaveCall = async (
   const roomId = state.session?.roomId
   if (!roomId) return
   const closeFrame = state.session?.closeFrame
+  clearTimeout(state.session?.leaveTimer ?? undefined)
   state.session = null
   closeFrame?.()
   state.stopKeys?.()
@@ -62,6 +63,31 @@ export const switchCallDevice = async (
   return d.callMedia.switchDevice(kind, deviceId)
 }
 
+/**
+ * How long a direct call stays on with one person left before it ends. The
+ * homeserver sends the delayed leave (MSC4140, 8 s) of a membership when one
+ * restart is late, and the SDK joins again a few seconds later: the call
+ * must outlast that blip.
+ */
+const LEAVE_GRACE_MS = 15_000
+
+/** Leaves once the grace time is out, if the other is still gone. */
+const leaveAfterGrace = (
+  d: SessionDeps,
+  current: Session,
+  leave: () => Promise<void>
+): void => {
+  if (current.leaveTimer) return
+  current.leaveTimer = setTimeout(() => {
+    current.leaveTimer = null
+    void (async () => {
+      const members = await d.calls.fetchCallMembers(current.roomId)
+      if (d.state.session !== current || countCallPeople(members) > 1) return
+      await leave()
+    })()
+  }, LEAVE_GRACE_MS)
+}
+
 const settleDirect = async (
   d: SessionDeps,
   current: Session,
@@ -71,9 +97,14 @@ const settleDirect = async (
   if (d.state.session !== current) return
   if (countCallPeople(members) > 1) {
     current.hasHadPeer = true
+    clearTimeout(current.leaveTimer ?? undefined)
+    current.leaveTimer = null
     return
   }
-  if (current.hasHadPeer) return leave()
+  if (current.hasHadPeer) {
+    leaveAfterGrace(d, current, leave)
+    return
+  }
   // The other declined: nobody will come
   if (!(await d.calls.fetchIsRingDeclined(current.roomId))) return
   if (d.state.session !== current) return
@@ -110,4 +141,12 @@ export const fetchCallView = async (
     peopleCount: countCallPeople(members),
     isJoined: d.state.session?.roomId === roomId
   }
+}
+
+/** Records a loss of the media the user did not ask for, in a call only. */
+export const watchMediaDisconnects = (d: SessionDeps): void => {
+  d.callMedia.subscribeDisconnected(reason => {
+    const roomId = d.state.session?.roomId
+    if (roomId) d.analytics.track({ name: 'call_disconnected', roomId, reason })
+  })
 }

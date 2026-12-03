@@ -12028,3 +12028,26 @@ Clément wants a full CI run, image included, under 10 minutes. `jest --shard` s
 - **Unchanged**: the three levels stay in the info panel (D188, D231). Inside Twake Space the header has no « … ».
 - **Matrix spec** (D418): the push rules of D22, nothing new.
 - `src/ui/RoomHeaderMenu.tsx`, `src/ui/RoomHeaderMenuItems.tsx`; spec `RoomHeaderMenu.mute.spec.tsx`; e2e `room-header.e2e.ts` (nightly).
+
+## D884. A pull request runs ESLint on its changed files alone (asked by Clément, 2026-12-03; updates D412, D541)
+
+Clément asked to drop ESLint for Oxlint, to shorten the check of a pull request. Tried on Oxlint 1.93.0 and given up: it has no equivalent of `eslint-suppressions.json` (D582), and it ignores the 118 `eslint-disable` comments of `no-restricted-syntax` once the rule comes from a JS plugin.
+
+- **Now**: `scripts/lint-changed.sh` runs Oxlint on the whole tree, then ESLint on the files that differ from `main`. A change to the lint setup (its configs, `package.json`, the lockfile, `ci.yml`…) runs ESLint on the whole tree.
+- **Unchanged**: `npm run lint`, and the whole tree on `main`, every night and on a tag. The ratchet of D582 too.
+- **Risk**: an ESLint error that a change causes in a file it does not touch shows on `main` only. Few rules of ESLint read another file.
+- **Checked** with planted errors: a layer violation, one more silent catch in a frozen file, and an entry dropped from the baseline all fail; a deleted file and a doc change run no ESLint.
+- **Matrix spec** (D418): not concerned, CI only.
+- `scripts/lint-changed.sh`, `.github/workflows/ci.yml`.
+
+## D885. A direct call ends on its own only after 15 s of absence, and unasked media disconnections are recorded (asked by Clément, 2026-12-03)
+
+On ng, people are thrown out of calls at random.
+
+- **Was**: in a direct call that had a peer, the one who stays left at once when the count fell to one person (Bob, 2026-10-22).
+- **Cause, evidence**: a MatrixRTC membership can vanish for 2 to 3 s and come back: the homeserver sends the delayed leave (MSC4140, delay 8 s, restarted every 5 s) when one restart is late, then the SDK sends the membership again. A real Synapse empties a membership for 2.5 s when one restart stalls 9 s. PostHog on ng: 13 `call_left` with `input: auto` out of 51 in 14 days, several followed by a new join in the same room 6 to 27 s later (the events are anonymous: the same person is a deduction). Both sides hung up.
+- **Now**: the automatic leave waits 15 s (`LEAVE_GRACE_MS`, `callSession.ts`), then reads the members again and leaves only if the other is still gone. The timer lives with the session and is cancelled when the count is back above one and when the session ends. A declined ring still ends the call at once.
+- **`call_disconnected`** (`roomId`, `reason`): every disconnection of the media the app did not ask for (not `CLIENT_INITIATED`), with the name of the LiveKit `DisconnectReason`, `UNKNOWN` when none. Recording only: the screen does as before.
+- **Limit**: the cause of the drops in group calls is not known yet; `call_disconnected` is there to find it.
+- **Matrix spec** (D418): MSC4140 as the SDK uses it, nothing new.
+- `src/application/useCases/callSession.ts`, `src/adapters/livekit/LiveKitCallMedia.ts`, `src/application/ports/CallMedia.ts`, `src/application/analytics/events.ts`, `docs/analytics.md`.
