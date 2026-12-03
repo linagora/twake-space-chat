@@ -63,3 +63,12 @@ export function isInView<T extends Viewable>(
     }
   }
 }
+
+/** Rooms of the account not yet in the list: the footer says so, the list is not empty. */
+export const hasRoomsLeftToLoad = (
+  progress: { shown: number; total: number } | undefined
+): boolean => progress !== undefined && progress.shown < progress.total
+
+/** « Nothing here » is final for a search, and when nothing is left to load. */
+export const canBeEmpty = (needle: string, hasMoreToLoad: boolean): boolean =>
+  needle !== '' || !hasMoreToLoad

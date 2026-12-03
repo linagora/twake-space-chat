@@ -12095,3 +12095,12 @@ A table that has to be scrolled cannot be understood. Full screen for all the Ma
 - **Limits**: with a mouse the button covers the top right corner of the table while hovered, as on a code block. At 769 px with a mouse, and at 360 px, the bubble is no wider than a plain one: the window is the way. On touch a 36 px row above each table holds the button. A table wider than the window still scrolls in it.
 - **Matrix spec** (D418): not concerned, rendering only.
 - `src/ds/RichText/` (`TableExpand`, `ExpandWindow`, `Expansions`, `formattedStyles`, `tableStyles`, `sanitizeMessageHtml`), `src/ds/MessageBubble/MessageBubble.tsx`; specs `RichText.spec.tsx`, `MessageItem.tableExpand.spec.tsx`, `tableExpand.spec.ts`; e2e `formatting.e2e.ts` (nightly).
+
+## D890. The chip of the room list stays chosen in its tab (asked by Clément, 2026-12-03; completes D326, D666)
+
+- **Was**: each route (`/`, a room, Create, folders) draws its own `RoomList`, and the chip was a state of it. « Unread » went back to « All » when a first room opened from `/`.
+- **Now**: the chip is kept in `sessionStorage`, per account (`twake-chat.room-list-view:<user id>`, `useKeptView`). It also survives Settings, Contacts, Create, the way back to the list on a phone, and a reload. A new tab starts on « All »; a folder deleted or renamed reads as « All ».
+- **While the list loads**: an empty view no longer says « Nothing here. » beside « Loading N more conversations… », seen after a reload with « Unread »; it says it once nothing is left to load. A search is unchanged.
+- **Why the tab**: a filter left on from another day would hide conversations without the user knowing why.
+- **Matrix spec** (D418): not concerned, display only, nothing sent.
+- `src/ui/useKeptView.ts`, `src/ui/RoomList.tsx`, `src/domain/extensions.ts`; spec `RoomList.keptView.spec.tsx`; e2e `organise.e2e.ts` (nightly).
