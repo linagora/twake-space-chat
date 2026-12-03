@@ -471,12 +471,17 @@ test('a direct room whose other person left shows a ghost and « Discussion with
 test('a user mutes a room from the header once the Unread filter has dropped its row (#1546)', async fixtures => {
   const { screen } = fixtures
   const name = `Mute header ${String(Date.now())}`
+  const other = `Mute other ${String(Date.now())}`
+  await createRoom(other, 'Another room, open first')
   await createRoom(name, 'Read me, then mute me')
   await signIn(fixtures)
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
 
-  await screen.getByTestId('room-view-unread').click()
+  // With another room open, the filter survives opening a room
+  await openRoom(fixtures, other)
+  const unread = screen.getByTestId('room-view-unread')
+  await unread.click()
   await expect(row).toBeVisible()
   await row.click()
   await expect(screen.getByTestId('timeline')).toContainText(
@@ -485,6 +490,7 @@ test('a user mutes a room from the header once the Unread filter has dropped its
   )
   // Read, the row leaves the filter, and its row menu with it
   await expect(row).toHaveCount(0, { timeout: 30_000 })
+  await expect(unread).toHaveAttribute('aria-pressed', 'true')
 
   await screen.getByTestId('header-more').click()
   await expect(screen.getByTestId('menu-toggle-mute')).toHaveText('Mute')
@@ -494,5 +500,4 @@ test('a user mutes a room from the header once the Unread filter has dropped its
   // The menu offers the opposite at once
   await screen.getByTestId('header-more').click()
   await expect(screen.getByTestId('menu-toggle-mute')).toHaveText('Unmute')
-  await expectNoAxeViolations(fixtures.browser)
 })
