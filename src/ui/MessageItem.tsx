@@ -66,7 +66,9 @@ import { FileChip } from '@/ds/FileChip/FileChip'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
+import { IdleToolbar } from '@/ds/MessageBubble/IdleToolbar'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
+import { useHoldEngaged } from '@/ds/MessageBubble/useLazyToolbar'
 import {
   type HoverAlign,
   MessageHoverReactions,
@@ -278,6 +280,8 @@ export function MessageToolbarFor({
   })
   // A direct room has no « Seen » row: its avatar under the bubble says it (D501)
   const { isDirect } = useRoomFacts(roomId)
+  // The menu, the picker: the message stays engaged while one is open
+  useHoldEngaged(moreAnchor !== null || menuAnchor !== null || point !== null)
   // Who has read it, asked once the menu is open (D-seen)
   const { data: readers = [] } = useMessageReaders(
     roomId,
@@ -632,6 +636,16 @@ export function MessageToolbarFor({
   )
 }
 
+/** Keeps the message engaged while its dialog is open (`useHoldEngaged`). */
+function HeldDialog({
+  children
+}: {
+  children: ReactElement | null
+}): ReactElement | null {
+  useHoldEngaged(children !== null)
+  return children
+}
+
 function useMessageReaders(
   roomId: string,
   messageId: string,
@@ -831,6 +845,12 @@ function MessageItemView({
   const display = useDisplayPreferences()
   const emails = useMessageEmails(roomId)
   const { thread, replyTo } = message
+  // A thread starts where one may answer, and opens from its card once it has
+  // replies
+  const startThread =
+    actions?.onReply && !thread && !message.undecryptable
+      ? onOpenThread
+      : undefined
   // The call notice is drawn from its own time, in the zone and clock of the
   // reader; an action (`/me`) as « * alice waves »
   const shown = message.isCallThreadRoot
@@ -1141,6 +1161,13 @@ function MessageItemView({
       forwardedLabel={forwardedLabel}
       shieldLabel={shieldLabel}
       editedLabel={message.isEdited ? t('chat.edited') : null}
+      // The place of the toolbar until the reader engages with the message:
+      // Reply, « … » and, where offered, « Start a thread »
+      idleToolbar={
+        <IdleToolbar
+          count={1 + (actions?.onReply ? 1 : 0) + (startThread ? 1 : 0)}
+        />
+      }
       // A message not on the server yet takes no action but its own
       toolbar={
         // A deleted message takes no action
@@ -1158,14 +1185,9 @@ function MessageItemView({
               reactions={message.reactions}
               onOpenProfile={onOpenProfile}
               onStartThread={
-                // A thread starts where one may answer, and opens from its
-                // card once it has replies
-                onOpenThread &&
-                actions.onReply &&
-                !thread &&
-                !message.undecryptable
+                startThread
                   ? () => {
-                      onOpenThread(message.id)
+                      startThread(message.id)
                     }
                   : undefined
               }
@@ -1173,8 +1195,9 @@ function MessageItemView({
               onTranslate={translation.pick}
             />
             {/* Portalled to the body (or the overlay of Space): the hidden
-              toolbar around it never hides it */}
-            {moveToThread.dialog}
+              toolbar around it never hides it; the message stays engaged
+              while it is open */}
+            <HeldDialog>{moveToThread.dialog}</HeldDialog>
           </>
         ) : null
       }
