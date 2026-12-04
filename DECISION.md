@@ -4368,3 +4368,33 @@ it.
 - **Matrix spec** (D418): not concerned, display only, nothing sent.
 - `src/ui/useOpenRoomInView.ts`, `src/ui/RoomList.tsx`; e2e
   `room-list-selected-in-view.e2e.ts` (nightly).
+
+## D899. The page holds the key of the keys store, not the shared worker (bug seen on iPhone Safari, 2026-12-05; updates D218, D19)
+
+On Safari (iOS and macOS) every restart of an account signed the device out
+and sent the user to the SSO, losing the keys of the device each time.
+
+- **Cause**: in a WebKit shared worker, IndexedDB cannot store a `CryptoKey`
+  (`DataCloneError`) and reads back as null the one the page stored (proved on
+  iOS 18.5 and 26.5). The worker made the key of the keys store (D218) itself:
+  the save failed in silence, the store was made without key, and the next
+  start took it for an old clear store and moved it to a new device.
+- **Now**: the worker never reads nor writes the `CryptoKey` of the session
+  vault. The tab that starts the account reads or makes the key bytes
+  (`SharedSessionTab.readStoreKey` / `createStoreKey`, the functions of
+  `persistentSession.ts` run in the page) and the worker receives them. A page
+  that runs the client itself (no shared worker) uses its own vault. Deleting
+  the record of the key (sign-out, hard logout) stays in the worker: it
+  touches no `CryptoKey`.
+- **One key, still**: the worker decides when to make it, under the lock of
+  the keys store (D19) and once per account (`starting`); the page only runs
+  it. A tab that goes away during the start fails the calls waiting on it
+  (`rpc` `dispose`), so the start ends instead of hanging.
+- **Never in silence**: a key that cannot be saved is reported
+  (`sdk` / `create-store-key`); the store is then clear for the life of the
+  page, as D218 already allowed.
+- **Cost**: the current Safari users, whose store has no key, move once more
+  to a new device (one SSO), then stay.
+- **Matrix spec** (D418): not concerned, local storage only.
+- `src/adapters/matrix/storeKey.ts`, `src/app/matrixSession.ts`,
+  `src/app/matrixWorker.ts`, `src/app/sharedSession.ts`, `src/app/rpc.ts`.

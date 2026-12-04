@@ -34,7 +34,10 @@ type RpcMessage =
 export interface Rpc<Remote> {
   /** The object the other side serves under this name. */
   remote<Name extends keyof Remote & string>(target: Name): Remote[Name]
-  /** Unsubscribes what the other side subscribed: it went away. */
+  /**
+   * Unsubscribes what the other side subscribed, and fails the calls still
+   * waiting for its answer: it went away.
+   */
   dispose(): void
 }
 
@@ -212,6 +215,11 @@ export function connectRpc<Remote>(
     dispose: () => {
       for (const unsubscribe of unsubscribes.values()) unsubscribe()
       unsubscribes.clear()
+      // The other side is gone: what waits for its answer would wait forever
+      for (const waiting of pending.values()) {
+        waiting.reject(new Error('rpc_disposed'))
+      }
+      pending.clear()
     }
   }
 }
