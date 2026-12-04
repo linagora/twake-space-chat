@@ -4349,3 +4349,22 @@ days before.
 - **Limit**: a thread the client has not loaded does not count until the sync
   brings one of its replies.
 - **Matrix spec** (D418): `m.thread` relations of the spec, nothing new.
+
+## D898. The room opened is in view in the room list (asked by Clément, 2026-12-04; completes D890)
+
+A room opened from the quick switcher, a link or the way back was selected
+in the room list, but the list never scrolled to it, and a chip could hide
+it.
+
+- **Now**: once per navigation, the list scrolls to the row of the room
+  opened, as little as possible (`block: 'nearest'`: nothing moves when it
+  is on screen), as soon as the row is drawn. A room inside a folded space:
+  the row of the space, which stays folded.
+- **Chip**: when no row of the room is drawn and the chosen chip hides it,
+  the chip goes back to « All » (and is kept so, D890). Only a navigation
+  does it: a chip the user picks afterwards stays, even when it hides the
+  room opened. A room drawn whatever the chip (the assistant) keeps the chip.
+- **Not changed**: a text typed in the search, a folded section.
+- **Matrix spec** (D418): not concerned, display only, nothing sent.
+- `src/ui/useOpenRoomInView.ts`, `src/ui/RoomList.tsx`; e2e
+  `room-list-selected-in-view.e2e.ts` (nightly).
