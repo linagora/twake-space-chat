@@ -5,8 +5,9 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { aMessage, aRoom } from '@/test/builders'
-import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { px } from '@/test/cssPx'
+import { hoverOn } from '@/test/engageMessage'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { ImageAlbum } from './ImageAlbum'
@@ -55,6 +56,8 @@ function renderMessage(isOwn: boolean, messageActions: MessageActions): void {
       messages: { [ROOM]: [message] }
     })
   )
+  // The toolbar is mounted for the message the pointer is on
+  hoverOn(screen.getByTestId('message'))
 }
 
 describe.each([
