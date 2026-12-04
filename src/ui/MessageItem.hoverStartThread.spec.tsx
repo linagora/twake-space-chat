@@ -14,6 +14,7 @@ import { Icon } from '@linagora/twake-icons'
 import { type Message } from '@/domain/message'
 import { Thread } from '@/ds/icons'
 import { aMessage, aRoom, aThread } from '@/test/builders'
+import { hoverOn } from '@/test/engageMessage'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
@@ -78,6 +79,8 @@ function renderMessage(
       messages: { [ROOM]: [message] }
     })
   )
+  // The toolbar is mounted for the message the pointer is on
+  hoverOn(screen.getByRole('article'))
   return { onOpenThread }
 }
 
