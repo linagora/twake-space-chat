@@ -21,8 +21,8 @@ import { type MessageActions } from './useMessageActions'
  * `app.messages.moveToThread` copies it there and deletes the original, then
  * the thread opens.
  *
- * How it works: a hook with one piece of local state, whether the dialog is
- * open; it answers the click handler of the menu item, or `undefined` where
+ * How it works: a hook with one piece of local state, the phase of the
+ * dialog (closed, choosing, giving the focus back); it answers the click handler of the menu item, or `undefined` where
  * the move is not offered, so that the menu shows no item there rather than a
  * disabled one, and the dialog to render (null while closed). Offered on a
  * message `canMoveToThread` accepts, in the main timeline (`onOpenThread`:
@@ -30,7 +30,9 @@ import { type MessageActions } from './useMessageActions'
  * (`onDelete`). A failure says so in the toast of the design system; an
  * original that could not be deleted still opens the thread, the copy being
  * there. Closed without a move, the dialog gives the focus back to the « … »
- * of the message, handed to `onMove` by the menu and kept in a ref.
+ * of the message, handed to `onMove` by the menu and kept in a ref; `isHeld`
+ * keeps the message engaged until then (`useHoldEngaged`), so that the « … »
+ * is still there to take it.
  *
  * Used by: MessageItem (the « … » menu of a message, `MessageToolbarFor`).
  */
@@ -42,10 +44,15 @@ export function useMoveToThread(
 ): {
   onMove: ((event: MouseEvent, trigger: HTMLElement | null) => void) | undefined
   dialog: ReactElement | null
+  isHeld: boolean
 } {
   const { app } = useChatApp()
   const { t } = useI18n()
-  const [isChoosing, setIsChoosing] = useState(false)
+  // « returning »: closed without a move, until the « … » has the focus
+  // back; the message keeps its toolbar meanwhile, where that « … » lives
+  const [phase, setPhase] = useState<'closed' | 'choosing' | 'returning'>(
+    'closed'
+  )
   // The « … » of the message: the menu, opened with the pointer, gave the
   // focus back to nothing, so the dialog has nothing to restore by itself
   const trigger = useRef<HTMLElement | null>(null)
@@ -55,7 +62,7 @@ export function useMoveToThread(
     !actions.onDelete ||
     !canMoveToThread(message)
   )
-    return { onMove: undefined, dialog: null }
+    return { onMove: undefined, dialog: null, isHeld: false }
   const settle = (moving: Promise<MoveToThreadResult>): void => {
     void (async () => {
       settleMove(await moving, onOpenThread, t)
@@ -64,41 +71,35 @@ export function useMoveToThread(
   const onMove = (event: MouseEvent, from: HTMLElement | null): void => {
     if (!movesWithItsQuote(message)) {
       trigger.current = from
-      setIsChoosing(true)
+      setPhase('choosing')
       return
     }
     // The Enter of the keyboard on a menu item clicks with `detail` 0
     const input = event.detail > 0 ? 'pointer' : 'keyboard'
     settle(app.messages.moveToThread(roomId, message.id, input))
   }
-  const close = (): void => {
-    setIsChoosing(false)
-  }
   const cancel = (): void => {
-    close()
-    focusOnceClosed(trigger.current)
+    setPhase('returning')
+    // At the next frame: once the focus trap of the closed dialog is gone, or
+    // it takes the focus back (as RoomHeaderMenuItems waits for its menu)
+    requestAnimationFrame(() => {
+      trigger.current?.focus()
+      setPhase(now => (now === 'returning' ? 'closed' : now))
+    })
   }
-  const dialog = isChoosing ? (
-    <MoveToThreadDialog
-      roomId={roomId}
-      messageId={message.id}
-      onPick={(threadId, input) => {
-        close()
-        settle(app.messages.moveToThread(roomId, message.id, input, threadId))
-      }}
-      onClose={cancel}
-    />
-  ) : null
-  return { onMove, dialog }
-}
-
-/**
- * Focuses `element` at the next frame: once the focus trap of the closed
- * dialog is gone, or it takes the focus back (as RoomHeaderMenuItems waits
- * for its menu).
- */
-function focusOnceClosed(element: HTMLElement | null): void {
-  requestAnimationFrame(() => element?.focus())
+  const dialog =
+    phase === 'choosing' ? (
+      <MoveToThreadDialog
+        roomId={roomId}
+        messageId={message.id}
+        onPick={(threadId, input) => {
+          setPhase('closed')
+          settle(app.messages.moveToThread(roomId, message.id, input, threadId))
+        }}
+        onClose={cancel}
+      />
+    ) : null
+  return { onMove, dialog, isHeld: phase !== 'closed' }
 }
 
 /** Opens the thread the copy went to, and says in a toast what failed. */

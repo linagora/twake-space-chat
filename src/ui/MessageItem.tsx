@@ -636,13 +636,15 @@ export function MessageToolbarFor({
   )
 }
 
-/** Keeps the message engaged while its dialog is open (`useHoldEngaged`). */
+/** Keeps the message engaged while `isHeld`: its dialog open, or giving the focus back (`useHoldEngaged`). */
 function HeldDialog({
+  isHeld,
   children
 }: {
+  isHeld: boolean
   children: ReactElement | null
 }): ReactElement | null {
-  useHoldEngaged(children !== null)
+  useHoldEngaged(isHeld)
   return children
 }
 
@@ -1197,7 +1199,9 @@ function MessageItemView({
             {/* Portalled to the body (or the overlay of Space): the hidden
               toolbar around it never hides it; the message stays engaged
               while it is open */}
-            <HeldDialog>{moveToThread.dialog}</HeldDialog>
+            <HeldDialog isHeld={moveToThread.isHeld}>
+              {moveToThread.dialog}
+            </HeldDialog>
           </>
         ) : null
       }
