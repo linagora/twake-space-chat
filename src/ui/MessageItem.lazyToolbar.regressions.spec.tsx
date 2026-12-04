@@ -5,6 +5,7 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 
 import { aMessage, aRoom } from '@/test/builders'
+import { present } from '@/test/engageMessage'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
@@ -126,7 +127,7 @@ describe('right clicks do not pile toolbars up', () => {
     )
 
     for (const index of [0, 1, 2]) {
-      fireEvent.contextMenu(rows()[index] as HTMLElement, {
+      fireEvent.contextMenu(present(rows()[index]), {
         button: 2,
         clientX: 100,
         clientY: 100
@@ -156,7 +157,7 @@ describe('a finger on a message finds its toolbar without any hover before', () 
   it('a touch on a message mounts its toolbar', () => {
     render([aMessage({ id: '$t', text: 'touch me' })])
 
-    fireEvent.pointerDown(rows()[0] as HTMLElement, { pointerType: 'touch' })
+    fireEvent.pointerDown(present(rows()[0]), { pointerType: 'touch' })
     expect(screen.getAllByRole('button', { name: 'chat.reply' })).toHaveLength(
       1
     )

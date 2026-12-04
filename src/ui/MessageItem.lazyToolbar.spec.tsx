@@ -7,7 +7,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { aMessage, aRoom } from '@/test/builders'
-import { hoverOff, hoverOn } from '@/test/engageMessage'
+import { hoverOff, hoverOn, present } from '@/test/engageMessage'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
@@ -67,13 +67,6 @@ function renderTimeline(): void {
       messages: { [ROOM]: messages }
     })
   )
-}
-
-/** The element, or a failure that says it is missing. */
-const present = <T,>(element: T | null | undefined): T => {
-  if (element === null || element === undefined)
-    throw new Error('element missing')
-  return element
 }
 
 /** The row of the message, as the timeline's keyboard reaches it. */

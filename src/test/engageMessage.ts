@@ -24,3 +24,10 @@ export function hoverOff(element: HTMLElement): void {
     fireEvent.mouseLeave(element, { relatedTarget: document.body })
   })
 }
+
+/** The element, or a failure that says it is missing. */
+export const present = <T>(element: T | null | undefined): T => {
+  if (element === null || element === undefined)
+    throw new Error('element missing')
+  return element
+}
