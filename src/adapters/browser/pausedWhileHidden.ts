@@ -46,6 +46,7 @@ export function pausedWhileHidden(
     fetchPresence: userId => presence.fetchPresence(userId),
     saveStatus: (text, preset) => presence.saveStatus(text, preset),
     savePreset: preset => presence.savePreset(preset),
+    syncDoNotDisturb: isOn => presence.syncDoNotDisturb(isOn),
     subscribeShown: (userId, options) =>
       whileVisible(() => presence.subscribeShown(userId, options)),
     subscribeFocus: () => presence.subscribeFocus(),

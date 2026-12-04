@@ -44,6 +44,14 @@ export class InMemoryPresence implements Presence {
     return Promise.resolve({ ok: true })
   }
 
+  /** Every value of Do not disturb the presence was told. */
+  readonly dndSyncs: boolean[] = []
+
+  syncDoNotDisturb(isOn: boolean): Promise<void> {
+    this.dndSyncs.push(isOn)
+    return Promise.resolve()
+  }
+
   savePreset(preset: StatusPreset): ReturnType<Presence['savePreset']> {
     this.presets.push(preset)
     this.preset = preset

@@ -8,6 +8,8 @@ export interface PresenceState {
   isOnline: boolean
   /** Presence `unavailable`: away, not offline. */
   isAway: boolean
+  /** Away with Do not disturb on (D652): shown as a moon. Never offline. */
+  isDoNotDisturb: boolean
   lastActiveAt: number | null
 }
 
@@ -54,6 +56,14 @@ export interface Presence {
     text: string | null,
     preset?: StatusPreset
   ): Promise<Result<SaveStatusError>>
+  /**
+   * Do not disturb, the master push rule, changed: on, the preset is « Do not
+   * disturb » (presence `unavailable`) and the profile field
+   * `app.twake.chat.do_not_disturb` (MSC4133) is true, which the others read;
+   * off, the field is deleted and the preset goes back to available if it
+   * was Do not disturb. A server without MSC4133 shows no moon, no error.
+   */
+  syncDoNotDisturb(isOn: boolean): Promise<void>
   /** Only the preset of the user changes: the status text stays. */
   savePreset(preset: StatusPreset): Promise<Result<SaveStatusError>>
 }

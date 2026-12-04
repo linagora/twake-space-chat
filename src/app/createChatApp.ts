@@ -124,6 +124,7 @@ import {
   makeFetchAddressBook
 } from '@/application/useCases/directory'
 import { makeDiscardRoomSession } from '@/application/useCases/discardRoomSession'
+import { makeWatchDoNotDisturbPresence } from '@/application/useCases/doNotDisturbPresence'
 import { makeFetchChannelThreads } from '@/application/useCases/fetchChannelThreads'
 import { makeFetchChatView } from '@/application/useCases/fetchChatView'
 import { makeFetchFirstMessageId } from '@/application/useCases/fetchFirstMessageId'
@@ -1038,6 +1039,10 @@ export function createChatApp(deps: {
         : null,
       setStatus: presence ? makeSetStatus({ presence, analytics }) : null,
       setPreset: presence ? makeSetPreset({ presence, analytics }) : null,
+      /** The presence follows Do not disturb (D652, D893); null without presence. */
+      watchDoNotDisturbPresence: presence
+        ? makeWatchDoNotDisturbPresence({ notificationRules, presence })
+        : null,
       /** The name and picture of the user (D239); null in tests. */
       fetchOwnProfile: ownProfile ? () => ownProfile.fetchProfile() : null,
       fetchOwnProfileEditable: ownProfile

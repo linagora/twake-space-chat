@@ -15,6 +15,7 @@ const makePresence = (
     presets,
     fetchStatus: () => Promise.resolve(null),
     fetchPresence: () => Promise.resolve(null),
+    syncDoNotDisturb: () => Promise.resolve(),
     subscribe: () => () => undefined,
     subscribeShown: () => () => undefined,
     subscribeFocus: () => () => undefined,

@@ -23,6 +23,11 @@ export const Ghost = icon(
   'M12 2C7.58 2 4 5.58 4 10v12l2.67-2 2.66 2 2.67-2 2.67 2 2.66-2L20 22V10c0-4.42-3.58-8-8-8zM9 11a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm6 0a1.5 1.5 0 110-3 1.5 1.5 0 010 3z'
 )
 
+/** A filled moon crescent: Do not disturb (« DarkMode » of Material). */
+export const DarkMode = icon(
+  'M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z'
+)
+
 /** A camera with its lens on the side: a video call. */
 export const Videocam = icon(
   'M15 8v8H5V8h10m1-2H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4V7c0-.55-.45-1-1-1z',

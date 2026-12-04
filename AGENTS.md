@@ -308,7 +308,7 @@ settled in silence (D620).
   focus, everyone once a minute without (D474, D761); a visible tab keeps the
   user online, a GET of their own status before each PUT (two browsers of one
   account would overwrite each other's status otherwise)
-  (`MatrixPresence`); a person
+  (`MatrixPresence`); Do not disturb makes it `unavailable` and sets the profile field `app.twake.chat.do_not_disturb` (MSC4133) that shows a moon to the others (D893); a person
   shows a presence dot on the avatar (`ds/PresenceBadge`) and `status ·
   presence` under the name of a direct message (`ds/StatusLine`, D466); never a
   second `/sync`: it would take the to-device messages of the sliding sync; votes are sent in the clear in an

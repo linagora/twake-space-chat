@@ -85,6 +85,7 @@ function renderContacts(): InMemoryPresence {
   presence.presences.set(idOf(0), {
     isOnline: true,
     isAway: false,
+    isDoNotDisturb: false,
     lastActiveAt: null
   })
   const app = createChatApp({

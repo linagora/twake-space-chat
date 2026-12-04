@@ -35,7 +35,7 @@ import { useStatus } from './useStatus'
 const PRESET_DOTS: Record<StatusPreset, ChoiceDot> = {
   available: 'success',
   away: 'warning',
-  dnd: 'error',
+  dnd: 'dnd',
   vacation: { emoji: '🏖️' },
   offline: 'disabled'
 }
