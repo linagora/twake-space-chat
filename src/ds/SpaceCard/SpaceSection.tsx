@@ -39,11 +39,15 @@ export function SpaceSection({
           gap: 1,
           // The right edge of the panel below (its `mx: 2`); the title brings
           // its own `px: 2` on the left, as above any panel
-          pr: 2
+          pr: 2,
+          // One step between the button and the panel under it
+          pb: action ? 1 : 0
         }}
       >
         <GroupLabel>{title}</GroupLabel>
-        {action}
+        {/* The label pads 12 px above its text and 4 px below: the same
+            8 px of margin brings the centre of the button to that of the text */}
+        {action ? <Box sx={{ mt: 1 }}>{action}</Box> : null}
       </Box>
       {children ? (
         <PanelSurface isFlush>
