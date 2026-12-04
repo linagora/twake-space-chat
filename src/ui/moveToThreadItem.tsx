@@ -80,11 +80,8 @@ export function useMoveToThread(
   }
   const cancel = (): void => {
     setPhase('returning')
-    // At the next frame: once the focus trap of the closed dialog is gone, or
-    // it takes the focus back (as RoomHeaderMenuItems waits for its menu)
-    requestAnimationFrame(() => {
-      trigger.current?.focus()
-      setPhase(now => (now === 'returning' ? 'closed' : now))
+    focusOnceClosed(trigger.current, () => {
+      setPhase('closed')
     })
   }
   const dialog =
@@ -100,6 +97,18 @@ export function useMoveToThread(
       />
     ) : null
   return { onMove, dialog, isHeld: phase !== 'closed' }
+}
+
+/**
+ * Focuses `element` at the next frame, then calls `done`: once the focus trap
+ * of the closed dialog is gone, or it takes the focus back (as
+ * RoomHeaderMenuItems waits for its menu).
+ */
+function focusOnceClosed(element: HTMLElement | null, done: () => void): void {
+  requestAnimationFrame(() => {
+    element?.focus()
+    done()
+  })
 }
 
 /** Opens the thread the copy went to, and says in a toast what failed. */
