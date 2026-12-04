@@ -26,6 +26,7 @@ import {
   FlatAvatar,
   FlatColumn,
   FlatRow,
+  ROW_PADDING_PX,
   hoverLayoutSx,
   rowLayoutSx
 } from './FlatRow'
@@ -423,7 +424,7 @@ function MessageBubbleView({
         display: 'flex',
         gap: 1,
         flexDirection: onRight ? 'row-reverse' : 'row',
-        px: 2,
+        px: `${String(ROW_PADDING_PX)}px`,
         // 16 px above another author (clear of the reactions of the last
         // message), 4 px inside a group (two bubbles never touch); half of it
         // in the compact layout

@@ -9,6 +9,27 @@ import { ForwardedMark, ShieldMark } from './ForwardedMark'
 import { ReplyQuote, type Quote } from './ReplyQuote'
 
 /**
+ * Side padding of a message row and gap between the avatar column and the
+ * content of a flat row, in px. Both feed the `sx` of the row and of
+ * `FlatRow`, and `flatContentEdge`, so they cannot drift apart. (The theme
+ * spacing unit is MUI's default 8 px: twake-mui sets none, see
+ * `@mui/system/createTheme/createSpacing.js`.)
+ */
+export const ROW_PADDING_PX = 16
+const AVATAR_GAP_PX = 8
+
+/**
+ * Left edge of the content of a flat row, in px: the row padding, the avatar
+ * column and the gap.
+ *
+ * Used by: `OutgoingAttachment`, to start an uploading picture where the sent
+ * one will stand.
+ */
+export function flatContentEdge(avatarSize: number): number {
+  return ROW_PADDING_PX + avatarSize + AVATAR_GAP_PX
+}
+
+/**
  * The frame of a flat row: the avatar column on the left, then one column
  * that holds everything else (header, quote, text, attachments, reactions,
  * footer), so that all of it starts at the same left edge.
@@ -41,7 +62,7 @@ export function FlatRow({
       sx={{
         display: 'flex',
         flexGrow: 1,
-        gap: 1,
+        gap: `${String(AVATAR_GAP_PX)}px`,
         minWidth: 0,
         alignItems: 'flex-start'
       }}

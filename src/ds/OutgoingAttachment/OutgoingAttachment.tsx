@@ -11,6 +11,7 @@ import { Box, Button, CircularProgress, Typography } from '@linagora/twake-mui'
 import { CANNOT_HOVER } from '@/ds/hover'
 
 import { IconAction } from '../IconAction/IconAction'
+import { flatContentEdge, ROW_PADDING_PX } from '../MessageBubble/FlatRow'
 import { AVATAR_SIZE } from '../MessageBubble/MessageBubble'
 import { FileNameCut } from '../MiddleCut/MiddleCut'
 import { Stack } from '../Stack/Stack'
@@ -44,12 +45,6 @@ export interface OutgoingAttachmentProps {
   /** « All on the left »: stands at the left edge of a flat row's content. */
   isStart?: boolean
 }
-
-// Left edge of the content of a flat row: its padding (MessageBubble `px: 2`,
-// 16 px) + the avatar column (AVATAR_SIZE of MessageBubble) + the gap of
-// FlatColumn (`gap: 1`, 8 px).
-const ROW_PADDING = 16
-const FLAT_CONTENT_EDGE = ROW_PADDING + AVATAR_SIZE + 8
 
 // Room for the ring and the button over the picture
 const MIN_SIDE = 112
@@ -146,8 +141,8 @@ export function OutgoingAttachment({
         alignItems: isStart ? 'flex-start' : 'flex-end',
         gap: 0.5,
         // px, not spacing units: the spec reads a computed length
-        px: `${String(ROW_PADDING)}px`,
-        ...(isStart ? { pl: `${String(FLAT_CONTENT_EDGE)}px` } : {}),
+        px: `${String(ROW_PADDING_PX)}px`,
+        ...(isStart ? { pl: `${String(flatContentEdge(AVATAR_SIZE))}px` } : {}),
         py: 0.5
       }}
     >
