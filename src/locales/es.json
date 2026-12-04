@@ -608,6 +608,9 @@
       "addressTaken": "Esta dirección ya está en uso: elige otra."
     },
     "hub": "Crear",
+    "noContacts": {
+      "title": "Aún no hay contactos"
+    },
     "hubIn": "Crear en %{name}",
     "addPeople": "Añadir personas",
     "groupTitle": "Crear un grupo",
@@ -709,7 +712,14 @@
     "public": "Espacio público",
     "private": "Espacio privado",
     "invite": "Invitar a personas",
-    "channels": "Canales del espacio",
+    "channels": {
+      "title": "Canales del espacio",
+      "joined": "Tus canales · %{smart_count}",
+      "joinable": "Para unirte · %{smart_count}"
+    },
+    "channelCount": "%{smart_count} canal |||| %{smart_count} canales",
+    "addDescription": "Añadir descripción",
+    "join": "Unirse",
     "markRead": "Marcar todo como leído"
   },
   "session": {
@@ -1361,6 +1371,7 @@
     "search": "Buscar un contacto",
     "none": "Aún no hay contactos.",
     "noMatch": "Ningún contacto coincide.",
+    "typeFullId": "Escribe un ID completo, como @nombre:servidor, para escribir a alguien.",
     "found": "%{smart_count} persona encontrada |||| %{smart_count} personas encontradas",
     "pick": "Elige un contacto para escribirle.",
     "invite": "Invitar a %{contact}",

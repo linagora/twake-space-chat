@@ -608,6 +608,9 @@
       "addressTaken": "Địa chỉ này đã được dùng: hãy chọn địa chỉ khác."
     },
     "hub": "Tạo",
+    "noContacts": {
+      "title": "Chưa có liên hệ nào"
+    },
     "hubIn": "Tạo trong %{name}",
     "addPeople": "Thêm người",
     "groupTitle": "Tạo nhóm",
@@ -709,7 +712,14 @@
     "public": "Không gian công khai",
     "private": "Không gian riêng tư",
     "invite": "Mời mọi người",
-    "channels": "Các kênh của không gian",
+    "channels": {
+      "title": "Các kênh của không gian",
+      "joined": "Kênh của bạn · %{smart_count}",
+      "joinable": "Có thể tham gia · %{smart_count}"
+    },
+    "channelCount": "%{smart_count} kênh",
+    "addDescription": "Thêm mô tả",
+    "join": "Tham gia",
     "markRead": "Đánh dấu tất cả đã đọc"
   },
   "session": {
@@ -1361,6 +1371,7 @@
     "search": "Tìm liên hệ",
     "none": "Chưa có liên hệ.",
     "noMatch": "Không có liên hệ phù hợp.",
+    "typeFullId": "Nhập đầy đủ ID, như @ten:maychu, để nhắn tin cho ai đó.",
     "found": "Tìm thấy %{smart_count} người",
     "pick": "Chọn một liên hệ để nhắn tin.",
     "invite": "Mời %{contact}",

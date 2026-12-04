@@ -608,6 +608,9 @@
       "addressTaken": "This address is taken: choose another one."
     },
     "hub": "Create",
+    "noContacts": {
+      "title": "No contacts yet"
+    },
     "hubIn": "Create in %{name}",
     "addPeople": "Add people",
     "groupTitle": "Create a group",
@@ -709,7 +712,14 @@
     "public": "Public space",
     "private": "Private space",
     "invite": "Invite people",
-    "channels": "Channels of the space",
+    "channels": {
+      "title": "Channels of the space",
+      "joined": "Your channels · %{smart_count}",
+      "joinable": "To join · %{smart_count}"
+    },
+    "channelCount": "%{smart_count} channel |||| %{smart_count} channels",
+    "addDescription": "Add a description",
+    "join": "Join",
     "markRead": "Mark all as read"
   },
   "session": {
@@ -1361,6 +1371,7 @@
     "search": "Search a contact",
     "none": "No contacts yet.",
     "noMatch": "No contact matches.",
+    "typeFullId": "Type a whole ID, like @name:server, to write to someone.",
     "found": "%{smart_count} person found |||| %{smart_count} people found",
     "pick": "Pick a contact to write to them.",
     "invite": "Invite %{contact}",

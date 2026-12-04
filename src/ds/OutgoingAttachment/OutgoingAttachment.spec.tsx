@@ -51,3 +51,71 @@ describe('OutgoingAttachment, a file with a long name', () => {
     expect(screen.getByText('2.4 MB')).toBeTruthy()
   })
 })
+
+// Need of 2026-12-04: with « All on the left » a file going up stands where
+// its message will land: at the start, at the left edge of the content of a
+// flat row (row padding 16 + avatar 32 + gap 8 = 56 px), so it never jumps
+// sideways once sent.
+describe('OutgoingAttachment, the side it stands on', () => {
+  const labels = {
+    sending: 'Sending the file…',
+    cancel: 'Cancel',
+    failed: 'Not sent.',
+    retry: 'Retry',
+    discard: 'Discard'
+  }
+  const FLAT_CONTENT_EDGE = '56px'
+
+  const draw = (
+    kind: 'image' | 'video' | 'file',
+    isFailed: boolean,
+    isStart?: boolean
+  ): HTMLElement => {
+    renderWithTheme(
+      <OutgoingAttachment
+        kind={kind}
+        src={kind === 'file' ? null : 'blob:local'}
+        width={320}
+        height={180}
+        name="photo.png"
+        sizeLabel="2.4 MB"
+        progress={40}
+        isFailed={isFailed}
+        labels={labels}
+        onCancel={() => undefined}
+        onRetry={() => undefined}
+        onDiscard={() => undefined}
+        {...(isStart === undefined ? {} : { isStart })}
+      />
+    )
+    return screen.getByTestId('outgoing-attachment')
+  }
+
+  it.each(['image', 'video', 'file'] as const)(
+    'stands at the end by default, a %s',
+    kind => {
+      expect(getComputedStyle(draw(kind, false)).alignItems).toBe('flex-end')
+    }
+  )
+
+  it.each(['image', 'video', 'file'] as const)(
+    'stands at the start, past the avatar column of a flat row, a %s',
+    kind => {
+      const box = getComputedStyle(draw(kind, false, true))
+      expect(box.alignItems).toBe('flex-start')
+      expect(box.paddingLeft).toBe(FLAT_CONTENT_EDGE)
+    }
+  )
+
+  it('keeps its default padding at the end', () => {
+    expect(getComputedStyle(draw('image', false)).paddingLeft).toBe('16px')
+  })
+
+  it('keeps the retry and discard of a failed one at the start too', () => {
+    const box = getComputedStyle(draw('image', true, true))
+    expect(box.alignItems).toBe('flex-start')
+    expect(box.paddingLeft).toBe(FLAT_CONTENT_EDGE)
+    expect(screen.getByTestId('outgoing-retry')).toBeTruthy()
+    expect(screen.getByTestId('outgoing-discard')).toBeTruthy()
+  })
+})
