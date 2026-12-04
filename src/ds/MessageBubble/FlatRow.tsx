@@ -4,6 +4,10 @@ import { type ReactElement, type ReactNode, type RefObject } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
+import { AuthorButton } from './AuthorButton'
+import { ForwardedMark, ShieldMark } from './ForwardedMark'
+import { ReplyQuote, type Quote } from './ReplyQuote'
+
 /**
  * The frame of a flat row: the avatar column on the left, then one column
  * that holds everything else (header, quote, text, attachments, reactions,
@@ -58,4 +62,173 @@ export function FlatRow({
       {slot}
     </Box>
   )
+}
+
+/**
+ * The avatar of the first message of a group in a flat row; nothing under it.
+ *
+ * How it works: a button that opens the author when there is a handler (taken
+ * out of the tab order, the name of the header is the keyboard stop), else an
+ * inert box.
+ *
+ * Used by: `MessageBubbleView`, when `isAllLeft`.
+ */
+export function FlatAvatar({
+  isFirstOfGroup,
+  avatar,
+  onAuthorClick,
+  authorLabel
+}: {
+  isFirstOfGroup: boolean
+  avatar: ReactNode
+  onAuthorClick: (() => void) | undefined
+  authorLabel: string | undefined
+}): ReactElement | null {
+  if (!isFirstOfGroup) return null
+  if (!onAuthorClick) {
+    return (
+      <Box data-testid="message-author" aria-hidden sx={{ display: 'flex' }}>
+        {avatar}
+      </Box>
+    )
+  }
+  return (
+    <AuthorButton
+      onClick={onAuthorClick}
+      label={authorLabel}
+      isRound
+      isPointerOnly
+    >
+      {avatar}
+    </AuthorButton>
+  )
+}
+
+/**
+ * What a flat row holds in its one column: the header (name and time) of the
+ * first message of a group, the quote, the marks, the text, then the children,
+ * reactions, thread, footer and seen avatars under it.
+ *
+ * How it works: plain children of `FlatRow`'s column. Under the first message
+ * the time is in the header; under the following ones it stands at the right
+ * of the text.
+ *
+ * Used by: `MessageBubbleView`, when `isAllLeft`.
+ */
+export function FlatColumn({
+  isFirstOfGroup,
+  authorName,
+  meta,
+  body,
+  quote,
+  shieldLabel,
+  forwardedLabel,
+  reactions,
+  thread,
+  footer,
+  seen,
+  children
+}: {
+  isFirstOfGroup: boolean
+  authorName: ReactNode
+  meta: ReactNode
+  body: ReactNode
+  quote: Quote | null | undefined
+  shieldLabel: string | null | undefined
+  forwardedLabel: string | null | undefined
+  reactions: ReactNode
+  thread: ReactNode
+  footer: ReactNode
+  seen: ReactNode
+  children: ReactNode
+}): ReactElement {
+  return (
+    <>
+      {isFirstOfGroup ? (
+        <Box
+          data-testid="message-header"
+          sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}
+        >
+          {authorName}
+          {meta}
+        </Box>
+      ) : null}
+      {quote ? (
+        <ReplyQuote quote={quote} onRight={false} indent={0} isFlat isPlain />
+      ) : null}
+      <ShieldMark label={shieldLabel} />
+      <ForwardedMark label={forwardedLabel} />
+      <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+        {body}
+        {isFirstOfGroup ? null : (
+          <Box data-testid="message-time" sx={{ flexShrink: 0, pt: '2px' }}>
+            {meta}
+          </Box>
+        )}
+      </Box>
+      {children}
+      {reactions ? <Box sx={{ mt: 0.5 }}>{reactions}</Box> : null}
+      {thread ? <Box sx={{ mt: 1 }}>{thread}</Box> : null}
+      {footer ? (
+        <Box sx={{ '&:empty': { display: 'none' } }}>{footer}</Box>
+      ) : null}
+      {seen ? (
+        <Box data-message-seen sx={{ alignSelf: 'flex-end' }}>
+          {seen}
+        </Box>
+      ) : null}
+    </>
+  )
+}
+
+/**
+ * The style of the row of a message that differs in a flat row: items at the
+ * top, the whole row tinted on hover so its padding is even, and the space
+ * between groups is its margin, outside the tint.
+ *
+ * Used by: `MessageBubbleView` (the row, an outer `Box`).
+ */
+export function rowLayoutSx(
+  isFlat: boolean,
+  isDense: boolean,
+  isFirstOfGroup: boolean
+): object {
+  if (!isFlat) return { alignItems: 'flex-end' }
+  return {
+    alignItems: 'flex-start',
+    pt: isDense ? 0.25 : 0.5,
+    pb: isDense ? 0.25 : 0.5,
+    mt: isFirstOfGroup ? (isDense ? 1 : 2) : 0
+  }
+}
+
+/**
+ * The style of the hover box that differs in a flat row: the whole width, no
+ * negative margin (the tint of the row is all around), items at the top.
+ *
+ * @param bubbleWidth The `maxWidth` of a bubble and its avatar, « … » and reactions.
+ *
+ * Used by: `MessageBubbleView` (the box `data-message-hover`).
+ */
+export function hoverLayoutSx(isFlat: boolean, bubbleWidth: string): object {
+  if (isFlat) {
+    return {
+      alignItems: 'flex-start',
+      maxWidth: 'none',
+      '&:has([data-table-scroll])': { maxWidth: 'none' },
+      flex: 1,
+      px: 0,
+      py: 0,
+      mx: 0,
+      my: 0
+    }
+  }
+  return {
+    alignItems: 'flex-end',
+    maxWidth: bubbleWidth,
+    // A table must not be scrolled to be understood: a message that holds one
+    // may take the whole column (the row is 24 px wider than its column, its
+    // margins being -12 px)
+    '&:has([data-table-scroll])': { maxWidth: 'calc(100% + 24px)' }
+  }
 }

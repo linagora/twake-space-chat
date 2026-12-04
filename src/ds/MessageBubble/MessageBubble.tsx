@@ -9,29 +9,28 @@ import {
   type RefObject
 } from 'react'
 
-import { Check, Icon, Pin } from '@linagora/twake-icons'
-import {
-  Box,
-  ButtonBase,
-  Tooltip,
-  keyframes,
-  Typography,
-  useTheme
-} from '@linagora/twake-mui'
+import { Box, keyframes, useTheme } from '@linagora/twake-mui'
 
 import { TILE_MORE } from '@/ds/AlbumGrid/AlbumGrid'
 import { useShort } from '@/ds/Density/Density'
 import { HoverReactionsHost } from '@/ds/MessageToolbar/MessageToolbar'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
-import { capitalisedName } from '@/ds/capitalisedName'
 import { useMenuAtPointer } from '@/ds/menuAtPointer'
 import { messageText } from '@/ds/text'
 
 import { CAN_HOVER, CANNOT_HOVER } from '../hover'
 import { EASE_OUT } from '../motion'
 import { skipOffScreen } from '../skipOffScreen'
-import { FlatRow } from './FlatRow'
+import { AuthorButton } from './AuthorButton'
+import {
+  FlatAvatar,
+  FlatColumn,
+  FlatRow,
+  hoverLayoutSx,
+  rowLayoutSx
+} from './FlatRow'
 import { ForwardedMark, ShieldMark } from './ForwardedMark'
+import { AuthorName, MessageMeta } from './MessageParts'
 import {
   BUBBLE_RADIUS,
   QuoteGap,
@@ -39,6 +38,7 @@ import {
   bubbleUnderQuote,
   type Quote
 } from './ReplyQuote'
+import { SelectionCheck } from './SelectionCheck'
 
 /** A stronger tint that settles on the highlight: the eye finds the message after a jump. */
 const settling = keyframes({ from: { opacity: 1 }, to: { opacity: 0 } })
@@ -172,92 +172,6 @@ const TOOLBAR_SIZE = 32
 /** Between the avatar and its bubble. */
 export const AVATAR_GAP = 4
 
-/** The avatar or the name as a button, when the author can be opened. */
-function AuthorButton({
-  onClick,
-  label,
-  isRound = false,
-  isPointerOnly = false,
-  children
-}: {
-  onClick: (() => void) | undefined
-  label: string | undefined
-  isRound?: boolean
-  /**
-   * The avatar repeats the button of the name: one stop for the keyboard
-   * and one name for screen readers (its initials are not its label).
-   */
-  isPointerOnly?: boolean
-  children: ReactNode
-}): ReactElement {
-  if (!onClick) return <>{children}</>
-  return (
-    <Tooltip title={label} describeChild>
-      <ButtonBase
-        aria-label={isPointerOnly ? undefined : label}
-        aria-hidden={isPointerOnly || undefined}
-        tabIndex={isPointerOnly ? -1 : undefined}
-        data-testid="message-author"
-        onClick={onClick}
-        sx={theme => ({
-          borderRadius: isRound ? '50%' : 1,
-          // The name gives way inside the bubble, cut by its ellipsis (its
-          // tooltip says it whole); the avatar keeps its size
-          flexShrink: isRound ? 0 : 1,
-          // A target of 24 px at least (WCAG 2.2, 2.5.8): a short name is
-          // smaller
-          minWidth: 24,
-          minHeight: 24,
-          textAlign: 'left',
-          // Nothing underlines on hover (Clément, 2026-11-25): the name,
-          // `primary.main` at rest, takes a stronger blue; the round avatar
-          // keeps its look, the whole circle is the target
-          ...(!isRound && {
-            [CAN_HOVER]: {
-              '&:hover > *': {
-                color: theme.vars.palette.primary.dark,
-                ...theme.applyStyles('dark', {
-                  color: theme.vars.palette.primary.light
-                })
-              }
-            }
-          }),
-          '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
-        })}
-      >
-        {children}
-      </ButtonBase>
-    </Tooltip>
-  )
-}
-
-/** The small « Bot » tag beside a name, as Telegram shows it. */
-export function BotBadge({ label }: { label: string }): ReactElement {
-  return (
-    <Box
-      component="span"
-      data-testid="bot-badge"
-      sx={{
-        display: 'inline-block',
-        // Beside a long name, in view: the name gives way
-        flexShrink: 0,
-        ml: 0.75,
-        px: 0.75,
-        borderRadius: 1,
-        typography: 'caption',
-        fontWeight: 600,
-        lineHeight: '18px',
-        color: 'text.secondary',
-        border: 1,
-        borderColor: 'divider',
-        verticalAlign: 'middle'
-      }}
-    >
-      {label}
-    </Box>
-  )
-}
-
 /** The bubble of a message. It tells its box to the quick reactions of the
  * hover (`HoverReactionsHost`), which are drawn inside it (a portal). */
 export function MessageBubble(props: MessageBubbleProps): ReactElement {
@@ -337,72 +251,22 @@ function MessageBubbleView({
   // (`ThreadSlot`), the time stays alone
   const timeReactions = thread ? undefined : reactions
   const meta = (
-    <Typography
-      variant="caption"
-      // Paler than the text, in its normal weight (Clément, 2026-11-23).
-      // MUI 9 dropped the system props: Typography only knows the palette
-      // keys (`textDisabled`); a path such as `text.disabled` is ignored.
-      color="textDisabled"
-      sx={{
-        fontWeight: 400,
-        ml: 'auto',
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 0.5,
-        // Too narrow for the pin, « edited », a mark and the time on one
-        // line: the row wraps between them, on the right, and none of them
-        // breaks inside itself (a time on two lines, half a word)
-        flexWrap: 'wrap',
-        justifyContent: 'flex-end',
-        whiteSpace: 'nowrap'
-      }}
-    >
-      {isPinned ? (
-        <Box
-          component="span"
-          role="img"
-          aria-label={pinnedLabel}
-          data-testid="message-pin-mark"
-          sx={{ display: 'inline-flex' }}
-        >
-          <Icon icon={Pin} size={14} />
-        </Box>
-      ) : null}
-      {editedLabel ? <span>{editedLabel}</span> : null}
-      {beforeTime}
-      {/* One item: the status never wraps away from its time */}
-      <Box
-        component="span"
-        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
-      >
-        {time}
-        {status}
-      </Box>
-    </Typography>
+    <MessageMeta
+      isPinned={isPinned}
+      pinnedLabel={pinnedLabel}
+      editedLabel={editedLabel}
+      beforeTime={beforeTime}
+      time={time}
+      status={status}
+    />
   )
-
   const authorName = (
-    <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.25, minWidth: 0 }}>
-      <AuthorButton onClick={onAuthorClick} label={authorLabel}>
-        <Typography
-          variant="caption"
-          component="div"
-          noWrap
-          dir="auto"
-          // A capital first (D209), an id as it is (D383)
-          className={capitalisedName(author)}
-          sx={{
-            // Figma « Bubble message »: label/medium, primary/main
-            fontWeight: 500,
-            letterSpacing: '0.5px',
-            color: palette.primary.main
-          }}
-        >
-          {author}
-        </Typography>
-      </AuthorButton>
-      {botLabel ? <BotBadge label={botLabel} /> : null}
-    </Box>
+    <AuthorName
+      author={author}
+      authorLabel={authorLabel}
+      botLabel={botLabel}
+      onAuthorClick={onAuthorClick}
+    />
   )
   const body = (
     <Box
@@ -484,83 +348,7 @@ function MessageBubbleView({
     </Box>
   )
 
-  const check = selection ? (
-    <Box
-      component="span"
-      aria-hidden
-      data-testid="message-check"
-      sx={{
-        alignSelf: isFlat ? 'flex-start' : 'center',
-        flexShrink: 0,
-        width: 20,
-        height: 20,
-        borderRadius: '50%',
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        border: 2,
-        borderColor: selection.isChecked ? 'primary.main' : 'text.secondary',
-        color: 'primary.contrastText',
-        backgroundColor: selection.isChecked ? 'primary.main' : undefined
-      }}
-    >
-      {selection.isChecked ? <Icon icon={Check} size={14} /> : null}
-    </Box>
-  ) : null
-  const flatAvatar = isFirstOfGroup ? (
-    onAuthorClick ? (
-      <AuthorButton
-        onClick={onAuthorClick}
-        label={authorLabel}
-        isRound
-        isPointerOnly
-      >
-        {avatarNode}
-      </AuthorButton>
-    ) : (
-      <Box data-testid="message-author" aria-hidden sx={{ display: 'flex' }}>
-        {avatarNode}
-      </Box>
-    )
-  ) : null
-  const flatColumn = (
-    <>
-      {isFirstOfGroup ? (
-        <Box
-          data-testid="message-header"
-          sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}
-        >
-          {authorName}
-          {meta}
-        </Box>
-      ) : null}
-      {quote ? (
-        <ReplyQuote quote={quote} onRight={false} indent={0} isFlat isPlain />
-      ) : null}
-      <ShieldMark label={shieldLabel} />
-      <ForwardedMark label={forwardedLabel} />
-      <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-        {body}
-        {isFirstOfGroup ? null : (
-          <Box data-testid="message-time" sx={{ flexShrink: 0, pt: '2px' }}>
-            {meta}
-          </Box>
-        )}
-      </Box>
-      {children}
-      {reactions ? <Box sx={{ mt: 0.5 }}>{reactions}</Box> : null}
-      {thread ? <Box sx={{ mt: 1 }}>{thread}</Box> : null}
-      {footer ? (
-        <Box sx={{ '&:empty': { display: 'none' } }}>{footer}</Box>
-      ) : null}
-      {seen ? (
-        <Box data-message-seen sx={{ alignSelf: 'flex-end' }}>
-          {seen}
-        </Box>
-      ) : null}
-    </>
-  )
-
+  const check = <SelectionCheck selection={selection} isFlat={isFlat} />
   return (
     <Box
       data-testid={testId}
@@ -634,7 +422,6 @@ function MessageBubbleView({
         }),
         display: 'flex',
         gap: 1,
-        alignItems: isFlat ? 'flex-start' : 'flex-end',
         flexDirection: onRight ? 'row-reverse' : 'row',
         px: 2,
         // 16 px above another author (clear of the reactions of the last
@@ -643,11 +430,7 @@ function MessageBubbleView({
         pt: isFirstOfGroup ? (isDense ? 1 : 2) : isDense ? 0.25 : 0.5,
         // A flat row is tinted whole on hover: the space between groups is
         // its margin, outside the tint, and its padding is even
-        ...(isFlat && {
-          pt: isDense ? 0.25 : 0.5,
-          pb: isDense ? 0.25 : 0.5,
-          mt: isFirstOfGroup ? (isDense ? 1 : 2) : 0
-        }),
+        ...rowLayoutSx(isFlat, isDense, isFirstOfGroup),
         // Off-screen messages are neither laid out nor painted: a long
         // timeline stays fluid without windowing (native, no dependency)
         ...skipOffScreen(64),
@@ -730,22 +513,14 @@ function MessageBubbleView({
         sx={{
           display: 'flex',
           gap: 1,
-          alignItems: isFlat ? 'flex-start' : 'flex-end',
           flexDirection: onRight ? 'row-reverse' : 'row',
           minWidth: 0,
           // The avatar, the bubble, its « … » and its reactions, with a
           // margin that leaves the layout as it is
-          maxWidth: isFlat
-            ? 'none'
-            : `calc(min(75%, 520px) + ${String(AVATAR_SIZE + TOOLBAR_SIZE * 3 + 40)}px)`,
-          // A table must not be scrolled to be understood: a message that
-          // holds one may take the whole column (its box still scrolls a
-          // table wider than that). Pure CSS: no layout read in JS on the
-          // hot path of the timeline
-          // (the row is 24 px wider than its column, its margins being -12 px)
-          '&:has([data-table-scroll])': {
-            maxWidth: isFlat ? 'none' : 'calc(100% + 24px)'
-          },
+          ...hoverLayoutSx(
+            isFlat,
+            `calc(min(75%, 520px) + ${String(AVATAR_SIZE + TOOLBAR_SIZE * 3 + 40)}px)`
+          ),
           // Wide on the sides, short above and below: never over the message
           // before it (4 px apart inside a group)
           px: 1.5,
@@ -755,8 +530,6 @@ function MessageBubbleView({
           borderRadius: '16px',
           // The quick reactions of the hover sit above its top right
           position: 'relative',
-          // A flat row: the whole width, the tint of the row all around
-          ...(isFlat && { flex: 1, px: 0, py: 0, mx: 0, my: 0 }),
           // A long press opens the menu, « Copy » included: no callout nor
           // selection of the browser under the finger (as a room row, D478)
           [CANNOT_HOVER]: { WebkitTouchCallout: 'none', userSelect: 'none' }
@@ -765,7 +538,14 @@ function MessageBubbleView({
         {isFlat ? (
           <FlatRow
             check={check}
-            avatar={flatAvatar}
+            avatar={
+              <FlatAvatar
+                isFirstOfGroup={isFirstOfGroup}
+                avatar={avatarNode}
+                onAuthorClick={onAuthorClick}
+                authorLabel={authorLabel}
+              />
+            }
             avatarSize={AVATAR_SIZE}
             columnRef={bubbleRef}
             slot={
@@ -777,7 +557,21 @@ function MessageBubbleView({
               />
             }
           >
-            {flatColumn}
+            <FlatColumn
+              isFirstOfGroup={isFirstOfGroup}
+              authorName={authorName}
+              meta={meta}
+              body={body}
+              quote={quote}
+              shieldLabel={shieldLabel}
+              forwardedLabel={forwardedLabel}
+              reactions={reactions}
+              thread={thread}
+              footer={footer}
+              seen={seen}
+            >
+              {children}
+            </FlatColumn>
           </FlatRow>
         ) : (
           <>
@@ -1020,21 +814,11 @@ function ToolbarSlot({
         justifyItems: 'center'
       }}
     >
-      {seen ? (
-        <Box
-          data-message-seen
-          // On the side of the bubble, not the middle of the slot; where a
-          // toolbar shares the slot it gets the pointer, else the tooltip works
-          sx={{
-            gridArea: '1 / 1',
-            justifySelf: onRight ? 'end' : 'start',
-            ...(toolbar === undefined ? {} : { pointerEvents: 'none' }),
-            '&& > *': { mt: 0 }
-          }}
-        >
-          {seen}
-        </Box>
-      ) : null}
+      <SeenCell
+        seen={seen}
+        onRight={onRight}
+        hasToolbar={toolbar !== undefined}
+      />
       {toolbar === undefined ? null : (
         <Box
           data-message-toolbar
@@ -1054,6 +838,38 @@ function ToolbarSlot({
           {toolbar}
         </Box>
       )}
+    </Box>
+  )
+}
+
+/**
+ * The seen avatars of a short screen, in the grid cell of the toolbar slot.
+ *
+ * Used by: `ToolbarSlot`.
+ */
+function SeenCell({
+  seen,
+  onRight,
+  hasToolbar
+}: {
+  seen: ReactNode
+  onRight: boolean
+  hasToolbar: boolean
+}): ReactElement | null {
+  if (!seen) return null
+  return (
+    <Box
+      data-message-seen
+      // On the side of the bubble, not the middle of the slot; where a
+      // toolbar shares the slot it gets the pointer, else the tooltip works
+      sx={{
+        gridArea: '1 / 1',
+        justifySelf: onRight ? 'end' : 'start',
+        ...(hasToolbar ? { pointerEvents: 'none' } : {}),
+        '&& > *': { mt: 0 }
+      }}
+    >
+      {seen}
     </Box>
   )
 }

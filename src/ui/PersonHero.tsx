@@ -6,7 +6,7 @@ import { useState, type ReactElement } from 'react'
 import { Typography } from '@linagora/twake-mui'
 
 import { HeroPhoto, PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
-import { BotBadge } from '@/ds/MessageBubble/MessageBubble'
+import { BotBadge } from '@/ds/MessageBubble/MessageParts'
 import { HeroName, PanelHero } from '@/ds/PanelHero/PanelHero'
 import { Stack } from '@/ds/Stack/Stack'
 import { HERO_AVATAR_SIZE } from '@/ds/heroAvatar'
