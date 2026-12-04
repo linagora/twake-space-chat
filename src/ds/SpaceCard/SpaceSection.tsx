@@ -36,10 +36,15 @@ export function SpaceSection({
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: 1
+          gap: 1,
+          // The edges of the panel below (its `mx: 2`)
+          px: 2
         }}
       >
-        <GroupLabel>{title}</GroupLabel>
+        {/* GroupLabel brings its own `px: 2`; cancelled, as the line has it */}
+        <Box sx={{ mx: -2 }}>
+          <GroupLabel>{title}</GroupLabel>
+        </Box>
         {action}
       </Box>
       {children ? (

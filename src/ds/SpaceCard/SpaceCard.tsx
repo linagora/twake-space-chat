@@ -7,6 +7,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Globe, Icon, Lock } from '@linagora/twake-icons'
 import { Box, Button, Typography } from '@linagora/twake-mui'
 
+import { CANNOT_HOVER } from '../hover'
 import { clampLines } from '../text'
 
 export function SpaceCard({
@@ -46,7 +47,9 @@ export function SpaceCard({
         width: '100%',
         maxWidth: 720,
         mx: 'auto',
-        p: 3,
+        // No side padding: the sections' panels carry their own `mx: 2`, the
+        // header takes the same
+        py: 3,
         boxSizing: 'border-box'
       }}
     >
@@ -56,7 +59,8 @@ export function SpaceCard({
           flexWrap: 'wrap',
           alignItems: 'flex-start',
           justifyContent: 'space-between',
-          gap: 2
+          gap: 2,
+          px: 2
         }}
       >
         <Box
@@ -80,16 +84,32 @@ export function SpaceCard({
               {name}
             </Typography>
             <Box
-              sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}
+              sx={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 1,
+                mt: 0.5
+              }}
             >
-              <Icon icon={isOpenToAll ? Globe : Lock} size={16} />
+              <Box sx={{ mt: 0.25, display: 'flex', flexShrink: 0 }}>
+                <Icon icon={isOpenToAll ? Globe : Lock} size={16} />
+              </Box>
+              {/* Wraps between the items, at a « · », never inside one */}
               <Typography variant="body2">
-                <Box component="span" sx={{ fontWeight: 700 }}>
-                  {kind}
-                </Box>{' '}
-                <Box component="span" sx={{ color: 'text.secondary' }}>
-                  · {stats}
-                </Box>
+                {[kind, ...stats.split(' · ')].map((item, index, items) => (
+                  <Box
+                    key={item}
+                    component="span"
+                    sx={{
+                      whiteSpace: 'nowrap',
+                      ...(index === 0
+                        ? { fontWeight: 700 }
+                        : { color: 'text.secondary' })
+                    }}
+                  >
+                    {index < items.length - 1 ? `${item} ·` : item}{' '}
+                  </Box>
+                ))}
               </Typography>
             </Box>
             {description ? (
@@ -100,6 +120,15 @@ export function SpaceCard({
               <Button
                 size="small"
                 data-testid="space-add-description"
+                // Text starts on the left edge of the name: the button's own
+                // 8 px of padding pulled back. On touch the faked hover would
+                // leave a pill: none
+                sx={{
+                  ml: -1,
+                  '&:hover': {
+                    [CANNOT_HOVER]: { backgroundColor: 'transparent' }
+                  }
+                }}
                 onClick={addDescription.onClick}
               >
                 {addDescription.label}
