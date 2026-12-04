@@ -2,7 +2,7 @@
 // (the name is kept from the card it replaced): its picture, name, who may
 // come in, what it is for and its actions on top, its sections of channels
 // under them. Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+import { Fragment, type ReactElement, type ReactNode } from 'react'
 
 import { Globe, Icon, Lock } from '@linagora/twake-icons'
 import { Box, Button, Typography } from '@linagora/twake-mui'
@@ -95,20 +95,23 @@ export function SpaceCard({
                 <Icon icon={isOpenToAll ? Globe : Lock} size={16} />
               </Box>
               {/* Wraps between the items, at a « · », never inside one */}
-              <Typography variant="body2">
+              {/* minWidth 0: a flex item grows to its content otherwise, and the line never wraps */}
+              <Typography variant="body2" sx={{ minWidth: 0 }}>
                 {[kind, ...stats.split(' · ')].map((item, index, items) => (
-                  <Box
-                    key={item}
-                    component="span"
-                    sx={{
-                      whiteSpace: 'nowrap',
-                      ...(index === 0
-                        ? { fontWeight: 700 }
-                        : { color: 'text.secondary' })
-                    }}
-                  >
-                    {index < items.length - 1 ? `${item} ·` : item}{' '}
-                  </Box>
+                  <Fragment key={item}>
+                    <Box
+                      component="span"
+                      sx={{
+                        whiteSpace: 'nowrap',
+                        ...(index === 0
+                          ? { fontWeight: 700 }
+                          : { color: 'text.secondary' })
+                      }}
+                    >
+                      {index < items.length - 1 ? `${item} ·` : item}
+                    </Box>
+                    {/* The space is outside the nowrap span: it is the break */}{' '}
+                  </Fragment>
                 ))}
               </Typography>
             </Box>
@@ -121,10 +124,12 @@ export function SpaceCard({
                 size="small"
                 data-testid="space-add-description"
                 // Text starts on the left edge of the name: the button's own
-                // 8 px of padding pulled back. On touch the faked hover would
+                // left padding pulled back. twake-mui gives a small text
+                // button `padding: 8px 16px` (overrides.js, MuiButton), i.e.
+                // spacing 2. On touch the faked hover would
                 // leave a pill: none
                 sx={{
-                  ml: -1,
+                  ml: -2,
                   '&:hover': {
                     [CANNOT_HOVER]: { backgroundColor: 'transparent' }
                   }
