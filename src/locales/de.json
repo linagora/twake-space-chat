@@ -1469,6 +1469,7 @@
     "room_not_found": "Diese Unterhaltung ist nicht mehr verfügbar.",
     "room_not_ready": "Die Unterhaltung wird noch geladen, versuchen Sie es gleich noch einmal.",
     "forbidden": "Sie dürfen das hier nicht tun.",
+    "listing_refused": "Dieser Server erlaubt es nicht, Räume in seinem Verzeichnis aufzulisten.",
     "no_permission": "Sie dürfen das hier nicht tun.",
     "not_found": "Das existiert nicht mehr.",
     "banned": "Diese Person ist aus der Unterhaltung verbannt.",

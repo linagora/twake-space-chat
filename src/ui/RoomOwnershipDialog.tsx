@@ -11,7 +11,11 @@ import {
 } from '@linagora/twake-mui'
 
 import { type Contact } from '@/domain/contact'
-import { canTakeOwnership, type RoomPermissions } from '@/domain/roomManagement'
+import {
+  canTakeOwnership,
+  permissionRoleOf,
+  type RoomPermissions
+} from '@/domain/roomManagement'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
@@ -72,7 +76,10 @@ export function RoomOwnershipDialog({
   const locked = new Map(
     candidates
       .filter(member => !canTakeOwnership(member, permissions, false))
-      .map(member => [member.userId, t(roleKey(member))])
+      .map(member => [
+        member.userId,
+        t(roleKey(member, permissionRoleOf(member, permissions)))
+      ])
   )
   const [targetId, target] = [...picked][0] ?? []
   const name = target?.name ?? ''

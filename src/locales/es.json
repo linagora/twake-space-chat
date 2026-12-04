@@ -1469,6 +1469,7 @@
     "room_not_found": "Esta conversación ya no está disponible.",
     "room_not_ready": "La conversación aún se está cargando, inténtalo de nuevo en un momento.",
     "forbidden": "No tienes permiso para hacer esto aquí.",
+    "listing_refused": "Este servidor no permite listar salas en su directorio.",
     "no_permission": "No tienes permiso para hacer esto aquí.",
     "not_found": "Ya no existe.",
     "banned": "Esta persona está expulsada de la conversación.",

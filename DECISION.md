@@ -4287,3 +4287,16 @@ Clément: the presence dots must show a moon when Do not disturb is on, and the 
 - **Matrix spec** (D418): a custom field under `app.twake.chat.*` of a stable MSC4133 route, no new event type.
 - **Risk**: the field is not pushed, the others read it on the presence poll (up to a minute); a server without MSC4133, or a refused read, shows no moon (away only).
 - `src/adapters/matrix/MatrixPresence.ts`, `doNotDisturbField.ts`, `src/application/useCases/doNotDisturbPresence.ts`.
+
+## D894. A Broadcast stays read-only when the server rewrites its power levels (reported by Zoé Bellot, 2026-12-04; keeps D90)
+
+On matrix.linagora.com a new Broadcast came back with `users_default` 10 and
+`events_default` 10: the server replaces the `power_level_content_override` of
+`createRoom`, so every member could post (#test-3:linagora.com).
+
+- **Now**: after creating a Broadcast or a broadcast channel, the app reads the stored `m.room.power_levels` and, when a member at `users_default` could post, sends them again with `events_default` above `users_default` (at least 50), every other key kept. Best effort: the room exists, a failure never fails the creation.
+- **Directory** (D516): « In directory » shows only when the user may send `m.room.canonical_alias`, the level Synapse asks to change the listing. A 403 on `PUT /directory/list/room` is `listing_refused` (the server's publication rules); the switch hides and the alert says the server does not list rooms. The join rule asked in the same change is still saved.
+- **Labels**: where members cannot post, a plain member reads « Read only », not « Member », in « Assign roles », the profile and the ownership dialog.
+- **Matrix spec** (D418): spec endpoints only (`m.room.power_levels`, room directory visibility). The spec gives no way to know the publication rules beforehand: the switch hides after the first refusal, for the time of the edit view.
+- **Risk**: a server that also forbids the second power-levels event leaves the room open to posting, silently.
+- `src/adapters/matrix/roomCreation.ts`, `roomAccess.ts`, `roomPermissions.ts`, `src/domain/roomManagement.ts`, `src/ui/RoomEditPanel.tsx`.

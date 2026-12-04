@@ -1105,7 +1105,7 @@ describe('MatrixRoomManagement.saveRoomAccess (D516)', () => {
     await expect(
       saved({ isListed: true }, { directoryRefuses: true })
     ).resolves.toEqual({
-      result: { ok: false, error: 'forbidden' },
+      result: { ok: false, error: 'listing_refused' },
       calls: ['directory public']
     })
   })

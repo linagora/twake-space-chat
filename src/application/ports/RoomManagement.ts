@@ -22,6 +22,8 @@ import {
 /** `forbidden`: the power levels of the user do not allow it. */
 export type RoomManagementError =
   | 'forbidden'
+  /** The server does not list rooms in its directory (403 on the PUT). */
+  | 'listing_refused'
   | 'not_found'
   | 'request_failed'
   /** The address of a new Broadcast is another room's (D90). */

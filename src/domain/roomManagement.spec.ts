@@ -75,7 +75,8 @@ describe('isRoomOwner', () => {
     canMentionEveryone: true,
     isManagedBySpace: false,
     canTransferOwnership: false,
-    canAddOwner: false
+    canAddOwner: false,
+    canSetListing: false
   }
 
   it('is the member at the top level who may invite', () => {
@@ -274,6 +275,23 @@ describe('the roles of the Permissions view', () => {
   it('shows a member below the level that posts as read only', () => {
     expect(permissionRoleOf(member(true), posting)).toBe('readOnly')
     expect(permissionRoleOf(member(false), posting)).toBe('member')
+  })
+
+  it('shows a member of a Broadcast, who cannot post, as read only, not Member', () => {
+    // In a Broadcast the default level (0) is below the one that posts (50)
+    expect(permissionRoleOf(member(true), broadcast)).toBe('readOnly')
+    expect(
+      permissionRoleOf({ ...member(true), powerLevel: 0 }, broadcast)
+    ).toBe('readOnly')
+  })
+
+  it('never shows a moderator of a Broadcast as read only', () => {
+    expect(
+      permissionRoleOf(
+        { ...member(false), role: 'moderator', powerLevel: 50 },
+        broadcast
+      )
+    ).toBe('moderator')
   })
 
   it('lists Owners, Admins and Moderators only in Assign roles', () => {

@@ -37,14 +37,22 @@ const member = (
   ...overrides
 })
 
-function setup(members: RoomMemberDetail[], ownPowerLevel = 80): void {
+function setup(
+  members: RoomMemberDetail[],
+  ownPowerLevel = 80,
+  levels: { readOnlyLevel: number; defaultLevel: number } = {
+    readOnlyLevel: -1,
+    defaultLevel: 0
+  }
+): void {
   const rooms = new InMemoryRoomManagement(ME)
   rooms.members.set(ROOM, members)
   // The user sits at 80: those at 80 and the creator cannot be changed
   rooms.permissions.set(ROOM, {
     ...NO_PERMISSIONS,
     canSetLevels: true,
-    ownPowerLevel
+    ownPowerLevel,
+    ...levels
   })
   const app = createChatApp({
     ...chatPorts(new InMemoryChatRepository({})),
@@ -101,6 +109,26 @@ describe('RoomPermissions, Assign roles', () => {
 
     expect(within(dialog).getAllByText('Admin').length).toBeGreaterThan(0)
     expect(within(dialog).queryByText('Owner')).toBeNull()
+  })
+})
+
+describe('RoomPermissions, Assign roles, in a Broadcast', () => {
+  it('names a follower, who cannot post, Read only and not Member', async () => {
+    // The user is a plain member too: Carol is at their level, so her role is
+    // greyed and told
+    setup(
+      [
+        member(ME, 'Me', { isReadOnly: true }),
+        member('@carol:test', 'Carol', { isReadOnly: true })
+      ],
+      0,
+      { readOnlyLevel: 49, defaultLevel: 0 }
+    )
+
+    const dialog = await openAssignRoles()
+
+    expect(within(dialog).getAllByText('Read only').length).toBeGreaterThan(0)
+    expect(within(dialog).queryByText('Member')).toBeNull()
   })
 })
 

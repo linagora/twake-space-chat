@@ -1469,6 +1469,7 @@
     "room_not_found": "This conversation is no longer available.",
     "room_not_ready": "The conversation is still loading, try again in a moment.",
     "forbidden": "You are not allowed to do this here.",
+    "listing_refused": "This server does not allow listing rooms in its directory.",
     "no_permission": "You are not allowed to do this here.",
     "not_found": "It no longer exists.",
     "banned": "This person is banned from the conversation.",

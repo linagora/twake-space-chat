@@ -27,6 +27,7 @@ export function RoomAccessSettings({
   access,
   joinRule,
   isListed,
+  canList = true,
   isEncrypted,
   hasPublicPage,
   onJoinRule,
@@ -35,6 +36,8 @@ export function RoomAccessSettings({
   access: RoomAccess
   joinRule: JoinRuleChoice | 'other'
   isListed: boolean
+  /** False when the user or the server cannot list the room. */
+  canList?: boolean
   isEncrypted: boolean
   hasPublicPage: boolean
   onJoinRule: (rule: JoinRuleChoice) => void
@@ -45,7 +48,7 @@ export function RoomAccessSettings({
   const offered = rules.filter(
     rule => rule !== 'public' || !isEncrypted || access.joinRule === 'public'
   )
-  const showsListing = !isEncrypted || access.isListed
+  const showsListing = canList && (!isEncrypted || access.isListed)
 
   return (
     <div data-testid="edit-room-access">
