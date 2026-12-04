@@ -41,7 +41,8 @@ const actions = (): MessageActions => ({
 
 function render(
   messages: ReturnType<typeof aMessage>[],
-  withActions = true
+  withActions = true,
+  selection?: { isChecked: boolean; onToggle: () => void }
 ): void {
   renderInChatApp(
     <>
@@ -53,6 +54,7 @@ function render(
           isFirstOfGroup
           isLastOfGroup
           actions={withActions ? actions() : undefined}
+          selection={selection}
         />
       ))}
       <button>Elsewhere</button>
@@ -75,7 +77,7 @@ describe('a message that takes no action keeps the slot it had before the lazy t
     [
       'deleted',
       () => {
-        render([aMessage({ id: '$d', text: 'gone', isDeleted: true })])
+        render([aMessage({ id: '$d', text: 'gone', notice: 'deleted' })])
       }
     ],
     [
@@ -94,6 +96,15 @@ describe('a message that takes no action keeps the slot it had before the lazy t
       'given no actions',
       () => {
         render([aMessage({ id: '$n', text: 'plain' })], false)
+      }
+    ],
+    [
+      'in selection mode',
+      () => {
+        render([aMessage({ id: '$c', text: 'pick me' })], true, {
+          isChecked: false,
+          onToggle: jest.fn()
+        })
       }
     ]
   ]
@@ -138,5 +149,16 @@ describe('right clicks do not pile toolbars up', () => {
     expect(
       screen.queryAllByRole('button', { name: 'chat.actions', hidden: true })
     ).toEqual([])
+  })
+})
+
+describe('a finger on a message finds its toolbar without any hover before', () => {
+  it('a touch on a message mounts its toolbar', () => {
+    render([aMessage({ id: '$t', text: 'touch me' })])
+
+    fireEvent.pointerDown(rows()[0] as HTMLElement, { pointerType: 'touch' })
+    expect(screen.getAllByRole('button', { name: 'chat.reply' })).toHaveLength(
+      1
+    )
   })
 })
