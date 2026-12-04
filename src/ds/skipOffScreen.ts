@@ -12,15 +12,39 @@
 // once Safari before 26 is no longer supported.
 // A raw `contentVisibility` is banned by ESLint: use this.
 
-/** The `sx` fragment that skips an element off screen; `estimate` is its usual height in px. */
+const OLD_WEBKIT =
+  '@supports (font: -apple-system-body) and (content-visibility: auto) and (not (anchor-name: --a))'
+
+// Skipping brings paint containment, which clips at the edge of the element;
+// `overflow-clip-margin` widens that clip for what overflows on purpose (the
+// quick reactions over a message). WebKit, 26 included, knows no
+// `overflow-clip-margin`: there such an element is never skipped and keeps
+// layout and style containment, without paint (D410 stays, nothing clipped).
+const NO_CLIP_MARGIN =
+  '@supports (content-visibility: auto) and (not (overflow-clip-margin: 1px))'
+
+/**
+ * The `sx` fragment that skips an element off screen; `estimate` is its usual
+ * height in px, `clipMargin` how far what it draws may overflow its edges.
+ */
 export const skipOffScreen = (
-  estimate: number
+  estimate: number,
+  clipMargin?: string
 ): Record<string, string | Record<string, string>> => ({
   contentVisibility: 'auto',
   containIntrinsicSize: `auto ${String(estimate)}px`,
-  '@supports (font: -apple-system-body) and (content-visibility: auto) and (not (anchor-name: --a))':
-    {
-      contentVisibility: 'visible',
-      contain: 'layout style paint'
-    }
+  ...(clipMargin === undefined
+    ? {
+        [OLD_WEBKIT]: {
+          contentVisibility: 'visible',
+          contain: 'layout style paint'
+        }
+      }
+    : {
+        overflowClipMargin: clipMargin,
+        [NO_CLIP_MARGIN]: {
+          contentVisibility: 'visible',
+          contain: 'layout style'
+        }
+      })
 })

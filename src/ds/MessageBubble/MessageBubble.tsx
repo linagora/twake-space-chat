@@ -433,14 +433,14 @@ function MessageBubbleView({
         // its margin, outside the tint, and its padding is even
         ...rowLayoutSx(isFlat, isDense, isFirstOfGroup),
         // Off-screen messages are neither laid out nor painted: a long
-        // timeline stays fluid without windowing (native, no dependency)
-        ...skipOffScreen(64),
+        // timeline stays fluid without windowing (native, no dependency).
         // Containment clips what overflows: the shadow of the bubble, the
         // place of the hover and the quick reactions above its top (up to
-        // 42 px out with their shadow, D781) fit in this margin (D410). Never
-        // switched to `visible` on hover or focus: containment draws the
-        // message on a whole pixel, without it the text moves by 1 px
-        overflowClipMargin: '48px',
+        // 42 px out with their shadow, D781) fit in the 48 px margin (D410).
+        // Never switched to `visible` on hover or focus: containment draws
+        // the message on a whole pixel, without it the text moves by 1 px.
+        // WebKit has no `overflow-clip-margin`: `skipOffScreen` handles it.
+        ...skipOffScreen(64, '48px'),
         // Hidden, the place of the toolbar still catches the pointer and
         // shows it; its buttons wait until it is visible
         '& [data-message-toolbar]': { opacity: 0 },
