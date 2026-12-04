@@ -5,7 +5,8 @@ import {
   cleanup,
   fireEvent,
   screen,
-  waitFor
+  waitFor,
+  within
 } from '@testing-library/react'
 import { useState, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -21,6 +22,7 @@ import { type Message } from '@/domain/message'
 import { type Room } from '@/domain/room'
 import { type ScribePrompt } from '@/domain/scribe'
 import { aMessage, aRoom } from '@/test/builders'
+import { hoverOn } from '@/test/engageMessage'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
@@ -190,10 +192,13 @@ const renderConversation = async (
 
 /** The « … » of the first message, as a pointer opens it. */
 const openMenu = (at = 0): void => {
-  const more = screen.getAllByRole('button', { name: 'Message actions' })
-  const button = more[at]
-  if (!button) throw new Error(`no message ${String(at)}`)
-  fireEvent.click(button)
+  const message = screen.getAllByTestId('message')[at]
+  if (!message) throw new Error(`no message ${String(at)}`)
+  // The toolbar is mounted for the message the pointer is on
+  hoverOn(message)
+  fireEvent.click(
+    within(message).getByRole('button', { name: 'Message actions' })
+  )
 }
 
 const translateInto = async (language: string, at = 0): Promise<void> => {
@@ -477,6 +482,8 @@ describe('the Scribe translates a message for the reader alone', () => {
       })
     })
     // The French of the app is loaded on demand: waited for
+    // The toolbar is mounted for the message the pointer is on
+    hoverOn(await screen.findByTestId('message'))
     fireEvent.click(
       await screen.findByRole('button', { name: 'Actions du message' })
     )
@@ -561,6 +568,8 @@ describe('the Scribe translates a message for the reader alone', () => {
 
   it('names « Traduire » in French, the Scribe in its name', async () => {
     await renderConversation({ lang: 'fr' })
+    // The toolbar is mounted for the message the pointer is on
+    hoverOn(await screen.findByTestId('message'))
     fireEvent.click(
       await screen.findByRole('button', { name: 'Actions du message' })
     )
