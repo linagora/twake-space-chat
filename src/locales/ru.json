@@ -712,7 +712,14 @@
     "public": "Открытое пространство",
     "private": "Закрытое пространство",
     "invite": "Пригласить людей",
-    "channels": "Каналы пространства",
+    "channels": {
+      "title": "Каналы пространства",
+      "joined": "Ваши каналы · %{smart_count}",
+      "joinable": "Можно присоединиться · %{smart_count}"
+    },
+    "channelCount": "%{smart_count} канал |||| %{smart_count} канала |||| %{smart_count} каналов",
+    "addDescription": "Добавить описание",
+    "join": "Войти",
     "markRead": "Отметить всё прочитанным"
   },
   "session": {
