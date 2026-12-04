@@ -27,6 +27,7 @@ import {
 import { ASSISTANT_CONSENT_TYPE } from './assistantConsent'
 import { BOT_COMMANDS_TYPES } from './botCommands'
 import { POLL_RESPONSE } from './polls'
+import { readPowerLevel } from './powerLevels'
 import { toError, viaFor } from './roomManagementSupport'
 import { readPermissions } from './roomPermissions'
 import { THREAD_RESOLVED } from './threadResolved'
@@ -83,7 +84,7 @@ function powerLevelsOverride(
   }
 }
 
-/** The state of a Broadcast: its public page and its access (D90, D178). */
+/** The state of a Broadcast: its access and history; no public page until its owner turns it on (D896). */
 function pageState(
   page: NewPage | undefined
 ): NonNullable<ICreateRoomOpts['initial_state']> {
@@ -96,12 +97,6 @@ function pageState(
             type: EventType.RoomHistoryVisibility,
             state_key: '',
             content: { history_visibility: 'world_readable' }
-          },
-          // The creator chose a public page (D178)
-          {
-            type: PUBLIC_PAGE_STATE_TYPE,
-            state_key: '',
-            content: { enabled: true }
           }
         ]
       : []),
@@ -221,6 +216,33 @@ async function addToSpace(
   }
 }
 
+/**
+ * Some homeservers (matrix.linagora.com) rewrite the power levels of
+ * `createRoom` and drop our override (D90): read what was stored and, if
+ * members can still post, raise the level to post above theirs. Best effort:
+ * the room exists, so a failure here never fails the creation.
+ */
+async function keepMembersFromPosting(
+  client: MatrixClient,
+  roomId: string
+): Promise<void> {
+  const levels: Record<string, unknown> = await client
+    .getStateEvent(roomId, EventType.RoomPowerLevels, '')
+    // eslint-disable-next-line no-restricted-syntax -- expected: best effort, the room is made
+    .catch(() => ({ events_default: Infinity }))
+  const members = readPowerLevel(levels, 'users_default')
+  if (readPowerLevel(levels, 'events_default') > members) return
+  await client
+    .sendStateEvent(
+      roomId,
+      EventType.RoomPowerLevels,
+      { ...levels, events_default: Math.max(MODERATOR_LEVEL, members + 1) },
+      ''
+    )
+    // eslint-disable-next-line no-restricted-syntax -- expected: best effort, the room is made
+    .catch(() => undefined)
+}
+
 export async function createRoom(
   client: MatrixClient,
   room: NewRoom
@@ -240,6 +262,9 @@ export async function createRoom(
       buildCreateRoomOptions(room, client.getDomain())
     )
     if (parent) await addToSpace(client, room, parent, roomId)
+    if (room.kind === 'broadcast' || room.kind === 'page') {
+      await keepMembersFromPosting(client, roomId)
+    }
     return { ok: true, roomId }
   } catch (error) {
     return { ok: false, error: toError(error) }

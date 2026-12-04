@@ -176,7 +176,7 @@ describe('buildCreateRoomOptions of a Broadcast', () => {
     ])
   })
 
-  it('opens an open Broadcast to anyone, at its address, with its public page', () => {
+  it('opens an open Broadcast to anyone, at its address, listed, readable, with no public page', () => {
     const options = buildCreateRoomOptions(page('open'))
 
     expect(String(options.preset)).toBe('public_chat')
@@ -186,13 +186,9 @@ describe('buildCreateRoomOptions of a Broadcast', () => {
         type: EventType.RoomHistoryVisibility,
         state_key: '',
         content: { history_visibility: 'world_readable' }
-      },
-      {
-        type: 'app.twake.chat.public_page',
-        state_key: '',
-        content: { enabled: true }
       }
     ])
+    expect(String(options.visibility)).toBe('public')
   })
 
   it('lets followers react only when the Broadcast allows it', () => {
@@ -362,5 +358,124 @@ describe('buildCreateRoomOptions: who may join and what is encrypted (D187)', ()
     expect(encrypted({})).toBe(false)
     expect(encrypted({ isEncrypted: true })).toBe(true)
     expect(encrypted({ isEncrypted: true, isPublic: true })).toBe(false)
+  })
+})
+
+describe('saveRoom, a Broadcast on a server that rewrites its power levels', () => {
+  const NEW = '!new:twake.app'
+  const page: NewRoom = {
+    name: 'News',
+    topic: '',
+    kind: 'page',
+    parentSpaceId: null,
+    page: { access: 'invite', allowsReactions: false, slug: 'news' }
+  }
+  const channel: NewRoom = {
+    ...base,
+    kind: 'broadcast',
+    parentSpaceId: null
+  }
+
+  /** The room as the server stored it: the levels it gives back. */
+  function setup(stored: Record<string, unknown> | Error): {
+    send: jest.SpyInstance
+    rooms: MatrixRoomManagement
+  } {
+    const client = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: ME
+    })
+    jest.spyOn(client, 'getRoom').mockReturnValue(null)
+    jest.spyOn(client, 'createRoom').mockResolvedValue({ room_id: NEW })
+    const read = jest.spyOn(client, 'getStateEvent')
+    if (stored instanceof Error) read.mockRejectedValue(stored)
+    else read.mockResolvedValue(stored as never)
+    const send = jest
+      .spyOn(client, 'sendStateEvent')
+      .mockResolvedValue({ event_id: '$e' })
+    return { send, rooms: new MatrixRoomManagement(client) }
+  }
+
+  const levelsSent = (send: jest.SpyInstance): Record<string, unknown>[] =>
+    (send.mock.calls as readonly (readonly unknown[])[])
+      .filter(call => call[1] === EventType.RoomPowerLevels)
+      .map(call => call[2] as Record<string, unknown>)
+
+  const rewritten = {
+    users: { [ME]: 100 },
+    users_default: 10,
+    events_default: 10,
+    state_default: 100,
+    ban: 80,
+    events: { 'm.room.name': 80 }
+  }
+
+  it.each([
+    ['a Broadcast', page],
+    ['a broadcast channel', channel]
+  ])(
+    'raises the level to post above the one of the members in %s',
+    async (_name, room) => {
+      const { send, rooms } = setup(rewritten)
+
+      await expect(rooms.saveRoom(room)).resolves.toEqual({
+        ok: true,
+        roomId: NEW
+      })
+
+      expect(levelsSent(send)).toHaveLength(1)
+      const [content = {}] = levelsSent(send) as [Record<string, unknown>?]
+      expect(send).toHaveBeenCalledWith(
+        NEW,
+        EventType.RoomPowerLevels,
+        content,
+        ''
+      )
+      expect(content.events_default).toBeGreaterThan(10)
+      // Everything else the server stored stays as it was
+      expect({ ...content, events_default: 10 }).toEqual(rewritten)
+    }
+  )
+
+  it('keeps members from posting when the server stores their level at the moderator one', async () => {
+    const { send, rooms } = setup({
+      ...rewritten,
+      users_default: 60,
+      events_default: 60
+    })
+
+    await rooms.saveRoom(page)
+
+    const [content = {}] = levelsSent(send) as [Record<string, unknown>?]
+    expect(content.events_default).toBeGreaterThan(60)
+  })
+
+  it('sends nothing more when the stored levels already keep members from posting', async () => {
+    const { send, rooms } = setup({
+      ...rewritten,
+      users_default: 0,
+      events_default: 50
+    })
+
+    await rooms.saveRoom(page)
+
+    expect(levelsSent(send)).toEqual([])
+  })
+
+  it('leaves the levels of a plain channel as the server made them', async () => {
+    const { send, rooms } = setup(rewritten)
+
+    await rooms.saveRoom({ ...base, parentSpaceId: null })
+
+    expect(levelsSent(send)).toEqual([])
+  })
+
+  it('still creates the room when the stored levels cannot be read', async () => {
+    const { rooms } = setup(new Error('offline'))
+
+    await expect(rooms.saveRoom(page)).resolves.toEqual({
+      ok: true,
+      roomId: NEW
+    })
   })
 })

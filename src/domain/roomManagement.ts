@@ -156,6 +156,8 @@ export interface RoomPermissions {
   canEncrypt: boolean
   /** Change who can join (`m.room.join_rules`, D516). */
   canSetJoinRules: boolean
+  /** List it in the room directory: Synapse asks the level of the canonical alias. */
+  canSetListing: boolean
   /** Add rooms to it, when it is a space. */
   canAddChildren: boolean
   ownPowerLevel: number
@@ -308,9 +310,9 @@ export function permissionRoleOf(
   member: RoomMemberDetail,
   permissions: Pick<RoomPermissions, 'readOnlyLevel' | 'defaultLevel'>
 ): PermissionRole {
-  return member.role === 'member' &&
-    member.isReadOnly &&
-    permissions.readOnlyLevel < permissions.defaultLevel
+  // Where members cannot post (a Broadcast), every plain member reads only
+  const membersPost = permissions.readOnlyLevel < permissions.defaultLevel
+  return member.role === 'member' && (member.isReadOnly || !membersPost)
     ? 'readOnly'
     : member.role
 }
@@ -384,6 +386,7 @@ export const NO_PERMISSIONS: RoomPermissions = {
   canEditSettings: false,
   canEncrypt: false,
   canSetJoinRules: false,
+  canSetListing: false,
   canAddChildren: false,
   ownPowerLevel: 0,
   canMentionEveryone: false,

@@ -363,7 +363,10 @@ function AssignRolesDialog({
   const locked = new Map(
     members
       .filter(member => !canChangeRole(member, permissions, false))
-      .map(member => [member.userId, t(roleKey(member))])
+      .map(member => [
+        member.userId,
+        t(roleKey(member, permissionRoleOf(member, permissions)))
+      ])
   )
   const save = async (): Promise<void> => {
     setIsSaving(true)

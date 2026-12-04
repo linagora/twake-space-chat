@@ -1476,6 +1476,8 @@ the images one by one.
 
 ## D90. Broadcasts: pages people follow, with a public web page (decided by Clément, 2026-10-08; updated by D388, 2026-10-23, and D398, 2026-10-26)
 
+> Since D896 an open Broadcast is created without its public page; its owner turns it on.
+
 > Since D388 the public pages are read only, and since D398 they come from
 > twake-chat-side-service.
 
@@ -2165,6 +2167,8 @@ folds, stays open while the user moves to another room, and closes.
 
 ## D178. The public web page of a room is an explicit opt-in (decided by Clément, 2026-10-14; question 26 of the review of ToM-Server#6; replaces the rule of D112 and D115 on which rooms have a page; updated by D388, 2026-10-23)
 
+> Since D896 an open Broadcast is created with the page off (« Creation » below no longer holds).
+
 > Since D388 a page also needs a room open to all (join rule `public`), the
 > room is in the room directory while its page is on, and the service of the
 > pages, not ToM, lists it in its sitemap.
@@ -2835,6 +2839,8 @@ none of it.
   later decision moves it.
 
 ## D388. Read-only public pages from a service of their own, rooms in the directory (decided by Quentin and Clément, 2026-10-23; updates D90, D112, D115, D122, D178, D350; updated by D398, 2026-10-26)
+
+> Since D896 the page and the directory are apart: the switch of the page no longer lists the room nor takes it out.
 
 > Since D398 the pages are a module of twake-chat-side-service, not a
 > service of their own.
@@ -4299,3 +4305,30 @@ the phrase of Element was refused, only the base58 recovery key was read.
 - **Settings › Security**: « Verify this device » while the device is not verified and the account has a key backup or a secret storage, so that the closed banner never takes away the way to verify.
 - **Matrix spec** (D418): follows it, no custom name on the server; the closed banner is a local browser key.
 - `src/domain/encryption.ts`, `src/adapters/matrix/MatrixEncryption.ts`, `src/ui/SecurityBanner.tsx`, `src/ui/SecuritySettings.tsx`.
+
+## D895. A Broadcast stays read-only when the server rewrites its power levels (reported by Zoé Bellot, 2026-12-04; keeps D90)
+
+On matrix.linagora.com a new Broadcast came back with `users_default` 10 and
+`events_default` 10: the server replaces the `power_level_content_override` of
+`createRoom`, so every member could post (#test-3:linagora.com).
+
+- **Now**: after creating a Broadcast or a broadcast channel, the app reads the stored `m.room.power_levels` and, when a member at `users_default` could post, sends them again with `events_default` above `users_default` (at least 50), every other key kept. Best effort: the room exists, a failure never fails the creation.
+- **Directory** (D516): « In directory » shows only when the user may send `m.room.canonical_alias`, the level Synapse asks to change the listing. A 403 on `PUT /directory/list/room` is `listing_refused` (the server's publication rules); the switch hides and the alert says the server does not list rooms. The join rule asked in the same change is still saved.
+- **Labels**: where members cannot post, a plain member reads « Read only », not « Member », in « Assign roles », the profile and the ownership dialog.
+- **Matrix spec** (D418): spec endpoints only (`m.room.power_levels`, room directory visibility). The spec gives no way to know the publication rules beforehand: the switch hides after the first refusal, for the time of the edit view.
+- **Risk**: a server that also forbids the second power-levels event leaves the room open to posting, silently.
+- `src/adapters/matrix/roomCreation.ts`, `roomAccess.ts`, `roomPermissions.ts`, `src/domain/roomManagement.ts`, `src/ui/RoomEditPanel.tsx`.
+
+## D896. Anyone lists a room in the directory, no public web page by default (decided by Clément, 2026-12-04; reverses the creation rule of D178 and « the page and the directory go together » of D388)
+
+Asked by Clément after the report of Zoé Bellot: everyone may list a room in
+the room directory, but a room gets no public internet page unless its owner
+turns it on.
+
+- **Creation**: an open Broadcast is created listed, `world_readable`, with its address `#slug`, and without `app.twake.chat.public_page`. The open option of Create reads « Anyone can follow ».
+- **Apart**: the switch « Public web page » only sends `app.twake.chat.public_page`; it never lists the room nor takes it out. « In directory » stays free while the page is on; the join rule stays `public` (D388).
+- **Sitemap**: the pages service builds its sitemap from the room directory (`twake-chat-side-service`, `src/public-pages.ts`), so a page on a room out of the directory is served at its address but missing from the sitemap.
+- **Server**: Prod LNG refuses every publication today (D895); Khaled and Quentin are asked to allow it for all (`room_list_publication_rules`).
+- **Matrix spec** (D418): not concerned, `app.twake.chat.public_page` is ours.
+- Open Broadcasts made before keep their page on.
+- `src/adapters/matrix/roomCreation.ts`, `roomAccess.ts`, `src/ui/RoomAccessSettings.tsx`.

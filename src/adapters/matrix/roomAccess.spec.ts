@@ -1,4 +1,9 @@
-import { EventType, createClient, type MatrixClient } from 'matrix-js-sdk'
+import {
+  EventType,
+  MatrixError,
+  createClient,
+  type MatrixClient
+} from 'matrix-js-sdk'
 
 import { MatrixRoomManagement } from './MatrixRoomManagement'
 import { makeStateRoom, ME, ROOM_ID } from './testing'
@@ -89,5 +94,67 @@ describe('fetchRoomAccess', () => {
       joinRule: 'public',
       isListed: false
     })
+  })
+})
+
+describe('saveRoomAccess, a listing the server refuses', () => {
+  const refused = (): MatrixError =>
+    new MatrixError(
+      { errcode: 'M_FORBIDDEN', error: 'Not allowed to publish room' },
+      403
+    )
+
+  function setup(): {
+    send: jest.SpyInstance
+    publish: jest.SpyInstance
+    rooms: MatrixRoomManagement
+  } {
+    const client = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: ME
+    })
+    const send = jest
+      .spyOn(client, 'sendStateEvent')
+      .mockResolvedValue({ event_id: '$e' })
+    const publish = jest
+      .spyOn(client, 'setRoomDirectoryVisibility')
+      .mockRejectedValue(refused())
+    return { send, publish, rooms: new MatrixRoomManagement(client) }
+  }
+
+  it('is told apart from a missing right: the server does not list rooms', async () => {
+    const { rooms } = setup()
+
+    await expect(
+      rooms.saveRoomAccess(ROOM_ID, { isListed: true })
+    ).resolves.toEqual({ ok: false, error: 'listing_refused' })
+  })
+
+  it('still saves the join rule asked in the same change', async () => {
+    const { rooms, send } = setup()
+
+    const result = await rooms.saveRoomAccess(ROOM_ID, {
+      joinRule: 'public',
+      isListed: true
+    })
+
+    expect(result).toEqual({ ok: false, error: 'listing_refused' })
+    expect(send).toHaveBeenCalledWith(
+      ROOM_ID,
+      EventType.RoomJoinRules,
+      { join_rule: 'public' },
+      ''
+    )
+  })
+
+  it('keeps a refused join rule a plain refusal', async () => {
+    const { rooms, send } = setup()
+    send.mockRejectedValue(
+      new MatrixError({ errcode: 'M_FORBIDDEN', error: 'No' }, 403)
+    )
+
+    await expect(
+      rooms.saveRoomAccess(ROOM_ID, { joinRule: 'knock' })
+    ).resolves.toEqual({ ok: false, error: 'forbidden' })
   })
 })

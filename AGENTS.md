@@ -288,13 +288,14 @@ settled in silence (D620).
 - **Broadcasts** (DECISION.md D90): a room typed `app.twake.chat.page` in
   its `m.room.create` (`Room.isPage`), listed with the discussions, under
   their filter « Broadcasts » with the channels where only moderators post
-  (D109). An open one has an address `#slug`. A room has a public web
+  (D109); when the server rewrites the power levels of `createRoom`, the app raises
+  `events_default` again after it (D895). An open one has an address `#slug`. A room has a public web
   page, served by twake-chat-side-service (D398), only when its history is
   `world_readable`, anyone may join it, it is not encrypted AND its owner
   turned it on (state `app.twake.chat.public_page`, `{ enabled: true }`,
   `Room.hasPublicPage`, `setChannelPublicPage`, D178, D388; an open
-  Broadcast is created with it on). The switch also lists the room in the
-  room directory, and takes it out when turned off (D388). The page is
+  Broadcast is created with it off, D896). The page and the room directory
+  are apart: anyone lists a room, the switch of the page never does (D896). The page is
   `/b/<slug>` or `/b/<room id>` of `PUBLIC_PAGES_URL`, server-side HTML,
   read only: visitors neither react nor report; `usePublicLink` gives its
   link to the empty broadcast channel, the info and the settings of a
