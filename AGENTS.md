@@ -128,7 +128,7 @@ settled in silence (D620).
   ones the gap emptied (D750); never in a read.
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
   the Create page `/new` (`/rooms/:id/new` from a room, which stays open in the centre while Create replaces the list) (`ui/CreatePage`: group chat, feed, space, broadcast,
-  then the contacts A to Z, each opening its direct room); the « Add a room » line that ends an open space (« Add a room to <space> », D852) opens it for that space (`/new?parent=`, D822): « Create in <space> », its four kinds in that space, no search nor contacts; the folder opens
+  then the contacts A to Z, each opening its direct room; with none, a panda card says to type a full Matrix id); the « Add a room » line that ends an open space (« Add a room to <space> », D852) opens it for that space (`/new?parent=`, D822): « Create in <space> », its four kinds in that space, no search nor contacts; the folder opens
   « New folder » (name, then the chats to put in it: `u.<name>` tags, one chip each in the
   filters of the list; a Space is made from `/new`). A new group is two steps (« Add people », « Create a group »)
   with `NewRoom.isEncrypted`, in the clear unless the creator asks; never
