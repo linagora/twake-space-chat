@@ -451,6 +451,10 @@ function MessageBubbleView({
           pointerEvents: 'none'
         },
         ...swap.focus,
+        // Over the next message: the quick row may stand under this one
+        [`&:focus-visible, &:has(:focus-visible), &:has(${EXPANDED})`]: {
+          zIndex: 1
+        },
         [`&:focus-visible [data-message-hover-reactions], &:has(:focus-visible) [data-message-hover-reactions], &:has(${EXPANDED}) [data-message-hover-reactions]`]:
           { opacity: 1, pointerEvents: 'auto' },
         [`&:focus-visible [data-message-toolbar], &:has(:focus-visible) [data-message-toolbar], &:has(${EXPANDED}) [data-message-toolbar]`]:
@@ -477,10 +481,12 @@ function MessageBubbleView({
         // light a hover that stays (iOS) over a toolbar it did not see
         [CAN_HOVER]: {
           ...swap.hover,
+          // Over the next message: the quick row may stand under this one.
           // The whole flat row is tinted, the toolbar at its top right
-          ...(isFlat && {
-            [`&:has(${HOVER})`]: tinted(theme.alpha(palette.text.primary, 0.04))
-          }),
+          [`&:has(${HOVER})`]: {
+            zIndex: 1,
+            ...(isFlat && tinted(theme.alpha(palette.text.primary, 0.04)))
+          },
           [`&:has(${HOVER}) [data-message-toolbar]`]: { opacity: 1 },
           [`&:has(${HOVER}) [data-message-toolbar] > *`]: {
             pointerEvents: 'auto'

@@ -171,6 +171,16 @@ describe('the quick reactions of the hover', () => {
     expect(quoteAboveBubble()).toBe(height)
   })
 
+  it('go under the bubble of a reply where the timeline would cut them', () => {
+    renderBubble(reply)
+    const row = screen.getByTestId('message-hover-reactions')
+
+    row.setAttribute('data-below', '')
+
+    expect(styleOf(row, 'top')).toBe('100%')
+    expect(styleOf(row, 'bottom')).toBe('auto')
+  })
+
   it('stay on top of the bubble of a message that answers nothing', () => {
     renderBubble()
 

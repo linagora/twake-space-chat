@@ -689,6 +689,69 @@ describe('MessageHoverReactions, a screen that renders it again and again', () =
   })
 })
 
+describe('MessageHoverReactions, on the first message of the timeline', () => {
+  const TIMELINE_TOP = 100
+
+  /** The timeline that scrolls starts at TIMELINE_TOP; the quick row, drawn
+   * above its message, starts at `rowTop` (jsdom lays nothing out). */
+  function renderInTimeline(rowTop: () => number): HTMLElement {
+    jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        const top =
+          this.dataset.testid === 'message-hover-reactions'
+            ? rowTop()
+            : this.dataset.testid === 'timeline'
+              ? TIMELINE_TOP
+              : 0
+        return { top } as DOMRect
+      })
+    renderWithTheme(
+      <div data-testid="timeline" style={{ overflowY: 'auto' }}>
+        <div data-message-hover data-testid="message">
+          <MessageHoverReactions
+            label="Quick reactions"
+            actions={quickActions()}
+          />
+        </div>
+      </div>
+    )
+    return screen.getByTestId('message-hover-reactions')
+  }
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('shows the quick row under the message where the timeline would cut its top', () => {
+    const row = renderInTimeline(() => TIMELINE_TOP - 20)
+
+    fireEvent.pointerEnter(screen.getByTestId('message'))
+
+    expect(row.hasAttribute('data-below')).toBe(true)
+  })
+
+  it('keeps the quick row above a message with room for it', () => {
+    const row = renderInTimeline(() => TIMELINE_TOP + 20)
+
+    fireEvent.pointerEnter(screen.getByTestId('message'))
+
+    expect(row.hasAttribute('data-below')).toBe(false)
+  })
+
+  it('places the quick row again each time it shows: by the keyboard too', () => {
+    let rowTop = TIMELINE_TOP - 20
+    const row = renderInTimeline(() => rowTop)
+    fireEvent.pointerEnter(screen.getByTestId('message'))
+    // Scrolled down: the message has room above it now
+    rowTop = TIMELINE_TOP + 20
+
+    fireEvent.focusIn(within(row).getByRole('button', { name: 'Reply' }))
+
+    expect(row.hasAttribute('data-below')).toBe(false)
+  })
+})
+
 describe('MessageToolbar, its keyboard', () => {
   const tabStops = (toolbar: HTMLElement): HTMLElement[] =>
     within(toolbar)

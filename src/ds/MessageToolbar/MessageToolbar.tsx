@@ -82,8 +82,32 @@ export type HoverAlign = 'left' | 'right' | 'bubble' | 'safe-bubble'
 export const HoverReactionsHost =
   createContext<RefObject<HTMLElement | null> | null>(null)
 
+/** The top of what is visible of `element`: the highest edge among the boxes
+ * around it that cut what overflows them (the timeline that scrolls), or the
+ * window. */
+function visibleTopOf(element: HTMLElement): number {
+  let top = 0
+  for (let box = element.parentElement; box; box = box.parentElement) {
+    if (getComputedStyle(box).overflowY !== 'visible') {
+      top = Math.max(top, box.getBoundingClientRect().top)
+    }
+  }
+  return top
+}
+
+/** Above its message, or below it where the timeline would cut its top (the
+ * first message on screen). Measured as it shows, in the same task: nothing
+ * is painted in between. */
+function placeHoverRow(row: HTMLElement): void {
+  row.removeAttribute('data-below')
+  if (row.getBoundingClientRect().top < visibleTopOf(row)) {
+    row.setAttribute('data-below', '')
+  }
+}
+
 /** The quick row floating above a message, on its hover: touching the top of
- * the hover box, never over a one-line bubble (D493).
+ * the hover box, never over a one-line bubble (D493); under the message
+ * where there is no room above it.
  *
  * Used by: MessageToolbarFor (a message, an album tile). */
 export function MessageHoverReactions({
@@ -110,10 +134,28 @@ export function MessageHoverReactions({
   useLayoutEffect(() => {
     setHost(hostRef?.current ?? null)
   }, [hostRef])
+  const rowRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const row = rowRef.current
+    const hover =
+      row?.parentElement?.closest<HTMLElement>('[data-message-hover]') ??
+      row?.parentElement
+    if (!row || !hover) return
+    const place = (): void => {
+      placeHoverRow(row)
+    }
+    hover.addEventListener('pointerenter', place)
+    hover.addEventListener('focusin', place)
+    return () => {
+      hover.removeEventListener('pointerenter', place)
+      hover.removeEventListener('focusin', place)
+    }
+  }, [host])
   // Drawn once the bubble is there
   if (isOnBubble && !host) return null
   const row = (
     <Paper
+      ref={rowRef}
       data-testid="message-hover-reactions"
       // Shown by the hover of the message, as its toolbar (MessageBubble)
       data-message-hover-reactions={isOnBubble || undefined}
@@ -133,7 +175,10 @@ export function MessageHoverReactions({
             ? { right: 0, width: 'max-content' }
             : { [align]: 8 }),
         zIndex: 1,
-        borderRadius: '20px'
+        borderRadius: '20px',
+        // Touching the foot of the hover box; outranks the place above a
+        // quote (`bubbleUnderQuote`)
+        '&&[data-below]': { top: '100%', bottom: 'auto' }
       }}
     >
       <MessageToolbar label={label} actions={actions} />
