@@ -1,0 +1,142 @@
+/** @jest-environment jsdom */
+// Two regressions of the lazy hover toolbar, found by a visual audit
+// (2026-12-04): a message with no action reserved the box of a toolbar, and
+// the toolbars piled up after right clicks.
+import { act, fireEvent, screen } from '@testing-library/react'
+
+import { aMessage, aRoom } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
+
+import { MessageItem } from './MessageItem'
+import { type MessageActions } from './useMessageActions'
+
+jest.mock('react-router', () => ({
+  useSearchParams: () => [new URLSearchParams(), () => undefined],
+  useNavigate: () => () => undefined
+}))
+jest.mock('./useI18n', () => ({
+  useI18n: () => ({
+    t: (key: string, params?: { emoji?: string }) =>
+      key === 'chat.react' ? `React with ${String(params?.emoji)}` : key,
+    lang: 'en'
+  })
+}))
+
+const ROOM = '!r'
+
+beforeEach(() => {
+  stubMediaBrowser()
+})
+
+const actions = (): MessageActions => ({
+  onReply: jest.fn(),
+  onCopyLink: jest.fn(),
+  onReact: jest.fn(),
+  onRetry: jest.fn(),
+  onDiscard: jest.fn(),
+  isPinned: false,
+  save: { isSaved: false, onToggle: jest.fn() }
+})
+
+function render(
+  messages: ReturnType<typeof aMessage>[],
+  withActions = true
+): void {
+  renderInChatApp(
+    <>
+      {messages.map(message => (
+        <MessageItem
+          key={message.id}
+          roomId={ROOM}
+          message={message}
+          isFirstOfGroup
+          isLastOfGroup
+          actions={withActions ? actions() : undefined}
+        />
+      ))}
+      <button>Elsewhere</button>
+    </>,
+    new InMemoryChatRepository({
+      rooms: [aRoom({ id: ROOM })],
+      messages: { [ROOM]: messages }
+    })
+  )
+}
+
+const rows = (): HTMLElement[] =>
+  Array.from(document.querySelectorAll<HTMLElement>('[data-message]'))
+
+describe('a message that takes no action keeps the slot it had before the lazy toolbar', () => {
+  // Only the geometry (375 px: the time wrapped on a deleted message) proves
+  // the symptom; jsdom has no layout, so the structural cause is tested: the
+  // slot holds nothing, no idle box of the width of three buttons.
+  const cases: [string, () => void][] = [
+    [
+      'deleted',
+      () => {
+        render([aMessage({ id: '$d', text: 'gone', isDeleted: true })])
+      }
+    ],
+    [
+      'still sending',
+      () => {
+        render([aMessage({ id: '$s', text: 'wait', sendStatus: 'sending' })])
+      }
+    ],
+    [
+      'failed',
+      () => {
+        render([aMessage({ id: '$f', text: 'oops', sendStatus: 'failed' })])
+      }
+    ],
+    [
+      'given no actions',
+      () => {
+        render([aMessage({ id: '$n', text: 'plain' })], false)
+      }
+    ]
+  ]
+  it.each(cases)('a message %s has an empty toolbar slot', (_name, draw) => {
+    draw()
+
+    const slot = document.querySelector('[data-message-toolbar]')
+    // A slot, as on main, or none at all: never one filled with an idle box
+    expect(slot?.childElementCount ?? 0).toBe(0)
+  })
+})
+
+describe('right clicks do not pile toolbars up', () => {
+  it('after a right click on each of three messages, menus closed and the pointer and focus elsewhere, no message holds toolbar buttons', () => {
+    render(
+      ['a', 'b', 'c'].map((id, index) =>
+        aMessage({ id: `$${id}`, text: `message ${id}`, sentAt: index + 1 })
+      )
+    )
+
+    for (const index of [0, 1, 2]) {
+      fireEvent.contextMenu(rows()[index] as HTMLElement, {
+        button: 2,
+        clientX: 100,
+        clientY: 100
+      })
+      expect(screen.getByRole('menu', { name: 'chat.actions' })).not.toBeNull()
+      act(() => {
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+          key: 'Escape'
+        })
+      })
+      act(() => {
+        screen.getByRole('button', { name: 'Elsewhere' }).focus()
+      })
+      expect(screen.queryByRole('menu')).toBeNull()
+    }
+
+    expect(
+      screen.queryAllByRole('button', { name: 'chat.reply', hidden: true })
+    ).toEqual([])
+    expect(
+      screen.queryAllByRole('button', { name: 'chat.actions', hidden: true })
+    ).toEqual([])
+  })
+})
