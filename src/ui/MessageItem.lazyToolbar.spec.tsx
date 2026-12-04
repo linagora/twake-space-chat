@@ -69,9 +69,16 @@ function renderTimeline(): void {
   )
 }
 
+/** The element, or a failure that says it is missing. */
+const present = <T,>(element: T | null | undefined): T => {
+  if (element === null || element === undefined)
+    throw new Error('element missing')
+  return element
+}
+
 /** The row of the message, as the timeline's keyboard reaches it. */
 const rowOf = (index: number): HTMLElement =>
-  document.querySelectorAll<HTMLElement>('[data-message]')[index] as HTMLElement
+  present(document.querySelectorAll<HTMLElement>('[data-message]')[index])
 
 const replyIn = (row: HTMLElement): HTMLElement | null =>
   within(row).queryByRole('button', { name: 'chat.reply' })
@@ -153,7 +160,7 @@ describe('MessageItem, the toolbar is mounted for the message the reader engages
       rowOf(0).focus()
     })
     const bar = rowOf(0).querySelector<HTMLElement>('[data-message-toolbar]')
-    const buttons = within(bar as HTMLElement).getAllByRole('button')
+    const buttons = within(present(bar)).getAllByRole('button')
     expect(buttons.length).toBeGreaterThanOrEqual(2)
     // The keyboard is on this message alone
     expect(screen.getAllByRole('button', { name: 'chat.reply' })).toHaveLength(
@@ -163,9 +170,9 @@ describe('MessageItem, the toolbar is mounted for the message the reader engages
       buttons[0]?.focus()
     })
 
-    fireEvent.keyDown(buttons[0] as HTMLElement, { key: 'ArrowRight' })
+    fireEvent.keyDown(present(buttons[0]), { key: 'ArrowRight' })
     expect(document.activeElement).toBe(buttons[1])
-    fireEvent.keyDown(buttons[1] as HTMLElement, { key: 'End' })
+    fireEvent.keyDown(present(buttons[1]), { key: 'End' })
     expect(document.activeElement).toBe(buttons[buttons.length - 1])
     fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Home' })
     expect(document.activeElement).toBe(buttons[0])
@@ -190,7 +197,7 @@ describe('MessageItem, the toolbar is mounted for the message the reader engages
   it('the toolbar stays while the « … » menu is open, the pointer gone, and leaves when it closes', () => {
     renderTimeline()
     hoverOn(rowOf(1))
-    fireEvent.click(moreIn(rowOf(1)) as HTMLElement, { detail: 1 })
+    fireEvent.click(present(moreIn(rowOf(1))), { detail: 1 })
     expect(screen.getByRole('menu', { name: 'chat.actions' })).not.toBeNull()
 
     hoverOff(rowOf(1))
@@ -213,7 +220,7 @@ describe('MessageItem, the toolbar is mounted for the message the reader engages
   it('a right click on a message opens the menu of its « … » with the same items, with no hover before', () => {
     renderTimeline()
     hoverOn(rowOf(0))
-    fireEvent.click(moreIn(rowOf(0)) as HTMLElement, { detail: 1 })
+    fireEvent.click(present(moreIn(rowOf(0))), { detail: 1 })
     const viaButton = within(screen.getByRole('menu', { name: 'chat.actions' }))
       .getAllByRole('menuitem')
       .map(item => item.textContent)
