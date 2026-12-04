@@ -107,6 +107,7 @@ import { folderEditPath, folderLabel, useFolders } from './useFolders'
 import { useI18n } from './useI18n'
 import { useKeptView } from './useKeptView'
 import { useMyAssistantRoomId } from './useMyBot'
+import { useOpenRoomInView } from './useOpenRoomInView'
 import { useRoomDrafts } from './useRoomDrafts'
 
 const isFolderView = (view: RoomListView): view is `folder:${string}` =>
@@ -716,6 +717,16 @@ export function RoomList(): ReactElement {
   const selectedSpaceId = arranged.spaces.find(node =>
     inSpace(node).some(entry => entry.room.id === selectedId)
   )?.item.room.id
+  useOpenRoomInView({
+    selectedId,
+    selectedSpaceId,
+    entries,
+    view: shownView,
+    folders,
+    showAll: () => {
+      setView('all')
+    }
+  })
   const roomSections: {
     /** None for the list of the Figma mockups: one list, no titles */
     title?: string
