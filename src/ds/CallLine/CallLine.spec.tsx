@@ -15,7 +15,6 @@ import { screen } from '@testing-library/react'
 import { Box } from '@linagora/twake-mui'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
-import { px } from '@/test/spaceBelow'
 
 import { CallLine, type CallLineProps } from './CallLine'
 import { MessageBubble } from '../MessageBubble/MessageBubble'
@@ -243,6 +242,15 @@ describe('CallLine', () => {
       }
     )
 
+    // jsdom has no layout: lengths come as `calc(2 * var(--twake-spacing))`
+    const px = (value: string): number => {
+      if (value === '' || value === '0') return 0
+      const spacing = /^calc\(([\d.]+) \* var\(--twake-spacing\)\)$/.exec(value)
+      if (spacing) return parseFloat(spacing[1] ?? '0') * 8
+      if (value === 'var(--twake-spacing)') return 8
+      return parseFloat(value)
+    }
+
     it.each([false, true])(
       'own %s: the row has the side padding and the bottom margin of a message row',
       isOwn => {
@@ -283,15 +291,6 @@ describe('CallLine', () => {
         expect(top).not.toBe(getComputedStyle(rowOf(inGroup)).paddingTop)
       }
     )
-
-    // jsdom has no layout: lengths come as `calc(2 * var(--twake-spacing))`
-    const px = (value: string): number => {
-      if (value === '' || value === '0') return 0
-      const spacing = /^calc\(([\d.]+) \* var\(--twake-spacing\)\)$/.exec(value)
-      if (spacing) return parseFloat(spacing[1] ?? '0') * 8
-      if (value === 'var(--twake-spacing)') return 8
-      return parseFloat(value)
-    }
 
     it('a received call stands in the column of received bubbles, after the avatar', () => {
       const bubble = messageBubble(false)
