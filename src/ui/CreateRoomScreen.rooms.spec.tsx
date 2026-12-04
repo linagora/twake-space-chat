@@ -149,14 +149,10 @@ describe('the title and the fields of each kind', () => {
     show('page')
     fireEvent.mouseDown(screen.getByTestId('create-page-access-select'))
     const options = await screen.findAllByRole('option')
-    expect(options.map(o => o.textContent).join(' | ')).not.toMatch(
-      /web page/i
-    )
-    fireEvent.click(options[0] as HTMLElement)
+    expect(options.map(o => o.textContent).join(' | ')).not.toMatch(/web page/i)
+    options.slice(0, 1).forEach(o => fireEvent.click(o))
     await chooseAccess(/^Anyone(?!.*(approves|web page))/)
-    expect(
-      screen.queryByRole('textbox', { name: /public page/i })
-    ).toBeNull()
+    expect(screen.queryByRole('textbox', { name: /public page/i })).toBeNull()
   })
 
   it('a form is submitted by its « Create » button, which is a submit', () => {
