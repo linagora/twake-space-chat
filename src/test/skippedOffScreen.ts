@@ -11,38 +11,45 @@
 export const AFFECTED_WEBKIT =
   '(font: -apple-system-body) and (content-visibility: auto) and (not (anchor-name: --a))'
 
-/** What an engine knows, by the three features the condition tests. */
+/** What an engine knows, by the features the conditions test. */
 export interface Engine {
   appleFont: boolean
   skipsOffScreen: boolean
   anchorName: boolean
+  /** The clip margin Chromium and Firefox widen the skipping clip with; WebKit has none. */
+  overflowClipMargin: boolean
 }
 
 export const CHROMIUM: Engine = {
   appleFont: false,
   skipsOffScreen: true,
-  anchorName: true
+  anchorName: true,
+  overflowClipMargin: true
 }
 export const SAFARI_17: Engine = {
   appleFont: true,
   skipsOffScreen: false,
-  anchorName: false
+  anchorName: false,
+  overflowClipMargin: false
 }
 export const SAFARI_18_3: Engine = {
   appleFont: true,
   skipsOffScreen: true,
-  anchorName: false
+  anchorName: false,
+  overflowClipMargin: false
 }
 export const SAFARI_26: Engine = {
   appleFont: true,
   skipsOffScreen: true,
-  anchorName: true
+  anchorName: true,
+  overflowClipMargin: false
 }
 
 const FEATURES: Record<string, keyof Engine> = {
   font: 'appleFont',
   'content-visibility': 'skipsOffScreen',
-  'anchor-name': 'anchorName'
+  'anchor-name': 'anchorName',
+  'overflow-clip-margin': 'overflowClipMargin'
 }
 
 /** Whether the engine matches a condition made of `and` and `(not (…))`. */
