@@ -5,6 +5,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type FocusEvent,
   type PointerEvent,
@@ -17,9 +18,9 @@ import { CANNOT_HOVER } from '../hover'
 /** What the row of a message listens to; spread on it. */
 interface RowEvents {
   onPointerDownCapture: (event: PointerEvent<HTMLElement>) => void
-  onPointerEnter: () => void
+  onPointerEnter: (event: PointerEvent<HTMLElement>) => void
   onPointerLeave: () => void
-  onFocus: () => void
+  onFocus: (event: FocusEvent<HTMLElement>) => void
   onBlur: (event: FocusEvent<HTMLElement>) => void
 }
 
@@ -38,21 +39,25 @@ const cannotHover = (): boolean =>
  * row (a menu, in a portal, has its own hold).
  */
 function eventsOf(
+  rowRef: { current: HTMLElement | null },
   ensure: () => void,
   setPointed: (isPointed: boolean) => void,
   setFocused: (isFocused: boolean) => void
 ): RowEvents {
   return {
     onPointerDownCapture: event => {
+      rowRef.current = event.currentTarget
       if (event.pointerType !== 'mouse') ensure()
     },
-    onPointerEnter: () => {
+    onPointerEnter: event => {
+      rowRef.current = event.currentTarget
       setPointed(true)
     },
     onPointerLeave: () => {
       setPointed(false)
     },
-    onFocus: () => {
+    onFocus: event => {
+      rowRef.current = event.currentTarget
       setFocused(true)
     },
     onBlur: event => {
@@ -94,17 +99,23 @@ export function useLazyToolbar(
   rowEvents: Partial<RowEvents>
   ensure: () => void
 } {
-  const isLazy = idleToolbar !== undefined && toolbar !== undefined
+  // A toolbar that renders nothing (null, false) leaves the slot empty, as before
+  const isLazy = idleToolbar !== undefined && Boolean(toolbar)
   const [isPointed, setPointed] = useState(false)
   const [isFocused, setFocused] = useState(false)
-  const [isHeld, hold] = useState(false)
-  const isEngaged = [
-    !isLazy,
-    cannotHover(),
-    isPointed,
-    isFocused,
-    isHeld
-  ].includes(true)
+  const [isHeld, setHeld] = useState(false)
+  const rowRef = useRef<HTMLElement | null>(null)
+  // Asked once per message, not at every render
+  const [isTouch] = useState(cannotHover)
+  // No pointerleave comes while a menu backdrop covers the row (right click,
+  // touch): when the hold ends, the pointer counts only if it is still on it
+  const hold = (isHeld: boolean): void => {
+    setHeld(isHeld)
+    if (!isHeld && !rowRef.current?.matches(':hover')) setPointed(false)
+  }
+  const isEngaged = [!isLazy, isTouch, isPointed, isFocused, isHeld].includes(
+    true
+  )
   // At once, before the event goes on: a right click, or a finger, looks for
   // the « … » of the message in the same event
   const ensure = (): void => {
@@ -115,7 +126,7 @@ export function useLazyToolbar(
   }
   return {
     slot: !isLazy || isEngaged ? mounted(toolbar, isLazy, hold) : idleToolbar,
-    rowEvents: isLazy ? eventsOf(ensure, setPointed, setFocused) : {},
+    rowEvents: isLazy ? eventsOf(rowRef, ensure, setPointed, setFocused) : {},
     ensure
   }
 }
