@@ -58,3 +58,54 @@ test('with all bubbles on the left, a message is a flat row: a header with the n
   await expect(next.getByTestId('message-header')).toHaveCount(0)
   await expect(next.getByTestId('message-time')).toBeVisible()
 })
+
+test('with all bubbles on the left, every time is on the same right edge, and the toolbar of the hover never covers it', async fixtures => {
+  const { screen, browser, app } = fixtures
+  const stamp = String(Date.now())
+  const room = `Flat edge ${stamp}`
+  const short = `Flat short ${stamp}`
+  const long = `Flat long ${stamp} ${'a very long sentence that runs on '.repeat(12)}`
+  await createRoom(room, `Flat root ${stamp}`, [short, long])
+  await signIn(fixtures)
+  await browser.evaluate(() => {
+    localStorage.setItem(
+      'twake-chat.display',
+      JSON.stringify({ doNotDisturb: true, bubbleAlign: 'left' })
+    )
+    return true
+  })
+  await app.open('/')
+  await openRoom(fixtures, room)
+
+  const shortRow = screen.getByTestId('message').filter({ hasText: short })
+  const longRow = screen.getByTestId('message').filter({ hasText: long })
+  await expect(shortRow).toBeVisible({ timeout: 30_000 })
+  await expect(longRow).toBeVisible()
+  const shortTime = shortRow.getByTestId('message-time')
+  const longTime = longRow.getByTestId('message-time')
+  const box = async (locator: typeof shortTime) =>
+    (await locator.boundingBox())!
+  const shortRowBox = await box(shortRow)
+  const shortTimeBox = await box(shortTime)
+  const longTimeBox = await box(longTime)
+  const right = (b: { x: number; width: number }): number => b.x + b.width
+  // The time of a short message is at the right edge of its row...
+  expect(right(shortTimeBox)).toBeGreaterThan(right(shortRowBox) - 48)
+  // ...where the time of a long message is
+  expect(
+    Math.abs(right(shortTimeBox) - right(longTimeBox))
+  ).toBeLessThanOrEqual(2)
+
+  // On hover the toolbar floats above the row: its box does not meet the time
+  await shortRow.hover()
+  const toolbar = shortRow.getByTestId('message-toolbar')
+  await expect(toolbar).toBeVisible()
+  const bar = await box(toolbar)
+  const time = await box(shortTime)
+  const meets =
+    bar.x < time.x + time.width &&
+    time.x < bar.x + bar.width &&
+    bar.y < time.y + time.height &&
+    time.y < bar.y + bar.height
+  expect(meets).toBe(false)
+})

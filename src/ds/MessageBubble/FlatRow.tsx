@@ -1,6 +1,6 @@
 // Local design system: the frame of a message in « All on the left » (Clément,
 // 2026-12-04): a flat row, as in Slack and Element, with no bubble.
-import { type ReactElement, type ReactNode, type RefObject } from 'react'
+import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
@@ -13,41 +13,42 @@ import { ReplyQuote, type Quote } from './ReplyQuote'
  * that holds everything else (header, quote, text, attachments, reactions,
  * footer), so that all of it starts at the same left edge.
  *
- * How it works: a flex row over the whole width. The column is the box the
- * quick reactions of the hover are drawn against (`columnRef`, the
- * `HoverReactionsHost` of `MessageBubble`), and the toolbar `slot` is
- * absolute at the top right of the row, so it adds no width.
+ * How it works: a flex row that grows over the whole width, so the column
+ * (and every time in it) ends at the same right edge on every row. The toolbar
+ * `slot` is absolute above the top right of the row, so it adds no width.
  *
  * Used by: `MessageBubbleView`, when `isAllLeft`.
  *
  * @param check The tick of the selection mode, if any.
  * @param avatar The avatar of the first message of a group; none under it.
  * @param slot The toolbar slot, placed by the slot itself.
- * @param columnRef Receives the box of the column.
  */
 export function FlatRow({
   check,
   avatar,
   slot,
-  columnRef,
   avatarSize,
   children
 }: {
   check: ReactNode
   avatar: ReactNode
   slot: ReactNode
-  columnRef: RefObject<HTMLElement | null>
   avatarSize: number
   children: ReactNode
 }): ReactElement {
   return (
     <Box
-      sx={{ display: 'flex', gap: 1, minWidth: 0, alignItems: 'flex-start' }}
+      sx={{
+        display: 'flex',
+        flexGrow: 1,
+        gap: 1,
+        minWidth: 0,
+        alignItems: 'flex-start'
+      }}
     >
       {check}
       <Box sx={{ width: avatarSize, flexShrink: 0 }}>{avatar}</Box>
       <Box
-        ref={columnRef}
         sx={{
           position: 'relative',
           flex: '1 1 auto',
@@ -150,7 +151,8 @@ export function FlatColumn({
           sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}
         >
           {authorName}
-          {meta}
+          {/* The time at the end of the row: one right edge for all of them */}
+          <Box sx={{ marginInlineStart: 'auto', flexShrink: 0 }}>{meta}</Box>
         </Box>
       ) : null}
       {quote ? (
@@ -161,7 +163,10 @@ export function FlatColumn({
       <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
         {body}
         {isFirstOfGroup ? null : (
-          <Box data-testid="message-time" sx={{ flexShrink: 0, pt: '2px' }}>
+          <Box
+            data-testid="message-time"
+            sx={{ flexShrink: 0, marginInlineStart: 'auto', pt: '2px' }}
+          >
             {meta}
           </Box>
         )}

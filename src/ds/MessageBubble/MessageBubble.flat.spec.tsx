@@ -204,22 +204,6 @@ describe('MessageBubble flat rows (All on the left)', () => {
     expect(tint.length).toBeGreaterThan(0)
   })
 
-  it('shows the toolbar at the top right of the row', () => {
-    render({ toolbar: <button type="button">More</button> })
-    const slot = screen
-      .getByRole('button', { name: 'More', hidden: true })
-      .closest<HTMLElement>('[data-message-toolbar]')
-    if (!slot) throw new Error('no toolbar')
-    const placed = ancestors(slot).find(
-      node => getComputedStyle(node).position === 'absolute'
-    )
-    if (!placed) throw new Error('toolbar is not placed')
-    const style = getComputedStyle(placed)
-    expect(style.top).toMatch(/^-?\d/)
-    expect(style.bottom).not.toMatch(/^-?\d/)
-    expect(style.right).toMatch(/^-?\d/)
-  })
-
   it('keeps a jumbo emoji, with no bubble', () => {
     render({ jumboEmoji: true, content: '🎉' })
     expect(screen.getByText('🎉')).toBeTruthy()

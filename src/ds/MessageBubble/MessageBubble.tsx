@@ -515,18 +515,19 @@ function MessageBubbleView({
           gap: 1,
           flexDirection: onRight ? 'row-reverse' : 'row',
           minWidth: 0,
-          // The avatar, the bubble, its « … » and its reactions, with a
-          // margin that leaves the layout as it is
-          ...hoverLayoutSx(
-            isFlat,
-            `calc(min(75%, 520px) + ${String(AVATAR_SIZE + TOOLBAR_SIZE * 3 + 40)}px)`
-          ),
           // Wide on the sides, short above and below: never over the message
           // before it (4 px apart inside a group)
           px: 1.5,
           py: 0.5,
           mx: -1.5,
           my: -0.5,
+          // After the margins, so that a flat row's own values win
+          // The avatar, the bubble, its « … » and its reactions, with a
+          // margin that leaves the layout as it is
+          ...hoverLayoutSx(
+            isFlat,
+            `calc(min(75%, 520px) + ${String(AVATAR_SIZE + TOOLBAR_SIZE * 3 + 40)}px)`
+          ),
           borderRadius: '16px',
           // The quick reactions of the hover sit above its top right
           position: 'relative',
@@ -547,13 +548,13 @@ function MessageBubbleView({
               />
             }
             avatarSize={AVATAR_SIZE}
-            columnRef={bubbleRef}
             slot={
               <ToolbarSlot
                 toolbar={toolbar}
                 onRight={false}
                 seen={undefined}
                 floating={FLOATING}
+                reactionsRef={bubbleRef}
               />
             }
           >
@@ -738,12 +739,13 @@ function MessageBubbleView({
 const IN_FLOW = { slot: {}, toolbar: {} }
 
 /**
- * A flat row: the slot at the top right of the row, out of the flow, over its
- * time (the quick reactions of the hover stand above the row), and the toolbar
- * on its own paper so that it reads over the time.
+ * A flat row: one strip above the top right of the row, out of the flow, its
+ * foot on the top edge of the row (no gap, so the hover holds on the way up):
+ * it covers neither the time nor the text. The quick reactions stand at its
+ * left (`reactionsRef`), the toolbar on its own paper.
  */
 const FLOATING = {
-  slot: { ml: 0, position: 'absolute', top: 4, right: 0, zIndex: 1 },
+  slot: { ml: 0, position: 'absolute', bottom: '100%', right: 0, zIndex: 1 },
   toolbar: {
     backgroundColor: 'background.paper',
     borderRadius: '20px',
@@ -789,13 +791,17 @@ function ToolbarSlot({
   toolbar,
   seen,
   onRight,
-  floating = IN_FLOW
+  floating = IN_FLOW,
+  reactionsRef
 }: {
   toolbar: ReactNode
   seen: ReactNode
   onRight: boolean
   /** A flat row: the slot and its toolbar float at the top right of the row. */
   floating?: { slot: object; toolbar: object }
+  /** A flat row: the box the quick reactions of the hover are drawn in, at the
+   * start of the toolbar (`HoverReactionsHost`). */
+  reactionsRef?: RefObject<HTMLElement | null>
 }): ReactElement | null {
   if (toolbar === undefined && !seen) return null
   return (
@@ -814,6 +820,24 @@ function ToolbarSlot({
         justifyItems: 'center'
       }}
     >
+      {reactionsRef ? (
+        <Box
+          ref={reactionsRef}
+          sx={{
+            position: 'absolute',
+            bottom: 0,
+            right: 'calc(100% + 4px)',
+            // The quick row stands on the foot of the strip, not above it, and
+            // grows to the left from this anchor, whatever its `align`
+            '& [data-message-hover-reactions]': {
+              bottom: 0,
+              left: 'auto',
+              right: 0,
+              justifySelf: 'auto'
+            }
+          }}
+        />
+      ) : null}
       <SeenCell
         seen={seen}
         onRight={onRight}
