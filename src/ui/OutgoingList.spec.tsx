@@ -4,6 +4,7 @@ import { screen } from '@testing-library/react'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { OutgoingList } from './OutgoingList'
+import { saveDisplayPreferences } from './displayPreferences'
 import { type OutgoingFile } from './outgoingFiles'
 
 jest.mock('./useI18n', () => ({
@@ -73,5 +74,44 @@ describe('OutgoingList, how each file is shown', () => {
 
     expect(screen.getByTestId('outgoing-failed')).toBeTruthy()
     expect(screen.queryByTestId('outgoing-progress')).toBeNull()
+  })
+})
+
+// Need of 2026-12-04: a file going up stands on the side its message will
+// land on, so the picture does not jump sideways once sent.
+describe('OutgoingList, the side of the files going up', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('stands at the end with « Mine on the right » (the default)', () => {
+    renderList([entry('a', PHOTO)])
+
+    expect(
+      getComputedStyle(screen.getByTestId('outgoing-attachment')).alignItems
+    ).toBe('flex-end')
+  })
+
+  it.each([
+    ['image', PHOTO],
+    ['video', CLIP],
+    ['file', NOTE]
+  ])('stands at the start with « All on the left », a %s', (_kind, file) => {
+    saveDisplayPreferences({ bubbleAlign: 'left' })
+    renderList([entry('a', file)])
+
+    const box = getComputedStyle(screen.getByTestId('outgoing-attachment'))
+    expect(box.alignItems).toBe('flex-start')
+    expect(box.paddingLeft).toBe('56px')
+  })
+
+  it('stands at the start too once failed', () => {
+    saveDisplayPreferences({ bubbleAlign: 'left' })
+    renderList([entry('a', PHOTO, true)])
+
+    expect(
+      getComputedStyle(screen.getByTestId('outgoing-attachment')).alignItems
+    ).toBe('flex-start')
+    expect(screen.getByTestId('outgoing-retry')).toBeTruthy()
   })
 })

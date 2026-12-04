@@ -11,6 +11,8 @@ import { Box, Button, CircularProgress, Typography } from '@linagora/twake-mui'
 import { CANNOT_HOVER } from '@/ds/hover'
 
 import { IconAction } from '../IconAction/IconAction'
+import { flatContentEdge, ROW_PADDING_PX } from '../MessageBubble/FlatRow'
+import { AVATAR_SIZE } from '../MessageBubble/MessageBubble'
 import { FileNameCut } from '../MiddleCut/MiddleCut'
 import { Stack } from '../Stack/Stack'
 import { PlayArrow } from '../icons'
@@ -40,6 +42,8 @@ export interface OutgoingAttachmentProps {
   onCancel: () => void
   onRetry: () => void
   onDiscard: () => void
+  /** « All on the left »: stands at the left edge of a flat row's content. */
+  isStart?: boolean
 }
 
 // Room for the ring and the button over the picture
@@ -95,7 +99,8 @@ export function OutgoingAttachment({
   labels,
   onCancel,
   onRetry,
-  onDiscard
+  onDiscard,
+  isStart = false
 }: OutgoingAttachmentProps): ReactElement {
   const cancel = isFailed ? null : (
     <IconAction
@@ -133,9 +138,11 @@ export function OutgoingAttachment({
       sx={{
         display: 'flex',
         flexDirection: 'column',
-        alignItems: 'flex-end',
+        alignItems: isStart ? 'flex-start' : 'flex-end',
         gap: 0.5,
-        px: 2,
+        // px, not spacing units: the spec reads a computed length
+        px: `${String(ROW_PADDING_PX)}px`,
+        ...(isStart ? { pl: `${String(flatContentEdge(AVATAR_SIZE))}px` } : {}),
         py: 0.5
       }}
     >
