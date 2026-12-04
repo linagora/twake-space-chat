@@ -538,6 +538,7 @@
   "security": {
     "banner": "You are signed in, but this device can't read your encrypted messages yet. Verify it to read them.",
     "verify": "Verify this device",
+    "dismiss": "Dismiss",
     "title": "Verify this device",
     "explain": "Verifying proves this device is yours, so it can read your encrypted messages. Enter the recovery key of your account. It is never stored.",
     "key": "Recovery key",

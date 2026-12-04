@@ -538,6 +538,7 @@
   "security": {
     "banner": "Has iniciado sesión, pero este dispositivo aún no puede leer tus mensajes cifrados. Verifícalo para leerlos.",
     "verify": "Verificar este dispositivo",
+    "dismiss": "Descartar",
     "title": "Verificar este dispositivo",
     "explain": "La verificación demuestra que este dispositivo es tuyo, para que pueda leer tus mensajes cifrados. Introduce la clave de recuperación de tu cuenta. Nunca se guarda.",
     "key": "Clave de recuperación",

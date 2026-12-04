@@ -328,6 +328,8 @@ export const STORAGE_KEYS = {
   recentEmojis: 'twake-chat.recent-emojis',
   personalized: 'twake-chat.personalized',
   seenDevices: 'twake-chat.seenDevices:',
+  /** The « verify this device » banner was closed, per account: `'true'`. */
+  verifyBannerDismissed: 'twake-chat.verify-banner-dismissed:',
   /** One per kind of device: what a call starts on (D573). */
   callDevice: 'twake-chat.call-device.',
   /**

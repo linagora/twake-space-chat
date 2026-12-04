@@ -538,6 +538,7 @@
   "security": {
     "banner": "Bạn đã đăng nhập, nhưng thiết bị này chưa thể đọc tin nhắn mã hóa của bạn. Hãy xác minh thiết bị để đọc chúng.",
     "verify": "Xác minh thiết bị này",
+    "dismiss": "Đóng",
     "title": "Xác minh thiết bị này",
     "explain": "Việc xác minh chứng minh thiết bị này là của bạn, nhờ đó nó đọc được tin nhắn mã hóa của bạn. Nhập khóa khôi phục của tài khoản. Khóa không bao giờ được lưu.",
     "key": "Khóa khôi phục",

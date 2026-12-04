@@ -58,6 +58,7 @@ describe('the registry of extensions', () => {
       recentEmojis: 'twake-chat.recent-emojis',
       personalized: 'twake-chat.personalized',
       seenDevices: 'twake-chat.seenDevices:',
+      verifyBannerDismissed: 'twake-chat.verify-banner-dismissed:',
       callDevice: 'twake-chat.call-device.',
       callBackground: 'twake-chat.call-background',
       answerCall: 'twake-chat.answer-call',

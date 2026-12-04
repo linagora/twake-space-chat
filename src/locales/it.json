@@ -538,6 +538,7 @@
   "security": {
     "banner": "Hai effettuato l'accesso, ma questo dispositivo non può ancora leggere i tuoi messaggi cifrati. Verificalo per leggerli.",
     "verify": "Verifica questo dispositivo",
+    "dismiss": "Chiudi",
     "title": "Verifica questo dispositivo",
     "explain": "La verifica dimostra che questo dispositivo è tuo, così potrà leggere i tuoi messaggi cifrati. Inserisci la chiave di recupero del tuo account. Non viene mai salvata.",
     "key": "Chiave di recupero",

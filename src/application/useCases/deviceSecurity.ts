@@ -6,7 +6,7 @@ import {
   type SetUpRecoveryResult,
   type VerifyDeviceError
 } from '@/application/ports/Encryption'
-import { normalizeRecoveryKey, type DeviceSecurity } from '@/domain/encryption'
+import { normalizeKeyOrPhrase, type DeviceSecurity } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
 import { tracked } from './tracked'
@@ -39,7 +39,7 @@ export type VerifyDevice = (
 ) => Promise<Result<VerifyDeviceUseCaseError>>
 
 /**
- * The one way to verify a device: the recovery key. Never reports a success
+ * The one way to verify a device: the recovery key or the Security Phrase. Never reports a success
  * the encryption did not confirm. An account without a key backup gets one:
  * the key opens the secret storage, nothing else would make it.
  */
@@ -55,7 +55,7 @@ export function makeVerifyDevice(deps: {
       analytics,
       { name: 'device_verification_submitted', method, input },
       async (): Promise<Result<VerifyDeviceUseCaseError>> => {
-        const key = normalizeRecoveryKey(recoveryKey)
+        const key = normalizeKeyOrPhrase(recoveryKey)
         return key === null
           ? { ok: false, error: 'empty_key' }
           : encryption.saveDeviceVerification(key, {

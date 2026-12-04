@@ -538,6 +538,7 @@
   "security": {
     "banner": "Sie sind angemeldet, aber dieses Gerät kann Ihre verschlüsselten Nachrichten noch nicht lesen. Verifizieren Sie es, um sie zu lesen.",
     "verify": "Dieses Gerät verifizieren",
+    "dismiss": "Schließen",
     "title": "Dieses Gerät verifizieren",
     "explain": "Die Verifizierung beweist, dass dieses Gerät Ihnen gehört, damit es Ihre verschlüsselten Nachrichten lesen kann. Geben Sie den Wiederherstellungsschlüssel Ihres Kontos ein. Er wird nie gespeichert.",
     "key": "Wiederherstellungsschlüssel",

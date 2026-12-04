@@ -538,6 +538,7 @@
   "security": {
     "banner": "Vous êtes connecté, mais cet appareil ne peut pas encore lire vos messages chiffrés. Vérifiez-le pour les lire.",
     "verify": "Vérifier cet appareil",
+    "dismiss": "Fermer",
     "title": "Vérifier cet appareil",
     "explain": "La vérification prouve que cet appareil est le vôtre : il peut alors lire vos messages chiffrés. Saisissez la clé de récupération de votre compte. Elle n'est jamais conservée.",
     "key": "Clé de récupération",
