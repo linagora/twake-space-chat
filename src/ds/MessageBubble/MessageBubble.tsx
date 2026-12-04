@@ -30,6 +30,7 @@ import { messageText } from '@/ds/text'
 import { CAN_HOVER, CANNOT_HOVER } from '../hover'
 import { EASE_OUT } from '../motion'
 import { skipOffScreen } from '../skipOffScreen'
+import { FlatRow } from './FlatRow'
 import { ForwardedMark, ShieldMark } from './ForwardedMark'
 import {
   BUBBLE_RADIUS,
@@ -70,7 +71,10 @@ const HOVER = '[data-message-hover]:hover'
 
 export interface MessageBubbleProps {
   isOwn: boolean
-  /** Every message on the left, the own ones too (the default: own on the right). */
+  /**
+   * Every message on the left, the own ones too, as a flat row with no
+   * bubble (the default: bubbles, own on the right).
+   */
   isAllLeft?: boolean
   /** The content is one emoji alone: drawn big, with no bubble (D226). */
   jumboEmoji?: boolean
@@ -310,7 +314,10 @@ function MessageBubbleView({
   const palette = theme.vars.palette
   // On the right: the avatar and the name are not drawn
   const onRight = isOwn && !isAllLeft
+  // « All on the left »: a flat row, no bubble (`FlatRow`)
+  const isFlat = isAllLeft
   const showsAuthor = !onRight && isFirstOfGroup && !isHideAuthor
+  const avatarNode = avatar ?? <NameAvatar size={AVATAR_SIZE} name={author} />
   const showsAvatar = !onRight && isLastOfGroup
   // Opaque: the light blue of own messages, whatever lies behind
   const bubbleColor = isOwn
@@ -374,11 +381,192 @@ function MessageBubbleView({
     </Typography>
   )
 
+  const authorName = (
+    <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.25, minWidth: 0 }}>
+      <AuthorButton onClick={onAuthorClick} label={authorLabel}>
+        <Typography
+          variant="caption"
+          component="div"
+          noWrap
+          dir="auto"
+          // A capital first (D209), an id as it is (D383)
+          className={capitalisedName(author)}
+          sx={{
+            // Figma « Bubble message »: label/medium, primary/main
+            fontWeight: 500,
+            letterSpacing: '0.5px',
+            color: palette.primary.main
+          }}
+        >
+          {author}
+        </Typography>
+      </AuthorButton>
+      {botLabel ? <BotBadge label={botLabel} /> : null}
+    </Box>
+  )
+  const body = (
+    <Box
+      // A message in Arabic or Hebrew reads right to left, its
+      // « ! » and numbers on their side; English stays as it is
+      dir="auto"
+      sx={{
+        typography: 'body1',
+        ...messageText,
+        ...(jumboEmoji ? { fontSize: 48, lineHeight: '56px' } : {}),
+        overflowWrap: 'anywhere',
+        flex: '1 1 auto',
+        minWidth: 0,
+        '& blockquote': {
+          m: 0,
+          pl: 1.5,
+          borderLeft: 3,
+          borderColor: 'divider',
+          color: 'text.secondary'
+        },
+        // Past three levels a quote no longer moves right: 120
+        // nested ones would push the text out of the bubble
+        '& blockquote blockquote blockquote blockquote': {
+          pl: 0,
+          borderLeft: 0
+        },
+        // Code as in Slack: a bordered grey block that keeps every
+        // space and scrolls sideways, never wraps
+        '& pre, & code': {
+          fontFamily:
+            'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+          fontSize: '0.875em',
+          backgroundColor: theme.alpha(palette.text.primary, 0.06),
+          border: 1,
+          borderColor: 'divider',
+          borderRadius: 1
+        },
+        '& pre': {
+          my: 0.5,
+          px: 1.5,
+          py: 1,
+          lineHeight: 1.5,
+          overflowX: 'auto',
+          whiteSpace: 'pre',
+          overflowWrap: 'normal',
+          tabSize: 4
+        },
+        // Inline code an orange block, as in Slack and the composer
+        '& code': {
+          px: 0.5,
+          py: '1px',
+          color: palette.warning.main,
+          backgroundColor: theme.alpha(palette.warning.main, 0.12),
+          borderColor: theme.alpha(palette.warning.main, 0.4)
+        },
+        '& pre code': {
+          p: 0,
+          border: 0,
+          fontSize: 'inherit',
+          color: 'inherit',
+          backgroundColor: 'transparent'
+        },
+        // dark: links stay readable on the blue of own bubbles (AA)
+        '& a': {
+          color: 'primary.dark',
+          // Over a mark of the row of the time (`TimeMark`), whose
+          // 24 px target hangs 8 px above its row, onto the last
+          // line of the text: a link there takes its own click.
+          // The message row is a stacking context (the paint
+          // containment of `content-visibility`), so this 1 stays
+          // inside the message, under the reactions and the
+          // toolbar, which come later at the same level
+          position: 'relative',
+          zIndex: 1
+        }
+      }}
+    >
+      {content}
+    </Box>
+  )
+
+  const check = selection ? (
+    <Box
+      component="span"
+      aria-hidden
+      data-testid="message-check"
+      sx={{
+        alignSelf: isFlat ? 'flex-start' : 'center',
+        flexShrink: 0,
+        width: 20,
+        height: 20,
+        borderRadius: '50%',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        border: 2,
+        borderColor: selection.isChecked ? 'primary.main' : 'text.secondary',
+        color: 'primary.contrastText',
+        backgroundColor: selection.isChecked ? 'primary.main' : undefined
+      }}
+    >
+      {selection.isChecked ? <Icon icon={Check} size={14} /> : null}
+    </Box>
+  ) : null
+  const flatAvatar = isFirstOfGroup ? (
+    onAuthorClick ? (
+      <AuthorButton
+        onClick={onAuthorClick}
+        label={authorLabel}
+        isRound
+        isPointerOnly
+      >
+        {avatarNode}
+      </AuthorButton>
+    ) : (
+      <Box data-testid="message-author" aria-hidden sx={{ display: 'flex' }}>
+        {avatarNode}
+      </Box>
+    )
+  ) : null
+  const flatColumn = (
+    <>
+      {isFirstOfGroup ? (
+        <Box
+          data-testid="message-header"
+          sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}
+        >
+          {authorName}
+          {meta}
+        </Box>
+      ) : null}
+      {quote ? (
+        <ReplyQuote quote={quote} onRight={false} indent={0} isFlat isPlain />
+      ) : null}
+      <ShieldMark label={shieldLabel} />
+      <ForwardedMark label={forwardedLabel} />
+      <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+        {body}
+        {isFirstOfGroup ? null : (
+          <Box data-testid="message-time" sx={{ flexShrink: 0, pt: '2px' }}>
+            {meta}
+          </Box>
+        )}
+      </Box>
+      {children}
+      {reactions ? <Box sx={{ mt: 0.5 }}>{reactions}</Box> : null}
+      {thread ? <Box sx={{ mt: 1 }}>{thread}</Box> : null}
+      {footer ? (
+        <Box sx={{ '&:empty': { display: 'none' } }}>{footer}</Box>
+      ) : null}
+      {seen ? (
+        <Box data-message-seen sx={{ alignSelf: 'flex-end' }}>
+          {seen}
+        </Box>
+      ) : null}
+    </>
+  )
+
   return (
     <Box
       data-testid={testId}
       id={anchorId}
       data-highlighted={isHighlighted || undefined}
+      data-flat={isFlat || undefined}
       // One message at a time for the keyboard: the timeline moves the
       // focus between them with the arrows
       data-message
@@ -446,13 +634,20 @@ function MessageBubbleView({
         }),
         display: 'flex',
         gap: 1,
-        alignItems: 'flex-end',
+        alignItems: isFlat ? 'flex-start' : 'flex-end',
         flexDirection: onRight ? 'row-reverse' : 'row',
         px: 2,
         // 16 px above another author (clear of the reactions of the last
         // message), 4 px inside a group (two bubbles never touch); half of it
         // in the compact layout
         pt: isFirstOfGroup ? (isDense ? 1 : 2) : isDense ? 0.25 : 0.5,
+        // A flat row is tinted whole on hover: the space between groups is
+        // its margin, outside the tint, and its padding is even
+        ...(isFlat && {
+          pt: isDense ? 0.25 : 0.5,
+          pb: isDense ? 0.25 : 0.5,
+          mt: isFirstOfGroup ? (isDense ? 1 : 2) : 0
+        }),
         // Off-screen messages are neither laid out nor painted: a long
         // timeline stays fluid without windowing (native, no dependency)
         ...skipOffScreen(64),
@@ -482,20 +677,26 @@ function MessageBubbleView({
         // bubble: the toolbar leaves the flow (not `display: none`, which
         // would take its buttons from a screen reader and a keyboard) and
         // stretches over the bubble, so that it stays inside the screen
-        [CANNOT_HOVER]: {
-          '&:has([data-table-scroll]) [data-message-toolbar]': {
-            position: 'absolute',
-            // The slot sits at the foot of the bubble: the toolbar rises
-            // above the time of the foot (up to 32 px with its padding),
-            // inside the bubble, never on the next message
-            bottom: 36,
-            [onRight ? 'left' : 'right']: 0
+        ...(!isFlat && {
+          [CANNOT_HOVER]: {
+            '&:has([data-table-scroll]) [data-message-toolbar]': {
+              position: 'absolute',
+              // The slot sits at the foot of the bubble: the toolbar rises
+              // above the time of the foot (up to 32 px with its padding),
+              // inside the bubble, never on the next message
+              bottom: 36,
+              [onRight ? 'left' : 'right']: 0
+            }
           }
-        },
+        }),
         // A finger reaches the menu by a long press (D634): a tap would only
         // light a hover that stays (iOS) over a toolbar it did not see
         [CAN_HOVER]: {
           ...swap.hover,
+          // The whole flat row is tinted, the toolbar at its top right
+          ...(isFlat && {
+            [`&:has(${HOVER})`]: tinted(theme.alpha(palette.text.primary, 0.04))
+          }),
           [`&:has(${HOVER}) [data-message-toolbar]`]: { opacity: 1 },
           [`&:has(${HOVER}) [data-message-toolbar] > *`]: {
             pointerEvents: 'auto'
@@ -529,18 +730,22 @@ function MessageBubbleView({
         sx={{
           display: 'flex',
           gap: 1,
-          alignItems: 'flex-end',
+          alignItems: isFlat ? 'flex-start' : 'flex-end',
           flexDirection: onRight ? 'row-reverse' : 'row',
           minWidth: 0,
           // The avatar, the bubble, its « … » and its reactions, with a
           // margin that leaves the layout as it is
-          maxWidth: `calc(min(75%, 520px) + ${String(AVATAR_SIZE + TOOLBAR_SIZE * 3 + 40)}px)`,
+          maxWidth: isFlat
+            ? 'none'
+            : `calc(min(75%, 520px) + ${String(AVATAR_SIZE + TOOLBAR_SIZE * 3 + 40)}px)`,
           // A table must not be scrolled to be understood: a message that
           // holds one may take the whole column (its box still scrolls a
           // table wider than that). Pure CSS: no layout read in JS on the
           // hot path of the timeline
           // (the row is 24 px wider than its column, its margins being -12 px)
-          '&:has([data-table-scroll])': { maxWidth: 'calc(100% + 24px)' },
+          '&:has([data-table-scroll])': {
+            maxWidth: isFlat ? 'none' : 'calc(100% + 24px)'
+          },
           // Wide on the sides, short above and below: never over the message
           // before it (4 px apart inside a group)
           px: 1.5,
@@ -550,286 +755,206 @@ function MessageBubbleView({
           borderRadius: '16px',
           // The quick reactions of the hover sit above its top right
           position: 'relative',
+          // A flat row: the whole width, the tint of the row all around
+          ...(isFlat && { flex: 1, px: 0, py: 0, mx: 0, my: 0 }),
           // A long press opens the menu, « Copy » included: no callout nor
           // selection of the browser under the finger (as a room row, D478)
           [CANNOT_HOVER]: { WebkitTouchCallout: 'none', userSelect: 'none' }
         }}
       >
-        {selection ? (
-          <Box
-            component="span"
-            aria-hidden
-            data-testid="message-check"
-            sx={{
-              alignSelf: 'center',
-              flexShrink: 0,
-              width: 20,
-              height: 20,
-              borderRadius: '50%',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              border: 2,
-              borderColor: selection.isChecked
-                ? 'primary.main'
-                : 'text.secondary',
-              color: 'primary.contrastText',
-              backgroundColor: selection.isChecked ? 'primary.main' : undefined
-            }}
+        {isFlat ? (
+          <FlatRow
+            check={check}
+            avatar={flatAvatar}
+            avatarSize={AVATAR_SIZE}
+            columnRef={bubbleRef}
+            slot={
+              <ToolbarSlot
+                toolbar={toolbar}
+                onRight={false}
+                seen={undefined}
+                floating={FLOATING}
+              />
+            }
           >
-            {selection.isChecked ? <Icon icon={Check} size={14} /> : null}
-          </Box>
-        ) : null}
-        <Box
-          sx={{
-            maxWidth: '100%',
-            minWidth: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: onRight ? 'flex-end' : 'flex-start',
-            gap: 0.5
-          }}
-        >
-          {quote ? (
-            <ReplyQuote
-              quote={quote}
-              onRight={onRight}
-              // Past the place of the avatar
-              indent={onRight ? 0 : AVATAR_SIZE + AVATAR_GAP}
-              isFlat={!!jumboEmoji}
-            />
-          ) : null}
-          {/* The avatar and the « … » stand at the foot of the bubble, never
-            of its reactions */}
-          <Box
-            sx={{
-              display: 'flex',
-              // The avatar close to its bubble, as in Messenger
-              gap: `${String(AVATAR_GAP)}px`,
-              alignItems: 'flex-end',
-              flexDirection: onRight ? 'row-reverse' : 'row',
-              maxWidth: '100%',
-              minWidth: 0,
-              // The place of the reactions hanging 12 px under the bubble,
-              // and 4 px under them: the next message stays clear
-              mb: reactions ? '16px' : undefined
-            }}
-          >
-            {onRight ? null : showsAvatar ? (
-              <AuthorButton
-                onClick={onAuthorClick}
-                label={authorLabel}
-                isRound
-                isPointerOnly
-              >
-                {avatar ?? <NameAvatar size={AVATAR_SIZE} name={author} />}
-              </AuthorButton>
-            ) : (
-              <Box sx={{ width: AVATAR_SIZE, flexShrink: 0 }} />
-            )}
+            {flatColumn}
+          </FlatRow>
+        ) : (
+          <>
+            {check}
             <Box
-              data-testid="message-bubble"
-              ref={bubbleRef}
               sx={{
-                position: 'relative',
                 maxWidth: '100%',
                 minWidth: 0,
-                // The compact layout tightens the space between messages, not
-                // inside them: the text keeps its margin in the bubble (Figma: 16 px)
-                px: 2,
-                // The same with or without reactions: they sit beside the
-                // time, never under it (`MessageFoot`)
-                pt: isDense ? 0.75 : 1,
-                pb: isDense ? 0.75 : 1,
-                borderRadius: `${String(BUBBLE_RADIUS)}px`,
-                // The ring of the faces of the thread row takes it
-                '--bubble-color': bubbleColor,
-                backgroundColor: jumboEmoji ? 'transparent' : bubbleColor,
-                boxShadow: jumboEmoji ? 'none' : '0 1px 1px rgba(0, 0, 0, 0.1)',
-                ...underQuote,
-                // Inside Twake Space the page is that paper too: a line sets
-                // the bubble of someone else apart, as its tiles and cards
-                ...(isOwn || jumboEmoji
-                  ? {}
-                  : {
-                      'html[data-embedded] &': {
-                        outline: `1px solid ${palette.divider}`,
-                        outlineOffset: '-1px',
-                        boxShadow: 'none'
-                      }
-                    })
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: onRight ? 'flex-end' : 'flex-start',
+                gap: 0.5
               }}
             >
-              {quote && !jumboEmoji ? <QuoteGap /> : null}
-              {/* On the last bubble of a group, beside the avatar, as
-                  Twake Chat mobile (D519) */}
-              {isLastOfGroup && !jumboEmoji ? (
-                <BubbleTail color={bubbleColor} onRight={onRight} />
+              {quote ? (
+                <ReplyQuote
+                  quote={quote}
+                  onRight={onRight}
+                  // Past the place of the avatar
+                  indent={onRight ? 0 : AVATAR_SIZE + AVATAR_GAP}
+                  isFlat={!!jumboEmoji}
+                />
               ) : null}
-              {showsAuthor ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.25 }}>
-                  <AuthorButton onClick={onAuthorClick} label={authorLabel}>
-                    <Typography
-                      variant="caption"
-                      component="div"
-                      noWrap
-                      dir="auto"
-                      // A capital first (D209), an id as it is (D383)
-                      className={capitalisedName(author)}
+              {/* The avatar and the « … » stand at the foot of the bubble, never
+                of its reactions */}
+              <Box
+                sx={{
+                  display: 'flex',
+                  // The avatar close to its bubble, as in Messenger
+                  gap: `${String(AVATAR_GAP)}px`,
+                  alignItems: 'flex-end',
+                  flexDirection: onRight ? 'row-reverse' : 'row',
+                  maxWidth: '100%',
+                  minWidth: 0,
+                  // The place of the reactions hanging 12 px under the bubble,
+                  // and 4 px under them: the next message stays clear
+                  mb: reactions ? '16px' : undefined
+                }}
+              >
+                {onRight ? null : showsAvatar ? (
+                  <AuthorButton
+                    onClick={onAuthorClick}
+                    label={authorLabel}
+                    isRound
+                    isPointerOnly
+                  >
+                    {avatar ?? <NameAvatar size={AVATAR_SIZE} name={author} />}
+                  </AuthorButton>
+                ) : (
+                  <Box sx={{ width: AVATAR_SIZE, flexShrink: 0 }} />
+                )}
+                <Box
+                  data-testid="message-bubble"
+                  ref={bubbleRef}
+                  sx={{
+                    position: 'relative',
+                    maxWidth: '100%',
+                    minWidth: 0,
+                    // The compact layout tightens the space between messages, not
+                    // inside them: the text keeps its margin in the bubble (Figma: 16 px)
+                    px: 2,
+                    // The same with or without reactions: they sit beside the
+                    // time, never under it (`MessageFoot`)
+                    pt: isDense ? 0.75 : 1,
+                    pb: isDense ? 0.75 : 1,
+                    borderRadius: `${String(BUBBLE_RADIUS)}px`,
+                    // The ring of the faces of the thread row takes it
+                    '--bubble-color': bubbleColor,
+                    backgroundColor: jumboEmoji ? 'transparent' : bubbleColor,
+                    boxShadow: jumboEmoji
+                      ? 'none'
+                      : '0 1px 1px rgba(0, 0, 0, 0.1)',
+                    ...underQuote,
+                    // Inside Twake Space the page is that paper too: a line sets
+                    // the bubble of someone else apart, as its tiles and cards
+                    ...(isOwn || jumboEmoji
+                      ? {}
+                      : {
+                          'html[data-embedded] &': {
+                            outline: `1px solid ${palette.divider}`,
+                            outlineOffset: '-1px',
+                            boxShadow: 'none'
+                          }
+                        })
+                  }}
+                >
+                  {quote && !jumboEmoji ? <QuoteGap /> : null}
+                  {/* On the last bubble of a group, beside the avatar, as
+                      Twake Chat mobile (D519) */}
+                  {isLastOfGroup && !jumboEmoji ? (
+                    <BubbleTail color={bubbleColor} onRight={onRight} />
+                  ) : null}
+                  {showsAuthor ? authorName : null}
+                  <ShieldMark label={shieldLabel} />
+                  <ForwardedMark label={forwardedLabel} />
+                  {/* The time always on its own line under the text, on the
+                      right (its `ml: auto`), a one-word message too (Clément,
+                      2026-11-23) */}
+                  <Box
+                    sx={
+                      isBeside
+                        ? {
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                            columnGap: 1
+                          }
+                        : { display: 'flex', flexDirection: 'column' }
+                    }
+                  >
+                    {body}
+                    {isBeside ? (
+                      meta
+                    ) : hasBottomRow ? null : (
+                      <MessageFoot reactions={timeReactions} isDense={isDense}>
+                        {meta}
+                      </MessageFoot>
+                    )}
+                  </Box>
+                  {children}
+                  {hasBottomRow ? (
+                    <Box
                       sx={{
-                        // Figma « Bubble message »: label/medium, primary/main
-                        fontWeight: 500,
-                        letterSpacing: '0.5px',
-                        color: palette.primary.main
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 1,
+                        mt: 0.5
                       }}
                     >
-                      {author}
-                    </Typography>
-                  </AuthorButton>
-                  {botLabel ? <BotBadge label={botLabel} /> : null}
+                      <MessageFoot reactions={timeReactions} isDense={isDense}>
+                        {meta}
+                      </MessageFoot>
+                    </Box>
+                  ) : null}
+                  {thread ? (
+                    <ThreadSlot isDense={isDense} reactions={reactions}>
+                      {thread}
+                    </ThreadSlot>
+                  ) : null}
                 </Box>
-              ) : null}
-              <ShieldMark label={shieldLabel} />
-              <ForwardedMark label={forwardedLabel} />
-              {/* The time always on its own line under the text, on the
-                  right (its `ml: auto`), a one-word message too (Clément,
-                  2026-11-23) */}
-              <Box
-                sx={
-                  isBeside
-                    ? {
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        alignItems: 'center',
-                        columnGap: 1
-                      }
-                    : { display: 'flex', flexDirection: 'column' }
-                }
-              >
-                <Box
-                  // A message in Arabic or Hebrew reads right to left, its
-                  // « ! » and numbers on their side; English stays as it is
-                  dir="auto"
-                  sx={{
-                    typography: 'body1',
-                    ...messageText,
-                    ...(jumboEmoji ? { fontSize: 48, lineHeight: '56px' } : {}),
-                    overflowWrap: 'anywhere',
-                    flex: '1 1 auto',
-                    minWidth: 0,
-                    '& blockquote': {
-                      m: 0,
-                      pl: 1.5,
-                      borderLeft: 3,
-                      borderColor: 'divider',
-                      color: 'text.secondary'
-                    },
-                    // Past three levels a quote no longer moves right: 120
-                    // nested ones would push the text out of the bubble
-                    '& blockquote blockquote blockquote blockquote': {
-                      pl: 0,
-                      borderLeft: 0
-                    },
-                    // Code as in Slack: a bordered grey block that keeps every
-                    // space and scrolls sideways, never wraps
-                    '& pre, & code': {
-                      fontFamily:
-                        'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
-                      fontSize: '0.875em',
-                      backgroundColor: theme.alpha(palette.text.primary, 0.06),
-                      border: 1,
-                      borderColor: 'divider',
-                      borderRadius: 1
-                    },
-                    '& pre': {
-                      my: 0.5,
-                      px: 1.5,
-                      py: 1,
-                      lineHeight: 1.5,
-                      overflowX: 'auto',
-                      whiteSpace: 'pre',
-                      overflowWrap: 'normal',
-                      tabSize: 4
-                    },
-                    // Inline code an orange block, as in Slack and the composer
-                    '& code': {
-                      px: 0.5,
-                      py: '1px',
-                      color: palette.warning.main,
-                      backgroundColor: theme.alpha(palette.warning.main, 0.12),
-                      borderColor: theme.alpha(palette.warning.main, 0.4)
-                    },
-                    '& pre code': {
-                      p: 0,
-                      border: 0,
-                      fontSize: 'inherit',
-                      color: 'inherit',
-                      backgroundColor: 'transparent'
-                    },
-                    // dark: links stay readable on the blue of own bubbles (AA)
-                    '& a': {
-                      color: 'primary.dark',
-                      // Over a mark of the row of the time (`TimeMark`), whose
-                      // 24 px target hangs 8 px above its row, onto the last
-                      // line of the text: a link there takes its own click.
-                      // The message row is a stacking context (the paint
-                      // containment of `content-visibility`), so this 1 stays
-                      // inside the message, under the reactions and the
-                      // toolbar, which come later at the same level
-                      position: 'relative',
-                      zIndex: 1
-                    }
-                  }}
-                >
-                  {content}
-                </Box>
-                {isBeside ? (
-                  meta
-                ) : hasBottomRow ? null : (
-                  <MessageFoot reactions={timeReactions} isDense={isDense}>
-                    {meta}
-                  </MessageFoot>
-                )}
+                <ToolbarSlot toolbar={toolbar} seen={seen} onRight={onRight} />
               </Box>
-              {children}
-              {hasBottomRow ? (
+              {footer ? (
                 <Box
                   sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 1,
-                    mt: 0.5
+                    // Under the bubble, past the place of the avatar
+                    ml: onRight ? 0 : `${String(AVATAR_SIZE + AVATAR_GAP)}px`,
+                    // No reaction: no box, no gap
+                    '&:empty': { display: 'none' }
                   }}
                 >
-                  <MessageFoot reactions={timeReactions} isDense={isDense}>
-                    {meta}
-                  </MessageFoot>
+                  {footer}
                 </Box>
               ) : null}
-              {thread ? (
-                <ThreadSlot isDense={isDense} reactions={reactions}>
-                  {thread}
-                </ThreadSlot>
-              ) : null}
             </Box>
-            <ToolbarSlot toolbar={toolbar} seen={seen} onRight={onRight} />
-          </Box>
-          {footer ? (
-            <Box
-              sx={{
-                // Under the bubble, past the place of the avatar
-                ml: onRight ? 0 : `${String(AVATAR_SIZE + AVATAR_GAP)}px`,
-                // No reaction: no box, no gap
-                '&:empty': { display: 'none' }
-              }}
-            >
-              {footer}
-            </Box>
-          ) : null}
-        </Box>
+          </>
+        )}
       </Box>
     </Box>
   )
+}
+
+/** The slot of a bubble stays in the flow, as drawn. */
+const IN_FLOW = { slot: {}, toolbar: {} }
+
+/**
+ * A flat row: the slot at the top right of the row, out of the flow, over its
+ * time (the quick reactions of the hover stand above the row), and the toolbar
+ * on its own paper so that it reads over the time.
+ */
+const FLOATING = {
+  slot: { ml: 0, position: 'absolute', top: 4, right: 0, zIndex: 1 },
+  toolbar: {
+    backgroundColor: 'background.paper',
+    borderRadius: '20px',
+    boxShadow: 2
+  }
 }
 
 /** The seen avatars of a short screen, in the slot of the toolbar. */
@@ -869,11 +994,14 @@ function seenSwap(isSwapped: boolean): { focus: object; hover: object } {
 function ToolbarSlot({
   toolbar,
   seen,
-  onRight
+  onRight,
+  floating = IN_FLOW
 }: {
   toolbar: ReactNode
   seen: ReactNode
   onRight: boolean
+  /** A flat row: the slot and its toolbar float at the top right of the row. */
+  floating?: { slot: object; toolbar: object }
 }): ReactElement | null {
   if (toolbar === undefined && !seen) return null
   return (
@@ -884,6 +1012,9 @@ function ToolbarSlot({
         position: 'relative',
         // 8 px from the bubble, as before the avatar came closer
         [onRight ? 'mr' : 'ml']: `${String(8 - AVATAR_GAP)}px`,
+        // A flat row: at the top right of the row, out of the flow, over the
+        // time; the quick reactions of the hover stand above the row
+        ...floating.slot,
         display: 'grid',
         alignItems: 'center',
         justifyItems: 'center'
@@ -916,7 +1047,8 @@ function ToolbarSlot({
             // quick action against the bubble, the « … » past it
             flexDirection: onRight ? 'row-reverse' : 'row',
             alignItems: 'center',
-            justifyContent: 'center'
+            justifyContent: 'center',
+            ...floating.toolbar
           }}
         >
           {toolbar}

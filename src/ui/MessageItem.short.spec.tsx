@@ -225,14 +225,23 @@ describe.each(DENSITIES)('the seen avatars, %s', (_, isCompact) => {
     }
   )
 
-  it('are on the right of the bubble of the user too when all messages are on the left', async () => {
+  it('are under the text of the user too, at the right end, when all messages are on the left (a flat row, no bubble)', async () => {
     renderMessage(
       { ...readBy, isOwn: true },
       { isShort: true, isCompact, seen: 'avatars', isAllLeft: true }
     )
 
-    await screen.findByText('Hello there')
-    expect(sideOf(bubble(), seenBy())).toBe('right')
+    const text = await screen.findByText('Hello there')
+    expect(screen.queryByTestId('message-bubble')).toBeNull()
+    expect(
+      Boolean(
+        text.compareDocumentPosition(seenBy()) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    ).toBe(true)
+    const place = seenBy().closest('[data-message-seen]')
+    if (!place) throw new Error('no place for the seen avatars')
+    expect(getComputedStyle(place).alignSelf).toBe('flex-end')
   })
 
   it('share the slot of the toolbar: one box, which the bubble is not in', async () => {
