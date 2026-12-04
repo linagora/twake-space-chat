@@ -608,6 +608,9 @@
       "addressTaken": "Địa chỉ này đã được dùng: hãy chọn địa chỉ khác."
     },
     "hub": "Tạo",
+    "noContacts": {
+      "title": "Chưa có liên hệ nào"
+    },
     "hubIn": "Tạo trong %{name}",
     "addPeople": "Thêm người",
     "groupTitle": "Tạo nhóm",
@@ -1361,6 +1364,7 @@
     "search": "Tìm liên hệ",
     "none": "Chưa có liên hệ.",
     "noMatch": "Không có liên hệ phù hợp.",
+    "typeFullId": "Nhập đầy đủ ID, như @ten:maychu, để nhắn tin cho ai đó.",
     "found": "Tìm thấy %{smart_count} người",
     "pick": "Chọn một liên hệ để nhắn tin.",
     "invite": "Mời %{contact}",

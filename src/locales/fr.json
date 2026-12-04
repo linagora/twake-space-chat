@@ -608,6 +608,9 @@
       "addressTaken": "Cette adresse est déjà prise : choisissez-en une autre."
     },
     "hub": "Créer",
+    "noContacts": {
+      "title": "Pas encore de contacts"
+    },
     "hubIn": "Créer dans %{name}",
     "addPeople": "Ajouter des personnes",
     "groupTitle": "Créer un groupe",
@@ -1361,6 +1364,7 @@
     "search": "Rechercher un contact",
     "none": "Pas encore de contact.",
     "noMatch": "Aucun contact ne correspond.",
+    "typeFullId": "Saisissez un identifiant complet, comme @nom:serveur, pour écrire à quelqu’un.",
     "found": "%{smart_count} personne trouvée |||| %{smart_count} personnes trouvées",
     "pick": "Choisissez un contact pour lui écrire.",
     "invite": "Inviter %{contact}",

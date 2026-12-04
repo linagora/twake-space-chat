@@ -608,6 +608,9 @@
       "addressTaken": "Diese Adresse ist vergeben: Wählen Sie eine andere."
     },
     "hub": "Erstellen",
+    "noContacts": {
+      "title": "Noch keine Kontakte"
+    },
     "hubIn": "Erstellen in %{name}",
     "addPeople": "Personen hinzufügen",
     "groupTitle": "Gruppe erstellen",
@@ -1361,6 +1364,7 @@
     "search": "Kontakt suchen",
     "none": "Noch keine Kontakte.",
     "noMatch": "Kein Kontakt passt.",
+    "typeFullId": "Gib eine vollständige ID wie @name:server ein, um jemandem zu schreiben.",
     "found": "%{smart_count} Person gefunden |||| %{smart_count} Personen gefunden",
     "pick": "Wählen Sie einen Kontakt, um ihm zu schreiben.",
     "invite": "%{contact} einladen",
