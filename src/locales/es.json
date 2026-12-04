@@ -203,7 +203,9 @@
     "quoteUnavailable": "Mensaje no cargado",
     "quotedMessage": "En respuesta a %{name}: %{text}",
     "replyTo": "Respuesta a %{name}",
-    "linkedMessage": { "open": "Abrir el mensaje de %{name} en %{room}" },
+    "linkedMessage": {
+      "open": "Abrir el mensaje de %{name} en %{room}"
+    },
     "roomCard": {
       "label": "Abrir la sala %{name}",
       "labelNeutral": "Abrir el enlace",
@@ -540,10 +542,10 @@
     "verify": "Verificar este dispositivo",
     "dismiss": "Descartar",
     "title": "Verificar este dispositivo",
-    "explain": "La verificación demuestra que este dispositivo es tuyo, para que pueda leer tus mensajes cifrados. Introduce la clave de recuperación de tu cuenta. Nunca se guarda.",
-    "key": "Clave de recuperación",
+    "explain": "La verificación demuestra que este dispositivo es tuyo, para que pueda leer tus mensajes cifrados. Introduce la clave de recuperación o la frase de seguridad de tu cuenta. Nunca se guarda.",
+    "key": "Clave de recuperación o frase de seguridad",
     "submit": "Verificar",
-    "invalid": "No es la clave de recuperación de tu cuenta.",
+    "invalid": "No es la clave de recuperación ni la frase de seguridad de tu cuenta.",
     "failed": "La verificación ha fallado, inténtalo de nuevo.",
     "done": "Dispositivo verificado.",
     "noBackup": "Tu cuenta no tiene clave de recuperación ni copia de seguridad de claves. Si ningún otro dispositivo puede verificar este, restablece tu identidad.",

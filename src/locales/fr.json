@@ -203,7 +203,9 @@
     "quoteUnavailable": "Message non chargé",
     "quotedMessage": "En réponse à %{name} : %{text}",
     "replyTo": "Réponse à %{name}",
-    "linkedMessage": { "open": "Ouvrir le message de %{name} dans %{room}" },
+    "linkedMessage": {
+      "open": "Ouvrir le message de %{name} dans %{room}"
+    },
     "roomCard": {
       "label": "Ouvrir le salon %{name}",
       "labelNeutral": "Ouvrir le lien",
@@ -540,10 +542,10 @@
     "verify": "Vérifier cet appareil",
     "dismiss": "Fermer",
     "title": "Vérifier cet appareil",
-    "explain": "La vérification prouve que cet appareil est le vôtre : il peut alors lire vos messages chiffrés. Saisissez la clé de récupération de votre compte. Elle n'est jamais conservée.",
-    "key": "Clé de récupération",
+    "explain": "La vérification prouve que cet appareil est le vôtre : il peut alors lire vos messages chiffrés. Saisissez la clé de récupération ou la phrase de sécurité de votre compte. Elle n'est jamais conservée.",
+    "key": "Clé de récupération ou phrase de sécurité",
     "submit": "Vérifier",
-    "invalid": "Ce n'est pas la clé de récupération de votre compte.",
+    "invalid": "Ce n'est ni la clé de récupération ni la phrase de sécurité de votre compte.",
     "failed": "La vérification a échoué, réessayez.",
     "done": "Appareil vérifié.",
     "noBackup": "Votre compte n’a ni clé de récupération ni sauvegarde de clés. Si aucun autre appareil ne peut vérifier celui-ci, réinitialisez votre identité.",
