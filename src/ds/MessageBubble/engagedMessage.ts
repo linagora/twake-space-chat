@@ -33,16 +33,19 @@ function set(nextPointed: Element | null, nextFocused: Element | null): void {
 }
 
 // The pointer is where `pointerover` lands, or where `pointerout` says it goes
-// (null: it left the window). Flushed at once: a finger on a message
-// (pointerdown) finds its toolbar in the same event (long press, D634)
-const onPointerTarget = (event: Event): void => {
-  flushSync(() => {
-    set(rowOf(event.target), focused)
-  })
+// (null: it left the window). React renders the two rows that changed at its
+// next microtask, not inside the event: nothing else is flushed
+const onPointerOver = (event: Event): void => {
+  set(rowOf(event.target), focused)
 }
 const onPointerOut = (event: Event): void => {
+  set(rowOf(relatedOf(event)), focused)
+}
+// Flushed at once: a finger on a message (a touch has no hover before it)
+// finds its toolbar in the same event (long press, D634)
+const onPointerDown = (event: Event): void => {
   flushSync(() => {
-    set(rowOf(relatedOf(event)), focused)
+    onPointerOver(event)
   })
 }
 // Not flushed: a focus moved by React itself (a menu closing) arrives during
@@ -55,8 +58,8 @@ const onFocusOut = (event: Event): void => {
 }
 
 const HANDLERS: readonly [string, (event: Event) => void][] = [
-  ['pointerover', onPointerTarget],
-  ['pointerdown', onPointerTarget],
+  ['pointerover', onPointerOver],
+  ['pointerdown', onPointerDown],
   ['pointerout', onPointerOut],
   ['focusin', onFocusIn],
   ['focusout', onFocusOut]
