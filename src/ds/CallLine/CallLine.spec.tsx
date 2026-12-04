@@ -15,6 +15,7 @@ import { screen } from '@testing-library/react'
 import { Box } from '@linagora/twake-mui'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { px } from '@/test/spaceBelow'
 
 import { CallLine, type CallLineProps } from './CallLine'
 import { MessageBubble } from '../MessageBubble/MessageBubble'
@@ -246,13 +247,15 @@ describe('CallLine', () => {
       'own %s: the row has the side padding and the bottom margin of a message row',
       isOwn => {
         const ref = getComputedStyle(rowOf(messageBubble(isOwn)))
-        const expected = [ref.paddingLeft, ref.paddingRight]
+        // Same lengths as drawn: the bubble row says « 16px », the call row
+        // « calc(2 * var(--twake-spacing)) », which is 16 px too
+        const expected = [px(ref.paddingLeft), px(ref.paddingRight)]
         document.body.innerHTML = ''
         render({ isOwn, direction: isOwn ? 'out' : 'in' })
         const row = getComputedStyle(rowOf(screen.getByTestId('call-line')))
 
-        expect([row.paddingLeft, row.paddingRight]).toEqual(expected)
-        expect(row.paddingBottom).toBe(ref.paddingBottom)
+        expect([px(row.paddingLeft), px(row.paddingRight)]).toEqual(expected)
+        expect(px(row.paddingBottom)).toBe(px(ref.paddingBottom))
       }
     )
 
