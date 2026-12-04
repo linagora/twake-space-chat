@@ -167,6 +167,7 @@ function renderDirect(setup: Setup = {}): Rendered {
     presence.presences.set(other.userId, {
       isOnline: true,
       isAway: false,
+      isDoNotDisturb: false,
       lastActiveAt: null
     })
   }

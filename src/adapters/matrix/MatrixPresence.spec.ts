@@ -268,7 +268,16 @@ describe('MatrixPresence.subscribe', () => {
     server.statuses.set(BOB, 'Back')
     await jest.advanceTimersByTimeAsync(MINUTE)
     expect(heard).toEqual([
-      [BOB, 'Back', { isOnline: false, isAway: false, lastActiveAt: null }]
+      [
+        BOB,
+        'Back',
+        {
+          isOnline: false,
+          isAway: false,
+          lastActiveAt: null,
+          isDoNotDisturb: false
+        }
+      ]
     ])
   })
 

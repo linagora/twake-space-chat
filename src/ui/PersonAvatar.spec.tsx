@@ -8,7 +8,8 @@ import { PersonAvatar } from './PersonAvatar'
 const mockMedia = jest.fn((_mxc: string | null) => 'blob:pic')
 const mockPresence = jest.fn((_userId: string) => ({
   isOnline: true,
-  isAway: false
+  isAway: false,
+  isDoNotDisturb: false
 }))
 jest.mock('./useMediaUrl', () => ({
   useMediaUrl: (mxc: string | null) => mockMedia(mxc)
@@ -53,5 +54,67 @@ describe('PersonAvatar', () => {
 
     expect(screen.queryByTestId('ghost-avatar')).toBeNull()
     expect(mockPresence).toHaveBeenCalledWith('@ann:x')
+  })
+})
+
+describe('PersonAvatar, Do not disturb', () => {
+  it('shows the moon for a person whose presence says Do not disturb', () => {
+    mockPresence.mockReturnValueOnce({
+      isOnline: false,
+      isAway: true,
+      isDoNotDisturb: true
+    })
+    renderWithTheme(
+      <PersonAvatar
+        name="Ann Lee"
+        mxcUrl={null}
+        size={40}
+        presenceOf="@ann:x"
+      />
+    )
+
+    expect(screen.getByTestId('presence-dot').getAttribute('data-state')).toBe(
+      'dnd'
+    )
+  })
+
+  it('shows the moon for a presence already read by the caller', () => {
+    renderWithTheme(
+      <PersonAvatar
+        name="Ann Lee"
+        mxcUrl={null}
+        size={40}
+        presence={{
+          isOnline: false,
+          isAway: true,
+          isDoNotDisturb: true,
+          lastActiveAt: null
+        }}
+      />
+    )
+
+    expect(screen.getByTestId('presence-dot').getAttribute('data-state')).toBe(
+      'dnd'
+    )
+  })
+
+  it('keeps the amber dot for a person who is only away', () => {
+    mockPresence.mockReturnValueOnce({
+      isOnline: false,
+      isAway: true,
+      isDoNotDisturb: false
+    })
+    renderWithTheme(
+      <PersonAvatar
+        name="Ann Lee"
+        mxcUrl={null}
+        size={40}
+        presenceOf="@ann:x"
+      />
+    )
+
+    expect(screen.getByTestId('presence-dot').getAttribute('data-state')).toBe(
+      'away'
+    )
   })
 })

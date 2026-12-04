@@ -124,6 +124,12 @@ export interface AnalyticsConsentContent {
   at: string
 }
 
+/**
+ * Profile field (MSC4133, spec v1.16): `true` while Do not disturb is on
+ * (D652, D893), absent otherwise. Read by: the others, for the moon.
+ */
+export const DO_NOT_DISTURB_PROFILE_FIELD = 'app.twake.chat.do_not_disturb'
+
 /* ------------------------------- room state ------------------------------- */
 
 /** State, key ''. Its owner turned the GIFs off (D146). */
