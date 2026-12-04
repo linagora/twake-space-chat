@@ -11,17 +11,25 @@ import { useStillFrame } from './useStillFrame'
  * did not create (the fallback `src`) is never revoked.
  */
 
-type Loader = { onload?: () => void; onerror?: () => void; src: string }
+interface Loader {
+  onload?: () => void
+  onerror?: () => void
+  src: string
+}
 let loaders: Loader[]
-let blobCallbacks: Array<(blob: Blob | null) => void>
+let blobCallbacks: ((blob: Blob | null) => void)[]
 let created: string[]
 let revoked: string[]
+let drawn: unknown[][]
+let contexts: string[]
 
 beforeEach(() => {
   loaders = []
   blobCallbacks = []
   created = []
   revoked = []
+  drawn = []
+  contexts = []
   class FakeImage {
     onload?: () => void
     onerror?: () => void
@@ -32,16 +40,25 @@ beforeEach(() => {
       loaders.push(this)
     }
   }
-  global.Image = FakeImage as unknown as typeof Image
-  HTMLCanvasElement.prototype.getContext = (() => ({
-    drawImage: () => undefined
-  })) as never
-  HTMLCanvasElement.prototype.toBlob = ((cb: (b: Blob | null) => void) => {
-    blobCallbacks.push(cb)
+  Object.defineProperty(global, 'Image', {
+    value: FakeImage,
+    configurable: true
+  })
+  HTMLCanvasElement.prototype.getContext = ((type: string) => {
+    contexts.push(type)
+    return {
+      drawImage: (...args: unknown[]) => {
+        drawn.push(args)
+      }
+    }
   }) as never
+  HTMLCanvasElement.prototype.toBlob = (cb: BlobCallback) => {
+    blobCallbacks.push(cb)
+  }
   let n = 0
   URL.createObjectURL = () => {
-    const url = `blob:still-${++n}`
+    n += 1
+    const url = 'blob:still-' + String(n)
     created.push(url)
     return url
   }
@@ -51,9 +68,15 @@ beforeEach(() => {
 })
 
 /** Loads the pending image and gives its canvas a blob (or null). */
-function draw(blob: Blob | null = new Blob(['x'])) {
-  act(() => loaders[loaders.length - 1].onload?.())
-  act(() => blobCallbacks[blobCallbacks.length - 1](blob))
+function draw(blob: Blob | null = new Blob(['x'])): void {
+  load()
+  act(() => blobCallbacks.at(-1)?.(blob))
+}
+
+function load(): void {
+  act(() => {
+    loaders.at(-1)?.onload?.()
+  })
 }
 
 describe('useStillFrame blob URLs', () => {
@@ -105,9 +128,56 @@ describe('useStillFrame blob URLs', () => {
 
   it('never revokes src when the image fails to load', () => {
     const { result, unmount } = renderHook(() => useStillFrame('a.gif', true))
-    act(() => loaders[0].onerror?.())
+    act(() => {
+      loaders[0]?.onerror?.()
+    })
     expect(result.current).toBe('a.gif')
     unmount()
     expect(revoked).toEqual([])
+  })
+
+  it('draws the image at the origin of a 2d canvas', () => {
+    renderHook(() => useStillFrame('a.gif', true))
+    draw()
+    expect(contexts).toEqual(['2d'])
+    expect(drawn).toEqual([[loaders[0], 0, 0]])
+  })
+
+  it('has no frame, creates and revokes nothing without a src', () => {
+    const { result, unmount } = renderHook(() => useStillFrame(null, true))
+    expect(result.current).toBeNull()
+    expect(loaders).toEqual([])
+    unmount()
+    expect(created).toEqual([])
+    expect(revoked).toEqual([])
+  })
+
+  it('creates no URL for a blob delivered after unmount', () => {
+    const { unmount } = renderHook(() => useStillFrame('a.gif', true))
+    load()
+    unmount()
+    act(() => blobCallbacks[0]?.(new Blob(['x'])))
+    expect(created).toEqual([])
+    expect(revoked).toEqual([])
+  })
+
+  it('creates no URL for a blob of the previous src', () => {
+    const { result, rerender } = renderHook(
+      ({ src }) => useStillFrame(src, true),
+      { initialProps: { src: 'a.gif' } }
+    )
+    load()
+    rerender({ src: 'b.gif' })
+    act(() => blobCallbacks[0]?.(new Blob(['x'])))
+    expect(created).toEqual([])
+    expect(result.current).toBeNull()
+    expect(revoked).toEqual([])
+  })
+
+  it('still gives a frame when the canvas has no 2d context', () => {
+    HTMLCanvasElement.prototype.getContext = (() => null) as never
+    const { result } = renderHook(() => useStillFrame('a.gif', true))
+    draw()
+    expect(result.current).toBe('blob:still-1')
   })
 })
