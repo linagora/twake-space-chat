@@ -16,6 +16,7 @@ import {
 
 import { useDense } from '@/ds/Density/Density'
 import { CAN_HOVER } from '@/ds/hover'
+import { DarkMode } from '@/ds/icons'
 
 export function ProfileCard(props: BoxProps): ReactElement {
   return (
@@ -68,7 +69,7 @@ export function ProfileRow({
  * or an emoji in its place (« On holiday »: 🏖️).
  */
 export type ChoiceDot =
-  'success' | 'warning' | 'error' | 'disabled' | { emoji: string }
+  'success' | 'warning' | 'dnd' | 'disabled' | { emoji: string }
 
 export function ProfileChoice({
   value,
@@ -109,6 +110,26 @@ export function ProfileChoice({
                 }}
               >
                 {dot.emoji}
+              </Box>
+            ) : dot === 'dnd' ? (
+              <Box
+                component="span"
+                aria-hidden
+                data-testid="choice-dot-dnd"
+                sx={{
+                  width: 10,
+                  height: 10,
+                  display: 'inline-flex',
+                  flexShrink: 0,
+                  color: 'error.main',
+                  '& svg': {
+                    width: '100%',
+                    height: '100%',
+                    fill: 'currentColor'
+                  }
+                }}
+              >
+                <DarkMode />
               </Box>
             ) : (
               <Box

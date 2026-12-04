@@ -38,11 +38,13 @@ function PresenceDot({
 }): ReactElement {
   const state = !presence
     ? null
-    : presence.isOnline
-      ? 'online'
-      : presence.isAway
-        ? 'away'
-        : 'offline'
+    : presence.isDoNotDisturb
+      ? 'dnd'
+      : presence.isOnline
+        ? 'online'
+        : presence.isAway
+          ? 'away'
+          : 'offline'
   return (
     <PresenceBadge state={state} size={size}>
       {children}

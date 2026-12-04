@@ -3,7 +3,7 @@
 // « Contact info ». Decision: 60 characters at most, the field says so as
 // the fields of a poll do (a counter close to the cap, D344).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
@@ -104,6 +104,18 @@ describe('StatusDialog, the preset « Do not disturb » is the master rule', () 
       statusPreset: 'available',
       ...({ doNotDisturb: false } as object)
     })
+  })
+
+  // Clément, 2026-12-04: the moon is what the others see of Do not disturb
+  it('draws the moon, not the red dot, beside « Do not disturb »', () => {
+    renderDialog()
+
+    const label = preset('status.dnd').closest('label') as HTMLElement
+    expect(within(label).queryByTestId('choice-dot-error')).toBeNull()
+    expect(within(label).getByTestId('choice-dot-dnd')).toBeTruthy()
+    // The other presets keep their coloured dot
+    const away = preset('status.away').closest('label') as HTMLElement
+    expect(within(away).getByTestId('choice-dot-warning')).toBeTruthy()
   })
 
   it('shows « Do not disturb » when the master rule is on, whatever the device kept', async () => {

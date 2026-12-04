@@ -3784,7 +3784,7 @@ Clément: Do not disturb must cut the notifications and the calls, and stay afte
 - **One truth**: Do not disturb is the push rule `.m.rule.master` of the account (Matrix spec, push rules), enabled while on. The moon of the room list and the « Do not disturb » preset of « My status » read and write it; nothing is kept in the browser or in custom account data. It survives a reload, is the same on every tab and device, and follows a change made by another client.
 - **What it cuts**: the server sends no push (closed browser, other devices, the Flutter client too); the app shows no notification and no incoming call window or ring. If the rule cannot be read, the app rings: a call is never lost to an error.
 - **What it keeps**: mentions, unread counts, Activity and missed calls are computed as if the rule were off (`isShownMessage`, `missedCalls`).
-- **Not used**: the « busy » presence of MSC3026, abandoned on 2026-07-20 (matrix-spec-proposals#3026). The presence stays `unavailable`; the moon seen by the others comes in a later change (a profile field under `app.twake.chat.*`, MSC4133).
+- **Not used**: the « busy » presence of MSC3026, abandoned on 2026-07-20 (matrix-spec-proposals#3026). The presence is `unavailable`; the moon the others see is D893 (a profile field under `app.twake.chat.*`, MSC4133).
 - **Risk**: a « mute all » set in another client shows as Do not disturb here, it is the same rule; the mentions are silent too, as on iOS.
 
 ## D657. The call moves to an iframe of Meet, end-to-end encryption kept (asked by Clément, 2026-11-11; updates D30, D430, D571, D618)
@@ -4277,3 +4277,13 @@ only asked for after that sign-in.
 - **When the SSO session is gone**: the silent sign-in fails and the action shows its error toast; the user signs in again from the page, not from a popup.
 - **Matrix spec** (D418): not concerned, the Twake SSO is no Matrix API.
 - `src/adapters/drive/WorkplaceStack.ts`, `src/ui/useDrivePicker.tsx`.
+
+## D893. Do not disturb shows as a moon to the others (asked by Clément, 2026-12-04; completes D652)
+
+Clément: the presence dots must show a moon when Do not disturb is on, and the Matrix status must follow it.
+
+- **Published**: while the master rule is on (D652), the presence is `unavailable` (the status text kept) and the profile field `app.twake.chat.do_not_disturb` is `true` (MSC4133, stable in Matrix spec v1.16: `setExtendedProfileProperty`). Off: the field is deleted and the presence goes back to online if it was Do not disturb. `watchDoNotDisturbPresence` (`ChatApp.profile`, run by `LiveUpdates`) reads the rule at start and follows it, so a reload, another device or quiet hours (D764) keep the presence right.
+- **Read**: only for a person whose presence is `unavailable`: one more GET of the field for them alone. Online or offline: no moon, no GET. The poll compares the moon too.
+- **Matrix spec** (D418): a custom field under `app.twake.chat.*` of a stable MSC4133 route, no new event type.
+- **Risk**: the field is not pushed, the others read it on the presence poll (up to a minute); a server without MSC4133, or a refused read, shows no moon (away only).
+- `src/adapters/matrix/MatrixPresence.ts`, `doNotDisturbField.ts`, `src/application/useCases/doNotDisturbPresence.ts`.
