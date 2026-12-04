@@ -15,8 +15,13 @@ const INTENT: IntentDocument = {
 
 describe('TwakeDrivePicker', () => {
   it('is signed in only with an ID token of the SSO', async () => {
-    const startLogin = jest.fn(() => Promise.resolve())
     let idToken: string | null = null
+    const startLogin = jest.fn(() => {
+      idToken = 'id'
+      return Promise.resolve()
+    })
+    const realFetch = global.fetch
+    global.fetch = jest.fn(() => stackAnswer(TOKEN_EXCHANGE)) as never
     const picker = new TwakeDrivePicker(
       new WorkplaceStack(
         'https://{localpart}-drive.twake.app',
@@ -24,17 +29,15 @@ describe('TwakeDrivePicker', () => {
           getIdToken: () => idToken,
           getEmail: () => null,
           getWorkplaceFqdn: () => null,
-          startLoginInPopup: startLogin,
-          // No live SSO session: the sign-in goes on to the popup
-          startLoginSilently: () => Promise.reject(new Error('login_required'))
+          startLoginSilently: startLogin
         },
         'alice'
       )
     )
     expect(picker.isSignedIn()).toBe(false)
     await picker.signIn()
+    global.fetch = realFetch
     expect(startLogin).toHaveBeenCalled()
-    idToken = 'id'
     expect(picker.isSignedIn()).toBe(true)
   })
 
@@ -46,7 +49,6 @@ describe('TwakeDrivePicker', () => {
           getIdToken: () => null,
           getEmail: () => null,
           getWorkplaceFqdn: () => null,
-          startLoginInPopup: () => Promise.resolve(),
           startLoginSilently: () => Promise.reject(new Error('login_required'))
         },
         'alice'

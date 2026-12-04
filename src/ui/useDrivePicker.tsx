@@ -198,19 +198,22 @@ export function useDrivePicker(
           return
         }
         sessionStorage.setItem(REOPEN_KEY, roomId)
-        // Back from the SSO, the room reopens the picker; signed in by a
-        // popup (inside Twake Space, D39), the page is still here
+        // Back from the SSO, the room reopens the picker; signed in silently
+        // in a hidden frame (no popup), the page is still here. Without an
+        // SSO session the sign-in rejects: a toast, nothing to reopen
         picker
           .signIn()
           .then(() => {
             const isSignedIn = picker.isSignedIn()
-            if (isSignedIn) {
-              sessionStorage.removeItem(REOPEN_KEY)
-              open()
-            }
+            sessionStorage.removeItem(REOPEN_KEY)
+            if (isSignedIn) open()
+            else closeOnFailure()
             return isSignedIn
           })
-          .catch(() => undefined)
+          .catch(() => {
+            sessionStorage.removeItem(REOPEN_KEY)
+            closeOnFailure()
+          })
       }
     },
     dialog: (

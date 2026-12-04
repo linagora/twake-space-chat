@@ -19,9 +19,9 @@ export interface MailComposer {
   /** Signed in to the Twake SSO in this page: the stack takes its token. */
   isSignedIn: () => boolean
   /**
-   * Signs in to the Twake SSO as the picker of Drive does: a hidden frame,
-   * then a popup. Rejects when the user closes the popup or the browser
-   * blocks it.
+   * Signs in to the Twake SSO in a hidden frame, then exchanges its ID token
+   * for the token of the stack; never a popup (D892). Rejects when the user
+   * has no live SSO session.
    */
   signIn: () => Promise<void>
   /**
