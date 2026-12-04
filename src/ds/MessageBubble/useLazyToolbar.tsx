@@ -32,6 +32,45 @@ const cannotHover = (): boolean =>
   window.matchMedia(CANNOT_HOVER.replace('@media ', '')).matches
 
 /**
+ * The events of the row that tell the pointer and the focus: a finger held
+ * (a hybrid screen: a touch has no hover) must find the toolbar, whose « … »
+ * the long press opens (D634); the focus leaves only once it is out of the
+ * row (a menu, in a portal, has its own hold).
+ */
+function eventsOf(
+  ensure: () => void,
+  setPointed: (isPointed: boolean) => void,
+  setFocused: (isFocused: boolean) => void
+): RowEvents {
+  return {
+    onPointerDownCapture: event => {
+      if (event.pointerType !== 'mouse') ensure()
+    },
+    onPointerEnter: () => {
+      setPointed(true)
+    },
+    onPointerLeave: () => {
+      setPointed(false)
+    },
+    onFocus: () => {
+      setFocused(true)
+    },
+    onBlur: event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
+    }
+  }
+}
+
+/** The toolbar, told how to keep its message engaged when it is deferred. */
+function mounted(
+  toolbar: ReactNode,
+  isLazy: boolean,
+  hold: (isHeld: boolean) => void
+): ReactNode {
+  return isLazy ? <HoldEngaged value={hold}>{toolbar}</HoldEngaged> : toolbar
+}
+
+/**
  * The toolbar of a message, mounted for the message the reader is engaged
  * with: the pointer is on it, the keyboard on or in it, or a menu of its
  * toolbar is open. Until then `idleToolbar` fills its place.
@@ -59,7 +98,13 @@ export function useLazyToolbar(
   const [isPointed, setPointed] = useState(false)
   const [isFocused, setFocused] = useState(false)
   const [isHeld, hold] = useState(false)
-  const isEngaged = !isLazy || cannotHover() || isPointed || isFocused || isHeld
+  const isEngaged = [
+    !isLazy,
+    cannotHover(),
+    isPointed,
+    isFocused,
+    isHeld
+  ].includes(true)
   // At once, before the event goes on: a right click, or a finger, looks for
   // the « … » of the message in the same event
   const ensure = (): void => {
@@ -69,35 +114,8 @@ export function useLazyToolbar(
       })
   }
   return {
-    slot: !isLazy ? (
-      toolbar
-    ) : isEngaged ? (
-      <HoldEngaged value={hold}>{toolbar}</HoldEngaged>
-    ) : (
-      idleToolbar
-    ),
-    rowEvents: isLazy
-      ? {
-          // A finger held (a hybrid screen: a touch has no hover) must find
-          // the toolbar, whose « … » the long press opens (D634)
-          onPointerDownCapture: event => {
-            if (event.pointerType !== 'mouse') ensure()
-          },
-          onPointerEnter: () => {
-            setPointed(true)
-          },
-          onPointerLeave: () => {
-            setPointed(false)
-          },
-          onFocus: () => {
-            setFocused(true)
-          },
-          onBlur: event => {
-            if (!event.currentTarget.contains(event.relatedTarget))
-              setFocused(false)
-          }
-        }
-      : {},
+    slot: !isLazy || isEngaged ? mounted(toolbar, isLazy, hold) : idleToolbar,
+    rowEvents: isLazy ? eventsOf(ensure, setPointed, setFocused) : {},
     ensure
   }
 }
