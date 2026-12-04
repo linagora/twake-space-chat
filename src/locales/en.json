@@ -203,7 +203,9 @@
     "quoteUnavailable": "Message not loaded",
     "quotedMessage": "In reply to %{name}: %{text}",
     "replyTo": "Reply to %{name}",
-    "linkedMessage": { "open": "Open the message of %{name} in %{room}" },
+    "linkedMessage": {
+      "open": "Open the message of %{name} in %{room}"
+    },
     "roomCard": {
       "label": "Open the room %{name}",
       "labelNeutral": "Open the link",
@@ -538,11 +540,12 @@
   "security": {
     "banner": "You are signed in, but this device can't read your encrypted messages yet. Verify it to read them.",
     "verify": "Verify this device",
+    "dismiss": "Dismiss",
     "title": "Verify this device",
-    "explain": "Verifying proves this device is yours, so it can read your encrypted messages. Enter the recovery key of your account. It is never stored.",
-    "key": "Recovery key",
+    "explain": "Verifying proves this device is yours, so it can read your encrypted messages. Enter the recovery key or the Security Phrase of your account. It is never stored.",
+    "key": "Recovery key or Security Phrase",
     "submit": "Verify",
-    "invalid": "This is not the recovery key of your account.",
+    "invalid": "This is not the recovery key or the Security Phrase of your account.",
     "failed": "The verification failed, try again.",
     "done": "Device verified.",
     "noBackup": "Your account has no recovery key and no key backup. If no other device can verify this one, reset your identity.",

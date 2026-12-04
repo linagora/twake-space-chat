@@ -203,7 +203,9 @@
     "quoteUnavailable": "Tin nhắn chưa được tải",
     "quotedMessage": "Trả lời %{name}: %{text}",
     "replyTo": "Trả lời %{name}",
-    "linkedMessage": { "open": "Mở tin nhắn của %{name} trong %{room}" },
+    "linkedMessage": {
+      "open": "Mở tin nhắn của %{name} trong %{room}"
+    },
     "roomCard": {
       "label": "Mở phòng %{name}",
       "labelNeutral": "Mở liên kết",
@@ -538,11 +540,12 @@
   "security": {
     "banner": "Bạn đã đăng nhập, nhưng thiết bị này chưa thể đọc tin nhắn mã hóa của bạn. Hãy xác minh thiết bị để đọc chúng.",
     "verify": "Xác minh thiết bị này",
+    "dismiss": "Đóng",
     "title": "Xác minh thiết bị này",
-    "explain": "Việc xác minh chứng minh thiết bị này là của bạn, nhờ đó nó đọc được tin nhắn mã hóa của bạn. Nhập khóa khôi phục của tài khoản. Khóa không bao giờ được lưu.",
-    "key": "Khóa khôi phục",
+    "explain": "Việc xác minh chứng minh thiết bị này là của bạn, nhờ đó nó đọc được tin nhắn mã hóa của bạn. Nhập khóa khôi phục hoặc cụm từ bảo mật của tài khoản. Chúng không bao giờ được lưu.",
+    "key": "Khóa khôi phục hoặc cụm từ bảo mật",
     "submit": "Xác minh",
-    "invalid": "Đây không phải khóa khôi phục của tài khoản bạn.",
+    "invalid": "Đây không phải khóa khôi phục hay cụm từ bảo mật của tài khoản bạn.",
     "failed": "Xác minh không thành công, hãy thử lại.",
     "done": "Đã xác minh thiết bị.",
     "noBackup": "Tài khoản của bạn không có khóa khôi phục lẫn bản sao lưu khóa. Nếu không thiết bị nào khác xác minh được thiết bị này, hãy đặt lại danh tính.",

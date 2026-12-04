@@ -203,7 +203,9 @@
     "quoteUnavailable": "Nachricht nicht geladen",
     "quotedMessage": "Antwort auf %{name}: %{text}",
     "replyTo": "Antwort an %{name}",
-    "linkedMessage": { "open": "Nachricht von %{name} in %{room} öffnen" },
+    "linkedMessage": {
+      "open": "Nachricht von %{name} in %{room} öffnen"
+    },
     "roomCard": {
       "label": "Raum %{name} öffnen",
       "labelNeutral": "Link öffnen",
@@ -538,11 +540,12 @@
   "security": {
     "banner": "Sie sind angemeldet, aber dieses Gerät kann Ihre verschlüsselten Nachrichten noch nicht lesen. Verifizieren Sie es, um sie zu lesen.",
     "verify": "Dieses Gerät verifizieren",
+    "dismiss": "Schließen",
     "title": "Dieses Gerät verifizieren",
-    "explain": "Die Verifizierung beweist, dass dieses Gerät Ihnen gehört, damit es Ihre verschlüsselten Nachrichten lesen kann. Geben Sie den Wiederherstellungsschlüssel Ihres Kontos ein. Er wird nie gespeichert.",
-    "key": "Wiederherstellungsschlüssel",
+    "explain": "Die Verifizierung beweist, dass dieses Gerät Ihnen gehört, damit es Ihre verschlüsselten Nachrichten lesen kann. Geben Sie den Wiederherstellungsschlüssel oder die Sicherheitsphrase Ihres Kontos ein. Sie werden nie gespeichert.",
+    "key": "Wiederherstellungsschlüssel oder Sicherheitsphrase",
     "submit": "Verifizieren",
-    "invalid": "Das ist nicht der Wiederherstellungsschlüssel Ihres Kontos.",
+    "invalid": "Das ist weder der Wiederherstellungsschlüssel noch die Sicherheitsphrase Ihres Kontos.",
     "failed": "Die Verifizierung ist fehlgeschlagen, versuchen Sie es erneut.",
     "done": "Gerät verifiziert.",
     "noBackup": "Ihr Konto hat weder Wiederherstellungsschlüssel noch Schlüsselsicherung. Wenn kein anderes Gerät dieses verifizieren kann, setzen Sie Ihre Identität zurück.",

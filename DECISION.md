@@ -4294,6 +4294,18 @@ Clément: the presence dots must show a moon when Do not disturb is on, and the 
 - **Risk**: the field is not pushed, the others read it on the presence poll (up to a minute); a server without MSC4133, or a refused read, shows no moon (away only).
 - `src/adapters/matrix/MatrixPresence.ts`, `doNotDisturbField.ts`, `src/application/useCases/doNotDisturbPresence.ts`.
 
+## D894. Verify with the Security Phrase, and close the banner of an unverified device (reported by a tester of ng, 2026-12-04)
+
+A tester could not verify a device with what they had, and could not close the
+warning banner. On ng every failure of the last 30 days was `invalid_key`:
+the phrase of Element was refused, only the base58 recovery key was read.
+
+- **Key or phrase**: `normalizeKeyOrPhrase` reads 48 base58 characters (spaces removed) as a recovery key; anything else is a Security Phrase, trimmed only. The adapter derives the key of a phrase from the `m.pbkdf2` `passphrase` of the default secret storage key, as the Matrix spec defines it (Client-Server API, « Secret storage », key passphrase); another algorithm, or no passphrase, is `invalid_key`.
+- **Banner**: the warning of an unverified device has « Dismiss »; closed, it stays closed for that account on this device (`STORAGE_KEYS.verifyBannerDismissed`). The banner that shows a new recovery key to keep never closes.
+- **Settings › Security**: « Verify this device » while the device is not verified and the account has a key backup or a secret storage, so that the closed banner never takes away the way to verify.
+- **Matrix spec** (D418): follows it, no custom name on the server; the closed banner is a local browser key.
+- `src/domain/encryption.ts`, `src/adapters/matrix/MatrixEncryption.ts`, `src/ui/SecurityBanner.tsx`, `src/ui/SecuritySettings.tsx`.
+
 ## D895. A Broadcast stays read-only when the server rewrites its power levels (reported by Zoé Bellot, 2026-12-04; keeps D90)
 
 On matrix.linagora.com a new Broadcast came back with `users_default` 10 and

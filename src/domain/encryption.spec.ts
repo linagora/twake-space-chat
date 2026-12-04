@@ -1,16 +1,33 @@
 import {
   isNotificationService,
-  normalizeRecoveryKey,
+  normalizeKeyOrPhrase,
   undecryptableHelpKey
 } from './encryption'
 
-describe('normalizeRecoveryKey', () => {
-  it('removes the spaces and line breaks of a pasted key', () => {
-    expect(normalizeRecoveryKey(' EsTc  3jGq\nbn9a ')).toBe('EsTc3jGqbn9a')
+describe('normalizeKeyOrPhrase', () => {
+  const key = 'EsTc3jGqbn9aEsTc3jGqbn9aEsTc3jGqbn9aEsTc3jGqbn9a'
+
+  it('strips the spaces and line breaks of a recovery key pasted in groups', () => {
+    const groups = key.replace(/(.{4})(?=.)/g, '$1 ')
+    expect(
+      normalizeKeyOrPhrase(` ${groups.slice(0, 20)}\n${groups.slice(20)} `)
+    ).toBe(key)
   })
 
-  it('is null when the field is empty', () => {
-    expect(normalizeRecoveryKey('  \n ')).toBe(null)
+  it('keeps the inner spaces of a security phrase and trims its ends', () => {
+    expect(normalizeKeyOrPhrase('  correct horse battery staple \n')).toBe(
+      'correct horse battery staple'
+    )
+  })
+
+  it('treats a base58 string of 47 or 49 characters as a phrase', () => {
+    expect(normalizeKeyOrPhrase(key.slice(1))).toBe(key.slice(1))
+    expect(normalizeKeyOrPhrase(`${key}E`)).toBe(`${key}E`)
+  })
+
+  it('is null when the field is blank', () => {
+    expect(normalizeKeyOrPhrase('  \n ')).toBe(null)
+    expect(normalizeKeyOrPhrase('')).toBe(null)
   })
 })
 
