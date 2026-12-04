@@ -2,10 +2,10 @@
 // Two regressions of the lazy hover toolbar, found by a visual audit
 // (2026-12-04): a message with no action reserved the box of a toolbar, and
 // the toolbars piled up after right clicks.
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { aMessage, aRoom } from '@/test/builders'
-import { present } from '@/test/engageMessage'
+import { hoverOn, present } from '@/test/engageMessage'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
@@ -150,6 +150,89 @@ describe('right clicks do not pile toolbars up', () => {
     expect(
       screen.queryAllByRole('button', { name: 'chat.actions', hidden: true })
     ).toEqual([])
+  })
+})
+
+describe('a menu that closes with its focus inside leaves no toolbar behind', () => {
+  const toolbarButtons = (): HTMLElement[] =>
+    screen.queryAllByRole('button', { name: 'chat.reply', hidden: true })
+  const openByRightClick = (row: HTMLElement): void => {
+    fireEvent.contextMenu(row, { button: 2, clientX: 100, clientY: 100 })
+  }
+  const openByDots = (row: HTMLElement): void => {
+    hoverOn(present(row.querySelector<HTMLElement>('[data-message-hover]')))
+    fireEvent.click(within(row).getByTestId('message-more'))
+  }
+  const closeByEscape = (): void => {
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'Escape'
+    })
+  }
+  // The backdrop of the menu: a click outside it
+  const closeByClickOutside = (): void => {
+    const backdrop = document.querySelector('.MuiBackdrop-root')
+    fireEvent.click(present(backdrop))
+  }
+  const three = (): ReturnType<typeof aMessage>[] =>
+    ['a', 'b', 'c'].map((id, index) =>
+      aMessage({ id: `$${id}`, text: `message ${id}`, sentAt: index + 1 })
+    )
+  const opens: [string, (row: HTMLElement) => void][] = [
+    ['a right click', openByRightClick],
+    ['the « … » button', openByDots]
+  ]
+  const closes: [string, () => void][] = [
+    ['Escape', closeByEscape],
+    ['a click outside', closeByClickOutside]
+  ]
+
+  for (const [openName, open] of opens)
+    for (const [closeName, close] of closes)
+      it(`menu opened by ${openName}, closed by ${closeName}: focus was in the menu, and no message keeps its toolbar`, async () => {
+        render(three())
+
+        for (const index of [0, 1, 2]) {
+          open(present(rows()[index]))
+          await screen.findByRole('menu')
+          // The focus really went into the menu (its quick reaction), as in a browser
+          const popover = present(document.querySelector('.MuiPopover-root'))
+          await waitFor(() => {
+            expect(popover.contains(document.activeElement)).toBe(true)
+          })
+          act(() => {
+            close()
+          })
+          await waitFor(() => {
+            expect(screen.queryByRole('menu')).toBeNull()
+          })
+          // No blur or focusout is sent to the row by hand: the menu left with its focus
+        }
+
+        expect(toolbarButtons()).toEqual([])
+        expect(
+          screen.queryAllByRole('button', {
+            name: 'chat.actions',
+            hidden: true
+          })
+        ).toEqual([])
+      })
+
+  it('while the menu is open, the toolbar of its message stays', async () => {
+    render(three())
+    openByRightClick(present(rows()[1]))
+    await screen.findByRole('menu')
+
+    expect(toolbarButtons()).toHaveLength(1)
+  })
+
+  it('the keyboard focus on the row itself still mounts its toolbar', () => {
+    render(three())
+
+    act(() => {
+      present(rows()[2]).focus()
+    })
+
+    expect(toolbarButtons()).toHaveLength(1)
   })
 })
 
