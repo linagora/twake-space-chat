@@ -26,6 +26,10 @@ export function ParentSelect({
   onChange: (parent: string) => void
 }): ReactElement {
   const { t } = useI18n()
+  // One place draws a space, in the row and in the closed field
+  const labelOf = (entry: SpaceChoice): ReactElement => (
+    <SpaceLabel name={entry.room.name} avatarUrl={entry.room.avatarUrl} />
+  )
   return (
     <TextField
       select
@@ -39,6 +43,13 @@ export function ParentSelect({
         select: {
           // « No space » is the empty value: show it, not a blank
           displayEmpty: true,
+          // The select copies the chosen row into the closed field: « No space »
+          // would bring its empty logo slot (kept in the menu so names line
+          // up), so the field shows its name alone
+          renderValue: (selected: unknown) => {
+            const chosen = spaces.find(entry => entry.room.id === selected)
+            return chosen ? labelOf(chosen) : t('info.noSpace')
+          },
           SelectDisplayProps: {
             'data-testid': 'create-parent-select'
           } as object
@@ -57,7 +68,7 @@ export function ParentSelect({
           value={entry.room.id}
           data-testid="create-parent-space"
         >
-          <SpaceLabel name={entry.room.name} avatarUrl={entry.room.avatarUrl} />
+          {labelOf(entry)}
         </MenuItem>
       ))}
     </TextField>
