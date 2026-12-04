@@ -548,7 +548,9 @@ describe('ChatPane', () => {
         })
 
         await screen.findByTestId('space-open-info')
-        expect(screen.getByText(kind)).toBeTruthy()
+        // « Public · 3 members · 2 channels »: the dot stays with the item
+        // before it, so that the line wraps between items (SpaceCard)
+        expect(screen.getByText(`${kind} ·`)).toBeTruthy()
       }
     )
 
