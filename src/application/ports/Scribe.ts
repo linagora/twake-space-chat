@@ -7,7 +7,7 @@ import { type ScribePrompt } from '@/domain/scribe'
 export interface Scribe {
   /** Signed in to the Twake SSO in this page: the stack takes its token. */
   isSignedIn: () => boolean
-  /** Sends the user to the Twake SSO, or signs in in a popup. */
+  /** Signs in to the Twake SSO in a hidden frame, never a popup (D892). */
   signIn: () => Promise<void>
   /** The host of the stack that serves the AI; null while unknown. */
   host: () => string | null

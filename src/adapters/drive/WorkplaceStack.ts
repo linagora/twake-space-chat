@@ -6,9 +6,10 @@ export interface DriveSso {
   getIdToken: () => string | null
   getEmail: () => string | null
   getWorkplaceFqdn: () => string | null
-  /** The SSO in a popup: the page, and the text being written, stay. */
-  startLoginInPopup: () => Promise<void>
-  /** The SSO in a hidden frame; rejects when the user has no live session. */
+  /**
+   * The SSO in a hidden frame (`prompt=none`); rejects when the user has no
+   * live session. Never a popup (D892).
+   */
   startLoginSilently: () => Promise<void>
 }
 
@@ -61,23 +62,10 @@ export class WorkplaceStack {
     return this.#sdk?.status === 'ready' || this.#sso.getIdToken() !== null
   }
 
-  // Kept for the life of the page (a reload starts over).
-  #silentRefused = false
-
+  /** A fresh ID token by the hidden frame, exchanged at once: no popup (D892). */
   async signIn(): Promise<void> {
-    // After a refusal the fallback popup opened after an await and may have been blocked:
-    // the next click opens it at once, within the click.
-    if (this.#silentRefused) {
-      return this.#sso.startLoginInPopup()
-    }
-    // A popup with a live session would flash open and shut: try the hidden frame first.
-    try {
-      await this.#sso.startLoginSilently()
-      // eslint-disable-next-line no-restricted-syntax -- expected: no live session means the popup asks the user
-    } catch {
-      this.#silentRefused = true
-      return this.#sso.startLoginInPopup()
-    }
+    await this.#sso.startLoginSilently()
+    await this.sdk()
   }
 
   /** The URL of the stack; null while the workplace is unknown. */

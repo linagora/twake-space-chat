@@ -89,19 +89,21 @@ describe('TwakeTaskCreator', () => {
     )
   })
 
-  it('signs in as the Drive picker does: the hidden frame, then the popup', async () => {
-    const popup = jest.fn(() => Promise.resolve())
-    const silently = jest.fn(() => Promise.reject(new Error('login_required')))
+  it('signs in as the Drive picker does: the hidden frame, never a popup', async () => {
+    let idToken: string | null = null
+    const silently = jest.fn(() => {
+      idToken = 'id'
+      return Promise.resolve()
+    })
+    global.fetch = jest.fn(() => stackAnswer(TOKEN_EXCHANGE)) as never
 
     await creatorOf({
       ...sso,
-      getIdToken: () => null,
-      startLoginInPopup: popup,
+      getIdToken: () => idToken,
       startLoginSilently: silently
     }).signIn()
 
     expect(silently).toHaveBeenCalledTimes(1)
-    expect(popup).toHaveBeenCalledTimes(1)
   })
 
   it('refuses to show the form before the sign-in', async () => {
