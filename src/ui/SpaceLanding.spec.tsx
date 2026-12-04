@@ -20,6 +20,7 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { SpaceLanding } from './SpaceLanding'
 import { ChatAppProvider } from './chatAppContext'
 import { createPath } from './createPath'
+import { ToastHost } from './toasts'
 
 const mockNavigate = jest.fn()
 jest.mock('react-router', () => ({
@@ -97,6 +98,8 @@ interface Options {
   messages?: Record<string, ReturnType<typeof aMessage>[]>
   unread?: Record<string, number>
   onOpenInfo?: () => void
+  /** False: the room list does not know the joined channels yet. */
+  isListed?: boolean
 }
 
 function renderLanding(
@@ -107,7 +110,7 @@ function renderLanding(
   rooms.spaceChildren.set(SPACE, [...children])
   rooms.permissions.set(SPACE, permissionsOf(options.permissions ?? {}))
   const known = children
-    .filter(child => child.isJoined)
+    .filter(child => child.isJoined && options.isListed !== false)
     .map(child =>
       aRoom({ id: child.roomId, name: child.name, parentSpaceIds: [SPACE] })
     )
@@ -148,6 +151,7 @@ function renderLanding(
           isOpenToAll={options.isOpenToAll ?? false}
           onOpenInfo={options.onOpenInfo ?? (() => undefined)}
         />
+        <ToastHost />
       </ChatAppProvider>
     </QueryClientProvider>
   )
@@ -165,6 +169,13 @@ describe('SpaceLanding', () => {
     const landing = screen.getByTestId('space-landing')
     expect(await screen.findByTestId('space-channel')).toBeTruthy()
     expect(landing.textContent).toContain('General')
+  })
+
+  it('gives the channel rows no menu of the room list', async () => {
+    renderLanding([channel])
+
+    await screen.findByTestId('space-channel')
+    expect(screen.queryByTestId('room-row-menu')).toBeNull()
   })
 
   it('shows no channels section in a space without any', async () => {
@@ -335,10 +346,11 @@ describe('SpaceLanding', () => {
       const rows = within(section).getAllByTestId('space-joinable-channel')
       expect(rows).toHaveLength(1)
       expect(section.textContent).toContain('space.channels.joinable 1')
-      expect(rows[0]?.textContent).toContain('Ideas')
-      expect(rows[0]?.textContent).toContain('Where we plan the roadmap')
-      expect(rows[0]?.textContent).toContain('7')
-      expect(within(rows[0]!).getByTestId('space-join').textContent).toContain(
+      const row = within(section).getByTestId('space-joinable-channel')
+      expect(row.textContent).toContain('Ideas')
+      expect(row.textContent).toContain('Where we plan the roadmap')
+      expect(row.textContent).toContain('7')
+      expect(within(row).getByTestId('space-join').textContent).toContain(
         'space.join'
       )
       expect(
@@ -368,6 +380,67 @@ describe('SpaceLanding', () => {
           `/rooms/${encodeURIComponent(joinable.roomId)}`
         )
       })
+    })
+
+    it('opens no room and tells the user when the join is refused', async () => {
+      const rooms = renderLanding([joinable])
+      rooms.failWith('forbidden')
+
+      fireEvent.click(await screen.findByTestId('space-join'))
+
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      expect(mockNavigate).not.toHaveBeenCalled()
+      expect(rooms.joined).toEqual([])
+    })
+
+    it('lets the user try « Join » again after a refusal', async () => {
+      const rooms = renderLanding([joinable])
+      rooms.failWith('forbidden')
+
+      const button = await screen.findByTestId('space-join')
+      fireEvent.click(button)
+      await screen.findByRole('alert')
+
+      await waitFor(() => {
+        expect((button as HTMLButtonElement).disabled).toBe(false)
+      })
+    })
+
+    it('joins once when « Join » is clicked again while the first join is pending', async () => {
+      const rooms = renderLanding([joinable])
+      let finish: () => void = () => undefined
+      const pending = new Promise<void>(resolve => {
+        finish = resolve
+      })
+      const saveJoin = rooms.saveJoin.bind(rooms)
+      jest.spyOn(rooms, 'saveJoin').mockImplementation(async (...args) => {
+        await pending
+        return saveJoin(...args)
+      })
+
+      const button = await screen.findByTestId('space-join')
+      fireEvent.click(button)
+      fireEvent.click(button)
+      finish()
+
+      await waitFor(() => {
+        expect(mockNavigate).toHaveBeenCalledTimes(1)
+      })
+      expect(rooms.joined).toEqual([joinable.roomId])
+    })
+  })
+
+  describe('a joined channel the room list does not know yet', () => {
+    it('shows as a row with its name, and a click opens it', async () => {
+      renderLanding([channel], { isListed: false })
+
+      const row = await screen.findByTestId('space-channel')
+      expect(row.textContent).toContain('General')
+      fireEvent.click(row)
+
+      expect(mockNavigate).toHaveBeenCalledWith(
+        `/rooms/${encodeURIComponent(channel.roomId)}`
+      )
     })
   })
 })
