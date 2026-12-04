@@ -7,22 +7,14 @@ import {
   useEffect,
   useRef,
   useState,
-  type FocusEvent,
-  type PointerEvent,
-  type ReactNode
+  useSyncExternalStore,
+  type ReactNode,
+  type RefObject
 } from 'react'
 import { flushSync } from 'react-dom'
 
 import { CANNOT_HOVER } from '../hover'
-
-/** What the row of a message listens to; spread on it. */
-interface RowEvents {
-  onPointerDownCapture: (event: PointerEvent<HTMLElement>) => void
-  onPointerEnter: (event: PointerEvent<HTMLElement>) => void
-  onPointerLeave: () => void
-  onFocus: (event: FocusEvent<HTMLElement>) => void
-  onBlur: (event: FocusEvent<HTMLElement>) => void
-}
+import { isEngagedRow, point, subscribeEngaged } from './engagedMessage'
 
 /** Tells the message that something of its toolbar (a menu) is open. */
 const HoldEngaged = createContext<(isHeld: boolean) => void>(() => undefined)
@@ -32,110 +24,63 @@ const cannotHover = (): boolean =>
   typeof window.matchMedia === 'function' &&
   window.matchMedia(CANNOT_HOVER.replace('@media ', '')).matches
 
-/** The focus is in the row: the DOM says it, not a remembered event. */
-const hasFocusIn = (row: HTMLElement | null): boolean =>
-  row?.contains(row.ownerDocument.activeElement) === true
-
-/** The pointer is on the row, or the focus in it. */
-const isEngagedIn = (row: HTMLElement | null): boolean =>
-  row?.matches(':hover') === true || hasFocusIn(row)
-
-/**
- * The events of the row that tell the pointer and the focus: a finger held
- * (a hybrid screen: a touch has no hover) must find the toolbar, whose « … »
- * the long press opens (D634). React sends the focus of a portal (a menu) to
- * the row too: only a focus whose element is in the row's DOM counts.
- */
-function eventsOf(
-  rowRef: { current: HTMLElement | null },
-  ensure: () => void,
-  setEngaged: (isEngaged: boolean) => void
-): RowEvents {
-  return {
-    onPointerDownCapture: event => {
-      rowRef.current = event.currentTarget
-      if (event.pointerType !== 'mouse') ensure()
-    },
-    onPointerEnter: event => {
-      rowRef.current = event.currentTarget
-      setEngaged(true)
-    },
-    onPointerLeave: () => {
-      setEngaged(hasFocusIn(rowRef.current))
-    },
-    onFocus: event => {
-      rowRef.current = event.currentTarget
-      if (event.currentTarget.contains(event.target)) setEngaged(true)
-    },
-    onBlur: event => {
-      const row = event.currentTarget
-      if (row.contains(event.target) && !row.contains(event.relatedTarget))
-        setEngaged(row.matches(':hover'))
-    }
-  }
-}
-
-/** The toolbar, told how to keep its message engaged when it is deferred. */
-function mounted(
-  toolbar: ReactNode,
-  isLazy: boolean,
-  hold: (isHeld: boolean) => void
-): ReactNode {
-  return isLazy ? <HoldEngaged value={hold}>{toolbar}</HoldEngaged> : toolbar
-}
+/** A message whose toolbar is always there listens to nothing. */
+const subscribeNothing = (): (() => void) => () => undefined
 
 /**
  * The toolbar of a message, mounted for the message the reader is engaged
  * with: the pointer is on it, the keyboard on or in it, or a menu of its
  * toolbar is open. Until then `idleToolbar` fills its place.
  *
- * How it works: two states. `isEngaged` is set by the events of the row
- * (pointer enter, focus inside it) and, when one of them ends (pointer leave,
- * focus out of the row, a menu closed), read again from the DOM: `:hover`
- * and `document.activeElement`. Remembered flags went stale when an event
- * never came (no pointerleave under a menu backdrop, no blur when a focused
- * menu item unmounts). `isHeld` is set through `HoldEngaged`, which the
- * toolbar calls while a menu is open (drawn in a portal, where the pointer
- * and the focus leave the row). Without `idleToolbar` (or a toolbar), or on a screen that cannot
- * hover (a finger long-presses the message, D634), the toolbar is always
- * there and `rowEvents` is empty. `ensure` mounts it at once, for a right
- * click or a finger that has not been preceded by a hover.
+ * How it works: which message the pointer and the focus are on is one value
+ * for the whole page (`engagedMessage`, native events delegated to the
+ * document); each message subscribes with `useSyncExternalStore` and asks
+ * « is it me? », so a move re-renders the message left and the one entered,
+ * never the list. `isHeld` is set through `HoldEngaged`, which the toolbar
+ * calls while a menu is open (drawn in a portal, where the pointer and the
+ * focus leave the row). Without `idleToolbar` (or a toolbar), or on a screen
+ * that cannot hover (a finger long-presses the message, D634), the toolbar is
+ * always there. `ensure` mounts it at once, for a right click that has not
+ * been preceded by a hover.
  *
- * Used by: MessageBubble.
+ * Used by: MessageBubble, which puts `rowRef` on the row marked `data-message`.
  */
 export function useLazyToolbar(
   toolbar: ReactNode,
   idleToolbar: ReactNode
 ): {
   slot: ReactNode
-  rowEvents: Partial<RowEvents>
+  rowRef: RefObject<HTMLElement | null>
   ensure: () => void
 } {
-  // A toolbar that renders nothing (null, false) leaves the slot empty, as before
-  const isLazy = idleToolbar !== undefined && Boolean(toolbar)
-  const [isEngagedNow, setEngaged] = useState(false)
-  const [isHeld, setHeld] = useState(false)
-  const rowRef = useRef<HTMLElement | null>(null)
+  const hasToolbar = idleToolbar !== undefined && Boolean(toolbar)
   // Asked once per message, not at every render
   const [isTouch] = useState(cannotHover)
-  // When the hold ends, no event tells where the pointer and the focus went
-  // meanwhile (a backdrop hid the row, the focused menu item unmounted)
-  const hold = (isHeld: boolean): void => {
-    setHeld(isHeld)
-    if (!isHeld) setEngaged(isEngagedIn(rowRef.current))
-  }
-  const isEngaged = [!isLazy, isTouch, isEngagedNow, isHeld].includes(true)
-  // At once, before the event goes on: a right click, or a finger, looks for
-  // the « … » of the message in the same event
+  const isLazy = hasToolbar && !isTouch
+  const [isHeld, setHeld] = useState(false)
+  const rowRef = useRef<HTMLElement | null>(null)
+  const isEngagedNow = useSyncExternalStore(
+    isLazy ? subscribeEngaged : subscribeNothing,
+    () => isEngagedRow(rowRef.current)
+  )
+  const isMounted = !isLazy || isEngagedNow || isHeld
+  // At once, before the event goes on: a right click looks for the « … » of
+  // the message in the same event (nothing renders when it is pointed already)
   const ensure = (): void => {
-    if (!isEngaged)
-      flushSync(() => {
-        setEngaged(true)
-      })
+    flushSync(() => {
+      point(rowRef.current)
+    })
   }
+  // No toolbar (null, false) is never wrapped: the slot stays empty
+  const shown = isMounted ? toolbar : idleToolbar
   return {
-    slot: !isLazy || isEngaged ? mounted(toolbar, isLazy, hold) : idleToolbar,
-    rowEvents: isLazy ? eventsOf(rowRef, ensure, setEngaged) : {},
+    slot:
+      hasToolbar && isMounted ? (
+        <HoldEngaged value={setHeld}>{toolbar}</HoldEngaged>
+      ) : (
+        shown
+      ),
+    rowRef,
     ensure
   }
 }
@@ -150,6 +95,8 @@ export function useHoldEngaged(isHeld: boolean): void {
   const hold = useContext(HoldEngaged)
   useEffect(() => {
     if (!isHeld) return
+    // The menu covers the page: the pointer is on it, not on the message
+    point(null)
     hold(true)
     return () => {
       hold(false)

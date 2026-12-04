@@ -382,7 +382,7 @@ function MessageBubbleView({
       aria-checked={selection?.isChecked}
       aria-label={label ?? `${author}, ${time}`}
       tabIndex={-1}
-      {...lazy.rowEvents}
+      ref={lazy.rowRef}
       data-selected={selection?.isChecked ? true : undefined}
       // Capture: a link or a button inside ticks the message, nothing else
       onClickCapture={
