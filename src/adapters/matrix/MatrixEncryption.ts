@@ -3,6 +3,7 @@ import {
   CryptoEvent,
   type CryptoApi,
   decodeRecoveryKey,
+  deriveRecoveryKeyFromPassphrase,
   DecryptionKeyDoesNotMatchError,
   type GeneratedSecretStorageKey
 } from 'matrix-js-sdk/lib/crypto-api'
@@ -117,12 +118,8 @@ export class MatrixEncryption implements Encryption {
     const deviceId = this.#client.getDeviceId()
     if (!crypto || !deviceId) return { ok: false, error: 'request_failed' }
 
-    let key: Uint8Array
-    try {
-      key = decodeRecoveryKey(recoveryKey)
-    } catch {
-      return { ok: false, error: 'invalid_key' }
-    }
+    const key = await this.#keyFromText(recoveryKey)
+    if (key === null) return { ok: false, error: 'invalid_key' }
 
     this.#recoveryKey.hold(key)
     try {
@@ -208,6 +205,33 @@ export class MatrixEncryption implements Encryption {
     if (await storage.getDefaultKeyId()) return
     const { keyId } = await this.#findOpenedStorageKey(key)
     if (keyId !== null) await this.#saveDefaultStorageKey(keyId)
+  }
+
+  /**
+   * The key bytes of what the user typed: a recovery key, or else the
+   * Security Phrase of the default secret storage key (`m.pbkdf2` only).
+   */
+  async #keyFromText(text: string): Promise<Uint8Array | null> {
+    try {
+      return decodeRecoveryKey(text)
+      // eslint-disable-next-line no-restricted-syntax -- expected: not a recovery key, so a phrase, if the account has one
+    } catch {
+      // see above
+    }
+    try {
+      const [, info] = (await this.#client.secretStorage.getKey()) ?? []
+      const phrase = info?.passphrase
+      if (phrase?.algorithm !== 'm.pbkdf2') return null
+      return await deriveRecoveryKeyFromPassphrase(
+        text,
+        phrase.salt,
+        phrase.iterations,
+        phrase.bits ?? 256
+      )
+      // eslint-disable-next-line no-restricted-syntax -- expected: a failed derivation or read is a key that does not open
+    } catch {
+      return null
+    }
   }
 
   /**
