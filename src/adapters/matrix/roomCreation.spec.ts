@@ -176,7 +176,7 @@ describe('buildCreateRoomOptions of a Broadcast', () => {
     ])
   })
 
-  it('opens an open Broadcast to anyone, at its address, with its public page', () => {
+  it('opens an open Broadcast to anyone, at its address, listed, readable, with no public page', () => {
     const options = buildCreateRoomOptions(page('open'))
 
     expect(String(options.preset)).toBe('public_chat')
@@ -186,13 +186,9 @@ describe('buildCreateRoomOptions of a Broadcast', () => {
         type: EventType.RoomHistoryVisibility,
         state_key: '',
         content: { history_visibility: 'world_readable' }
-      },
-      {
-        type: 'app.twake.chat.public_page',
-        state_key: '',
-        content: { enabled: true }
       }
     ])
+    expect(String(options.visibility)).toBe('public')
   })
 
   it('lets followers react only when the Broadcast allows it', () => {

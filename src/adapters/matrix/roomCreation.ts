@@ -84,7 +84,7 @@ function powerLevelsOverride(
   }
 }
 
-/** The state of a Broadcast: its public page and its access (D90, D178). */
+/** The state of a Broadcast: its access and history; no public page until its owner turns it on (D896). */
 function pageState(
   page: NewPage | undefined
 ): NonNullable<ICreateRoomOpts['initial_state']> {
@@ -97,12 +97,6 @@ function pageState(
             type: EventType.RoomHistoryVisibility,
             state_key: '',
             content: { history_visibility: 'world_readable' }
-          },
-          // The creator chose a public page (D178)
-          {
-            type: PUBLIC_PAGE_STATE_TYPE,
-            state_key: '',
-            content: { enabled: true }
           }
         ]
       : []),

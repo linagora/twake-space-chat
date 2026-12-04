@@ -520,7 +520,7 @@
       "public": "Public",
       "help": "Public: anyone can join. On request: an administrator approves each request.",
       "encrypted": "An encrypted room can't be public or listed.",
-      "pageOn": "The public web page is on: the room stays public and listed.",
+      "pageOn": "The public web page is on: the room stays public.",
       "other": "Members of a space can join. This isn't changed here.",
       "listed": "In directory",
       "listedHelp": "Anyone can find this room in the public directory."
@@ -598,10 +598,10 @@
     },
     "page": {
       "access": "Who can follow",
-      "open": "Anyone, with a public web page",
+      "open": "Anyone can follow",
       "invite": "Only people I invite",
       "approval": "Anyone, after an administrator approves",
-      "address": "Address of the public page",
+      "address": "Address",
       "addressHelp": "Lowercase letters, digits and dashes",
       "reactions": "Followers can react to posts",
       "invalidAddress": "The address takes lowercase letters, digits and dashes only.",

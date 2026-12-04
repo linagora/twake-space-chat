@@ -520,7 +520,7 @@
       "public": "Public",
       "help": "Public : tout le monde peut rejoindre. Sur demande : un administrateur accepte chaque demande.",
       "encrypted": "Un salon chiffré ne peut être ni public ni dans l’annuaire.",
-      "pageOn": "La page web publique est activée : le salon reste public et dans l’annuaire.",
+      "pageOn": "La page web publique est activée : le salon reste public.",
       "other": "Les membres d’un espace peuvent rejoindre. Ce n’est pas modifié ici.",
       "listed": "Dans l’annuaire",
       "listedHelp": "Tout le monde peut trouver ce salon dans l’annuaire public."
@@ -598,10 +598,10 @@
     },
     "page": {
       "access": "Qui peut s'abonner",
-      "open": "Tout le monde, avec une page web publique",
+      "open": "Tout le monde peut suivre",
       "invite": "Seulement les personnes que j'invite",
       "approval": "Tout le monde, après accord d’un administrateur",
-      "address": "Adresse de la page publique",
+      "address": "Adresse",
       "addressHelp": "Lettres minuscules, chiffres et tirets",
       "reactions": "Les abonnés peuvent réagir aux publications",
       "invalidAddress": "L'adresse ne prend que des lettres minuscules, des chiffres et des tirets.",

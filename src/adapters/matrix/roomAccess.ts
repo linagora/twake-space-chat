@@ -89,15 +89,11 @@ export function changeRoomPublicPage(
   roomId: string,
   enabled: boolean
 ): Promise<Result<RoomManagementError>> {
-  const visibility = enabled ? Visibility.Public : Visibility.Private
-  // The page and the room directory go together (D388). Turned on, the room
-  // is listed first; turned off, the page goes first: a failure halfway
-  // never leaves a page on a room out of the directory
-  return attempt(async () => {
-    if (enabled) await client.setRoomDirectoryVisibility(roomId, visibility)
-    await client.sendStateEvent(roomId, PUBLIC_PAGE_STATE_TYPE, { enabled }, '')
-    if (!enabled) await client.setRoomDirectoryVisibility(roomId, visibility)
-  })
+  // The page and the room directory are apart (D896); D388 still keeps the
+  // room public while its page is on (join rule, in the UI)
+  return attempt(() =>
+    client.sendStateEvent(roomId, PUBLIC_PAGE_STATE_TYPE, { enabled }, '')
+  )
 }
 
 export async function joinRoom(

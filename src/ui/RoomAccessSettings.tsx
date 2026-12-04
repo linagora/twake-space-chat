@@ -99,8 +99,7 @@ export function RoomAccessSettings({
             <ToggleRow
               label={t('info.access.listed')}
               help={t('info.access.listedHelp')}
-              checked={isListed || hasPublicPage}
-              disabled={hasPublicPage}
+              checked={isListed}
               data-testid="edit-room-listed"
               onChange={onListed}
             />

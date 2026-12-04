@@ -53,7 +53,7 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
     expect(stateOf(buildCreateRoomOptions(room))).toEqual([])
   })
 
-  it('makes an open Broadcast public, readable by anyone, at its address (D90)', () => {
+  it('makes an open Broadcast public, listed, readable by anyone, at its address, without a public page (D90)', () => {
     const options = buildCreateRoomOptions({
       name: 'Le Figaro',
       topic: '',
@@ -71,13 +71,8 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
         type: 'm.room.history_visibility',
         state_key: '',
         content: { history_visibility: 'world_readable' }
-      },
-      // The creator chose a public page (D178); only an owner may change it
-      {
-        type: 'app.twake.chat.public_page',
-        state_key: '',
-        content: { enabled: true }
       }
+      // no public page by default (2026-12-04): the owner turns it on later
     ])
     const levels = options.power_level_content_override as {
       events_default?: number
@@ -990,10 +985,9 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
   })
 })
 
-describe('MatrixRoomManagement.saveRoomPublicPage (D388)', () => {
+describe('MatrixRoomManagement.saveRoomPublicPage (room directory apart, 2026-12-04)', () => {
   const switched = async (
-    enabled: boolean,
-    { directoryRefuses = false } = {}
+    enabled: boolean
   ): Promise<{ result: unknown; calls: string[] }> => {
     const fake = createClient({
       baseUrl: 'https://matrix.twake.app',
@@ -1004,9 +998,6 @@ describe('MatrixRoomManagement.saveRoomPublicPage (D388)', () => {
       .spyOn(fake, 'setRoomDirectoryVisibility')
       .mockImplementation(async (_, visibility) => {
         calls.push(`directory ${visibility}`)
-        if (directoryRefuses) {
-          throw new MatrixError({ errcode: 'M_FORBIDDEN' }, 403)
-        }
         return Promise.resolve({})
       })
     jest
@@ -1024,24 +1015,17 @@ describe('MatrixRoomManagement.saveRoomPublicPage (D388)', () => {
     return { result, calls }
   }
 
-  it('lists the room in the directory, then turns the page on', async () => {
+  it('turns the page on without touching the directory', async () => {
     await expect(switched(true)).resolves.toEqual({
       result: { ok: true },
-      calls: ['directory public', 'app.twake.chat.public_page true']
+      calls: ['app.twake.chat.public_page true']
     })
   })
 
-  it('turns the page off, then takes the room out of the directory', async () => {
+  it('turns the page off without taking the room out of the directory', async () => {
     await expect(switched(false)).resolves.toEqual({
       result: { ok: true },
-      calls: ['app.twake.chat.public_page false', 'directory private']
-    })
-  })
-
-  it('leaves the page off when the directory refuses the room', async () => {
-    await expect(switched(true, { directoryRefuses: true })).resolves.toEqual({
-      result: { ok: false, error: 'forbidden' },
-      calls: ['directory public']
+      calls: ['app.twake.chat.public_page false']
     })
   })
 })

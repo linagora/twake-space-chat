@@ -79,7 +79,7 @@ async function chooseSpace(name: string): Promise<void> {
   fireEvent.click(await screen.findByRole('option', { name }))
 }
 
-async function chooseAccess(label: string): Promise<void> {
+async function chooseAccess(label: string | RegExp): Promise<void> {
   fireEvent.mouseDown(screen.getByTestId('create-page-access-select'))
   fireEvent.click(await screen.findByRole('option', { name: label }))
 }
@@ -141,8 +141,22 @@ describe('the title and the fields of each kind', () => {
     show('page')
     await chooseAccess('Only people I invite')
     expect(screen.queryByTestId('create-page-address')).toBeNull()
-    await chooseAccess('Anyone, with a public web page')
+    await chooseAccess(/^Anyone(?!.*(approves|web page))/)
     expect(screen.getByTestId('create-page-address')).toBeTruthy()
+  })
+
+  it('a new open Broadcast does not promise a public web page, it is turned on later', async () => {
+    show('page')
+    fireEvent.mouseDown(screen.getByTestId('create-page-access-select'))
+    const options = await screen.findAllByRole('option')
+    expect(options.map(o => o.textContent).join(' | ')).not.toMatch(
+      /web page/i
+    )
+    fireEvent.click(options[0] as HTMLElement)
+    await chooseAccess(/^Anyone(?!.*(approves|web page))/)
+    expect(
+      screen.queryByRole('textbox', { name: /public page/i })
+    ).toBeNull()
   })
 
   it('a form is submitted by its « Create » button, which is a submit', () => {

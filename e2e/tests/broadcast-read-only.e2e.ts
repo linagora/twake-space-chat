@@ -11,6 +11,7 @@ import { openRoom, openRoomEdit, showRoomInfo, signIn } from './flows'
 import {
   aliceBroadcastBobJoined,
   createRoom,
+  findRoomId,
   login,
   putRoomState,
   readRoomState
@@ -68,4 +69,36 @@ test('a moderator who cannot set the canonical alias is not offered « In direct
     timeout: 30_000
   })
   await expect(screen.getByTestId('edit-room-listed')).toHaveCount(0)
+})
+
+// D896: open access ("Anyone can follow") no longer turns the public page on
+test('a Broadcast made open has no public page: no link, its switch off, « In directory » free', async fixtures => {
+  const { screen } = fixtures
+  const name = `Open no page ${String(Date.now())}`
+  await signIn(fixtures, 'alice')
+
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-page').click()
+  await screen.getByTestId('create-name').fill(name)
+  await screen.getByTestId('create-submit').click()
+  await expect(screen.getByTestId('create-submit')).toHaveCount(0, {
+    timeout: 30_000
+  })
+  const roomId = await findRoomId(name)
+  await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
+
+  await showRoomInfo(fixtures)
+  await expect(screen.getByTestId('info-back')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('page-link')).toHaveCount(0)
+  await expect(screen.getByTestId('info-public-link')).toHaveCount(0)
+
+  await openRoomEdit(fixtures)
+  const pageSwitch = screen.getByTestId('channel-public-page')
+  await expect(pageSwitch).toBeVisible({ timeout: 30_000 })
+  await expect(pageSwitch).not.toBeChecked()
+  const listed = screen.getByTestId('edit-room-listed')
+  await expect(listed).toBeVisible()
+  await expect(listed).toBeEnabled()
 })
