@@ -709,7 +709,14 @@
     "public": "Public space",
     "private": "Private space",
     "invite": "Invite people",
-    "channels": "Channels of the space",
+    "channels": {
+      "title": "Channels of the space",
+      "joined": "Your channels · %{smart_count}",
+      "joinable": "To join · %{smart_count}"
+    },
+    "channelCount": "%{smart_count} channel |||| %{smart_count} channels",
+    "addDescription": "Add a description",
+    "join": "Join",
     "markRead": "Mark all as read"
   },
   "session": {

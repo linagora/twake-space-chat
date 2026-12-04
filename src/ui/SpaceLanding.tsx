@@ -1,8 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
-import { useLocation, useNavigate } from 'react-router'
 
-import { Icon, Peoples, PersonAdd, Setting } from '@linagora/twake-icons'
+import { Icon, PersonAdd, Setting } from '@linagora/twake-icons'
 import { Button } from '@linagora/twake-mui'
 
 import { type RoomInfo } from '@/domain/message'
@@ -11,17 +10,16 @@ import { SpaceCard } from '@/ds/SpaceCard/SpaceCard'
 
 import { AddMembersDialog } from './AddMembersDialog'
 import { PersonAvatar } from './PersonAvatar'
-import { SpaceChannels } from './SpaceChannels'
+import { SpaceChannelLists } from './SpaceChannelLists'
 import { useChatApp } from './chatAppContext'
-import { createPath } from './createPath'
 import { chatKeys, membersQuery, permissionsQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /**
  * What a space shows in place of a conversation (D170): a space is no
  * conversation, its channels are. Its name, who may come in, what it is for,
- * the three things to do there (invite, make a channel, open its info) and
- * its channels, where the conversations are.
+ * what to do there (invite, open its info) and its channels as a list, those
+ * of the user and those to join, where the conversations are.
  */
 export function SpaceLanding({
   info,
@@ -36,8 +34,6 @@ export function SpaceLanding({
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
-  const { pathname } = useLocation()
   const [isAdding, setIsAdding] = useState(false)
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, info.roomId)
@@ -45,6 +41,13 @@ export function SpaceLanding({
   const { data: members = [] } = useQuery(
     membersQuery(app, accountKey, info.roomId)
   )
+  const { data: children = [] } = useQuery({
+    queryKey: chatKeys.spaceChildren(accountKey, info.roomId),
+    queryFn: () => app.rooms.fetchSpaceChildren(info.roomId)
+  })
+  const channelCount = children.filter(
+    child => child.isJoined || child.isJoinable
+  ).length
   return (
     <>
       <SpaceCard
@@ -54,8 +57,13 @@ export function SpaceLanding({
         name={info.name}
         kind={t(isOpenToAll ? 'space.public' : 'space.private')}
         isOpenToAll={isOpenToAll}
-        members={t('info.members', { smart_count: info.memberCount })}
+        stats={`${t('info.members', { smart_count: info.memberCount })} · ${t('space.channelCount', { smart_count: channelCount })}`}
         description={info.description}
+        addDescription={
+          permissions?.canEditSettings
+            ? { label: t('space.addDescription'), onClick: onOpenInfo }
+            : undefined
+        }
         actions={
           <>
             {permissions?.canInvite ? (
@@ -70,20 +78,6 @@ export function SpaceLanding({
                 {t('space.invite')}
               </Button>
             ) : null}
-            {permissions?.canAddChildren ? (
-              <Button
-                variant="contained"
-                startIcon={<Icon icon={Peoples} size={16} />}
-                data-testid="space-create-channel"
-                onClick={() => {
-                  void navigate(
-                    createPath('group', pathname, { parent: info.roomId })
-                  )
-                }}
-              >
-                {t('create.new.group')}
-              </Button>
-            ) : null}
             <IconAction
               label={t('info.show')}
               color="primary"
@@ -95,7 +89,11 @@ export function SpaceLanding({
           </>
         }
       >
-        <SpaceChannels spaceId={info.roomId} />
+        <SpaceChannelLists
+          spaceId={info.roomId}
+          channels={children}
+          canAddChildren={permissions?.canAddChildren === true}
+        />
       </SpaceCard>
       {isAdding ? (
         <AddMembersDialog

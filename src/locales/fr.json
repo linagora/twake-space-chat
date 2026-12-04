@@ -709,7 +709,14 @@
     "public": "Espace public",
     "private": "Espace privé",
     "invite": "Inviter des personnes",
-    "channels": "Canaux de l’espace",
+    "channels": {
+      "title": "Canaux de l’espace",
+      "joined": "Vos canaux · %{smart_count}",
+      "joinable": "À rejoindre · %{smart_count}"
+    },
+    "channelCount": "%{smart_count} canal |||| %{smart_count} canaux",
+    "addDescription": "Ajouter une description",
+    "join": "Rejoindre",
     "markRead": "Tout marquer comme lu"
   },
   "session": {

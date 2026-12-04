@@ -76,7 +76,7 @@ function spaceAvatar(
  * list hands it primitives and one stable `actions` object, so a row draws
  * again only when what it shows changed.
  *
- * Used by: RoomList.
+ * Used by: RoomList, SpaceChannels.
  */
 export const RoomListRow = memo(function RoomListRow({
   entry,
@@ -94,7 +94,9 @@ export const RoomListRow = memo(function RoomListRow({
   roomCount,
   canCreateIn = false,
   voice,
-  actions
+  actions,
+  testId = 'room-row',
+  hasMenu = true
 }: {
   entry: RoomListEntry
   depth: number
@@ -118,6 +120,10 @@ export const RoomListRow = memo(function RoomListRow({
   canCreateIn?: boolean
   voice?: CallView
   actions: RoomListRowActions
+  /** The test id of the row: the page of a space names its own. */
+  testId?: string
+  /** False where the actions of the room list have no place (a space page). */
+  hasMenu?: boolean
 }): ReactElement {
   const { t, lang } = useI18n()
   const { room } = entry
@@ -143,7 +149,7 @@ export const RoomListRow = memo(function RoomListRow({
     : depth > 0 && (mainCount > 0 || hasMention)
   return (
     <RoomRow
-      data-testid="room-row"
+      data-testid={testId}
       name={name}
       query={query}
       time={time}
@@ -192,7 +198,7 @@ export const RoomListRow = memo(function RoomListRow({
         )
       }
       menu={
-        isSelecting ? undefined : (
+        isSelecting || !hasMenu ? undefined : (
           <RoomRowMenu
             entry={entry}
             onSelect={() => {

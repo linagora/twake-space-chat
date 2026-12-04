@@ -709,7 +709,14 @@
     "public": "Không gian công khai",
     "private": "Không gian riêng tư",
     "invite": "Mời mọi người",
-    "channels": "Các kênh của không gian",
+    "channels": {
+      "title": "Các kênh của không gian",
+      "joined": "Kênh của bạn · %{smart_count}",
+      "joinable": "Có thể tham gia · %{smart_count}"
+    },
+    "channelCount": "%{smart_count} kênh",
+    "addDescription": "Thêm mô tả",
+    "join": "Tham gia",
     "markRead": "Đánh dấu tất cả đã đọc"
   },
   "session": {
