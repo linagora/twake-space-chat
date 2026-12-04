@@ -28,6 +28,7 @@ import { type RoomInfo } from '@/domain/message'
 import { type Message } from '@/domain/message'
 import { messageLink } from '@/domain/permalink'
 import { aMessage, aRoom } from '@/test/builders'
+import { hoverOn } from '@/test/engageMessage'
 import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
@@ -192,6 +193,8 @@ const settle = (): Promise<void> =>
 
 /** The menu of the « … » of the message, open. */
 async function openMenu(): Promise<void> {
+  // The toolbar is mounted for the message the pointer is on
+  hoverOn(await screen.findByTestId('message'))
   const more = await screen.findByTestId('message-more')
   // The assistant of the user is read by then
   await settle()
@@ -327,6 +330,7 @@ describe('« Create a task » on a message', () => {
       renderPane({ message, bot: BOT })
       await settle()
 
+      hoverOn(await screen.findByTestId('message'))
       const more = screen.queryByTestId('message-more')
       if (more) fireEvent.click(more, { detail: 1 })
       await settle()

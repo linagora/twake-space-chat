@@ -48,6 +48,7 @@ import {
   setUpChatPaneSpec,
   typeInto
 } from '@/test/chatPaneSpec'
+import { hoverOn } from '@/test/engageMessage'
 import { type InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryPresence } from '@/test/fakes/InMemoryPresence'
 import { formatShortDate } from '@/ui/format'
@@ -547,7 +548,9 @@ describe('ChatPane', () => {
         })
 
         await screen.findByTestId('space-open-info')
-        expect(screen.getByText(kind)).toBeTruthy()
+        // « Public · 3 members · 2 channels »: the dot stays with the item
+        // before it, so that the line wraps between items (SpaceCard)
+        expect(screen.getByText(`${kind} ·`)).toBeTruthy()
       }
     )
 
@@ -2262,6 +2265,7 @@ describe('the toasts of the messages', () => {
       messages: [aMessage({ id: '$1', text: 'hello there' })]
     })
     await screen.findByText('hello there')
+    hoverOn(await screen.findByTestId('message'))
     fireEvent.click(await screen.findByTestId('message-more'))
     const item = await screen.findByTestId('message-copy-link')
     // The time of the toast is counted from here
