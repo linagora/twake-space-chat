@@ -13,7 +13,10 @@ import { Box, keyframes, useTheme } from '@linagora/twake-mui'
 
 import { TILE_MORE } from '@/ds/AlbumGrid/AlbumGrid'
 import { useShort } from '@/ds/Density/Density'
-import { HoverReactionsHost } from '@/ds/MessageToolbar/MessageToolbar'
+import {
+  HoverReactionsHost,
+  moveAmongButtons
+} from '@/ds/MessageToolbar/MessageToolbar'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { useMenuAtPointer } from '@/ds/menuAtPointer'
 import { messageText } from '@/ds/text'
@@ -40,6 +43,7 @@ import {
   type Quote
 } from './ReplyQuote'
 import { SelectionCheck } from './SelectionCheck'
+import { useLazyToolbar } from './useLazyToolbar'
 
 /** A stronger tint that settles on the highlight: the eye finds the message after a jump. */
 const settling = keyframes({ from: { opacity: 1 }, to: { opacity: 0 } })
@@ -129,6 +133,14 @@ export interface MessageBubbleProps {
    */
   toolbar?: ReactNode
   /**
+   * What fills the place of `toolbar` while the message is not engaged with
+   * (the pointer on it, the keyboard on or in it, a menu of the toolbar open):
+   * the toolbar is mounted then and not before, so that a long timeline
+   * carries one at most. Of the same size as the toolbar, so that nothing
+   * moves when it comes. Absent: the toolbar is always mounted.
+   */
+  idleToolbar?: ReactNode
+  /**
    * Short screen: the seen avatars, in the place of the toolbar, which
    * replaces them while the message is hovered or focused.
    */
@@ -208,6 +220,7 @@ function MessageBubbleView({
   editedLabel,
   beforeTime,
   toolbar,
+  idleToolbar,
   seen,
   reactions,
   isPinned = false,
@@ -224,7 +237,13 @@ function MessageBubbleView({
   bubbleRef: RefObject<HTMLElement | null>
 }): ReactElement {
   const theme = useTheme()
-  const menuAtPointer = useMenuAtPointer(findMore)
+  const lazy = useLazyToolbar(toolbar, idleToolbar)
+  // A right click with no hover before mounts the toolbar, whose « … » opens
+  // the menu: the toolbar must be there when the menu is looked for
+  const menuAtPointer = useMenuAtPointer(root => {
+    lazy.ensure()
+    return findMore(root)
+  })
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
   // On the right: the avatar and the name are not drawn
@@ -363,6 +382,7 @@ function MessageBubbleView({
       aria-checked={selection?.isChecked}
       aria-label={label ?? `${author}, ${time}`}
       tabIndex={-1}
+      ref={lazy.rowRef}
       data-selected={selection?.isChecked ? true : undefined}
       // Capture: a link or a button inside ticks the message, nothing else
       onClickCapture={
@@ -377,13 +397,19 @@ function MessageBubbleView({
       // A message being ticked has no menu of its own: a right click does
       // nothing, never the menu of the browser, whose « Save image as »
       // cannot fetch the address of the image (D759). On the row itself: its
-      // content is inert, so the event never reaches the bubble
+      // content is inert, so the event never reaches the bubble. Otherwise a
+      // right click on the message opens the menu of its « … » under the
+      // pointer (D171, D234); a text selected before the click keeps the
+      // menu of the browser, a link with a menu of its own (a phone number)
+      // keeps that one; an event from a portal (the viewer, a menu) keeps
+      // the browser menu. On the row, so that the whole message answers
+      onMouseDownCapture={menuAtPointer.onMouseDownCapture}
       onContextMenu={
         selection
           ? event => {
               event.preventDefault()
             }
-          : undefined
+          : menuAtPointer.onContextMenu
       }
       onKeyDown={
         selection
@@ -505,12 +531,6 @@ function MessageBubbleView({
         data-testid="message-hover"
         // A checkbox holds no control: links and buttons are off
         inert={selection ? true : undefined}
-        // A right click on the message opens the menu of its « … » under the
-        // pointer (D171, D234); a text selected before the click keeps the
-        // menu of the browser, a link with a menu of its own (a phone number)
-        // keeps that one; an event from a portal (the viewer, a menu) keeps
-        // the browser menu
-        {...menuAtPointer}
         sx={{
           display: 'flex',
           gap: 1,
@@ -551,7 +571,7 @@ function MessageBubbleView({
             avatarSize={AVATAR_SIZE}
             slot={
               <ToolbarSlot
-                toolbar={toolbar}
+                toolbar={lazy.slot}
                 onRight={false}
                 seen={undefined}
                 floating={FLOATING}
@@ -714,7 +734,11 @@ function MessageBubbleView({
                     </ThreadSlot>
                   ) : null}
                 </Box>
-                <ToolbarSlot toolbar={toolbar} seen={seen} onRight={onRight} />
+                <ToolbarSlot
+                  toolbar={lazy.slot}
+                  seen={seen}
+                  onRight={onRight}
+                />
               </Box>
               {footer ? (
                 <Box
@@ -848,6 +872,7 @@ function ToolbarSlot({
         <Box
           data-message-toolbar
           data-testid="message-toolbar"
+          onKeyDown={moveAmongButtons}
           sx={{
             gridArea: '1 / 1',
             minWidth: TOOLBAR_SIZE,

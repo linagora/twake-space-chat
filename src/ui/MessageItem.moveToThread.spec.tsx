@@ -20,6 +20,7 @@ import { type ChatApp } from '@/app/createChatApp'
 import { type Message } from '@/domain/message'
 import { type ThreadSummary } from '@/domain/thread'
 import { aMessage, aRoom, aThread } from '@/test/builders'
+import { hoverOn } from '@/test/engageMessage'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 import { withToasts } from '@/test/withToasts'
@@ -141,6 +142,8 @@ function renderReply({
 
 /** Opens the « … » menu of the message; its « Copy link » shows it is open. */
 async function openMenu(): Promise<void> {
+  // The toolbar is mounted for the message the pointer is on
+  hoverOn(await screen.findByRole('article'))
   await act(async () => {
     fireEvent.click(await screen.findByTestId('message-more'), { detail: 1 })
     await Promise.resolve()

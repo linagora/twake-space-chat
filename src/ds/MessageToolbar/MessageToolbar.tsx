@@ -72,6 +72,27 @@ export const KEY_STEPS: Record<
   End: (_index, count) => count - 1
 }
 
+/**
+ * The arrows, Home and End move the keyboard between the buttons of the pill
+ * beside a message (Reply, « … »), as in a toolbar. A key from a menu opened
+ * from it (a portal, which React still bubbles here) is left alone.
+ *
+ * Used by: MessageBubble, on the place of the toolbar.
+ */
+export function moveAmongButtons(event: KeyboardEvent<HTMLElement>): void {
+  const step = KEY_STEPS[event.key]
+  if (!step || hasCommandModifier(event)) return
+  const buttons = Array.from(
+    event.currentTarget.querySelectorAll<HTMLElement>('button')
+  )
+  const index = buttons.indexOf(event.target as HTMLElement)
+  if (index < 0) return
+  event.preventDefault()
+  // The arrows of the toolbar are not those of the timeline
+  event.stopPropagation()
+  buttons[step(index, buttons.length)]?.focus()
+}
+
 export type HoverAlign = 'left' | 'right' | 'bubble' | 'safe-bubble'
 
 /** A ref to the box of the bubble of a message, which `MessageBubble`
