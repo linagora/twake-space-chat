@@ -4332,3 +4332,20 @@ turns it on.
 - **Matrix spec** (D418): not concerned, `app.twake.chat.public_page` is ours.
 - Open Broadcasts made before keep their page on.
 - `src/adapters/matrix/roomCreation.ts`, `roomAccess.ts`, `src/ui/RoomAccessSettings.tsx`.
+
+## D897. A reply in a thread dates its room in the list (reported on ng, 2026-12-04)
+
+The room list ranked a room by the last message of its main timeline only: a
+reply in a thread left the room where it was, while its unread count grew.
+Reproduced on ng: a thread reply in a direct room left it 43rd, dated three
+days before.
+
+- **Now**: the date that orders the list (`lastActivityAt`) is the newest of
+  the last message of the main timeline and the last reply of each thread
+  the client holds (`findLastActivityTs`), with the same filters (a shown or
+  deleted message, never from an ignored person).
+- **Not changed**: the line under the name stays the last message of the main
+  timeline; a reaction, an edit or a state event still never moves a room.
+- **Limit**: a thread the client has not loaded does not count until the sync
+  brings one of its replies.
+- **Matrix spec** (D418): `m.thread` relations of the spec, nothing new.

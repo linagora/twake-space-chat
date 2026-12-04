@@ -497,6 +497,26 @@ export function findLastMessage(
 }
 
 /**
+ * Time of the latest message of the room, a reply in a thread included: the
+ * list ranks by it, the preview stays the last message of the main timeline.
+ */
+export function findLastActivityTs(
+  room: Room,
+  last: MatrixEvent | undefined,
+  isIgnored: (userId: string) => boolean = () => false
+): number | undefined {
+  const isListed = (event: MatrixEvent): boolean =>
+    (isShownMessage(event) || isDeletedMessage(event)) &&
+    !isIgnored(event.getSender() ?? '')
+  const times = room
+    .getThreads()
+    .map(thread => thread.lastReply(isListed)?.getTs())
+  if (last) times.push(last.getTs())
+  const known = times.filter((ts): ts is number => ts !== undefined)
+  return known.length > 0 ? Math.max(...known) : undefined
+}
+
+/**
  * The last reaction of someone else to a message of the user, sent after
  * `after` (the last message of the room): the list shows it in its place.
  */
