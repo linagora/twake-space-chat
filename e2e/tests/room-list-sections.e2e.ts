@@ -154,6 +154,36 @@ test('a folded space counts the unread of its rooms', async fixtures => {
   )
 })
 
+test('« Mark as read » on a folded space reads its rooms', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const space = `Read space ${stamp}`
+  const leaf = `Read leaf ${stamp}`
+  await putInSpace(space, await createRoom(leaf, 'Unread in a space'))
+  await signIn(fixtures, 'alice', { sections: true })
+  const row = screen.getByTestId('room-row').filter({ hasText: space })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  await screen
+    .getByRole('button', { name: `Hide the rooms of ${space}` })
+    .click()
+  // Folded, its summary tells of the unread of its rooms
+  await expect(row).toContainText('1 unread')
+
+  await screen.getByRole('button', { name: `Options of ${space}` }).click()
+  await screen.getByTestId('mark-read').click()
+
+  await expect(row).not.toContainText('unread', { timeout: 30_000 })
+  await screen
+    .getByRole('button', { name: `Show the rooms of ${space}` })
+    .click()
+  await expect(
+    screen
+      .getByTestId('room-row')
+      .filter({ hasText: leaf })
+      .getByRole('img', { name: /unread message/ })
+  ).toHaveCount(0)
+})
+
 // Bob, 2026-11-09: the count of a folded space stands right beside its
 // chevron, one group « [25] ⌄ », the count first; open, nothing beside it
 test('a folded space shows its count right beside its chevron, and none once open', async fixtures => {

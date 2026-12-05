@@ -21,12 +21,15 @@ type BulkAction = 'mark_read' | 'mute' | 'favourite' | 'leave'
  */
 export function RoomSelectionBar({
   roomIds,
+  spaceIds,
   canLeave,
   allMuted,
   onDone,
   onLeft
 }: {
   roomIds: readonly string[]
+  /** The ticked spaces: Mark as read reads every room of each. */
+  spaceIds: readonly string[]
   /** False when a direct message is ticked: it is never left (D109). */
   canLeave: boolean
   /** Every ticked room is muted: the button unmutes them. */
@@ -111,7 +114,11 @@ export function RoomSelectionBar({
             disabled={count === 0}
             data-testid="bulk-mark-read"
             onClick={() => {
-              run('mark_read', id => app.rooms.markRoomAsRead(id, 'pointer'))
+              run('mark_read', id =>
+                spaceIds.includes(id)
+                  ? app.rooms.markSpaceAsRead(id, 'pointer')
+                  : app.rooms.markRoomAsRead(id, 'pointer')
+              )
             }}
           >
             {t('rooms.markRead')}
