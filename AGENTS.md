@@ -409,7 +409,10 @@ The browser may close the IndexedDB of the origin under the running client, and 
 `startMatrixChat` starts the Rust crypto: the keys live in IndexedDB
 (`useIndexedDB: false` only in tests), encrypted with a key kept beside the
 session (D218, `storageKey`): it stops a copy of the IndexedDB files, not a
-copy of the whole profile. A device whose store has no key (an old clear one)
+copy of the whole profile. The page reads and makes that key, never the
+shared worker: WebKit cannot keep a `CryptoKey` in a shared worker
+(`SharedSessionTab.readStoreKey` / `createStoreKey` of the tab that starts the
+account, D899); a key that cannot be saved is reported. A device whose store has no key (an old clear one)
 moves to a new device once its key backup is up to date (`rekeyDevice`); it
 is never opened with a key, nor wiped under the same device id. A store that
 is not the one the server knows for the device (`DEVICE_KEYS_DIVERGED`, D282)

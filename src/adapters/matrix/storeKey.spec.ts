@@ -1,5 +1,14 @@
-import { createStoreKey, type SessionVault } from './persistentSession'
-import { chooseStoreKey, cryptoStoreExists, deriveSearchKey } from './storeKey'
+import {
+  createStoreKey,
+  readStoreKey,
+  type SessionVault
+} from './persistentSession'
+import {
+  chooseStoreKey,
+  type StoreKeySource,
+  cryptoStoreExists,
+  deriveSearchKey
+} from './storeKey'
 
 const makeVault = (): SessionVault => {
   const items = new Map<string, unknown>()
@@ -16,6 +25,10 @@ const makeVault = (): SessionVault => {
   }
 }
 const DEVICE = { homeserverUrl: 'https://h', userId: '@a:h', deviceId: 'D' }
+const sourceOf = (vault: SessionVault): StoreKeySource => ({
+  read: () => readStoreKey(vault, DEVICE),
+  create: () => createStoreKey(vault, DEVICE)
+})
 
 describe('chooseStoreKey', () => {
   it('makes a key for a device with no store, then gives the same one', async () => {
@@ -25,8 +38,8 @@ describe('chooseStoreKey', () => {
       moveToNewDevice: jest.fn()
     }
 
-    const first = await chooseStoreKey(vault, DEVICE, old)
-    const second = await chooseStoreKey(vault, DEVICE, old)
+    const first = await chooseStoreKey(sourceOf(vault), old)
+    const second = await chooseStoreKey(sourceOf(vault), old)
 
     expect(first).toMatchObject({ kind: 'key' })
     expect(second).toEqual(first)
@@ -37,7 +50,7 @@ describe('chooseStoreKey', () => {
     const vault = makeVault()
     const moveToNewDevice = jest.fn().mockResolvedValue(true)
 
-    const choice = await chooseStoreKey(vault, DEVICE, {
+    const choice = await chooseStoreKey(sourceOf(vault), {
       storeExists: () => Promise.resolve(true),
       moveToNewDevice
     })
@@ -46,7 +59,7 @@ describe('chooseStoreKey', () => {
     expect(moveToNewDevice).toHaveBeenCalledTimes(1)
     // No key was made for the old device
     expect(
-      await chooseStoreKey(vault, DEVICE, {
+      await chooseStoreKey(sourceOf(vault), {
         storeExists: () => Promise.resolve(false),
         moveToNewDevice
       })
@@ -56,7 +69,7 @@ describe('chooseStoreKey', () => {
   it('keeps the old clear store, with no key, when the backup lags', async () => {
     const vault = makeVault()
 
-    const choice = await chooseStoreKey(vault, DEVICE, {
+    const choice = await chooseStoreKey(sourceOf(vault), {
       storeExists: () => Promise.resolve(true),
       moveToNewDevice: () => Promise.resolve(false)
     })
@@ -68,7 +81,7 @@ describe('chooseStoreKey', () => {
     const vault = makeVault()
     const key = await createStoreKey(vault, DEVICE)
 
-    const choice = await chooseStoreKey(vault, DEVICE, {
+    const choice = await chooseStoreKey(sourceOf(vault), {
       storeExists: () => Promise.resolve(true),
       moveToNewDevice: jest.fn()
     })

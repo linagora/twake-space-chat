@@ -4,6 +4,7 @@
 // the first tab that signs an account in starts its client, the next ones
 // find it running.
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
+import { type StoreKeyDevice } from '@/adapters/matrix/persistentSession'
 import { setSdkErrorSink } from '@/adapters/matrix/quietLogger'
 import { type Calls } from '@/application/ports/Calls'
 import { type DiagnosticContext } from '@/application/ports/Diagnostics'
@@ -87,6 +88,12 @@ export interface SharedSessionTab {
   openSsoFallback(url: string): Promise<void>
   /** Reports an error of the worker to the error reporting of the page. */
   report(error: Error, context: DiagnosticContext): Promise<void>
+  /**
+   * The key of the keys store, read or made in the page: a WebKit shared
+   * worker cannot keep the CryptoKey that wraps it (D899).
+   */
+  readStoreKey(device: StoreKeyDevice): Promise<Uint8Array | null>
+  createStoreKey(device: StoreKeyDevice): Promise<Uint8Array | null>
 }
 
 interface Running {
@@ -171,7 +178,9 @@ function watchStore(): void {
 
 async function startRunning(
   credentials: MatrixCredentials,
-  options: StartOptions
+  options: StartOptions,
+  /** The tab that starts it: it reads and makes the key of the store. */
+  tab: SharedSessionTab
 ): Promise<Running> {
   const { userId } = credentials
   watchStore()
@@ -208,7 +217,12 @@ async function startRunning(
       liveKitUrl: options.liveKitUrl,
       suggestionsUserId: options.suggestionsUserId ?? null,
       openRoomId: options.openRoomId ?? null,
-      diagnostics
+      diagnostics,
+      // Made only here, under the lock: two tabs never make two
+      storeKey: {
+        read: () => tab.readStoreKey(credentials),
+        create: () => tab.createStoreKey(credentials)
+      }
     })
   } catch (error) {
     lock.release()
@@ -329,7 +343,7 @@ function serveTab(port: MessagePort): void {
       }
       let start = starting.get(userId)
       if (!start) {
-        start = startRunning(credentials, options).finally(() => {
+        start = startRunning(credentials, options, remoteTab).finally(() => {
           starting.delete(userId)
         })
         starting.set(userId, start)
