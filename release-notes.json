@@ -1,4 +1,4 @@
 {
-  "en": "- Safari no longer signs you out when you reload the page or come back to it.\n- Your encrypted messages stay readable on Safari after a restart.\n- On Safari, you sign in once more after this update, then you stay signed in.\n- A start that fails to save its key is now reported instead of passing in silence.",
-  "fr": "- Safari ne vous déconnecte plus quand vous rechargez la page ou y revenez.\n- Vos messages chiffrés restent lisibles sur Safari après un redémarrage.\n- Sur Safari, vous vous reconnectez une dernière fois après cette mise à jour, puis vous restez connecté.\n- Un démarrage qui n'enregistre pas sa clé est maintenant signalé au lieu de passer en silence."
+  "en": "- In the « All on the left » layout, a reply now shows the message it answers above the name, joined to the avatar.\n- A message with a thread now shows a compact button with the faces, the number of replies and the time of the last one.\n- Hover the thread button to see « View thread ».",
+  "fr": "- Dans la disposition « Tous à gauche », une réponse montre le message auquel elle répond au-dessus du nom, relié à l'avatar.\n- Un message avec un fil montre un bouton compact avec les visages, le nombre de réponses et l'heure de la dernière.\n- Au survol du bouton de fil, « Voir le fil » apparaît."
 }
