@@ -91,8 +91,8 @@ function ShortcutRecorder({
   action: ShortcutAction
   bindings: ShortcutBindings
   layout: KeyboardLayout | undefined
-  /** Saved or given up: the keyboard goes back to « Change ». */
-  onDone: () => void
+  /** Saved or given up: the row stops recording. */
+  onDone: (outcome: 'saved' | 'cancelled') => void
   /** The keyboard went elsewhere: given up, without moving it. */
   onLeave: () => void
 }): ReactElement {
@@ -107,7 +107,7 @@ function ShortcutRecorder({
     event.preventDefault()
     event.stopPropagation()
     if (event.key === 'Escape') {
-      onDone()
+      onDone('cancelled')
       return
     }
     // With what it printed: the browser keys are refused by that character
@@ -123,7 +123,7 @@ function ShortcutRecorder({
       action,
       input: 'keyboard'
     })
-    onDone()
+    onDone('saved')
   }
   return (
     <TextField
@@ -151,13 +151,13 @@ function ShortcutRecorder({
 /**
  * Fixed widths, the same on every row whatever it shows: the key (or the
  * recorder in its place), then « Change » and « Reset » (the widest pair,
- * German, takes 207 px). Nothing in a row depends on whether « Reset » shows
- * or the row records, so every row breaks at the same widths: one line on a
- * desktop, the controls under the name below about 600 px, the buttons under
- * the key on a 320 px phone (288 px: no key slot fits beside both buttons).
+ * German, takes 207 px). Every row breaks at the same widths: one line on a
+ * desktop, the controls under the name together below about 600 px, the
+ * buttons under the key on a 320 px phone.
  */
-const KEY_SLOT = '10rem'
+const KEY_SLOT = '11.25rem'
 const ACTIONS = '14rem'
+const CONTROLS = `min(100%, calc(${KEY_SLOT} + ${ACTIONS} + var(--twake-spacing)))`
 
 /** One action: its name, its key or the recorder, « Change », « Reset ». */
 function ShortcutRow({
@@ -176,11 +176,14 @@ function ShortcutRow({
 }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
-  // « Change » stays on screen while recording: the keyboard comes back to it
   const change: RefObject<HTMLButtonElement | null> = useRef(null)
-  const backToChange = (): void => {
+  const startedByKeyboard = useRef(false)
+  const finishRecording = (outcome: 'saved' | 'cancelled'): void => {
     onRecord(false)
-    change.current?.focus()
+    // Saving with a key press would give Change a focus ring even when
+    // recording was started with a pointer. Return focus for keyboard users.
+    if (startedByKeyboard.current || outcome === 'cancelled')
+      change.current?.focus()
   }
   const shortcut = bindings[action]
   return (
@@ -194,35 +197,36 @@ function ShortcutRow({
     >
       {/* Never narrower than its words (RU, DE on a phone): the key and the
           buttons wrap under it rather than over it */}
-      <Stack basis="12rem">
+      <Stack basis="11.5rem">
         <Typography variant="body2">{t(`shortcuts.${action}`)}</Typography>
       </Stack>
       {/* One group that wraps under the name as a whole: every row puts its
           controls in the same place, recording or not */}
-      <Stack direction="row" align="center" wrap gap={1}>
-        {/* The recorder fills the slot and its helper text wraps in it
-            rather than widening it (RU at 320 px) */}
-        {/* From 10 rem, wider for the longest key (« Ctrl + Alt + Shift +
-            PageDown »): « Change » wraps under it, never goes beneath it */}
-        <Stack basis={KEY_SLOT}>
+      <Stack direction="row" align="center" wrap gap={1} width={CONTROLS}>
+        <Stack width={`min(100%, ${KEY_SLOT})`}>
           {isRecording ? (
             <ShortcutRecorder
               action={action}
               bindings={bindings}
               layout={layout}
-              onDone={backToChange}
+              onDone={finishRecording}
               onLeave={() => {
                 onRecord(false)
               }}
             />
           ) : (
             <Typography variant="body2" component="span">
-              <Kbd>{formatShortcut(shortcut, IS_MAC, layout)}</Kbd>
+              <Kbd wrap>{formatShortcut(shortcut, IS_MAC, layout)}</Kbd>
             </Typography>
           )}
         </Stack>
         {/* Reset after Change: Change never moves with it */}
-        <Stack direction="row" align="center" gap={1} width={ACTIONS}>
+        <Stack
+          direction="row"
+          align="center"
+          gap={1}
+          width={`min(100%, ${ACTIONS})`}
+        >
           <Button
             ref={change}
             size="small"
@@ -230,8 +234,16 @@ function ShortcutRow({
             data-testid={`shortcut-change-${action}`}
             // The visible word first, then which action (WCAG label in name)
             aria-label={`${t('shortcuts.change')}: ${t(`shortcuts.${action}`)}`}
-            onClick={() => {
-              onRecord(true)
+            onMouseDown={event => {
+              // Keep the recorder focused until this click can cancel it.
+              // A blur before the click would close it and turn this into an open.
+              if (isRecording && event.button === 0) event.preventDefault()
+            }}
+            onClick={event => {
+              if (!isRecording)
+                startedByKeyboard.current =
+                  inputOf(event.nativeEvent) === 'keyboard'
+              onRecord(!isRecording)
             }}
           >
             {t('shortcuts.change')}
@@ -281,18 +293,20 @@ export function ShortcutsSettings(): ReactElement {
   return (
     <Stack gap={1.5}>
       <SettingHelper>{t('shortcuts.help')}</SettingHelper>
-      {SHORTCUT_ACTIONS.map(action => (
-        <ShortcutRow
-          key={action}
-          action={action}
-          bindings={bindings}
-          layout={layout}
-          isRecording={recording === action}
-          onRecord={isOn => {
-            setRecording(isOn ? action : null)
-          }}
-        />
-      ))}
+      <Stack gap={2.5}>
+        {SHORTCUT_ACTIONS.map(action => (
+          <ShortcutRow
+            key={action}
+            action={action}
+            bindings={bindings}
+            layout={layout}
+            isRecording={recording === action}
+            onRecord={isOn => {
+              setRecording(isOn ? action : null)
+            }}
+          />
+        ))}
+      </Stack>
     </Stack>
   )
 }
