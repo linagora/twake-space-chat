@@ -4,17 +4,14 @@
 // author in bold, the quoted text cut by an ellipsis, as wide as the row. No
 // pill: no background, no outline, no rounded box, no padding that shifts it.
 // With bubbles the ghost pill stays (MessageBubble.reply.spec.tsx).
+// 2026-12-07 (accepted design UG1C3sNohy7E9KMyKpDzsh): in a flat row the arrow
+// gives way to the small avatar of the quoted author and the line stands above
+// the header (MessageBubble.flatQuoteAbove.spec.tsx).
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import { reachesWith, styleRules } from '@/test/cssRules'
 import { renderWithTheme } from '@/test/renderWithTheme'
-import {
-  ARROW,
-  hiddenWords,
-  nameOf,
-  shownWords,
-  styleUp
-} from '@/test/replyQuote'
+import { hiddenWords, nameOf, shownWords, styleUp } from '@/test/replyQuote'
 
 import { MessageBubble, type MessageBubbleProps } from './MessageBubble'
 
@@ -54,9 +51,9 @@ const NONE = ['', 'none', '0px', '0']
 const CLEAR = ['', 'transparent', 'rgba(0, 0, 0, 0)']
 
 describe('the reply quote of a flat row (All on the left)', () => {
-  it('is one line: the arrow, the quoted author, then the quoted text', () => {
+  it('is one line: the quoted author, then the quoted text, with no arrow', () => {
     render()
-    expect(shownWords(quote())).toBe(`${ARROW} Bob ${QUOTED}`)
+    expect(shownWords(quote())).toBe(`Bob ${QUOTED}`)
   })
 
   it('shows the quoted author in bold', () => {
@@ -132,12 +129,12 @@ describe('the reply quote of a flat row (All on the left)', () => {
       quote: { author: 'Bob', text: QUOTED, lead: 'Reply to ', trail: ':' }
     })
     expect(hiddenWords(quote())).toBe('Reply to Bob :')
-    expect(shownWords(quote())).toBe(`${ARROW} Bob ${QUOTED}`)
+    expect(shownWords(quote())).toBe(`Bob ${QUOTED}`)
   })
 
-  it('shows no bold name for an empty author, the arrow and the text only', () => {
+  it('shows no bold name for an empty author, the text only', () => {
     render({ quote: { author: '', text: QUOTED } })
-    expect(shownWords(quote())).toBe(`${ARROW} ${QUOTED}`)
+    expect(shownWords(quote())).toBe(QUOTED)
   })
 
   describe('with an action', () => {

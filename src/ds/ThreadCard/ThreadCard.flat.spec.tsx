@@ -1,0 +1,129 @@
+/** @jest-environment jsdom */
+// Need (Clément, 2026-12-07, accepted design UG1C3sNohy7E9KMyKpDzsh), « All on
+// the left » only: under a message the thread is a button as wide as its
+// content, at the edge of the text: no divider above it, no row edge to edge.
+// It shows the faces, the count, and the time of the last reply (« Last reply
+// 10 min ago »). On hover « View thread » and a chevron appear. Unread: a dot
+// AND a bold label, said to screen readers as before. At least 32 px high.
+// The name of the button stays the count (+ unread).
+// Bubbles keep the full-width row with its divider (ThreadCard.spec.tsx).
+//
+// Props the implementation owes: `isFlat`, `lastReplyLabel`, `viewLabel`.
+// Hooks: `data-testid="thread-unread-dot"`, `thread-view` (the hover words).
+import { screen, within } from '@testing-library/react'
+import { type ReactNode } from 'react'
+
+import { renderWithTheme } from '@/test/renderWithTheme'
+
+import { ThreadCard, type ThreadCardProps } from './ThreadCard'
+
+const faces = (names: readonly string[]): ReactNode[] =>
+  names.map(name => <span key={name}>{name}</span>)
+
+function renderCard(props: Partial<ThreadCardProps> = {}): jest.Mock {
+  const onClick = jest.fn()
+  renderWithTheme(
+    <ThreadCard
+      countLabel="3 comments"
+      avatars={faces(['Ana', 'Ben'])}
+      isUnread={false}
+      isFlat
+      lastReplyLabel="Last reply 10 min ago"
+      viewLabel="View thread"
+      onClick={onClick}
+      {...props}
+    />
+  )
+  return onClick
+}
+
+const button = (): HTMLElement =>
+  screen.getByRole('button', { name: /3 comments/ })
+const px = (value: string): number => parseFloat(value) || 0
+
+describe('ThreadCard in a flat row (All on the left)', () => {
+  it('has no divider above it', () => {
+    renderCard()
+    // jsdom keeps the shorthand whole: « 1px solid … » today
+    expect(getComputedStyle(button()).borderTop).not.toMatch(/\d+px solid/)
+  })
+
+  it('is as wide as its content, not edge to edge', () => {
+    renderCard()
+    const style = getComputedStyle(button())
+    expect(style.width).not.toBe('100%')
+    expect(style.display).not.toBe('flex')
+  })
+
+  it('is at least 32 px high', () => {
+    renderCard()
+    const style = getComputedStyle(button())
+    expect(
+      Math.max(px(style.minHeight), px(style.height))
+    ).toBeGreaterThanOrEqual(32)
+  })
+
+  it('keeps its name to the count: the faces and the time are not read in it', () => {
+    renderCard()
+    expect(screen.getByRole('button', { name: '3 comments' })).toBeTruthy()
+  })
+
+  it('shows the time of the last reply', () => {
+    renderCard()
+    expect(within(button()).getByText('Last reply 10 min ago')).toBeTruthy()
+  })
+
+  it('shows no time without a last reply', () => {
+    renderCard({ lastReplyLabel: undefined })
+    expect(button().textContent).not.toMatch(/Last reply/)
+  })
+
+  it('shows « View thread » inside the button, hidden from screen readers', () => {
+    renderCard()
+    const view = within(button()).getByText('View thread')
+    expect(view.closest('[aria-hidden="true"]')).not.toBeNull()
+    // The icon of the row is gone: the faces and the count say it
+    expect(screen.queryByTestId('thread-icon')).toBeNull()
+  })
+
+  it('shows the faces in the order given', () => {
+    renderCard()
+    expect(within(button()).getAllByTestId('thread-replier')).toHaveLength(2)
+  })
+
+  describe('unread', () => {
+    it('shows a dot, a bold label, and says how many are unread', () => {
+      renderCard({ isUnread: true, unreadLabel: '2 unread messages' })
+      expect(
+        screen.getByRole('button', { name: /3 comments.*2 unread messages/ })
+      ).toBeTruthy()
+      expect(within(button()).getByTestId('thread-unread-dot')).toBeTruthy()
+      expect(
+        Number(
+          getComputedStyle(within(button()).getByText('3 comments')).fontWeight
+        )
+      ).toBeGreaterThanOrEqual(600)
+    })
+
+    it('shows neither the dot nor the bold when read', () => {
+      renderCard()
+      expect(screen.queryByTestId('thread-unread-dot')).toBeNull()
+      expect(
+        Number(
+          getComputedStyle(within(button()).getByText('3 comments')).fontWeight
+        )
+      ).toBeLessThan(600)
+    })
+  })
+})
+
+describe('ThreadCard with bubbles', () => {
+  it('keeps the row edge to edge with its divider, and no flat words', () => {
+    renderCard({ isFlat: false })
+    const style = getComputedStyle(button())
+    expect(style.width).toBe('100%')
+    expect(style.borderTop).toMatch(/1px solid/)
+    expect(screen.getByTestId('thread-icon')).toBeTruthy()
+    expect(button().textContent).not.toMatch(/Last reply|View thread/)
+  })
+})
