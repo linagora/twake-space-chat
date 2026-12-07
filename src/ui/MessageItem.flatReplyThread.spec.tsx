@@ -115,8 +115,9 @@ describe('a reply in « All on the left »', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: /Bob.*Who brings the cake/ })
     )
-    const update = setSearchParams.mock.calls.at(-1)?.[0] as
-      ((p: URLSearchParams) => URLSearchParams) | undefined
+    const update = (
+      setSearchParams.mock.calls.at(-1) as unknown[] | undefined
+    )?.[0] as ((p: URLSearchParams) => URLSearchParams) | undefined
     expect(update?.(new URLSearchParams()).get('event')).toBe('$q')
   })
 })
@@ -192,9 +193,9 @@ describe('the thread of a root with bubbles', () => {
     const card = await screen.findByTestId('thread-card')
     expect(card.textContent).not.toMatch(/Last reply|View thread/)
     for (const face of within(card).getAllByTestId('thread-replier')) {
-      expect(getComputedStyle(face.firstElementChild as Element).width).toBe(
-        '20px'
-      )
+      const disc = face.firstElementChild
+      if (!disc) throw new Error('no face')
+      expect(getComputedStyle(disc).width).toBe('20px')
     }
     expect(getComputedStyle(card).borderTop).toMatch(/1px solid/)
   })

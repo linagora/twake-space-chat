@@ -82,8 +82,22 @@ describe('ThreadCard in a flat row (All on the left)', () => {
     renderCard()
     const view = within(button()).getByText('View thread')
     expect(view.closest('[aria-hidden="true"]')).not.toBeNull()
-    // The icon of the row is gone: the faces and the count say it
-    expect(screen.queryByTestId('thread-icon')).toBeNull()
+  })
+
+  it('keeps the thread icon, hidden from screen readers, between the faces and the count', () => {
+    renderCard()
+    const icon = within(button()).getByTestId('thread-icon')
+    expect(icon.getAttribute('aria-hidden')).toBe('true')
+    const faces = within(button()).getAllByTestId('thread-replier')
+    const face = faces[faces.length - 1]
+    if (!face) throw new Error('no face')
+    const count = within(button()).getByText('3 comments')
+    expect(
+      face.compareDocumentPosition(icon) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(
+      icon.compareDocumentPosition(count) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
   })
 
   it('shows the faces in the order given', () => {
