@@ -226,9 +226,11 @@ describe('Settings › Shortcuts', () => {
     pressKey({ key: 'n', code: 'KeyN' })
     expect(screen.getByRole('alert')).toBeTruthy()
 
-    await act(async () => {
+    await act(() => {
       // jsdom does not move focus as the default action of a mouse press.
       if (fireEvent.mouseDown(button)) button.focus()
+      // The button's ripple updates after the event.
+      return Promise.resolve()
     })
     fireEvent.mouseUp(button)
     fireEvent.click(button, { detail: 1 })
@@ -247,8 +249,10 @@ describe('Settings › Shortcuts', () => {
     const button = screen.getByRole('button', { name: 'Change: Next channel' })
     fireEvent.click(button, { detail: 0 })
 
-    await act(async () => {
+    await act(() => {
       pressKey(ALT_N)
+      // Restoring focus starts the button's asynchronous focus ripple.
+      return Promise.resolve()
     })
 
     expect(keyOf('nextRoom')).toBe('Alt + N')
