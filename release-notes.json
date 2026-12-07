@@ -1,4 +1,4 @@
 {
-  "en": "- Settings › Shortcuts: the keys and the « Change » buttons line up, with more space between the rows.\n- Click « Change » again to stop recording a shortcut.\n- After a refused key, a valid one saves cleanly.",
-  "fr": "- Réglages › Raccourcis : les touches et les boutons « Modifier » sont alignés, avec plus d'espace entre les lignes.\n- Cliquez de nouveau sur « Modifier » pour arrêter l'enregistrement d'un raccourci.\n- Après une touche refusée, une touche valide s'enregistre proprement."
+  "en": "- « Mark as read » on a space now reads every room of the space.\n- A channel of a space with unread messages now stays under « New messages » in the list.\n- The Scribe now shows only when your plan includes it.",
+  "fr": "- « Marquer comme lu » sur un espace lit maintenant tous les salons de l'espace.\n- Un canal d'espace avec des messages non lus reste maintenant dans « Nouveaux messages » de la liste.\n- Le Scribe n'apparaît plus que si votre offre l'inclut."
 }
