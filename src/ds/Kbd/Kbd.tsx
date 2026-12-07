@@ -8,12 +8,18 @@ import { Box, useTheme } from '@linagora/twake-mui'
  * font of the text around it (not the monospace of the browser), a thin
  * border, the paper behind it and round corners. The colours are CSS
  * variables of the theme (`theme.vars`), so they follow the light or dark
- * scheme. A combination never breaks across two lines.
+ * scheme. A combination stays on one line unless its caller allows wrapping.
  *
  * Used by: Spotlight (the keys at its bottom), ShortcutsSettings,
  * ShortcutsDialog.
  */
-export function Kbd({ children }: { children: ReactNode }): ReactElement {
+export function Kbd({
+  children,
+  wrap = false
+}: {
+  children: ReactNode
+  wrap?: boolean
+}): ReactElement {
   const palette = useTheme().vars.palette
   return (
     <Box
@@ -25,7 +31,9 @@ export function Kbd({ children }: { children: ReactNode }): ReactElement {
         borderColor: 'divider',
         backgroundColor: palette.background.paper,
         fontFamily: 'inherit',
-        whiteSpace: 'nowrap'
+        display: wrap ? 'inline-block' : undefined,
+        whiteSpace: wrap ? 'normal' : 'nowrap',
+        overflowWrap: wrap ? 'anywhere' : undefined
       }}
     >
       {children}
