@@ -1,4 +1,4 @@
 {
-  "en": "- In the « All on the left » layout, a reply now shows the message it answers above the name, joined to the avatar.\n- A message with a thread now shows a compact button with the faces, the number of replies and the time of the last one.\n- Hover the thread button to see « View thread ».",
-  "fr": "- Dans la disposition « Tous à gauche », une réponse montre le message auquel elle répond au-dessus du nom, relié à l'avatar.\n- Un message avec un fil montre un bouton compact avec les visages, le nombre de réponses et l'heure de la dernière.\n- Au survol du bouton de fil, « Voir le fil » apparaît."
+  "en": "- Settings › Shortcuts: the keys and the « Change » buttons line up, with more space between the rows.\n- Click « Change » again to stop recording a shortcut.\n- After a refused key, a valid one saves cleanly.",
+  "fr": "- Réglages › Raccourcis : les touches et les boutons « Modifier » sont alignés, avec plus d'espace entre les lignes.\n- Cliquez de nouveau sur « Modifier » pour arrêter l'enregistrement d'un raccourci.\n- Après une touche refusée, une touche valide s'enregistre proprement."
 }
