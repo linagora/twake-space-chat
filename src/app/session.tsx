@@ -7,6 +7,7 @@ import {
   type ReactNode
 } from 'react'
 
+import { OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { clearContactNamesCache } from '@/adapters/browser/StorageContactNamesCache'
 import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
@@ -73,6 +74,7 @@ import { assignPage, replacePage } from './navigatePage'
 import { roomIdOfPath } from './openRoom'
 import { reloadPage } from './reloadPage'
 import { toLocalPath } from './returnTo'
+import { planAllowsScribe } from './scribeOffered'
 import { SessionContext } from './sessionContext'
 import {
   transition,
@@ -564,8 +566,17 @@ async function startAccountNow(
     config.twakeDriveUrl && sso
       ? new WorkplaceStack(config.twakeDriveUrl, sso, localpart)
       : null
+  // An OpenID token, not the access token: the side service is another service
+  const sideServiceOpenId = new OpenIdFetch(() =>
+    matrix.session.getOpenIdToken()
+  )
   const { app, stop } = wireChatApp(config, started, matrix, services, {
     workplace,
+    sideServiceOpenId,
+    isScribeOffered: await planAllowsScribe(
+      { workplace, config, services },
+      sideServiceOpenId
+    ),
     isDeployment,
     // Of the browser: the other tabs' accounts run in the shared worker.
     // Its stop leaves the map before it runs (signOut, signOutAll)

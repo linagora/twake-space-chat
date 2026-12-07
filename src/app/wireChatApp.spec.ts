@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import { sso } from '@/adapters/drive/testing'
 import { TwakeTaskCreator } from '@/adapters/tasks/TwakeTaskCreator'
@@ -43,7 +44,8 @@ const consentStore: ConsentStore = {
 function wire(
   appConfig: Partial<AppConfig>,
   twakeServices: Partial<TwakeServices> = {},
-  workplace: WorkplaceStack | null = null
+  workplace: WorkplaceStack | null = null,
+  isScribeOffered = true
 ): ReturnType<typeof wireChatApp>['app'] {
   const { app } = wireChatApp(
     { ...config, ...appConfig } as AppConfig,
@@ -56,6 +58,8 @@ function wire(
     { ...services, ...twakeServices } as TwakeServices,
     {
       workplace,
+      sideServiceOpenId: new OpenIdFetch(jest.fn()),
+      isScribeOffered,
       isDeployment: true,
       isLastAccount: () => Promise.resolve(true),
       leaveOtherCalls: () => Promise.resolve()
@@ -126,5 +130,12 @@ describe('the Scribe', () => {
 
   it('stays off without the stack of the workplace', () => {
     expect(wire({}).scribe).toBeNull()
+  })
+
+  it('is off when the plan of the user does not offer it', () => {
+    const app = wire({}, {}, workplace, false)
+
+    expect(app.scribe).toBeNull()
+    expect(app.drivePicker).not.toBeNull()
   })
 })
