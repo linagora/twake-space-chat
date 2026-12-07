@@ -195,6 +195,55 @@ describe('markSpaceAsRead', () => {
       input: 'pointer'
     })
   })
+
+  it('reads the rooms of its sub-spaces too, as its folded row counts them', async () => {
+    const unread = (roomId: string): RoomReadState => ({
+      roomId,
+      main: { unreadCount: 1, mentionCount: 0, latestEventId: `$${roomId}` },
+      threads: []
+    })
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [
+        aRoom({ id: '!sub', isSpace: true, parentSpaceIds: ['!s'] }),
+        aRoom({ id: '!c', parentSpaceIds: ['!sub'] })
+      ],
+      readStates: [unread('!s'), unread('!sub'), unread('!c')]
+    })
+    const analytics = new InMemoryAnalytics()
+    const markRoomAsRead = makeMarkRoomAsRead({
+      ...chatPorts(chatRepository),
+      analytics
+    })
+
+    const result = await makeMarkSpaceAsRead({
+      ...chatPorts(chatRepository),
+      analytics,
+      markRoomAsRead
+    })('!s', 'pointer')
+
+    expect(result).toEqual({ ok: true })
+    expect(
+      chatRepository.savedReadReceipts.map(saved => saved.roomId).sort()
+    ).toEqual(['!c', '!s', '!sub'])
+  })
+
+  it('fails when a room could not be read', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [aRoom({ id: '!c', parentSpaceIds: ['!s'] })]
+    })
+    const analytics = new InMemoryAnalytics()
+
+    const result = await makeMarkSpaceAsRead({
+      ...chatPorts(chatRepository),
+      analytics,
+      markRoomAsRead: makeMarkRoomAsRead({
+        ...chatPorts(chatRepository),
+        analytics
+      })
+    })('!s', 'pointer')
+
+    expect(result).toEqual({ ok: false, error: 'room_not_found' })
+  })
 })
 
 describe('readOnScreen', () => {

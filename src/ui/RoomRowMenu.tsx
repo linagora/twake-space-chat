@@ -198,9 +198,11 @@ export function RoomRowMenu({
             'data-testid': unread ? 'mark-read' : 'mark-unread',
             onClick: () => {
               run(
-                unread
-                  ? app.rooms.markRoomAsRead(entry.room.id, 'pointer')
-                  : app.rooms.markRoomAsUnread(entry.room.id, 'pointer')
+                !unread
+                  ? app.rooms.markRoomAsUnread(entry.room.id, 'pointer')
+                  : entry.room.isSpace
+                    ? app.rooms.markSpaceAsRead(entry.room.id, 'pointer')
+                    : app.rooms.markRoomAsRead(entry.room.id, 'pointer')
               )
             }
           },

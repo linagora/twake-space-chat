@@ -1057,6 +1057,9 @@ export function RoomList(): ReactElement {
       {selected ? (
         <RoomSelectionBar
           roomIds={[...selected]}
+          spaceIds={entries
+            .filter(entry => entry.room.isSpace && selected.has(entry.room.id))
+            .map(entry => entry.room.id)}
           allMuted={
             selected.size > 0 &&
             entries

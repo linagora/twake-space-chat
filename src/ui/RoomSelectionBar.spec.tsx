@@ -18,7 +18,7 @@ jest.mock('./useI18n', () => ({
     lang: 'en'
   })
 }))
-const mockRooms = { markRoomAsRead: jest.fn() }
+const mockRooms = { markRoomAsRead: jest.fn(), markSpaceAsRead: jest.fn() }
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
     app: { rooms: mockRooms, tracking: { trackUiAction: () => undefined } },
@@ -43,6 +43,7 @@ function List(): ReactElement | null {
   return isSelecting ? (
     <RoomSelectionBar
       roomIds={['!a:localhost', '!b:localhost']}
+      spaceIds={['!b:localhost']}
       canLeave
       allMuted={false}
       onDone={() => {
@@ -55,6 +56,7 @@ function List(): ReactElement | null {
 
 async function markReadAndFail(): Promise<void> {
   mockRooms.markRoomAsRead.mockResolvedValue({ ok: false, error: 'forbidden' })
+  mockRooms.markSpaceAsRead.mockResolvedValue({ ok: true })
   renderWithTheme(withToasts(<List />))
   fireEvent.click(screen.getByTestId('bulk-mark-read'))
   await wait(300)
@@ -80,5 +82,25 @@ describe('the toast of the selection bar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'common.close' }))
     await wait(300)
     expect(screen.queryByText(/^chat\.actionFailed/)).toBe(null)
+  })
+})
+
+describe('Mark as read of the selection bar', () => {
+  it('reads every room of a ticked space', async () => {
+    jest.useFakeTimers()
+    mockRooms.markRoomAsRead.mockResolvedValue({ ok: true })
+    mockRooms.markSpaceAsRead.mockResolvedValue({ ok: true })
+    renderWithTheme(withToasts(<List />))
+    fireEvent.click(screen.getByTestId('bulk-mark-read'))
+    await wait(300)
+    expect(mockRooms.markRoomAsRead).toHaveBeenCalledWith(
+      '!a:localhost',
+      'pointer'
+    )
+    expect(mockRooms.markSpaceAsRead).toHaveBeenCalledWith(
+      '!b:localhost',
+      'pointer'
+    )
+    jest.useRealTimers()
   })
 })
