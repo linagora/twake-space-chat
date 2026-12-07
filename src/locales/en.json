@@ -174,6 +174,8 @@
     },
     "thread": "Thread",
     "commentCount": "%{smart_count} comment |||| %{smart_count} comments",
+    "threadLastReply": "Last reply %{when}",
+    "threadView": "View thread",
     "download": "Download %{name}",
     "openImage": "Open %{name}",
     "openAttachment": "Open %{name}",

@@ -5,8 +5,9 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Box } from '@linagora/twake-mui'
 
 import { AuthorButton } from './AuthorButton'
+import { FlatReplyQuote, quoteOffset } from './FlatReplyQuote'
 import { ForwardedMark, ShieldMark } from './ForwardedMark'
-import { ReplyQuote, type Quote } from './ReplyQuote'
+import { type Quote } from './ReplyQuote'
 
 /**
  * Side padding of a message row and gap between the avatar column and the
@@ -43,18 +44,22 @@ export function flatContentEdge(avatarSize: number): number {
  * @param check The tick of the selection mode, if any.
  * @param avatar The avatar of the first message of a group; none under it.
  * @param slot The toolbar slot, placed by the slot itself.
+ * @param hasQuote A reply: its line stands above the header, so the avatar
+ * goes down by the height of that line, to stay beside the header.
  */
 export function FlatRow({
   check,
   avatar,
   slot,
   avatarSize,
+  hasQuote,
   children
 }: {
   check: ReactNode
   avatar: ReactNode
   slot: ReactNode
   avatarSize: number
+  hasQuote: boolean
   children: ReactNode
 }): ReactElement {
   return (
@@ -68,7 +73,15 @@ export function FlatRow({
       }}
     >
       {check}
-      <Box sx={{ width: avatarSize, flexShrink: 0 }}>{avatar}</Box>
+      <Box
+        sx={{
+          width: avatarSize,
+          flexShrink: 0,
+          ...(hasQuote && { mt: quoteOffset })
+        }}
+      >
+        {avatar}
+      </Box>
       <Box
         sx={{
           position: 'relative',
@@ -127,8 +140,9 @@ export function FlatAvatar({
 }
 
 /**
- * What a flat row holds in its one column: the header (name and time) of the
- * first message of a group, the quote, the marks, the text, then the children,
+ * What a flat row holds in its one column: the quote of a reply (its recall
+ * line, above everything), the header (name and time) of the first message of
+ * a group, the marks, the text, then the children,
  * reactions, thread, footer and seen avatars under it.
  *
  * How it works: plain children of `FlatRow`'s column. Under the first message
@@ -149,6 +163,7 @@ export function FlatColumn({
   thread,
   footer,
   seen,
+  avatarSize,
   children
 }: {
   isFirstOfGroup: boolean
@@ -162,10 +177,19 @@ export function FlatColumn({
   thread: ReactNode
   footer: ReactNode
   seen: ReactNode
+  avatarSize: number
   children: ReactNode
 }): ReactElement {
   return (
     <>
+      {quote ? (
+        <FlatReplyQuote
+          quote={quote}
+          avatarSize={avatarSize}
+          gap={AVATAR_GAP_PX}
+          hasAvatar={isFirstOfGroup}
+        />
+      ) : null}
       {isFirstOfGroup ? (
         <Box
           data-testid="message-header"
@@ -175,9 +199,6 @@ export function FlatColumn({
           {/* The time at the end of the row: one right edge for all of them */}
           <Box sx={{ marginInlineStart: 'auto', flexShrink: 0 }}>{meta}</Box>
         </Box>
-      ) : null}
-      {quote ? (
-        <ReplyQuote quote={quote} onRight={false} indent={0} isFlat isPlain />
       ) : null}
       <ShieldMark label={shieldLabel} />
       <ForwardedMark label={forwardedLabel} />

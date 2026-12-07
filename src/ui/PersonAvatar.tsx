@@ -61,7 +61,8 @@ export function PersonAvatar({
   isAssistant = false,
   presenceOf,
   presence,
-  isGone = false
+  isGone = false,
+  radius
 }: {
   name: string
   mxcUrl: string | null
@@ -83,6 +84,8 @@ export function PersonAvatar({
   presence?: PresenceState | null
   /** The other person of a direct room left or was deactivated (D186): a ghost. */
   isGone?: boolean
+  /** A rounded square of this radius in px, instead of a disc. */
+  radius?: number
 }): ReactElement {
   const src = useMediaUrl(
     isAssistant ? null : mxcUrl,
@@ -97,6 +100,7 @@ export function PersonAvatar({
       src={src ?? undefined}
       inButton={inButton}
       ghost={isGone}
+      radius={radius}
     />
   )
   return isAssistant || isGone

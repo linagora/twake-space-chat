@@ -569,6 +569,7 @@ function MessageBubbleView({
               />
             }
             avatarSize={AVATAR_SIZE}
+            hasQuote={!!quote}
             slot={
               <ToolbarSlot
                 toolbar={lazy.slot}
@@ -591,6 +592,7 @@ function MessageBubbleView({
               thread={thread}
               footer={footer}
               seen={seen}
+              avatarSize={AVATAR_SIZE}
             >
               {children}
             </FlatColumn>
