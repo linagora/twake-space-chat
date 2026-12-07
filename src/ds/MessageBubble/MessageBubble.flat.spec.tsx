@@ -12,7 +12,7 @@
 // reads styles, the order of the DOM and the rules of the page.
 import { screen, within } from '@testing-library/react'
 
-import { reachesWith, HOVER, styleRules } from '@/test/cssRules'
+import { declared, reachesWith, HOVER, styleRules } from '@/test/cssRules'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { MessageBubble, type MessageBubbleProps } from './MessageBubble'
@@ -43,6 +43,13 @@ const avatar = (): HTMLElement | undefined =>
   screen
     .queryAllByTestId('message-author')
     .find(button => button.getAttribute('aria-hidden') === 'true')
+const matches = (node: HTMLElement, selector: string): boolean => {
+  try {
+    return node.matches(selector)
+  } catch {
+    return false
+  }
+}
 const follows = (a: Node, b: Node): boolean =>
   Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 const ancestors = (from: HTMLElement): HTMLElement[] => {
@@ -115,7 +122,7 @@ describe('MessageBubble flat rows (All on the left)', () => {
       }
     })
 
-    it('has one header line: the name on the left, the time on the right', () => {
+    it('has one header line: the name, then the time right after it', () => {
       render({ time: '10:31' })
       const line = within(header())
       const name = line.getByText('Alice Martin')
@@ -156,11 +163,106 @@ describe('MessageBubble flat rows (All on the left)', () => {
       expect(screen.queryByText('Alice Martin')).toBeNull()
     })
 
-    it('has its time on the right of the row', () => {
-      render({ isFirstOfGroup: false, time: '10:32' })
+    it('has its bare time in the avatar column, before the text', () => {
+      render({ isFirstOfGroup: false, time: '10:32', content: 'hello flat' })
       const time = within(row()).getByTestId('message-time')
-      expect(time.textContent).toContain('10:32')
-      expect(follows(screen.getByText('hello flat'), time)).toBe(true)
+      expect(time.textContent).toBe('10:32')
+      // The avatar column comes before the column of the text
+      expect(follows(time, screen.getByText('hello flat'))).toBe(true)
+      expect(time.contains(screen.getByText('hello flat'))).toBe(false)
+    })
+
+    it('shows that time on hover or focus of the row only, and always where nothing can hover', () => {
+      render({ isFirstOfGroup: false, time: '10:32' })
+      const time = screen.getByTestId('message-time')
+      const media = (rule: CSSStyleRule): string =>
+        (rule.parentRule as CSSMediaRule | null)?.conditionText ?? ''
+      const hidden = styleRules().filter(
+        rule =>
+          !rule.selectorText.replace(/::?-?[\w-]*$/, '').includes(':') &&
+          matches(time, rule.selectorText) &&
+          declared(rule, 'opacity') === '0'
+      )
+      // Hidden at rest, but only where a pointer can hover
+      expect(hidden.length).toBeGreaterThan(0)
+      for (const rule of hidden) expect(media(rule)).toMatch(/hover:\s*hover/)
+      // Revealed by the hover of the row and by the focus inside it
+      const reveals = (pseudo: RegExp): boolean =>
+        styleRules().some(
+          rule =>
+            reachesWith(rule, pseudo, time) && declared(rule, 'opacity') === '1'
+        )
+      expect(reveals(HOVER)).toBe(true)
+      expect(reveals(/:focus-within/)).toBe(true)
+    })
+
+    it('shows the pin, « edited » and the status next to its text, not in the gutter', () => {
+      render({
+        isFirstOfGroup: false,
+        time: '10:32',
+        isPinned: true,
+        pinnedLabel: 'Pinned',
+        editedLabel: 'edited',
+        status: <span data-testid="tick">ticks</span>
+      })
+      const gutter = screen.getByTestId('message-time')
+      expect(gutter.textContent).toBe('10:32')
+      const text = screen.getByText('hello flat')
+      for (const mark of [
+        screen.getByTestId('message-pin-mark'),
+        screen.getByText('edited'),
+        screen.getByTestId('tick')
+      ]) {
+        expect(row().contains(mark)).toBe(true)
+        expect(gutter.contains(mark)).toBe(false)
+        expect(gutter.parentElement?.contains(mark)).toBe(false)
+        // After the text, in its column
+        expect(follows(text, mark)).toBe(true)
+      }
+    })
+
+    it('renders no marks element at all when it has no pin, no « edited », no status', () => {
+      render({ isFirstOfGroup: false, time: '10:32' })
+      const gutter = screen.getByTestId('message-time')
+      // The bare time of the gutter is the only caption of the row: an empty
+      // one after the text would add a gap under every following message
+      const captions = Array.from(
+        row().querySelectorAll<HTMLElement>('.MuiTypography-caption')
+      ).filter(
+        caption => !gutter.contains(caption) && !caption.contains(gutter)
+      )
+      expect(captions).toEqual([])
+    })
+
+    it('puts its marks on the line of the text, right after it, not at the right edge', () => {
+      render({
+        isFirstOfGroup: false,
+        time: '10:32',
+        isPinned: true,
+        pinnedLabel: 'Pinned',
+        editedLabel: 'edited',
+        status: <span data-testid="tick">ticks</span>
+      })
+      const text = screen.getByText('hello flat')
+      const marks = screen.getByText('edited').closest('.MuiTypography-caption')
+      if (!(marks instanceof HTMLElement)) throw new Error('no marks element')
+      expect(follows(text, marks)).toBe(true)
+      // Not pushed to the right edge by an auto margin
+      expect(getComputedStyle(marks).marginLeft).not.toBe('auto')
+      // In the same row as the text, not stacked under it
+      const shared = marks.parentElement
+      if (!shared?.contains(text))
+        throw new Error('text and marks not siblings')
+      expect(getComputedStyle(shared).flexDirection).not.toBe('column')
+    })
+
+    it('shows nothing but the time in the gutter of a plain message', () => {
+      render({ isFirstOfGroup: false, time: '10:32' })
+      const gutter = screen.getByTestId('message-time')
+      expect(
+        gutter.querySelector('[data-testid="message-pin-mark"]')
+      ).toBeNull()
+      expect(gutter.textContent).toBe('10:32')
     })
   })
 

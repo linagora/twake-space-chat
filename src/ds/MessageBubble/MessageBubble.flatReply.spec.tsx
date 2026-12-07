@@ -173,3 +173,35 @@ describe('the reply quote of a flat row (All on the left)', () => {
       expect(CLEAR).not.toContain(getComputedStyle(pill).backgroundColor)
   })
 })
+
+describe('the reply quote of a flat row: one line of at most 600 px', () => {
+  const LONG = 'a long quoted text\nover two lines '.repeat(30)
+
+  it('is capped at 600 px, and shrinks when the column is narrower', () => {
+    render({ quote: { author: 'Bob', text: LONG } })
+    const capped = [quote(), quote().parentElement].find(
+      node => node && getComputedStyle(node).maxWidth === '600px'
+    )
+    expect(capped).toBeTruthy()
+    if (capped) expect(getComputedStyle(capped).minWidth).toMatch(/^(0|0px)$/)
+  })
+
+  it('stays on one line: no wrap, an ellipsis, the newlines of the text collapsed', () => {
+    render({ quote: { author: 'Bob', text: LONG } })
+    const text = within(quote()).getByText(/a long quoted text/)
+    const style = getComputedStyle(text)
+    expect(style.whiteSpace).toBe('nowrap')
+    expect(style.overflow).toBe('hidden')
+    expect(style.textOverflow).toBe('ellipsis')
+    expect(style.display).not.toBe('inline')
+    // The line is as high as one line, not as the text
+    expect(getComputedStyle(quote()).height).toBe('24px')
+  })
+
+  it('is cut by its width, not by a count of characters: the whole text is in the page', () => {
+    render({ quote: { author: 'Bob', text: LONG } })
+    expect(within(quote()).getByText(/a long quoted text/).textContent).toBe(
+      LONG
+    )
+  })
+})

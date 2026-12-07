@@ -1,9 +1,10 @@
 /** @jest-environment jsdom */
 // « All on the left », the layout of a flat row (Clément, 2026-12-04), after
 // the screenshots of the real components:
-// 1. the row and its column stretch over the whole width whatever the length
-//    of the text, the time is at the END of the row (so every time of the
-//    conversation is on one right edge), the name stays at the start;
+// 1. the row stretches over the whole width whatever the length of the text,
+//    its content column up to 900 px (2026-12-07, readability); the time of
+//    the first message stands right after the name, that of a following
+//    message in the avatar column;
 // 2. on hover ONE strip floats ABOVE the row at its top right (Slack): it
 //    never covers the time or the text, and the quick reactions of the hover
 //    do not sit on the toolbar;
@@ -118,42 +119,83 @@ describe('flat row: the whole width', () => {
     }
   })
 
-  it('has the time of the header at the end of the row, the name at the start', () => {
+  it('has the time of the header right after the name, not pushed to the end of the row', () => {
     render({ time: '10:31' })
     const head = screen.getByTestId('message-header')
     const name = within(head).getByText('Alice Martin')
     const time = within(head).getByText(/10:31/)
-    // The time, or one of its wrappers inside the header, is pushed to the end
-    // (margin-inline-start: auto), or the header spreads its two ends
-    const wrappers = upToRow(time).slice(
-      0,
-      upToRow(time).indexOf(head) // below the header
-    )
-    const pushed =
-      wrappers.some(pushesToEnd) ||
-      getComputedStyle(head).justifyContent === 'space-between'
-    expect(pushed).toBe(true)
-    expect(wrappers).not.toContain(name)
-    // The name stays at the start: none of its wrappers is pushed
-    for (const node of upToRow(name).slice(0, upToRow(name).indexOf(head)))
-      expect(pushesToEnd(node)).toBe(false)
-    // The header itself spans the column
-    expect(grows(head) || getComputedStyle(head).display === 'flex').toBe(true)
+    // The items of the header that hold the name and the time
+    const item = (node: HTMLElement): HTMLElement => {
+      const found = upToRow(node).find(n => n.parentElement === head)
+      if (!found) throw new Error('not in the header')
+      return found
+    }
+    const nameItem = item(name)
+    const timeItem = item(time)
+    // Side by side, the time next to the name
+    expect(nameItem.nextElementSibling).toBe(timeItem)
+    // Nothing spreads the two ends or pushes the time to the edge
+    expect(getComputedStyle(head).justifyContent).not.toBe('space-between')
+    expect(pushesToEnd(timeItem)).toBe(false)
+    expect(grows(timeItem)).toBe(false)
+    expect(grows(nameItem)).toBe(false)
   })
 
-  it('has the time of a following message at the end of the row, whatever its text', () => {
+  it('has no time at the end of the row for a following message: it stands in the avatar column', () => {
     render({ isFirstOfGroup: false, content: 'ok', time: '10:32' })
     const time = screen.getByTestId('message-time')
-    const wrapper = time.parentElement
-    if (!wrapper) throw new Error('no line')
-    // Either the time pushes itself to the end, or the text before it grows
     const text = screen.getByText('ok')
-    const textSide = upToRow(text).find(node => node.parentElement === wrapper)
+    // Not in the column of the text, not pushed to the end of a line of text
+    expect(time.contains(text)).toBe(false)
+    expect(time.parentElement?.contains(text)).toBe(false)
+    expect(time.parentElement?.nextElementSibling?.contains(text)).toBe(true)
+    expect(pushesToEnd(time)).toBe(false)
+  })
+})
+
+describe('flat row: the content column is capped at 900 px', () => {
+  it('holds header, quote, text, attachment, reactions and thread in one column of at most 900 px', () => {
+    render({
+      quote: { author: 'Bob', text: 'Who brings the cake?' },
+      children: <div data-testid="attachment">file</div>,
+      reactions: <div data-testid="reactions">+1</div>,
+      thread: <div data-testid="thread">3 replies</div>
+    })
+    const column = upToRow(screen.getByText('hello flat')).find(
+      node => getComputedStyle(node).maxWidth === '900px'
+    )
+    if (!column) throw new Error('no column capped at 900 px')
+    for (const inside of [
+      screen.getByTestId('message-header'),
+      screen.getByTestId('message-quote'),
+      screen.getByText('hello flat'),
+      screen.getByTestId('attachment'),
+      screen.getByTestId('reactions'),
+      screen.getByTestId('thread')
+    ])
+      expect(column.contains(inside)).toBe(true)
+  })
+
+  it('leaves the row itself, its tint and the avatar column out of the cap', () => {
+    render({ content: 'a long text '.repeat(80) })
+    const column = upToRow(screen.getByText(/a long text/)).find(
+      node => getComputedStyle(node).maxWidth === '900px'
+    )
+    if (!column) throw new Error('no column capped at 900 px')
+    expect(column.contains(screen.getByTestId('message-hover'))).toBe(false)
+    expect(getComputedStyle(row()).maxWidth).not.toBe('900px')
     expect(
-      pushesToEnd(time) ||
-        Boolean(textSide && grows(textSide)) ||
-        getComputedStyle(wrapper).justifyContent === 'space-between'
-    ).toBe(true)
+      getComputedStyle(screen.getByTestId('message-hover')).maxWidth
+    ).not.toBe('900px')
+  })
+
+  it('shrinks below 900 px on a narrow screen: the column may be narrower', () => {
+    render()
+    const column = upToRow(screen.getByText('hello flat')).find(
+      node => getComputedStyle(node).maxWidth === '900px'
+    )
+    if (!column) throw new Error('no column capped at 900 px')
+    expect(getComputedStyle(column).minWidth).toMatch(/^(0|0px)$/)
   })
 })
 

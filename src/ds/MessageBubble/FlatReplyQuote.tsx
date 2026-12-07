@@ -19,6 +19,8 @@ const COLUMN_GAP = 4
 const ELBOW = 8
 /** Space between the elbow and a quote that has no avatar column, in px. */
 const NO_AVATAR_INDENT = 12
+/** Widest the recall line grows, in px; a narrower column shrinks it. */
+const QUOTE_MAX_PX = 600
 
 /**
  * Height of the line, in px: the target size of WCAG 2.2. Fixed, so that the
@@ -63,6 +65,7 @@ export function FlatReplyQuote({
       sx={{
         position: 'relative',
         minWidth: 0,
+        maxWidth: `${String(QUOTE_MAX_PX)}px`,
         paddingInlineStart: hasAvatar ? 0 : `${String(NO_AVATAR_INDENT)}px`
       }}
     >

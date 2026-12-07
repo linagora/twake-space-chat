@@ -280,6 +280,32 @@ function MessageBubbleView({
       status={status}
     />
   )
+  // A following flat row: the bare time goes to the avatar column, the marks
+  // and the status after the text
+  const splitsMeta = isFlat && !isFirstOfGroup
+  const gutterTime = splitsMeta ? (
+    <MessageMeta
+      isPinned={false}
+      pinnedLabel={undefined}
+      editedLabel={null}
+      beforeTime={null}
+      time={time}
+      status={null}
+    />
+  ) : null
+  const hasMarks = [isPinned, editedLabel, beforeTime, status].some(Boolean)
+  const marks =
+    splitsMeta && hasMarks ? (
+      <MessageMeta
+        isPinned={isPinned}
+        pinnedLabel={pinnedLabel}
+        editedLabel={editedLabel}
+        beforeTime={beforeTime}
+        time={null}
+        status={status}
+        isTrailing
+      />
+    ) : null
   const authorName = (
     <AuthorName
       author={author}
@@ -569,6 +595,7 @@ function MessageBubbleView({
               />
             }
             avatarSize={AVATAR_SIZE}
+            gutterTime={gutterTime}
             hasQuote={!!quote}
             slot={
               <ToolbarSlot
@@ -584,6 +611,7 @@ function MessageBubbleView({
               isFirstOfGroup={isFirstOfGroup}
               authorName={authorName}
               meta={meta}
+              marks={marks}
               body={body}
               quote={quote}
               shieldLabel={shieldLabel}
