@@ -782,11 +782,19 @@ export function RoomList(): ReactElement {
               title: t('rooms.favourites'),
               rows: pinnedRows
             },
-            // The rooms with new messages first; a channel of a space
-            // stays under its space (D261)
+            // The rooms with new messages first; a channel of a space shows
+            // there on its own row and stays under its space as well (#1591)
             {
               title: t('rooms.new'),
-              rows: [...arranged.channels, ...arranged.directs]
+              rows: [
+                ...arranged.channels,
+                ...arranged.directs,
+                ...arranged.spaces
+                  .flatMap(inSpace)
+                  .filter(
+                    entry => !entry.room.isSpace && entry.tag !== 'favourite'
+                  )
+              ]
                 .filter(isNew)
                 .sort(
                   (first, then) =>

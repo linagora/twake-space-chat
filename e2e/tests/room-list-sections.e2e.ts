@@ -378,6 +378,31 @@ test('the Favourites filter lists a favourite channel of a space once', async fi
   await expect(row(channel)).toContainText(space)
 })
 
+test('an unread channel of a space shows in New messages until read, and under its space too', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const space = `New home ${stamp}`
+  const channel = `New leaf ${stamp}`
+  await putInSpace(space, await createRoom(channel, 'Unread in a space'))
+  await signIn(fixtures, 'alice', { sections: true })
+  const row = screen.getByTestId('room-row').filter({ hasText: channel })
+  const top = async (target: {
+    boundingBox: () => Promise<{ y: number } | null>
+  }): Promise<number> => (await target.boundingBox())?.y ?? Number.NaN
+  const newMessages = screen.getByRole('heading', { name: 'New messages' })
+  const spaces = screen.getByRole('heading', { name: 'Spaces' })
+
+  await expect(row).toHaveCount(2, { timeout: 30_000 })
+  await expect.poll(() => top(newMessages)).toBeLessThan(await top(row.first()))
+  await expect.poll(() => top(row.first())).toBeLessThan(await top(spaces))
+  await expect.poll(() => top(spaces)).toBeLessThan(await top(row.last()))
+
+  // Opened, it is read: one row left, under its space
+  await row.first().click()
+  await expect(row).toHaveCount(1, { timeout: 30_000 })
+  await expect.poll(() => top(spaces)).toBeLessThan(await top(row))
+})
+
 test('the Broadcasts and Unread filters never list a space, even the open one', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())

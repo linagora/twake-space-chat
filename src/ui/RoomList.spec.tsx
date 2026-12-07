@@ -680,6 +680,61 @@ describe('a space in the room list, by its most recent room', () => {
     localStorage.clear()
   })
 
+  describe('by category', () => {
+    afterEach(() => {
+      mockDisplay.roomOrder = 'recent'
+    })
+
+    it('an unread channel of a space shows in « New messages », and under its space too', async () => {
+      mockDisplay.roomOrder = 'sections'
+      await renderRooms([
+        aSpace('Projet', now - 6 * DAY),
+        {
+          ...aChannel('Dev', now - MINUTE, 'Projet'),
+          unread: { unreadCount: 2, mentionCount: 0 }
+        },
+        aChannel('Annonces', now - 3 * DAY, 'Projet')
+      ])
+
+      const names = namesShown()
+      expect(names[0]).toBe('Dev')
+      expect(names.slice(1)).toEqual(
+        expect.arrayContaining(['Projet', 'Dev', 'Annonces'])
+      )
+    })
+
+    it('keeps it in « New messages » once its space comes into the list', async () => {
+      mockDisplay.roomOrder = 'sections'
+      const dev = {
+        ...aChannel('Dev', now - MINUTE, 'Projet'),
+        unread: { unreadCount: 2, mentionCount: 0 }
+      }
+      const client = await renderRooms([dev])
+      expect(namesShown()).toEqual(['Dev'])
+
+      act(() => {
+        client.setQueryData(
+          chatKeys.rooms('account'),
+          fetched([aSpace('Projet', now - 6 * DAY), dev])
+        )
+      })
+
+      await waitFor(() => {
+        expect(namesShown()).toEqual(['Dev', 'Projet', 'Dev'])
+      })
+    })
+
+    it('leaves « New messages » once read: one row, under its space', async () => {
+      mockDisplay.roomOrder = 'sections'
+      await renderRooms([
+        aSpace('Projet', now - 6 * DAY),
+        aChannel('Dev', now - MINUTE, 'Projet')
+      ])
+
+      expect(namesShown()).toEqual(['Projet', 'Dev'])
+    })
+  })
+
   describe('its place', () => {
     it('sits with its channels above an older room and under a more recent one', async () => {
       await renderRooms([
