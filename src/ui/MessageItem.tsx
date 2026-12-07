@@ -1138,6 +1138,17 @@ function MessageItemView({
         replyTo
           ? {
               ...replyCaption(t, replyTo.senderName ?? ''),
+              // The small avatar of the flat recall line (initials: the quoted
+              // message carries no picture)
+              ...(display.bubbleAlign === 'left' && {
+                avatar: (
+                  <PersonAvatar
+                    name={replyTo.senderName ?? ''}
+                    mxcUrl={null}
+                    size={16}
+                  />
+                )
+              }),
               text:
                 replyTo.text ||
                 t(
