@@ -32,8 +32,7 @@ export function Kbd({
         backgroundColor: palette.background.paper,
         fontFamily: 'inherit',
         display: wrap ? 'inline-block' : undefined,
-        whiteSpace: wrap ? 'normal' : 'nowrap',
-        overflowWrap: wrap ? 'anywhere' : undefined
+        whiteSpace: wrap ? 'normal' : 'nowrap'
       }}
     >
       {children}

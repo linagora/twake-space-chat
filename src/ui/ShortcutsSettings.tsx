@@ -91,6 +91,7 @@ function ShortcutRecorder({
   action: ShortcutAction
   bindings: ShortcutBindings
   layout: KeyboardLayout | undefined
+  /** Saved or given up: the row stops recording. */
   onDone: (outcome: 'saved' | 'cancelled') => void
   /** The keyboard went elsewhere: given up, without moving it. */
   onLeave: () => void
@@ -135,7 +136,6 @@ function ShortcutRecorder({
       onBlur={onLeave}
       slotProps={{
         htmlInput: {
-          className: 'u-pv-half',
           'data-testid': 'shortcut-recorder-field',
           'aria-label': t(`shortcuts.${action}`),
           readOnly: true,
@@ -149,9 +149,11 @@ function ShortcutRecorder({
 }
 
 /**
- * Reserve the same space for the key or recorder and for both buttons on
- * every row. On narrow panes the controls move below the name together,
- * and the buttons wrap below the key when the two slots cannot fit.
+ * Fixed widths, the same on every row whatever it shows: the key (or the
+ * recorder in its place), then « Change » and « Reset » (the widest pair,
+ * German, takes 207 px). Every row breaks at the same widths: one line on a
+ * desktop, the controls under the name together below about 600 px, the
+ * buttons under the key on a 320 px phone.
  */
 const KEY_SLOT = '11.25rem'
 const ACTIONS = '14rem'
