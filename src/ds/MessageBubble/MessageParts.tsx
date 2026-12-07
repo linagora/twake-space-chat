@@ -48,7 +48,8 @@ export function MessageMeta({
   editedLabel,
   beforeTime,
   time,
-  status
+  status,
+  isTrailing = false
 }: {
   isPinned: boolean
   pinnedLabel: string | undefined
@@ -56,6 +57,8 @@ export function MessageMeta({
   beforeTime: ReactNode
   time: ReactNode
   status: ReactNode
+  /** Stands right after the text it follows, not pushed to the right edge */
+  isTrailing?: boolean
 }): ReactElement {
   return (
     <Typography
@@ -66,7 +69,7 @@ export function MessageMeta({
       color="textDisabled"
       sx={{
         fontWeight: 400,
-        ml: 'auto',
+        ml: isTrailing ? 0 : 'auto',
         display: 'inline-flex',
         alignItems: 'center',
         gap: 0.5,

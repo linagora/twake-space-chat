@@ -4,6 +4,8 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
+import { CAN_HOVER } from '@/ds/hover'
+
 import { AuthorButton } from './AuthorButton'
 import { FlatReplyQuote, quoteOffset } from './FlatReplyQuote'
 import { ForwardedMark, ShieldMark } from './ForwardedMark'
@@ -18,6 +20,12 @@ import { type Quote } from './ReplyQuote'
  */
 export const ROW_PADDING_PX = 16
 const AVATAR_GAP_PX = 8
+/**
+ * Widest the content column of a flat row grows, in px: past it a line of text
+ * is too long to read, on a wide screen. The tint of the row hover stays full
+ * width.
+ */
+export const FLAT_CONTENT_MAX_PX = 900
 
 /**
  * Left edge of the content of a flat row, in px: the row padding, the avatar
@@ -44,6 +52,9 @@ export function flatContentEdge(avatarSize: number): number {
  * @param check The tick of the selection mode, if any.
  * @param avatar The avatar of the first message of a group; none under it.
  * @param slot The toolbar slot, placed by the slot itself.
+ * @param gutterTime The time of a message that has no header (not the first of
+ * its group): drawn in the avatar column, right-aligned, on hover or focus of
+ * the row only, as Slack does. Touch screens have no hover: it shows always.
  * @param hasQuote A reply: its line stands above the header, so the avatar
  * goes down by the height of that line, to stay beside the header.
  */
@@ -52,6 +63,7 @@ export function FlatRow({
   avatar,
   slot,
   avatarSize,
+  gutterTime,
   hasQuote,
   children
 }: {
@@ -59,6 +71,7 @@ export function FlatRow({
   avatar: ReactNode
   slot: ReactNode
   avatarSize: number
+  gutterTime: ReactNode
   hasQuote: boolean
   children: ReactNode
 }): ReactElement {
@@ -75,18 +88,44 @@ export function FlatRow({
       {check}
       <Box
         sx={{
+          position: 'relative',
           width: avatarSize,
           flexShrink: 0,
           ...(hasQuote && { mt: quoteOffset })
         }}
       >
         {avatar}
+        {gutterTime ? (
+          <Box
+            data-testid="message-time"
+            sx={{
+              position: 'absolute',
+              top: 0,
+              right: 0,
+              pt: '2px',
+              whiteSpace: 'nowrap',
+              // 10 px: "09:33" fits the 32 px column, not 12 px
+              '& > *': { fontSize: '10px' },
+              // Hidden where a pointer can hover (shown by the row hover or
+              // the keyboard inside it), always shown on a touch screen
+              [CAN_HOVER]: {
+                opacity: 0,
+                '[data-message-hover]:hover &, [data-message]:focus-within &': {
+                  opacity: 1
+                }
+              }
+            }}
+          >
+            {gutterTime}
+          </Box>
+        ) : null}
       </Box>
       <Box
         sx={{
           position: 'relative',
           flex: '1 1 auto',
           minWidth: 0,
+          maxWidth: `${String(FLAT_CONTENT_MAX_PX)}px`,
           display: 'flex',
           flexDirection: 'column',
           gap: 0.5
@@ -146,8 +185,8 @@ export function FlatAvatar({
  * reactions, thread, footer and seen avatars under it.
  *
  * How it works: plain children of `FlatRow`'s column. Under the first message
- * the time is in the header; under the following ones it stands at the right
- * of the text.
+ * the time is in the header, right after the name; the following ones have
+ * none here: their time is in the avatar column (`FlatRow`'s `gutterTime`).
  *
  * Used by: `MessageBubbleView`, when `isAllLeft`.
  */
@@ -155,6 +194,7 @@ export function FlatColumn({
   isFirstOfGroup,
   authorName,
   meta,
+  marks,
   body,
   quote,
   shieldLabel,
@@ -169,6 +209,7 @@ export function FlatColumn({
   isFirstOfGroup: boolean
   authorName: ReactNode
   meta: ReactNode
+  marks: ReactNode
   body: ReactNode
   quote: Quote | null | undefined
   shieldLabel: string | null | undefined
@@ -196,23 +237,32 @@ export function FlatColumn({
           sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}
         >
           {authorName}
-          {/* The time at the end of the row: one right edge for all of them */}
-          <Box sx={{ marginInlineStart: 'auto', flexShrink: 0 }}>{meta}</Box>
+          {/* Right after the name; a block box, so that the auto margin of the
+            time has no room to push it to the edge */}
+          <Box sx={{ flexShrink: 0 }}>{meta}</Box>
         </Box>
       ) : null}
       <ShieldMark label={shieldLabel} />
       <ForwardedMark label={forwardedLabel} />
-      <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-        {body}
-        {isFirstOfGroup ? null : (
-          <Box
-            data-testid="message-time"
-            sx={{ flexShrink: 0, marginInlineStart: 'auto', pt: '2px' }}
-          >
-            {meta}
-          </Box>
-        )}
-      </Box>
+      {marks ? (
+        // The marks stand right after the text, wrapping under it when the
+        // text fills the line; the text keeps its natural width here
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'baseline',
+            columnGap: 1,
+            minWidth: 0,
+            '& > [dir]': { flex: '0 1 auto' }
+          }}
+        >
+          {body}
+          {marks}
+        </Box>
+      ) : (
+        body
+      )}
       {children}
       {reactions ? <Box sx={{ mt: 0.5 }}>{reactions}</Box> : null}
       {thread ? <Box sx={{ mt: 1 }}>{thread}</Box> : null}
