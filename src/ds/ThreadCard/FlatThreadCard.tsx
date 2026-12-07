@@ -3,6 +3,7 @@
 // at the edge of the text, no divider above it.
 import { type ReactElement } from 'react'
 
+import { Icon } from '@linagora/twake-icons'
 import { Box, ButtonBase, useTheme } from '@linagora/twake-mui'
 
 import { CAN_HOVER } from '@/ds/hover'
@@ -10,6 +11,7 @@ import { rem } from '@/ds/rem'
 
 import { AvatarStack } from '../AvatarStack/AvatarStack'
 import { ResolvedMark } from '../ResolvedMark/ResolvedMark'
+import { Thread } from '../icons'
 import { EASE_OUT } from '../motion'
 import { visuallyHidden } from '../visuallyHidden'
 import { type ThreadCardProps } from './ThreadCard'
@@ -18,7 +20,7 @@ import { type ThreadCardProps } from './ThreadCard'
 export const MAX_AVATARS = 3
 
 /**
- * The thread button of a flat row: faces (rounded squares), the count, the
+ * The thread button of a flat row: faces (rounded squares), the thread icon, the count, the
  * time of the last reply, and « View thread › » on hover or keyboard focus.
  *
  * How it works: one inline `ButtonBase` whose name is the count (the faces,
@@ -80,6 +82,15 @@ export function FlatThreadCard({
           {avatars.slice(0, MAX_AVATARS)}
         </AvatarStack>
       ) : null}
+      <Box
+        component="span"
+        aria-hidden
+        data-testid="thread-icon"
+        // flex centring in the 32 px pill; 20 px sits next to the 22 px faces
+        sx={{ display: 'inline-flex', color: palette.primary.main }}
+      >
+        <Icon icon={Thread} size={20} />
+      </Box>
       <Box
         component="span"
         sx={{
