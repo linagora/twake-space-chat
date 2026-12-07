@@ -27,7 +27,7 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@linagora/twake-app-skeleton": "^1.0.0",
-    "@linagora/twake-bar": "^1.4.0",
+    "@linagora/twake-bar": "^1.4.1",
     "@linagora/twake-css": "^1.2.1",
     "@linagora/twake-embed": "^3.7.0",
     "@linagora/twake-feedback": "^1.1.2",
