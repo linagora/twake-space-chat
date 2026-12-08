@@ -56,6 +56,17 @@ export function claimPage(): () => void {
 }
 
 /**
+ * Tells Twake Space whether the conversation has left its oldest loaded
+ * message, until the function it returns is called: Space folds its header
+ * on a phone while it has (D900). The list is not reversed, so its
+ * `scrollTop` says it, and a conversation that opens at its bottom with
+ * more above folds at once. Nothing off Twake Space.
+ */
+export function watchConversationScroll(timeline: Element): () => void {
+  return connection?.watchScroll(timeline) ?? (() => undefined)
+}
+
+/**
  * Opens a link to a room of Meet in the call window of Twake Space
  * (`openPip`), and says so: the link is then not followed. False off Twake
  * Space, or for a link that is not a room of the Meet of this deployment:

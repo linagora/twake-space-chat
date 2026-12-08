@@ -864,6 +864,47 @@ test('the frame reports the favourite spaces as metadata (#675)', async fixtures
   await expect.poll(favourite, { timeout: 30_000 }).toBe(0)
 })
 
+test('the frame tells Twake Space whether the conversation left its top (D900)', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const short = await bobRoomAliceJoined(`Embed short ${stamp}`)
+  await bobSays(short, `Hello ${stamp}`)
+  const long = await bobRoomAliceJoined(`Embed long ${stamp}`)
+  for (let line = 1; line <= 40; line += 1) {
+    await bobSays(long, `Line ${String(line)} ${stamp}`)
+  }
+  let framed = short
+  await browser.route(`**${SPACE_PAGE}`, route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: spacePage(framed)
+    })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  const scrolls = (): Promise<boolean[]> =>
+    browser.evaluate(
+      () => (window as unknown as { scrolls: boolean[] }).scrolls
+    )
+  const chat = browser.frameLocator('iframe[title="Chat"]')
+
+  // A conversation that fits never leaves its top
+  await app.open(SPACE_PAGE)
+  await expect(chat.getByText(`Hello ${stamp}`)).toBeVisible({
+    timeout: 30_000
+  })
+  expect(await scrolls()).toEqual([])
+
+  // A long one opens at its bottom, away from its top: Space folds at once
+  framed = long
+  await app.open(SPACE_PAGE)
+  await expect(chat.getByText(`Line 40 ${stamp}`)).toBeVisible({
+    timeout: 30_000
+  })
+  await expect.poll(async () => (await scrolls()).at(-1)).toBe(true)
+})
+
 test('Reload of the new-version dialog leaves no dead dialog on the overlay of Twake Space', async fixtures => {
   const { app, browser, screen } = fixtures
   const stamp = String(Date.now())

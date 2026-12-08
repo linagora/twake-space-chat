@@ -29,7 +29,7 @@
     "@linagora/twake-app-skeleton": "^1.0.0",
     "@linagora/twake-bar": "^1.4.1",
     "@linagora/twake-css": "^1.2.1",
-    "@linagora/twake-embed": "^3.7.0",
+    "@linagora/twake-embed": "^3.8.0",
     "@linagora/twake-feedback": "^1.1.2",
     "@linagora/twake-icons": "^3.0.0",
     "@linagora/twake-mui": "^19.7.0",

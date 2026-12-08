@@ -4398,3 +4398,20 @@ and sent the user to the SSO, losing the keys of the device each time.
 - **Matrix spec** (D418): not concerned, local storage only.
 - `src/adapters/matrix/storeKey.ts`, `src/app/matrixSession.ts`,
   `src/app/matrixWorker.ts`, `src/app/sharedSession.ts`, `src/app/rpc.ts`.
+
+## D900. The header of Twake Space folds once the conversation leaves its top (decided, 2026-12-08; issue #1616)
+
+On a phone Twake Space folds the header of a space to one line once its
+content has scrolled. Chat scrolls in its frame, so it tells Space
+(`twake-embed:scroll`, `@linagora/twake-embed` 3.8.0).
+
+- **Rule**: the conversation is scrolled whenever it is not at its oldest
+  loaded message. One that opens at its bottom with history above folds the
+  header at once; one that fits keeps it unfolded.
+- **Not chosen**: folding only once the reader moves up from the latest
+  message, which keeps the full header on every long conversation.
+- **How**: `watchScroll` on the timeline, whose `scrollTop` says it (the list
+  is not reversed). Only the conversation of a room reports; the other views
+  leave the header unfolded.
+- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
+- `src/app/twakeSpace.ts`, `src/ui/useTimelineHistory.ts`.
