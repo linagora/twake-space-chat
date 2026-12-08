@@ -12,7 +12,7 @@ export type TaskEnd = 'created' | 'cancelled' | 'unavailable'
 
 /**
  * « Create a task » (ToM-Private#13): the form of Twake Tasks for a new
- * task, the cozy-stack intent `CREATE io.cozy.tasks`, in a dialog of Chat,
+ * task, the cozy-stack intent `CREATE com.twake.tasks`, in a dialog of Chat,
  * prefilled with `draft`.
  *
  * How it works: `useIntentForm` asks the port `TaskCreator` for the form in

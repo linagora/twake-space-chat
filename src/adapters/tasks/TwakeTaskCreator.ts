@@ -21,7 +21,7 @@ export const READY_TIMEOUT_MS = 30_000
 
 /**
  * The form of Twake Tasks for a new task (ToM-Private#13), a Cozy intent
- * (CREATE io.cozy.tasks, data `{ title, description }`, any other shape
+ * (CREATE com.twake.tasks, data `{ title, description }`, any other shape
  * fails it) that the stack of the workplace sends to Tasks, as the composer
  * of Twake Mail (D65). Tasks gives back the task saved, or null when the
  * form was closed without saving.
@@ -34,7 +34,7 @@ export class TwakeTaskCreator implements TaskCreator {
 
   constructor(stack: WorkplaceStack) {
     this.#stack = stack
-    this.#intent = new ShownIntent(stack, 'io.cozy.tasks', READY_TIMEOUT_MS)
+    this.#intent = new ShownIntent(stack, 'com.twake.tasks', READY_TIMEOUT_MS)
   }
 
   isSignedIn(): boolean {

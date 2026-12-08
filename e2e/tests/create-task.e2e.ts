@@ -1,5 +1,5 @@
 // « Create a task » in the menu of a message (ToM-Private#13): the form of
-// Twake Tasks, a cozy-stack intent (`CREATE io.cozy.tasks`, data `{ title,
+// Twake Tasks, a cozy-stack intent (`CREATE com.twake.tasks`, data `{ title,
 // description }`) shown in a dialog of Chat, as « Schedule a meeting »
 // (D672), prefilled with the message and its link. The stack of the
 // workplace and the page of Tasks that serves the intent are stubs
@@ -82,7 +82,7 @@ test('a user without an assistant creates a task from a message, in the form of 
     `/rooms/${encodeURIComponent(roomId)}?event=`
   )
   expect(JSON.parse(services.intent)).toMatchObject({
-    data: { attributes: { action: 'CREATE', type: 'io.cozy.tasks' } }
+    data: { attributes: { action: 'CREATE', type: 'com.twake.tasks' } }
   })
   // What is being written is not lost by Escape
   const dialog = screen.getByRole('dialog', { name: 'Create a task' })
