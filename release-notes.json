@@ -1,4 +1,4 @@
 {
-  "en": "- « Mark as read » on a space now reads every room of the space.\n- A channel of a space with unread messages now stays under « New messages » in the list.\n- The Scribe now shows only when your plan includes it.",
-  "fr": "- « Marquer comme lu » sur un espace lit maintenant tous les salons de l'espace.\n- Un canal d'espace avec des messages non lus reste maintenant dans « Nouveaux messages » de la liste.\n- Le Scribe n'apparaît plus que si votre offre l'inclut."
+  "en": "- « All on the left » is easier to read: messages keep a comfortable reading width, the time sits next to the sender's name, and a reply shows its quote on one short line.\n- Hover a message to see its time when it follows another one from the same person.",
+  "fr": "- « Tous à gauche » se lit mieux : les messages gardent une largeur de lecture confortable, l'heure est à côté du nom de l'expéditeur, et une réponse montre sa citation sur une seule ligne courte.\n- Survolez un message pour voir son heure quand il suit un autre message de la même personne."
 }
