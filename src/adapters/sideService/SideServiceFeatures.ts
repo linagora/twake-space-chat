@@ -25,8 +25,7 @@ export class SideServiceFeatures {
 
   /**
    * Off on an error, an answer it cannot read or after the timeout: the
-   * Scribe is a paid feature. On when the side service has no such route
-   * (404), a release that gives the Scribe to everyone.
+   * Scribe is a paid feature.
    */
   async isScribeOffered(): Promise<boolean> {
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -47,7 +46,6 @@ export class SideServiceFeatures {
       const response = await this.#openId.fetch(this.#url, {
         timeoutMs: this.#timeoutMs
       })
-      if (response.status === 404) return true
       if (!response.ok) return false
       const body: unknown = await response.json()
       return isRecord(body) && body.scribe === true

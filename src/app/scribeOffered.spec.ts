@@ -17,7 +17,7 @@ describe('planAllowsScribe', () => {
   const shown = {
     workplace: {} as WorkplaceStack,
     config: { isScribeEnabled: true },
-    services: { sideServiceUrl: 'https://side' }
+    services: { sideServiceUrl: 'https://side', scribePlans: true }
   }
 
   beforeEach(() => {
@@ -55,7 +55,20 @@ describe('planAllowsScribe', () => {
   it('leaves SCRIBE_ENABLED alone without a side service', async () => {
     expect(
       await planAllowsScribe(
-        { ...shown, services: { sideServiceUrl: null } },
+        { ...shown, services: { sideServiceUrl: null, scribePlans: true } },
+        openId
+      )
+    ).toBe(true)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('leaves SCRIBE_ENABLED alone unless the well-known says scribe_plans', async () => {
+    expect(
+      await planAllowsScribe(
+        {
+          ...shown,
+          services: { sideServiceUrl: 'https://side', scribePlans: false }
+        },
         openId
       )
     ).toBe(true)

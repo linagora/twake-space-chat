@@ -37,6 +37,7 @@ describe('parseTwakeServices', () => {
       profileUpdatesAllowed: false,
       bansEnabled: false,
       quietHoursEnabled: false,
+      scribePlans: false,
       supportContact: '@support:twake.app',
       suggestionsUserId: null,
       commonSettings: { applicationUrl: null }
@@ -63,6 +64,16 @@ describe('parseTwakeServices', () => {
     expect(parseTwakeServices(wellKnown(true)).quietHoursEnabled).toBe(true)
     expect(parseTwakeServices(wellKnown('true')).quietHoursEnabled).toBe(false)
     expect(parseTwakeServices(wellKnown(1)).quietHoursEnabled).toBe(false)
+  })
+
+  it('asks the side service for the Scribe of the plan only when the well-known says scribe_plans: true', () => {
+    const wellKnown = (scribePlans: unknown): unknown => ({
+      ...TWAKE_APP,
+      'app.twake.chat': { scribe_plans: scribePlans }
+    })
+    expect(parseTwakeServices(TWAKE_APP).scribePlans).toBe(false)
+    expect(parseTwakeServices(wellKnown(true)).scribePlans).toBe(true)
+    expect(parseTwakeServices(wellKnown('true')).scribePlans).toBe(false)
   })
 
   it('drops a service that is not https, keeps http on the loopback (D210)', () => {
@@ -165,6 +176,7 @@ describe('parseTwakeServices', () => {
       profileUpdatesAllowed: true,
       bansEnabled: false,
       quietHoursEnabled: false,
+      scribePlans: false,
       supportContact: null,
       suggestionsUserId: null,
       commonSettings: null
