@@ -11,7 +11,7 @@ export interface TaskCreateEvents {
 
 /**
  * The form of Twake Tasks for a new task, a Cozy intent (CREATE
- * io.cozy.tasks) shown in a dialog of Chat, as the composer of Twake Mail
+ * com.twake.tasks) shown in a dialog of Chat, as the composer of Twake Mail
  * (D65).
  */
 export interface TaskCreator {
