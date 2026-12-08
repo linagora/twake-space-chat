@@ -356,3 +356,67 @@ describe('the other styles of who has seen a message', () => {
     expect(screen.getByTestId('message-toolbar')).toBeTruthy()
   })
 })
+
+describe.each([
+  ['bubbles', false],
+  ['all on the left', true]
+])('the read tick of an own message, layout: %s', (_, isAllLeft) => {
+  const own = { isOwn: true, isReadByOthers: true }
+
+  it.each(['avatars', 'names'] as const)(
+    'is not shown when the readers show (%s): they already say it was read',
+    async seen => {
+      renderMessage(
+        { ...own, lastReadBy: READERS },
+        { isShort: false, seen, isAllLeft }
+      )
+
+      await screen.findByText('Hello there')
+      expect(screen.getByTestId('seen-by')).toBeTruthy()
+      expect(screen.queryByTestId('read-ticks')).toBeNull()
+    }
+  )
+
+  it('stays when read with no reader to show, even with the avatars style', async () => {
+    renderMessage(own, { isShort: false, seen: 'avatars', isAllLeft })
+
+    await screen.findByText('Hello there')
+    expect(screen.getByTestId('read-ticks').getAttribute('data-read')).toBe(
+      'true'
+    )
+  })
+
+  it('stays with the ticks style, readers or not', async () => {
+    renderMessage(
+      { ...own, lastReadBy: READERS },
+      { isShort: false, seen: 'ticks', isAllLeft }
+    )
+
+    await screen.findByText('Hello there')
+    expect(screen.getByTestId('read-ticks').getAttribute('data-read')).toBe(
+      'true'
+    )
+  })
+
+  it('keeps the sent tick of a message nobody read', async () => {
+    renderMessage(
+      { isOwn: true, isReadByOthers: false },
+      { isShort: false, seen: 'avatars', isAllLeft }
+    )
+
+    await screen.findByText('Hello there')
+    expect(screen.getByTestId('read-ticks').getAttribute('data-read')).toBe(
+      'false'
+    )
+  })
+
+  it('keeps the clock of a message still sending', async () => {
+    renderMessage(
+      { isOwn: true, sendStatus: 'sending' },
+      { isShort: false, seen: 'avatars', isAllLeft }
+    )
+
+    await screen.findByText('Hello there')
+    expect(screen.getByTestId('message-sending')).toBeTruthy()
+  })
+})

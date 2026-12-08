@@ -17,6 +17,7 @@ import {
   AVATAR_SIZE,
   MessageToolbarFor,
   isOnRight,
+  showsReaders,
   useSeenPlacement
 } from './MessageItem'
 import { TranslationMark, useMessageTranslation } from './MessageTranslation'
@@ -203,10 +204,8 @@ export function ImageAlbum({
 }): ReactElement | null {
   const { t, lang } = useI18n()
   const display = useDisplayPreferences()
-  const seenPlacement = useSeenPlacement(
-    messages.flatMap(message => message.lastReadBy ?? []),
-    messages[0]?.isOwn ?? false
-  )
+  const readers = messages.flatMap(message => message.lastReadBy ?? [])
+  const seenPlacement = useSeenPlacement(readers, messages[0]?.isOwn ?? false)
   const assistant = useIsMyAssistant()
   const first = messages[0]
   const last = messages.at(-1)
@@ -297,7 +296,8 @@ export function ImageAlbum({
       footer={seenPlacement.footer}
       seen={seenPlacement.seen}
       status={
-        last.isOwn ? (
+        // The seen readers already say it was read: no ticks beside them
+        last.isOwn && !showsReaders(readers, display.seenStyle) ? (
           <ReadTicks
             isRead={last.isReadByOthers}
             label={t(last.isReadByOthers ? 'chat.read' : 'chat.sent')}
