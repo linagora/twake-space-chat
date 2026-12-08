@@ -6,8 +6,10 @@ import { type TwakeServices } from '@/domain/twakeServices'
 import { type AppConfig } from './config'
 
 /**
- * Asked only when the Scribe would show otherwise; without a side service,
- * SCRIBE_ENABLED decides alone.
+ * Asked only when the Scribe would show otherwise and the well-known says
+ * `scribe_plans`; else SCRIBE_ENABLED decides alone. A side service without
+ * the route answers without CORS, which the browser cannot tell from an
+ * outage: only the well-known can say the route is there.
  */
 export function planAllowsScribe(
   {
@@ -17,11 +19,16 @@ export function planAllowsScribe(
   }: {
     workplace: WorkplaceStack | null
     config: Pick<AppConfig, 'isScribeEnabled'>
-    services: Pick<TwakeServices, 'sideServiceUrl'>
+    services: Pick<TwakeServices, 'sideServiceUrl' | 'scribePlans'>
   },
   sideServiceOpenId: OpenIdFetch
 ): Promise<boolean> {
-  if (!workplace || !config.isScribeEnabled || !services.sideServiceUrl) {
+  if (
+    !workplace ||
+    !config.isScribeEnabled ||
+    !services.scribePlans ||
+    !services.sideServiceUrl
+  ) {
     return Promise.resolve(true)
   }
   return new SideServiceFeatures(

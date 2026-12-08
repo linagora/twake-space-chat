@@ -38,12 +38,9 @@ describe('SideServiceFeatures', () => {
     expect(await features.isScribeOffered()).toBe(false)
   })
 
-  it('offers the Scribe when the side service has no such route', async () => {
-    fetchMock.mockResolvedValueOnce(answer(404))
-    expect(await features.isScribeOffered()).toBe(true)
-  })
-
   it('keeps the Scribe off on an error, or on an answer it cannot read', async () => {
+    fetchMock.mockResolvedValueOnce(answer(404))
+    expect(await features.isScribeOffered()).toBe(false)
     fetchMock.mockResolvedValueOnce(answer(502))
     expect(await features.isScribeOffered()).toBe(false)
     fetchMock.mockResolvedValueOnce(answer(200, { scribe: 'yes' }))
