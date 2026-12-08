@@ -104,10 +104,12 @@ export function useTimelineHistory({
   const place = useRef<PlacedMessage | null>(null)
   const refs = { scroller, atBottomRef: atBottom, placeRef: place }
   const movedByReaderAt = useReaderMoves(scroller, place)
+  // Put away, the list fires no scroll: it would keep the header folded over
+  // the call thread
   useEffect(() => {
     const element = scroller.current
-    return element ? watchConversationScroll(element) : undefined
-  }, [scroller])
+    return element && !isHidden ? watchConversationScroll(element) : undefined
+  }, [scroller, isHidden])
 
   const messages = view?.messages ?? []
   // « Go to a date »: the window reaches its first message held at once

@@ -5,6 +5,7 @@ import { expectNoAxeViolations } from './a11y'
 import { aliceLoginToken, bobIsTheAssistant, openRoom, signIn } from './flows'
 import {
   aliceBroadcastBobJoined,
+  aliceReadsUpToLast,
   bobRoomAliceJoined,
   bobSays,
   createRoom,
@@ -873,6 +874,8 @@ test('the frame tells Twake Space whether the conversation left its top (D900)',
   for (let line = 1; line <= 40; line += 1) {
     await bobSays(long, `Line ${String(line)} ${stamp}`)
   }
+  // Read: an unread room would open at its first unread line, near its top
+  await aliceReadsUpToLast(long)
   let framed = short
   await browser.route(`**${SPACE_PAGE}`, route =>
     route.fulfill({

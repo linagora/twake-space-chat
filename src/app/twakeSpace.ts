@@ -57,10 +57,8 @@ export function claimPage(): () => void {
 
 /**
  * Tells Twake Space whether the conversation has left its oldest loaded
- * message, until the function it returns is called: Space folds its header
- * on a phone while it has (D900). The list is not reversed, so its
- * `scrollTop` says it, and a conversation that opens at its bottom with
- * more above folds at once. Nothing off Twake Space.
+ * message (`watchScroll`, D900) until the function it returns is called.
+ * Nothing off Twake Space.
  */
 export function watchConversationScroll(timeline: Element): () => void {
   return connection?.watchScroll(timeline) ?? (() => undefined)
