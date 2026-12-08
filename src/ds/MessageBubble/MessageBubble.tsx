@@ -277,11 +277,12 @@ function MessageBubbleView({
       editedLabel={editedLabel}
       beforeTime={beforeTime}
       time={time}
-      status={status}
+      // Flat: the status stands under the message with the seen avatars
+      status={isFlat ? null : status}
     />
   )
   // A following flat row: the bare time goes to the avatar column, the marks
-  // and the status after the text
+  // after the text
   const splitsMeta = isFlat && !isFirstOfGroup
   const gutterTime = splitsMeta ? (
     <MessageMeta
@@ -293,7 +294,7 @@ function MessageBubbleView({
       status={null}
     />
   ) : null
-  const hasMarks = [isPinned, editedLabel, beforeTime, status].some(Boolean)
+  const hasMarks = [isPinned, editedLabel, beforeTime].some(Boolean)
   const marks =
     splitsMeta && hasMarks ? (
       <MessageMeta
@@ -302,7 +303,7 @@ function MessageBubbleView({
         editedLabel={editedLabel}
         beforeTime={beforeTime}
         time={null}
-        status={status}
+        status={null}
         isTrailing
       />
     ) : null
@@ -620,6 +621,7 @@ function MessageBubbleView({
               thread={thread}
               footer={footer}
               seen={seen}
+              status={status}
               avatarSize={AVATAR_SIZE}
             >
               {children}

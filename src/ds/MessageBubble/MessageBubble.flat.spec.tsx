@@ -131,7 +131,7 @@ describe('MessageBubble flat rows (All on the left)', () => {
       expect(follows(header(), screen.getByText('hello flat'))).toBe(true)
     })
 
-    it('carries the pin, « edited » and the status in the header, with the time', () => {
+    it('carries the pin and « edited » in the header, with the time, and not the status', () => {
       render({
         isPinned: true,
         pinnedLabel: 'Pinned',
@@ -141,7 +141,7 @@ describe('MessageBubble flat rows (All on the left)', () => {
       const line = within(header())
       expect(line.getByTestId('message-pin-mark')).toBeTruthy()
       expect(line.getByText('edited')).toBeTruthy()
-      expect(line.getByTestId('tick')).toBeTruthy()
+      expect(line.queryByTestId('tick')).toBeNull()
     })
 
     it('shows the name of an own message', () => {
@@ -196,22 +196,20 @@ describe('MessageBubble flat rows (All on the left)', () => {
       expect(reveals(/:focus-within/)).toBe(true)
     })
 
-    it('shows the pin, « edited » and the status next to its text, not in the gutter', () => {
+    it('shows the pin and « edited » next to its text, not in the gutter', () => {
       render({
         isFirstOfGroup: false,
         time: '10:32',
         isPinned: true,
         pinnedLabel: 'Pinned',
-        editedLabel: 'edited',
-        status: <span data-testid="tick">ticks</span>
+        editedLabel: 'edited'
       })
       const gutter = screen.getByTestId('message-time')
       expect(gutter.textContent).toBe('10:32')
       const text = screen.getByText('hello flat')
       for (const mark of [
         screen.getByTestId('message-pin-mark'),
-        screen.getByText('edited'),
-        screen.getByTestId('tick')
+        screen.getByText('edited')
       ]) {
         expect(row().contains(mark)).toBe(true)
         expect(gutter.contains(mark)).toBe(false)
@@ -221,8 +219,12 @@ describe('MessageBubble flat rows (All on the left)', () => {
       }
     })
 
-    it('renders no marks element at all when it has no pin, no « edited », no status', () => {
-      render({ isFirstOfGroup: false, time: '10:32' })
+    it('renders no marks element at all when it has no pin, no « edited », even with a status', () => {
+      render({
+        isFirstOfGroup: false,
+        time: '10:32',
+        status: <span data-testid="tick">ticks</span>
+      })
       const gutter = screen.getByTestId('message-time')
       // The bare time of the gutter is the only caption of the row: an empty
       // one after the text would add a gap under every following message
@@ -240,8 +242,7 @@ describe('MessageBubble flat rows (All on the left)', () => {
         time: '10:32',
         isPinned: true,
         pinnedLabel: 'Pinned',
-        editedLabel: 'edited',
-        status: <span data-testid="tick">ticks</span>
+        editedLabel: 'edited'
       })
       const text = screen.getByText('hello flat')
       const marks = screen.getByText('edited').closest('.MuiTypography-caption')

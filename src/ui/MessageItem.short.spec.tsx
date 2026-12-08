@@ -225,7 +225,7 @@ describe.each(DENSITIES)('the seen avatars, %s', (_, isCompact) => {
     }
   )
 
-  it('are under the text of the user too, at the right end, when all messages are on the left (a flat row, no bubble)', async () => {
+  it('are under the text of the user too, on the left with its tick, when all messages are on the left (a flat row, no bubble)', async () => {
     renderMessage(
       { ...readBy, isOwn: true },
       { isShort: true, isCompact, seen: 'avatars', isAllLeft: true }
@@ -241,7 +241,9 @@ describe.each(DENSITIES)('the seen avatars, %s', (_, isCompact) => {
     ).toBe(true)
     const place = seenBy().closest('[data-message-seen]')
     if (!place) throw new Error('no place for the seen avatars')
-    expect(getComputedStyle(place).alignSelf).toBe('flex-end')
+    expect(['flex-end', 'end', 'right']).not.toContain(
+      getComputedStyle(place).alignSelf
+    )
   })
 
   it('share the slot of the toolbar: one box, which the bubble is not in', async () => {
