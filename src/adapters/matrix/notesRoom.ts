@@ -57,7 +57,10 @@ async function findNotesRoom(client: MatrixClient): Promise<string | null> {
   }
 }
 
-export type NotesRoomOptions = { name: string; avatarUrl: string | null }
+export interface NotesRoomOptions {
+  name: string
+  avatarUrl: string | null
+}
 
 export async function saveNotesRoom(
   client: MatrixClient,
