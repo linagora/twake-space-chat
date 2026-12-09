@@ -3,8 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   type AnnouncedMeeting,
   announceMeeting,
-  type CreatedMeeting,
-  meetingMessageText
+  type CreatedMeeting
 } from '@/domain/meeting'
 
 import { useChatApp } from './chatAppContext'
@@ -32,11 +31,14 @@ export function useAnnounceMeeting(
   return created => {
     // The zone of the sender, when Calendar names none it knows
     const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
-    const text = meetingMessageText(created, lang, timeZone)
+    // The text needs the calculation of series: loaded now, not with the page
+    const text = import('@/domain/meetingMessageText').then(module =>
+      module.meetingMessageText(created, lang, timeZone)
+    )
     void readAddressBookOnce(app, queryClient, accountKey)
       .catch(() => [])
-      .then(book => {
-        send(text, announceMeeting(created, book))
+      .then(async book => {
+        send(await text, announceMeeting(created, book))
         return book
       })
   }

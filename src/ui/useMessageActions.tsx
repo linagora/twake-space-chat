@@ -22,6 +22,7 @@ import { type Attachment } from '@/domain/attachment'
 import { type AssistantTask } from '@/domain/bot'
 import { findLocalCommand } from '@/domain/botCommand'
 import { autoTranslationOf } from '@/domain/languageGuess'
+import { hasMeetingUid } from '@/domain/meetingFields'
 import { type Mention } from '@/domain/mention'
 import {
   isEditable,
@@ -31,7 +32,7 @@ import {
 } from '@/domain/message'
 import { type Result } from '@/domain/result'
 import { offersScribe, type Room } from '@/domain/room'
-import { hasMeetingUid, type RoomMeeting } from '@/domain/roomMeetings'
+import { type RoomMeeting } from '@/domain/roomMeetings'
 import { type ScribePrompt } from '@/domain/scribe'
 import { extractLinks } from '@/domain/sharedContent'
 import {

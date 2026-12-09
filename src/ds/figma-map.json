@@ -676,5 +676,9 @@
   "ScheduledRow": {
     "status": "todo",
     "note": "Row of « Scheduled messages » (#1185); only an approximate draft in Feature-draft (74:161), no component in Library Twake"
+  },
+  "PrimaryIcon": {
+    "status": "no-figma",
+    "note": "Wrapper only: colours a menu icon in the primary blue of the theme (D902)"
   }
 }

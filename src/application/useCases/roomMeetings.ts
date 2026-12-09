@@ -6,8 +6,9 @@ import {
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import { type AnnouncedMeeting } from '@/domain/meeting'
+import { hasMeetingUid } from '@/domain/meetingFields'
 import { type Result } from '@/domain/result'
-import { hasMeetingUid, type RoomMeetings } from '@/domain/roomMeetings'
+import { type RoomMeetings } from '@/domain/roomMeetings'
 
 import { tracked } from './tracked'
 

@@ -1,3 +1,5 @@
+import { type RoomMeeting } from './roomMeetings'
+
 // What a record read as untrusted is made of: texts, dates, links.
 
 /** Something then « @ » then something: an address, in a name or alone. */
@@ -39,4 +41,16 @@ export function linkOf(value: unknown): string | null {
   } catch {
     return null
   }
+}
+
+/**
+ * Whether a meeting of Calendar (by its non-empty uid) is already one of the
+ * `meetings` of the room: the one rule of « Associate with the room » on a
+ * card and of picking an event in the calendar.
+ */
+export function hasMeetingUid(
+  meetings: readonly RoomMeeting[],
+  uid: string | undefined
+): boolean {
+  return !!uid && meetings.some(entry => entry.meeting?.uid === uid)
 }

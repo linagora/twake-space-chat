@@ -154,6 +154,7 @@ const pressMoreOfAlbum = (): void => {
 }
 
 const pickEnglish = async (): Promise<void> => {
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'AI' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: TRANSLATE }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'English' }))
 }
@@ -165,6 +166,7 @@ const expectNoTranslateInMenu = async (): Promise<void> => {
   ).toBeTruthy()
   expect(screen.getAllByRole('menuitem').length).toBeGreaterThan(0)
   expect(screen.queryByRole('menuitem', { name: /translate/i })).toBeNull()
+  expect(screen.queryByRole('menuitem', { name: 'AI' })).toBeNull()
 }
 
 const expectOriginalOnly = (caption = CAPTION): void => {
@@ -200,6 +202,7 @@ describe('an album with a caption offers « Translate with Scribe »', () => {
     async (_case, openMenu) => {
       const pane = await open(photos(3))
       openMenu()
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'AI' }))
       fireEvent.click(await screen.findByRole('menuitem', { name: TRANSLATE }))
       for (const name of LANGUAGES)
         expect(await screen.findByRole('menuitem', { name })).toBeTruthy()

@@ -139,6 +139,14 @@ export default defineConfig({
           {
             test: /[\\/]node_modules[\\/]@linagora[\\/]twake-mui[\\/]/,
             sideEffects: false
+          },
+          // `meeting.ts` re-exports `meetingMessageText`, which holds the
+          // calculation of series (RRULE): with no flag, the page that reads
+          // `meeting.ts` loads it though it never calls it. The files of
+          // `domain/` only define functions, no top-level call
+          {
+            test: /[\\/]src[\\/]domain[\\/]meeting[A-Za-z]*\.ts$/,
+            sideEffects: false
           }
         ]
       }

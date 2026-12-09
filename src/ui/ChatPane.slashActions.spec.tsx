@@ -100,6 +100,8 @@ function renderPane(seed: Seed = {}): {
   })
   repository.syncState = 'ready'
   repository.canChangeMeetings = seed.canChangeMeetings ?? true
+  // Who may not change the meetings has no right on the levels either (D905)
+  repository.mayChangePowerLevels = seed.canChangeMeetings ?? true
   const analytics = new InMemoryAnalytics()
   const creator = new InMemoryTaskCreator()
   const scheduler = new InMemoryMeetingScheduler()

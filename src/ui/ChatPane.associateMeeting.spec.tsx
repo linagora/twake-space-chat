@@ -112,6 +112,8 @@ function renderPane({ canChange = true }: { canChange?: boolean } = {}): Pane {
   })
   repository.syncState = 'ready'
   repository.canChangeMeetings = canChange
+  // Who may not change the meetings has no right on the levels either (D905)
+  repository.mayChangePowerLevels = canChange
   const analytics = new InMemoryAnalytics()
   const app = createChatApp({
     ...chatPorts(repository),

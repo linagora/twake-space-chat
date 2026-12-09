@@ -37,6 +37,18 @@ const loaders = {
     import('./MeetingEventDialog').then(module => ({
       default: module.MeetingEventDialog
     })),
+  MeetingMessage: () =>
+    import('./MeetingMessage').then(module => ({
+      default: module.MeetingMessage
+    })),
+  RoomMeetings: () =>
+    import('./RoomMeetings').then(module => ({
+      default: module.RoomMeetings
+    })),
+  RoomMeetingsView: () =>
+    import('./RoomMeetings').then(module => ({
+      default: module.RoomMeetingsView
+    })),
   TaskDialog: () =>
     import('./TaskDialog').then(module => ({ default: module.TaskDialog })),
   SpaceLanding: () =>
@@ -143,6 +155,9 @@ export const PollDialog = panel(loaders.PollDialog)
 export const MeetingDialog = panel(loaders.MeetingDialog)
 export const MeetingPickerDialog = panel(loaders.MeetingPickerDialog)
 export const MeetingEventDialog = panel(loaders.MeetingEventDialog)
+export const MeetingMessage = panel(loaders.MeetingMessage)
+export const RoomMeetings = panel(loaders.RoomMeetings)
+export const RoomMeetingsView = panel(loaders.RoomMeetingsView)
 export const TaskDialog = panel(loaders.TaskDialog)
 export const SpaceLanding = panel(loaders.SpaceLanding)
 export const CreatePage = panel(loaders.CreatePage)
