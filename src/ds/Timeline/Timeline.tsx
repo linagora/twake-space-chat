@@ -28,6 +28,14 @@ const AT_BOTTOM_PX = 16
 // by a hard edge that reads as a line
 const EDGE_FADE_PX = 16
 
+// On a phone the composer floats over the bottom of the timeline: its height
+// is set by the pane in this variable (`FloatingComposer`), 0 elsewhere
+export const COMPOSER_HEIGHT_VAR = '--composer-height'
+/** Set on the parent by `FloatingComposer` while the composer floats. */
+export const COMPOSER_FLOATS_ATTR = 'data-composer-floats'
+const FLOATS = `[${COMPOSER_FLOATS_ATTR}]`
+const COMPOSER_HEIGHT = `var(${COMPOSER_HEIGHT_VAR}, 0px)`
+
 /** Marks the list `data-faded` while it is not at its very bottom (no render). */
 function markFaded(element: HTMLElement): void {
   const below = element.scrollHeight - element.scrollTop - element.clientHeight
@@ -248,6 +256,8 @@ export function Timeline({
         flex: 1,
         minHeight: 0,
         position: 'relative',
+        // Runs under the composer that floats over it
+        [`${FLOATS} > &`]: { mb: `calc(-1 * ${COMPOSER_HEIGHT})` },
         display: isHidden ? 'none' : 'flex',
         flexDirection: 'column',
         // The mask of the scroller fades its own wallpaper too: this one,
@@ -282,6 +292,11 @@ export function Timeline({
           '&[data-faded]': {
             maskImage: `linear-gradient(to bottom, #000 calc(100% - ${String(EDGE_FADE_PX)}px), transparent)`
           },
+          // The composer floats over the bottom: the fade starts above it
+          // and ends at the bottom edge, the messages faint behind it
+          [`${FLOATS} &[data-faded]`]: {
+            maskImage: `linear-gradient(to bottom, #000 calc(100% - ${COMPOSER_HEIGHT} - ${String(EDGE_FADE_PX)}px), transparent)`
+          },
           pt: 2,
           // As much as the top, so that a centred card stays in the middle
           pb: isCentered ? 2 : 0,
@@ -306,7 +321,17 @@ export function Timeline({
         {/* Never squeezed: a message off screen would shrink to nothing */}
         {/* The space under the last message is the content's alone: a
           scrolling flex box may drop its own padding at the end */}
-        <Box ref={content} sx={{ flexShrink: 0, pb: 1 }}>
+        <Box
+          ref={content}
+          // Under the last message: 8 px, and the composer that floats over
+          sx={theme => ({
+            flexShrink: 0,
+            pb: 1,
+            [`${FLOATS} &`]: {
+              pb: `calc(${theme.spacing(1)} + ${COMPOSER_HEIGHT})`
+            }
+          })}
+        >
           {children}
           {/* Inside the observed content: a reader at the bottom stays
             there when the tabs of the thread windows take their room */}

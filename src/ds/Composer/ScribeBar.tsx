@@ -19,7 +19,7 @@ import { CAN_HOVER } from '@/ds/hover'
 import { IconAction } from '../IconAction/IconAction'
 import { unfolding, useUnfold } from '../motion'
 import { rem } from '../rem'
-import { SCRIBE_ICON, rowButtonSx } from './rowButton'
+import { SCRIBE_ICON, rowButtonSx, useRowColor } from './rowButton'
 
 /** An option of the scribe: a prompt, or a menu of prompts. */
 type ScribeOption =
@@ -90,6 +90,9 @@ export function ScribeBar({
 }: ScribeBarProps): ReactElement {
   const optionsId = useId()
   const unfold = useUnfold(isOpen)
+  // Blue on a computer, dark like the other icons of the row on a phone
+  const color =
+    useRowColor() === 'text.primary' ? 'text.primary' : 'primary.main'
   return (
     <>
       <IconAction
@@ -103,7 +106,7 @@ export function ScribeBar({
         onClick={onToggle}
         sx={{
           ...rowButtonSx,
-          color: 'primary.main',
+          color,
           ...(isOpen && { backgroundColor: 'action.selected' })
         }}
       >
