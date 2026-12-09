@@ -1,5 +1,9 @@
 import { type AnnouncedMeeting } from './meeting'
+import { hasMeetingUid } from './meetingFields'
 import { occurrenceAt } from './meetingRecurrence'
+
+// Kept in `meetingFields` so that the menu of a message needs no series code
+export { hasMeetingUid }
 
 /**
  * A meeting associated with a room: one state event `app.twake.chat.meeting`,
@@ -16,18 +20,6 @@ export interface RoomMeeting {
 export interface RoomMeetings {
   meetings: readonly RoomMeeting[]
   canChange: boolean
-}
-
-/**
- * Whether a meeting of Calendar (by its non-empty uid) is already one of the
- * `meetings` of the room: the one rule of « Associate with the room » on a
- * card and of picking an event in the calendar.
- */
-export function hasMeetingUid(
-  meetings: readonly RoomMeeting[],
-  uid: string | undefined
-): boolean {
-  return !!uid && meetings.some(entry => entry.meeting?.uid === uid)
 }
 
 /** A meeting whose details can be read. */

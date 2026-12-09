@@ -8,13 +8,16 @@ import {
   textOf,
   textOrNull
 } from './meetingFields'
-import { occurrenceAt } from './meetingRecurrence'
 import {
   type MeetingRecurrence,
   readRecurrence,
   toRecurrenceContent
 } from './meetingRecurrenceContent'
 import { parseMatrixUserId } from './roomManagement'
+
+// Its own module, which a screen loads when it announces a meeting: it brings
+// the calculation of series (RRULE), kept out of the first page.
+export { meetingMessageText } from './meetingMessageText'
 
 /** Past this, the link may be longer than a server takes: nobody is prefilled. */
 export const MAX_PREFILLED_ATTENDEES = 50
@@ -206,37 +209,6 @@ export function readMeetingContent(value: unknown): AnnouncedMeeting | null {
 }
 
 /**
- * The message the room gets: the title, the date and hours in the language of
- * the sender, then the links the meeting has, one per line. The readers of a
- * room are not all in one zone: the hours are those of the zone the meeting
- * was set in, named (« 11:00 AM – 12:00 PM GMT+1 »).
- *
- * @param senderZone - the zone of the sender's browser, used when Calendar
- *   gives no zone or one `Intl` does not know
- */
-export function meetingMessageText(
-  meeting: CreatedMeeting | AnnouncedMeeting,
-  lang: string,
-  senderZone: string
-): string {
-  // A series says its occurrence on or next, not its master's day (months old)
-  const found = occurrenceAt(meeting, Date.now())
-  return [
-    // Never the title first: one starting with « / » would read as a command
-    `📅 ${meeting.title}`,
-    meetingWhen(
-      found ? { ...meeting, ...found } : meeting,
-      lang,
-      knownZone(meeting.timeZone) ?? senderZone
-    ),
-    meeting.videoConferenceUrl,
-    meeting.url
-  ]
-    .filter(line => line !== null)
-    .join('\n')
-}
-
-/**
  * The date and hours of a meeting, one line, in the zone asked for (the
  * message: the meeting's own; the card: the reader's); the one day of an
  * all-day meeting, never its hours.
@@ -369,7 +341,7 @@ function allDayRange(lang: string, start: Date, end: Date): string {
 }
 
 /** The zone if `Intl` knows it (it throws on an empty or unknown one). */
-function knownZone(timeZone: string): string | null {
+export function knownZone(timeZone: string): string | null {
   try {
     new Intl.DateTimeFormat(undefined, { timeZone })
     return timeZone
