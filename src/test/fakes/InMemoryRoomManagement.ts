@@ -149,6 +149,22 @@ export class InMemoryRoomManagement implements RoomManagement {
     return Promise.resolve({ ok: true, roomId })
   }
 
+  /** What each call to `saveNotesRoom` asked for, in order. */
+  readonly notesRequests: { name: string; avatarUrl: string | null }[] = []
+  #notesRoomId: string | null = null
+
+  /** One notes room, made once: the next calls give the same room. */
+  saveNotesRoom(options: {
+    name: string
+    avatarUrl: string | null
+  }): Promise<CreateRoomResult<RoomManagementError>> {
+    if (this.#error) return Promise.resolve({ ok: false, error: this.#error })
+    this.notesRequests.push(options)
+    this.#notesRoomId ??= '!notes1'
+    this.encryptedRooms.push(this.#notesRoomId)
+    return Promise.resolve({ ok: true, roomId: this.#notesRoomId })
+  }
+
   fetchDirectRoomId(userId: string): Promise<string | null> {
     return Promise.resolve(
       this.directWith.includes(userId) ? `!dm-${userId}` : null

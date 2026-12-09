@@ -8,6 +8,7 @@ import {
   SCRIBE_STATE_TYPE,
   PUBLIC_PAGE_STATE_TYPE,
   PAGE_ROOM_TYPE,
+  NOTES_ROOM_TYPE,
   VOICE_ROOM_TYPE,
   type Room
 } from '@/domain/room'
@@ -59,6 +60,7 @@ export function normalizeSlidingSyncRoom(
 ): SlidingSyncRoomSnapshot {
   let isSpace = previous?.room.isSpace === true
   let isVoice = previous?.room.isVoice === true
+  let isNotes = previous?.room.isNotes === true
   let isPage = previous?.room.isPage === true
   let createdAt = previous?.room.createdAt
   // Encryption cannot be turned off once on
@@ -84,6 +86,7 @@ export function normalizeSlidingSyncRoom(
     if (event.type === 'm.room.create') {
       isSpace = content.type === 'm.space'
       isVoice = content.type === VOICE_ROOM_TYPE
+      isNotes = content.type === NOTES_ROOM_TYPE
       isPage = content.type === PAGE_ROOM_TYPE
       createdAt = event.origin_server_ts
     } else if (event.type === 'm.room.encryption') {
@@ -182,6 +185,7 @@ export function normalizeSlidingSyncRoom(
       isSpace,
       ...(alias ? { alias } : {}),
       ...(isVoice ? { isVoice } : {}),
+      ...(isNotes ? { isNotes } : {}),
       ...(isPage ? { isPage } : {}),
       ...(createdAt !== undefined ? { createdAt } : {}),
       ...(isEncrypted ? { isEncrypted } : {}),

@@ -624,6 +624,8 @@
       "addressTaken": "Diese Adresse ist vergeben: Wählen Sie eine andere."
     },
     "hub": "Erstellen",
+    "myNotes": "Meine Notizen (Sie)",
+    "myNotesName": "Meine Notizen",
     "noContacts": {
       "title": "Noch keine Kontakte"
     },
