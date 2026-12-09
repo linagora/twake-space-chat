@@ -25,6 +25,7 @@ import {
   makeFetchMembers,
   makeSetChannelPublicPage,
   makeSetChannelSuggestions,
+  makeOpenMyNotes,
   makeStartDirectChat
 } from './roomManagement'
 
@@ -1038,5 +1039,43 @@ describe('fetchMembers when the full member list cannot be read (#1361)', () => 
     })
 
     expect(members.map(member => member.userId)).toEqual(['@bob:t'])
+  })
+})
+
+describe('openMyNotes', () => {
+  const options = { name: 'My notes', avatarUrl: 'mxc://t/me' }
+
+  it('opens the notes room with the name and the avatar given, and tracks the input', async () => {
+    const deps = setup()
+
+    const result = await makeOpenMyNotes(deps)(options, 'pointer')
+
+    expect(result).toEqual({ ok: true, roomId: '!notes1' })
+    expect(deps.roomManagement.notesRequests).toEqual([options])
+    expect(deps.analytics.events).toEqual([
+      { name: 'notes_room_opened', input: 'pointer' }
+    ])
+  })
+
+  it('opens the same room the second time', async () => {
+    const deps = setup()
+    const open = makeOpenMyNotes(deps)
+
+    const first = await open(options, 'pointer')
+    const second = await open(options, 'keyboard')
+
+    expect(second).toEqual(first)
+  })
+
+  it('says why and tracks the failure when the room cannot be made', async () => {
+    const deps = setup()
+    deps.roomManagement.failWith('request_failed')
+
+    const result = await makeOpenMyNotes(deps)(options, 'pointer')
+
+    expect(result).toEqual({ ok: false, error: 'request_failed' })
+    expect(deps.analytics.events).toEqual([
+      { name: 'notes_room_open_failed', errorCode: 'request_failed' }
+    ])
   })
 })

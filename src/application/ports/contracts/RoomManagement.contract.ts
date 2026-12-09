@@ -97,6 +97,17 @@ export function describeRoomManagementContract(
   const membersOf = async (roomId: string): Promise<string[]> =>
     (await port.fetchMembers(roomId)).map(member => member.userId)
 
+  // « My notes (you) »: the room is made once, whatever the device or the click
+  it('gives the same notes room on every call, never a second one', async () => {
+    const options = { name: 'My notes', avatarUrl: null }
+
+    const first = await port.saveNotesRoom(options)
+    const second = await port.saveNotesRoom(options)
+
+    expect(first.ok).toBe(true)
+    expect(second).toEqual(first)
+  })
+
   it('makes the creator an admin of the room', async () => {
     const roomId = await makeRoom()
 

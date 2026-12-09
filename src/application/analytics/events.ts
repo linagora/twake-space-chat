@@ -188,6 +188,14 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'thread_room_opened'
+      /** The room of the thread, opened from its window. */
+      roomId: string
+      /** The subtitle « Thread in <room> » or the « … » menu. */
+      source: 'subtitle' | 'menu'
+      input: InputMethod
+    }
+  | {
       name: 'phone_number_used'
       roomId: string
       action: 'call' | 'copy'
@@ -620,6 +628,8 @@ export type AnalyticsEvent =
   | { name: 'room_create_failed'; errorCode: string }
   | { name: 'direct_room_created'; input: InputMethod }
   | { name: 'direct_room_create_failed'; errorCode: string }
+  | { name: 'notes_room_opened'; input: InputMethod }
+  | { name: 'notes_room_open_failed'; errorCode: string }
   | { name: 'assistant_opened'; input: InputMethod }
   | { name: 'assistant_question_shown'; roomId: string; kind: QuestionKind }
   | {

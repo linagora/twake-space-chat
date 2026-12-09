@@ -210,7 +210,10 @@ export function makeFetchNotificationDevice(deps: {
 
 /**
  * Saves the choices of this device. Switching browser notifications on asks
- * the permission (this runs on a click); refused, they stay off.
+ * the permission (this runs on a click). The wish of the user is kept whatever
+ * the answer: a refusal leaves `browser: true` saved, so that notifications
+ * start once the user unblocks the browser. They work only when the wish is on
+ * AND the permission is granted (`syncWebPush`, `BrowserNotifier.show`).
  */
 export type SaveNotificationDevice = (
   preferences: NotificationPreferences,
@@ -228,10 +231,7 @@ export function makeSaveNotificationDevice(deps: {
     if (preferences.browser && permission !== 'granted') {
       permission = await notifier.savePermissionRequest()
     }
-    const saved = {
-      ...preferences,
-      browser: preferences.browser && permission === 'granted'
-    }
+    const saved = preferences
     notifier.savePreferences(saved)
     analytics.track({
       name: 'notification_device_changed',
@@ -242,6 +242,31 @@ export function makeSaveNotificationDevice(deps: {
       input
     })
     return { preferences: saved, permission }
+  }
+}
+
+export type ShowTestNotification = (
+  title: string,
+  body: string
+) => Promise<void>
+
+/**
+ * Shows a system notification at once, so that the user sees the system
+ * really shows one (Settings › On this device). Like a message, with the sound
+ * of the system, but tied to no room: its empty `roomId` opens nothing on a
+ * click.
+ */
+export function makeShowTestNotification(deps: {
+  notifier: Notifier
+}): ShowTestNotification {
+  return (title, body) => {
+    deps.notifier.show({
+      title,
+      body,
+      tag: 'test-notification',
+      roomId: ''
+    })
+    return Promise.resolve()
   }
 }
 

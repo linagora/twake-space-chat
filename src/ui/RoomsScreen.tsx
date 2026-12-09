@@ -51,6 +51,7 @@ import { EmbedNotifications } from './EmbedNotifications'
 import { FolderPage } from './FolderPage'
 import { InfoPanel } from './InfoPanel'
 import { MailComposeHost } from './MailCompose'
+import { NotificationPrompt } from './NotificationPrompt'
 import { NotificationsWatcher } from './NotificationsWatcher'
 import { ProfilePanel } from './ProfilePanel'
 import { RoomList } from './RoomList'
@@ -993,6 +994,21 @@ export function RoomsScreen(): ReactElement {
     })
   }
   useRoomsScreenKeys(threads, closeThread)
+  // The window stays open; in the embed StayInFrame places the route (D144)
+  // An expanded thread folds back to its window first, so the conversation
+  // shows the message. A reply of a thread is not in the main timeline: it is
+  // opened through `?thread=` (the window is found open, never doubled)
+  const goToMessage = (
+    roomId: string,
+    eventId: string,
+    inThreadId?: string
+  ): void => {
+    setExpanded(null)
+    const thread = inThreadId ? `thread=${encodeURIComponent(inThreadId)}&` : ''
+    void navigate(
+      `/rooms/${encodeURIComponent(roomId)}?${thread}event=${encodeURIComponent(eventId)}`
+    )
+  }
   const renderThread = (thread: OpenThread): ReactElement => (
     <ThreadPanel
       key={`${thread.roomId}:${thread.threadId}`}
@@ -1030,6 +1046,16 @@ export function RoomsScreen(): ReactElement {
       }}
       onClose={() => {
         closeThread(thread)
+      }}
+      onOpenRoom={() => {
+        goToMessage(thread.roomId, thread.threadId)
+      }}
+      onOpenQuote={messageId => {
+        goToMessage(
+          thread.roomId,
+          messageId,
+          messageId === thread.threadId ? undefined : thread.threadId
+        )
       }}
       onOpenProfile={(userId, source) => {
         const isEveryone = userId === EVERYONE_MENTION.userId
@@ -1088,6 +1114,7 @@ export function RoomsScreen(): ReactElement {
       ) : (
         <>
           <NotificationsWatcher />
+          <NotificationPrompt />
           <AssistantQuestionHost />
           <IncomingCallBanner />
           <CallDeclinedNotice />

@@ -122,6 +122,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `call_channel_shown` | During a call in a channel, the channel is shown in place of the thread of the call, or the thread again (D105) | `roomId`, `isShown`: boolean, `input` |
 | `thread_window_minimized` | The window of a thread is folded down to its header, or brought back | `roomId`, `isMinimized`: boolean, `input` |
 | `thread_window_expanded` | A thread leaves its window for the middle column, in place of the conversation, or goes back to its window | `roomId`, `isExpanded`: boolean, `input` |
+| `thread_room_opened` | The room of a thread is opened from « Thread in <room> » in the subtitle of its window, or from « Go to original message » in its « … » menu | `roomId`, `source`: `subtitle`, `menu`, `input` |
 | `room_list_folded` | The room list is put away or brought back, on a large screen (it folds by itself during a call) | `roomId`, `isFolded`: boolean, `input` |
 | `shared_tab_opened` | A tab of the info panel is chosen | `roomId`, `tab`: `members`, `media`, `links`, `files`, `input` |
 | `phone_number_used` | A phone number of a received message is called (tel: link) or copied from its menu | `roomId`, `action`: `call`, `copy`, `input` |
@@ -344,6 +345,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_create_failed` | | `errorCode` |
 | `direct_room_created` | A direct conversation is started | `input` |
 | `direct_room_create_failed` | | `errorCode` |
+| `notes_room_opened` | « My notes (you) » is opened, made on the first time | `input` |
+| `notes_room_open_failed` | | `errorCode` |
 | `assistant_opened` | The user opens the direct room with their assistant (D27); not when a message is asked about nor when the assistant is activated | `input` |
 | `assistant_question_shown` | The card of a yes/no question of the assistant appears over the app (D193) | `kind`: `meeting` (a meeting suggestion) or `other` |
 | `assistant_question_answered` | « Yes » or « No » on the card or under the message, once the answer went out; a typed answer is a `message_sent` only | `surface`: `card`, `inline`, `kind`, `answer`: `yes`, `no`, `input` |

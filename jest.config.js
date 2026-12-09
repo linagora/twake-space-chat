@@ -38,7 +38,8 @@ export default {
   resetMocks: true,
   setupFilesAfterEnv: [
     '<rootDir>/src/test/resetStagedFiles.ts',
-    '<rootDir>/src/test/asyncUtilTimeout.ts'
+    '<rootDir>/src/test/asyncUtilTimeout.ts',
+    '<rootDir>/src/test/snoozeNotificationPrompt.ts'
   ],
   roots: ['<rootDir>/src'],
   testMatch: ['**/*.spec.{ts,tsx}'],

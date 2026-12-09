@@ -101,6 +101,8 @@ export interface QuotedMessage {
   senderName: string | null
   /** Absent with `senderName` null. */
   senderId?: string
+  /** `mxc://` picture of its author as they are now in the room, if any. */
+  senderAvatarUrl?: string
   text: string
   /** The quoted message was deleted: the text is empty. */
   isDeleted?: true

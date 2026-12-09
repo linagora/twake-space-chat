@@ -260,6 +260,7 @@
     "downloadToDevice": "To my device",
     "savedToDrive": "Saved to Twake Drive",
     "saveToDriveFailed": "Could not save to Twake Drive",
+    "aiSection": "AI",
     "linkCopied": "Link copied",
     "expandCode": "Expand the code block",
     "codeBlock": "Code block",
@@ -290,6 +291,8 @@
     "minimizeThread": "Minimize the thread",
     "restoreThread": "Restore the thread",
     "expandThread": "Expand the thread",
+    "threadInRoom": "Thread in %{room}",
+    "goToOriginalMessage": "Go to original message",
     "shrinkThread": "Shrink the thread",
     "threadFollowFailed": "The thread could not be changed.",
     "sent": "Sent",
@@ -621,6 +624,8 @@
       "addressTaken": "This address is taken: choose another one."
     },
     "hub": "Create",
+    "myNotes": "My notes (you)",
+    "myNotesName": "My notes",
     "noContacts": {
       "title": "No contacts yet"
     },
@@ -887,6 +892,25 @@
     "thisDevice": "On this device",
     "browser": "Browser notifications",
     "sound": "Sound",
+    "prompt": {
+      "title": "Get notified of new messages",
+      "text": "Turn on notifications so you do not miss a message when Twake Chat is in the background. Your browser will ask you to confirm.",
+      "deniedText": "Your browser blocks notifications for this site, so new messages stay silent.",
+      "enable": "Turn on",
+      "later": "Later",
+      "reload": "Reload"
+    },
+    "unblock": {
+      "chromium": "Click the site icon left of the address, open Site settings, set Notifications to Allow, then reload.",
+      "firefox": "Click the padlock left of the address, remove the blocked Notifications permission, then reload.",
+      "safari": "Open Safari › Settings › Websites › Notifications, set this site to Allow, then reload."
+    },
+    "test": {
+      "button": "Send a test notification",
+      "title": "Twake Chat",
+      "body": "Notifications work on this device.",
+      "help": "Nothing shows? Allow your browser in System Settings (macOS) or Settings › System › Notifications (Windows), keep a browser window open, and use one browser only."
+    },
     "permission": {
       "denied": "The browser blocks notifications for this site: allow them in its settings.",
       "unsupported": "This browser cannot show notifications."

@@ -1334,6 +1334,7 @@ without a reload.
   Flutter client. A browser refuses to ask its permission at load: the first
   click or key of the user in the app asks it (`NotificationsWatcher`), then
   the pusher is set. Refused, they stay off (the device saves the choice).
+  *Replaced by D909: a dialog asks on arrival; the device keeps the wish.*
   The switch of the settings shows on only once the browser allows it. A
   device that saved `browser: false` before keeps it.
 - With the tab closed, an encrypted message shows « You have an encrypted
@@ -4484,3 +4485,72 @@ Feedback of the designer: on a phone the composer took too much of the screen wh
 - The classic layout keeps D564.
 - **Matrix spec** (D418): not concerned.
 - `src/ds/Composer/useCollapsedOnPhone.ts`, `FloatingComposer.tsx`, `ComposerBar.tsx`, `Composer.tsx`, `ComposerTools.tsx`, `AttachMenu.tsx`, `ScribeBar.tsx`, `rowButton.ts`, `src/ds/icons.tsx`, `src/ds/Timeline/Timeline.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `Composer.mobile.spec.tsx`, `FloatingComposer.spec.tsx`, `ChatPane.floatingComposer.spec.tsx`; e2e `mobile-composer-states.e2e.ts`.
+
+## D907. The AI actions of the message menu sit in one « AI » submenu (decided, 2026-12-09)
+
+Clément, on the menu of a message (« … » or right click): the reader must
+tell at a glance which actions go through an AI, and the menu must stay short.
+
+- **Rule**: the menu has one item « AI » (fr « IA »), with the sparkle of the
+  assistant, in a section of its own. It opens a submenu with the AI actions
+  the room offers (« Translate with Scribe », the assistant: ask, e-mail,
+  task, meeting), each with its own icon; the icons, the item's too, are in the
+  primary blue of the theme. « Translate with Scribe » opens a second submenu
+  with the eight languages; picking one runs it and closes the whole menu,
+  arrow left and Escape go back one level. A room that offers none of them
+  shows no « AI » item. A new AI action of the menu goes into this submenu.
+  « Create a task » with the form of Tasks (D903) is no AI action: it stays
+  in the menu; « Create a task with the assistant » goes into the submenu.
+- **Not chosen**: a line titled « AI » over the actions (tried first in this
+  PR: the menu stays long), a badge on each row (noisy at five rows), a tinted
+  block (contrast in the dark theme), coloured labels (read as links).
+- **How**: `submenu` on `MessageToolbarSubmenuRow`; `Submenu`
+  (`src/ds/MessageToolbar/Submenu.tsx`) opens a nested `Submenu` for such a
+  row, on hover (300 ms), press or arrow right, with the rules of `useSubmenu`.
+- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
+- `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ds/MessageToolbar/Submenu.tsx`, `src/ui/MessageItem.tsx`.
+## D908. « My notes (you) »: a room of the user alone, typed in its `m.room.create`, found again through the account data (asked by Clément, 2026-12-09)
+
+Clément: a « My notes (you) » channel as in WhatsApp, through Matrix, the same on every device. ToM has no part in it: Matrix already syncs a room and the key backup its keys.
+
+- **Room**: the user alone, encrypted, preset `private_chat`, `m.room.create` typed `app.twake.chat.notes` (`Room.isNotes`). Its `m.room.name` (« My notes » in the language of the user) and `m.room.avatar` (the user's picture) are set at creation, so that every client shows them; the user may rename it.
+- **Found again**: the account data `app.twake.chat.notes_room` `{ room_id }`. Opening checks the room on the server, never in the sliding sync window it may be out of: its `m.room.create` must be of that type and the user's own `m.room.member` `join` (Synapse still answers the state to a user who left). Otherwise a new room is made and the account data points at it.
+- **Entry points**: the first row of `/new`, « My notes (you) » with the user's avatar; the room shows at the top of the room list, after the assistant room.
+- **One room only** (Clément, 2026-12-09): before creating, a joined notes room the client already holds is reused, the oldest first, and the account data points at it. Two devices opening it for the first time at the same moment still make two rooms: at the next open, the other notes rooms are left while empty (their loaded timeline goes back to their creation and holds no message), kept as soon as they hold a note; the first is pinned, a kept one stays in the list.
+- **Matrix spec** (D418): no MSC defines such a room (searched 2026-12-09); custom names under `app.twake.*`.
+- `src/adapters/matrix/notesRoom.ts`, `normalizeSlidingSyncRoom.ts`, `src/application/useCases/roomManagement.ts` (`openMyNotes`), `src/ui/CreatePage.tsx`, `RoomList.tsx`; specs beside them, `e2e/tests/notes-to-self.e2e.ts` (nightly).
+
+
+## D909. Notifications are asked by a dialog on arrival, and a refusal gets the steps to undo it (asked by Clément, 2026-12-09; updates D71)
+
+Clément: users of ng report no notifications. On ng, in 30 days, 6 of the 14
+answers to the permission are « denied » (`notification_device_changed`): the
+browser asked at the first click anywhere, with no word of why, and a site
+can never ask again once refused. The browser does not filter the pushes of
+two sites (each has its own subscription and pusher); with two browsers on a
+Mac, the banner of the second replaces the first after about 1 s.
+
+- **Arrival** (`NotificationPrompt`, beside `NotificationsWatcher`; never in
+  Twake Space nor for a background account): with the permission `default`
+  and the wish of the device on, a dialog says why and asks on the click of
+  « Turn on »; « Later », Escape or the X hide it 7 days on this device
+  (`twake-chat.notification-prompt-snoozed`). The first click no longer asks.
+- **Refused**: the same dialog, whatever the wish saved, gives the steps of
+  the browser (Chromium family, Firefox, Safari: `readBrowserKind`) and
+  « Reload », which saves the wish on, then reloads. Settings › This device
+  shows the same steps.
+- **The device keeps the wish** (updates D71): a refusal no longer saves
+  `browser: false`. Notifications show when the wish is on AND the browser
+  allows them, so a browser unblocked later notifies at the next load.
+- **Test**: with notifications on, Settings › This device has « Send a test
+  notification », a notification like a message, and a line: nothing shows →
+  allow the browser in the settings of the system, keep a window open, turn
+  notifications on in one browser only.
+- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
+- Analytics: `notification_device_changed` as before (its `browser` is now
+  the wish); the other buttons through their test ids.
+- **Risk**: a dialog on arrival can annoy; shown at most once a week, and
+  never once the browser allows.
+- `src/ui/NotificationPrompt.tsx`, `NotificationDeviceSection.tsx`,
+  `useUnblockSteps.ts`, `useSyncWebPush.ts`, `src/domain/browserKind.ts`;
+  specs beside them, `e2e/tests/notifications.e2e.ts` (nightly).

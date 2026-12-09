@@ -161,6 +161,7 @@ test('a reader translates a message of someone else with the Scribe, then reads 
   const bubble = messages.first()
   // A right click opens the menu of the message at the pointer (D234)
   await bubble.getByTestId('message-hover').click({ button: 'right' })
+  await screen.getByTestId('message-ai').click()
   await screen.getByRole('menuitem', { name: 'Translate with Scribe' }).click()
   await screen.getByRole('menuitem', { name: 'Russian' }).click()
 
@@ -291,6 +292,7 @@ test('a reader translates a message of someone else into one of the languages ad
   await expect(messages).toHaveCount(1)
   const bubble = messages.first()
   await bubble.getByTestId('message-hover').click({ button: 'right' })
+  await screen.getByTestId('message-ai').click()
   await screen.getByRole('menuitem', { name: 'Translate with Scribe' }).click()
   // The eight languages of the catalogue, the four added after the others
   for (const language of [
@@ -315,6 +317,38 @@ test('a reader translates a message of someone else into one of the languages ad
   expect(services.asked).toContain('Translate the text to Mongolian')
 })
 
+test('the menu of a message has one AI item, which opens a submenu holding Translate with Scribe', async fixtures => {
+  const { screen } = fixtures
+  await routeTwakeServices(fixtures.browser)
+  const name = `Scribe section ${String(Date.now())}`
+  await createRoom(name, 'Who comes tomorrow?')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const messages = screen.getByTestId('message')
+  await expect(messages.filter({ hasText: 'Who comes tomorrow?' })).toBeVisible(
+    { timeout: 30_000 }
+  )
+  await messages.first().getByTestId('message-hover').click({
+    button: 'right'
+  })
+
+  // One « AI » item (Clément, 2026-12-09), no Translate at the first level
+  const ai = screen.getByRole('menuitem', { name: 'AI' })
+  await expect(ai).toBeVisible()
+  await expect(screen.getByTestId('message-translate')).toHaveCount(0)
+  await expect(screen.getByRole('separator', { name: 'AI' })).toHaveCount(0)
+
+  // It opens a submenu that holds Translate, which opens the languages
+  await ai.click()
+  const translate = screen.getByRole('menuitem', {
+    name: 'Translate with Scribe'
+  })
+  await expect(translate).toBeVisible()
+  await translate.click()
+  await expect(screen.getByTestId('message-translate-french')).toBeVisible()
+})
+
 test('a reader translates the caption of photos sent together, from a right click on the first photo', async fixtures => {
   const { browser, screen } = fixtures
   const services = await routeTwakeServices(browser)
@@ -331,6 +365,7 @@ test('a reader translates the caption of photos sent together, from a right clic
   await expect(album).toContainText(caption)
   // The caption goes with the last photo (D89): the first offers it too
   await tiles.first().getByTestId('image-preview').click({ button: 'right' })
+  await screen.getByTestId('message-ai').click()
   await screen.getByRole('menuitem', { name: 'Translate with Scribe' }).click()
   await screen.getByRole('menuitem', { name: 'Russian' }).click()
 

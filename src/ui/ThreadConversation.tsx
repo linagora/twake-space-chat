@@ -48,6 +48,7 @@ export function ThreadConversation({
   problem,
   onProblem,
   onOpenProfile,
+  onOpenQuote,
   focusKey
 }: {
   roomId: string
@@ -55,6 +56,8 @@ export function ThreadConversation({
   problem: string | null
   onProblem: (problem: string | null) => void
   onOpenProfile: (userId: string, source: 'author' | 'mention') => void
+  /** A reply quote goes to its message in the room of the thread. */
+  onOpenQuote?: (messageId: string) => void
   /** Each new value puts the caret in the reply field (the window, D509). */
   focusKey?: string
 }): ReactElement {
@@ -190,6 +193,7 @@ export function ThreadConversation({
               messages={messages}
               actionsFor={messageActions.actionsFor}
               onOpenProfile={onOpenProfile}
+              onOpenQuote={onOpenQuote}
               selection={messageActions.selection}
               focusEventId={focusEventId}
             />

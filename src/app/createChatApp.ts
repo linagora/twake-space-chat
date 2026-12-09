@@ -184,6 +184,7 @@ import {
   makeFetchNotificationDevice,
   makeSaveDoNotDisturb,
   makeSaveNotificationDevice,
+  makeShowTestNotification,
   makeTellIncomingCall,
   makeWatchNotifications
 } from '@/application/useCases/notifications'
@@ -271,6 +272,7 @@ import {
   makeSaveRoomSettings,
   makeFetchRoomAccess,
   makeStartDirectChat,
+  makeOpenMyNotes,
   makeFetchConversationOf,
   makeAdoptConversation
 } from '@/application/useCases/roomManagement'
@@ -549,6 +551,7 @@ export function createChatApp(deps: {
       encryptRoom: makeEncryptRoom({ ...manage, suggestionsUserId }),
       setChannelPublicPage: makeSetChannelPublicPage(manage),
       startDirectChat: makeStartDirectChat(manage),
+      openMyNotes: makeOpenMyNotes(manage),
       fetchConversationOf: makeFetchConversationOf(manage),
       adoptConversation: makeAdoptConversation(manage),
       fetchInvites: makeFetchInvites(manage),
@@ -993,6 +996,7 @@ export function createChatApp(deps: {
         notifier,
         analytics
       }),
+      showTestNotification: makeShowTestNotification({ notifier }),
       /** Null without a push gateway: notifications need the tab open. */
       syncWebPush: webPush
         ? makeSyncWebPush({
