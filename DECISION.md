@@ -4454,3 +4454,13 @@ Clément: « / » in the composer should also offer « Create a task », « Sche
 - **Test ids**: `slash-action-computer|drive|poll|meeting|associate-meeting|task|assistant-task` on each row.
 - **Matrix spec** (D418): not concerned.
 - `src/ds/Composer/slashActions.tsx`, `slashFormats.tsx`, `src/ui/useMessageActions.tsx`, `useCreateTask.tsx`, `RoomMeetingAssociate.tsx`, `MessageItem.tsx`; specs `Composer.slashActions.spec.tsx`, `ChatPane.slashActions.spec.tsx`, `CreateTask.spec.tsx`, e2e `e2e/tests/slash-actions.e2e.ts` (nightly).
+
+## D904. « My notes (you) »: a room of the user alone, typed in its `m.room.create`, found again through the account data (asked by Clément, 2026-12-09)
+
+Clément: a « My notes (you) » channel as in WhatsApp, through Matrix, the same on every device. ToM has no part in it: Matrix already syncs a room and the key backup its keys.
+
+- **Room**: the user alone, encrypted, preset `private_chat`, `m.room.create` typed `app.twake.chat.notes` (`Room.isNotes`). Its `m.room.name` (« My notes » in the language of the user) and `m.room.avatar` (the user's picture) are set at creation, so that every client shows them; the user may rename it.
+- **Found again**: the account data `app.twake.chat.notes_room` `{ room_id }`. Opening checks the room on the server, never in the sliding sync window it may be out of: its `m.room.create` must be of that type and the user's own `m.room.member` `join` (Synapse still answers the state to a user who left). Otherwise a new room is made and the account data points at it.
+- **Entry points**: the first row of `/new`, « My notes (you) » with the user's avatar; the room shows at the top of the room list, after the assistant room.
+- **Matrix spec** (D418): no MSC defines such a room (searched 2026-12-09); custom names under `app.twake.*`. Risk: two devices opening it for the first time at the same moment make two rooms, both pinned; the account data keeps the last.
+- `src/adapters/matrix/notesRoom.ts`, `normalizeSlidingSyncRoom.ts`, `src/application/useCases/roomManagement.ts` (`openMyNotes`), `src/ui/CreatePage.tsx`, `RoomList.tsx`; specs beside them, `e2e/tests/notes-to-self.e2e.ts` (nightly).
