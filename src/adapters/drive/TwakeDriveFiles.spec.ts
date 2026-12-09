@@ -94,18 +94,21 @@ class FakeStack {
         fetch: this.fetch
       }
     )
-    const fake = this
+    const isSignedIn = (): boolean => this.signedIn
+    const signIn = (): Promise<void> => {
+      this.signIns += 1
+      this.signedIn = true
+      return Promise.resolve()
+    }
     class FakeWorkplaceStack extends WorkplaceStack {
       override sdk(): Promise<Sdk> {
         return Promise.resolve(sdk)
       }
       override isSignedIn(): boolean {
-        return fake.signedIn
+        return isSignedIn()
       }
       override signIn(): Promise<void> {
-        fake.signIns += 1
-        fake.signedIn = true
-        return Promise.resolve()
+        return signIn()
       }
     }
     return new FakeWorkplaceStack(
