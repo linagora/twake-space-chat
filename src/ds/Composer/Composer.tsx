@@ -584,11 +584,13 @@ export function Composer({
   return (
     <Box
       // The typing bar of the Feed of Twake Space: 16 px around, 8 px before
-      // the send button, a field rounded as a pill (D167)
+      // the send button, a field rounded as a pill (D167); 8 px above, the
+      // fade of the timeline is the edge
       sx={theme => {
         const padding = theme.spacing(isDense ? 1 : 2)
         return {
           p: padding,
+          pt: theme.spacing(1),
           // The last thing of a room on a phone, with no bottom bar under it:
           // clear of the home indicator (viewport-fit=cover, D634); 0 elsewhere
           pb: `calc(${padding} + env(safe-area-inset-bottom, 0px))`,

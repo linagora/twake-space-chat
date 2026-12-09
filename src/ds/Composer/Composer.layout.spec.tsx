@@ -623,3 +623,27 @@ describe('Composer, the text field of the compact layout', () => {
     expect(style.minHeight).toBe('36px')
   })
 })
+
+describe('Composer, the band between the messages and the field', () => {
+  // The messages fade out above the composer (PR #1612), so the band over the
+  // field is 8 px, not 16 px; the bottom stays 16 px plus the safe area.
+  // jsdom drops the `padding` shorthand written with calc(), so the left side
+  // cannot be read: the bottom stands for the 16 px that stay around.
+  const composer = (): CSSStyleDeclaration =>
+    getComputedStyle(screen.getByTestId('composer'))
+
+  it('keeps 8 px above the field', () => {
+    renderComposer(everything())
+
+    // one spacing unit of the theme, 8 px
+    expect(composer().paddingTop).toBe('var(--twake-spacing)')
+  })
+
+  it('keeps 16 px under the field, plus the safe area', () => {
+    renderComposer(everything())
+
+    expect(composer().paddingBottom).toBe(
+      'calc(calc(2 * var(--twake-spacing)) + env(safe-area-inset-bottom, 0px))'
+    )
+  })
+})

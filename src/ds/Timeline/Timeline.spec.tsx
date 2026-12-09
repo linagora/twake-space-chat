@@ -118,6 +118,42 @@ describe('Timeline', () => {
     }
   })
 
+  it('cuts nothing at the very bottom of the list: no fade there', () => {
+    const { element, size } = renderLaidOut(true, {
+      scrollHeight: 1000,
+      clientHeight: 100
+    })
+
+    expect(
+      getComputedStyle(screen.getByTestId('timeline')).getPropertyValue(
+        'mask-image'
+      )
+    ).toBe('')
+    element.scrollTop = size.scrollHeight
+    fireEvent.scroll(element)
+
+    expect(
+      size.scrollHeight - size.scrollTop - size.clientHeight
+    ).toBeLessThanOrEqual(1)
+    expect(getComputedStyle(element).getPropertyValue('mask-image')).toBe('')
+  })
+
+  it('fades the messages out softly over the last 16 px above the composer while scrolled up', () => {
+    const { element } = renderLaidOut(false, {
+      scrollHeight: 1000,
+      clientHeight: 100
+    })
+
+    fireEvent.scroll(element)
+
+    const mask = getComputedStyle(element).getPropertyValue('mask-image')
+    // From opaque to transparent, to the bottom, over the last 16 px
+    expect(mask).toMatch(/^linear-gradient\(to bottom,/)
+    expect(mask).toMatch(/#000(000)?|black|rgb\(0, 0, 0\)|rgba\(0, 0, 0, 1\)/)
+    expect(mask).toMatch(/calc\(100% - 16px\)|calc\(100% - 1rem\)/)
+    expect(mask).toMatch(/transparent|rgba\(0, 0, 0, 0\)/)
+  })
+
   it('has no way down for a reader at the bottom', () => {
     renderTimeline(null)
 
