@@ -10,6 +10,8 @@ export interface ComposerSuggestion {
   avatar?: ReactNode
   /** Inserted in place of the label, without a space after (an emoji). */
   insert?: string
+  /** The static test id of its row, in place of the one of its list. */
+  testId?: string
   /**
    * Picked, does this instead of being written: `from`–`to` is the word
    * typed (« /quote »), to take out (a format after « / »).

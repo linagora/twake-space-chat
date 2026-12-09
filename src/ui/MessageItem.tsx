@@ -32,7 +32,7 @@ import {
   Task,
   Trash
 } from '@linagora/twake-icons'
-import { Button, Popover, Typography } from '@linagora/twake-mui'
+import { Button, Typography } from '@linagora/twake-mui'
 
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { type OpenQuestion } from '@/domain/assistantQuestion'
@@ -75,11 +75,11 @@ import {
   MessageToolbar,
   MessageToolbarMenu,
   type MessageToolbarAction,
-  type MessageToolbarMenuItem,
-  type MessageToolbarSubmenuRow
+  type MessageToolbarMenuItem
 } from '@/ds/MessageToolbar/MessageToolbar'
+import { type MessageToolbarSubmenuRow } from '@/ds/MessageToolbar/Submenu'
 import { Notice } from '@/ds/Notice/Notice'
-import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
+import { PrimaryIcon } from '@/ds/PrimaryIcon/PrimaryIcon'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { RichText } from '@/ds/RichText/RichText'
 import { SeenBy } from '@/ds/SeenBy/SeenBy'
@@ -87,7 +87,6 @@ import { Stack } from '@/ds/Stack/Stack'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
 import { DoneAll, ExpandMore, Forward, Smiley, ThreadFramed } from '@/ds/icons'
-import { EASE_OUT, MENU_TIMEOUT } from '@/ds/motion'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
 import { useLongPressAround } from '@/ds/watchLongPress'
 
@@ -98,6 +97,7 @@ import { findRoomLink, LinkedRoom } from './LinkedRoom'
 import { useMessageEmails } from './MailCompose'
 import { MeetingMessage } from './MeetingMessage'
 import { notifyMessageFailed } from './MessageDialogs'
+import { MessageReactions } from './MessageReactions'
 import { MessageThreadCard } from './MessageThreadCard'
 import {
   TranslatedText,
@@ -107,12 +107,14 @@ import {
 import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
 import { QuestionAnswers } from './QuestionAnswers'
+import { ReactionPickerPopover } from './ReactionPickerPopover'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
 import { formatFileSize, formatTime } from './format'
-import { EmojiPickerPanel, RoomImageViewer, RoomPdfViewer } from './lazyPanels'
+import { RoomImageViewer, RoomPdfViewer } from './lazyPanels'
 import { messageLabel, shortQuote } from './messageLabel'
+import { downloadItems, webLinkItems } from './messageMenuItems'
 import { moveToThreadItems, useMoveToThread } from './moveToThreadItem'
 import {
   chatKeys,
@@ -120,7 +122,7 @@ import {
   deviceSecurityQuery,
   roomListQuery
 } from './queries'
-import { readRecentEmojis, rememberEmoji } from './recentEmojis'
+import { rememberEmoji } from './recentEmojis'
 import { replyCaption } from './replyCaption'
 import { useSendTiming } from './sendTiming'
 import { useSmallPreview, useVideoPoster } from './useAttachmentPreview'
@@ -210,6 +212,41 @@ function translateItems(
           onClick: () => {
             onTranslate(prompt)
           }
+        }))
+      }
+    }
+  ]
+}
+
+/**
+ * The one « AI » item of the menu of a message (D903): its submenu holds the
+ * AI actions offered (Translate with Scribe and its languages, the assistant),
+ * each with its icon in the primary blue. Nothing when none is offered.
+ */
+function aiItem(
+  t: Translate,
+  entries: readonly MessageToolbarMenuItem[]
+): MessageToolbarMenuItem[] {
+  if (entries.length === 0) return []
+  return [
+    {
+      label: t('chat.aiSection'),
+      icon: (
+        <PrimaryIcon>
+          <Icon icon={Assistant} size={16} />
+        </PrimaryIcon>
+      ),
+      'data-testid': 'message-ai',
+      onClick: () => undefined,
+      submenu: {
+        label: t('chat.aiSection'),
+        rows: entries.map(entry => ({
+          key: entry['data-testid'] ?? entry.label,
+          label: entry.label,
+          avatar: <PrimaryIcon>{entry.icon}</PrimaryIcon>,
+          'data-testid': entry['data-testid'],
+          onClick: entry.onClick,
+          submenu: entry.submenu
         }))
       }
     }
@@ -360,8 +397,8 @@ export function MessageToolbarFor({
     (() => {
       ask(task)
     })
-  // With Twake Tasks, its form takes the place of the request to the
-  // assistant, and needs none (ToM-Private#13)
+  // With Twake Tasks too, the assistant's task request is an item of its own
+  // (2026-12-09); the Tasks form is in the main menu (ToM-Private#13)
   const assistantItems: MessageToolbarMenuItem[] = [
     ...item(
       t('chat.askAssistant'),
@@ -376,10 +413,10 @@ export function MessageToolbarFor({
       asking('email')
     ),
     ...item(
-      t('chat.assistantTask'),
+      t(actions.onCreateTask ? 'chat.assistantTaskWith' : 'chat.assistantTask'),
       Task,
-      actions.onCreateTask ? 'message-create-task' : 'assistant-task',
-      actions.onCreateTask ?? asking('task')
+      'assistant-task',
+      asking('task')
     ),
     ...item(
       t('chat.assistantMeeting'),
@@ -389,9 +426,8 @@ export function MessageToolbarFor({
     )
   ]
 
-  // What happens in the chat first, then the AI (the Scribe, the assistant),
-  // then the message
-  // itself, what takes it away last (design review V3, item 4)
+  // What happens in the chat first, then the AI item (the Scribe, the
+  // assistant), then the message itself, what takes it away last (design review V3, item 4)
   const sections: MessageToolbarMenuItem[][] = [
     [
       ...item(t('chat.reply'), Reply, 'message-reply', actions.onReply),
@@ -409,13 +445,15 @@ export function MessageToolbarFor({
         actions.onAssociateMeeting
       ),
       ...item(t('chat.forward'), Forward, 'message-forward', actions.onForward),
+      ...downloadItems(t, actions),
+      ...item(t('chat.select'), Check, 'message-select', actions.onSelect),
+      // Twake Tasks form: a plain item, not an AI action (D903)
       ...item(
-        t('chat.downloadFile'),
-        Download,
-        'message-download',
-        actions.onDownload
-      ),
-      ...item(t('chat.select'), Check, 'message-select', actions.onSelect)
+        t('chat.assistantTask'),
+        Task,
+        'message-create-task',
+        actions.onCreateTask
+      )
     ],
     [
       ...item(
@@ -434,10 +472,11 @@ export function MessageToolbarFor({
       ),
       ...item(t('chat.edit'), Pen, 'message-edit', actions.onEdit)
     ],
-    [...translateItems(t, onTranslate), ...assistantItems],
+    aiItem(t, [...translateItems(t, onTranslate), ...assistantItems]),
     [
+      ...webLinkItems(t, actions),
       ...item(
-        t('chat.copyLink'),
+        t('chat.copyMessageLink'),
         Link,
         'message-copy-link',
         actions.onCopyLink
@@ -472,7 +511,6 @@ export function MessageToolbarFor({
       }))
     )
 
-  const recent = readRecentEmojis()
   const react = (emoji: string): void => {
     rememberEmoji(emoji)
     actions.onReact(emoji)
@@ -598,39 +636,17 @@ export function MessageToolbarFor({
         }}
       />
       {isPickerBuilt ? (
-        <Popover
-          anchorEl={menuAnchor}
-          open={menuAnchor !== null}
+        <ReactionPickerPopover
+          anchor={menuAnchor}
           disableRestoreFocus={isPointer}
-          anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-          transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
           onClose={() => {
             setMenuAnchor(null)
           }}
-          // Opened tens of times a day: quick in, out at once (D633)
-          transitionDuration={MENU_TIMEOUT}
-          slotProps={{
-            transition: {
-              easing: EASE_OUT,
-              // The search field has the keyboard as soon as it opens: what
-              // is typed at once lands in it. A picker whose chunk comes
-              // later focuses it as it mounts (`autoFocus`)
-              onEntering: (element: HTMLElement) => {
-                element.querySelector('input')?.focus()
-              }
-            }
+          onPick={emoji => {
+            setMenuAnchor(null)
+            react(emoji)
           }}
-        >
-          <EmojiPickerPanel
-            label={t('chat.moreReactions')}
-            recent={recent}
-            labelFor={emoji => t('chat.react', { emoji })}
-            onPick={emoji => {
-              setMenuAnchor(null)
-              react(emoji)
-            }}
-          />
-        </Popover>
+        />
       ) : null}
     </>
   )
@@ -816,6 +832,7 @@ function MessageItemView({
   isFirstOfGroup,
   isLastOfGroup,
   onOpenThread,
+  onOpenQuote,
   onOpenProfile,
   isHighlighted = false,
   actions,
@@ -832,6 +849,8 @@ function MessageItemView({
   question?: OpenQuestion | null
   /** Absent inside a thread: its messages carry no thread card. */
   onOpenThread?: (threadId: string) => void
+  /** Goes to a quoted message in place of the default (the room open here). */
+  onOpenQuote?: (messageId: string) => void
   actions?: MessageActions
   /** The message a link points to. */
   isHighlighted?: boolean
@@ -1152,13 +1171,13 @@ function MessageItemView({
         replyTo
           ? {
               ...replyCaption(t, replyTo.senderName ?? ''),
-              // The small avatar of the flat recall line (initials: the quoted
-              // message carries no picture)
+              // The small avatar of the flat recall line: the picture of the
+              // author as they are now in the room (initials without one)
               ...(display.bubbleAlign === 'left' && {
                 avatar: (
                   <PersonAvatar
                     name={replyTo.senderName ?? ''}
-                    mxcUrl={null}
+                    mxcUrl={replyTo.senderAvatarUrl ?? null}
                     size={16}
                   />
                 )
@@ -1172,10 +1191,12 @@ function MessageItemView({
                 ),
               // Goes to the message answered, loading older history if needed
               onClick: () => {
-                setSearchParams(params => {
-                  params.set('event', replyTo.messageId)
-                  return params
-                })
+                if (onOpenQuote) onOpenQuote(replyTo.messageId)
+                else
+                  setSearchParams(params => {
+                    params.set('event', replyTo.messageId)
+                    return params
+                  })
                 app.tracking.trackUiAction({
                   name: 'quoted_message_opened',
                   roomId,
@@ -1234,21 +1255,9 @@ function MessageItemView({
       pinnedLabel={t('chat.pinned')}
       reactions={
         actions && message.reactions.length > 0 ? (
-          <ReactionChips
-            reactions={message.reactions.map(reaction => ({
-              key: reaction.key,
-              count: reaction.count,
-              isOwn: reaction.ownReactionId !== null,
-              label: t('chat.reaction', {
-                emoji: reaction.key,
-                smart_count: reaction.count
-              }),
-              reactors: reaction.senders.map(sender => ({
-                id: sender.userId ?? sender.name,
-                name: sender.name
-              }))
-            }))}
-            onToggle={actions.onReact}
+          <MessageReactions
+            reactions={message.reactions}
+            onReact={actions.onReact}
           />
         ) : null
       }

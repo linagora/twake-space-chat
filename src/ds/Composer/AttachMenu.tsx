@@ -20,7 +20,7 @@ import {
 } from '@/ds/MessageToolbar/MessageToolbar'
 
 import { AddCircle, Poll } from '../icons'
-import { ROW_ICON, rowButtonSx } from './rowButton'
+import { ROW_ICON, rowButtonSx, useRowColor } from './rowButton'
 import { type ComposerLayout } from './types'
 
 type Source =
@@ -65,6 +65,14 @@ function attachEach(
   for (const file of files ?? []) onAttach?.(file)
 }
 
+/** The input of the files: the composer's when it gave one, else its own. */
+function useFileInput(
+  given: RefObject<HTMLInputElement | null> | undefined
+): RefObject<HTMLInputElement | null> {
+  const own = useRef<HTMLInputElement>(null)
+  return given ?? own
+}
+
 export function AttachMenu({
   attachLabel,
   computerLabel,
@@ -73,8 +81,11 @@ export function AttachMenu({
   drive,
   poll,
   meeting,
+  fileInput: given,
   layout = 'new'
 }: {
+  /** The input of the files, when the composer opens it from elsewhere (« / »). */
+  fileInput?: RefObject<HTMLInputElement | null>
   layout?: ComposerLayout
   attachLabel: string
   computerLabel?: string
@@ -84,7 +95,7 @@ export function AttachMenu({
   poll?: Source
   meeting?: Source
 }): ReactElement {
-  const fileInput = useRef<HTMLInputElement>(null)
+  const fileInput = useFileInput(given)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const menuId = useId()
   const dialogItems = [
@@ -95,6 +106,7 @@ export function AttachMenu({
   // With another source, the « + » opens a menu; alone, it picks a file
   const hasMenu = dialogItems.length > 0
   const isClassic = layout === 'classic'
+  const rowColor = useRowColor()
   return (
     <>
       <input
@@ -115,9 +127,7 @@ export function AttachMenu({
           label={attachLabel}
           disabled={disabled}
           data-testid="composer-attach"
-          sx={
-            isClassic ? undefined : { ...rowButtonSx, color: 'text.secondary' }
-          }
+          sx={isClassic ? undefined : { ...rowButtonSx, color: rowColor }}
           {...(hasMenu && {
             'aria-haspopup': 'menu',
             'aria-expanded': anchor !== null,

@@ -175,7 +175,15 @@ export function ConversationComposer({
   onTextChange?: (text: string) => void
 } & Pick<
   ComposerProps,
-  'focusKey' | 'autoFocus' | 'voice' | 'poll' | 'meeting'
+  | 'focusKey'
+  | 'autoFocus'
+  | 'voice'
+  | 'poll'
+  | 'meeting'
+  | 'associateMeeting'
+  | 'task'
+  | 'taskWithAssistant'
+  | 'plain'
 >): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -207,6 +215,7 @@ export function ConversationComposer({
         placeholder={placeholder}
         attachLabel={t('chat.attach')}
         computerLabel={t('chat.attachComputer')}
+        actionsLabel={t('chat.slashActions')}
         sendLabel={t('common.send')}
         sendSilentLabel={
           canSendSilently && isPlainText ? t('chat.sendSilently') : undefined

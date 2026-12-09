@@ -1,4 +1,5 @@
 import {
+  EventType,
   MatrixEventEvent,
   type MatrixClient,
   type MatrixEvent,
@@ -21,8 +22,10 @@ import { type RoomMeeting, type RoomMeetings } from '@/domain/roomMeetings'
 
 import { type MatrixMessageSender } from './MatrixMessageSender'
 import { liveState } from './liveState'
+import { withMeetingLevel } from './meetingLevel'
 import { isRoomEncrypted } from './roomEncryption'
 import { RoomEventFinder } from './roomEventFinder'
+import { readDirectRooms } from './roomFlags'
 
 /**
  * The meetings associated with a room (lot 3 of Meetings in Chat): one
@@ -222,6 +225,28 @@ export class MatrixRoomMeetings {
     id: string
   ): Promise<Result<RoomRequestError>> {
     return this.#queuedIn(roomId, () => this.#write(roomId, id, {}))
+  }
+
+  /**
+   * Opens the meetings state to who works in the room (`withMeetingLevel`),
+   * once and only when the user may change the power levels. Best effort:
+   * never fails.
+   */
+  async saveMeetingLevel(roomId: string): Promise<void> {
+    const state = liveState(this.#client.getRoom(roomId))
+    const userId = this.#client.getUserId()
+    const levels = state?.getStateEvents(EventType.RoomPowerLevels, '')
+    if (!state || !userId || !levels) return
+    const isDirect = Object.values(readDirectRooms(this.#client)).some(rooms =>
+      rooms.includes(roomId)
+    )
+    const content = withMeetingLevel(levels.getContent(), isDirect)
+    if (!content || !state.maySendStateEvent(EventType.RoomPowerLevels, userId))
+      return
+    await this.#client
+      .sendStateEvent(roomId, EventType.RoomPowerLevels, content, '')
+      // eslint-disable-next-line no-restricted-syntax -- expected: best effort, the room works without it
+      .catch(() => undefined)
   }
 
   async #write(

@@ -548,6 +548,7 @@ test('a user sends one message to their assistant, quoted as data, from the menu
   // In the menu of the message (D183)
   await message.getByTestId('message-hover').hover()
   await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-ai').click()
   await expect(screen.getByTestId('message-ask-assistant')).toHaveText('Ask AI')
   await screen.getByTestId('message-ask-assistant').click()
 
@@ -564,6 +565,10 @@ test('a user sends one message to their assistant, quoted as data, from the menu
   await quote.getByTestId('message-hover').hover()
   await quote.getByTestId('message-more').click()
   await expect(screen.getByTestId('message-copy-link')).toBeVisible()
+  // In the room of the assistant the AI submenu holds no « Ask » row
+  if ((await screen.getByTestId('message-ai').count()) > 0) {
+    await screen.getByTestId('message-ai').click()
+  }
   await expect(screen.getByTestId('message-ask-assistant')).toHaveCount(0)
 })
 
@@ -585,6 +590,7 @@ test('a user asks their assistant to create a meeting from the menu of a message
   await message.getByTestId('message-hover').hover()
   await expect(message.getByTestId('message-assistant-quick')).toHaveCount(0)
   await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-ai').click()
   await expect(screen.getByTestId('assistant-email')).toBeVisible()
   await expect(screen.getByTestId('assistant-task')).toBeVisible()
   await screen.getByTestId('assistant-meeting').click()

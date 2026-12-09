@@ -6,7 +6,8 @@
 // user completes and saves. It needs no assistant. Signed out, Chat signs in
 // first; when the form cannot show, `<tasks>/?new=task` opens in a tab. As
 // « Schedule a meeting » (D672). Without TWAKE_TASKS_URL, the item still asks
-// the assistant (D201).
+// the assistant (D201). With both, the menu offers the form and, as its own
+// item, « Create a task with the assistant » (2026-12-09).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   act,
@@ -64,6 +65,7 @@ const ROOM = '!room:twake.test'
 const TASKS = 'https://tasks.twake.test'
 const TAB = `${TASKS}/?new=task`
 const CREATE = 'Create a task'
+const WITH_ASSISTANT = 'Create a task with the assistant'
 const TEXT = 'Fix the login page\nIt fails on Safari'
 
 const info: RoomInfo = {
@@ -199,7 +201,7 @@ async function openMenu(): Promise<void> {
   // The assistant of the user is read by then
   await settle()
   fireEvent.click(more, { detail: 1 })
-  await screen.findByRole('menuitem', { name: 'Copy link' })
+  await screen.findByRole('menuitem', { name: 'Copy message link' })
 }
 
 const items = (): HTMLElement[] =>
@@ -282,6 +284,79 @@ describe('« Create a task » on a message', () => {
       for (const name of ['Ask AI', 'Create a meeting']) {
         expect(screen.getByRole('menuitem', { name })).toBeTruthy()
       }
+    })
+
+    // Clément, 2026-12-09: « both must be possible », by hand and through the
+    // assistant (reverses the « in place of » of D837)
+    it('offers both the form and a request to the assistant, each its own item, with Twake Tasks and an assistant', async () => {
+      renderPane({ bot: BOT })
+
+      await openMenu()
+
+      expect(items()).toHaveLength(1)
+      expect(items()[0]?.dataset.testid).toBe('message-create-task')
+      const asking = screen.getByRole('menuitem', { name: WITH_ASSISTANT })
+      expect(asking.dataset.testid).toBe('assistant-task')
+    })
+
+    it('offers the request to the assistant alone, as before, without Twake Tasks', async () => {
+      renderPane({ tasksUrl: null, bot: BOT })
+
+      await openMenu()
+
+      expect(items()).toHaveLength(1)
+      expect(items()[0]?.dataset.testid).toBe('assistant-task')
+      expect(
+        screen.queryByRole('menuitem', { name: WITH_ASSISTANT })
+      ).toBeNull()
+    })
+
+    it('offers the form alone, without an assistant', async () => {
+      renderPane()
+
+      await openMenu()
+
+      expect(items()[0]?.dataset.testid).toBe('message-create-task')
+      expect(
+        screen.queryByRole('menuitem', { name: WITH_ASSISTANT })
+      ).toBeNull()
+    })
+
+    it('offers the form alone inside Twake Space, which has its own assistant panel (D164)', async () => {
+      renderPane({ isEmbedded: true, bot: BOT })
+
+      await openMenu()
+
+      expect(items()[0]?.dataset.testid).toBe('message-create-task')
+      expect(
+        screen.queryByRole('menuitem', { name: WITH_ASSISTANT })
+      ).toBeNull()
+    })
+
+    it('« Create a task with the assistant » asks the assistant and shows no form', async () => {
+      const { repository, creator } = renderPane({ bot: BOT })
+      await openMenu()
+
+      fireEvent.click(screen.getByRole('menuitem', { name: WITH_ASSISTANT }), {
+        detail: 1
+      })
+
+      await waitFor(() => {
+        expect(repository.sentMessages).toHaveLength(1)
+      })
+      expect(repository.sentMessages[0]?.text).toContain(
+        'Create a task from this message.'
+      )
+      expect(creator.asked).toEqual([])
+      expect(screen.queryByRole('dialog', { name: CREATE })).toBeNull()
+    })
+
+    it('« Create a task » still opens the form, and asks the assistant nothing, when both are offered', async () => {
+      const { repository, creator } = renderPane({ bot: BOT })
+
+      await openTaskForm(creator)
+
+      expect(repository.sentMessages).toEqual([])
     })
 
     it('is offered by a right click on the message too', async () => {

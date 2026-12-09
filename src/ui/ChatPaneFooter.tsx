@@ -5,6 +5,12 @@ import { useLocation } from 'react-router'
 import { type Footer } from '@/domain/conversationParts'
 import { offersScribe } from '@/domain/room'
 import { Composer, type ComposerProps } from '@/ds/Composer/Composer'
+import {
+  FloatingComposer,
+  OverTimeline,
+  useIsFloating
+} from '@/ds/Composer/FloatingComposer'
+import { useIsPhone } from '@/ds/Composer/rowButton'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -46,11 +52,15 @@ export function ChatPaneFooter({
   addFollowers: ReactElement | null
   footer: Footer | null
 } & FooterBarProps): ReactElement | null {
+  const isPhone = useIsPhone()
   if (isHidden) return null
   return (
     <>
       {addFollowers}
-      {bar.composer.uploads.progress}
+      {/* On a phone the timeline runs under the footer: the bar stays over it */}
+      <OverTimeline isOver={isPhone}>
+        {bar.composer.uploads.progress}
+      </OverTimeline>
       {/* The header shows it; a screen reader hears it */}
       <LiveStatus text={bar.composer.typingLabel ?? ''} />
       <FooterBar footer={footer} {...bar} />
@@ -167,30 +177,59 @@ function RoomComposerField({
     (useLocation().state as { compose?: boolean } | null)?.compose === true
   const { listedRoom } = room
   const openScheduled = useOpenScheduled()
+  // A phone with the new composer: the conversation runs under it
+  const isFloating = useIsFloating(useComposerStyle())
   return (
-    <ConversationComposer
-      roomId={roomId}
-      placeholder={t('chat.composer')}
-      messageActions={composer.messageActions}
-      uploads={composer.uploads}
-      botCommands={composer.botCommands}
-      messages={room.messages}
-      report={report}
-      hasScribe={listedRoom !== undefined && offersScribe(listedRoom)}
-      canSendSilently
-      canSchedule
-      isEncrypted={listedRoom?.isEncrypted === true}
-      onOpenScheduled={openScheduled}
-      focusKey={roomId}
-      // eslint-disable-next-line jsx-a11y-x/no-autofocus -- asked for: the user picked this room in Spotchat to write in it (D509)
-      autoFocus={isToCompose}
-      onTextChange={text => {
-        app.messages.notifyTyping(roomId, text.trim() !== '')
-      }}
-      voice={composer.voice.button}
-      poll={composer.poll.action}
-      meeting={composer.meeting.action}
-    />
+    <FloatingComposer isFloating={isFloating}>
+      <ConversationComposer
+        plain={isFloating}
+        roomId={roomId}
+        placeholder={t('chat.composer')}
+        messageActions={composer.messageActions}
+        uploads={composer.uploads}
+        botCommands={composer.botCommands}
+        messages={room.messages}
+        report={report}
+        hasScribe={listedRoom !== undefined && offersScribe(listedRoom)}
+        canSendSilently
+        canSchedule
+        isEncrypted={listedRoom?.isEncrypted === true}
+        onOpenScheduled={openScheduled}
+        focusKey={roomId}
+        // eslint-disable-next-line jsx-a11y-x/no-autofocus -- asked for: the user picked this room in Spotchat to write in it (D509)
+        autoFocus={isToCompose}
+        onTextChange={text => {
+          app.messages.notifyTyping(roomId, text.trim() !== '')
+        }}
+        voice={composer.voice.button}
+        poll={composer.poll.action}
+        meeting={composer.meeting.action}
+        associateMeeting={
+          composer.associate.openAt
+            ? {
+                label: t('meeting.associate'),
+                onClick: composer.associate.openAt
+              }
+            : undefined
+        }
+        task={
+          composer.messageActions.onNewTask
+            ? {
+                label: t('chat.assistantTask'),
+                onClick: composer.messageActions.onNewTask
+              }
+            : undefined
+        }
+        taskWithAssistant={
+          composer.messageActions.askTask
+            ? {
+                label: t('chat.assistantTaskWith'),
+                onClick: composer.messageActions.askTask
+              }
+            : undefined
+        }
+      />
+    </FloatingComposer>
   )
 }
 

@@ -1620,6 +1620,8 @@ describe('Composer', () => {
       expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
       expect(screen.queryByRole('button', { name: 'bold' })).toBeNull()
 
+      // The expanded composer: the field has the focus
+      fireEvent.focus(screen.getByRole('textbox', { name: 'Message' }))
       const toggle = screen.getByRole('button', { name: 'Scribe' })
       // An icon, its name is no text on the screen
       expect(toggle.textContent).toBe('')

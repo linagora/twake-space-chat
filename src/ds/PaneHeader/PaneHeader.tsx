@@ -233,7 +233,19 @@ export function PaneHeader({
                 // known) keeps its height, so the header does not jump
                 sx={{
                   color: theme.vars.palette.text.secondary,
-                  minHeight: '1lh'
+                  minHeight: '1lh',
+                  // A link in the subtitle ellipsises inside the line. noWrap
+                  // clips overflow, so its focus ring is drawn inside the box
+                  '& button': {
+                    maxWidth: '100%',
+                    verticalAlign: 'bottom',
+                    '&:focus-visible': {
+                      outline: `2px solid ${theme.vars.palette.primary.main}`,
+                      outlineOffset: '-2px',
+                      borderRadius: '4px',
+                      textDecoration: 'underline'
+                    }
+                  }
                 }}
                 data-testid="pane-subtitle"
               >

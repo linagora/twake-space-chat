@@ -7,12 +7,13 @@ import {
   type SendMessageUseCaseResult
 } from '@/application/useCases/sendMessage'
 
+import { useAssociateMeeting } from './RoomMeetingAssociate'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey, keepUnsentAsDraft } from './drafts'
 import { describeTyping } from './format'
 import { PollDialog } from './lazyPanels'
-import { chatKeys } from './queries'
+import { chatKeys, roomMeetingsQuery } from './queries'
 import { markSendSubmitted } from './sendTiming'
 import { useCommandSuggestions } from './useCommandSuggestions'
 import { type ConversationRoom } from './useConversationRoom'
@@ -32,6 +33,10 @@ export interface RoomComposer {
   voice: ReturnType<typeof useVoiceMessage>
   poll: Poll
   meeting: ScheduleMeeting
+  /** « Associate a meeting » of « / »: the menu it opens under the field. */
+  associate: ReturnType<typeof useAssociateMeeting>
+  /** The dialogs of the poll, the meeting and « Associate a meeting ». */
+  dialogs: ReactElement
   /**
    * Gives the caret to the message field when it is drawn again, as an
    * expanded thread does when it leaves (D762): the `compose` state of D509,
@@ -144,6 +149,11 @@ export function useRoomComposer({
     stickToBottom()
     void send(text, { input: 'pointer', meeting: created })
   })
+  // The same menu as the meetings of the room info, for the « / » of the composer
+  const { data: meetings } = useQuery(
+    roomMeetingsQuery(app, accountKey, roomId)
+  )
+  const associate = useAssociateMeeting(roomId, meetings?.canChange === true)
   const navigate = useNavigate()
   const location = useLocation()
   return {
@@ -154,6 +164,14 @@ export function useRoomComposer({
     voice,
     poll,
     meeting,
+    associate,
+    dialogs: (
+      <>
+        {poll.dialog}
+        {meeting.dialog}
+        {associate.dialogs}
+      </>
+    ),
     composeOnReturn: () => {
       void navigate(
         { pathname: location.pathname, search: location.search },

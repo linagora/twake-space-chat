@@ -44,11 +44,15 @@ let mockPath = '/'
 let mockSearch = new URLSearchParams()
 let mockLocationState: unknown = null
 let mockLocationKey = 0
+// Every address pushed by navigate(), so a test reads where a click led even
+// after the screen consumed `?event=`
+let mockPushed: string[] = []
 function mockNavigate(
   to: string | number | { pathname?: string; search?: string },
   options?: { state?: unknown }
 ): void {
   if (typeof to === 'number') return
+  if (typeof to === 'string') mockPushed.push(to)
   const [pathname = '', query = ''] =
     typeof to === 'string'
       ? to.split('?')
@@ -241,11 +245,19 @@ interface Screen {
  */
 async function openThread({
   mayPost = true,
-  levelPending = false
-}: { mayPost?: boolean; levelPending?: boolean } = {}): Promise<Screen> {
+  levelPending = false,
+  withQuote = false,
+  quoteOf = '$reply'
+}: {
+  mayPost?: boolean
+  levelPending?: boolean
+  withQuote?: boolean
+  quoteOf?: string
+} = {}): Promise<Screen> {
   mockPath = `/rooms/${ROOM}`
   mockSearch = new URLSearchParams(`thread=${ROOT}`)
   mockLocationState = null
+  mockPushed = []
   const root = aMessage({
     id: ROOT,
     text: 'Lunch on Friday?',
@@ -291,7 +303,22 @@ async function openThread({
       lastReadBy: [
         { userId: ALICE, name: 'Alice', avatarUrl: null, readAt: null }
       ]
-    })
+    }),
+    ...(withQuote
+      ? [
+          aMessage({
+            id: '$quoting',
+            text: 'Quoting you',
+            senderId: ALICE,
+            senderName: 'Alice',
+            replyTo: {
+              messageId: quoteOf,
+              senderName: 'Bob',
+              text: 'Original words'
+            }
+          })
+        ]
+      : [])
   ])
   const roomManagement = new InMemoryRoomManagement(ME)
   roomManagement.permissions.set(ROOM, NO_PERMISSIONS)
@@ -634,5 +661,92 @@ describe('Who has seen a reply of the thread (D470)', () => {
       })
     ).toBeTruthy()
     expect(within(threadReply('Why not')).queryByTestId('seen-by')).toBeNull()
+  })
+})
+
+describe('The quote of a reply, in the window of a thread', () => {
+  it('goes to the root in the room when the quote is the root of the thread', async () => {
+    await openThread({ withQuote: true, quoteOf: ROOT })
+    // The user moved to another room: the window of the thread stays (D3)
+    mockPath = '/rooms/!other:test'
+    await settle()
+
+    fireEvent.click(
+      within(threadReply('Quoting you')).getByText('Original words')
+    )
+
+    expect(mockPushed.at(-1)).toBe(
+      `/rooms/${encodeURIComponent(ROOM)}?event=${ROOT.replace('$', '%24')}`
+    )
+  })
+
+  it('goes to the reply in its thread when the quote is another reply, hidden from the main timeline', async () => {
+    await openThread({ withQuote: true })
+    mockPath = '/rooms/!other:test'
+    await settle()
+
+    fireEvent.click(
+      within(threadReply('Quoting you')).getByText('Original words')
+    )
+
+    expect(mockPushed.at(-1)).toBe(
+      `/rooms/${encodeURIComponent(ROOM)}?thread=${encodeURIComponent(ROOT)}&event=${encodeURIComponent('$reply')}`
+    )
+  })
+})
+
+describe('Going to the room from an expanded thread (D406)', () => {
+  const expandThread = async (): Promise<void> => {
+    fireEvent.click(screen.getByTestId('thread-expand'))
+    await settle()
+    // Expanded, the thread hides the conversation
+    expect(screen.queryByRole('log', { name: 'chat.timeline' })).toBeNull()
+  }
+  const expectWindowBesideConversation = async (): Promise<void> => {
+    await settle()
+    // The conversation shows again, the thread is its window, not folded
+    expect(screen.getByRole('log', { name: 'chat.timeline' })).toBeTruthy()
+    expect(
+      screen.getByRole('textbox', { name: 'chat.replyInThread' })
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'chat.expandThread' })
+    ).toBeTruthy()
+    expect(mockPushed.at(-1)).toContain(`event=${encodeURIComponent(ROOT)}`)
+  }
+
+  it('shows the conversation at the root once « Thread in <room> » is pressed', async () => {
+    await openThread()
+    await expandThread()
+
+    fireEvent.click(screen.getByTestId('thread-room-link'))
+
+    await expectWindowBesideConversation()
+  })
+
+  it('shows the conversation at the root once « Go to original message » is chosen', async () => {
+    await openThread()
+    await expandThread()
+
+    fireEvent.click(screen.getByRole('button', { name: 'chat.moreActions' }))
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'chat.goToOriginalMessage' })
+    )
+
+    await expectWindowBesideConversation()
+  })
+
+  it('shows the conversation once a quote of the thread is pressed', async () => {
+    await openThread({ withQuote: true, quoteOf: ROOT })
+    await expandThread()
+
+    // Expanded, the thread is no dialog: its own timeline is found by name
+    fireEvent.click(
+      within(
+        screen.getByRole('log', { name: 'chat.threadTimeline' })
+      ).getByText('Original words')
+    )
+
+    await expectWindowBesideConversation()
   })
 })

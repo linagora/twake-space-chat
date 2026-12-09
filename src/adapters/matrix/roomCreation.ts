@@ -26,6 +26,7 @@ import {
 
 import { ASSISTANT_CONSENT_TYPE } from './assistantConsent'
 import { BOT_COMMANDS_TYPES } from './botCommands'
+import { withMeetingLevel } from './meetingLevel'
 import { POLL_RESPONSE } from './polls'
 import { readPowerLevel } from './powerLevels'
 import { toError, viaFor } from './roomManagementSupport'
@@ -243,6 +244,35 @@ async function keepMembersFromPosting(
     .catch(() => undefined)
 }
 
+/**
+ * The meetings state opened to the moderators of the new room, from the
+ * levels the server stored. Best effort, as above.
+ */
+async function openMeetingsToModerators(
+  client: MatrixClient,
+  roomId: string
+): Promise<void> {
+  try {
+    const levels = await client.getStateEvent(
+      roomId,
+      EventType.RoomPowerLevels,
+      ''
+    )
+    const content = withMeetingLevel(levels, false)
+    if (content) {
+      await client.sendStateEvent(
+        roomId,
+        EventType.RoomPowerLevels,
+        content,
+        ''
+      )
+    }
+    // eslint-disable-next-line no-restricted-syntax -- expected: best effort, the room is made
+  } catch {
+    return
+  }
+}
+
 export async function createRoom(
   client: MatrixClient,
   room: NewRoom
@@ -265,6 +295,7 @@ export async function createRoom(
     if (room.kind === 'broadcast' || room.kind === 'page') {
       await keepMembersFromPosting(client, roomId)
     }
+    if (room.kind !== 'space') await openMeetingsToModerators(client, roomId)
     return { ok: true, roomId }
   } catch (error) {
     return { ok: false, error: toError(error) }

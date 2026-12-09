@@ -188,6 +188,14 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'thread_room_opened'
+      /** The room of the thread, opened from its window. */
+      roomId: string
+      /** The subtitle « Thread in <room> » or the « … » menu. */
+      source: 'subtitle' | 'menu'
+      input: InputMethod
+    }
+  | {
       name: 'phone_number_used'
       roomId: string
       action: 'call' | 'copy'
@@ -364,6 +372,8 @@ export type UiActionEvent =
   | { name: 'invite_link_shared'; input: InputMethod }
   | { name: 'contact_shared'; method: 'share' | 'copy'; input: InputMethod }
   | { name: 'message_copied'; roomId: string; input: InputMethod }
+  | { name: 'message_web_link_copied'; roomId: string; input: InputMethod }
+  | { name: 'attachment_saved_to_drive'; roomId: string; input: InputMethod }
   | { name: 'help_opened'; input: InputMethod }
   | { name: 'help_menu_opened'; input: InputMethod }
   | {

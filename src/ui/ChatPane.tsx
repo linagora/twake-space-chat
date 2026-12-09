@@ -344,8 +344,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
       </CallLayout>
       {messageActions.dialog}
       {uploads.dialogs}
-      {composer.poll.dialog}
-      {composer.meeting.dialog}
+      {composer.dialogs}
     </DropZone>
   )
 }

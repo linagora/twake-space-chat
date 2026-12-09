@@ -1334,7 +1334,7 @@ without a reload.
   Flutter client. A browser refuses to ask its permission at load: the first
   click or key of the user in the app asks it (`NotificationsWatcher`), then
   the pusher is set. Refused, they stay off (the device saves the choice).
-  *Replaced by DNNN: a dialog asks on arrival; the device keeps the wish.*
+  *Replaced by D908: a dialog asks on arrival; the device keeps the wish.*
   The switch of the settings shows on only once the browser allows it. A
   device that saved `browser: false` before keeps it.
 - With the tab closed, an encrypted message shows « You have an encrypted
@@ -4434,7 +4434,8 @@ Clément: « Associate a meeting » opened the form of a new event, not a choice
 - **Order**: Twake Calendar with `PICK` and its manifest go out before Chat; until then « Pick from my calendar » ends in the toast.
 - `src/domain/meetingRecurrence.ts`, `meetingRule.ts`, `meetingDays.ts`, `meetingZone.ts`, `meetingRecurrenceContent.ts`, `src/adapters/calendar/TwakeCalendarScheduler.ts`, `src/ui/RoomMeetingAssociate.tsx`, `src/ui/usePickMeeting.tsx`; specs beside them, `e2e/tests/room-meetings.e2e.ts` (nightly).
 
-## DNNN. Notifications are asked by a dialog on arrival, and a refusal gets the steps to undo it (asked by Clément, 2026-12-09; updates D71)
+<<<<<<< HEAD
+## D908. Notifications are asked by a dialog on arrival, and a refusal gets the steps to undo it (asked by Clément, 2026-12-09; updates D71)
 
 Clément: users of ng report no notifications. On ng, in 30 days, 6 of the 14
 answers to the permission are « denied » (`notification_device_changed`): the
@@ -4467,3 +4468,80 @@ Mac, the banner of the second replaces the first after about 1 s.
 - `src/ui/NotificationPrompt.tsx`, `NotificationDeviceSection.tsx`,
   `useUnblockSteps.ts`, `useSyncWebPush.ts`, `src/domain/browserKind.ts`;
   specs beside them, `e2e/tests/notifications.e2e.ts` (nightly).
+=======
+## D902. « All on the left » follows the Figma: name in bold, count and add button on the reactions, no time on hover (asked by Clément, 2026-12-09; updates D782 in that mode)
+
+Clément compared the flat rows with the Figma « left alignment » and asked to follow it on every point. Only the flat rows change (`bubbleAlign: 'left'`); the bubbles stay as they are.
+
+- **Name**: the author's name of a flat row is in bold (600) in the colour of the text, not the primary blue of the bubbles.
+- **Reactions**: a pill shows its count even for one person (« 😊 1 »); D782 keeps « 👍 » alone in the bubbles. After the pills, an « Add a reaction » pill with a smiley opens the emoji picker of the message (`MessageReactions`, shared by a message and an album).
+- **Time**: a following message of a group shows no time, not even on hover in the avatar column (the gutter time of the flat rows is gone); its pin and « edited » stay after the text. The first message keeps its time beside the name.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/MessageBubble/FlatRow.tsx`, `MessageParts.tsx`, `src/ds/ReactionChips/ReactionChips.tsx`, `src/ui/MessageReactions.tsx`, `src/ui/ReactionPickerPopover.tsx`; specs beside them, `e2e/tests/all-left-figma.e2e.ts` (nightly).
+
+## D903. « / » offers the app actions; a task by hand and by the assistant (asked by Clément, 2026-12-09; updates D837, D201, D164; builds on D901)
+
+Clément: « / » in the composer should also offer « Create a task », « Schedule a meeting », « Associate a meeting » and the other actions of the app; and both ways of making a task must be possible.
+
+- **« / »**: after the block formats, under the group label « Actions », before the bot commands: the items of the « + » (file from the computer, Drive, Poll, Schedule a meeting, each only where the « + » offers it), « Associate a meeting », « Create a task », « Create a task with the assistant ». Filtered as the formats (the label starts with the query, any case); never inside a code block, nor in the middle of a line. The room composer only for the last three; a thread composer offers the file and Drive.
+- **Same action as the other entry point**: picking takes the « /query » out, the rest of the text stays, and runs what the « + », the room info or the message menu runs. « Associate a meeting » opens the menu « Pick from my calendar » / « New meeting » under the field, offered as in the room info (Calendar in Chat, and the user may change the meetings of the room, D901). « Create a task » opens the form of Tasks with an empty draft, only with `TWAKE_TASKS_URL`.
+- **« Create a task with the assistant »**: only with an assistant, never inside Twake Space (D164), never in the room of the assistant, and only while the composer holds a text besides the « /query ». It asks the assistant for a task of that text as the message menu does (D201, the quote marked with its author, here the user), clears the composer as after a send, sends nothing to the room, and goes to the assistant room.
+- **Message menu** (updates D837, « in place of the request to the assistant »): with `TWAKE_TASKS_URL` and an assistant, both items: « Create a task » (the form, `message-create-task`) and « Create a task with the assistant » (`assistant-task`). The assistant alone: « Create a task » asks it, as before. Tasks alone, or inside Twake Space: the form alone.
+- **Test ids**: `slash-action-computer|drive|poll|meeting|associate-meeting|task|assistant-task` on each row.
+- **Matrix spec** (D418): not concerned.
+- `src/ds/Composer/slashActions.tsx`, `slashFormats.tsx`, `src/ui/useMessageActions.tsx`, `useCreateTask.tsx`, `RoomMeetingAssociate.tsx`, `MessageItem.tsx`; specs `Composer.slashActions.spec.tsx`, `ChatPane.slashActions.spec.tsx`, `CreateTask.spec.tsx`, e2e `e2e/tests/slash-actions.e2e.ts` (nightly).
+
+## D904. Copy a web link, and download to Twake Drive, from the message menu (asked by Clément, 2026-12-09)
+
+- **Copy link**: a message whose text holds web links (`extractLinks`) gets « Copy link » in its menu (« … » and right click); it copies the address, a submenu lists them when there are several. The item that copied the link to the message becomes « Copy message link », so no two items share a label.
+- **Download**: with Twake Drive (D36), « Download » of a file or an image opens a submenu « To Twake Drive » / « To my device ». Without Drive it stays one item that downloads to the device.
+- **To Twake Drive**: signs in to the Twake SSO within the click when needed, decrypts the file on the device, and uploads it through the files API of the workplace stack (`DriveFiles`, `TwakeDriveFiles`) into the folder `/Twake Chat`, created when absent; a name already taken gets « (2) », « (3) »…. No folder picker: Drive's picker picks files, not a destination.
+- **Risk**: in an encrypted room the file leaves the room decrypted for the Drive of the user, on their own click only, as « To my device » does.
+- Analytics: `message_web_link_copied`, `attachment_saved_to_drive`.
+
+## D905. Admins, and both members of a direct message, associate meetings (asked by Clément, 2026-12-09)
+
+Clément, Admin of a channel of ng, could not associate a meeting with it; it must also work in a direct message, and the fix belongs in Chat, not in the room by hand.
+
+- **Cause**: matrix.linagora.com rewrites the power levels of every `createRoom` (`state_default` 100, admins 80, both members of a direct message 10) and drops our `events`. The state `app.twake.chat.meeting` is not named there, so it needs 100: only the owner of a channel may change the meetings, and nobody in a direct message. The homeserver checks the level (auth rules): the client cannot just show the button.
+- **Rule**: Chat names the type in `m.room.power_levels`: `MODERATOR_LEVEL` (50) in a group room, `users_default` in a direct message (`withMeetingLevel`, `src/adapters/matrix/meetingLevel.ts`). Only when the type is not named yet, `state_default` asks for more, and the user may change the power levels; nothing else of the content changes, an explicit choice is kept.
+- **When**: right after `createRoom` (not a space), on the levels the server stored; and when a room opens (`useOpenMeetingsToAdmins` in `ChatPaneHeader`, `app.meetings.openMeetingsToAdmins`), for the rooms made before. A channel is fixed when its owner opens it; a direct message of ng when either member does.
+- **Risk**: one `m.room.power_levels` event per room, once; other clients may show it as a change of permissions. On a server that keeps the default levels, a direct message gets one write that changes nothing for its two members at 100.
+- **Matrix spec** (D418): power levels as the spec defines them; the type is the existing `app.twake.chat.meeting`.
+- `src/adapters/matrix/meetingLevel.ts`, `MatrixRoomMeetings.ts`, `roomCreation.ts`, `src/application/useCases/roomMeetings.ts`, `src/ui/useOpenMeetingsToAdmins.ts`; specs `MatrixRoomMeetings.level.spec.ts`, `roomCreation.spec.ts`, `roomMeetings.spec.ts`, `useOpenMeetingsToAdmins.spec.tsx`, e2e `e2e/tests/meeting-level-admins.e2e.ts` (nightly).
+## D906. On a phone the composer is one row until it is used, and the conversation runs under it (asked by Clément, 2026-12-09, Figma « mobile modern composer »; updates D564 for the `new` layout)
+
+Feedback of the designer: on a phone the composer took too much of the screen while nobody was writing.
+
+- **Collapsed**: below 769 px, in the `new` layout, the composer is one row, « + », the field « Message » and the microphone, while its field has no focus and nothing is in it (text, file, reply or edit, preview, open tool). Scribe, « Aa », the smiley, the eye and the scheduled messages wait.
+- **Expanded**: a tap on the field (the keyboard opens) shows the whole composer as before: the text on top, the row of tools under it. It stays so while something is in it, and folds again once the focus leaves an empty composer. A press on a tool of the row is never lost to the blur of the field: a press inside the composer a moment before (600 ms) keeps it open, iOS giving a tapped button no focus (`useCollapsedOnPhone`).
+- **Icons**: on a phone, in both states, the icons of the row take `text.primary` (was `text.secondary`), and the microphone is outlined like the others (`MicOutlined`). From 769 px up nothing changes.
+- **Under the composer**: on a phone the conversation scrolls behind the composer, which floats over it without its wallpaper box (`FloatingComposer`); the timeline keeps the height of the composer under its last message and fades its messages toward the bottom of the screen (`data-composer-floats`, `--composer-height`, set from a ResizeObserver, never per scroll frame). From 769 px up the timeline keeps its own edge fade (#1612).
+- The classic layout keeps D564.
+- **Matrix spec** (D418): not concerned.
+- `src/ds/Composer/useCollapsedOnPhone.ts`, `FloatingComposer.tsx`, `ComposerBar.tsx`, `Composer.tsx`, `ComposerTools.tsx`, `AttachMenu.tsx`, `ScribeBar.tsx`, `rowButton.ts`, `src/ds/icons.tsx`, `src/ds/Timeline/Timeline.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `Composer.mobile.spec.tsx`, `FloatingComposer.spec.tsx`, `ChatPane.floatingComposer.spec.tsx`; e2e `mobile-composer-states.e2e.ts`.
+
+## D907. The AI actions of the message menu sit in one « AI » submenu (decided, 2026-12-09)
+
+Clément, on the menu of a message (« … » or right click): the reader must
+tell at a glance which actions go through an AI, and the menu must stay short.
+
+- **Rule**: the menu has one item « AI » (fr « IA »), with the sparkle of the
+  assistant, in a section of its own. It opens a submenu with the AI actions
+  the room offers (« Translate with Scribe », the assistant: ask, e-mail,
+  task, meeting), each with its own icon; the icons, the item's too, are in the
+  primary blue of the theme. « Translate with Scribe » opens a second submenu
+  with the eight languages; picking one runs it and closes the whole menu,
+  arrow left and Escape go back one level. A room that offers none of them
+  shows no « AI » item. A new AI action of the menu goes into this submenu.
+  « Create a task » with the form of Tasks (D903) is no AI action: it stays
+  in the menu; « Create a task with the assistant » goes into the submenu.
+- **Not chosen**: a line titled « AI » over the actions (tried first in this
+  PR: the menu stays long), a badge on each row (noisy at five rows), a tinted
+  block (contrast in the dark theme), coloured labels (read as links).
+- **How**: `submenu` on `MessageToolbarSubmenuRow`; `Submenu`
+  (`src/ds/MessageToolbar/Submenu.tsx`) opens a nested `Submenu` for such a
+  row, on hover (300 ms), press or arrow right, with the rules of `useSubmenu`.
+- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
+- `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ds/MessageToolbar/Submenu.tsx`, `src/ui/MessageItem.tsx`.
+>>>>>>> origin/main
