@@ -105,7 +105,9 @@ jest.mock('@linagora/twake-react-new-version', () => ({
 }))
 jest.mock('@linagora/twake-bar', () => ({
   SdkProvider: ({ children }: { children: unknown }) => children,
-  TwakeBar: () => null
+  TwakeBar: ({ slots }: { slots?: { right?: unknown } }) => (
+    <header role="banner">{slots?.right as never}</header>
+  )
 }))
 jest.mock('@linagora/twake-icons', () => ({
   Discuss: null,
@@ -143,7 +145,11 @@ jest.mock('@/app/session', () => ({
   useSession: () => ({ signOut: jest.fn(), state: { status: 'loading' } })
 }))
 // The shells are what the test is about; the panes they frame are not
-jest.mock('@/ds/AppBar/AppBar', () => ({ AppBar: () => null }))
+jest.mock('@/ds/AppBar/AppBar', () => ({
+  AppBar: ({ feedback }: { feedback?: unknown }) => (
+    <header role="banner">{feedback as never}</header>
+  )
+}))
 jest.mock('@/ds/BottomNav/BottomNav', () => ({ BottomNav: () => null }))
 jest.mock('@/ds/IconAction/IconAction', () => ({ IconAction: () => null }))
 jest.mock('@tanstack/react-query', () => ({
