@@ -7,6 +7,7 @@ import { StorageContactNamesCache } from '@/adapters/browser/StorageContactNames
 import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
 import { pausedWhileHidden } from '@/adapters/browser/pausedWhileHidden'
 import { TwakeCalendarScheduler } from '@/adapters/calendar/TwakeCalendarScheduler'
+import { TwakeDriveFiles } from '@/adapters/drive/TwakeDriveFiles'
 import { TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
 import { type WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import { lazyCallMedia } from '@/adapters/livekit/lazyCallMedia'
@@ -207,6 +208,7 @@ export function wireChatApp(
     polls: matrix.polls,
     ownProfile: matrix.ownProfile,
     drivePicker: workplace ? new TwakeDrivePicker(workplace) : undefined,
+    driveFiles: workplace ? new TwakeDriveFiles(workplace) : undefined,
     // The stack of the workplace that serves Drive serves the assistant too
     scribe:
       workplace && config.isScribeEnabled && isScribeOffered
