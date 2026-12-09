@@ -290,6 +290,8 @@
     "minimizeThread": "Riduci il thread",
     "restoreThread": "Ripristina il thread",
     "expandThread": "Ingrandisci il thread",
+    "threadInRoom": "Thread in %{room}",
+    "goToOriginalMessage": "Vai al messaggio originale",
     "shrinkThread": "Rimpicciolisci il thread",
     "threadFollowFailed": "Non è stato possibile modificare il thread.",
     "sent": "Inviato",

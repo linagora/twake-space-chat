@@ -45,6 +45,7 @@ jest.mock('./chatAppContext', () => ({
   })
 }))
 jest.mock('@tanstack/react-query', () => ({
+  ...jest.requireActual<object>('@tanstack/react-query'),
   useQuery: ({ queryFn }: { queryFn?: () => unknown }) => {
     const [data, setData] = useState<unknown>(undefined)
     useEffect(() => {
@@ -133,6 +134,7 @@ function Screen({ thread }: { thread: Where }): ReactElement {
       }}
       onClose={() => undefined}
       onOpenProfile={() => undefined}
+      onOpenRoom={() => undefined}
     />
   )
   return (
