@@ -15,6 +15,7 @@ import { PersonAvatar } from './PersonAvatar'
 import { RoomHeaderMenu } from './RoomHeaderMenu'
 import { CallButton } from './calls/CallEntry'
 import { type Translate, useI18n } from './useI18n'
+import { useOpenMeetingsToAdmins } from './useOpenMeetingsToAdmins'
 
 /** The button about the user's assistant, or nothing to offer. */
 type AssistantAction = { label: string; onClick: (() => void) | null } | null
@@ -79,6 +80,8 @@ interface ChatPaneHeaderProps {
 export function ChatPaneHeader(props: ChatPaneHeaderProps): ReactElement {
   const { t } = useI18n()
   const { roomId, info, isEmbedded, isFramed } = props
+  // Once per opened room, so that existing rooms get the rule too
+  useOpenMeetingsToAdmins(roomId)
   return (
     <PaneHeader
       level={1}

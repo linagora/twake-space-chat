@@ -200,6 +200,13 @@ export function describeChatRepositoryContract(
     expect(await cardTitles()).toEqual([MEETING.title])
   })
 
+  it('opens the meetings state to the room without breaking who may change them, twice over', async () => {
+    await port.saveMeetingLevel(subject.roomId)
+    await port.saveMeetingLevel(subject.roomId)
+
+    expect((await port.fetchRoomMeetings(subject.roomId)).canChange).toBe(true)
+  })
+
   it('removes an associated meeting', async () => {
     await port.saveNewRoomMeeting(subject.roomId, MEETING_TEXT, MEETING)
     const { id } = await theMeeting()
