@@ -4433,6 +4433,16 @@ Clément: « Associate a meeting » opened the form of a new event, not a choice
 - **Order**: Twake Calendar with `PICK` and its manifest go out before Chat; until then « Pick from my calendar » ends in the toast.
 - `src/domain/meetingRecurrence.ts`, `meetingRule.ts`, `meetingDays.ts`, `meetingZone.ts`, `meetingRecurrenceContent.ts`, `src/adapters/calendar/TwakeCalendarScheduler.ts`, `src/ui/RoomMeetingAssociate.tsx`, `src/ui/usePickMeeting.tsx`; specs beside them, `e2e/tests/room-meetings.e2e.ts` (nightly).
 
+## D902. « All on the left » follows the Figma: name in bold, count and add button on the reactions, no time on hover (asked by Clément, 2026-12-09; updates D782 in that mode)
+
+Clément compared the flat rows with the Figma « left alignment » and asked to follow it on every point. Only the flat rows change (`bubbleAlign: 'left'`); the bubbles stay as they are.
+
+- **Name**: the author's name of a flat row is in bold (600) in the colour of the text, not the primary blue of the bubbles.
+- **Reactions**: a pill shows its count even for one person (« 😊 1 »); D782 keeps « 👍 » alone in the bubbles. After the pills, an « Add a reaction » pill with a smiley opens the emoji picker of the message (`MessageReactions`, shared by a message and an album).
+- **Time**: a following message of a group shows no time, not even on hover in the avatar column (the gutter time of the flat rows is gone); its pin and « edited » stay after the text. The first message keeps its time beside the name.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/MessageBubble/FlatRow.tsx`, `MessageParts.tsx`, `src/ds/ReactionChips/ReactionChips.tsx`, `src/ui/MessageReactions.tsx`, `src/ui/ReactionPickerPopover.tsx`; specs beside them, `e2e/tests/all-left-figma.e2e.ts` (nightly).
+
 ## Dxxx. « / » offers the app actions; a task by hand and by the assistant (asked by Clément, 2026-12-09; updates D837, D201, D164; builds on D901)
 
 Clément: « / » in the composer should also offer « Create a task », « Schedule a meeting », « Associate a meeting » and the other actions of the app; and both ways of making a task must be possible.

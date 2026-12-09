@@ -4,8 +4,6 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
-import { CAN_HOVER } from '@/ds/hover'
-
 import { AuthorButton } from './AuthorButton'
 import { FlatReplyQuote, quoteOffset } from './FlatReplyQuote'
 import { ForwardedMark, ShieldMark } from './ForwardedMark'
@@ -52,9 +50,6 @@ export function flatContentEdge(avatarSize: number): number {
  * @param check The tick of the selection mode, if any.
  * @param avatar The avatar of the first message of a group; none under it.
  * @param slot The toolbar slot, placed by the slot itself.
- * @param gutterTime The time of a message that has no header (not the first of
- * its group): drawn in the avatar column, right-aligned, on hover or focus of
- * the row only, as Slack does. Touch screens have no hover: it shows always.
  * @param hasQuote A reply: its line stands above the header, so the avatar
  * goes down by the height of that line, to stay beside the header.
  */
@@ -63,7 +58,6 @@ export function FlatRow({
   avatar,
   slot,
   avatarSize,
-  gutterTime,
   hasQuote,
   children
 }: {
@@ -71,7 +65,6 @@ export function FlatRow({
   avatar: ReactNode
   slot: ReactNode
   avatarSize: number
-  gutterTime: ReactNode
   hasQuote: boolean
   children: ReactNode
 }): ReactElement {
@@ -95,30 +88,6 @@ export function FlatRow({
         }}
       >
         {avatar}
-        {gutterTime ? (
-          <Box
-            data-testid="message-time"
-            sx={{
-              position: 'absolute',
-              top: 0,
-              right: 0,
-              pt: '2px',
-              whiteSpace: 'nowrap',
-              // 10 px: "09:33" fits the 32 px column, not 12 px
-              '& > *': { fontSize: '10px' },
-              // Hidden where a pointer can hover (shown by the row hover or
-              // the keyboard inside it), always shown on a touch screen
-              [CAN_HOVER]: {
-                opacity: 0,
-                '[data-message-hover]:hover &, [data-message]:focus-within &': {
-                  opacity: 1
-                }
-              }
-            }}
-          >
-            {gutterTime}
-          </Box>
-        ) : null}
       </Box>
       <Box
         sx={{
@@ -186,8 +155,8 @@ export function FlatAvatar({
  * message, the footer and the seen avatars, aligned left.
  *
  * How it works: plain children of `FlatRow`'s column. Under the first message
- * the time is in the header, right after the name; the following ones have
- * none here: their time is in the avatar column (`FlatRow`'s `gutterTime`).
+ * the time is in the header, right after the name; the following ones
+ * have no time at all (Figma, 2026-12-09).
  *
  * Used by: `MessageBubbleView`, when `isAllLeft`.
  */

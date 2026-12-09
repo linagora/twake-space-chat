@@ -3,8 +3,8 @@
 // the screenshots of the real components:
 // 1. the row stretches over the whole width whatever the length of the text,
 //    its content column up to 900 px (2026-12-07, readability); the time of
-//    the first message stands right after the name, that of a following
-//    message in the avatar column;
+//    the first message stands right after the name, a following message has
+//    none;
 // 2. on hover ONE strip floats ABOVE the row at its top right (Slack): it
 //    never covers the time or the text, and the quick reactions of the hover
 //    do not sit on the toolbar;
@@ -141,15 +141,11 @@ describe('flat row: the whole width', () => {
     expect(grows(nameItem)).toBe(false)
   })
 
-  it('has no time at the end of the row for a following message: it stands in the avatar column', () => {
+  it('has no time at all for a following message', () => {
     render({ isFirstOfGroup: false, content: 'ok', time: '10:32' })
-    const time = screen.getByTestId('message-time')
-    const text = screen.getByText('ok')
-    // Not in the column of the text, not pushed to the end of a line of text
-    expect(time.contains(text)).toBe(false)
-    expect(time.parentElement?.contains(text)).toBe(false)
-    expect(time.parentElement?.nextElementSibling?.contains(text)).toBe(true)
-    expect(pushesToEnd(time)).toBe(false)
+    expect(screen.getByText('ok')).toBeTruthy()
+    expect(screen.queryByTestId('message-time')).toBeNull()
+    expect(screen.queryByText('10:32')).toBeNull()
   })
 })
 

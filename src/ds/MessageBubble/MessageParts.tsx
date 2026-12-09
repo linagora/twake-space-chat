@@ -116,8 +116,11 @@ export function AuthorName({
   author,
   authorLabel,
   botLabel,
-  onAuthorClick
+  onAuthorClick,
+  isFlat = false
 }: {
+  /** A flat row (Figma, 2026-12-09): bold, in the text colour. */
+  isFlat?: boolean
   author: string
   authorLabel: string | undefined
   botLabel: string | null | undefined
@@ -136,9 +139,9 @@ export function AuthorName({
           className={capitalisedName(author)}
           sx={{
             // Figma « Bubble message »: label/medium, primary/main
-            fontWeight: 500,
+            fontWeight: isFlat ? 600 : 500,
             letterSpacing: '0.5px',
-            color: palette.primary.main
+            color: isFlat ? palette.text.primary : palette.primary.main
           }}
         >
           {author}

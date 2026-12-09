@@ -32,7 +32,7 @@ import {
   Task,
   Trash
 } from '@linagora/twake-icons'
-import { Button, Popover, Typography } from '@linagora/twake-mui'
+import { Button, Typography } from '@linagora/twake-mui'
 
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { type OpenQuestion } from '@/domain/assistantQuestion'
@@ -79,7 +79,6 @@ import {
   type MessageToolbarSubmenuRow
 } from '@/ds/MessageToolbar/MessageToolbar'
 import { Notice } from '@/ds/Notice/Notice'
-import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { RichText } from '@/ds/RichText/RichText'
 import { SeenBy } from '@/ds/SeenBy/SeenBy'
@@ -87,7 +86,6 @@ import { Stack } from '@/ds/Stack/Stack'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
 import { DoneAll, ExpandMore, Forward, Smiley, ThreadFramed } from '@/ds/icons'
-import { EASE_OUT, MENU_TIMEOUT } from '@/ds/motion'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
 import { useLongPressAround } from '@/ds/watchLongPress'
 
@@ -98,6 +96,7 @@ import { findRoomLink, LinkedRoom } from './LinkedRoom'
 import { useMessageEmails } from './MailCompose'
 import { MeetingMessage } from './MeetingMessage'
 import { notifyMessageFailed } from './MessageDialogs'
+import { MessageReactions } from './MessageReactions'
 import { MessageThreadCard } from './MessageThreadCard'
 import {
   TranslatedText,
@@ -107,11 +106,12 @@ import {
 import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
 import { QuestionAnswers } from './QuestionAnswers'
+import { ReactionPickerPopover } from './ReactionPickerPopover'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
 import { formatFileSize, formatTime } from './format'
-import { EmojiPickerPanel, RoomImageViewer, RoomPdfViewer } from './lazyPanels'
+import { RoomImageViewer, RoomPdfViewer } from './lazyPanels'
 import { messageLabel, shortQuote } from './messageLabel'
 import { moveToThreadItems, useMoveToThread } from './moveToThreadItem'
 import {
@@ -120,7 +120,7 @@ import {
   deviceSecurityQuery,
   roomListQuery
 } from './queries'
-import { readRecentEmojis, rememberEmoji } from './recentEmojis'
+import { rememberEmoji } from './recentEmojis'
 import { replyCaption } from './replyCaption'
 import { useSendTiming } from './sendTiming'
 import { useSmallPreview, useVideoPoster } from './useAttachmentPreview'
@@ -478,7 +478,6 @@ export function MessageToolbarFor({
       }))
     )
 
-  const recent = readRecentEmojis()
   const react = (emoji: string): void => {
     rememberEmoji(emoji)
     actions.onReact(emoji)
@@ -604,39 +603,17 @@ export function MessageToolbarFor({
         }}
       />
       {isPickerBuilt ? (
-        <Popover
-          anchorEl={menuAnchor}
-          open={menuAnchor !== null}
+        <ReactionPickerPopover
+          anchor={menuAnchor}
           disableRestoreFocus={isPointer}
-          anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-          transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
           onClose={() => {
             setMenuAnchor(null)
           }}
-          // Opened tens of times a day: quick in, out at once (D633)
-          transitionDuration={MENU_TIMEOUT}
-          slotProps={{
-            transition: {
-              easing: EASE_OUT,
-              // The search field has the keyboard as soon as it opens: what
-              // is typed at once lands in it. A picker whose chunk comes
-              // later focuses it as it mounts (`autoFocus`)
-              onEntering: (element: HTMLElement) => {
-                element.querySelector('input')?.focus()
-              }
-            }
+          onPick={emoji => {
+            setMenuAnchor(null)
+            react(emoji)
           }}
-        >
-          <EmojiPickerPanel
-            label={t('chat.moreReactions')}
-            recent={recent}
-            labelFor={emoji => t('chat.react', { emoji })}
-            onPick={emoji => {
-              setMenuAnchor(null)
-              react(emoji)
-            }}
-          />
-        </Popover>
+        />
       ) : null}
     </>
   )
@@ -1240,21 +1217,9 @@ function MessageItemView({
       pinnedLabel={t('chat.pinned')}
       reactions={
         actions && message.reactions.length > 0 ? (
-          <ReactionChips
-            reactions={message.reactions.map(reaction => ({
-              key: reaction.key,
-              count: reaction.count,
-              isOwn: reaction.ownReactionId !== null,
-              label: t('chat.reaction', {
-                emoji: reaction.key,
-                smart_count: reaction.count
-              }),
-              reactors: reaction.senders.map(sender => ({
-                id: sender.userId ?? sender.name,
-                name: sender.name
-              }))
-            }))}
-            onToggle={actions.onReact}
+          <MessageReactions
+            reactions={message.reactions}
+            onReact={actions.onReact}
           />
         ) : null
       }
