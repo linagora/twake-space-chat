@@ -305,6 +305,22 @@ describe('readMessages', () => {
     })
   })
 
+  it('gives the quote the picture of its author as he is now in the room', async () => {
+    const room = makeRoom()
+    await room.addLiveEvents(
+      [
+        makeEvent('$q', PIERRE, 'lunch?', undefined, 1),
+        makeReply('$a', ME, '$q', 2)
+      ],
+      { addToState: false }
+    )
+    setPierre(room, '$photo', { avatar_url: 'mxc://server/picture' })
+
+    expect(readMessages(room, ME)[1]?.replyTo?.senderAvatarUrl).toBe(
+      'mxc://server/picture'
+    )
+  })
+
   it('counts the reactions per emoji and finds the one of the user', async () => {
     const room = makeRoom()
     const react = (id: string, sender: string, key: string): MatrixEvent =>

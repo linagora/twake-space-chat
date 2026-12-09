@@ -220,11 +220,14 @@ function readQuote(
     fetched?.(messageId)
   if (!quoted) return { messageId, senderName: null, text: '' }
   const senderId = quoted.getSender()
+  const author = authorOf(room, quoted)
+  const senderAvatarUrl = author?.getMxcAvatarUrl()
   return {
     messageId,
     ...(quoted.isRedacted() ? { isDeleted: true } : {}),
     ...(senderId ? { senderId } : {}),
-    senderName: authorOf(room, quoted)?.name ?? senderId ?? null,
+    ...(senderAvatarUrl ? { senderAvatarUrl } : {}),
+    senderName: author?.name ?? senderId ?? null,
     text:
       quoted.isRedacted() || quoted.isDecryptionFailure()
         ? ''
