@@ -4,6 +4,7 @@ import { type OpenQuestion } from '@/domain/assistantQuestion'
 import {
   groupAlbums,
   isSelectable,
+  lastOwnSentId,
   startsDay,
   startsGroup,
   type Message
@@ -62,6 +63,9 @@ export function MessageRun({
   const { t, lang } = useI18n()
   // Read once here, not by each message
   const gifsOff = useGifsOff(roomId)
+  // Read ticks only on the newest own sent message: computed once, passed as
+  // a boolean so the memoised rows stay still
+  const ticksId = lastOwnSentId(messages)
   const runs = selection?.ids
     ? messages.map(message => [message])
     : groupAlbums(messages, firstNewId, gifsOff)
@@ -115,6 +119,7 @@ export function MessageRun({
               run[0]?.id === firstNewId || startsGroup(messages, start)
             }
             isLastOfGroup={endsGroup(start + run.length - 1)}
+            showsTicks={run.some(m => m.id === ticksId)}
             focusEventId={focusEventId}
             actionsFor={actionsFor}
             onOpenProfile={onOpenProfile}
@@ -152,6 +157,7 @@ export function MessageRun({
               message.id === firstNewId || startsGroup(messages, index)
             }
             isLastOfGroup={endsGroup(index)}
+            showsTicks={message.id === ticksId}
             onOpenThread={onOpenThread}
             onOpenQuote={onOpenQuote}
             onOpenProfile={onOpenProfile}

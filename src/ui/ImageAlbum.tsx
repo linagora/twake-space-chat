@@ -175,6 +175,7 @@ export function ImageAlbum({
   messages,
   isFirstOfGroup,
   isLastOfGroup,
+  showsTicks = true,
   focusEventId,
   actionsFor,
   onOpenProfile,
@@ -185,6 +186,8 @@ export function ImageAlbum({
   messages: readonly Message[]
   isFirstOfGroup: boolean
   isLastOfGroup: boolean
+  /** The album holds the newest own sent message: it alone has ticks. */
+  showsTicks?: boolean
   focusEventId?: string | null
   actionsFor: (message: Message) => MessageActions | undefined
   onOpenProfile?: (userId: string, source: 'author' | 'mention') => void
@@ -285,7 +288,9 @@ export function ImageAlbum({
       seen={seenPlacement.seen}
       status={
         // The seen readers already say it was read: no ticks beside them
-        last.isOwn && !showsReaders(readers, display.seenStyle) ? (
+        showsTicks &&
+        last.isOwn &&
+        !showsReaders(readers, display.seenStyle) ? (
           <ReadTicks
             isRead={last.isReadByOthers}
             label={t(last.isReadByOthers ? 'chat.read' : 'chat.sent')}
