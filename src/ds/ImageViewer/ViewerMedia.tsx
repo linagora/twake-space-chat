@@ -81,7 +81,7 @@ export function ViewerMedia({
 }
 
 /** A picture; its notice instead when the browser cannot draw it. */
-function ViewerImage({
+export function ViewerImage({
   src,
   alt,
   failedLabel

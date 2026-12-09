@@ -3,10 +3,10 @@ import { useState, type ReactElement } from 'react'
 import { Check, Copy, Icon, Pen } from '@linagora/twake-icons'
 import { Link, Typography } from '@linagora/twake-mui'
 
-import { HeroPhoto, PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
+import { PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { ImageLightbox } from '@/ds/ImageViewer/ImageLightbox'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
-import { HeroName } from '@/ds/PanelHero/PanelHero'
 import { ProfileCard, ProfileRow } from '@/ds/ProfileCard/ProfileCard'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -19,7 +19,7 @@ import { StatusDialog } from './StatusDialog'
 import { useChatApp } from './chatAppContext'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
-import { useMediaUrl } from './useMediaUrl'
+import { useOriginalMediaUrl } from './useMediaUrl'
 import { useOwnProfileEdit } from './useOwnProfileEdit'
 import { useStatus } from './useStatus'
 
@@ -38,8 +38,8 @@ export function ProfileSettings(): ReactElement {
   const [isStatusOpen, setIsStatusOpen] = useState(false)
   const [isInviteOpen, setIsInviteOpen] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
-  const [isPhotoLarge, setIsPhotoLarge] = useState(false)
-  const largePhoto = useMediaUrl(isPhotoLarge ? profile.mxcUrl : null, 640)
+  const [isPhotoOpen, setIsPhotoOpen] = useState(false)
+  const photo = useOriginalMediaUrl(isPhotoOpen ? profile.mxcUrl : null)
   // Chat edits the name and the picture where the server allows (D239)
   const editable = useOwnProfileEdit()
 
@@ -59,18 +59,18 @@ export function ProfileSettings(): ReactElement {
 
   return (
     <Stack gap={3} data-testid="profile-settings">
-      {isPhotoLarge && largePhoto ? (
-        <Stack paddingY={3}>
-          <HeroPhoto
-            src={largePhoto}
-            label={t('info.photoSmall')}
-            onClick={() => {
-              setIsPhotoLarge(false)
-            }}
-          >
-            <HeroName name={profile.name} component="p" color="inherit" />
-          </HeroPhoto>
-        </Stack>
+      {isPhotoOpen ? (
+        <ImageLightbox
+          src={photo}
+          alt={profile.name}
+          title={t('info.photoLarge')}
+          closeLabel={t('common.close')}
+          loadingLabel={t('common.loading')}
+          failedLabel={t('errors.unknown')}
+          onClose={() => {
+            setIsPhotoOpen(false)
+          }}
+        />
       ) : null}
       <Stack
         direction="row"
@@ -84,7 +84,7 @@ export function ProfileSettings(): ReactElement {
             <PhotoButton
               label={t('info.photoLarge')}
               onClick={() => {
-                setIsPhotoLarge(true)
+                setIsPhotoOpen(true)
               }}
             >
               <PersonAvatar

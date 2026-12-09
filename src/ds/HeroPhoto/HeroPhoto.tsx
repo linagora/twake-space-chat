@@ -13,7 +13,7 @@ import { Box, ButtonBase } from '@linagora/twake-mui'
  * (an Effect, to synchronise with the focus of the browser), so that the
  * keyboard that opened it is still in it, and Escape presses it.
  *
- * Used by: PersonHero, InfoPanel, ProfileSettings.
+ * Used by: PersonHero, InfoPanel.
  */
 export function HeroPhoto({
   src,

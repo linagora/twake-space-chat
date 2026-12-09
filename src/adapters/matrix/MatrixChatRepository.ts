@@ -476,7 +476,7 @@ export class MatrixChatRepository implements ChatRepository {
 
   async fetchMedia(
     mxcUrl: string,
-    size: number,
+    size?: number,
     method: MediaMethod = 'crop'
   ): Promise<MediaContent | null> {
     try {

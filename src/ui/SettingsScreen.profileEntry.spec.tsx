@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
@@ -7,6 +7,7 @@ import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 import { SettingsScreen } from './SettingsScreen'
 
 let mockSection: string | undefined
+let mockAvatar: string | null = null
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
   useParams: () => ({ section: mockSection }),
@@ -24,17 +25,29 @@ jest.mock('./AppFrame', () => ({
       {main}
     </>
   ),
-  useOwnProfile: () => ({ name: 'Ada', mxcUrl: undefined })
+  useOwnProfile: () => ({ name: 'Ada', mxcUrl: mockAvatar })
 }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 
 /** The Settings at `/settings/<section>`, or at `/settings`, on a wide screen. */
-function renderAt(section: string | undefined): void {
+function renderAt(
+  section: string | undefined,
+  avatar: string | null = null
+): InMemoryChatRepository {
   stubMediaBrowser()
   mockSection = section
-  renderInChatApp(<SettingsScreen />, new InMemoryChatRepository({}))
+  mockAvatar = avatar
+  const repository = new InMemoryChatRepository({})
+  if (avatar) {
+    repository.media.set(avatar, {
+      data: new Uint8Array([0]),
+      mimeType: 'image/png'
+    })
+  }
+  renderInChatApp(<SettingsScreen />, repository)
+  return repository
 }
 
 const profileBlock = (): HTMLElement => screen.getByTestId('settings-profile')
@@ -78,6 +91,52 @@ describe('SettingsScreen, Profile opened from the block of the user', () => {
     renderAt('account')
 
     expect(profileBlock().getAttribute('aria-current')).toBe('page')
+  })
+
+  it('previews the original avatar in a dialog without replacing profile content', async () => {
+    const mxcUrl = 'mxc://localhost/ada'
+    const repository = renderAt('account', mxcUrl)
+    const fetchMedia = jest.spyOn(repository, 'fetchMedia')
+    const profile = screen.getByTestId('profile-settings')
+    const row = screen.getByTestId('profile-name')
+    const avatar = screen.getByRole('button', { name: 'info.photoLarge' })
+    const first = profile.firstElementChild
+    const childCount = profile.childElementCount
+    const overflow = document.body.style.overflow
+
+    act(() => {
+      avatar.focus()
+    })
+    fireEvent.click(avatar)
+    const dialog = screen.getByRole('dialog', { name: 'info.photoLarge' })
+    const image = await screen.findByRole('img', { name: 'Ada' })
+    expect(dialog.contains(image)).toBe(true)
+    expect(profile.firstElementChild).toBe(first)
+    expect(profile.childElementCount).toBe(childCount)
+    expect(document.body.style.overflow).toBe('hidden')
+    expect(fetchMedia).toHaveBeenCalledWith(mxcUrl, undefined, 'crop')
+
+    fireEvent.click(image)
+    expect(screen.getByRole('dialog')).toBe(dialog)
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(avatar)
+    expect(document.body.style.overflow).toBe(overflow)
+
+    fireEvent.click(avatar)
+    fireEvent.click(screen.getByTestId('image-viewer-backdrop'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    fireEvent.click(avatar)
+    fireEvent.click(screen.getByRole('button', { name: 'common.close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByTestId('profile-name')).toBe(row)
+  })
+
+  it('keeps the default avatar without a preview button', () => {
+    renderAt('account')
+
+    expect(screen.queryByRole('button', { name: 'info.photoLarge' })).toBeNull()
   })
 
   it('on a wide screen showing Profile first, the block of the user is the current page', () => {

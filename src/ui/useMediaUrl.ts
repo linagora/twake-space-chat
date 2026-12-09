@@ -26,6 +26,21 @@ export function useMediaUrl(
   size: number,
   method: MediaMethod = 'crop'
 ): string | null {
+  return usePictureUrl(mxcUrl, size, method) ?? null
+}
+
+/** The original image. Undefined while loading, null if unavailable. */
+export function useOriginalMediaUrl(
+  mxcUrl: string | null
+): string | null | undefined {
+  return usePictureUrl(mxcUrl, undefined, 'crop')
+}
+
+function usePictureUrl(
+  mxcUrl: string | null,
+  size: number | undefined,
+  method: MediaMethod
+): string | null | undefined {
   const { app, accountKey } = useChatApp()
   const { data: origin } = useQuery({
     queryKey: chatKeys.mediaOrigin(accountKey),
@@ -35,7 +50,7 @@ export function useMediaUrl(
   })
   useSyncExternalStore(subscribeStreamFailures, streamFailureVersion)
   const streamUrl =
-    mxcUrl && origin && canStreamMedia()
+    mxcUrl && size !== undefined && origin && canStreamMedia()
       ? thumbnailMediaUrl(origin, mxcUrl, size, method)
       : null
   const isStreamed = streamUrl !== null && !isStreamFailed(streamUrl)
@@ -59,5 +74,5 @@ export function useMediaUrl(
         : null
     }
   })
-  return isStreamed ? streamUrl : (data ?? null)
+  return isStreamed ? streamUrl : data
 }

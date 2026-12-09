@@ -134,7 +134,7 @@ export interface ChatRepository {
    */
   fetchMedia(
     mxcUrl: string,
-    size: number,
+    size?: number,
     method?: MediaMethod
   ): Promise<MediaContent | null>
   /**
