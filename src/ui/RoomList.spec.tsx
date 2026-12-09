@@ -9,6 +9,7 @@ import type * as RoomRowModule from '@/ds/RoomRow/RoomRow'
 import { type RoomRowProps } from '@/ds/RoomRow/RoomRow'
 import { itShowsItsBarWhileScrolling } from '@/test/barShownOnScroll'
 import { aRoom } from '@/test/builders'
+import { longestFadeOrMove, withAncestors } from '@/test/motion'
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { withToasts } from '@/test/withToasts'
 
@@ -95,7 +96,11 @@ const mockApp = {
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({ app: mockApp, accountKey: 'account' })
 }))
-jest.mock('./useMyBot', () => ({ useMyAssistantRoomId: () => null }))
+// The room of « My assistant »: none unless a spec gives it
+const mockAssistant = { roomId: null as string | null }
+jest.mock('./useMyBot', () => ({
+  useMyAssistantRoomId: () => mockAssistant.roomId
+}))
 const mockFolders = {
   folders: [] as unknown[],
   remove: () => Promise.resolve()
@@ -364,6 +369,8 @@ describe('RoomList', () => {
     performance.mark = () => ({}) as PerformanceMark
     mockRoute.path = '/rooms/!room0'
     mockDrawn.length = 0
+    // The chip pressed is kept per tab: none from the test before
+    sessionStorage.clear()
   })
 
   it('lets go of the chosen folder when it is pressed again', async () => {
@@ -505,6 +512,8 @@ describe('the toasts of the room list', () => {
     performance.getEntriesByName = () => []
     performance.mark = () => ({}) as PerformanceMark
     mockRoute.path = '/rooms/!room0'
+    // The chip pressed is kept per tab: none from the test before
+    sessionStorage.clear()
     mockFolders.folders.push(work)
   })
   afterEach(() => {
@@ -543,6 +552,64 @@ describe('the toasts of the room list', () => {
     mockRoute.state = { folderCreated: 'Work' }
     await renderWithToasts()
     expect(screen.queryByText('folders.created')).not.toBe(null)
+  })
+})
+
+// The menu of a folder (D633): opened by a right click it is just there, as a
+// context menu; opened by the « ⋮ » of the chosen chip, a click, it keeps its
+// motion. Nothing waits for its exit either way.
+describe('the menu of a folder, its motion', () => {
+  const work = { name: 'Work', include: [], exclude: [] }
+
+  async function renderList(): Promise<void> {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } }
+    })
+    client.setQueryData(chatKeys.rooms('account'), copied(rooms))
+    client.setQueryData(chatKeys.sync('account'), 'ready')
+    renderWithTheme(
+      <QueryClientProvider client={client}>
+        <RoomList />
+      </QueryClientProvider>
+    )
+    await screen.findByRole('button', { name: 'Work' })
+  }
+
+  const motionOfMenu = (): number =>
+    longestFadeOrMove(withAncestors(screen.getByTestId('folder-rename')))
+
+  beforeEach(() => {
+    performance.getEntriesByName = () => []
+    performance.mark = () => ({}) as PerformanceMark
+    mockRoute.path = '/rooms/!room0'
+    // The chip pressed is kept per tab: none from the test before
+    sessionStorage.clear()
+    mockFolders.folders.push(work)
+    // jsdom lays nothing out: a menu as tall as a real one
+    jest
+      .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+      .mockReturnValue(300)
+  })
+  afterEach(() => {
+    mockFolders.folders.length = 0
+    jest.restoreAllMocks()
+  })
+
+  it('opens at once at a right click on the folder', async () => {
+    await renderList()
+
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Work' }))
+
+    expect(motionOfMenu()).toBe(0)
+  })
+
+  it('keeps its motion when opened by the « ⋮ » of the chosen folder', async () => {
+    await renderList()
+    fireEvent.click(screen.getByRole('button', { name: 'Work' }))
+
+    fireEvent.click(await screen.findByTestId('room-view-menu'))
+
+    expect(motionOfMenu()).toBeGreaterThan(0)
   })
 })
 
@@ -606,9 +673,66 @@ describe('a space in the room list, by its most recent room', () => {
     performance.getEntriesByName = () => []
     performance.mark = () => ({}) as PerformanceMark
     mockRoute.path = '/rooms/!room0'
+    // The chip pressed is kept per tab: none from the test before
+    sessionStorage.clear()
   })
   afterEach(() => {
     localStorage.clear()
+  })
+
+  describe('by category', () => {
+    afterEach(() => {
+      mockDisplay.roomOrder = 'recent'
+    })
+
+    it('an unread channel of a space shows in « New messages », and under its space too', async () => {
+      mockDisplay.roomOrder = 'sections'
+      await renderRooms([
+        aSpace('Projet', now - 6 * DAY),
+        {
+          ...aChannel('Dev', now - MINUTE, 'Projet'),
+          unread: { unreadCount: 2, mentionCount: 0 }
+        },
+        aChannel('Annonces', now - 3 * DAY, 'Projet')
+      ])
+
+      const names = namesShown()
+      expect(names[0]).toBe('Dev')
+      expect(names.slice(1)).toEqual(
+        expect.arrayContaining(['Projet', 'Dev', 'Annonces'])
+      )
+    })
+
+    it('keeps it in « New messages » once its space comes into the list', async () => {
+      mockDisplay.roomOrder = 'sections'
+      const dev = {
+        ...aChannel('Dev', now - MINUTE, 'Projet'),
+        unread: { unreadCount: 2, mentionCount: 0 }
+      }
+      const client = await renderRooms([dev])
+      expect(namesShown()).toEqual(['Dev'])
+
+      act(() => {
+        client.setQueryData(
+          chatKeys.rooms('account'),
+          fetched([aSpace('Projet', now - 6 * DAY), dev])
+        )
+      })
+
+      await waitFor(() => {
+        expect(namesShown()).toEqual(['Dev', 'Projet', 'Dev'])
+      })
+    })
+
+    it('leaves « New messages » once read: one row, under its space', async () => {
+      mockDisplay.roomOrder = 'sections'
+      await renderRooms([
+        aSpace('Projet', now - 6 * DAY),
+        aChannel('Dev', now - MINUTE, 'Projet')
+      ])
+
+      expect(namesShown()).toEqual(['Projet', 'Dev'])
+    })
   })
 
   describe('its place', () => {
@@ -662,5 +786,352 @@ describe('a space in the room list, by its most recent room', () => {
         expect(namesShown()).toEqual(['Projet', 'Dev', 'Bob'])
       })
     })
+  })
+})
+
+// The conversation opened from anywhere (the quick switcher, a link, back) is
+// selected in the list AND brought into view; a click on a row already on
+// screen moves nothing, hence « nearest ».
+describe('the room opened, in view in the room list', () => {
+  const scrollIntoView = jest.fn()
+  const original = Object.getOwnPropertyDescriptor(
+    Element.prototype,
+    'scrollIntoView'
+  )
+
+  const withRooms = (list: RoomListEntry[]): RoomListEntry[] =>
+    copied(list).sort((a, b) => b.lastActivityAt - a.lastActivityAt)
+
+  async function renderAt(
+    path: string,
+    list: RoomListEntry[] = rooms
+  ): Promise<QueryClient> {
+    mockRoute.path = path
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } }
+    })
+    client.setQueryData(chatKeys.rooms('account'), withRooms(list))
+    client.setQueryData(chatKeys.sync('account'), 'ready')
+    renderWithTheme(
+      <QueryClientProvider client={client}>
+        <RoomList />
+      </QueryClientProvider>
+    )
+    await screen.findAllByTestId('room-name')
+    return client
+  }
+
+  /** What was brought into view in the rows (the filter chips scroll too). */
+  const scrolled = (): { element: Element; options: unknown }[] => {
+    const list = screen.queryByTestId('room-list')
+    return scrollIntoView.mock.calls
+      .map((call: unknown[], index: number) => ({
+        element: scrollIntoView.mock.contexts[index] as Element,
+        options: call[0]
+      }))
+      .filter(({ element }) => list?.contains(element) ?? false)
+  }
+
+  /** Was the row of `name` (or what holds it, or what it holds) scrolled to? */
+  const wasScrolledTo = (name: string): boolean => {
+    const row = screen
+      .getAllByTestId('room-row')
+      .find(candidate => candidate.textContent.includes(name))
+    if (!row) throw new Error(`no row for ${name}`)
+    return scrolled().some(
+      ({ element }) => element.contains(row) || row.contains(element)
+    )
+  }
+
+  beforeEach(() => {
+    scrollIntoView.mockReset()
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView
+    })
+    performance.getEntriesByName = () => []
+    performance.mark = () => ({}) as PerformanceMark
+    sessionStorage.clear()
+    localStorage.clear()
+  })
+  afterEach(() => {
+    mockDisplay.roomOrder = 'recent'
+    localStorage.clear()
+    if (original) {
+      Object.defineProperty(Element.prototype, 'scrollIntoView', original)
+    } else {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+    }
+    mockRoute.path = '/rooms/!room0'
+  })
+
+  it('scrolls to the row of the room opened after a navigation, as little as possible', async () => {
+    await renderAt('/rooms/!room0')
+    scrollIntoView.mockClear()
+
+    act(() => {
+      mockRoute.go('/rooms/!room12')
+    })
+
+    await waitFor(() => {
+      expect(wasScrolledTo('Room 12')).toBe(true)
+    })
+    expect(
+      document.querySelector('[aria-current="page"]')?.textContent
+    ).toContain('Room 12')
+    for (const { options } of scrolled()) {
+      expect(options).toMatchObject({ block: 'nearest' })
+    }
+  })
+
+  it('scrolls to the room already open when the page loads', async () => {
+    await renderAt('/rooms/!room15')
+
+    await waitFor(() => {
+      expect(wasScrolledTo('Room 15')).toBe(true)
+    })
+  })
+
+  it('scrolls to a room whose row is not there yet, once it comes in', async () => {
+    const client = await renderAt('/rooms/!late')
+    expect(scrolled()).toEqual([])
+
+    act(() => {
+      client.setQueryData(
+        chatKeys.rooms('account'),
+        withRooms([
+          ...rooms,
+          {
+            ...entry(99, 1),
+            room: aRoom({ id: '!late', name: 'Late Room' })
+          }
+        ])
+      )
+    })
+
+    await waitFor(() => {
+      expect(wasScrolledTo('Late Room')).toBe(true)
+    })
+  })
+
+  it('scrolls once for a navigation, not again when the list changes', async () => {
+    const client = await renderAt('/rooms/!room12')
+    await waitFor(() => {
+      expect(wasScrolledTo('Room 12')).toBe(true)
+    })
+    scrollIntoView.mockClear()
+
+    // A new message lifts Room 5 to the top; Room 12 is still the one open
+    act(() => {
+      client.setQueryData(
+        chatKeys.rooms('account'),
+        withRooms(
+          rooms.map(item =>
+            item.room.id === '!room5'
+              ? { ...item, lastActivityAt: 2_000_000 }
+              : item
+          )
+        )
+      )
+    })
+    await waitFor(() => {
+      expect(screen.getAllByTestId('room-name')[0]?.textContent).toBe('Room 5')
+    })
+
+    expect(scrolled()).toEqual([])
+  })
+
+  it('scrolls to the space of a room inside a folded space, and leaves it folded', async () => {
+    localStorage.setItem(
+      'twake-chat.folded-spaces:account',
+      JSON.stringify(['!space'])
+    )
+    const space: RoomListEntry = {
+      ...entry(200, 500_000),
+      room: aRoom({ id: '!space', name: 'Folded Space', isSpace: true })
+    }
+    const channel: RoomListEntry = {
+      ...entry(201, 500_000),
+      room: aRoom({
+        id: '!channel',
+        name: 'Hidden Channel',
+        parentSpaceIds: ['!space']
+      })
+    }
+    await renderAt('/rooms/!channel', [...rooms, space, channel])
+    expect(screen.queryByText('Hidden Channel')).toBeNull()
+
+    await waitFor(() => {
+      expect(wasScrolledTo('Folded Space')).toBe(true)
+    })
+    expect(screen.queryByText('Hidden Channel')).toBeNull()
+    expect(localStorage.getItem('twake-chat.folded-spaces:account')).toBe(
+      JSON.stringify(['!space'])
+    )
+  })
+
+  describe('a room the chosen chip hides', () => {
+    const direct: RoomListEntry = {
+      // The most recent of the list: it is the first the chip shows
+      ...entry(300, 3_000_000),
+      room: aRoom({ id: '!dm', name: 'Dana', kind: 'direct' })
+    }
+    const group: RoomListEntry = {
+      ...entry(301, 500_000),
+      room: aRoom({ id: '!group', name: 'Team Group' })
+    }
+    const pressed = (view: string): string | null =>
+      screen.getByTestId(`room-view-${view}`).getAttribute('aria-pressed')
+
+    beforeEach(() => {
+      mockFolders.folders.push({ name: 'Directs', builtin: 'directs' })
+    })
+    afterEach(() => {
+      mockFolders.folders.length = 0
+    })
+
+    it('goes back to « All » when a navigation opens a room the chip hides, and shows its row, scrolled to', async () => {
+      // The first room of the list that is not the one opened (« Dana »)
+      // is shown by the chip: only the room opened decides.
+      await renderAt('/rooms/!dm', [direct, group, ...rooms])
+      fireEvent.click(screen.getByTestId('room-view-directs'))
+      expect(pressed('directs')).toBe('true')
+      expect(screen.queryByText('Team Group')).toBeNull()
+      scrollIntoView.mockClear()
+
+      act(() => {
+        mockRoute.go('/rooms/!group')
+      })
+
+      await waitFor(() => {
+        expect(pressed('all')).toBe('true')
+      })
+      expect(pressed('directs')).toBe('false')
+      await waitFor(() => {
+        expect(
+          document.querySelector('[aria-current="page"]')?.textContent
+        ).toContain('Team Group')
+      })
+      await waitFor(() => {
+        expect(wasScrolledTo('Team Group')).toBe(true)
+      })
+    })
+
+    it('goes back to « All » for a room that comes in after the navigation, when the chip hides it', async () => {
+      const client = await renderAt('/rooms/!late', [...rooms, direct])
+      fireEvent.click(screen.getByTestId('room-view-directs'))
+      expect(pressed('directs')).toBe('true')
+
+      act(() => {
+        client.setQueryData(
+          chatKeys.rooms('account'),
+          withRooms([
+            ...rooms,
+            direct,
+            { ...entry(99, 1), room: aRoom({ id: '!late', name: 'Late Room' }) }
+          ])
+        )
+      })
+
+      await waitFor(() => {
+        expect(pressed('all')).toBe('true')
+      })
+      await waitFor(() => {
+        expect(wasScrolledTo('Late Room')).toBe(true)
+      })
+    })
+
+    it('keeps the chip the user chooses when the room opened sat in a folded section, its row not drawn', async () => {
+      mockDisplay.roomOrder = 'sections'
+      localStorage.setItem(
+        'twake-chat.folded-sections:account',
+        JSON.stringify(['channels'])
+      )
+      await renderAt('/rooms/!group', [...rooms, direct, group])
+      expect(screen.queryByText('Team Group')).toBeNull()
+      expect(pressed('all')).toBe('true')
+
+      fireEvent.click(screen.getByTestId('room-view-directs'))
+
+      expect(pressed('directs')).toBe('true')
+      // Settled: the chip did not give way after the effects ran
+      await act(async () => {
+        await Promise.resolve()
+      })
+      expect(pressed('directs')).toBe('true')
+      expect(pressed('all')).toBe('false')
+    })
+
+    it('keeps the chip the user chooses, even when it hides the open room', async () => {
+      await renderAt('/rooms/!group', [...rooms, direct, group])
+      expect(pressed('all')).toBe('true')
+
+      fireEvent.click(screen.getByTestId('room-view-directs'))
+
+      expect(pressed('directs')).toBe('true')
+      expect(screen.queryByText('Team Group')).toBeNull()
+      expect(screen.getByText('Dana')).toBeTruthy()
+    })
+
+    it('leaves the chip alone when it shows the room opened', async () => {
+      await renderAt('/rooms/!room0', [...rooms, direct, group])
+      fireEvent.click(screen.getByTestId('room-view-directs'))
+
+      act(() => {
+        mockRoute.go('/rooms/!dm')
+      })
+
+      await waitFor(() => {
+        expect(
+          document.querySelector('[aria-current="page"]')?.textContent
+        ).toContain('Dana')
+      })
+      expect(pressed('directs')).toBe('true')
+    })
+  })
+
+  describe('the room of « My assistant »', () => {
+    afterEach(() => {
+      mockAssistant.roomId = null
+      mockFolders.folders.length = 0
+    })
+
+    it('keeps a chip that hides it, since its row is drawn at the top whatever the chip', async () => {
+      mockAssistant.roomId = '!assistant'
+      const assistant: RoomListEntry = {
+        ...entry(400, 700_000),
+        room: aRoom({ id: '!assistant', name: 'My assistant', kind: 'direct' })
+      }
+      mockFolders.folders.push({ name: 'Favourites', builtin: 'favourites' })
+      await renderAt('/rooms/!room0', [...rooms, assistant])
+      fireEvent.click(screen.getByTestId('room-view-favourites'))
+      expect(
+        screen.getByTestId('room-view-favourites').getAttribute('aria-pressed')
+      ).toBe('true')
+
+      act(() => {
+        mockRoute.go('/rooms/!assistant')
+      })
+
+      await waitFor(() => {
+        expect(
+          document.querySelector('[aria-current="page"]')?.textContent
+        ).toContain('My assistant')
+      })
+      expect(
+        screen.getByTestId('room-view-favourites').getAttribute('aria-pressed')
+      ).toBe('true')
+      expect(
+        screen.getByTestId('room-view-all').getAttribute('aria-pressed')
+      ).toBe('false')
+    })
+  })
+
+  it('does not fail where the browser cannot scroll an element into view', async () => {
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+
+    await renderAt('/rooms/!room3')
+
+    expect(screen.getAllByTestId('room-row')).toHaveLength(rooms.length)
   })
 })

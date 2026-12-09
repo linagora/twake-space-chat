@@ -32,6 +32,7 @@ export function ScheduledRow({
         <Typography
           variant="body2"
           data-testid="scheduled-text"
+          dir="auto"
           // As typed: its line breaks kept, a word longer than the row cut
           sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
         >

@@ -134,6 +134,18 @@ const SKIP_OFF_SCREEN = {
 
 const FORBIDDEN_SYNTAX = [...BASE_SYNTAX, SKIP_OFF_SCREEN]
 
+// A touch screen has no hover: the browser fakes one on the first tap and
+// leaves it there (D634). A hover of `src/ds/` is under `[CAN_HOVER]`, or
+// resets itself under `[CANNOT_HOVER]` (a MUI button). Apart, and only for
+// ds/, which has its own block below (after FORBIDDEN_SYNTAX, since
+// `no-restricted-syntax` of a later block replaces the whole list).
+const BARE_HOVER = {
+  selector:
+    'Property[key.value=/:hover/]:not(Property[computed=true][key.name="CAN_HOVER"] Property):not(:has(Property[computed=true][key.name="CANNOT_HOVER"]))',
+  message:
+    "A bare ':hover' stays on after a tap on a touch screen: put it under [CAN_HOVER] of src/ds/hover.ts, or reset it under [CANNOT_HOVER] (a MUI button). Deliberate: eslint-disable-next-line with the reason."
+}
+
 // A failure that vanishes leaves nothing to read in the field (issue 738):
 // use the error (report it, map it to a code with its cause) or say why it
 // is expected. The sites older than the rule are in eslint-suppressions.json,
@@ -372,6 +384,15 @@ export default defineConfig(
     // Queries are typed by queryOptions: that is their contract
     files: ['src/ui/queries.ts'],
     rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
+  },
+  {
+    // Hover only with a mouse (D634). Before the block of skipOffScreen,
+    // which keeps BASE_SYNTAX alone for its own files
+    files: ['src/ds/**/*.{ts,tsx}'],
+    ignores: ['**/*.spec.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': ['error', ...FORBIDDEN_SYNTAX, BARE_HOVER]
+    }
   },
   {
     // The one place that writes `contentVisibility`, and the specs that expect

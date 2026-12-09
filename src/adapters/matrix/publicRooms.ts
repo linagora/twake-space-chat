@@ -130,6 +130,7 @@ export async function readRoomPreview(
     )
     return {
       ...toPublicRoom(summary),
+      avatarUrl: summary.avatar_url ?? null,
       isJoined: summary.membership === KnownMembership.Join,
       ...(summary.membership === KnownMembership.Knock
         ? { hasAsked: true }

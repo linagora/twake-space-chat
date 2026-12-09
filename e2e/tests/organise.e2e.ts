@@ -105,6 +105,34 @@ test('the Unread filter does not keep the open room once it is read (D666)', asy
   ).toHaveCount(0)
 })
 
+test('the Unread filter chosen at / stays chosen when a room is opened from it', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const read = `Opened ${stamp}`
+  const waiting = `Kept ${stamp}`
+  await createRoom(read, 'to be read')
+  await createRoom(waiting, 'still waiting')
+  await signIn(fixtures)
+
+  // At /, no room open: the list of this route is drawn again by the next one
+  const unread = screen.getByTestId('room-view-unread')
+  await unread.click()
+  await expect(unread).toHaveAttribute('aria-pressed', 'true')
+  await openRoom(fixtures, read)
+  await expect(screen.getByTestId('timeline')).toContainText('to be read')
+
+  await expect(screen.getByTestId('room-view-unread')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: waiting })
+  ).toBeVisible()
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: read })
+  ).toHaveCount(0)
+})
+
 test('a user keeps a draft per conversation and sees it in the list', async fixtures => {
   const { browser, screen } = fixtures
   const stamp = String(Date.now())

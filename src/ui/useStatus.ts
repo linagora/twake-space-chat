@@ -78,6 +78,7 @@ export function describePresence(
   lang: string
 ): string | null {
   if (!presence) return null
+  if (presence.isDoNotDisturb) return t('status.dnd')
   if (presence.isOnline) return t('profile.online')
   return presence.lastActiveAt !== null
     ? t('profile.lastSeen', {

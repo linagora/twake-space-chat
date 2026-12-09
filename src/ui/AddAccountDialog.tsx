@@ -107,7 +107,17 @@ export function AddAccountDialog({
             label={t('accounts.server')}
             helperText={t('accounts.serverHelp')}
             value={server}
-            slotProps={{ htmlInput: { 'data-testid': 'add-account-server' } }}
+            // A server name is no sentence: no capital, no correction, the
+            // keyboard of addresses
+            slotProps={{
+              htmlInput: {
+                'data-testid': 'add-account-server',
+                autoCapitalize: 'none',
+                autoCorrect: 'off',
+                spellCheck: false,
+                inputMode: 'url'
+              }
+            }}
             onChange={event => {
               setServer(event.target.value)
             }}
@@ -175,7 +185,12 @@ export function AddAccountDialog({
                   autoComplete="username"
                   value={user}
                   slotProps={{
-                    htmlInput: { 'data-testid': 'add-account-user' }
+                    htmlInput: {
+                      'data-testid': 'add-account-user',
+                      autoCapitalize: 'none',
+                      autoCorrect: 'off',
+                      spellCheck: false
+                    }
                   }}
                   onChange={event => {
                     setUser(event.target.value)

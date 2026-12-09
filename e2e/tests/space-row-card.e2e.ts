@@ -347,3 +347,52 @@ test('at 320 px, the « @ » and the unread count of a folded space stay whole, 
 
   await browser.setViewport({ width: 1280, height: 720 })
 })
+
+// Need of 2026-12-04 (the page of a space as a list, approved from a mockup):
+// the page of a space is a list like the room list: a header (kind, members,
+// channels), « Your channels » with the last message and the unread count of
+// each row, « New group » on that title, no « To join » when every channel is
+// joined; a click on a row opens the channel.
+test('the page of a space lists its channels as the room list does, and opens one on a click', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const space = `Page ${stamp}`
+  const first = `Page one ${stamp}`
+  const { spaceId, channelId } = await createSpaceWithChannel(space, first)
+  await addChannelToSpace(spaceId, `Page two ${stamp}`)
+  await aliceInvitesBob(channelId)
+  await joinAs(await login('bob'), channelId)
+  for (const text of ['one', 'two', `last ${stamp}`])
+    await bobSays(channelId, text)
+
+  await signIn(fixtures)
+  await screen
+    .getByTestId('room-row')
+    .filter({ hasText: space })
+    .first()
+    .click()
+
+  const landing = screen.getByTestId('space-landing')
+  await expect(landing).toContainText(space, { timeout: 30_000 })
+  await expect(landing).toContainText('Private space')
+  await expect(landing).toContainText('2 channels')
+
+  // « Your channels · 2 », « New group » with its title, the rows of the list
+  const channels = landing.getByTestId('space-channels')
+  await expect(channels).toContainText('Your channels')
+  await expect(channels).toContainText('2')
+  await expect(channels.getByTestId('space-create-channel')).toBeVisible()
+  const row = channels.getByTestId('space-channel').filter({ hasText: first })
+  await expect(row).toContainText(`last ${stamp}`, { timeout: 30_000 })
+  await expect(row.getByTestId('unread-badge')).toHaveText('3')
+
+  // Every channel is joined: nothing to join
+  await expect(landing.getByTestId('space-joinable')).toHaveCount(0)
+  await expect(landing.getByTestId('space-add-description')).toBeVisible()
+  await expectNoAxeViolations(browser)
+
+  await row.click()
+  await expect(
+    screen.getByRole('heading', { level: 1, name: first })
+  ).toBeVisible({ timeout: 30_000 })
+})

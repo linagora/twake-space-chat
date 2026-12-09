@@ -11,7 +11,7 @@ and the skills it lists. This file only adds what is specific to this app.
 
 Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
-messages on the right) (hover, with a mouse only: the quick reactions over its top right, the ones the user gave highlighted (D782), Reply, « Start a thread » where the menu offers it (D766) and « … »; the menu of the « … », also opened by a right click at the pointer or a long press at the finger (D634), holds the same reactions, the row of the hover hidden while it is open (D489), « Seen » and « Reactions » (who gave what, also in a direct room, D738), and the rest, the assistant too, « Translate with Scribe » for the reader alone (D588; « Original » beside the time, with the icon of the Scribe, brings the text back, D826), « Move to thread » on an own message, a copy in the thread of the quoted message, or in one chosen in a dialog, then the original deleted (D771, D799), Delete last (D201, D234, D274); the reactions are one pill per emoji at the foot of the bubble, a number from two people on, toggled at once (D782); the time sits under the text, paler; a pinned message shows a pin; an e-mail address of a message opens the Mail composer, its menu « Open in Mail » (D795); a forwarded one says « Forwarded message » at the top of its bubble (D745); ticked messages show a dark bar at the top, D183), the composer (the text on top, the reply and the files above it, and under it one row of small tools (D675): « + », Scribe, « Aa », the smiley, then the microphone while there is nothing to send, the blue Send once there is; right after « Aa » (last of the formats bar in the classic layout), the eye that shows the message rendered in place of its Markdown, once « Markdown preview » is on in Settings › Appearance (D803, D817; reverses D807); « Aa » unfolds the formats, no lists (« / » at the start of a line offers them with the code block and the quote, D803), and the Scribe its options, to their right in the same row, one at a time, the row scrolling sideways when narrow, `ds/Composer/ComposerBar`; Settings › Appearance lets each user choose the classic composer instead, the formats bar over the text and the round Send button outside the field, `app.twake.chat.composer_style`, `Composer`'s `layout`, `ds/Composer/ClassicBar`, D681; a right click or a long press on Send opens its menu: « Send without sound », D714, and « Schedule message », D763, whose clock in the composer opens the scheduled messages of the room in place of the conversation) and the
+messages on the right; with « All on the left » of Settings › Appearance, every message is a flat row over the whole width, no bubble: avatar at the top, name on the left and time on the right of the first message of a group, the message answered one plain line above the text) (hover, with a mouse only: the quick reactions over its top right, the ones the user gave highlighted (D782), Reply, « Start a thread » where the menu offers it (D766) and « … »; the menu of the « … », also opened by a right click at the pointer or a long press at the finger (D634), holds the same reactions, the row of the hover hidden while it is open (D489), « Seen » and « Reactions » (who gave what, also in a direct room, D738), and the rest, the assistant too, « Translate with Scribe » for the reader alone (D588; « Original » beside the time, with the icon of the Scribe, brings the text back, D826), « Move to thread » on an own message, a copy in the thread of the quoted message, or in one chosen in a dialog, then the original deleted (D771, D799), Delete last (D201, D234, D274); the reactions are one pill per emoji at the foot of the bubble, a number from two people on, toggled at once (D782); the time sits under the text, paler; a pinned message shows a pin; an e-mail address of a message opens the Mail composer, its menu « Open in Mail » (D795); a forwarded one says « Forwarded message » at the top of its bubble (D745); ticked messages show a dark bar at the top, D183), the composer (the text on top, the reply and the files above it, and under it one row of small tools (D675): « + », Scribe, « Aa », the smiley, then the microphone while there is nothing to send, the blue Send once there is; right after « Aa » (last of the formats bar in the classic layout), the eye that shows the message rendered in place of its Markdown, once « Markdown preview » is on in Settings › Appearance (D803, D817; reverses D807); « Aa » unfolds the formats, no lists (« / » at the start of a line offers them with the code block and the quote, D803), and the Scribe its options, to their right in the same row, one at a time, the row scrolling sideways when narrow, `ds/Composer/ComposerBar`; Settings › Appearance lets each user choose the classic composer instead, the formats bar over the text and the round Send button outside the field, `app.twake.chat.composer_style`, `Composer`'s `layout`, `ds/Composer/ClassicBar`, D681; a right click or a long press on Send opens its menu: « Send without sound », D714, and « Schedule message », D763, whose clock in the composer opens the scheduled messages of the room in place of the conversation) and the
 info of the room, opened by its header beside the conversation (D192)
 (the header has a « … » menu of the room or of the person (Report, Group info — Channel info, Space info: the title of the panel it opens, D844 —, Mute / Unmute, D883, Delete chat, Leave room; for a direct message Contact info, Mute / Unmute, Report, Block user, D317), with Delete chat, which
 hides the history for the user alone in the account data
@@ -61,7 +61,16 @@ sends none (D94).
 ## Decisions
 
 The product decisions (a space and its channels, Discord-like threads, entry
-point) are in `DECISION.md`: read it first.
+point) are in `DECISION.md`: search it before a change, by number or by word.
+
+An entry is written only for a rule that the next changes must follow and
+that the code does not give, chosen among real options (D891, the
+`twake-decisions` skill of twake-guidelines). A bug fix, a visual detail or
+the behaviour of one feature is a commit message and a test, never an entry;
+most changes add none, and when in doubt the report says none was written.
+The older entries that are no such rule are in `docs/decisions-archive.md`
+under their number: a `Dnn` cited here or in the code is in one of the two
+files. `DECISION.md` stays under 400 kB (`src/test/decisions.spec.ts`).
 
 When an instruction file and the existing code disagree, follow the
 conventions in the code, and point out each mismatch in your final reply. A
@@ -90,7 +99,7 @@ settled in silence (D620).
   DECISION.md D215).
 - **Sync**: Simplified Sliding Sync (MSC4186). Homeserver target: Synapse.
 - **Channels**: a room inside a space, or outside any. A space is no
-  conversation in Chat alone: its row opens a card with its channels (`ui/SpaceLanding`, D170, D542), and one created in Chat comes with a first channel named like the space (D729). `Room.isSpace` says it contains
+  conversation in Chat alone: its row opens its page, a list in one column (`ui/SpaceLanding`, D170, D542): header with Invite and the info, « Your channels » as the rows of the room list with « New group », « To join » with a Join button, and one created in Chat comes with a first channel named like the space (D729). `Room.isSpace` says it contains
   rooms, `Room.kind` (`discussion`, `broadcast`, `direct`) says who can post. A
   broadcast room is one where posting needs more than the default power level.
   An existing room moves to another space (or out of any) from its « Edit »
@@ -119,7 +128,7 @@ settled in silence (D620).
   ones the gap emptied (D750); never in a read.
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
   the Create page `/new` (`/rooms/:id/new` from a room, which stays open in the centre while Create replaces the list) (`ui/CreatePage`: group chat, feed, space, broadcast,
-  then the contacts A to Z, each opening its direct room); the « Add a room » line that ends an open space (« Add a room to <space> », D852) opens it for that space (`/new?parent=`, D822): « Create in <space> », its four kinds in that space, no search nor contacts; the folder opens
+  then the contacts A to Z, each opening its direct room; with none, a panda card says to type a full Matrix id); the « Add a room » line that ends an open space (« Add a room to <space> », D852) opens it for that space (`/new?parent=`, D822): « Create in <space> », its four kinds in that space, no search nor contacts; the folder opens
   « New folder » (name, then the chats to put in it: `u.<name>` tags, one chip each in the
   filters of the list; a Space is made from `/new`). A new group is two steps (« Add people », « Create a group »)
   with `NewRoom.isEncrypted`, in the clear unless the creator asks; never
@@ -262,8 +271,8 @@ settled in silence (D620).
   Each user turns the suggestions off for themselves in the Settings (D139,
   `ui/AssistantSuggestionsSetting`): `GET` / `PUT` on
   `/assistants/me/suggestions` of the side service.
-- **Twake Tasks** (DECISION.md D837): with `TWAKE_TASKS_URL`, « Create a task » in the menu of a message opens the form of Tasks (intent `CREATE io.cozy.tasks`, `TaskCreator`, `adapters/tasks/TwakeTaskCreator`, `ui/useCreateTask`, `ui/TaskDialog`), prefilled with the quoted message and its link, inside Twake Space too, with or without an assistant; when it cannot show, `<tasks>/?new=task` opens in a tab. Without the URL, the item asks the assistant (D201).
-- **Twake Calendar** (DECISION.md D672): « Schedule a meeting » in the « + » of the composer opens the form of Calendar for a new event, the other members as attendees by their address in the address book of ToM. With the stack of the workplace, signed in to the Twake SSO first as the Drive picker when needed, it is the cozy-stack intent `CREATE io.cozy.calendar.events` (`MeetingScheduler`, `adapters/calendar/TwakeCalendarScheduler`, `ui/MeetingDialog`) in an `IntentDialog`, as the composer of Twake Mail (D65), on the overlay inside Twake Space (D158); otherwise, or when that sign-in fails, `/newEvent` of `TWAKE_CALENDAR_URL` in a tab. The event created sends one message to the room: the plain text of `meetingMessageText` for every client, plus `app.twake.chat.meeting`, which Twake Chat draws as a card (`ds/MeetingCard`, D769: date, hours in the zone of the reader, « Join », Calendar; read as untrusted, « Join » and « See in your Calendar » only for links of Meet and Calendar, any other link shows its host; D775: the attendees by Matrix id, never their address, as avatars and a count, and « Yes » / « No » for a reader whose own id is listed, which open the event with the intent `OPEN io.cozy.calendar.events`, its page in a tab when Calendar cannot); a failure, or no form in 30 s, opens `/newEvent` in a tab (a link when the tab is refused). The Meet link of an event stays a Meet link: nothing in Calendar leads to a room. A room keeps its meetings in the section « Meetings » of its info (D810): one state `app.twake.chat.meeting` each, the meeting in the clear, a pointer `{ event_id }` to its encrypted card otherwise (`MatrixRoomMeetings`, `ui/RoomMeetings`). « Associate a meeting » offers a new event or one of the calendar (intent `PICK`, D888); a series shows at its next occurrence (`domain/meetingRecurrence.ts`).
+- **Twake Tasks** (DECISION.md D837): with `TWAKE_TASKS_URL`, « Create a task » in the menu of a message opens the form of Tasks (intent `CREATE com.twake.tasks`, `TaskCreator`, `adapters/tasks/TwakeTaskCreator`, `ui/useCreateTask`, `ui/TaskDialog`), prefilled with the quoted message and its link, inside Twake Space too, with or without an assistant; when it cannot show, `<tasks>/?new=task` opens in a tab. Without the URL, the item asks the assistant (D201).
+- **Twake Calendar** (DECISION.md D672): « Schedule a meeting » in the « + » of the composer opens the form of Calendar for a new event, the other members as attendees by their address in the address book of ToM. With the stack of the workplace, signed in to the Twake SSO first as the Drive picker when needed, it is the cozy-stack intent `CREATE io.cozy.calendar.events` (`MeetingScheduler`, `adapters/calendar/TwakeCalendarScheduler`, `ui/MeetingDialog`) in an `IntentDialog`, as the composer of Twake Mail (D65), on the overlay inside Twake Space (D158); otherwise, or when that sign-in fails, `/newEvent` of `TWAKE_CALENDAR_URL` in a tab. The event created sends one message to the room: the plain text of `meetingMessageText` for every client, plus `app.twake.chat.meeting`, which Twake Chat draws as a card (`ds/MeetingCard`, D769: date, hours in the zone of the reader, « Join », Calendar; read as untrusted, « Join » and « See in your Calendar » only for links of Meet and Calendar, any other link shows its host; D775: the attendees by Matrix id, never their address, as avatars and a count, and « Yes » / « No » for a reader whose own id is listed, which open the event with the intent `OPEN io.cozy.calendar.events`, its page in a tab when Calendar cannot); a failure, or no form in 30 s, opens `/newEvent` in a tab (a link when the tab is refused). The Meet link of an event stays a Meet link: nothing in Calendar leads to a room. A room keeps its meetings in the section « Meetings » of its info (D810): one state `app.twake.chat.meeting` each, the meeting in the clear, a pointer `{ event_id }` to its encrypted card otherwise (`MatrixRoomMeetings`, `ui/RoomMeetings`). « Associate a meeting » offers a new event or one of the calendar (intent `PICK`, D901); a series shows at its next occurrence (`domain/meetingRecurrence.ts`).
 - **Notifications per room and quiet hours** (D767, D764, D768): « Advanced
   settings » of the « … » of the room info (Follow every thread, Badge every new
   message) live in `app.twake.chat.room_notification_prefs`. The notification
@@ -279,13 +288,14 @@ settled in silence (D620).
 - **Broadcasts** (DECISION.md D90): a room typed `app.twake.chat.page` in
   its `m.room.create` (`Room.isPage`), listed with the discussions, under
   their filter « Broadcasts » with the channels where only moderators post
-  (D109). An open one has an address `#slug`. A room has a public web
+  (D109); when the server rewrites the power levels of `createRoom`, the app raises
+  `events_default` again after it (D895). An open one has an address `#slug`. A room has a public web
   page, served by twake-chat-side-service (D398), only when its history is
   `world_readable`, anyone may join it, it is not encrypted AND its owner
   turned it on (state `app.twake.chat.public_page`, `{ enabled: true }`,
   `Room.hasPublicPage`, `setChannelPublicPage`, D178, D388; an open
-  Broadcast is created with it on). The switch also lists the room in the
-  room directory, and takes it out when turned off (D388). The page is
+  Broadcast is created with it off, D896). The page and the room directory
+  are apart: anyone lists a room, the switch of the page never does (D896). The page is
   `/b/<slug>` or `/b/<room id>` of `PUBLIC_PAGES_URL`, server-side HTML,
   read only: visitors neither react nor report; `usePublicLink` gives its
   link to the empty broadcast channel, the info and the settings of a
@@ -299,7 +309,7 @@ settled in silence (D620).
   focus, everyone once a minute without (D474, D761); a visible tab keeps the
   user online, a GET of their own status before each PUT (two browsers of one
   account would overwrite each other's status otherwise)
-  (`MatrixPresence`); a person
+  (`MatrixPresence`); Do not disturb makes it `unavailable` and sets the profile field `app.twake.chat.do_not_disturb` (MSC4133) that shows a moon to the others (D893); a person
   shows a presence dot on the avatar (`ds/PresenceBadge`) and `status ·
   presence` under the name of a direct message (`ds/StatusLine`, D466); never a
   second `/sync`: it would take the to-device messages of the sliding sync; votes are sent in the clear in an
@@ -399,7 +409,10 @@ The browser may close the IndexedDB of the origin under the running client, and 
 `startMatrixChat` starts the Rust crypto: the keys live in IndexedDB
 (`useIndexedDB: false` only in tests), encrypted with a key kept beside the
 session (D218, `storageKey`): it stops a copy of the IndexedDB files, not a
-copy of the whole profile. A device whose store has no key (an old clear one)
+copy of the whole profile. The page reads and makes that key, never the
+shared worker: WebKit cannot keep a `CryptoKey` in a shared worker
+(`SharedSessionTab.readStoreKey` / `createStoreKey` of the tab that starts the
+account, D899); a key that cannot be saved is reported. A device whose store has no key (an old clear one)
 moves to a new device once its key backup is up to date (`rekeyDevice`); it
 is never opened with a key, nor wiped under the same device id. A store that
 is not the one the server knows for the device (`DEVICE_KEYS_DIVERGED`, D282)
@@ -440,7 +453,7 @@ there, `ds/escapeKey.ts`, D762) or
 `?user=` (the side pane shows the profile in place of the room info),
 `?info=1` (the side pane opens on the room info, D872), and
 `?via=`: the servers of a matrix.to link, through which a room the user is not
-in is previewed (MSC3266 summary) and joined (D581; Spotchat offers « Join » for one such address typed whole, D678). `TWAKE_SPACE_URL` (run time) is the
+in is previewed (MSC3266 summary) and joined (D581; Spotchat offers « Join » for one such address typed whole, D678). In a message, a link to a room draws the card of that room (`ui/LinkedRoom`): a room of the list read locally, any other by that summary, with one button by reader (Open, Join, Ask, Request sent); in an encrypted room the summary of a room the reader is not in is never asked before a click (as D211). `TWAKE_SPACE_URL` (run time) is the
 origin that may frame `/embed/`; there is no arrow back to Space in the
 room list (Clément, 2026-10-07). The search of a room reads the local index (`SearchIndex`, D21),
 encrypted on the device with a key derived from the one of the crypto store

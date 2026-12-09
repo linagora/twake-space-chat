@@ -20,6 +20,7 @@ import { type ChatApp } from '@/app/createChatApp'
 import { type Message } from '@/domain/message'
 import { type ThreadSummary } from '@/domain/thread'
 import { aMessage, aRoom, aThread } from '@/test/builders'
+import { hoverOn } from '@/test/engageMessage'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 import { withToasts } from '@/test/withToasts'
@@ -141,6 +142,8 @@ function renderReply({
 
 /** Opens the « … » menu of the message; its « Copy link » shows it is open. */
 async function openMenu(): Promise<void> {
+  // The toolbar is mounted for the message the pointer is on
+  hoverOn(await screen.findByRole('article'))
   await act(async () => {
     fireEvent.click(await screen.findByTestId('message-more'), { detail: 1 })
     await Promise.resolve()
@@ -461,6 +464,34 @@ describe('« Move to thread » of a message that answers nothing: the thread is 
     // One line with an ellipsis: the noWrap text of MUI
     const title = within(option).getByText(long)
     expect(title.closest('.MuiTypography-noWrap')).not.toBeNull()
+  })
+
+  // D632: a name with no break (a bridged id, a long German word) never
+  // pushes the option wider than the dialog: it wraps anywhere or is cut.
+  it('keeps the name of an author with no break inside its option', async () => {
+    const author = 'Benachrichtigungseinstellungen'.repeat(4)
+    renderPlain({
+      threads: [aThread({ threadId: '$long', title: 'trip plan' })],
+      roots: [
+        aMessage({
+          id: '$long',
+          senderId: '@bob:t',
+          senderName: author,
+          text: 'trip plan',
+          sentAt: 0
+        })
+      ]
+    })
+
+    const dialog = await openDialog()
+
+    const option = await waitFor(() => optionFor(dialog, author))
+    const line = within(option).getByText(content => content.includes(author))
+    const style = getComputedStyle(line)
+    expect(
+      ['anywhere', 'break-word'].includes(style.overflowWrap) ||
+        style.textOverflow === 'ellipsis'
+    ).toBe(true)
   })
 
   it('leaves out a thread rooted on the message itself', async () => {

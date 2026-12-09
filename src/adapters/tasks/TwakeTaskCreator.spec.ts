@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 // « Create a task » (ToM-Private#13): the form of Twake Tasks, a cozy-stack
-// intent `CREATE io.cozy.tasks`, data `{ title?, description? }` (any other
+// intent `CREATE com.twake.tasks`, data `{ title?, description? }` (any other
 // shape fails the intent), as the composer of Twake Mail (D65) and the form
 // of Twake Calendar (D672). Tasks gives back `{ id, key, title, url }` once
 // saved, or null when closed.
@@ -13,7 +13,7 @@ import { READY_TIMEOUT_MS, TwakeTaskCreator } from './TwakeTaskCreator'
 
 const INTENT: IntentDocument = {
   id: 'intent-1',
-  attributes: { action: 'CREATE', type: 'io.cozy.tasks' }
+  attributes: { action: 'CREATE', type: 'com.twake.tasks' }
 }
 
 const TASK = {
@@ -89,19 +89,21 @@ describe('TwakeTaskCreator', () => {
     )
   })
 
-  it('signs in as the Drive picker does: the hidden frame, then the popup', async () => {
-    const popup = jest.fn(() => Promise.resolve())
-    const silently = jest.fn(() => Promise.reject(new Error('login_required')))
+  it('signs in as the Drive picker does: the hidden frame, never a popup', async () => {
+    let idToken: string | null = null
+    const silently = jest.fn(() => {
+      idToken = 'id'
+      return Promise.resolve()
+    })
+    global.fetch = jest.fn(() => stackAnswer(TOKEN_EXCHANGE)) as never
 
     await creatorOf({
       ...sso,
-      getIdToken: () => null,
-      startLoginInPopup: popup,
+      getIdToken: () => idToken,
       startLoginSilently: silently
     }).signIn()
 
     expect(silently).toHaveBeenCalledTimes(1)
-    expect(popup).toHaveBeenCalledTimes(1)
   })
 
   it('refuses to show the form before the sign-in', async () => {
@@ -114,7 +116,7 @@ describe('TwakeTaskCreator', () => {
     ).rejects.toThrow('not_signed_in')
   })
 
-  it('creates CREATE io.cozy.tasks with the title and the description, and gives back the task', async () => {
+  it('creates CREATE com.twake.tasks with the title and the description, and gives back the task', async () => {
     const { create, calls } = await tasksAnswers(() => Promise.resolve(TASK))
 
     await expect(
@@ -125,7 +127,7 @@ describe('TwakeTaskCreator', () => {
     expect(create).toHaveBeenCalledTimes(1)
     expect(create.mock.calls[0]?.slice(0, 3)).toEqual([
       'CREATE',
-      'io.cozy.tasks',
+      'com.twake.tasks',
       DRAFT
     ])
   })

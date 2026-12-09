@@ -6,14 +6,11 @@ import { type MouseEvent, type ReactElement, useEffect, useState } from 'react'
 import { Copy, Icon, Telephone } from '@linagora/twake-icons'
 import { Box, ListItemIcon, Menu, MenuItem } from '@linagora/twake-mui'
 
-import { mentionLink, ownMentionLink } from '@/ds/mentionPill'
-
-import {
-  CodeExpandButton,
-  CodeExpandDialog,
-  useCodeExpandPre
-} from './CodeExpand'
+import { useCodeExpandPre } from './CodeExpand'
 import { EmailAddress, type EmailLinks, useEmailLinks } from './EmailLinks'
+import { Expansions } from './Expansions'
+import { type TableExpandLabels } from './TableExpand'
+import { formattedStyles } from './formattedStyles'
 import { bareLink, linkPills } from './linkPill'
 import { splitLinks } from './linkify'
 import { modifiedClick } from './modifiedClick'
@@ -24,7 +21,6 @@ import {
   roomMentionStyles
 } from './roomMention'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
-import { tableStyles } from './tableStyles'
 import { Highlight } from '../Highlight/Highlight'
 import { findMatches } from '../Highlight/findMatches'
 
@@ -103,6 +99,12 @@ export interface RichTextProps {
     /** The browser refused the copy: the caller says it (a toast). */
     onCopyRefused?: () => void
   }
+  /**
+   * The expand button after each table of the message (shown on hover, on
+   * focus, and always without hover); it opens the table in a windowed full
+   * screen. Absent: no button.
+   */
+  expandTable?: TableExpandLabels
 }
 
 /** A phone number: a tel: link, and a menu to call or copy it. */
@@ -131,7 +133,13 @@ function PhoneLink({
       >
         {number}
       </a>
-      <Menu open={anchor !== null} anchorEl={anchor} onClose={close}>
+      <Menu
+        open={anchor !== null}
+        anchorEl={anchor}
+        onClose={close}
+        // A right click: the menu is just there (D633)
+        transitionDuration={0}
+      >
         <MenuItem
           component="a"
           href={href}
@@ -247,13 +255,13 @@ export function RichText({
   onWebLinkClick,
   phone,
   email,
-  expandCode
+  expandCode,
+  expandTable
 }: RichTextProps): ReactElement {
   // A state, not a ref: the expand button of a code block is placed against
   // it, and renders on mouse over, after the box is in the page
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   const codePre = useCodeExpandPre()
-  const [expandedCode, setExpandedCode] = useState<string | null>(null)
   const emails = useEmailLinks(email)
   // The sanitised HTML is React's own string: the marks go in its text nodes
   // once it is in the page, never into the HTML that gets sanitised
@@ -387,49 +395,20 @@ export function RichText({
     personName,
     ownUserId
   })
+  const shown = everyone
+    ? pillEveryone(marked, onEveryoneClick !== undefined)
+    : marked
   const formatted = (
     <Box
-      // With the expand button the wrapper is the root (it holds the text)
-      ref={expandCode ? undefined : setRoot}
-      dangerouslySetInnerHTML={{
-        __html: everyone
-          ? pillEveryone(marked, onEveryoneClick !== undefined)
-          : marked
-      }}
+      // With an expand button the wrapper is the root (it holds the text)
+      ref={expandCode || expandTable ? undefined : setRoot}
+      dangerouslySetInnerHTML={{ __html: shown }}
       onClick={onClick}
       onContextMenu={emails.onContextMenu}
-      sx={theme => ({
-        ...(highlight && {
-          '& mark[data-testid="highlight"]': {
-            color: 'inherit',
-            fontWeight: 700,
-            borderRadius: 0.5,
-            backgroundColor: theme.alpha(theme.vars.palette.warning.main, 0.15)
-          }
-        }),
-        // A web link, an address, a number: a pill with its icon
-        ...linkPills(theme),
-        ...tableStyles,
-        // A person or a room to open, its block stronger on hover; it wins
-        // over the colour of the links of the bubble
-        '& a[data-mention]': mentionLink(theme),
-        // After it, and more specific: wins over the blue, hover included
-        '& a[data-mention][data-mention-self]': ownMentionLink(theme),
-        // « @room »: orange, a button when it opens the info of the room
-        ...roomMentionStyles(theme),
-        // A spoiler is a block of the colour of the text until revealed
-        '& [data-mx-spoiler]:not([data-revealed]):not(:focus)': {
-          color: 'transparent',
-          backgroundColor: 'text.primary',
-          borderRadius: 0.5,
-          cursor: 'pointer',
-          userSelect: 'none',
-          '& *': { color: 'transparent', visibility: 'hidden' }
-        }
-      })}
+      sx={theme => formattedStyles(theme, highlight)}
     />
   )
-  if (!expandCode)
+  if (!expandCode && !expandTable)
     return (
       <>
         {formatted}
@@ -437,8 +416,8 @@ export function RichText({
       </>
     )
   // The expand button floats over a code block of the message, placed
-  // against this wrapper; the window it opens is kept by the message,
-  // not by the hover (moving onto it does not unhover the block)
+  // against this wrapper; the windows are kept by the message, not by the
+  // hover (moving onto it does not unhover the block)
   return (
     <Box
       ref={setRoot}
@@ -448,27 +427,15 @@ export function RichText({
     >
       {formatted}
       {emails.menu}
-      {codePre.pre && root ? (
-        <CodeExpandButton
-          pre={codePre.pre}
-          host={root}
-          label={expandCode.buttonLabel}
-          onOpen={setExpandedCode}
-        />
-      ) : null}
-      {expandedCode !== null ? (
-        <CodeExpandDialog
-          code={expandedCode}
-          title={expandCode.title}
-          closeLabel={expandCode.closeLabel}
-          copyLabel={expandCode.copyLabel}
-          copiedLabel={expandCode.copiedLabel}
-          onCopyRefused={expandCode.onCopyRefused}
-          onClose={() => {
-            setExpandedCode(null)
-          }}
-        />
-      ) : null}
+      <Expansions
+        root={root}
+        html={shown}
+        pre={codePre.pre}
+        expandCode={expandCode}
+        expandTable={expandTable}
+        onClick={onClick}
+        onContextMenu={emails.onContextMenu}
+      />
     </Box>
   )
 }

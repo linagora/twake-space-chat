@@ -7,6 +7,8 @@ import {
 
 import { Box } from '@linagora/twake-mui'
 
+import { EASE_OUT } from '../motion'
+
 export interface CollapsingHeaderProps {
   collapsed: boolean
   /** The wrapper, to read its height. */
@@ -58,7 +60,7 @@ export function CollapsingHeader({
         // The paper the pane of the list paints (ChatShell `card`)
         bgcolor: theme => theme.vars.palette.background.paper,
         transform: collapsed ? 'translateY(-100%)' : 'none',
-        transition: 'transform 200ms ease',
+        transition: `transform 200ms ${EASE_OUT}`,
         '@media (prefers-reduced-motion: reduce)': { transition: 'none' }
       }}
     >

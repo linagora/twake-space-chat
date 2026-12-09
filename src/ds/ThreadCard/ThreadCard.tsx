@@ -16,9 +16,7 @@ import { ResolvedMark } from '../ResolvedMark/ResolvedMark'
 import { Thread } from '../icons'
 import { EASE_OUT } from '../motion'
 import { visuallyHidden } from '../visuallyHidden'
-
-/** Faces past this many are left out: the count says how many replied. */
-const MAX_AVATARS = 3
+import { FlatThreadCard, MAX_AVATARS } from './FlatThreadCard'
 
 export interface ThreadCardProps {
   /** « 3 comments »: the name of the button. */
@@ -30,6 +28,12 @@ export interface ThreadCardProps {
   unreadLabel?: string
   /** Said and drawn as a check when the thread is resolved. */
   resolvedLabel?: string
+  /** « All on the left »: the inline button of a flat row (`FlatThreadCard`). */
+  isFlat?: boolean
+  /** Flat only: « Last reply 10 min ago ». */
+  lastReplyLabel?: string
+  /** Flat only: « View thread », shown on hover. */
+  viewLabel?: string
   onClick: () => void
   'data-testid'?: string
 }
@@ -45,7 +49,15 @@ export interface ThreadCardProps {
  * Used by: MessageThreadCard, under a message (the `thread` slot of
  * MessageBubble) and under the call card of a call thread root (CallLine).
  */
-export function ThreadCard({
+export function ThreadCard(props: ThreadCardProps): ReactElement {
+  return props.isFlat ? (
+    <FlatThreadCard {...props} />
+  ) : (
+    <RowThreadCard {...props} />
+  )
+}
+
+function RowThreadCard({
   countLabel,
   avatars,
   isUnread,

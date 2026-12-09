@@ -171,7 +171,7 @@ describe('useAttachmentSender, files in the composer', () => {
     pick(NOTE)
 
     const tile = await screen.findByTestId('composer-attachment')
-    expect(within(tile).getByText('note.txt')).toBeTruthy()
+    expect(tile.textContent).toContain('note.txt')
     expect(screen.queryByTestId('attachment-dialog')).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(attachments.sendAttachment).not.toHaveBeenCalled()

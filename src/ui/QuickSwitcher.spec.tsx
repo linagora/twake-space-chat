@@ -48,8 +48,18 @@ jest.mock('./chatAppContext', () => ({
 }))
 // The avatars tell their size: it is what the density changes
 jest.mock('./PersonAvatar', () => ({
-  PersonAvatar: ({ size }: { size: number }) => (
-    <span data-testid="avatar" data-size={size} />
+  PersonAvatar: ({
+    size,
+    mxcUrl
+  }: {
+    size: number
+    mxcUrl?: string | null
+  }) => (
+    <span
+      data-testid="avatar"
+      data-size={size}
+      data-photo={mxcUrl ?? undefined}
+    />
   )
 }))
 jest.mock('@/ds/NameAvatar/NameAvatar', () => ({
@@ -290,6 +300,96 @@ describe('QuickSwitcher', () => {
     ])('comfortable: the rows of %s keep 48 px avatars', async (_n, id, q) => {
       const section = await open(q, id)
       expect(sizes(section)).toEqual(['48'])
+    })
+  })
+
+  describe('the photo of the room, as in the room list', () => {
+    const photo = 'mxc://twake.app/photo'
+    const open = async (
+      rooms: RoomListEntry[],
+      query: string,
+      testId: string
+    ): Promise<HTMLElement> => {
+      const client = new QueryClient({
+        defaultOptions: { queries: { staleTime: Infinity } }
+      })
+      client.setQueryData(chatKeys.rooms('account'), rooms)
+      renderWithTheme(
+        <QueryClientProvider client={client}>
+          <QuickSwitcher />
+        </QueryClientProvider>
+      )
+      act(() => {
+        fireEvent.keyDown(document, { key: 'k', code: 'KeyK', ctrlKey: true })
+      })
+      fireEvent.change(screen.getByRole('combobox'), {
+        target: { value: query }
+      })
+      return screen.findByTestId(testId, undefined, { timeout: 2000 })
+    }
+    const photos = (section: HTMLElement): (string | null)[] =>
+      Array.from(section.querySelectorAll('[data-testid="avatar"]')).map(a =>
+        a.getAttribute('data-photo')
+      )
+    afterEach(() => {
+      mockApp.messages.searchAllMessages.mockResolvedValue([])
+    })
+
+    it('a group room that has a photo shows it, not its initials', async () => {
+      const section = await open(
+        [
+          {
+            ...entry,
+            room: aRoom({ id: '!g', name: 'Garden', avatarUrl: photo })
+          }
+        ],
+        'garden',
+        'switcher-rooms'
+      )
+      expect(photos(section)).toEqual([photo])
+    })
+
+    it('a direct room shows the photo of the person', async () => {
+      const section = await open(
+        [
+          {
+            ...entry,
+            room: aRoom({
+              id: '!dm',
+              name: 'Qvalmori',
+              kind: 'direct',
+              directUserId: '@qvalmori:x',
+              avatarUrl: photo
+            })
+          }
+        ],
+        'qvalmori',
+        'switcher-rooms'
+      )
+      expect(photos(section)).toEqual([photo])
+    })
+
+    it('a message found in a room that has a photo shows that photo', async () => {
+      mockApp.messages.searchAllMessages.mockResolvedValue([
+        {
+          messageId: '$m',
+          roomId: '!g',
+          sentAt: 1,
+          senderName: 'Zed',
+          text: 'tulips said Zed'
+        }
+      ])
+      const section = await open(
+        [
+          {
+            ...entry,
+            room: aRoom({ id: '!g', name: 'Garden', avatarUrl: photo })
+          }
+        ],
+        'tulips',
+        'switcher-messages'
+      )
+      expect(photos(section)).toEqual([photo])
     })
   })
 

@@ -19,6 +19,7 @@ import {
   type FakeScribe
 } from '@/test/autoTranslatePane'
 import { aMessage, aRoom } from '@/test/builders'
+import { hoverOn } from '@/test/engageMessage'
 
 /*
  * The automatic translation of received messages by the Scribe (2026-11-09):
@@ -218,6 +219,8 @@ describe('a message of someone else in another language', () => {
       otherRoom: [fromPeer('Nothing to see here')]
     })
     // Asked from the menu while the message is not on screen yet
+    // The toolbar is mounted for the message the pointer is on
+    hoverOn(screen.getByTestId('message'))
     fireEvent.click(screen.getByRole('button', { name: 'Message actions' }))
     fireEvent.click(
       await screen.findByRole('menuitem', { name: 'Translate with Scribe' })
@@ -334,6 +337,8 @@ describe('what is never sent to the Scribe by itself', () => {
       room: channel({ isEncrypted: true, scribeOn: true })
     })
 
+    // The toolbar is mounted for the message the pointer is on
+    hoverOn(screen.getByTestId('message'))
     fireEvent.click(screen.getByRole('button', { name: 'Message actions' }))
 
     expect(

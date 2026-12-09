@@ -8,8 +8,10 @@ import { MatrixPresence } from '@/adapters/matrix/MatrixPresence'
 import { MatrixPushPusher } from '@/adapters/matrix/MatrixPushPusher'
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import {
+  createStoreKey,
   forgetStoreKey,
-  indexedDbSessionVault
+  indexedDbSessionVault,
+  readStoreKey
 } from '@/adapters/matrix/persistentSession'
 import { rekeyDevice } from '@/adapters/matrix/rekeyDevice'
 import {
@@ -25,7 +27,8 @@ import {
   cryptoStoreExists,
   deleteDatabase,
   deriveSearchKey,
-  REKEY_MESSAGE
+  REKEY_MESSAGE,
+  type StoreKeySource
 } from '@/adapters/matrix/storeKey'
 import { type SyncStop } from '@/adapters/matrix/syncWatch'
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
@@ -162,14 +165,28 @@ export async function startMatrixServices(
     openRoomId?: string | null
     /** Where an unexpected failure of the calls is reported (the worker). */
     diagnostics?: Diagnostics
+    /**
+     * Where the key of the keys store is read and made: the tab that starts
+     * the client, for the shared worker (D899). A page that runs the client
+     * itself omits it and uses its own vault.
+     */
+    storeKey?: StoreKeySource
   }
 ): Promise<MatrixServices> {
+  // Deleting a record is no CryptoKey: the worker may do it (D899)
   const vault = indexedDbSessionVault()
-  const choice = await chooseStoreKey(vault, credentials, {
-    storeExists: () => cryptoStoreExists(cryptoDatabasePrefix(credentials)),
-    moveToNewDevice: () =>
-      rekeyDevice(credentials, undefined, options.diagnostics)
-  })
+  const choice = await chooseStoreKey(
+    options.storeKey ?? {
+      read: () => readStoreKey(vault, credentials),
+      create: () => createStoreKey(vault, credentials)
+    },
+    {
+      storeExists: () => cryptoStoreExists(cryptoDatabasePrefix(credentials)),
+      moveToNewDevice: () =>
+        rekeyDevice(credentials, undefined, options.diagnostics)
+    },
+    options.diagnostics
+  )
   if (choice.kind === 'rekeyed') {
     // The old device is gone from the server: its stores go, then the page
     // signs in again on a new one

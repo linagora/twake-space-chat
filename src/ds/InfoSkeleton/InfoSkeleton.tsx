@@ -4,6 +4,8 @@ import { type ReactElement } from 'react'
 
 import { Box, Skeleton } from '@linagora/twake-mui'
 
+import { HERO_AVATAR_SIZE } from '@/ds/heroAvatar'
+
 export function InfoSkeleton({
   label,
   'data-testid': testId
@@ -25,7 +27,11 @@ export function InfoSkeleton({
         p: 3
       }}
     >
-      <Skeleton variant="circular" width={96} height={96} />
+      <Skeleton
+        variant="circular"
+        width={HERO_AVATAR_SIZE}
+        height={HERO_AVATAR_SIZE}
+      />
       <Skeleton variant="text" width="50%" height={28} />
       <Skeleton variant="text" width="30%" />
     </Box>

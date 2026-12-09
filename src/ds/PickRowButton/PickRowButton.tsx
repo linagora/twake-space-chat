@@ -30,6 +30,7 @@ export function PickRowButton({
               )
             }
           },
+          // eslint-disable-next-line no-restricted-syntax -- harmless: the selected row has the same colour with or without a hover
           '&.Mui-selected, &.Mui-selected:hover': {
             backgroundColor: theme.alpha(theme.vars.palette.primary.main, 0.12)
           }

@@ -1,4 +1,4 @@
-import { OpenIdFetch } from '@/adapters/OpenIdFetch'
+import { type OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { HttpAnalytics } from '@/adapters/analytics/HttpAnalytics'
 import { TwakeScribe } from '@/adapters/assistant/TwakeScribe'
 import { BrowserNotifier } from '@/adapters/browser/BrowserNotifier'
@@ -37,6 +37,10 @@ import { pickCallFrame } from './pickCallFrame'
 export interface WireOptions {
   /** The stack of the workplace (Drive, scribe, Mail); null without it. */
   workplace: WorkplaceStack | null
+  /** For the side service alone: a token of the side service goes nowhere else. */
+  sideServiceOpenId: OpenIdFetch
+  /** From `/features` of the side service. */
+  isScribeOffered: boolean
   /**
    * An account of the configured homeserver (D373): `ANALYTICS_URL`, the GIF
    * proxy and the public pages of the deployment serve it. An account of
@@ -79,20 +83,21 @@ export function wireChatApp(
   credentials: MatrixCredentials,
   matrix: MatrixServices,
   services: TwakeServices,
-  { workplace, isDeployment, isLastAccount, leaveOtherCalls }: WireOptions
+  {
+    workplace,
+    sideServiceOpenId,
+    isScribeOffered,
+    isDeployment,
+    isLastAccount,
+    leaveOtherCalls
+  }: WireOptions
 ): { app: ChatApp; stop: () => Promise<void> } {
   // ponytail: drop once every device has started after D518 (D531)
   clearRoomListCache(localStorage, credentials.userId)
   const getAuthorizationHeader = (): string =>
     `Bearer ${credentials.accessToken}`
   const tomUrl = services.tomServerUrl
-  // An OpenID token, never the access token: the side service is another
-  // service. Its instance is its own, never shared with the GIF proxy: a
-  // token of the side service goes nowhere else
   const sideServiceUrl = services.sideServiceUrl
-  const sideServiceOpenId = new OpenIdFetch(() =>
-    matrix.session.getOpenIdToken()
-  )
   // The events go to the side service, which publishes them to the user
   // activity bridge (D404); ANALYTICS_URL overrides for the account of the
   // deployment
@@ -204,7 +209,7 @@ export function wireChatApp(
     drivePicker: workplace ? new TwakeDrivePicker(workplace) : undefined,
     // The stack of the workplace that serves Drive serves the assistant too
     scribe:
-      workplace && config.isScribeEnabled
+      workplace && config.isScribeEnabled && isScribeOffered
         ? new TwakeScribe(workplace)
         : undefined,
     // and sends the intent of the composer to Twake Mail (D65)

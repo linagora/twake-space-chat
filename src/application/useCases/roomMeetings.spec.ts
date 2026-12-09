@@ -49,7 +49,7 @@ const titlesOf = async (
     entry => entry.meeting?.title
   )
 
-// D888 (Clément, 2026-12-03): a meeting picked in the calendar that the room
+// D901 (Clément, 2026-12-03): a meeting picked in the calendar that the room
 // already has is not associated twice: nothing is sent, and it is no failure
 describe('associating a meeting picked in the calendar', () => {
   it('sends and associates nothing when a meeting of that Calendar uid is already in the room', async () => {

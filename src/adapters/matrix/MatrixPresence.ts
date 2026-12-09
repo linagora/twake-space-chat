@@ -10,6 +10,7 @@ import {
 import { type Result } from '@/domain/result'
 import { presenceOfPreset, type StatusPreset } from '@/domain/text'
 
+import { readDoNotDisturb, writeDoNotDisturb } from './doNotDisturbField'
 import {
   inParallel,
   isDue,
@@ -42,6 +43,7 @@ function toPresenceState(content: PresenceContent): PresenceState {
     isOnline:
       content.presence === 'online' || content.currently_active === true,
     isAway: content.presence === 'unavailable',
+    isDoNotDisturb: false,
     lastActiveAt:
       typeof content.last_active_ago === 'number'
         ? Date.now() - content.last_active_ago
@@ -54,6 +56,20 @@ interface Seen {
   status: string | null
   isOnline: boolean
   isAway: boolean
+  isDoNotDisturb: boolean
+}
+
+function sameSeen(
+  known: Seen,
+  status: string | null,
+  state: PresenceState
+): boolean {
+  return (
+    status === known.status &&
+    state.isOnline === known.isOnline &&
+    state.isAway === known.isAway &&
+    state.isDoNotDisturb === known.isDoNotDisturb
+  )
 }
 
 /**
@@ -159,20 +175,11 @@ export class MatrixPresence implements Presence {
     const content = await this.#read(userId)
     if (!content || !this.#shown.has(userId)) return
     const known = this.#seen.get(userId)
-    const state = toPresenceState(content)
+    const state = await this.#stateOf(userId, content)
     const status = toStatus(content)
-    if (
-      status === known?.status &&
-      state.isOnline === known.isOnline &&
-      state.isAway === known.isAway
-    ) {
-      return
-    }
-    this.#seen.set(userId, {
-      status,
-      isOnline: state.isOnline,
-      isAway: state.isAway
-    })
+    if (!this.#shown.has(userId)) return
+    if (known && sameSeen(known, status, state)) return
+    this.#seen.set(userId, { status, ...state })
     for (const listener of this.#listeners) {
       listener(userId, status, state)
     }
@@ -209,13 +216,35 @@ export class MatrixPresence implements Presence {
     if (this.#shown.has(userId)) this.#readAt.set(userId, Date.now())
     const content = await this.#read(userId)
     if (this.#shown.has(userId)) {
-      this.#seen.set(userId, {
-        status: content ? toStatus(content) : null,
-        isOnline: content ? toPresenceState(content).isOnline : false,
-        isAway: content ? toPresenceState(content).isAway : false
-      })
+      this.#seen.set(
+        userId,
+        content
+          ? {
+              status: toStatus(content),
+              ...(await this.#stateOf(userId, content))
+            }
+          : {
+              status: null,
+              isOnline: false,
+              isAway: false,
+              isDoNotDisturb: false
+            }
+      )
     }
     return content
+  }
+
+  /** The moon is read for a person away alone: one more GET for them only. */
+  async #stateOf(
+    userId: string,
+    content: PresenceContent
+  ): Promise<PresenceState> {
+    const state = toPresenceState(content)
+    if (!state.isAway) return state
+    return {
+      ...state,
+      isDoNotDisturb: await readDoNotDisturb(this.#client, userId)
+    }
   }
 
   async fetchStatus(userId: string): Promise<string | null> {
@@ -225,7 +254,7 @@ export class MatrixPresence implements Presence {
 
   async fetchPresence(userId: string): Promise<PresenceState | null> {
     const content = await this.#readShown(userId)
-    return content ? toPresenceState(content) : null
+    return content ? this.#stateOf(userId, content) : null
   }
 
   async saveStatus(
@@ -242,6 +271,14 @@ export class MatrixPresence implements Presence {
     const content = userId === null ? null : await this.#read(userId)
     // A PUT without status_msg clears it: send the one read
     return this.#put(content ? toStatus(content) : null)
+  }
+
+  async syncDoNotDisturb(isOn: boolean): Promise<void> {
+    const wasDnd = this.#preset === 'dnd'
+    if (isOn) this.#preset = 'dnd'
+    else if (wasDnd) this.#preset = 'available'
+    if (isOn || wasDnd) await this.savePreset(this.#preset)
+    await writeDoNotDisturb(this.#client, isOn)
   }
 
   /**
@@ -313,7 +350,7 @@ export class MatrixPresence implements Presence {
     const content = userId === null ? null : await this.#read(userId)
     if (userId === null || !content) return
     const status = toStatus(content)
-    const state = toPresenceState(content)
+    const state = await this.#stateOf(userId, content)
     for (const listener of this.#listeners) listener(userId, status, state)
   }
 }

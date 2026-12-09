@@ -133,6 +133,10 @@ export function LiveUpdates(): null {
     [app, accountKey, queryClient]
   )
 
+  // Do not disturb goes out as the presence of the user: the others see the
+  // moon (D652)
+  useEffect(() => app.profile.watchDoNotDisturbPresence?.(), [app])
+
   // The assistant got a new device or identity: trusted again on the word
   // of ToM (D27), whose new answer the screens read
   useEffect(

@@ -349,7 +349,6 @@ describe('the ghost bubble of a reply', () => {
 
   it.each([
     ['of someone else', {}],
-    ['of the user, all on the left', { isOwn: true, isAllLeft: true }],
     ['made of emoji only', emojiReply]
   ])('starts where the bubble %s does, past the avatar column', (_, props) => {
     renderBubble({ ...reply, ...props })
@@ -361,6 +360,26 @@ describe('the ghost bubble of a reply', () => {
     // The logical side: with dir=rtl the avatar column is on the right
     expect(styleOf(quoteBox(), 'padding-left')).toBe('')
     expect(px(styleOf(quoteBox(), 'padding-inline-start'))).toBe(place)
+  })
+
+  it('sits above the text of the user, all on the left, in its column, at its left edge', () => {
+    renderBubble({ ...reply, isOwn: true, isAllLeft: true })
+
+    // A flat row has no bubble: the quote and the text share one column
+    expect(screen.queryByTestId('message-bubble')).toBeNull()
+    const text = screen.getByText('Count me in')
+    const column = there(quoteBox().parentElement)
+    expect(column.contains(text)).toBe(true)
+    expect(
+      Boolean(
+        quote().compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    ).toBe(true)
+    // Not pushed in, nor out to the right: its left edge is the one of the text
+    expect(px(styleOf(quoteBox(), 'padding-inline-start'))).toBe(0)
+    expect(px(styleOf(quoteBox(), 'padding-left'))).toBe(0)
+    expect(styleOf(quoteBox(), 'margin-left')).not.toMatch(/auto/)
+    expect(styleOf(quoteBox(), 'align-self')).not.toMatch(/end/)
   })
 
   it('has no indent on an own reply, on the far side', () => {

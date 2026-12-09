@@ -342,7 +342,7 @@ export function useMessageActions(
   )
 
   // As the Scribe of the composer (useScribe): the sign-in to the Twake SSO
-  // starts within the click, so that its popup is not blocked
+  // is silent, in a hidden frame, never a popup
   const translateText = useCallback(
     async (prompt: ScribePrompt, text: string): Promise<string | null> => {
       if (!scribe) return null

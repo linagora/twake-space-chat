@@ -8,7 +8,7 @@ import {
 } from '@/domain/meeting'
 
 import { type MeetingEnd } from './MeetingDialog'
-import { RefusedTabNotice } from './RefusedTabNotice'
+import { showRefusedTab } from './RefusedTabNotice'
 import { inputOf } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
 import { openTab, signInThenOpen } from './intentTab'
@@ -52,9 +52,17 @@ export function useScheduleMeeting(
   const announce = useAnnounceMeeting(send)
   const queryClient = useQueryClient()
   const [isOpen, setIsOpen] = useState(false)
-  const [refusedTab, setRefusedTab] = useState<string | null>(null)
   if (!twakeCalendarUrl) return { action: undefined, dialog: null }
 
+  const refused = (url: string): void => {
+    showRefusedTab({
+      message: t('meeting.unavailable'),
+      openLabel: t('meeting.openCalendar'),
+      testId: 'meeting-tab-refused',
+      linkTestId: 'meeting-open-calendar',
+      url
+    })
+  }
   const formUrl = (emails: readonly string[]): string =>
     newEventUrl(twakeCalendarUrl, emails)
   const end = (
@@ -71,7 +79,7 @@ export function useScheduleMeeting(
     if (ending.outcome === 'created') {
       announce(ending.meeting)
     } else if (ending.outcome === 'unavailable') {
-      openTab(Promise.resolve(formUrl(attendees.emails)), setRefusedTab)
+      openTab(Promise.resolve(formUrl(attendees.emails)), refused)
     }
   }
   return {
@@ -94,7 +102,7 @@ export function useScheduleMeeting(
         const tabOfForm = (): void => {
           openTab(
             attendees.then(({ emails }) => formUrl(emails)),
-            setRefusedTab
+            refused
           )
         }
         if (scheduler) {
@@ -110,22 +118,6 @@ export function useScheduleMeeting(
         }
       }
     },
-    dialog: (
-      <>
-        {isOpen ? <MeetingDialog roomId={roomId} onClose={end} /> : null}
-        {refusedTab ? (
-          <RefusedTabNotice
-            message={t('meeting.unavailable')}
-            openLabel={t('meeting.openCalendar')}
-            testId="meeting-tab-refused"
-            linkTestId="meeting-open-calendar"
-            url={refusedTab}
-            onClose={() => {
-              setRefusedTab(null)
-            }}
-          />
-        ) : null}
-      </>
-    )
+    dialog: isOpen ? <MeetingDialog roomId={roomId} onClose={end} /> : null
   }
 }

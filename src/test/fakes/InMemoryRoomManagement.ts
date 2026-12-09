@@ -50,7 +50,7 @@ export class InMemoryRoomManagement implements RoomManagement {
   members = new Map<string, RoomMemberDetail[]>()
   permissions = new Map<string, RoomPermissions>()
   spaceChildren = new Map<string, SpaceChild[]>()
-  publicRooms: PublicRoom[] = []
+  publicRooms: (PublicRoom & { avatarUrl?: string | null })[] = []
   publicPages: PublicPage[] = []
   readonly knocked: string[] = []
   followRequests = new Map<string, FollowRequest[]>()
@@ -544,7 +544,7 @@ export class InMemoryRoomManagement implements RoomManagement {
       room => room.roomId === roomIdOrAlias || room.alias === roomIdOrAlias
     )
     const created = this.#names.get(roomIdOrAlias)
-    const room: PublicRoom | undefined =
+    const room: (PublicRoom & { avatarUrl?: string | null }) | undefined =
       listed ??
       (created && {
         roomId: roomIdOrAlias,
@@ -559,6 +559,7 @@ export class InMemoryRoomManagement implements RoomManagement {
       room
         ? {
             ...room,
+            avatarUrl: room.avatarUrl ?? null,
             // Joined by its id or by its address, as the adapter knows both
             isJoined:
               this.#inRooms.has(room.roomId) ||

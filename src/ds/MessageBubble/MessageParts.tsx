@@ -1,0 +1,150 @@
+// Local design system: the small pieces of the first line of a message, the
+// same in a bubble and in a flat row: the time with its marks, and the name.
+import { type ReactElement, type ReactNode } from 'react'
+
+import { Icon, Pin } from '@linagora/twake-icons'
+import { Box, Typography, useTheme } from '@linagora/twake-mui'
+
+import { capitalisedName } from '@/ds/capitalisedName'
+
+import { AuthorButton } from './AuthorButton'
+
+/** The small « Bot » tag beside a name, as Telegram shows it. */
+export function BotBadge({ label }: { label: string }): ReactElement {
+  return (
+    <Box
+      component="span"
+      data-testid="bot-badge"
+      sx={{
+        display: 'inline-block',
+        // Beside a long name, in view: the name gives way
+        flexShrink: 0,
+        ml: 0.75,
+        px: 0.75,
+        borderRadius: 1,
+        typography: 'caption',
+        fontWeight: 600,
+        lineHeight: '18px',
+        color: 'text.secondary',
+        border: 1,
+        borderColor: 'divider',
+        verticalAlign: 'middle'
+      }}
+    >
+      {label}
+    </Box>
+  )
+}
+
+/**
+ * The marks of a message before its time (pin, « edited », what the caller
+ * adds) and the time with its send status, on one wrapping line.
+ *
+ * Used by: `MessageBubbleView`.
+ */
+export function MessageMeta({
+  isPinned,
+  pinnedLabel,
+  editedLabel,
+  beforeTime,
+  time,
+  status,
+  isTrailing = false
+}: {
+  isPinned: boolean
+  pinnedLabel: string | undefined
+  editedLabel: string | null | undefined
+  beforeTime: ReactNode
+  time: ReactNode
+  status: ReactNode
+  /** Stands right after the text it follows, not pushed to the right edge */
+  isTrailing?: boolean
+}): ReactElement {
+  return (
+    <Typography
+      variant="caption"
+      // Paler than the text, in its normal weight (Clément, 2026-11-23).
+      // MUI 9 dropped the system props: Typography only knows the palette
+      // keys (`textDisabled`); a path such as `text.disabled` is ignored.
+      color="textDisabled"
+      sx={{
+        fontWeight: 400,
+        ml: isTrailing ? 0 : 'auto',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 0.5,
+        // Too narrow for the pin, « edited », a mark and the time on one
+        // line: the row wraps between them, on the right, and none of them
+        // breaks inside itself (a time on two lines, half a word)
+        flexWrap: 'wrap',
+        justifyContent: 'flex-end',
+        whiteSpace: 'nowrap'
+      }}
+    >
+      {isPinned ? (
+        <Box
+          component="span"
+          role="img"
+          aria-label={pinnedLabel}
+          data-testid="message-pin-mark"
+          sx={{ display: 'inline-flex' }}
+        >
+          <Icon icon={Pin} size={14} />
+        </Box>
+      ) : null}
+      {editedLabel ? <span>{editedLabel}</span> : null}
+      {beforeTime}
+      {/* One item: the status never wraps away from its time */}
+      <Box
+        component="span"
+        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
+      >
+        {time}
+        {status}
+      </Box>
+    </Typography>
+  )
+}
+
+/**
+ * The name of the author, a button when the author can be opened, with the
+ * « Bot » tag beside it.
+ *
+ * Used by: `MessageBubbleView`.
+ */
+export function AuthorName({
+  author,
+  authorLabel,
+  botLabel,
+  onAuthorClick
+}: {
+  author: string
+  authorLabel: string | undefined
+  botLabel: string | null | undefined
+  onAuthorClick: (() => void) | undefined
+}): ReactElement {
+  const palette = useTheme().vars.palette
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.25, minWidth: 0 }}>
+      <AuthorButton onClick={onAuthorClick} label={authorLabel}>
+        <Typography
+          variant="caption"
+          component="div"
+          noWrap
+          dir="auto"
+          // A capital first (D209), an id as it is (D383)
+          className={capitalisedName(author)}
+          sx={{
+            // Figma « Bubble message »: label/medium, primary/main
+            fontWeight: 500,
+            letterSpacing: '0.5px',
+            color: palette.primary.main
+          }}
+        >
+          {author}
+        </Typography>
+      </AuthorButton>
+      {botLabel ? <BotBadge label={botLabel} /> : null}
+    </Box>
+  )
+}

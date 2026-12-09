@@ -45,9 +45,22 @@ if [ ! -f "$REPO_DIR/node_modules/.package-lock.json" ] ||
   (cd "$REPO_DIR" && npm ci --no-audit --no-fund)
 fi
 
+# An image these scripts name on mirror.gcr.io (the gateway, start.sh and
+# stop.sh): from Docker Hub, under that name, when the mirror refuses this
+# machine (it answers 403 to some IPs)
+from_mirror() { # <Docker Hub name>
+  docker pull -q "mirror.gcr.io/$1" >/dev/null 2>&1 && return 0
+  echo "mirror.gcr.io refused $1, taken from Docker Hub" >&2
+  docker pull -q "docker.io/$1" >/dev/null
+  docker tag "docker.io/$1" "mirror.gcr.io/$1"
+  MIRROR_REFUSED=1
+}
+MIRROR_REFUSED=
+
 echo "==> Images of the stack (from mirror.gcr.io where it has them)"
 "$E2E_DIR/scripts/pull-from-mirror.sh"
-docker pull -q mirror.gcr.io/alpine/socat >/dev/null
+from_mirror alpine/socat
+from_mirror library/alpine
 # Left out by pull-from-mirror.sh, being on another registry; e2e/scripts/start.sh runs it too
 docker pull -q ghcr.io/element-hq/synapse:v1.162.0 >/dev/null
 
@@ -55,4 +68,11 @@ echo "==> ToM, Meet and the side service"
 compose build tom meet side-service
 
 echo "==> The app ($APP_IMAGE)"
-docker build -t "$APP_IMAGE" "$REPO_DIR"
+if [ -z "$MIRROR_REFUSED" ]; then
+  docker build -t "$APP_IMAGE" "$REPO_DIR"
+else
+  # The same bases, pinned by the same digests, from Docker Hub (D440 keeps
+  # the mirror.gcr.io prefix in the Dockerfile itself)
+  sed 's#^FROM mirror\.gcr\.io/#FROM docker.io/#' "$REPO_DIR/Dockerfile" |
+    docker build -t "$APP_IMAGE" -f - "$REPO_DIR"
+fi

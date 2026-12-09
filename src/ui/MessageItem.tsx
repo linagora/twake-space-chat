@@ -66,7 +66,9 @@ import { FileChip } from '@/ds/FileChip/FileChip'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
+import { IdleToolbar } from '@/ds/MessageBubble/IdleToolbar'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
+import { useHoldEngaged } from '@/ds/MessageBubble/useLazyToolbar'
 import {
   type HoverAlign,
   MessageHoverReactions,
@@ -87,10 +89,12 @@ import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
 import { DoneAll, ExpandMore, Forward, Smiley, ThreadFramed } from '@/ds/icons'
 import { EASE_OUT, MENU_TIMEOUT } from '@/ds/motion'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
+import { useLongPressAround } from '@/ds/watchLongPress'
 
 import { CallMessage } from './CallMessage'
 import { LinkPreview } from './LinkPreview'
 import { findMessageLink, LinkedMessage } from './LinkedMessage'
+import { findRoomLink, LinkedRoom } from './LinkedRoom'
 import { useMessageEmails } from './MailCompose'
 import { MeetingMessage } from './MeetingMessage'
 import { notifyMessageFailed } from './MessageDialogs'
@@ -126,7 +130,6 @@ import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 import { useParseLink } from './useParseLink'
 import { useStillFrame } from './useStillFrame'
-import { useLongPressAround } from './watchLongPress'
 
 export const AVATAR_SIZE = 32
 
@@ -277,6 +280,8 @@ export function MessageToolbarFor({
   })
   // A direct room has no « Seen » row: its avatar under the bubble says it (D501)
   const { isDirect } = useRoomFacts(roomId)
+  // The menu, the picker: the message stays engaged while one is open
+  useHoldEngaged(moreAnchor !== null || menuAnchor !== null || point !== null)
   // Who has read it, asked once the menu is open (D-seen)
   const { data: readers = [] } = useMessageReaders(
     roomId,
@@ -631,6 +636,18 @@ export function MessageToolbarFor({
   )
 }
 
+/** Keeps the message engaged while `isHeld`: its dialog open, or giving the focus back (`useHoldEngaged`). */
+function HeldDialog({
+  isHeld,
+  children
+}: {
+  isHeld: boolean
+  children: ReactElement | null
+}): ReactElement | null {
+  useHoldEngaged(isHeld)
+  return children
+}
+
 function useMessageReaders(
   roomId: string,
   messageId: string,
@@ -720,6 +737,18 @@ function isTextAlone(
 }
 
 /**
+ * Whether the seen readers (avatars or names) show for these readers. The one
+ * condition shared by `MessageSeenBy` and the status of the bubble: when they
+ * show, they already say the message was read, so no ticks are drawn.
+ */
+export function showsReaders(
+  readers: readonly MessageReader[],
+  seenStyle: string
+): boolean {
+  return seenStyle !== 'ticks' && readers.length > 0
+}
+
+/**
  * Where the seen avatars go: on a short screen, in the slot of the toolbar
  * beside the bubble (`seen`); everywhere else, and for the names, under the
  * bubble (`footer`). The one place that decides, for messages and albums.
@@ -731,7 +760,8 @@ export function useSeenPlacement(
   const isShort = useShort()
   const { seenStyle } = useDisplayPreferences()
   const seenBy = <MessageSeenBy readers={readers} isOwn={isOwn} />
-  const isBeside = isShort && seenStyle === 'avatars' && readers.length > 0
+  const isBeside =
+    isShort && seenStyle === 'avatars' && showsReaders(readers, seenStyle)
   return isBeside
     ? { footer: null, seen: seenBy }
     : { footer: seenBy, seen: undefined }
@@ -750,11 +780,12 @@ function MessageSeenBy({
 }): ReactElement | null {
   const { t, lang } = useI18n()
   const display = useDisplayPreferences()
-  if (display.seenStyle === 'ticks' || readers.length === 0) return null
+  if (!showsReaders(readers, display.seenStyle)) return null
   const names = readers.map(reader => reader.name)
   return (
     <SeenBy
-      variant={display.seenStyle}
+      // showsReaders ruled out 'ticks' above
+      variant={display.seenStyle as 'avatars' | 'names'}
       label={
         names.length <= 3
           ? t('chat.seenByNames', {
@@ -830,6 +861,12 @@ function MessageItemView({
   const display = useDisplayPreferences()
   const emails = useMessageEmails(roomId)
   const { thread, replyTo } = message
+  // A thread starts where one may answer, and opens from its card once it has
+  // replies
+  const startThread =
+    actions?.onReply && !thread && !message.undecryptable
+      ? onOpenThread
+      : undefined
   // The call notice is drawn from its own time, in the zone and clock of the
   // reader; an action (`/me`) as « * alice waves »
   const shown = message.isCallThreadRoot
@@ -855,6 +892,8 @@ function MessageItemView({
       : { text: message.text, html: message.html }
   const links = extractLinks(shown.text)
   const linkedMessage = findMessageLink(links, parseLink)
+  // The card of a message wins over the one of a room
+  const linkedRoom = linkedMessage ? null : findRoomLink(links, parseLink)
   const previewHref = links.find(
     href => !href.startsWith('https://matrix.to/') && parseLink(href) === null
   )
@@ -1031,63 +1070,79 @@ function MessageItemView({
               text={shown.text}
               onOpen={openRoomLink}
             >
-              <TranslatedText translation={translation.shown}>
-                <RichText
-                  html={shown.html}
-                  everyone={message.mentionsRoom === true}
-                  onEveryoneClick={
-                    onOpenProfile
-                      ? () => {
-                          onOpenProfile(EVERYONE_MENTION.userId, 'mention')
-                        }
-                      : undefined
-                  }
-                  text={shown.text}
-                  highlight={highlight}
-                  expandCode={{
-                    buttonLabel: t('chat.expandCode'),
-                    title: t('chat.codeBlock'),
-                    closeLabel: t('common.close'),
-                    copyLabel: t('chat.copyCode'),
-                    copiedLabel: t('chat.codeCopied'),
-                    onCopyRefused: () => {
-                      notifyMessageFailed(t('chat.copyRefused'))
+              {/* A link to a room: its card, when no card of a message */}
+              <LinkedRoom
+                link={linkedRoom}
+                text={shown.text}
+                isEncrypted={isEncryptedRoom}
+                onOpen={openRoomLink}
+              >
+                <TranslatedText translation={translation.shown}>
+                  <RichText
+                    html={shown.html}
+                    everyone={message.mentionsRoom === true}
+                    onEveryoneClick={
+                      onOpenProfile
+                        ? () => {
+                            onOpenProfile(EVERYONE_MENTION.userId, 'mention')
+                          }
+                        : undefined
                     }
-                  }}
-                  onWebLinkClick={href =>
-                    openCallInTwakeSpace(href, app.meetUrl)
-                  }
-                  parseLink={parseLink}
-                  personName={userId => contactNames?.get(userId)}
-                  ownUserId={ownUserId}
-                  phone={{
-                    callLabel: number => t('chat.phoneCall', { number }),
-                    copyLabel: t('chat.phoneCopy'),
-                    onAction: action => {
-                      app.tracking.trackUiAction({
-                        name: 'phone_number_used',
-                        roomId,
-                        action,
-                        input: 'pointer'
-                      })
+                    text={shown.text}
+                    highlight={highlight}
+                    expandCode={{
+                      buttonLabel: t('chat.expandCode'),
+                      title: t('chat.codeBlock'),
+                      closeLabel: t('common.close'),
+                      copyLabel: t('chat.copyCode'),
+                      copiedLabel: t('chat.codeCopied'),
+                      onCopyRefused: () => {
+                        notifyMessageFailed(t('chat.copyRefused'))
+                      }
+                    }}
+                    expandTable={{
+                      buttonLabel: t('chat.expandTable'),
+                      title: t('chat.tableTitle'),
+                      closeLabel: t('common.close')
+                    }}
+                    onWebLinkClick={href =>
+                      openCallInTwakeSpace(href, app.meetUrl)
                     }
-                  }}
-                  email={emails}
-                  onUserLinkClick={
-                    onOpenProfile
-                      ? userId => {
-                          onOpenProfile(userId, 'mention')
-                        }
-                      : undefined
-                  }
-                  onRoomLinkClick={openRoomLink}
-                />
-              </TranslatedText>
+                    parseLink={parseLink}
+                    personName={userId => contactNames?.get(userId)}
+                    ownUserId={ownUserId}
+                    phone={{
+                      callLabel: number => t('chat.phoneCall', { number }),
+                      copyLabel: t('chat.phoneCopy'),
+                      onAction: action => {
+                        app.tracking.trackUiAction({
+                          name: 'phone_number_used',
+                          roomId,
+                          action,
+                          input: 'pointer'
+                        })
+                      }
+                    }}
+                    email={emails}
+                    onUserLinkClick={
+                      onOpenProfile
+                        ? userId => {
+                            onOpenProfile(userId, 'mention')
+                          }
+                        : undefined
+                    }
+                    onRoomLinkClick={openRoomLink}
+                  />
+                </TranslatedText>
+              </LinkedRoom>
             </LinkedMessage>
             {/* The first web link, previewed as in the links of the info
               (#568); an encrypted room never asks the homeserver (D211). The
               card of a linked message wins: one card per message */}
-            {previewHref && !isEncryptedRoom && !linkedMessage ? (
+            {previewHref &&
+            !isEncryptedRoom &&
+            !linkedMessage &&
+            !linkedRoom ? (
               <LinkPreview roomId={roomId} href={previewHref} />
             ) : null}
           </>
@@ -1097,6 +1152,17 @@ function MessageItemView({
         replyTo
           ? {
               ...replyCaption(t, replyTo.senderName ?? ''),
+              // The small avatar of the flat recall line (initials: the quoted
+              // message carries no picture)
+              ...(display.bubbleAlign === 'left' && {
+                avatar: (
+                  <PersonAvatar
+                    name={replyTo.senderName ?? ''}
+                    mxcUrl={null}
+                    size={16}
+                  />
+                )
+              }),
               text:
                 replyTo.text ||
                 t(
@@ -1122,6 +1188,13 @@ function MessageItemView({
       forwardedLabel={forwardedLabel}
       shieldLabel={shieldLabel}
       editedLabel={message.isEdited ? t('chat.edited') : null}
+      // The place of the toolbar until the reader engages with the message:
+      // Reply, « … » and, where offered, « Start a thread »
+      idleToolbar={
+        <IdleToolbar
+          count={1 + (actions?.onReply ? 1 : 0) + (startThread ? 1 : 0)}
+        />
+      }
       // A message not on the server yet takes no action but its own
       toolbar={
         // A deleted message takes no action
@@ -1139,14 +1212,9 @@ function MessageItemView({
               reactions={message.reactions}
               onOpenProfile={onOpenProfile}
               onStartThread={
-                // A thread starts where one may answer, and opens from its
-                // card once it has replies
-                onOpenThread &&
-                actions.onReply &&
-                !thread &&
-                !message.undecryptable
+                startThread
                   ? () => {
-                      onOpenThread(message.id)
+                      startThread(message.id)
                     }
                   : undefined
               }
@@ -1154,8 +1222,11 @@ function MessageItemView({
               onTranslate={translation.pick}
             />
             {/* Portalled to the body (or the overlay of Space): the hidden
-              toolbar around it never hides it */}
-            {moveToThread.dialog}
+              toolbar around it never hides it; the message stays engaged
+              while it is open */}
+            <HeldDialog isHeld={moveToThread.isHeld}>
+              {moveToThread.dialog}
+            </HeldDialog>
           </>
         ) : null
       }
@@ -1204,7 +1275,10 @@ function MessageItemView({
             label={t('chat.sending')}
             data-testid="message-sending"
           />
-        ) : message.isOwn && message.sendStatus === 'sent' ? (
+        ) : message.isOwn &&
+          message.sendStatus === 'sent' &&
+          // The seen readers already say it was read: no ticks beside them
+          !showsReaders(message.lastReadBy ?? [], display.seenStyle) ? (
           // The ticks of the room list too: one sent, two read
           <ReadTicks
             isRead={message.isReadByOthers}

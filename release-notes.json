@@ -1,4 +1,4 @@
 {
-  "en": "- Replies: the quoted message loads by itself, on one line with its author.\n- « @room » stands out in orange, and a click on it opens the room info.\n- Tables in a message are shown as tables.\n- Faster: the room list at start, the emoji picker, and the jump to the beginning of a conversation.",
-  "fr": "- Réponses : le message cité se charge tout seul, sur une ligne avec son auteur.\n- « @room » ressort en orange, et un clic dessus ouvre les infos du salon.\n- Les tableaux d'un message s'affichent en tableaux.\n- Plus rapide : la liste des salons au démarrage, le sélecteur d'emojis et le retour au début d'une conversation."
+  "en": "- The Scribe is back for everyone where your organization turns it on.\n- « Create a task » opens the new task form of Twake Tasks.",
+  "fr": "- Le Scribe est de retour pour tout le monde là où votre organisation l'active.\n- « Créer une tâche » ouvre le nouveau formulaire de Twake Tasks."
 }

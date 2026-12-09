@@ -34,7 +34,7 @@ const MEETING_TEXT = '📅 Contract review'
 export interface ChatRepositorySubject {
   chatRepository: ChatRepository
   messageSender: MessageSender
-  timelines: Pick<Timelines, 'fetchRoomMessages'>
+  timelines: Pick<Timelines, 'fetchRoomMessages' | 'fetchRoomInfo'>
   /** A room the user owns, with no message and no pin yet. */
   roomId: string
   /** Polls `read` until it gives a value: the sync is instant in the fake. */
@@ -99,6 +99,20 @@ export function describeChatRepositoryContract(
 
     await subject.settle(async () => (await pinnedIds()).length === 1)
     expect(await pinnedIds()).toEqual([first])
+  })
+
+  it('says in the room info that the room has pins, until the last unpin', async () => {
+    const hasPins = async (): Promise<boolean> =>
+      (await subject.timelines.fetchRoomInfo(subject.roomId))?.hasPins === true
+    const id = await sendText('pin for the info')
+    expect(await hasPins()).toBe(false)
+
+    await port.savePinned(subject.roomId, [id], true)
+    await subject.settle(async () => (await hasPins()) || null)
+
+    await port.savePinned(subject.roomId, [id], false)
+    await subject.settle(async () => !(await hasPins()) || null)
+    expect(await hasPins()).toBe(false)
   })
 
   it('tells the subscribers when a message is pinned', async () => {

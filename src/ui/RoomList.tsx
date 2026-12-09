@@ -38,8 +38,10 @@ import {
   splitShownUnread
 } from '@/domain/readState'
 import {
+  canBeEmpty,
   FOLDER_VIEW,
   folderView,
+  hasRoomsLeftToLoad,
   isInView,
   type RoomListView
 } from '@/domain/roomListView'
@@ -103,7 +105,9 @@ import { useCollapsingHeader } from './useCollapsingHeader'
 import { typedContact, useGonePeers } from './useContactChoices'
 import { folderEditPath, folderLabel, useFolders } from './useFolders'
 import { useI18n } from './useI18n'
+import { useKeptView } from './useKeptView'
 import { useMyAssistantRoomId } from './useMyBot'
+import { useOpenRoomInView } from './useOpenRoomInView'
 import { useRoomDrafts } from './useRoomDrafts'
 
 const isFolderView = (view: RoomListView): view is `folder:${string}` =>
@@ -202,11 +206,7 @@ export function RoomList(): ReactElement {
   const location = useLocation()
   const backState = location.state as { folderCreated?: string } | null
   // Back from « Create folder »: its chip chosen, and said (D326)
-  const [view, setView] = useState<RoomListView>(
-    backState?.folderCreated
-      ? (`${FOLDER_VIEW}${backState.folderCreated}` as RoomListView)
-      : 'all'
-  )
+  const [view, setView] = useKeptView(accountKey, backState?.folderCreated)
   // Read again when a conversation gains or loses its draft (#1359)
   const draftOf = useRoomDrafts(selectedId)
   // The compact view of the settings: smaller avatars, tighter rows
@@ -233,7 +233,7 @@ export function RoomList(): ReactElement {
   const [folderToDelete, setFolderToDelete] = useState<ChatFolder>()
   useFolderCreatedToast(backState?.folderCreated)
   const [folderMenu, setFolderMenu] = useState<
-    { folder: ChatFolder; anchor: HTMLElement } | undefined
+    { folder: ChatFolder; anchor: HTMLElement; isContext: boolean } | undefined
   >()
   // The people in each voice room, and the press on its row (D61)
   const voiceCalls = useVoiceCalls(
@@ -253,6 +253,7 @@ export function RoomList(): ReactElement {
   const { data: progress } = useQuery(roomListProgressQuery(app, accountKey))
   const isSyncing =
     syncState === 'initial' || (progress?.shown === 0 && progress.total > 0)
+  const hasMoreToLoad = hasRoomsLeftToLoad(progress)
 
   // A folder deleted, or a built-in hidden, gives way to « All »
   const shownView: RoomListView = folders.some(
@@ -716,6 +717,16 @@ export function RoomList(): ReactElement {
   const selectedSpaceId = arranged.spaces.find(node =>
     inSpace(node).some(entry => entry.room.id === selectedId)
   )?.item.room.id
+  useOpenRoomInView({
+    selectedId,
+    selectedSpaceId,
+    entries,
+    view: shownView,
+    folders,
+    showAll: () => {
+      setView('all')
+    }
+  })
   const roomSections: {
     /** None for the list of the Figma mockups: one list, no titles */
     title?: string
@@ -771,11 +782,19 @@ export function RoomList(): ReactElement {
               title: t('rooms.favourites'),
               rows: pinnedRows
             },
-            // The rooms with new messages first; a channel of a space
-            // stays under its space (D261)
+            // The rooms with new messages first; a channel of a space shows
+            // there on its own row and stays under its space as well (#1591)
             {
               title: t('rooms.new'),
-              rows: [...arranged.channels, ...arranged.directs]
+              rows: [
+                ...arranged.channels,
+                ...arranged.directs,
+                ...arranged.spaces
+                  .flatMap(inSpace)
+                  .filter(
+                    entry => !entry.room.isSpace && entry.tag !== 'favourite'
+                  )
+              ]
                 .filter(isNew)
                 .sort(
                   (first, then) =>
@@ -924,7 +943,10 @@ export function RoomList(): ReactElement {
       )
     })
   })
+  // Rooms still to load may be the ones this view wants: not empty yet. A
+  // search stays final, it reads the whole index.
   const isEmpty =
+    canBeEmpty(needle, hasMoreToLoad) &&
     visible.length === 0 &&
     contactSection.rows.length === 0 &&
     messageRows.length === 0 &&
@@ -1023,8 +1045,8 @@ export function RoomList(): ReactElement {
             color: folder.color,
             // The name of a folder of the user stays out of its id (D404)
             ...(folder.builtin ? {} : { 'data-testid': 'room-view-folder' }),
-            onContextMenu: (anchor: HTMLElement) => {
-              setFolderMenu({ folder, anchor })
+            onContextMenu: (anchor: HTMLElement, isContext: boolean) => {
+              setFolderMenu({ folder, anchor, isContext })
             }
           }))
         ]}
@@ -1043,6 +1065,9 @@ export function RoomList(): ReactElement {
       {selected ? (
         <RoomSelectionBar
           roomIds={[...selected]}
+          spaceIds={entries
+            .filter(entry => entry.room.isSpace && selected.has(entry.room.id))
+            .map(entry => entry.room.id)}
           allMuted={
             selected.size > 0 &&
             entries
@@ -1100,6 +1125,8 @@ export function RoomList(): ReactElement {
         <Menu
           open
           anchorEl={folderMenu.anchor}
+          // A right click: just there; from the « ⋮ » it keeps its motion (D633)
+          transitionDuration={folderMenu.isContext ? 0 : undefined}
           onClose={() => {
             setFolderMenu(undefined)
           }}
@@ -1237,7 +1264,7 @@ export function RoomList(): ReactElement {
         {/* After the lists: a list holds list items only. Past the rooms the
             list loads by itself, 80 % of the scroll or this line in view
             loads the next ones, in every view */}
-        {!isSyncing && progress && progress.shown < progress.total ? (
+        {!isSyncing && progress && hasMoreToLoad ? (
           <ListFooter
             data-testid="room-list-more"
             text={t('rooms.loadingMore', {

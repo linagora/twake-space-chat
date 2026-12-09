@@ -127,7 +127,7 @@ export function PinnedBanner({
           py: 0.25,
           gap: 1.5,
           borderRadius: '12px',
-          textAlign: 'left',
+          textAlign: 'start',
           [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } },
           '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
         }}
@@ -144,6 +144,7 @@ export function PinnedBanner({
           <Box sx={{ overflow: 'hidden' }}>
             <Box
               key={lineKey}
+              dir="auto"
               sx={{
                 color: 'text.primary',
                 overflow: 'hidden',
@@ -194,6 +195,32 @@ export function PinnedBanner({
           {menu.content}
         </Menu>
       ) : null}
+    </Box>
+  )
+}
+
+/**
+ * The place of the banner before its pins are known: the same bar and button
+ * boxes around two empty lines, so it has the height of the real one. Inert:
+ * no button, no focus, nothing for a screen reader. Used by: PinnedBar.
+ */
+export function PinnedBannerPlaceholder(): ReactElement {
+  return (
+    <Box
+      aria-hidden
+      data-testid="pinned-banner"
+      sx={{
+        px: 2,
+        py: 0.5,
+        borderBottom: 1,
+        borderColor: 'divider',
+        backgroundColor: 'background.paper'
+      }}
+    >
+      <Box sx={{ px: 1, py: 0.25, typography: 'body2' }}>
+        <Box>&nbsp;</Box>
+        <Box>&nbsp;</Box>
+      </Box>
     </Box>
   )
 }

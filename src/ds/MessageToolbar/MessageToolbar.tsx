@@ -72,6 +72,27 @@ export const KEY_STEPS: Record<
   End: (_index, count) => count - 1
 }
 
+/**
+ * The arrows, Home and End move the keyboard between the buttons of the pill
+ * beside a message (Reply, « … »), as in a toolbar. A key from a menu opened
+ * from it (a portal, which React still bubbles here) is left alone.
+ *
+ * Used by: MessageBubble, on the place of the toolbar.
+ */
+export function moveAmongButtons(event: KeyboardEvent<HTMLElement>): void {
+  const step = KEY_STEPS[event.key]
+  if (!step || hasCommandModifier(event)) return
+  const buttons = Array.from(
+    event.currentTarget.querySelectorAll<HTMLElement>('button')
+  )
+  const index = buttons.indexOf(event.target as HTMLElement)
+  if (index < 0) return
+  event.preventDefault()
+  // The arrows of the toolbar are not those of the timeline
+  event.stopPropagation()
+  buttons[step(index, buttons.length)]?.focus()
+}
+
 export type HoverAlign = 'left' | 'right' | 'bubble' | 'safe-bubble'
 
 /** A ref to the box of the bubble of a message, which `MessageBubble`
@@ -326,7 +347,7 @@ function Submenu({
         sx={{
           p: 0.5,
           borderRadius: '16px',
-          maxHeight: '50vh',
+          maxHeight: '50dvh',
           overflowY: 'auto'
         }}
       >
@@ -688,7 +709,12 @@ function MenuCards({
             theme.vars.palette.background.paper,
             0.8
           ),
-          backdropFilter: 'blur(8px)'
+          backdropFilter: 'blur(8px)',
+          // Asked for less transparency: opaque, nothing blurred behind it
+          '@media (prefers-reduced-transparency: reduce)': {
+            backgroundColor: theme.vars.palette.background.paper,
+            backdropFilter: 'none'
+          }
         })}
       >
         {header}
@@ -736,6 +762,7 @@ export function MessageToolbarMenu({
   placement = 'above',
   align = 'right',
   point,
+  isInstant = false,
   disableRestoreFocus
 }: {
   /** Of the list of items, for the `aria-controls` of its button. */
@@ -745,6 +772,8 @@ export function MessageToolbarMenu({
   anchor: HTMLElement | null
   /** Opens at the pointer (right click) rather than at `anchor`. */
   point?: { top: number; left: number } | null
+  /** Opens with no motion, as at a right click, though anchored. */
+  isInstant?: boolean
   /** The toolbar of the quick actions, above the items. */
   header?: ReactNode
   items: readonly MessageToolbarMenuItem[]
@@ -770,7 +799,7 @@ export function MessageToolbarMenu({
       onClose={onClose}
       // At a right click (or the menu key) it is just there, as a context
       // menu; from its « … » it opens quickly and closes at once (D633)
-      transitionDuration={point ? 0 : MENU_TIMEOUT}
+      transitionDuration={point || isInstant ? 0 : MENU_TIMEOUT}
       disableRestoreFocus={disableRestoreFocus}
       // Without a toolbar the keyboard starts on the first item, once the
       // popover has entered, as Menu of MUI does: a focus set on mount is

@@ -124,6 +124,12 @@ export interface AnalyticsConsentContent {
   at: string
 }
 
+/**
+ * Profile field (MSC4133, spec v1.16): `true` while Do not disturb is on
+ * (D652, D893), absent otherwise. Read by: the others, for the moon.
+ */
+export const DO_NOT_DISTURB_PROFILE_FIELD = 'app.twake.chat.do_not_disturb'
+
 /* ------------------------------- room state ------------------------------- */
 
 /** State, key ''. Its owner turned the GIFs off (D146). */
@@ -321,6 +327,8 @@ export const STORAGE_KEYS = {
   shortcuts: 'twake-chat.shortcuts',
   foldedSpaces: 'twake-chat.folded-spaces',
   foldedSections: 'twake-chat.folded-sections',
+  /** The chip of the room list chosen in this tab, per account: `all`, a built-in or `folder:<name>` (sessionStorage). */
+  roomListView: 'twake-chat.room-list-view',
   driveReopen: 'twake-chat.drive-reopen',
   question: 'twake-chat.question',
   answered: 'twake-chat.answered:',
@@ -337,6 +345,8 @@ export const STORAGE_KEYS = {
   recentEmojis: 'twake-chat.recent-emojis',
   personalized: 'twake-chat.personalized',
   seenDevices: 'twake-chat.seenDevices:',
+  /** The « verify this device » banner was closed, per account: `'true'`. */
+  verifyBannerDismissed: 'twake-chat.verify-banner-dismissed:',
   /** One per kind of device: what a call starts on (D573). */
   callDevice: 'twake-chat.call-device.',
   /**

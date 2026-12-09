@@ -18,6 +18,7 @@ import { ACCESSIBLE_THEME } from '@/app/theme'
 import { type AnnouncedMeeting } from '@/domain/meeting'
 import { type RoomInfo } from '@/domain/message'
 import { aMessage, aRoom } from '@/test/builders'
+import { hoverOn } from '@/test/engageMessage'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryMeetingScheduler } from '@/test/fakes/InMemoryMeetingScheduler'
@@ -163,6 +164,8 @@ async function openMenuOf(text: string): Promise<HTMLElement> {
     candidate.textContent.includes(text)
   )
   if (!message) throw new Error(`No message « ${text} »`)
+  // The toolbar is mounted for the message the pointer is on
+  hoverOn(message)
   fireEvent.click(within(message).getByTestId('message-more'))
   return screen.findByRole('menu')
 }

@@ -98,3 +98,22 @@ describe('a hostile message of unclosed openers', () => {
     expect(plain).toBe(text)
   })
 })
+
+describe('a preview of nested lists', () => {
+  it('takes the marker off an indented item, spaces or tab, bullet or number', () => {
+    expect(toPlainText('- a\n  - b\n\t1. c\n    * d\n   2) e')).toBe(
+      'a\nb\nc\nd\ne'
+    )
+  })
+
+  it('keeps the marks of an indented item', () => {
+    expect(parseInlineMarkdown('- a\n  - **b**')).toEqual([
+      { text: 'a\n' },
+      { text: 'b', bold: true }
+    ])
+  })
+
+  it('keeps an indented line without a marker as its text', () => {
+    expect(toPlainText('- a\n  more of a')).toBe('a\nmore of a')
+  })
+})

@@ -48,6 +48,7 @@ import {
   setUpChatPaneSpec,
   typeInto
 } from '@/test/chatPaneSpec'
+import { hoverOn } from '@/test/engageMessage'
 import { type InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryPresence } from '@/test/fakes/InMemoryPresence'
 import { formatShortDate } from '@/ui/format'
@@ -110,6 +111,68 @@ describe('ChatPane', () => {
       // No status nor presence known: the line under the name stays empty
       expect(screen.getByTestId('pane-subtitle').textContent).toBe('')
       expect(screen.queryByText(/info\.members/)).toBeNull()
+    })
+
+    // Emil audit, 2026-12-03 (layout-shift): the status and the presence
+    // are read after the header shows; D466 gives a direct message its
+    // `status · presence` line whatever it holds, so the line keeps its
+    // height from the first render, whether or not something comes
+    it('keeps the height of the line under the name of a direct message while nothing is known of the person', async () => {
+      renderPane(DIRECT)
+
+      await opened('Peer')
+      const line = screen.getByTestId('pane-subtitle')
+      expect(line.textContent).toBe('')
+      expect(parseFloat(getComputedStyle(line).minHeight) || 0).toBeGreaterThan(
+        0
+      )
+    })
+
+    // Emil audit, 2026-12-03 (layout-shift): the ids of the pins are in the
+    // state of the room, so the banner holds its place as soon as the
+    // messages show, before the pinned messages are fetched
+    describe('the pinned banner while the pins are being fetched', () => {
+      const said = aMessage({ id: '$said', text: 'the agenda' })
+      const other = aMessage({ id: '$other', text: 'hello there' })
+
+      it('is already there once the messages show, when the room has pins', async () => {
+        renderPane({
+          room: channel(),
+          info: anInfo(),
+          messages: [said, other],
+          pinnedIds: ['$said'],
+          isPinsPending: true
+        })
+
+        await screen.findByText('hello there')
+        expect(screen.getByTestId('pinned-banner')).toBeTruthy()
+      })
+
+      it('reserves nothing when the room has no pins', async () => {
+        renderPane({
+          room: channel(),
+          info: anInfo(),
+          messages: [said, other],
+          isPinsPending: true
+        })
+
+        await screen.findByText('hello there')
+        expect(screen.queryByTestId('pinned-banner')).toBeNull()
+      })
+
+      it('goes away once the pins answer when none of them can be read', async () => {
+        renderPane({
+          room: channel(),
+          info: anInfo(),
+          messages: [other],
+          pinnedIds: ['$gone']
+        })
+
+        await screen.findByText('hello there')
+        await waitFor(() => {
+          expect(screen.queryByTestId('pinned-banner')).toBeNull()
+        })
+      })
     })
 
     // #1297, D761: the person of the open direct message is read every
@@ -485,7 +548,9 @@ describe('ChatPane', () => {
         })
 
         await screen.findByTestId('space-open-info')
-        expect(screen.getByText(kind)).toBeTruthy()
+        // « Public · 3 members · 2 channels »: the dot stays with the item
+        // before it, so that the line wraps between items (SpaceCard)
+        expect(screen.getByText(`${kind} ·`)).toBeTruthy()
       }
     )
 
@@ -2200,6 +2265,7 @@ describe('the toasts of the messages', () => {
       messages: [aMessage({ id: '$1', text: 'hello there' })]
     })
     await screen.findByText('hello there')
+    hoverOn(await screen.findByTestId('message'))
     fireEvent.click(await screen.findByTestId('message-more'))
     const item = await screen.findByTestId('message-copy-link')
     // The time of the toast is counted from here

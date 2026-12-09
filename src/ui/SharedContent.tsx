@@ -19,6 +19,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { LinkList, LinkRow } from '@/ds/LinkRow/LinkRow'
 import { MediaGrid, MediaTile } from '@/ds/MediaGrid/MediaGrid'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
+import { FileNameCut } from '@/ds/MiddleCut/MiddleCut'
 import { Stack } from '@/ds/Stack/Stack'
 import { OpenInFull } from '@/ds/icons'
 
@@ -132,6 +133,8 @@ function SharedMedia({
           onClose={closeMenu}
           anchorReference="anchorPosition"
           anchorPosition={menu}
+          // A right click: the menu is just there (D633)
+          transitionDuration={0}
           data-testid="shared-media-menu"
           slotProps={{ list: { 'aria-label': menu.item.attachment.name } }}
         >
@@ -272,7 +275,7 @@ export function SharedContent({
                 <Icon icon={File} size={16} />
               </ListItemIcon>
               <ListItemText
-                primary={item.attachment.name}
+                primary={<FileNameCut name={item.attachment.name} />}
                 secondary={[
                   item.senderName,
                   ...(item.attachment.size === null

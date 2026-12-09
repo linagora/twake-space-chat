@@ -98,6 +98,8 @@ interface Setup {
   permissions?: Partial<RoomPermissions>
   status?: string
   isOnline?: boolean
+  /** Away, with Do not disturb on (the moon, D652). */
+  isDoNotDisturb?: boolean
   contacts?: readonly Contact[]
   myBot?: boolean
   /**
@@ -161,6 +163,15 @@ function renderPanel(setup: Setup = {}): Rendered {
     presence.presences.set(userId, {
       isOnline: true,
       isAway: false,
+      isDoNotDisturb: false,
+      lastActiveAt: null
+    })
+  }
+  if (setup.isDoNotDisturb) {
+    presence.presences.set(userId, {
+      isOnline: false,
+      isAway: true,
+      isDoNotDisturb: true,
       lastActiveAt: null
     })
   }
@@ -390,6 +401,20 @@ describe('Profile of an author in a group', () => {
     expect(
       (await within(panel).findByTestId('profile-presence')).textContent
     ).toBe('profile.online')
+  })
+
+  it('says Do not disturb under the name of a person who has it on, with the moon on the avatar', async () => {
+    renderPanel({ isDoNotDisturb: true })
+
+    const panel = await shown()
+    expect(
+      (await within(panel).findByTestId('profile-presence')).textContent
+    ).toBe('status.dnd')
+    expect(
+      (await within(panel).findAllByTestId('presence-dot'))
+        .at(0)
+        ?.getAttribute('data-state')
+    ).toBe('dnd')
   })
 
   // No « More » tile on the profile of a member (D646)

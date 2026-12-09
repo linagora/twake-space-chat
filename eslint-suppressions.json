@@ -70,7 +70,7 @@
       "count": 1
     },
     "no-restricted-syntax": {
-      "count": 24
+      "count": 23
     }
   },
   "src/adapters/matrix/MatrixMessageSender.ts": {
@@ -568,11 +568,6 @@
       "count": 1
     }
   },
-  "src/ui/IdentityLines.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
   "src/ui/ImageAlbum.tsx": {
     "complexity": {
       "count": 2
@@ -797,6 +792,11 @@
     }
   },
   "src/ui/useDrivePicker.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "src/ui/useIdentityLines.ts": {
     "react-hooks/exhaustive-deps": {
       "count": 1
     }

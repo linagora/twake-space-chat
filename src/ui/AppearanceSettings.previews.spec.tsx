@@ -314,6 +314,37 @@ describe('« Messages »', () => {
     expect(ownOf(preview, false).getAttribute('data-align')).toBe('start')
   })
 
+  it('draws both messages of « All on the left » as flat rows, none with a bubble or a tail', async () => {
+    renderSettings()
+    await screen.findByTestId('composer-style-new')
+
+    const preview = previewOf('align-left', 'align-preview')
+
+    for (const own of [true, false]) {
+      const message = ownOf(preview, own)
+      expect(
+        message.querySelector('[data-message]')?.getAttribute('data-flat')
+      ).toBe('true')
+      expect(within(message).queryByTestId('message-bubble')).toBeNull()
+      expect(within(message).queryByTestId('bubble-tail')).toBeNull()
+    }
+  })
+
+  it('draws both messages of « Mine on the right » as bubbles', async () => {
+    renderSettings()
+    await screen.findByTestId('composer-style-new')
+
+    const preview = previewOf('align-own-right', 'align-preview')
+
+    for (const own of [true, false]) {
+      const message = ownOf(preview, own)
+      expect(
+        message.querySelector('[data-message]')?.getAttribute('data-flat')
+      ).toBeNull()
+      expect(within(message).getByTestId('message-bubble')).toBeTruthy()
+    }
+  })
+
   it('chooses and saves the card on a click on its preview, and counts it', async () => {
     const { analytics } = renderSettings()
     await screen.findByTestId('composer-style-new')

@@ -1,7 +1,9 @@
 /** @jest-environment jsdom */
 // D533 (performance): off-screen messages are skipped at an estimate of 64 px.
-// Safari 18.2 to 18.4 puts the remembered size back without the page zoom, so
-// messages of varying height tremble: there the skipping is off.
+// Paint containment (which `content-visibility: auto` brings) clips the quick
+// reactions shown above the top of the row. Chromium and Firefox widen the clip
+// with `overflow-clip-margin`; WebKit (every Safari) has none, so there a
+// message is never skipped and keeps layout and style containment only.
 import { renderWithTheme } from '@/test/renderWithTheme'
 import {
   CHROMIUM,
@@ -30,35 +32,38 @@ const rowOf = (): Element => {
 }
 
 describe('MessageBubble, off-screen skipping', () => {
-  it('skips the message off screen at 64 px outside an affected WebKit', () => {
+  it('skips the message off screen at 64 px where overflow-clip-margin is known', () => {
     expect(skippingOf(rowOf(), CHROMIUM)).toMatchObject({
       contentVisibility: 'auto',
       containIntrinsicSize: 'auto 64px'
     })
   })
 
-  it('draws the message whole, never skipped, in an affected WebKit', () => {
-    expect(skippingOf(rowOf(), SAFARI_18_3).contentVisibility).toBe('visible')
+  it.each([
+    ['Safari 18.3', SAFARI_18_3],
+    ['Safari 26', SAFARI_26]
+  ])('draws the message whole, never skipped, in %s', (_name, engine) => {
+    expect(skippingOf(rowOf(), engine).contentVisibility).toBe('visible')
   })
 
-  it('names the affected WebKit by CSS alone, with one @supports rule', () => {
+  it('names that engine by CSS alone, with one @supports rule', () => {
     expect(skippingOf(rowOf(), CHROMIUM).supportsConditions).toEqual([
-      '(font: -apple-system-body) and (content-visibility: auto) and (not (anchor-name: --a))'
+      '(content-visibility: auto) and (not (overflow-clip-margin: 1px))'
     ])
   })
 
-  // `content-visibility: auto` also gives layout, style and paint containment
-  // (stacking context, whole-pixel placement, clip: D492, D410): turning the
-  // skipping off must not lose it.
-  it('keeps layout, style and paint containment of the message in an affected WebKit', () => {
-    expect(containKeywords(skippingOf(rowOf(), SAFARI_18_3).contain)).toEqual([
+  // No paint containment there: it would clip the quick reactions.
+  it.each([
+    ['Safari 18.3', SAFARI_18_3],
+    ['Safari 26', SAFARI_26]
+  ])('keeps layout and style containment, no paint, in %s', (_name, engine) => {
+    expect(containKeywords(skippingOf(rowOf(), engine).contain)).toEqual([
       'layout',
-      'paint',
       'style'
     ])
   })
 
-  it('declares no containment of its own of the message elsewhere', () => {
+  it('declares no containment of its own of the message where overflow-clip-margin is known', () => {
     expect(skippingOf(rowOf(), CHROMIUM).contain).toBe('')
   })
 
@@ -66,12 +71,5 @@ describe('MessageBubble, off-screen skipping', () => {
   // clip what overflows (the quick reactions) and make it unclickable.
   it('declares no containment in a WebKit that knows no content-visibility', () => {
     expect(skippingOf(rowOf(), SAFARI_17).contain).toBe('')
-  })
-
-  it('keeps the skipping in a WebKit that knows anchor-name', () => {
-    expect(skippingOf(rowOf(), SAFARI_26)).toMatchObject({
-      contentVisibility: 'auto',
-      contain: ''
-    })
   })
 })

@@ -1,11 +1,13 @@
-// Local design system: what a space shows in place of a conversation, as the
-// mockup of Twake Chat draws it: its picture, its name, who may come in, what
-// it is for, and its actions. Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+// Local design system: the page of a space, laid out as a list in one column
+// (the name is kept from the card it replaced): its picture, name, who may
+// come in, what it is for and its actions on top, its sections of channels
+// under them. Candidate for twake-ui.
+import { Fragment, type ReactElement, type ReactNode } from 'react'
 
 import { Globe, Icon, Lock } from '@linagora/twake-icons'
-import { Box, Typography } from '@linagora/twake-mui'
+import { Box, Button, Typography } from '@linagora/twake-mui'
 
+import { CANNOT_HOVER } from '../hover'
 import { clampLines } from '../text'
 
 export function SpaceCard({
@@ -13,8 +15,9 @@ export function SpaceCard({
   name,
   kind,
   isOpenToAll,
-  members,
+  stats,
   description,
+  addDescription,
   actions,
   children
 }: {
@@ -24,72 +27,132 @@ export function SpaceCard({
   kind: string
   /** Anyone may join: a globe in place of the lock. */
   isOpenToAll: boolean
-  /** « 5 members ». */
-  members: string
+  /** « 5 members · 3 channels ». */
+  stats: string
   description?: string | null
-  /** The buttons under the description. */
+  /** In place of a missing description: the way to write one, when allowed. */
+  addDescription?: { label: string; onClick: () => void }
+  /** The buttons on the right of the header, under it when narrow. */
   actions: ReactNode
-  /** Under the actions, across the card: its channels. */
+  /** Under the header: the sections of channels. */
   children?: ReactNode
 }): ReactElement {
   return (
-    <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+    <Box
+      data-testid="space-landing"
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 2,
+        width: '100%',
+        maxWidth: 720,
+        mx: 'auto',
+        // No side padding: the sections' panels carry their own `mx: 2`, the
+        // header takes the same
+        py: 3,
+        boxSizing: 'border-box'
+      }}
+    >
       <Box
-        data-testid="space-landing"
         sx={{
           display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 1.5,
-          width: '100%',
-          maxWidth: 420,
-          p: 4,
-          borderRadius: '16px',
-          textAlign: 'center',
-          backgroundColor: 'background.paper'
+          flexWrap: 'wrap',
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          gap: 2,
+          px: 2
         }}
       >
-        {avatar}
-        {/* Two lines at most, a long word broken anywhere; whole in its tip */}
-        <Typography
-          variant="h4"
-          component="h2"
-          title={name}
-          sx={{ fontWeight: 700, ...clampLines(2) }}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 2,
+            flex: '1 1 280px',
+            minWidth: 0
+          }}
         >
-          {name}
-        </Typography>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Icon icon={isOpenToAll ? Globe : Lock} size={16} />
-          <Typography variant="body2">
-            <Box component="span" sx={{ fontWeight: 700 }}>
-              {kind}
-            </Box>{' '}
-            <Box component="span" sx={{ color: 'text.secondary' }}>
-              {members}
+          <Box sx={{ flexShrink: 0 }}>{avatar}</Box>
+          <Box sx={{ minWidth: 0 }}>
+            {/* Two lines at most, a long word broken anywhere; whole in its tip */}
+            <Typography
+              variant="h4"
+              component="h2"
+              title={name}
+              sx={{ fontWeight: 700, ...clampLines(2) }}
+            >
+              {name}
+            </Typography>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 1,
+                mt: 0.5
+              }}
+            >
+              <Box sx={{ mt: 0.25, display: 'flex', flexShrink: 0 }}>
+                <Icon icon={isOpenToAll ? Globe : Lock} size={16} />
+              </Box>
+              {/* Wraps between the items, at a « · », never inside one */}
+              {/* minWidth 0: a flex item grows to its content otherwise, and the line never wraps */}
+              <Typography variant="body2" sx={{ minWidth: 0 }}>
+                {[kind, ...stats.split(' · ')].map((item, index, items) => (
+                  <Fragment key={item}>
+                    <Box
+                      component="span"
+                      sx={{
+                        whiteSpace: 'nowrap',
+                        ...(index === 0
+                          ? { fontWeight: 700 }
+                          : { color: 'text.secondary' })
+                      }}
+                    >
+                      {index < items.length - 1 ? `${item} ·` : item}
+                    </Box>
+                    {/* The space is outside the nowrap span: it is the break */}{' '}
+                  </Fragment>
+                ))}
+              </Typography>
             </Box>
-          </Typography>
+            {description ? (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                {description}
+              </Typography>
+            ) : addDescription ? (
+              <Button
+                size="small"
+                data-testid="space-add-description"
+                // Text starts on the left edge of the name: the button's own
+                // left padding pulled back. twake-mui gives a small text
+                // button `padding: 8px 16px` (overrides.js, MuiButton), i.e.
+                // spacing 2. On touch the faked hover would
+                // leave a pill: none
+                sx={{
+                  ml: -2,
+                  '&:hover': {
+                    [CANNOT_HOVER]: { backgroundColor: 'transparent' }
+                  }
+                }}
+                onClick={addDescription.onClick}
+              >
+                {addDescription.label}
+              </Button>
+            ) : null}
+          </Box>
         </Box>
-        {description ? (
-          <Typography variant="body2" color="text.secondary">
-            {description}
-          </Typography>
-        ) : null}
         <Box
           sx={{
             display: 'flex',
             flexWrap: 'wrap',
-            justifyContent: 'center',
             alignItems: 'center',
             gap: 1
           }}
         >
           {actions}
         </Box>
-        {children ? (
-          <Box sx={{ width: '100%', textAlign: 'start' }}>{children}</Box>
-        ) : null}
       </Box>
+      {children}
     </Box>
   )
 }

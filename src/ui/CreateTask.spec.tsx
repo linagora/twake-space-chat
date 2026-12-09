@@ -28,6 +28,7 @@ import { type RoomInfo } from '@/domain/message'
 import { type Message } from '@/domain/message'
 import { messageLink } from '@/domain/permalink'
 import { aMessage, aRoom } from '@/test/builders'
+import { hoverOn } from '@/test/engageMessage'
 import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
@@ -192,6 +193,8 @@ const settle = (): Promise<void> =>
 
 /** The menu of the « … » of the message, open. */
 async function openMenu(): Promise<void> {
+  // The toolbar is mounted for the message the pointer is on
+  hoverOn(await screen.findByTestId('message'))
   const more = await screen.findByTestId('message-more')
   // The assistant of the user is read by then
   await settle()
@@ -327,6 +330,7 @@ describe('« Create a task » on a message', () => {
       renderPane({ message, bot: BOT })
       await settle()
 
+      hoverOn(await screen.findByTestId('message'))
       const more = screen.queryByTestId('message-more')
       if (more) fireEvent.click(more, { detail: 1 })
       await settle()
@@ -840,6 +844,48 @@ describe('« Create a task » on a message', () => {
 
       await waitFor(() => {
         expect(linkTo(TAB)).toBe(true)
+      })
+    })
+
+    // The default Snackbar of twake-mui hides after 2 s: the link would go
+    // before it is read. Through the toast host it stays until closed (D636).
+    it('keeps the link to Tasks past the 2 s of a default toast', async () => {
+      stubTabs(true)
+      renderPane({
+        creator: new InMemoryTaskCreator({
+          isSignedIn: false,
+          signIn: 'fails'
+        })
+      })
+      await chooseCreateTask()
+      await waitFor(() => {
+        expect(linkTo(TAB)).toBe(true)
+      })
+
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 2400))
+      })
+
+      expect(linkTo(TAB)).toBe(true)
+    })
+
+    it('lets the user close the notice of the refused tab', async () => {
+      stubTabs(true)
+      renderPane({
+        creator: new InMemoryTaskCreator({
+          isSignedIn: false,
+          signIn: 'fails'
+        })
+      })
+      await chooseCreateTask()
+      await waitFor(() => {
+        expect(linkTo(TAB)).toBe(true)
+      })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+      await waitFor(() => {
+        expect(linkTo(TAB)).toBe(false)
       })
     })
   })

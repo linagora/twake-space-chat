@@ -5,7 +5,7 @@
 // quoted author in bold (Clément, 2026-12-02, reverses the part of D861 that
 // hid the name); « Reply to {name} » stays for screen readers.
 import { type Theme } from '@mui/material/styles'
-import { type ReactElement } from 'react'
+import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, ButtonBase, useTheme } from '@linagora/twake-mui'
 
@@ -23,6 +23,8 @@ export interface Quote {
   /** The words around the name (« Reply to »), for screen readers alone. */
   lead?: string
   trail?: string
+  /** « All on the left »: the small avatar of the quoted author, drawn by the caller. */
+  avatar?: ReactNode
   /** Goes to the message answered; without it, the quote is no button. */
   onClick?: () => void
 }
@@ -84,8 +86,7 @@ export function bubbleUnderQuote(
  *
  * @param indent The place of the avatar at the start of the line, in px.
  * @param isFlat No overlap: the message has no bubble to lay over the ghost
- * (emoji only).
- */
+ * (emoji only). */
 export function ReplyQuote({
   quote: { author, text, lead, trail, onClick },
   onRight,
@@ -151,8 +152,8 @@ export function ReplyQuote({
             pb: `${String(isFlat ? FLAT_FOOT : FOOT)}px`,
             borderRadius: '16px',
             backgroundColor: theme.alpha(palette.background.paper, 0.7),
-            // Paper on paper (Twake Space, a thread, no wallpaper): the line
-            // shows the ghost
+            // Paper on paper (Twake Space, a thread, no wallpaper): the
+            // line shows the ghost
             outline: `1px solid ${palette.divider}`,
             outlineOffset: '-1px',
             fontSize: rem(13),

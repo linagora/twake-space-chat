@@ -44,6 +44,7 @@ import {
 import { readMainState } from './readMainState'
 import {
   fetchLastMessage,
+  findLastActivityTs,
   findLastMessage,
   findLastReactionToMe,
   hasHistoryBeyond,
@@ -269,7 +270,10 @@ export class MatrixRoomListReader implements RoomList {
             },
             // The last message, else the creation: never a state event, which
             // a bridge rewrites in bursts and would reorder the list for nothing
-            lastActivityAt: lastEvent?.getTs() ?? snapshot.room.createdAt ?? 0,
+            lastActivityAt:
+              (room && findLastActivityTs(room, lastEvent, this.#isIgnored)) ??
+              snapshot.room.createdAt ??
+              0,
             // The line under the name of the room in the list
             lastMessage:
               room && lastEvent

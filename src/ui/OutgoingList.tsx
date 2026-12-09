@@ -4,6 +4,7 @@ import { computeAttachmentKind, inferMimeType } from '@/domain/attachment'
 import { fitPreview } from '@/domain/format'
 import { OutgoingAttachment } from '@/ds/OutgoingAttachment/OutgoingAttachment'
 
+import { useDisplayPreferences } from './displayPreferences'
 import { formatFileSize } from './format'
 import { type OutgoingFile } from './outgoingFiles'
 import { useI18n } from './useI18n'
@@ -33,6 +34,7 @@ export function OutgoingList({
   onDiscard: (entry: OutgoingFile) => void
 }): ReactElement {
   const { t, lang } = useI18n()
+  const display = useDisplayPreferences()
   return (
     <>
       {entries.map(entry => {
@@ -44,6 +46,7 @@ export function OutgoingList({
             kind={kind === 'image' || kind === 'video' ? kind : 'file'}
             src={previewUrl}
             {...fitPreview(entry.dimensions ?? null, PREVIEW_SIDE)}
+            isStart={display.bubbleAlign === 'left'}
             name={file.name}
             sizeLabel={formatFileSize(file.size, lang)}
             progress={entry.id === currentId ? progress : null}

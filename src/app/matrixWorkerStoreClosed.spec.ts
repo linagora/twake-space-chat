@@ -1,4 +1,5 @@
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
+import { type StoreKeySource } from '@/adapters/matrix/storeKey'
 import { type DiagnosticContext } from '@/application/ports/Diagnostics'
 
 import {
@@ -44,6 +45,9 @@ interface FakeClient {
 }
 // What the worker sent the tab to report, in order
 let tabReports: [Error, DiagnosticContext][] = []
+// What the worker gave each start, and what it asked the tab for the key
+let startOptions: { storeKey: StoreKeySource }[] = []
+let tabKeyCalls: [string, unknown][] = []
 // Every client started, in order
 let clients: FakeClient[] = []
 let lockHolders = new Map<string, () => void>()
@@ -79,7 +83,11 @@ const port: { served: ((target: string) => object | undefined) | null } = {
 
 jest.mock('./matrixSession', () => ({
   openDeviceSearchIndex: () => Promise.resolve({}),
-  startMatrixServices: (each: MatrixCredentials) => {
+  startMatrixServices: (
+    each: MatrixCredentials,
+    options: { storeKey: StoreKeySource }
+  ) => {
+    startOptions.push(options)
     const syncListeners = new Set<(cause: string) => void>()
     const client: FakeClient = {
       userId: each.userId,
@@ -141,6 +149,14 @@ jest.mock('./rpc', () => ({
     port.served = serve
     return {
       remote: () => ({
+        readStoreKey: (device: unknown) => {
+          tabKeyCalls.push(['read', device])
+          return Promise.resolve(null)
+        },
+        createStoreKey: (device: unknown) => {
+          tabKeyCalls.push(['create', device])
+          return Promise.resolve(null)
+        },
         report: (error: Error, context: DiagnosticContext) => {
           tabReports.push([error, context])
           return Promise.resolve()
@@ -173,6 +189,8 @@ interface Worker {
 async function workerWith(...accounts: MatrixCredentials[]): Promise<Worker> {
   jest.resetModules()
   clients = []
+  startOptions = []
+  tabKeyCalls = []
   lockHolders = new Map()
   lateRelease = null
   losses = []
@@ -215,6 +233,20 @@ async function workerWith(...accounts: MatrixCredentials[]): Promise<Worker> {
 const START = { liveKitUrl: null }
 
 describe('the shared worker whose keys store the browser closed', () => {
+  // D899: Safari keeps no key in a shared worker, the page holds it
+  it('reads and makes the key of the store through the tab that started it', async () => {
+    const worker = await workerWith()
+    await worker.control.start(A, START)
+
+    await startOptions[0]?.storeKey.read()
+    await startOptions[0]?.storeKey.create()
+
+    expect(tabKeyCalls).toEqual([
+      ['read', expect.objectContaining({ userId: A.userId })],
+      ['create', expect.objectContaining({ userId: A.userId })]
+    ])
+  })
+
   it('tells its tabs for each account it runs', async () => {
     const worker = await workerWith(A, B)
 

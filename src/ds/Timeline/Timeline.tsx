@@ -24,6 +24,16 @@ import { type FloatingAction, FloatingButtons } from './FloatingButtons'
 // above the last message still reads it
 const AT_BOTTOM_PX = 16
 
+// Messages fade out over this height above the composer, instead of being cut
+// by a hard edge that reads as a line
+const EDGE_FADE_PX = 16
+
+/** Marks the list `data-faded` while it is not at its very bottom (no render). */
+function markFaded(element: HTMLElement): void {
+  const below = element.scrollHeight - element.scrollTop - element.clientHeight
+  element.toggleAttribute('data-faded', below > 1)
+}
+
 export interface TimelineProps {
   /** « Messages », with how to move: for screen readers. */
   label: string
@@ -234,13 +244,16 @@ export function Timeline({
   return (
     // The button stays over the list, out of what scrolls
     <Box
-      sx={{
+      sx={theme => ({
         flex: 1,
         minHeight: 0,
         position: 'relative',
         display: isHidden ? 'none' : 'flex',
-        flexDirection: 'column'
-      }}
+        flexDirection: 'column',
+        // The mask of the scroller fades its own wallpaper too: this one,
+        // fixed like it, shows through the faded band
+        ...wallpaper(theme)
+      })}
     >
       <Box
         ref={scroller}
@@ -257,12 +270,18 @@ export function Timeline({
         onPointerDown={onPress}
         onScroll={event => {
           atBottom.current = followScroll(event.currentTarget, atBottom.current)
+          markFaded(event.currentTarget)
           onScroll?.(atBottom.current)
         }}
         sx={theme => ({
           flex: 1,
           minHeight: 0,
           overflowY: 'auto',
+          // Faded only while more lies below: at the very bottom nothing is
+          // cut, and the 8 px under the last message stay as they are
+          '&[data-faded]': {
+            maskImage: `linear-gradient(to bottom, #000 calc(100% - ${String(EDGE_FADE_PX)}px), transparent)`
+          },
           pt: 2,
           // As much as the top, so that a centred card stays in the middle
           pb: isCentered ? 2 : 0,

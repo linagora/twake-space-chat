@@ -1,46 +1,43 @@
-import { type ReactElement } from 'react'
+import { Button } from '@linagora/twake-mui'
 
-import { Button, Snackbar } from '@linagora/twake-mui'
+import { showToast } from './toasts'
 
 /**
- * The form of another Twake app one click away, when the browser refused the
- * tab that would have shown it.
+ * Tells, on the toast host (D636), that the browser refused the tab of
+ * another Twake app, with its link one click away. The link makes the toast
+ * stay until closed (WCAG 2.2.1), with its Close button.
  *
  * Used by: useScheduleMeeting, useCreateTask.
  */
-export function RefusedTabNotice({
+export function showRefusedTab({
   message,
   openLabel,
   testId,
   linkTestId,
-  url,
-  onClose
+  url
 }: {
   message: string
   openLabel: string
   testId: string
   linkTestId: string
   url: string
-  onClose: () => void
-}): ReactElement {
-  return (
-    <Snackbar
-      open
-      message={message}
-      data-testid={testId}
-      onClose={onClose}
-      action={
-        <Button
-          component="a"
-          href={url}
-          target="_blank"
-          rel="noopener"
-          data-testid={linkTestId}
-          onClick={onClose}
-        >
-          {openLabel}
-        </Button>
-      }
-    />
-  )
+}): void {
+  showToast({
+    message,
+    testId,
+    action: close => (
+      <Button
+        component="a"
+        href={url}
+        target="_blank"
+        rel="noopener"
+        size="small"
+        color="inherit"
+        data-testid={linkTestId}
+        onClick={close}
+      >
+        {openLabel}
+      </Button>
+    )
+  })
 }

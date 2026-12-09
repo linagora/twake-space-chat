@@ -8,10 +8,12 @@ import {
   List,
   ListItem,
   ListItemButton,
-  ListItemText
+  ListItemText,
+  Typography
 } from '@linagora/twake-mui'
 
 import { normalizeForSearch } from '@/domain/search'
+import { EmptyState } from '@/ds/EmptyState/EmptyState'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SearchField } from '@/ds/SearchField/SearchField'
@@ -23,7 +25,11 @@ import { ContactSections } from './ContactSections'
 import { useChatApp } from './chatAppContext'
 import { createBase, createPath, type CreateKind } from './createPath'
 import { roomListQuery } from './queries'
-import { useContactChoices, useRecentPeople } from './useContactChoices'
+import {
+  useContactChoices,
+  useIsAddressBookPending,
+  useRecentPeople
+} from './useContactChoices'
 import { useI18n } from './useI18n'
 
 /** What the page creates, its round primary icon as in the Figma (D187). */
@@ -79,6 +85,62 @@ function CreateKinds({ parent }: { parent?: string }): ReactElement {
 }
 
 /**
+ * The panda card of a user with nobody to talk to: names the full Matrix id,
+ * which the search turns into a row. Used by: CreatePage.
+ */
+function NoContactsCard(): ReactElement {
+  const { t } = useI18n()
+  return (
+    <EmptyState
+      isInline
+      data-testid="create-no-contacts"
+      image="/images/mascot-no-contacts.png"
+      title={t('create.noContacts.title')}
+    >
+      <Typography variant="body2" color="text.secondary">
+        {t('contacts.typeFullId')}
+      </Typography>
+    </EmptyState>
+  )
+}
+
+/**
+ * The error alert under the header when opening a direct chat failed: names
+ * the unknown account, the unreachable server, or says it failed.
+ * Used by: CreatePage.
+ */
+function OpenError({
+  message,
+  userId
+}: {
+  message: string
+  userId: string | undefined
+}): ReactElement {
+  const { t } = useI18n()
+  return (
+    <Alert severity="error" role="alert" data-testid="contact-open-error">
+      {message === 'unknown_user'
+        ? t('contacts.unknownAccount', { id: userId })
+        : message === 'server_unreachable'
+          ? t('errors.server_unreachable')
+          : t('contacts.openFailed')}
+    </Alert>
+  )
+}
+
+/**
+ * True when the panda card shows: no search, the address book loaded, and no
+ * contact nor recent person to list. Used by: CreatePage.
+ */
+function isNobodyToShow(
+  needle: string,
+  isBookPending: boolean,
+  peopleCount: number
+): boolean {
+  return needle === '' && !isBookPending && peopleCount === 0
+}
+
+/**
  * The Create page, in the main view beside the room list (D326): what can be
  * created, then the contacts A to Z, each opening its direct conversation.
  * With `?parent=` (« Add a room », « New group » of a space row), the one
@@ -101,6 +163,12 @@ export function CreatePage(): ReactElement {
   const needle = normalizeForSearch(query.trim())
   const shown = useContactChoices(query)
   const recent = useRecentPeople()
+  const isBookPending = useIsAddressBookPending()
+  const nobodyToShow = isNobodyToShow(
+    needle,
+    isBookPending,
+    shown.length + recent.length
+  )
   const open = useMutation({
     mutationFn: async (userId: string) => {
       const result = await app.rooms.startDirectChat(userId, 'pointer')
@@ -132,13 +200,7 @@ export function CreatePage(): ReactElement {
       />
       {/* Under the header, where it is seen whatever the scroll */}
       {open.isError ? (
-        <Alert severity="error" role="alert" data-testid="contact-open-error">
-          {open.error.message === 'unknown_user'
-            ? t('contacts.unknownAccount', { id: open.variables })
-            : open.error.message === 'server_unreachable'
-              ? t('errors.server_unreachable')
-              : t('contacts.openFailed')}
-        </Alert>
+        <OpenError message={open.error.message} userId={open.variables} />
       ) : null}
       <Stack paddingX={2} paddingY={1}>
         <SearchField
@@ -162,6 +224,7 @@ export function CreatePage(): ReactElement {
           contacts={shown}
           recent={recent}
           query={query}
+          noMatchHint={t('contacts.typeFullId')}
           rowProps={contact => ({
             'data-testid': 'create-contact',
             // The row being opened alone: a server that never answers
@@ -172,6 +235,7 @@ export function CreatePage(): ReactElement {
             }
           })}
         />
+        {nobodyToShow ? <NoContactsCard /> : null}
       </Stack>
     </Stack>
   )

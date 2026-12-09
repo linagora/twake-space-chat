@@ -1,9 +1,4 @@
-import {
-  createStoreKey,
-  readStoreKey,
-  type SessionVault,
-  type StoreKeyDevice
-} from './persistentSession'
+import { type Diagnostics } from '@/application/ports/Diagnostics'
 
 /** The error of a start that moved the device: the caller signs in again. */
 export const REKEY_MESSAGE = 'rekey'
@@ -78,19 +73,39 @@ export type StoreKeyChoice =
   | { kind: 'clear' }
   | { kind: 'rekeyed' }
 
+/**
+ * The key of the crypto store of a device, as the page keeps it (D218). The
+ * page reads and makes it: a WebKit shared worker can neither store nor read
+ * the CryptoKey of the browser (D899). Only the owner of the keys store calls
+ * `create`, so that two tabs never make two.
+ */
+export interface StoreKeySource {
+  read(): Promise<Uint8Array | null>
+  create(): Promise<Uint8Array | null>
+}
+
 export async function chooseStoreKey(
-  vault: SessionVault,
-  device: StoreKeyDevice,
+  source: StoreKeySource,
   old: {
     storeExists: () => Promise<boolean>
     /** Backs the old store up and signs its device out; true when done. */
     moveToNewDevice: () => Promise<boolean>
-  }
+  },
+  diagnostics?: Diagnostics
 ): Promise<StoreKeyChoice> {
-  const saved = await readStoreKey(vault, device)
+  const saved = await source.read()
   if (saved) return { kind: 'key', key: saved }
   if (!(await old.storeExists())) {
-    return { kind: 'key', key: await createStoreKey(vault, device) }
+    const key = await source.create()
+    // A store made without key is moved to a new device at the next start:
+    // never in silence
+    if (!key) {
+      diagnostics?.report(new Error('store key not saved'), {
+        area: 'sdk',
+        operation: 'create-store-key'
+      })
+    }
+    return { kind: 'key', key }
   }
   return (await old.moveToNewDevice()) ? { kind: 'rekeyed' } : { kind: 'clear' }
 }

@@ -22,13 +22,13 @@ import { type Result } from '@/domain/result'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MessageToolbarMenu } from '@/ds/MessageToolbar/MessageToolbar'
 import { VolumeOff } from '@/ds/icons'
+import { watchLongPress } from '@/ds/watchLongPress'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { announceDeletedChat } from './DeletedChatNotice'
 import { useChatApp } from './chatAppContext'
 import { showActionFailed, showToast } from './toasts'
 import { type Translate, useI18n } from './useI18n'
-import { watchLongPress } from './watchLongPress'
 
 /** Reads into `setLink` the share link `load` gives; no `load`, nothing. */
 function readShareLink(
@@ -198,9 +198,11 @@ export function RoomRowMenu({
             'data-testid': unread ? 'mark-read' : 'mark-unread',
             onClick: () => {
               run(
-                unread
-                  ? app.rooms.markRoomAsRead(entry.room.id, 'pointer')
-                  : app.rooms.markRoomAsUnread(entry.room.id, 'pointer')
+                !unread
+                  ? app.rooms.markRoomAsUnread(entry.room.id, 'pointer')
+                  : entry.room.isSpace
+                    ? app.rooms.markSpaceAsRead(entry.room.id, 'pointer')
+                    : app.rooms.markRoomAsRead(entry.room.id, 'pointer')
               )
             }
           },

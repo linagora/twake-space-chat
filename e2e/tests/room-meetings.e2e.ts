@@ -305,7 +305,7 @@ test('a moderator picks a meeting already in their calendar from the room info: 
   expect(JSON.stringify(association?.content)).not.toContain('alice@twake.test')
   await expect(screen.getByTestId('timeline')).toContainText(title)
 
-  // The same event again (D888, « Duplicate »): a toast says it is there,
+  // The same event again (D901, « Duplicate »): a toast says it is there,
   // and nothing is sent or kept twice
   await chooseToAssociate(fixtures, 'Pick from my calendar')
   await browser

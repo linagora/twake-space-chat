@@ -1,3 +1,9 @@
+import {
+  createStoreKey,
+  indexedDbSessionVault,
+  readStoreKey
+} from '@/adapters/matrix/persistentSession'
+
 import { reportDiagnostic } from './errorReporting'
 import { type MatrixServices } from './matrixSession'
 import {
@@ -47,7 +53,10 @@ export function connectSharedSession(): SharedSession | null {
     report: (error, context) => {
       reportDiagnostic(error, context)
       return Promise.resolve()
-    }
+    },
+    // The page keeps the CryptoKey of the vault, never the worker (D899)
+    readStoreKey: device => readStoreKey(indexedDbSessionVault(), device),
+    createStoreKey: device => createStoreKey(indexedDbSessionVault(), device)
   }
   const rpc = connectRpc<Record<string, unknown>>(worker.port, target =>
     target === 'tab' ? tab : undefined

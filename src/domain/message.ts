@@ -245,6 +245,11 @@ export interface RoomInfo {
   predecessor?: string | null
   /** Who asked to bring their assistant in, and who answered (D132). */
   assistantConsent?: AssistantConsent
+  /**
+   * The state of the room lists pinned ids: the pane holds the place of the
+   * banner before the pins are fetched. The ids may be unreadable.
+   */
+  hasPins?: true
 }
 
 /** The two moments fall on the same day, in the time zone of the user. */

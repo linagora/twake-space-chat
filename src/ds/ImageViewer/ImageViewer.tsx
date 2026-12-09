@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
   type ReactElement,
-  type ReactNode,
   type RefObject
 } from 'react'
 
@@ -17,7 +16,9 @@ import { Box, Dialog, Typography } from '@linagora/twake-mui'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PictureInPicture } from '@/ds/icons'
 
+import { StepButton } from './StepButton'
 import { ViewerMedia } from './ViewerMedia'
+import { usePageZoomed, useSwipe } from './useSwipe'
 
 type Step = (input: 'pointer' | 'keyboard') => void
 
@@ -94,6 +95,8 @@ export function ImageViewer({
   // drawn on the overlay (D111), whose keys the app never gets
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   useStepKeys(root, steps?.onPrevious, steps?.onNext)
+  const zoomed = usePageZoomed()
+  const swipe = useSwipe(steps, zoomed)
   return (
     <Dialog
       open
@@ -107,7 +110,18 @@ export function ImageViewer({
       // its edges, on the paper of the light scheme it had none
       data-theme="dark"
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1, pl: 2 }}>
+      {/* Clear of the notch and of the rounded corners (D634) */}
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1,
+          pt: 'calc(8px + env(safe-area-inset-top, 0px))',
+          pr: 'calc(8px + env(safe-area-inset-right, 0px))',
+          pb: 1,
+          pl: 'calc(16px + env(safe-area-inset-left, 0px))'
+        }}
+      >
         <Typography id={titleId} variant="subtitle1" noWrap sx={{ flex: 1 }}>
           {title}
         </Typography>
@@ -140,11 +154,23 @@ export function ImageViewer({
             onClose()
           }
         }}
-        sx={{ display: 'flex', alignItems: 'center', minHeight: 0, flex: 1 }}
+        {...swipe}
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          minHeight: 0,
+          flex: 1,
+          // The arrows lie over the picture on a touch screen
+          position: 'relative',
+          // A horizontal swipe steps (useSwipe); a pinch stays the browser's.
+          // Zoomed, one finger pans the page: no restriction
+          touchAction: zoomed ? 'auto' : 'pan-y pinch-zoom'
+        }}
       >
         {steps ? (
           <StepButton
             label={steps.previousLabel}
+            side="left"
             testId="image-viewer-previous"
             onStep={steps.onPrevious}
             icon={<Icon icon={Previous} />}
@@ -162,6 +188,7 @@ export function ImageViewer({
             minWidth: 0,
             height: '100%',
             p: 1,
+            pb: 'calc(8px + env(safe-area-inset-bottom, 0px))',
             boxSizing: 'border-box'
           }}
         >
@@ -178,6 +205,7 @@ export function ImageViewer({
         {steps ? (
           <StepButton
             label={steps.nextLabel}
+            side="right"
             testId="image-viewer-next"
             onStep={steps.onNext}
             icon={<Icon icon={Next} />}
@@ -228,37 +256,6 @@ function CompactButton({
       }}
     >
       <Icon icon={PictureInPicture} />
-    </IconAction>
-  )
-}
-
-/**
- * An arrow of the viewer. Disabled at an end with aria-disabled, not
- * `disabled`: a button that loses the focus drops it on the body, out of
- * the dialog, whose Escape then no longer closes it.
- */
-function StepButton({
-  label,
-  testId,
-  onStep,
-  icon
-}: {
-  label: string
-  testId: string
-  onStep: Step | null
-  icon: ReactNode
-}): ReactElement {
-  return (
-    <IconAction
-      label={label}
-      data-testid={testId}
-      aria-disabled={!onStep}
-      sx={onStep ? undefined : { opacity: 0.38 }}
-      onClick={() => {
-        onStep?.('pointer')
-      }}
-    >
-      {icon}
     </IconAction>
   )
 }

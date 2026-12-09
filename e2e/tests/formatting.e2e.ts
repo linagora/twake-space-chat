@@ -445,3 +445,227 @@ test('a chip does not make the line taller, and the code card has room around it
   expect(gaps[0]).toBeGreaterThanOrEqual(16)
   expect(gaps[1]).toBe(8)
 })
+
+// A colleague typed a list with indented sub-items in Chat: the indentation
+// was lost and they sent it from Element. The nested list now shows in the
+// message and goes out as nested ul / li.
+test('typing a list with indented sub-items sends a nested list', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Nested list ${String(Date.now())}`
+  const roomId = await createRoom(name, 'nested lists')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const input = screen.getByTestId('composer-input')
+  await input.click()
+  const lines = [
+    '- *Question one*',
+    '  - answer one',
+    '- *Question two*',
+    '  - answer two'
+  ]
+  for (const [index, line] of lines.entries()) {
+    if (index > 0) await browser.keyboard.press('Shift+Enter')
+    await browser.keyboard.type(line)
+  }
+  await screen.getByTestId('composer-send').click()
+
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: 'answer two' })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+  // Two items in the outer list, each holding a list of its own answer
+  await expect(message.getByRole('list')).toHaveCount(3)
+  await expect(message.getByRole('listitem')).toHaveCount(4)
+  const outer = message.getByRole('list').first()
+  await expect(outer.getByRole('list')).toHaveCount(2)
+  await expect(outer.getByRole('listitem').first()).toContainText('answer one')
+  await expect
+    .poll(async () => (await bobReadsLastContent(roomId)).formatted_body)
+    .toBe(
+      '<ul><li><em>Question one</em><ul><li>answer one</li></ul></li>' +
+        '<li><em>Question two</em><ul><li>answer two</li></ul></li></ul>'
+    )
+})
+
+// Clément, 2026-12-03: a table that has to be scrolled cannot be understood.
+// A message with a table may be as wide as the column allows (a message
+// without one keeps its width), and each table opens in a window as a code
+// block does, its header row staying in view. Tables only, not all markdown.
+const tableHtml = (columns: number, rows: number): string =>
+  `<table><caption>Servers</caption><thead><tr>${Array.from({ length: columns }, (_, i) => `<th>Column${String(i)}</th>`).join('')}</tr></thead><tbody>${Array.from(
+    { length: rows },
+    (_, row) =>
+      `<tr>${Array.from({ length: columns }, (_, i) => `<td>unbreakablevalue${String(row)}x${String(i)}</td>`).join('')}</tr>`
+  ).join('')}</tbody></table>`
+
+test('a message with a table is as wide as the column allows, the page never scrolls sideways, and the table opens from a button reached by hover and keyboard', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Table wide ${String(Date.now())}`
+  const roomId = await createRoom(name, 'wide tables')
+  // About 20 words: longer than the cap of 520 px of an ordinary bubble
+  const words = Array.from({ length: 40 }, () => 'wordy').join(' ')
+  await aliceSaysFormatted(roomId, words, `<p>${words}</p>`)
+  await aliceSaysFormatted(
+    roomId,
+    'Servers table',
+    `<p>Servers table</p>${tableHtml(5, 2)}${tableHtml(2, 1)}`
+  )
+  await browser.setViewport({ width: 1440, height: 900 })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(screen.getByRole('table').first()).toBeVisible({
+    timeout: 30_000
+  })
+
+  const layout = await browser.evaluate(() => {
+    const bubbles = [
+      ...document.querySelectorAll('[data-testid="message-bubble"]')
+    ]
+    const plain = bubbles.find(b => !b.querySelector('table'))!
+    const withTable = bubbles.find(b => b.querySelector('table'))!
+    const box = withTable.querySelector('[data-table-scroll]')!
+    const list = withTable.closest('[data-testid="message"]')!.parentElement!
+    return {
+      plain: plain.getBoundingClientRect().width,
+      table: withTable.getBoundingClientRect().width,
+      column: list.getBoundingClientRect().width,
+      tableRight: withTable.getBoundingClientRect().right,
+      listRight: list.getBoundingClientRect().right,
+      boxScrolls: box.scrollWidth > box.clientWidth + 1,
+      pageFits: document.documentElement.scrollWidth <= window.innerWidth
+    }
+  })
+  // Wider than the cap of a message without a table, within the column
+  expect(layout.plain).toBeLessThanOrEqual(560)
+  expect(layout.table).toBeGreaterThan(layout.plain + 80)
+  expect(layout.tableRight).toBeLessThanOrEqual(layout.listRight + 1)
+  expect(layout.pageFits).toBe(true)
+
+  // Each of the two tables has a button; it shows on hover and on the keyboard
+  const shown = (): Promise<boolean[]> =>
+    browser.evaluate(() =>
+      [...document.querySelectorAll('[data-testid="table-expand"]')].map(
+        button => {
+          const style = getComputedStyle(button)
+          return style.opacity !== '0' && style.visibility !== 'hidden'
+        }
+      )
+    )
+  await expect(screen.getByTestId('table-expand')).toHaveCount(2)
+  await browser.locator('[data-testid="composer-input"]').hover()
+  expect(await shown()).toEqual([false, false])
+  await browser.locator('[data-table-scroll]').first().hover()
+  expect((await shown())[0]).toBe(true)
+
+  // Keyboard only: Tab into the box of the table, then to its button, Enter
+  await browser.locator('[data-testid="composer-input"]').hover()
+  await browser.locator('[data-table-scroll]').first().focus()
+  expect((await shown())[0]).toBe(true)
+  const button = screen.getByTestId('table-expand').first()
+  await browser.keyboard.press('Tab')
+  await expect(button).toBeFocused()
+  expect((await shown())[0]).toBe(true)
+  await button.press('Enter')
+
+  const dialog = screen.getByTestId('table-expand-dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('table')).toHaveCount(1)
+  await expect(dialog.getByRole('columnheader')).toHaveCount(5)
+  await expect(dialog.getByText('Servers')).toBeVisible()
+  // No Copy in the window of a table
+  await expect(screen.getByTestId('code-expand-copy')).toHaveCount(0)
+  // The second table opens from its own button
+  await browser.keyboard.press('Escape')
+  await expect(screen.getByTestId('table-expand-dialog')).toHaveCount(0)
+  // The focus is back on the button
+  await expect(button).toBeFocused()
+  await screen.getByTestId('table-expand').nth(1).click()
+  await expect(
+    screen.getByTestId('table-expand-dialog').getByRole('columnheader')
+  ).toHaveCount(2)
+  await screen.getByTestId('table-expand-close').click()
+  await expect(screen.getByTestId('table-expand-dialog')).toHaveCount(0)
+})
+
+test('the window of a table keeps its header row in view, scrolls a wide table without shrinking it and takes the keyboard', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Table window ${String(Date.now())}`
+  const roomId = await createRoom(name, 'tall tables')
+  await aliceSaysFormatted(
+    roomId,
+    'Big table',
+    `<p>Big table</p>${tableHtml(8, 60)}`
+  )
+  await browser.setViewport({ width: 390, height: 844 })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(screen.getByRole('table')).toBeVisible({ timeout: 30_000 })
+  // A screen without hover: the button is there without a pointer
+  await screen.getByTestId('table-expand').click()
+  await expect(screen.getByTestId('table-expand-dialog')).toBeVisible()
+
+  const measure = await browser.evaluate(() => {
+    const dialog = document.querySelector(
+      '[data-testid="table-expand-dialog"]'
+    )!
+    const table = dialog.querySelector('table')!
+    const area = table.closest('[tabindex="0"]') as HTMLElement
+    const before = table.getBoundingClientRect().width
+    area.scrollTop = 600
+    area.scrollLeft = 200
+    const header = table.querySelector('th')!.getBoundingClientRect()
+    const frame = area.getBoundingClientRect()
+    return {
+      areaScrollsSideways: area.scrollWidth > area.clientWidth + 1,
+      areaScrollsDown: area.scrollHeight > area.clientHeight + 1,
+      // Not shrunk to the width of the window
+      tableWider: before > frame.width,
+      headerInView: header.top >= frame.top - 1 && header.top <= frame.top + 4,
+      stuck: area.scrollTop > 0,
+      pageFits: document.documentElement.scrollWidth <= window.innerWidth
+    }
+  })
+  expect(measure).toEqual({
+    areaScrollsSideways: true,
+    areaScrollsDown: true,
+    tableWider: true,
+    headerInView: true,
+    stuck: true,
+    pageFits: true
+  })
+  // The cells keep what they have in the message (padding, alignment, header
+  // weight), real pixels here: the window once lost them to a local rule
+  const cellStyles = await browser.evaluate(() => {
+    const read = (root: ParentNode, tag: string): string[] => {
+      const style = getComputedStyle(root.querySelector(tag)!)
+      return [
+        style.paddingTop,
+        style.paddingRight,
+        style.paddingBottom,
+        style.paddingLeft,
+        style.textAlign,
+        style.verticalAlign,
+        style.fontWeight
+      ]
+    }
+    const message = document.querySelector('[data-table-scroll]')!
+    const dialog = document.querySelector(
+      '[data-testid="table-expand-dialog"]'
+    )!
+    return ['th', 'td'].map(tag => ({
+      message: read(message, tag),
+      window: read(dialog, tag)
+    }))
+  })
+  for (const { message, window } of cellStyles) expect(window).toEqual(message)
+  // The scroll area takes the keyboard: Tab from the close button lands on it
+  await screen.getByTestId('table-expand-close').focus()
+  await browser.keyboard.press('Tab')
+  expect(
+    await browser.evaluate(() =>
+      document.activeElement?.contains(
+        document.querySelector('[data-testid="table-expand-dialog"] table')
+      )
+    )
+  ).toBe(true)
+})

@@ -4,7 +4,11 @@ import { useState, type ReactElement } from 'react'
 import { Icon, Previous, Trash } from '@linagora/twake-icons'
 import { Alert, Button, Link } from '@linagora/twake-mui'
 
-import { canChangeRole, canManageMember } from '@/domain/roomManagement'
+import {
+  canChangeRole,
+  canManageMember,
+  permissionRoleOf
+} from '@/domain/roomManagement'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PanelAction } from '@/ds/PanelCard/PanelCard'
@@ -232,7 +236,14 @@ export function ProfilePanel({
                         onFailed={setProblem}
                       />
                     ) : (
-                      t(roleKey(member))
+                      t(
+                        roleKey(
+                          member,
+                          permissions
+                            ? permissionRoleOf(member, permissions)
+                            : member.role
+                        )
+                      )
                     )
                 }
               ]

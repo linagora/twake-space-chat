@@ -6,6 +6,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { type ComponentProps, type ReactNode } from 'react'
 
+import { isolatesText } from '@/test/isolatesText'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { MeetingCard } from './MeetingCard'
@@ -251,5 +252,41 @@ describe('MeetingCard', () => {
 
     expect(screen.queryByRole('group')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Yes' })).toBeNull()
+  })
+})
+
+// D632: the title is what a user wrote in Calendar: its own direction.
+describe('MeetingCard, worst-case data', () => {
+  it('reads a title in Arabic from right to left', () => {
+    const title = 'اجتماع مراجعة الربع السنوي'
+    renderCard({ title })
+
+    expect(isolatesText(title)).toBe(true)
+  })
+
+  // The paragraph aligns its lines on the side of its own direction
+  it('gives the paragraph of the title the direction of the text, not only a span inside it', () => {
+    const title = 'اجتماع مراجعة الربع السنوي'
+    renderCard({ title })
+
+    expect(screen.getByText(title).closest('p')?.getAttribute('dir')).toBe(
+      'auto'
+    )
+  })
+
+  // The tile grows with the text size of the settings (D261): rem, no px
+  it('sizes the month and the day of the tile in rem, as the text size of the settings', () => {
+    renderCard()
+
+    expect(getComputedStyle(screen.getByText('Nov')).fontSize).toMatch(/rem$/)
+    expect(getComputedStyle(screen.getByText('12')).fontSize).toMatch(/rem$/)
+  })
+
+  it('keeps a short month on one line, whatever its words (« thg 11 », « Sept. »)', () => {
+    renderCard({ month: 'thg 11' })
+
+    expect(getComputedStyle(screen.getByText('thg 11')).whiteSpace).toBe(
+      'nowrap'
+    )
   })
 })

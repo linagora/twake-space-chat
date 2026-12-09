@@ -9,7 +9,6 @@ const workplace = new WorkplaceStack(
     getIdToken: () => null,
     getEmail: () => null,
     getWorkplaceFqdn: () => null,
-    startLoginInPopup: () => Promise.resolve(),
     startLoginSilently: () => Promise.resolve()
   },
   'alice'

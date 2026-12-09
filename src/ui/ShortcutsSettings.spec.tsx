@@ -197,6 +197,68 @@ describe('Settings › Shortcuts', () => {
     )
   })
 
+  it('clears a refusal on save without refocusing « Change » after a mouse click', () => {
+    renderSettings()
+    const button = screen.getByRole('button', { name: 'Change: Next channel' })
+    fireEvent.click(button, { detail: 1 })
+
+    pressKey({ key: 'n', code: 'KeyN' })
+    expect(screen.getByRole('alert')).toBeTruthy()
+
+    pressKey(ALT_N)
+    expect(keyOf('nextRoom')).toBe('Alt + N')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(document.activeElement).not.toBe(button)
+
+    fireEvent.click(button, { detail: 1 })
+    expect(screen.getByText('Press the new keys')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('cancels recording and clears the refusal on a second click on « Change »', async () => {
+    renderSettings()
+    const button = screen.getByRole('button', { name: 'Change: Next channel' })
+    fireEvent.click(button, { detail: 1 })
+    pressKey(ALT_N)
+
+    fireEvent.click(button, { detail: 1 })
+    pressKey({ key: 'n', code: 'KeyN' })
+    expect(screen.getByRole('alert')).toBeTruthy()
+
+    await act(() => {
+      // jsdom does not move focus as the default action of a mouse press.
+      if (fireEvent.mouseDown(button)) button.focus()
+      // The button's ripple updates after the event.
+      return Promise.resolve()
+    })
+    fireEvent.mouseUp(button)
+    fireEvent.click(button, { detail: 1 })
+
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(keyOf('nextRoom')).toBe('Alt + N')
+
+    fireEvent.click(button, { detail: 1 })
+    expect(screen.getByText('Press the new keys')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('returns focus to « Change » after a keyboard-initiated save', async () => {
+    renderSettings()
+    const button = screen.getByRole('button', { name: 'Change: Next channel' })
+    fireEvent.click(button, { detail: 0 })
+
+    await act(() => {
+      pressKey(ALT_N)
+      // Restoring focus starts the button's asynchronous focus ripple.
+      return Promise.resolve()
+    })
+
+    expect(keyOf('nextRoom')).toBe('Alt + N')
+    expect(document.activeElement).toBe(button)
+  })
+
   it('waits while a modifier alone is held, as the user reaches for the key', () => {
     renderSettings()
     change('nextRoom')

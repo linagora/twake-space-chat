@@ -11,16 +11,16 @@ export interface TaskCreateEvents {
 
 /**
  * The form of Twake Tasks for a new task, a Cozy intent (CREATE
- * io.cozy.tasks) shown in a dialog of Chat, as the composer of Twake Mail
+ * com.twake.tasks) shown in a dialog of Chat, as the composer of Twake Mail
  * (D65).
  */
 export interface TaskCreator {
   /** Signed in to the Twake SSO in this page: the stack takes its token. */
   isSignedIn: () => boolean
   /**
-   * Signs in to the Twake SSO as the Drive picker does: the hidden frame,
-   * then a popup. Call it within the click, before any await, or the browser
-   * blocks the popup. Rejects when the popup is blocked or closed.
+   * Signs in to the Twake SSO in a hidden frame, then exchanges its ID token
+   * for the token of the stack; never a popup (D892). Rejects when the user
+   * has no live SSO session.
    */
   signIn: () => Promise<void>
   /**

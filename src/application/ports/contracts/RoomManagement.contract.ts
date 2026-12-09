@@ -432,6 +432,15 @@ export function describeRoomManagementContract(
     expect(left).toMatchObject({ roomId, name: 'Preview', isJoined: false })
   })
 
+  it('previews a room with no picture as having none', async () => {
+    const roomId = await makeRoom({ name: 'Plain', isPublic: true })
+
+    expect(await port.fetchRoomPreview(roomId, [])).toMatchObject({
+      roomId,
+      avatarUrl: null
+    })
+  })
+
   it('previews nothing at an address no room holds', async () => {
     const server = subject.userId.split(':').slice(1).join(':')
 
