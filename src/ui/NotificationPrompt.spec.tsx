@@ -17,6 +17,7 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { NotificationPrompt } from './NotificationPrompt'
 import { ChatAppProvider } from './chatAppContext'
 
+jest.unmock('./NotificationPrompt')
 jest.mock('@/app/reloadPage', () => ({ reloadPage: jest.fn() }))
 
 /*
