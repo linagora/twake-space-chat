@@ -56,6 +56,15 @@ export function claimPage(): () => void {
 }
 
 /**
+ * Tells Twake Space whether the conversation has left its oldest loaded
+ * message (`watchScroll`, D900) until the function it returns is called.
+ * Nothing off Twake Space.
+ */
+export function watchConversationScroll(timeline: Element): () => void {
+  return connection?.watchScroll(timeline) ?? (() => undefined)
+}
+
+/**
  * Opens a link to a room of Meet in the call window of Twake Space
  * (`openPip`), and says so: the link is then not followed. False off Twake
  * Space, or for a link that is not a room of the Meet of this deployment:

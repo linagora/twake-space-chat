@@ -8,7 +8,8 @@ import {
   getTwakeSpace,
   offTheCall,
   openCallInTwakeSpace,
-  syncEmbedHistory
+  syncEmbedHistory,
+  watchConversationScroll
 } from './twakeSpace'
 
 const SPACE = 'https://space.twake.test'
@@ -289,6 +290,41 @@ describe('the contract with Twake Space', () => {
     releaseCall()
 
     expect(fills()).toEqual([true, false])
+  })
+
+  it('tells Twake Space whether the conversation left its top (D900)', () => {
+    connectTwakeSpace()
+    greet(parent)
+    const timeline = document.createElement('div')
+    const scrolls = (): boolean[] =>
+      (post.mock.calls as [{ type: string; scrolled?: boolean }, string][])
+        .filter(([message]) => message.type === 'twake-embed:scroll')
+        .map(([message]) => message.scrolled === true)
+    const scrollTo = (top: number): void => {
+      Object.defineProperty(timeline, 'scrollTop', {
+        value: top,
+        configurable: true
+      })
+      timeline.dispatchEvent(new Event('scroll'))
+    }
+    // It opens at its bottom, older messages above
+    scrollTo(480)
+    const stop = watchConversationScroll(timeline)
+
+    expect(scrolls()).toEqual([true])
+
+    scrollTo(0)
+    scrollTo(120)
+    stop()
+
+    expect(scrolls()).toEqual([true, false, true, false])
+  })
+
+  it('reports no scroll off Twake Space', () => {
+    expect(connectTwakeSpace(window)).toBeNull()
+    watchConversationScroll(document.createElement('div'))()
+
+    expect(post).not.toHaveBeenCalled()
   })
 
   describe('the overlay a previous frame of Chat left behind', () => {
