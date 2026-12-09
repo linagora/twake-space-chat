@@ -43,6 +43,7 @@ import {
   writeCode,
   type Segment
 } from './segments'
+import { slashActionsOf } from './slashActions'
 import { withSlashFormats } from './slashFormats'
 import { closedFence, fenceClosing } from './typedFence'
 import {
@@ -169,6 +170,18 @@ export interface ComposerProps {
   /** A meeting of Twake Calendar, in the menu of the « + » (D672); absent: none. */
   meeting?: { label: string; onClick: (event: MouseEvent) => void }
   /**
+   * The app actions « / » offers after the block formats (2026-12-09), with
+   * the items of the « + » above: « Associate a meeting » (its menu opens
+   * under the field `onClick` gets), « Create a task » and « Create a task
+   * with the assistant » (`onClick` gets the text typed besides the
+   * « /query », and the composer is cleared). Absent: not listed.
+   */
+  associateMeeting?: { label: string; onClick: (anchor: HTMLElement) => void }
+  task?: { label: string; onClick: (event: MouseEvent) => void }
+  taskWithAssistant?: { label: string; onClick: (text: string) => void }
+  /** The group label of those actions in the list of « / »: « Actions ». */
+  actionsLabel?: string
+  /**
    * Records a voice message (D54): the microphone, at the end of the row of
    * tools, takes the place of Send while there is nothing to send. `disabledReason`: why it cannot record here.
    */
@@ -251,6 +264,10 @@ export function Composer({
   drive,
   poll,
   meeting,
+  associateMeeting,
+  task,
+  taskWithAssistant,
+  actionsLabel = 'Actions',
   voice,
   emoji,
   formatting,
@@ -416,9 +433,57 @@ export function Composer({
     openCard,
     replaceText
   })
-  // « / » at the start of a line offers the block formats first
+  // « / » at the start of a line offers the block formats first, then the
+  // app actions (`slashActions`)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const withoutQuery = (from: number, to: number): string =>
+    text.slice(0, from) + text.slice(to)
+  const rest = (from: number, to: number): string =>
+    serializeSegments(
+      segments.map((segment, index) =>
+        index === editing
+          ? { ...segment, value: withoutQuery(from, to) }
+          : segment
+      )
+    ).trim()
+  const actions = {
+    label: actionsLabel,
+    hasText: (from: number, to: number) => rest(from, to) !== '',
+    items: slashActionsOf(
+      {
+        computer: onAttach
+          ? { label: computerLabel ?? attachLabel }
+          : undefined,
+        drive,
+        poll,
+        meeting,
+        associateMeeting,
+        task,
+        taskWithAssistant
+      },
+      {
+        remove: (from, to) => {
+          changeText(withoutQuery(from, to), from)
+          focusField(editing, from)
+        },
+        rest,
+        clear: () => {
+          clear()
+        },
+        openFile: () => fileInput.current?.click(),
+        anchor: fieldBox
+      }
+    )
+  }
   const allTriggers = formatting
-    ? withSlashFormats(triggers, formatting, formats.format, text, caret)
+    ? withSlashFormats(
+        triggers,
+        formatting,
+        formats.format,
+        actions,
+        text,
+        caret
+      )
     : triggers
   const suggestions = useSuggestions({
     triggers: allTriggers,
@@ -476,17 +541,20 @@ export function Composer({
     element?.setSelectionRange(element.value.length, element.value.length)
   }, [contextText])
 
-  const submit = (options?: { isSilent: true }): void => {
-    if (!canSend) return
-    if (options) onSend(message, picked, options)
-    else onSend(message, picked)
-    // The field empties without `changeSegments`: the draft is told too
+  // The field empties without `changeSegments`: the draft is told too
+  const clear = (): void => {
     onTextChange?.('')
     setSegments([{ kind: 'text', value: '' }])
     setEditing(0)
     setPicked(() => [])
     setCaret(0)
     preview.reset()
+  }
+  const submit = (options?: { isSilent: true }): void => {
+    if (!canSend) return
+    if (options) onSend(message, picked, options)
+    else onSend(message, picked)
+    clear()
   }
   const send = (): void => {
     submit()
@@ -579,7 +647,8 @@ export function Composer({
     onAttach,
     drive,
     poll,
-    meeting
+    meeting,
+    fileInput
   }
   return (
     <Box

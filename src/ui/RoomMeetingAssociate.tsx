@@ -30,12 +30,20 @@ import { useScheduleMeeting } from './useScheduleMeeting'
  *
  * Used by: RoomMeetings.
  *
- * @returns `button` (null when not offered) and the `dialogs` to draw
+ * The composer opens the same menu from its « / » (`openAt`, under the field),
+ * the menu being drawn with the `dialogs`.
+ *
+ * @returns `button` and `openAt` (null when not offered) and the `dialogs`
+ * to draw
  */
 export function useAssociateMeeting(
   roomId: string,
   canChange: boolean
-): { button: ReactElement | null; dialogs: ReactElement } {
+): {
+  button: ReactElement | null
+  openAt: ((anchor: HTMLElement) => void) | null
+  dialogs: ReactElement
+} {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -63,34 +71,15 @@ export function useAssociateMeeting(
   const close = (): void => {
     setAnchor(null)
   }
+  // Without Calendar (no TWAKE_CALENDAR_URL) none is offered, as before
+  const { onPick } = picked
+  const newMeeting = created.action
+  const isOffered = canChange && onPick && newMeeting
   const dialogs = (
     <>
       {created.dialog}
       {picked.dialog}
-    </>
-  )
-  // Without Calendar (no TWAKE_CALENDAR_URL) none is offered, as before
-  const { onPick } = picked
-  const newMeeting = created.action
-  if (!canChange || !onPick || !newMeeting) return { button: null, dialogs }
-  return {
-    dialogs,
-    button: (
-      <>
-        <Button
-          size="small"
-          startIcon={<Icon icon={Plus} />}
-          data-testid="room-meetings-associate"
-          aria-haspopup="menu"
-          onClick={event => {
-            // Safari does not focus a clicked button: focus it first so that
-            // the menu (and the dialogs after it) restore it when they end
-            event.currentTarget.focus()
-            setAnchor(event.currentTarget)
-          }}
-        >
-          {t('meeting.associate')}
-        </Button>
+      {isOffered ? (
         <Menu anchorEl={anchor} open={anchor !== null} onClose={close}>
           <MenuAction
             icon={<Icon icon={CalendarToday} />}
@@ -111,7 +100,28 @@ export function useAssociateMeeting(
             }}
           />
         </Menu>
-      </>
+      ) : null}
+    </>
+  )
+  if (!isOffered) return { button: null, openAt: null, dialogs }
+  return {
+    dialogs,
+    openAt: setAnchor,
+    button: (
+      <Button
+        size="small"
+        startIcon={<Icon icon={Plus} />}
+        data-testid="room-meetings-associate"
+        aria-haspopup="menu"
+        onClick={event => {
+          // Safari does not focus a clicked button: focus it first so that
+          // the menu (and the dialogs after it) restore it when they end
+          event.currentTarget.focus()
+          setAnchor(event.currentTarget)
+        }}
+      >
+        {t('meeting.associate')}
+      </Button>
     )
   }
 }

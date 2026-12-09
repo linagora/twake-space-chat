@@ -360,8 +360,8 @@ export function MessageToolbarFor({
     (() => {
       ask(task)
     })
-  // With Twake Tasks, its form takes the place of the request to the
-  // assistant, and needs none (ToM-Private#13)
+  // With Twake Tasks, its form comes first (ToM-Private#13); with an
+  // assistant too, its request is a second item of its own (2026-12-09)
   const assistantItems: MessageToolbarMenuItem[] = [
     ...item(
       t('chat.askAssistant'),
@@ -378,8 +378,14 @@ export function MessageToolbarFor({
     ...item(
       t('chat.assistantTask'),
       Task,
-      actions.onCreateTask ? 'message-create-task' : 'assistant-task',
-      actions.onCreateTask ?? asking('task')
+      'message-create-task',
+      actions.onCreateTask
+    ),
+    ...item(
+      t(actions.onCreateTask ? 'chat.assistantTaskWith' : 'chat.assistantTask'),
+      Task,
+      'assistant-task',
+      asking('task')
     ),
     ...item(
       t('chat.assistantMeeting'),

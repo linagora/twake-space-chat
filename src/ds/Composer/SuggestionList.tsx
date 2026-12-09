@@ -94,7 +94,7 @@ export function SuggestionList({
             id={`${id}-${String(index)}`}
             role="option"
             aria-selected={index === activeIndex}
-            data-testid={`${kind}-suggestion`}
+            data-testid={suggestion.testId ?? `${kind}-suggestion`}
             // Keeps the focus in the text while clicking
             onMouseDown={event => {
               event.preventDefault()

@@ -190,6 +190,30 @@ function RoomComposerField({
       voice={composer.voice.button}
       poll={composer.poll.action}
       meeting={composer.meeting.action}
+      associateMeeting={
+        composer.associate.openAt
+          ? {
+              label: t('meeting.associate'),
+              onClick: composer.associate.openAt
+            }
+          : undefined
+      }
+      task={
+        composer.messageActions.onNewTask
+          ? {
+              label: t('chat.assistantTask'),
+              onClick: composer.messageActions.onNewTask
+            }
+          : undefined
+      }
+      taskWithAssistant={
+        composer.messageActions.askTask
+          ? {
+              label: t('chat.assistantTaskWith'),
+              onClick: composer.messageActions.askTask
+            }
+          : undefined
+      }
     />
   )
 }

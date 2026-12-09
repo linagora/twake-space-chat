@@ -296,6 +296,8 @@
     "assistantActions": "Lo que puede hacer mi asistente",
     "assistantEmail": "Redactar un correo",
     "assistantTask": "Crear una tarea",
+    "assistantTaskWith": "Crear una tarea con el asistente",
+    "slashActions": "Acciones",
     "assistantMeeting": "Crear una reunión",
     "forwardTitle": "Reenviar a…",
     "forwarded": "Reenviado a %{name}",
