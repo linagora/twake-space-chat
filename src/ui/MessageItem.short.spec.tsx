@@ -225,7 +225,7 @@ describe.each(DENSITIES)('the seen avatars, %s', (_, isCompact) => {
     }
   )
 
-  it('are under the text of the user too, at the right end, when all messages are on the left (a flat row, no bubble)', async () => {
+  it('are under the text of the user too, on the left with its tick, when all messages are on the left (a flat row, no bubble)', async () => {
     renderMessage(
       { ...readBy, isOwn: true },
       { isShort: true, isCompact, seen: 'avatars', isAllLeft: true }
@@ -241,7 +241,9 @@ describe.each(DENSITIES)('the seen avatars, %s', (_, isCompact) => {
     ).toBe(true)
     const place = seenBy().closest('[data-message-seen]')
     if (!place) throw new Error('no place for the seen avatars')
-    expect(getComputedStyle(place).alignSelf).toBe('flex-end')
+    expect(['flex-end', 'end', 'right']).not.toContain(
+      getComputedStyle(place).alignSelf
+    )
   })
 
   it('share the slot of the toolbar: one box, which the bubble is not in', async () => {
@@ -352,5 +354,69 @@ describe('the other styles of who has seen a message', () => {
     await screen.findByText('Hello there')
     expect(screen.queryByTestId('seen-by')).toBeNull()
     expect(screen.getByTestId('message-toolbar')).toBeTruthy()
+  })
+})
+
+describe.each([
+  ['bubbles', false],
+  ['all on the left', true]
+])('the read tick of an own message, layout: %s', (_, isAllLeft) => {
+  const own = { isOwn: true, isReadByOthers: true }
+
+  it.each(['avatars', 'names'] as const)(
+    'is not shown when the readers show (%s): they already say it was read',
+    async seen => {
+      renderMessage(
+        { ...own, lastReadBy: READERS },
+        { isShort: false, seen, isAllLeft }
+      )
+
+      await screen.findByText('Hello there')
+      expect(screen.getByTestId('seen-by')).toBeTruthy()
+      expect(screen.queryByTestId('read-ticks')).toBeNull()
+    }
+  )
+
+  it('stays when read with no reader to show, even with the avatars style', async () => {
+    renderMessage(own, { isShort: false, seen: 'avatars', isAllLeft })
+
+    await screen.findByText('Hello there')
+    expect(screen.getByTestId('read-ticks').getAttribute('data-read')).toBe(
+      'true'
+    )
+  })
+
+  it('stays with the ticks style, readers or not', async () => {
+    renderMessage(
+      { ...own, lastReadBy: READERS },
+      { isShort: false, seen: 'ticks', isAllLeft }
+    )
+
+    await screen.findByText('Hello there')
+    expect(screen.getByTestId('read-ticks').getAttribute('data-read')).toBe(
+      'true'
+    )
+  })
+
+  it('keeps the sent tick of a message nobody read', async () => {
+    renderMessage(
+      { isOwn: true, isReadByOthers: false },
+      { isShort: false, seen: 'avatars', isAllLeft }
+    )
+
+    await screen.findByText('Hello there')
+    expect(screen.getByTestId('read-ticks').getAttribute('data-read')).toBe(
+      'false'
+    )
+  })
+
+  it('keeps the clock of a message still sending', async () => {
+    renderMessage(
+      { isOwn: true, sendStatus: 'sending' },
+      { isShort: false, seen: 'avatars', isAllLeft }
+    )
+
+    await screen.findByText('Hello there')
+    expect(screen.getByTestId('message-sending')).toBeTruthy()
   })
 })

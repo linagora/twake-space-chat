@@ -57,12 +57,13 @@ const reader = (name: string): MessageReader => ({
 function renderAlbum(
   isShort: boolean,
   isOwn: boolean,
-  isCompact: boolean
+  isCompact: boolean,
+  seenStyle: 'avatars' | 'names' | 'ticks' = 'avatars'
 ): void {
   stubMediaBrowser()
   stubScreen(isShort)
   saveDisplayPreferences({
-    seenStyle: 'avatars',
+    seenStyle,
     bubbleAlign: 'own-right',
     density: isCompact ? 'compact' : 'comfortable'
   })
@@ -71,6 +72,7 @@ function renderAlbum(
       id: `$i${String(index)}`,
       text: '',
       isOwn,
+      isReadByOthers: true,
       attachment: { ...photo, name: `p-${String(index)}.png` },
       sentAt: index,
       ...(index === 2 ? { lastReadBy: [reader('Ana'), reader('Ben')] } : {})
@@ -123,5 +125,23 @@ describe.each([
     renderAlbum(false, false, isCompact)
 
     expect(sideOf(bubble(), seenBy())).toBe('under')
+  })
+})
+
+describe('the read tick of an own album', () => {
+  it.each(['avatars', 'names'] as const)(
+    'is not shown when the readers show (%s)',
+    seen => {
+      renderAlbum(false, true, false, seen)
+
+      expect(within(album()).getByTestId('seen-by')).toBeTruthy()
+      expect(within(album()).queryByTestId('read-ticks')).toBeNull()
+    }
+  )
+
+  it('stays with the ticks style', () => {
+    renderAlbum(false, true, false, 'ticks')
+
+    expect(within(album()).getByTestId('read-ticks')).toBeTruthy()
   })
 })

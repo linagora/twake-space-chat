@@ -182,7 +182,8 @@ export function FlatAvatar({
  * What a flat row holds in its one column: the quote of a reply (its recall
  * line, above everything), the header (name and time) of the first message of
  * a group, the marks, the text, then the children,
- * reactions, thread, footer and seen avatars under it.
+ * reactions, thread, and one last line: the status (read ticks) of an own
+ * message, the footer and the seen avatars, aligned left.
  *
  * How it works: plain children of `FlatRow`'s column. Under the first message
  * the time is in the header, right after the name; the following ones have
@@ -203,6 +204,7 @@ export function FlatColumn({
   thread,
   footer,
   seen,
+  status,
   avatarSize,
   children
 }: {
@@ -218,6 +220,7 @@ export function FlatColumn({
   thread: ReactNode
   footer: ReactNode
   seen: ReactNode
+  status: ReactNode
   avatarSize: number
   children: ReactNode
 }): ReactElement {
@@ -261,17 +264,24 @@ export function FlatColumn({
           {marks}
         </Box>
       ) : (
-        body
+        // Its own block, so that the status line below is no sibling of the text
+        <Box sx={{ minWidth: 0 }}>{body}</Box>
       )}
       {children}
       {reactions ? <Box sx={{ mt: 0.5 }}>{reactions}</Box> : null}
       {thread ? <Box sx={{ mt: 1 }}>{thread}</Box> : null}
-      {footer ? (
-        <Box sx={{ '&:empty': { display: 'none' } }}>{footer}</Box>
-      ) : null}
-      {seen ? (
-        <Box data-message-seen sx={{ alignSelf: 'flex-end' }}>
-          {seen}
+      {status || footer || seen ? (
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'flex-start',
+            columnGap: 1
+          }}
+        >
+          {status}
+          {footer}
+          {seen ? <Box data-message-seen>{seen}</Box> : null}
         </Box>
       ) : null}
     </>

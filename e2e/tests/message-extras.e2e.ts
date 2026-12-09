@@ -695,6 +695,50 @@ test('who has read shows under the newest message each one read, in the style of
   await expect(screen.getByTestId('seen-by')).toHaveCount(0)
 })
 
+test('with all on the left, the read tick and the seen avatars share one left line under the message', async fixtures => {
+  const { browser, screen, app } = fixtures
+  const name = `SeenLeft ${String(Date.now())}`
+  const roomId = await createRoom(name, 'say something')
+  await signIn(fixtures)
+  await browser.evaluate(() => {
+    localStorage.setItem(
+      'twake-chat.display',
+      JSON.stringify({ doNotDisturb: true, bubbleAlign: 'left' })
+    )
+    return true
+  })
+  await app.open('/')
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('seen-style-avatars').click()
+  await openRoom(fixtures, name)
+  const mine = screen.getByTestId('message').filter({ hasText: 'left ticks' })
+  await screen.getByTestId('composer-input').fill('left ticks')
+  await browser.keyboard.press('Enter')
+  await expect(mine).toBeVisible()
+  await bobReadsAll(roomId)
+
+  const seen = mine.getByTestId('seen-by')
+  const ticks = mine.getByTestId('read-ticks')
+  await expect(seen).toBeVisible({ timeout: 30_000 })
+  // The tick is not in the header, with the time
+  await expect(
+    mine.getByTestId('message-header').getByTestId('read-ticks')
+  ).toHaveCount(0)
+  // One line under the text, on the left: same row, tick first
+  const text = (await mine.getByText('left ticks').boundingBox())!
+  const tick = (await ticks.boundingBox())!
+  const avatars = (await seen.boundingBox())!
+  const row = (await mine.boundingBox())!
+  expect(tick.y).toBeGreaterThanOrEqual(text.y + text.height - 1)
+  expect(
+    Math.abs(tick.y + tick.height / 2 - (avatars.y + avatars.height / 2))
+  ).toBeLessThan(12)
+  expect(tick.x).toBeLessThan(avatars.x)
+  expect(avatars.x).toBeLessThan(row.x + row.width / 2)
+  await expectNoAxeViolations(browser)
+})
+
 test('the « … » of a short message stays inside the conversation, from either side', async fixtures => {
   const { browser, screen } = fixtures
   const name = `Short ${String(Date.now())}`

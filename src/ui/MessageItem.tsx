@@ -737,6 +737,18 @@ function isTextAlone(
 }
 
 /**
+ * Whether the seen readers (avatars or names) show for these readers. The one
+ * condition shared by `MessageSeenBy` and the status of the bubble: when they
+ * show, they already say the message was read, so no ticks are drawn.
+ */
+export function showsReaders(
+  readers: readonly MessageReader[],
+  seenStyle: string
+): boolean {
+  return seenStyle !== 'ticks' && readers.length > 0
+}
+
+/**
  * Where the seen avatars go: on a short screen, in the slot of the toolbar
  * beside the bubble (`seen`); everywhere else, and for the names, under the
  * bubble (`footer`). The one place that decides, for messages and albums.
@@ -748,7 +760,8 @@ export function useSeenPlacement(
   const isShort = useShort()
   const { seenStyle } = useDisplayPreferences()
   const seenBy = <MessageSeenBy readers={readers} isOwn={isOwn} />
-  const isBeside = isShort && seenStyle === 'avatars' && readers.length > 0
+  const isBeside =
+    isShort && seenStyle === 'avatars' && showsReaders(readers, seenStyle)
   return isBeside
     ? { footer: null, seen: seenBy }
     : { footer: seenBy, seen: undefined }
@@ -767,11 +780,12 @@ function MessageSeenBy({
 }): ReactElement | null {
   const { t, lang } = useI18n()
   const display = useDisplayPreferences()
-  if (display.seenStyle === 'ticks' || readers.length === 0) return null
+  if (!showsReaders(readers, display.seenStyle)) return null
   const names = readers.map(reader => reader.name)
   return (
     <SeenBy
-      variant={display.seenStyle}
+      // showsReaders ruled out 'ticks' above
+      variant={display.seenStyle as 'avatars' | 'names'}
       label={
         names.length <= 3
           ? t('chat.seenByNames', {
@@ -1261,7 +1275,10 @@ function MessageItemView({
             label={t('chat.sending')}
             data-testid="message-sending"
           />
-        ) : message.isOwn && message.sendStatus === 'sent' ? (
+        ) : message.isOwn &&
+          message.sendStatus === 'sent' &&
+          // The seen readers already say it was read: no ticks beside them
+          !showsReaders(message.lastReadBy ?? [], display.seenStyle) ? (
           // The ticks of the room list too: one sent, two read
           <ReadTicks
             isRead={message.isReadByOthers}
