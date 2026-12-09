@@ -427,7 +427,7 @@ export function RoomList(): ReactElement {
     entry =>
       matches(entry) &&
       entry.room.id !== assistantRoomId &&
-      !entry.room.isNotes &&
+      entry.room.id !== notesEntry?.room.id &&
       isInView(entry, shownView, entries, folders)
   )
   // Favourites on top, low priority at the bottom; the rest by kind, each
