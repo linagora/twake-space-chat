@@ -1,6 +1,6 @@
 // The header of a room floats (design team, feedback room, 2026-12-09, « like
-// WhatsApp »): a full-width band behind it blurs the messages that scroll
-// under it, strong at the top and fading out just below (D914); the list has
+// WhatsApp »): a veil behind the zone of the room name alone blurs the
+// messages that scroll under it, fading out softly on every side; the list has
 // no mask (D913); the title zone has no background (no pill, a text shadow
 // keeps it readable); its actions and the pinned messages are translucent
 // glass (a blur behind them) in place of the banner; below the md breakpoint
@@ -16,7 +16,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the header has a blur band, the list has no mask under it, the title has no pill, the pills are glass, the pinned pill sits in its line and opens the pins', async fixtures => {
+test('the room name has a soft blur veil, no full-width band, the list has no mask under it, the title has no pill, the pills are glass, the pinned pill sits in its line and opens the pins', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
   const name = `Floating header ${stamp}`
@@ -40,19 +40,19 @@ test('the header has a blur band, the list has no mask under it, the title has n
   const mask = await cssOf(fixtures, '[data-testid="timeline"]', 'mask-image')
   expect(mask === '' || mask === 'none').toBe(true)
 
-  // A band behind the header blurs the messages, strong at the top, gone below
-  const band = '[data-testid="floating-top"] [data-testid="floating-blur"]'
-  expect(await cssOf(fixtures, band, 'backdrop-filter')).toContain('blur(')
-  const fade = await cssOf(fixtures, band, 'mask-image')
-  expect(fade).toContain('linear-gradient')
+  // No full-width band: the blur is behind the zone of the room name alone
+  await expect(screen.getByTestId('floating-blur')).toHaveCount(0)
+  const veil = '[data-testid="pane-header"] [data-testid="title-blur"]'
+  expect(await cssOf(fixtures, veil, 'backdrop-filter')).toContain('blur(')
+  const fade = await cssOf(fixtures, veil, 'mask-image')
+  expect(fade).toContain('radial-gradient')
   expect(fade).toContain('transparent')
-  expect(await cssOf(fixtures, band, 'pointer-events')).toBe('none')
-  const blurBox = await boxOf(fixtures, band)
+  expect(await cssOf(fixtures, veil, 'pointer-events')).toBe('none')
+  const veilBox = await boxOf(fixtures, veil)
   const barBox = await boxOf(fixtures, '[data-testid="pane-header"]')
-  expect(blurBox!.width).toBeGreaterThanOrEqual(barBox!.width - 1)
-  expect(blurBox!.y + blurBox!.height).toBeGreaterThan(
-    barBox!.y + barBox!.height
-  )
+  const actionsBox = await boxOf(fixtures, '[data-testid="header-actions"]')
+  expect(veilBox!.x + veilBox!.width).toBeLessThanOrEqual(actionsBox!.x)
+  expect(veilBox!.width).toBeLessThan(barBox!.width / 2)
 
   // The two pills are glass: translucent, with a blur behind them
   for (const selector of [

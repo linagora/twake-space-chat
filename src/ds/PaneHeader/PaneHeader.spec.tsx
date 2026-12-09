@@ -2,6 +2,7 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { createPortal } from 'react-dom'
 
+import { emittedCss } from '@/test/emittedCss'
 import { isolatesText } from '@/test/isolatesText'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -168,5 +169,70 @@ describe('PaneHeader floating over the messages, its title zone', () => {
 
     expect(titleBackground()).toBeUndefined()
     expect(titleShadow()).toBe('')
+  })
+})
+
+// Clément, 2026-12-09 23:19: the blur covers the zone of the room name alone
+// (avatar, name, subtitle), and fades out softly on every side.
+describe('PaneHeader floating over the messages, the blur behind its title', () => {
+  const css = (element: HTMLElement): string => emittedCss(element)
+
+  it('has one blur veil inside the title zone, aria-hidden and out of the way of the pointer', () => {
+    renderWithTheme(
+      <PaneHeader
+        title="Design team"
+        subtitle="12 members"
+        avatar={<span>AV</span>}
+        isTransparent
+      />
+    )
+
+    const veils = screen.getAllByTestId('title-blur')
+    expect(veils).toHaveLength(1)
+    const veil = veils[0]
+    if (!veil) throw new Error('title-blur veil missing')
+    expect(veil.getAttribute('aria-hidden')).toBe('true')
+    expect(getComputedStyle(veil).pointerEvents).toBe('none')
+    expect(getComputedStyle(veil).position).toBe('absolute')
+  })
+
+  it('blurs what is behind it and fades out on every edge (radial mask ending transparent)', () => {
+    renderWithTheme(
+      <PaneHeader title="Design team" subtitle="12 members" isTransparent />
+    )
+
+    const emitted = css(screen.getByTestId('title-blur'))
+    expect(emitted).toMatch(/(?:-webkit-)?backdrop-filter\s*:[^;}]*blur\(/)
+    const mask = /mask-image\s*:\s*([^;}]+(?:\([^)]*\)[^;}]*)*)/.exec(emitted)
+    expect(mask?.[1]).toContain('radial-gradient(closest-side')
+    expect(mask?.[1]).toContain('transparent')
+  })
+
+  it('is not full width: it lives in the title zone, not in the bar nor in the actions', () => {
+    renderWithTheme(
+      <PaneHeader
+        title="Design team"
+        subtitle="12 members"
+        isTransparent
+        actions={<button type="button">Search</button>}
+      />
+    )
+
+    const bar = screen.getByTestId('pane-header')
+    const veil = screen.getByTestId('title-blur')
+    const heading = screen.getByRole('heading', { name: 'Design team' })
+    expect(veil.parentElement).not.toBe(bar)
+    expect(veil.parentElement?.contains(heading)).toBe(true)
+    expect(
+      veil.parentElement?.contains(
+        screen.getByRole('button', { name: 'Search' })
+      )
+    ).toBe(false)
+  })
+
+  it('is absent without isTransparent', () => {
+    renderWithTheme(<PaneHeader title="Design team" subtitle="12 members" />)
+
+    expect(screen.queryByTestId('title-blur')).toBeNull()
   })
 })

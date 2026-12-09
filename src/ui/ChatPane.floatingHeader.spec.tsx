@@ -165,7 +165,7 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     if (bars) expect(getComputedStyle(bars).display).toBe('none')
   })
 
-  it('blurs the messages under the header in a full-width band, strong at the top and fading out below it', async () => {
+  it('draws no full-width blur band under the header: the blur is behind the title alone', async () => {
     renderPane({
       room: channel(),
       info: anInfo(),
@@ -174,22 +174,12 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     })
 
     await screen.findByText('hello there')
-    const band = screen.getByTestId('floating-blur')
-    expect(screen.getByTestId('floating-top').contains(band)).toBe(true)
-    expect(band.getAttribute('aria-hidden')).toBe('true')
-    expect(getComputedStyle(band).pointerEvents).toBe('none')
-    expect(backdropOf(band)).toContain('blur(')
-    const mask = getComputedStyle(band).getPropertyValue('mask-image')
-    expect(mask).toContain('linear-gradient')
-    expect(mask).toContain('transparent')
-    // A light tint of the theme background, never an opaque one
-    const paint = `${getComputedStyle(band).backgroundColor} ${getComputedStyle(band).backgroundImage}`
-    expect(paint).toContain('--twake-palette-background-default')
-    expect(alphasIn(paint).length).toBeGreaterThan(0)
-    for (const alpha of alphasIn(paint)) expect(alpha).toBeLessThan(1)
+    expect(screen.queryByTestId('floating-blur')).toBeNull()
+    const top = screen.getByTestId('floating-top')
+    expect(top.querySelectorAll('[data-testid="title-blur"]')).toHaveLength(1)
   })
 
-  it('draws no blur band inside Twake Space', async () => {
+  it('draws no blur band inside Twake Space either', async () => {
     renderPane(
       { room: channel(), info: anInfo(), messages: [hello] },
       { isEmbedded: true }

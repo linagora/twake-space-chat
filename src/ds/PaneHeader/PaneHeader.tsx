@@ -53,10 +53,11 @@ export interface PaneHeaderProps {
    */
   isFloating?: boolean
   /**
-   * The header floats over what scrolls under it (a room, D914): no
-   * background, no border, no title pill (a text shadow keeps the title
-   * readable over the blur of `FloatingTop`); only what it holds takes the
-   * pointer, the rest lets it through to the messages beneath.
+   * The header floats over what scrolls under it (a room, D914, updated by
+   * D915): no background, no border, no title pill; a blur that fades out on
+   * every edge sits behind the title zone alone (`title-blur`) and a text
+   * shadow keeps the title readable; only what it holds takes the pointer,
+   * the rest lets it through to the messages beneath.
    */
   isTransparent?: boolean
   /**
@@ -167,10 +168,15 @@ export function PaneHeader({
             display: 'flex',
             alignItems: 'center',
             gap: 1,
-            // Floating over the blurred band (D914): no pill, a soft shadow
-            // on the text keeps it readable over the messages
+            // Floating over the blur behind the title (D915): no pill, a soft
+            // shadow on the text keeps it readable over the messages
             ...(isTransparent
               ? {
+                  position: 'relative',
+                  // No isolation: the blur must see the messages behind it.
+                  // The blur is z 0; the other children are flex items, so
+                  // z 1 puts them above it without changing their position
+                  '& > :not([data-testid="title-blur"])': { zIndex: 1 },
                   textShadow: '0 1px 2px rgba(255,255,255,.6)',
                   ...theme.applyStyles('dark', {
                     textShadow: '0 1px 2px rgba(0,0,0,.4)'
@@ -199,6 +205,31 @@ export function PaneHeader({
               : { flex: 1 })
           }}
         >
+          {isTransparent ? (
+            // Blur behind the title zone only (D915): the box reaches past the
+            // zone and the radial mask (closest-side) is fully transparent at
+            // its edges, so no edge shows. More room on the right: a long fade
+            <Box
+              aria-hidden
+              data-testid="title-blur"
+              sx={{
+                position: 'absolute',
+                inset: '-16px -120px -20px -24px',
+                zIndex: 0,
+                pointerEvents: 'none',
+                backdropFilter: 'blur(14px)',
+                WebkitBackdropFilter: 'blur(14px)',
+                backgroundColor: theme.alpha(
+                  theme.vars.palette.background.default,
+                  0.7
+                ),
+                maskImage:
+                  'radial-gradient(closest-side, #000 60%, transparent)',
+                WebkitMaskImage:
+                  'radial-gradient(closest-side, #000 60%, transparent)'
+              }}
+            />
+          ) : null}
           {avatar}
           <Box sx={isTitleHidden ? visuallyHidden : { flex: 1, minWidth: 0 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
