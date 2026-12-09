@@ -655,4 +655,182 @@ describe('TwakeCalendarScheduler', () => {
     await expect(opening).resolves.toBeNull()
     expect(forms[0]?.stop).toHaveBeenCalled()
   })
+
+  /*
+   * « Pick from my calendar » (Clément, 2026-12-03): the intent
+   * `PICK io.cozy.calendar.events` with no data shows Calendar's own list of
+   * events; it gives back the event chosen, as CREATE does, with its
+   * `recurrence` (null for a one-off), or null when closed without choosing.
+   */
+  describe('picking an event of Calendar', () => {
+    const SERIES = {
+      rrule: 'FREQ=WEEKLY;BYDAY=MO',
+      exdates: ['2026-11-23T10:00:00'],
+      overrides: [
+        {
+          recurrenceId: '2026-11-30T10:00:00',
+          start: '2026-12-01T10:00:00',
+          end: '2026-12-01T11:00:00',
+          cancelled: false
+        }
+      ]
+    }
+
+    it('asks the stack for the PICK of events with no data, and gives the event chosen', async () => {
+      const { create } = await serviceIs(() =>
+        Promise.resolve({ ...EVENT, recurrence: null })
+      )
+
+      const picked = await signedIn().pickEvent(
+        document.createElement('div'),
+        quiet
+      )
+
+      expect(create).toHaveBeenCalledWith('PICK', 'io.cozy.calendar.events', {})
+      expect(picked).toMatchObject({
+        uid: EVENT.uid,
+        title: EVENT.title,
+        start: EVENT.start,
+        attendees: EVENT.attendees
+      })
+      expect(picked?.recurrence ?? null).toBeNull()
+    })
+
+    it('gives the recurrence of a series, read as untrusted', async () => {
+      await serviceIs(() => Promise.resolve({ ...EVENT, recurrence: SERIES }))
+
+      const picked = await signedIn().pickEvent(
+        document.createElement('div'),
+        quiet
+      )
+
+      expect(picked?.recurrence).toEqual(SERIES)
+    })
+
+    it('drops a recurrence of another shape, and gives the event as a one-off', async () => {
+      await serviceIs(() =>
+        Promise.resolve({ ...EVENT, recurrence: { rrule: 42 } })
+      )
+
+      const picked = await signedIn().pickEvent(
+        document.createElement('div'),
+        quiet
+      )
+
+      expect(picked).toMatchObject({ uid: EVENT.uid })
+      expect(picked?.recurrence ?? null).toBeNull()
+    })
+
+    it('says when Calendar shows its list, and when it draws its own close button', async () => {
+      const onReady = jest.fn()
+      const onHideCross = jest.fn()
+      await serviceIs(options => {
+        options.onReadyToUse?.()
+        options.onHideCross?.()
+        return Promise.resolve(null)
+      })
+
+      await signedIn().pickEvent(document.createElement('div'), {
+        onReady,
+        onHideCross
+      })
+
+      expect(onReady).toHaveBeenCalled()
+      expect(onHideCross).toHaveBeenCalled()
+    })
+
+    it('gives no event when closed without choosing', async () => {
+      await serviceIs(() => Promise.resolve(null))
+
+      await expect(
+        signedIn().pickEvent(document.createElement('div'), quiet)
+      ).resolves.toBeNull()
+    })
+
+    it.each([
+      ['the answer of another intent', { status: 'sent' }],
+      ['an event without a title', { ...EVENT, title: undefined }],
+      ['an event whose dates are not dates', { ...EVENT, start: 'soon' }],
+      ['a string', 'uid-1']
+    ])('gives no event for %s', async (_case, result) => {
+      await serviceIs(() => Promise.resolve(result))
+
+      await expect(
+        signedIn().pickEvent(document.createElement('div'), quiet)
+      ).resolves.toBeNull()
+    })
+
+    it('refuses to show the list before the sign-in', async () => {
+      const scheduler = new TwakeCalendarScheduler(
+        new WorkplaceStack(
+          'https://{workplaceFqdn}',
+          { ...sso, getIdToken: () => null },
+          'alice'
+        )
+      )
+
+      await expect(
+        scheduler.pickEvent(document.createElement('div'), quiet)
+      ).rejects.toThrow('not_signed_in')
+    })
+
+    // The stack has no service for PICK today (manifest: CREATE, OPEN)
+    it('fails, and removes the frame, when the stack has no PICK', async () => {
+      const { stop } = await serviceIs(() =>
+        Promise.reject(new Error('no service for PICK'))
+      )
+
+      await expect(
+        signedIn().pickEvent(document.createElement('div'), quiet)
+      ).rejects.toThrow()
+      expect(stop).toHaveBeenCalled()
+    })
+
+    it('fails after 30 s when Calendar does not show, and removes the frame', async () => {
+      jest.useFakeTimers()
+      const { stop } = await serviceIs(
+        () => new Promise<never>(() => undefined)
+      )
+
+      const picking = signedIn()
+        .pickEvent(document.createElement('div'), quiet)
+        .then(
+          () => null,
+          (error: unknown) => error
+        )
+      await jest.advanceTimersByTimeAsync(READY_TIMEOUT_MS)
+
+      expect(await picking).toBeInstanceOf(Error)
+      expect(stop).toHaveBeenCalled()
+    })
+
+    it('keeps waiting for the choice once the list shows, however long it takes', async () => {
+      jest.useFakeTimers()
+      let choose: (result: unknown) => void = () => undefined
+      await serviceIs(options => {
+        options.onReadyToUse?.()
+        return new Promise(resolve => {
+          choose = resolve
+        })
+      })
+
+      const picking = signedIn().pickEvent(document.createElement('div'), quiet)
+      await jest.advanceTimersByTimeAsync(READY_TIMEOUT_MS * 10)
+      choose(EVENT)
+
+      await expect(picking).resolves.toMatchObject({ uid: EVENT.uid })
+    })
+
+    it('removes the list shown when stopped, with no event', async () => {
+      const forms = await formsOfCalendar()
+      const scheduler = signedIn()
+
+      const picking = scheduler.pickEvent(document.createElement('div'), quiet)
+      await settle()
+      scheduler.stop()
+
+      await expect(picking).resolves.toBeNull()
+      expect(forms[0]?.stop).toHaveBeenCalled()
+    })
+  })
 })

@@ -227,7 +227,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_ask_assistant_failed` | | `roomId`, `errorCode` |
 | `message_pinned` | A message pinned or unpinned for every member | `roomId`, `isPinned`: boolean, `count`: number, `input` |
 | `message_pin_failed` | | `roomId`, `errorCode` |
-| `meeting_associated` | A meeting associated with a room (`app.twake.chat.meeting`, lot 3 of Meetings in Chat): a new one from the form of Twake Calendar, or a card already in the room | `roomId`, `source`: `new` or `card`, `input` |
+| `meeting_associated` | A meeting associated with a room (`app.twake.chat.meeting`, lot 3 of Meetings in Chat): a new one from the form of Twake Calendar, one picked in its list, or a card already in the room | `roomId`, `source`: `new`, `picked` or `card`, `input` |
 | `meeting_associate_failed` | | `roomId`, `errorCode` |
 | `meeting_shared_again` | « Share in the room » of an associated meeting: its card sent again | `roomId`, `input` |
 | `meeting_share_failed` | | `roomId`, `errorCode` |

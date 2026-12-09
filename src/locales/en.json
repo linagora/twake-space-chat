@@ -1293,6 +1293,8 @@
     "no": "No",
     "section": "Meetings",
     "associate": "Associate a meeting",
+    "pick": "Pick from my calendar",
+    "newMeeting": "New meeting",
     "seeAll": "See all",
     "allTitle": "Meetings of the room",
     "share": "Share in the room",
@@ -1300,7 +1302,8 @@
     "detailsUnavailable": "Details unavailable",
     "actionsOf": "Actions of %{title}",
     "associateCard": "Associate with the room",
-    "associatedToast": "Meeting added to the room info"
+    "associatedToast": "Meeting added to the room info",
+    "alreadyAssociated": "This meeting is already in this room."
   },
   "status": {
     "set": "Set my status",

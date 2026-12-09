@@ -1293,6 +1293,8 @@
     "no": "No",
     "section": "Reuniones",
     "associate": "Asociar una reunión",
+    "pick": "Elegir de mi calendario",
+    "newMeeting": "Nueva reunión",
     "seeAll": "Ver todo",
     "allTitle": "Reuniones de la sala",
     "share": "Compartir en la sala",
@@ -1300,7 +1302,8 @@
     "detailsUnavailable": "Detalles no disponibles",
     "actionsOf": "Acciones de %{title}",
     "associateCard": "Asociar a la sala",
-    "associatedToast": "Reunión añadida a la info de la sala"
+    "associatedToast": "Reunión añadida a la info de la sala",
+    "alreadyAssociated": "Esta reunión ya está en esta sala."
   },
   "status": {
     "set": "Definir mi estado",

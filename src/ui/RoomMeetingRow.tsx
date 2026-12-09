@@ -21,7 +21,7 @@ import { DateTile, JoinLink } from '@/ds/MeetingCard/MeetingCardParts'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
 import { Stack } from '@/ds/Stack/Stack'
 
-import { labelled } from './MeetingMessage'
+import { labelled, occurrenceShown } from './MeetingMessage'
 import { inputOf } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
@@ -30,7 +30,8 @@ import { useI18n } from './useI18n'
 
 /**
  * One meeting associated with a room: the date tile of its card (D769), its
- * title and when it is, in the zone of the reader, and its « … »: « See in
+ * title and when it is, in the zone of the reader (a series: its occurrence
+ * on or next, `occurrenceShown`), and its « … »: « See in
  * your Calendar » (a link of Calendar only), « Share in the room » and
  * « Remove » for who may change the meetings. A meeting whose card cannot
  * be read says « Details unavailable », still removable. While it is on
@@ -64,6 +65,8 @@ export function RoomMeetingRow({
   const { meeting } = entry
   const title = meeting?.title ?? t('meeting.detailsUnavailable')
   const readerZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  // A series shows its occurrence on or next, not its master
+  const shown = meeting && occurrenceShown(meeting, now)
   return (
     <ListItem
       data-testid="room-meeting"
@@ -82,15 +85,19 @@ export function RoomMeetingRow({
       }
     >
       <Stack direction="row" gap={1.5} align="center" grow>
-        {meeting ? (
-          <DateTile {...meetingTile(meeting, lang, readerZone)} />
-        ) : null}
+        {shown ? <DateTile {...meetingTile(shown, lang, readerZone)} /> : null}
         <ListItemText
           primary={title}
           secondary={
-            meeting ? meetingCardWhen(meeting, lang, readerZone).when : null
+            shown ? meetingCardWhen(shown, lang, readerZone).when : null
           }
-          slotProps={{ primary: { noWrap: true } }}
+          // The title keeps its line; the hours wrap, to read whole in 360 px.
+          // A secondary slot replaces the ellipsis of twake-mui, so its
+          // caption variant is given again.
+          slotProps={{
+            primary: { noWrap: true },
+            secondary: { variant: 'caption' }
+          }}
         />
         {meeting && isMeetingOn(meeting, now) ? (
           <Join href={meeting.videoConferenceUrl} meetUrl={app.meetUrl} />

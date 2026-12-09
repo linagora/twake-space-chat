@@ -1293,6 +1293,8 @@
     "no": "No",
     "section": "Riunioni",
     "associate": "Associa una riunione",
+    "pick": "Scegli dal mio calendario",
+    "newMeeting": "Nuova riunione",
     "seeAll": "Vedi tutto",
     "allTitle": "Riunioni della stanza",
     "share": "Condividi nella stanza",
@@ -1300,7 +1302,8 @@
     "detailsUnavailable": "Dettagli non disponibili",
     "actionsOf": "Azioni di %{title}",
     "associateCard": "Associa alla stanza",
-    "associatedToast": "Riunione aggiunta alle info della stanza"
+    "associatedToast": "Riunione aggiunta alle info della stanza",
+    "alreadyAssociated": "Questa riunione è già in questa stanza."
   },
   "status": {
     "set": "Imposta il mio stato",

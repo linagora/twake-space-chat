@@ -1293,6 +1293,8 @@
     "no": "Non",
     "section": "Réunions",
     "associate": "Associer une réunion",
+    "pick": "Choisir dans mon calendrier",
+    "newMeeting": "Nouvelle réunion",
     "seeAll": "Tout voir",
     "allTitle": "Réunions du salon",
     "share": "Partager dans le salon",
@@ -1300,7 +1302,8 @@
     "detailsUnavailable": "Détails indisponibles",
     "actionsOf": "Actions de %{title}",
     "associateCard": "Associer au salon",
-    "associatedToast": "Réunion ajoutée aux infos du salon"
+    "associatedToast": "Réunion ajoutée aux infos du salon",
+    "alreadyAssociated": "Cette réunion est déjà dans ce salon."
   },
   "status": {
     "set": "Définir mon statut",

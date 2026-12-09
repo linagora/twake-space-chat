@@ -1293,6 +1293,8 @@
     "no": "Nein",
     "section": "Besprechungen",
     "associate": "Besprechung zuordnen",
+    "pick": "Aus meinem Kalender wählen",
+    "newMeeting": "Neue Besprechung",
     "seeAll": "Alle anzeigen",
     "allTitle": "Besprechungen des Raums",
     "share": "Im Raum teilen",
@@ -1300,7 +1302,8 @@
     "detailsUnavailable": "Details nicht verfügbar",
     "actionsOf": "Aktionen für %{title}",
     "associateCard": "Dem Raum zuordnen",
-    "associatedToast": "Besprechung zu den Rauminfos hinzugefügt"
+    "associatedToast": "Besprechung zu den Rauminfos hinzugefügt",
+    "alreadyAssociated": "Diese Besprechung ist bereits in diesem Raum."
   },
   "status": {
     "set": "Meinen Status festlegen",

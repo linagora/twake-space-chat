@@ -29,6 +29,7 @@ import { InMemoryMeetingScheduler } from '@/test/fakes/InMemoryMeetingScheduler'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { stubMediaBrowser } from '@/test/renderInChatApp'
+import { stubTabs } from '@/test/stubTabs'
 import { withToasts } from '@/test/withToasts'
 
 import { InfoPanel } from './InfoPanel'
@@ -42,9 +43,12 @@ import { ChatAppProvider } from './chatAppContext'
  * - the next three meetings not yet ended, the soonest first: a small tile
  *   of the date, the title, the hours;
  * - « See all » when there are more: a view of the pane, closed by « Back »;
- * - « Associate a meeting », for a member allowed to change them: the form
- *   of Twake Calendar (CREATE, as « Schedule a meeting »), the event created
- *   sent to the room as its card and associated;
+ * - « Associate a meeting », for a member allowed to change them: a menu,
+ *   « New meeting » the form of Twake Calendar (CREATE, as « Schedule a
+ *   meeting »), the event created sent to the room as its card and
+ *   associated, and « Pick from my calendar » (PICK, Clément, 2026-12-03),
+ *   an event already in the calendar, a series too, sent and associated the
+ *   same way and listed at its next occurrence;
  * - the « … » of a meeting: « See in your Calendar » (its link, none
  *   without), « Share in the room » (the card again), « Remove » (members
  *   allowed only);
@@ -79,6 +83,8 @@ const JOIN = 'Join'
 
 const SECTION = 'Meetings'
 const ASSOCIATE = 'Associate a meeting'
+const PICK = 'Pick from my calendar'
+const NEW_MEETING = 'New meeting'
 const SEE_ALL = 'See all'
 const SEE_IN_CALENDAR = 'See in your Calendar'
 const SHARE = 'Share in the room'
@@ -250,8 +256,8 @@ const settle = (): Promise<void> =>
   })
 
 /** The section « Meetings » of the pane, once shown. */
-async function meetingsSection(): Promise<HTMLElement> {
-  await screen.findByRole('heading', { name: SECTION })
+async function meetingsSection(heading = SECTION): Promise<HTMLElement> {
+  await screen.findByRole('heading', { name: heading })
   return screen.getByTestId('room-meetings')
 }
 
@@ -271,6 +277,29 @@ const ALL_TITLES = [
   KICKOFF.title,
   CREATED.title
 ]
+
+/** Freezes the clock of `Date` at that instant; every timer still runs. */
+const clockAt = (iso: string): void => {
+  jest.useFakeTimers({
+    now: new Date(iso),
+    doNotFake: [
+      'hrtime',
+      'nextTick',
+      'performance',
+      'queueMicrotask',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'requestIdleCallback',
+      'cancelIdleCallback',
+      'setImmediate',
+      'clearImmediate',
+      'setInterval',
+      'clearInterval',
+      'setTimeout',
+      'clearTimeout'
+    ]
+  })
+}
 
 /** The « … » of a meeting of the section, open. */
 async function openActionsOf(title: string): Promise<HTMLElement> {
@@ -400,6 +429,32 @@ describe('the meetings of a room in its info pane', () => {
       expect(row.textContent).toMatch(/10:00/)
       expect(row.textContent).toMatch(/11:00/)
     })
+
+    /*
+     * The hours of a row are never cut (Clément, 2026-12-03). jsdom measures
+     * no layout, so a clip (ellipsis, overflow) cannot be seen here, and a
+     * test of class names would pin the code, not the need. What it can see
+     * honestly: the whole range is in the text of the row, in one piece, with
+     * no ellipsis, in either language. The width itself is for the e2e
+     * (nightly) and the eyes.
+     */
+    it.each([
+      ['en' as const, SECTION, /10:00.*11:00/],
+      ['fr' as const, 'Réunions', /10:00.*11:00/]
+    ])(
+      'gives the whole range of the hours in the row, uncut (%s)',
+      async (lang, heading, hours) => {
+        renderPane({ meetings: [associated('r', REVIEW)], lang })
+
+        const section = await meetingsSection(heading)
+        const title = await within(section).findByText(REVIEW.title)
+        const row = title.closest('li') ?? section
+
+        expect(row.textContent).toMatch(hours)
+        expect(row.textContent).not.toContain('…')
+        expect(row.textContent).not.toContain('...')
+      }
+    )
 
     it('offers « See all » when the room has more meetings than it shows', async () => {
       renderPane({
@@ -611,6 +666,12 @@ describe('the meetings of a room in its info pane', () => {
         within(section).getByRole('button', { name: ASSOCIATE }),
         { detail: 1 }
       )
+      fireEvent.click(
+        await screen.findByRole('menuitem', { name: NEW_MEETING }),
+        {
+          detail: 1
+        }
+      )
       await screen.findByRole('dialog')
       await waitFor(() => {
         expect(scheduler.scheduled).toHaveLength(1)
@@ -650,7 +711,7 @@ describe('the meetings of a room in its info pane', () => {
         CREATED.title
       ])
       expect(tracked(analytics, 'meeting_associated')).toEqual([
-        expect.objectContaining({ roomId: ROOM })
+        expect.objectContaining({ roomId: ROOM, source: 'new' })
       ])
     })
 
@@ -694,6 +755,714 @@ describe('the meetings of a room in its info pane', () => {
     })
   })
 
+  /*
+   * « Associate a meeting » opens a menu (Clément, 2026-12-03): « Pick from
+   * my calendar », an event already in Twake Calendar, a recurring one too
+   * (« like a daily »), and « New meeting », the form as before. The event
+   * picked is sent to the room as its card and associated, like a new one.
+   * The stack has no PICK service today: it fails, and says so.
+   */
+  describe('« Pick from my calendar »', () => {
+    /** A daily made in June: its master is months old. */
+    const DAILY = {
+      ...CREATED,
+      uid: 'uid-daily',
+      title: 'Daily stand-up',
+      start: '2026-06-01T09:00:00Z',
+      end: '2026-06-01T10:00:00Z',
+      recurrence: {
+        rrule: 'FREQ=DAILY',
+        exdates: [],
+        overrides: []
+      }
+    }
+
+    async function openMenu(): Promise<HTMLElement> {
+      const section = await meetingsSection()
+      fireEvent.click(
+        within(section).getByRole('button', { name: ASSOCIATE }),
+        { detail: 1 }
+      )
+      return screen.findByRole('menu')
+    }
+
+    async function openPicker(
+      scheduler: InMemoryMeetingScheduler
+    ): Promise<void> {
+      const menu = await openMenu()
+      fireEvent.click(within(menu).getByRole('menuitem', { name: PICK }), {
+        detail: 1
+      })
+      await screen.findByRole('dialog')
+      await waitFor(() => {
+        expect(scheduler.picked).toHaveLength(1)
+      })
+    }
+
+    it('offers « Pick from my calendar » and « New meeting » under « Associate a meeting »', async () => {
+      const { scheduler } = renderPane()
+
+      const menu = await openMenu()
+
+      expect(within(menu).getByRole('menuitem', { name: PICK })).toBeTruthy()
+      expect(
+        within(menu).getByRole('menuitem', { name: NEW_MEETING })
+      ).toBeTruthy()
+      // Nothing is shown until one is chosen
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(scheduler.picked).toEqual([])
+      expect(scheduler.scheduled).toEqual([])
+    })
+
+    it('names the two choices in French', async () => {
+      renderPane({ lang: 'fr' })
+      const section = await meetingsSection('Réunions')
+
+      fireEvent.click(
+        within(section).getByRole('button', { name: 'Associer une réunion' }),
+        { detail: 1 }
+      )
+
+      const menu = await screen.findByRole('menu')
+      expect(
+        within(menu).getByRole('menuitem', {
+          name: 'Choisir dans mon calendrier'
+        })
+      ).toBeTruthy()
+      expect(
+        within(menu).getByRole('menuitem', { name: 'Nouvelle réunion' })
+      ).toBeTruthy()
+    })
+
+    it('shows the intent of Calendar in a dialog of Chat, and not the form of a new event', async () => {
+      const { scheduler } = renderPane()
+
+      await openPicker(scheduler)
+
+      const [asked] = scheduler.picked
+      expect(
+        screen.getByRole('dialog').contains(asked?.container ?? null)
+      ).toBe(true)
+      expect(scheduler.scheduled).toEqual([])
+    })
+
+    it('sends the event picked to the room as its card, and associates it', async () => {
+      const { scheduler, repository, analytics } = renderPane()
+      await openPicker(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.ready()
+        scheduler.create(CREATED)
+      })
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull()
+      })
+      const section = await meetingsSection()
+      expect(await within(section).findByText(CREATED.title)).toBeTruthy()
+      await waitFor(async () => {
+        expect(await cardTitles(repository)).toEqual([CREATED.title])
+      })
+      const meetings = await repository.fetchRoomMeetings(ROOM)
+      expect(meetings.meetings.map(entry => entry.meeting?.title)).toEqual([
+        CREATED.title
+      ])
+      expect(tracked(analytics, 'meeting_associated')).toEqual([
+        expect.objectContaining({ roomId: ROOM, source: 'picked' })
+      ])
+    })
+
+    it('sends the attendees by their Matrix id, never by their address', async () => {
+      const { scheduler, repository } = renderPane()
+      await openPicker(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.create(CREATED)
+      })
+
+      await waitFor(async () => {
+        expect(await cardTitles(repository)).toEqual([CREATED.title])
+      })
+      const card = (await repository.fetchRoomMessages(ROOM)).find(
+        message => message.calendarEvent
+      )
+      expect(JSON.stringify(card)).not.toContain('me@twake.test')
+      const { meetings } = await repository.fetchRoomMeetings(ROOM)
+      expect(JSON.stringify(meetings)).not.toContain('me@twake.test')
+    })
+
+    it('sends a series with its recurrence, and associates it', async () => {
+      const { scheduler, repository } = renderPane()
+      await openPicker(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.create(DAILY)
+      })
+
+      await waitFor(async () => {
+        expect(await cardTitles(repository)).toEqual([DAILY.title])
+      })
+      const card = (await repository.fetchRoomMessages(ROOM)).find(
+        message => message.calendarEvent
+      )
+      expect(card?.calendarEvent?.recurrence).toEqual(DAILY.recurrence)
+      const { meetings } = await repository.fetchRoomMeetings(ROOM)
+      expect(meetings[0]?.meeting?.recurrence).toEqual(DAILY.recurrence)
+    })
+
+    // Every Matrix client reads this text: the next occurrence (Clément,
+    // 2026-12-03). Jest reads in UTC; Paris is GMT+1 in November, GMT+2 in June
+    describe('the text sent for a series', () => {
+      beforeEach(() => {
+        clockAt('2026-11-25T12:00:00Z')
+      })
+
+      afterEach(() => {
+        jest.useRealTimers()
+      })
+
+      /** The text of the one message the room got. */
+      const textSent = async (
+        repository: InMemoryChatRepository
+      ): Promise<string> => {
+        await waitFor(() => {
+          expect(repository.sentMessages).toHaveLength(1)
+        })
+        return repository.sentMessages[0]?.text ?? ''
+      }
+
+      it('gives the day and the hours of its next occurrence, not those of its master', async () => {
+        const { scheduler, repository } = renderPane()
+        await openPicker(scheduler)
+
+        await fromCalendar(() => {
+          scheduler.create(DAILY)
+        })
+
+        const text = await textSent(repository)
+        // Tomorrow, 26 November, 11:00 – 12:00 in Paris
+        expect(text).toContain(DAILY.title)
+        expect(text).toContain('November')
+        expect(text).toMatch(/\b26\b/)
+        expect(text).toMatch(/\b11:00/)
+        expect(text).toMatch(/GMT\+1\b/)
+        expect(text).not.toContain('June')
+      })
+
+      it('keeps the start of its master and its recurrence in the meeting of the card', async () => {
+        const { scheduler, repository } = renderPane()
+        await openPicker(scheduler)
+
+        await fromCalendar(() => {
+          scheduler.create(DAILY)
+        })
+
+        await textSent(repository)
+        const card = (await repository.fetchRoomMessages(ROOM)).find(
+          message => message.calendarEvent
+        )
+        expect(card?.calendarEvent?.start).toBe(DAILY.start)
+        expect(card?.calendarEvent?.end).toBe(DAILY.end)
+        expect(card?.calendarEvent?.recurrence).toEqual(DAILY.recurrence)
+      })
+
+      it('gives the dates of its master when the series is already over', async () => {
+        const { scheduler, repository } = renderPane()
+        await openPicker(scheduler)
+
+        await fromCalendar(() => {
+          scheduler.create({
+            ...DAILY,
+            recurrence: {
+              rrule: 'FREQ=DAILY;COUNT=3',
+              exdates: [],
+              overrides: []
+            }
+          })
+        })
+
+        const text = await textSent(repository)
+        expect(text).toContain('June')
+        expect(text).not.toContain('November')
+      })
+
+      it('gives the dates of a one-off, as before', async () => {
+        const { scheduler, repository } = renderPane()
+        await openPicker(scheduler)
+
+        await fromCalendar(() => {
+          scheduler.create(CREATED)
+        })
+
+        const text = await textSent(repository)
+        expect(text).toContain('February')
+        expect(text).toMatch(/\b2\b/)
+      })
+    })
+
+    // The menu item that opened a dialog is gone when it ends: the focus
+    // goes back to the button that opened the menu
+    describe('the focus', () => {
+      const associateButton = async (): Promise<HTMLElement> =>
+        within(await meetingsSection()).getByRole('button', {
+          name: ASSOCIATE
+        })
+
+      const expectFocusOnAssociate = async (): Promise<void> => {
+        const button = await associateButton()
+        await waitFor(() => {
+          expect(document.activeElement).toBe(button)
+        })
+      }
+
+      it('is back on « Associate a meeting » after the menu is closed with Escape', async () => {
+        renderPane()
+        const menu = await openMenu()
+
+        fireEvent.keyDown(menu, { key: 'Escape' })
+
+        await waitFor(() => {
+          expect(screen.queryByRole('menu')).toBeNull()
+        })
+        await expectFocusOnAssociate()
+      })
+
+      it('is back on « Associate a meeting » after the picker is closed without choosing', async () => {
+        const { scheduler } = renderPane()
+        await openPicker(scheduler)
+
+        await fromCalendar(() => {
+          scheduler.cancel()
+        })
+
+        await waitFor(() => {
+          expect(screen.queryByRole('dialog')).toBeNull()
+        })
+        await expectFocusOnAssociate()
+      })
+
+      it('is back on « Associate a meeting » after « New meeting » is closed', async () => {
+        const { scheduler } = renderPane()
+        const menu = await openMenu()
+        fireEvent.click(
+          within(menu).getByRole('menuitem', { name: NEW_MEETING }),
+          { detail: 1 }
+        )
+        await screen.findByRole('dialog')
+        await waitFor(() => {
+          expect(scheduler.scheduled).toHaveLength(1)
+        })
+
+        await fromCalendar(() => {
+          scheduler.cancel()
+        })
+
+        await waitFor(() => {
+          expect(screen.queryByRole('dialog')).toBeNull()
+        })
+        await expectFocusOnAssociate()
+      })
+
+      it('is back on « Associate a meeting » after a pick that failed', async () => {
+        const { scheduler } = renderPane()
+        await openPicker(scheduler)
+
+        await fromCalendar(() => {
+          scheduler.fail('no service for PICK')
+        })
+
+        expect(await screen.findByRole('alert')).toBeTruthy()
+        await waitFor(() => {
+          expect(screen.queryByRole('dialog')).toBeNull()
+        })
+        await expectFocusOnAssociate()
+      })
+    })
+
+    it('sends and associates nothing, and says nothing, when closed without choosing', async () => {
+      const { scheduler, repository, analytics } = renderPane()
+      await openPicker(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.cancel()
+      })
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull()
+      })
+      await settle()
+      expect(await cardTitles(repository)).toEqual([])
+      expect((await repository.fetchRoomMeetings(ROOM)).meetings).toEqual([])
+      expect(tracked(analytics, 'meeting_associated')).toEqual([])
+      expect(tracked(analytics, 'meeting_associate_failed')).toEqual([])
+      // Not an error: no toast
+      expect(screen.queryByRole('alert')).toBeNull()
+      // The way to try again stays
+      const section = await meetingsSection()
+      expect(
+        within(section).getByRole('button', { name: ASSOCIATE })
+      ).toBeTruthy()
+    })
+
+    // The stack has no PICK service yet (manifest: CREATE, OPEN)
+    it('closes the dialog, says so in a toast and sends nothing when the intent fails, and opens no tab of Calendar', async () => {
+      const tabs = stubTabs()
+      const { scheduler, repository } = renderPane()
+      await openPicker(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.fail('no service for PICK')
+      })
+
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull()
+      })
+      await settle()
+      expect(await cardTitles(repository)).toEqual([])
+      expect((await repository.fetchRoomMeetings(ROOM)).meetings).toEqual([])
+      // Never the creation form of Calendar in a tab, nor a link to it
+      expect(tabs.opened()).toEqual([])
+      expect(screen.queryByTestId('meeting-tab-refused')).toBeNull()
+      // « New meeting » still works
+      const section = await meetingsSection()
+      expect(
+        within(section).getByRole('button', { name: ASSOCIATE })
+      ).toBeTruthy()
+    })
+
+    // D901: the event picked is already in the room: an information, no failure
+    it('says in a toast that the meeting is already in the room, and sends and associates nothing', async () => {
+      const { scheduler, repository, analytics } = renderPane({
+        meetings: [associated('r', REVIEW)]
+      })
+      await openPicker(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.ready()
+        scheduler.create({ ...CREATED, uid: REVIEW.uid, title: 'Same event' })
+      })
+
+      const toast = await screen.findByTestId('meeting-already-associated')
+      expect(toast.textContent).toMatch(/already/i)
+      expect(toast.textContent).not.toMatch(/failed/i)
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull()
+      })
+      await settle()
+      expect(await cardTitles(repository)).toEqual([])
+      expect(
+        (await repository.fetchRoomMeetings(ROOM)).meetings.map(
+          entry => entry.meeting?.title
+        )
+      ).toEqual([REVIEW.title])
+      expect(tracked(analytics, 'meeting_associated')).toEqual([])
+      expect(tracked(analytics, 'meeting_associate_failed')).toEqual([])
+    })
+
+    it('says a failure, not « already in the room », when the meetings of the room cannot be read', async () => {
+      const { scheduler, repository } = renderPane()
+      await openPicker(scheduler)
+      jest
+        .spyOn(repository, 'fetchRoomMeetings')
+        .mockRejectedValueOnce(new Error('offline'))
+
+      await fromCalendar(() => {
+        scheduler.ready()
+        scheduler.create(CREATED)
+      })
+
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      expect(screen.queryByTestId('meeting-already-associated')).toBeNull()
+      await settle()
+      expect(await cardTitles(repository)).toEqual([])
+      expect((await repository.fetchRoomMeetings(ROOM)).meetings).toEqual([])
+    })
+
+    it('still associates a new event after one that was already in the room', async () => {
+      const { scheduler, repository } = renderPane({
+        meetings: [associated('r', REVIEW)]
+      })
+      await openPicker(scheduler)
+      await fromCalendar(() => {
+        scheduler.ready()
+        scheduler.create({ ...CREATED, uid: REVIEW.uid })
+      })
+      await screen.findByTestId('meeting-already-associated')
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull()
+      })
+
+      const menu = await openMenu()
+      fireEvent.click(within(menu).getByRole('menuitem', { name: PICK }), {
+        detail: 1
+      })
+      await screen.findByRole('dialog')
+      await waitFor(() => {
+        expect(scheduler.picked).toHaveLength(2)
+      })
+      await fromCalendar(() => {
+        scheduler.ready()
+        scheduler.create(CREATED)
+      })
+
+      await waitFor(async () => {
+        expect(await cardTitles(repository)).toEqual([CREATED.title])
+      })
+    })
+
+    it('still opens the form of a new event after a pick that failed', async () => {
+      const { scheduler } = renderPane()
+      await openPicker(scheduler)
+      await fromCalendar(() => {
+        scheduler.fail('no service for PICK')
+      })
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull()
+      })
+
+      const menu = await openMenu()
+      fireEvent.click(
+        within(menu).getByRole('menuitem', { name: NEW_MEETING }),
+        { detail: 1 }
+      )
+
+      await screen.findByRole('dialog')
+      await waitFor(() => {
+        expect(scheduler.scheduled).toHaveLength(1)
+      })
+    })
+
+    describe('when not signed in to the Twake SSO', () => {
+      it('signs in first, within the click, then shows the intent', async () => {
+        const scheduler = new InMemoryMeetingScheduler({ isSignedIn: false })
+        renderPane({ scheduler })
+        const menu = await openMenu()
+
+        fireEvent.click(within(menu).getByRole('menuitem', { name: PICK }), {
+          detail: 1
+        })
+
+        // Asked at once, or the browser blocks the popup
+        expect(scheduler.signInCount).toBe(1)
+        await screen.findByRole('dialog')
+        await waitFor(() => {
+          expect(scheduler.picked).toHaveLength(1)
+        })
+      })
+
+      it.each([
+        ['is refused', 'fails'],
+        ['ends with no session', 'staysSignedOut']
+      ] as const)(
+        'shows no intent and opens no tab of Calendar when the sign-in %s',
+        async (_case, signIn) => {
+          const tabs = stubTabs()
+          const scheduler = new InMemoryMeetingScheduler({
+            isSignedIn: false,
+            signIn
+          })
+          const { repository } = renderPane({ scheduler })
+          const menu = await openMenu()
+
+          fireEvent.click(within(menu).getByRole('menuitem', { name: PICK }), {
+            detail: 1
+          })
+          await settle()
+
+          expect(scheduler.picked).toEqual([])
+          expect(screen.queryByRole('dialog')).toBeNull()
+          expect(tabs.opened()).toEqual([])
+          expect(await cardTitles(repository)).toEqual([])
+        }
+      )
+    })
+
+    it('says so in a toast and opens nothing when the sign-in fails', async () => {
+      const tabs = stubTabs()
+      const scheduler = new InMemoryMeetingScheduler({
+        isSignedIn: false,
+        signIn: 'fails'
+      })
+      const { repository } = renderPane({ scheduler })
+      const menu = await openMenu()
+
+      fireEvent.click(within(menu).getByRole('menuitem', { name: PICK }), {
+        detail: 1
+      })
+
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      await settle()
+      expect(scheduler.picked).toEqual([])
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(tabs.opened()).toEqual([])
+      expect(await cardTitles(repository)).toEqual([])
+      expect((await repository.fetchRoomMeetings(ROOM)).meetings).toEqual([])
+    })
+
+    it('offers it to nobody who may not change the meetings', async () => {
+      renderPane({ canChange: false, meetings: [associated('a', REVIEW)] })
+
+      const section = await meetingsSection()
+      await settle()
+
+      expect(
+        within(section).queryByRole('button', { name: ASSOCIATE })
+      ).toBeNull()
+      expect(screen.queryByRole('menuitem', { name: PICK })).toBeNull()
+    })
+  })
+
+  /*
+   * A series is listed at its next occurrence (Clément, 2026-12-03): the
+   * master of a daily made in June is « tomorrow at 9:00 » in November.
+   * Jest reads in UTC, the clock stands at 2026-11-25 12:00.
+   */
+  describe('a series among the meetings', () => {
+    const NOW_SERIES = '2026-11-25T12:00:00Z'
+    const DAILY = meeting(
+      'Daily stand-up',
+      '2026-06-01T09:00:00Z',
+      '2026-06-01T10:00:00Z',
+      {
+        timeZone: 'UTC',
+        videoConferenceUrl: VIDEO,
+        recurrence: { rrule: 'FREQ=DAILY', exdates: [], overrides: [] }
+      }
+    )
+    const OVER = meeting(
+      'Quarterly',
+      '2026-06-01T09:00:00Z',
+      '2026-06-01T10:00:00Z',
+      {
+        timeZone: 'UTC',
+        recurrence: { rrule: 'FREQ=DAILY;COUNT=3', exdates: [], overrides: [] }
+      }
+    )
+    const EARLY = meeting(
+      'Early call',
+      '2026-11-26T08:00:00Z',
+      '2026-11-26T08:30:00Z'
+    )
+    const LATE = meeting(
+      'Late call',
+      '2026-11-27T10:00:00Z',
+      '2026-11-27T11:00:00Z'
+    )
+
+    beforeEach(() => {
+      clockAt(NOW_SERIES)
+    })
+
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('shows the day and the hours of its next occurrence, not those of its master', async () => {
+      renderPane({ meetings: [associated('d', DAILY)] })
+
+      const section = await meetingsSection()
+      const title = await within(section).findByText(DAILY.title)
+      const row = title.closest('li') ?? section
+
+      // Tomorrow, Thursday 26 November, 09:00 – 10:00
+      expect(within(row).getByText('26', { exact: true })).toBeTruthy()
+      expect(within(row).getByText('Nov', { exact: true })).toBeTruthy()
+      expect(row.textContent).toMatch(/9:00|09:00/)
+      expect(row.textContent).toMatch(/10:00/)
+      expect(row.textContent).not.toMatch(/Jun/)
+    })
+
+    // The text every Matrix client reads, as for a series picked
+    it('gives the day and hours of its next occurrence in the text of « Share in the room »', async () => {
+      const { repository } = renderPane({ meetings: [associated('d', DAILY)] })
+      const menu = await openActionsOf(DAILY.title)
+
+      fireEvent.click(within(menu).getByRole('menuitem', { name: SHARE }))
+
+      await waitFor(() => {
+        expect(repository.sentMessages).toHaveLength(1)
+      })
+      const text = repository.sentMessages[0]?.text ?? ''
+      // Tomorrow, 26 November, 9:00 – 10:00
+      expect(text).toContain('November')
+      expect(text).toMatch(/\b26\b/)
+      expect(text).toMatch(/\b9:00/)
+      expect(text).not.toContain('June')
+      // The meeting of the card keeps the master's start and the recurrence
+      const sent = (await repository.fetchRoomMessages(ROOM)).find(
+        message => message.calendarEvent
+      )
+      expect(sent?.calendarEvent?.start).toBe(DAILY.start)
+      expect(sent?.calendarEvent?.recurrence).toEqual(DAILY.recurrence)
+    })
+
+    it('sorts it by its next occurrence among the other meetings', async () => {
+      renderPane({
+        meetings: [
+          associated('l', LATE),
+          associated('d', DAILY),
+          associated('e', EARLY)
+        ]
+      })
+
+      const section = await meetingsSection()
+      await within(section).findByText(DAILY.title)
+
+      expect(titlesIn(section, [EARLY.title, DAILY.title, LATE.title])).toEqual(
+        [EARLY.title, DAILY.title, LATE.title]
+      )
+    })
+
+    it('is « on » during an occurrence: « Join » is offered, and not between two', async () => {
+      clockAt('2026-11-25T09:30:00Z')
+      renderPane({ meetings: [associated('d', DAILY)] })
+      const section = await meetingsSection()
+      const title = await within(section).findByText(DAILY.title)
+      const row = title.closest('li') ?? section
+
+      expect(await within(row).findByRole('link', { name: JOIN })).toBeTruthy()
+    })
+
+    it('offers no « Join » between two occurrences', async () => {
+      renderPane({ meetings: [associated('d', DAILY)] })
+      const section = await meetingsSection()
+      const title = await within(section).findByText(DAILY.title)
+      await settle()
+      const row = title.closest('li') ?? section
+
+      expect(within(row).queryByRole('link', { name: JOIN })).toBeNull()
+    })
+
+    it('goes with the ended meetings, not the upcoming ones, once it is over', async () => {
+      renderPane({
+        meetings: [
+          associated('o', OVER),
+          associated('l', LATE),
+          associated('d', DAILY),
+          associated('e', EARLY)
+        ]
+      })
+      const section = await meetingsSection()
+      await within(section).findByText(EARLY.title)
+
+      expect(within(section).queryByText(OVER.title)).toBeNull()
+
+      fireEvent.click(
+        await within(section).findByRole('button', { name: SEE_ALL })
+      )
+      await screen.findByRole('button', { name: 'Back' })
+      expect(
+        titlesIn(screen.getByTestId('info-panel'), [
+          EARLY.title,
+          DAILY.title,
+          LATE.title,
+          OVER.title
+        ])
+      ).toEqual([EARLY.title, DAILY.title, LATE.title, OVER.title])
+    })
+  })
+
   // The plan, lot 3: « Join » while one is on (start ≤ now < end), with its
   // video conference, as « Join » of its card in the timeline
   describe('« Join » while a meeting is on', () => {
@@ -717,29 +1486,6 @@ describe('the meetings of a room in its info pane', () => {
       '2099-01-04T10:00:00Z',
       { videoConferenceUrl: VIDEO }
     )
-
-    /** Freezes the clock of `Date` at that instant; every timer still runs. */
-    const clockAt = (iso: string): void => {
-      jest.useFakeTimers({
-        now: new Date(iso),
-        doNotFake: [
-          'hrtime',
-          'nextTick',
-          'performance',
-          'queueMicrotask',
-          'requestAnimationFrame',
-          'cancelAnimationFrame',
-          'requestIdleCallback',
-          'cancelIdleCallback',
-          'setImmediate',
-          'clearImmediate',
-          'setInterval',
-          'clearInterval',
-          'setTimeout',
-          'clearTimeout'
-        ]
-      })
-    }
 
     beforeEach(() => {
       clockAt(NOW)

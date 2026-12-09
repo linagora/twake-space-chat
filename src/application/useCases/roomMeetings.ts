@@ -7,7 +7,7 @@ import {
 } from '@/application/ports/ChatRepository'
 import { type AnnouncedMeeting } from '@/domain/meeting'
 import { type Result } from '@/domain/result'
-import { type RoomMeetings } from '@/domain/roomMeetings'
+import { hasMeetingUid, type RoomMeetings } from '@/domain/roomMeetings'
 
 import { tracked } from './tracked'
 
@@ -33,13 +33,19 @@ export function makeRoomMeetings({
   analytics: Analytics
 }): {
   fetchRoomMeetings: (roomId: string) => Promise<RoomMeetings>
-  /** The meeting Calendar created goes to the room as its card, associated. */
+  /**
+   * The meeting Calendar created, or the event the user picked there, goes to
+   * the room as its card, associated. A picked event whose uid is already
+   * that of a meeting of the room is refused (`already_associated`): nothing
+   * is sent, kept or tracked; a read of the meetings that fails is a failure.
+   */
   associateNewMeeting: (
     roomId: string,
     text: string,
     meeting: AnnouncedMeeting,
-    input: InputMethod
-  ) => Promise<Result<SendMessageError>>
+    input: InputMethod,
+    source?: 'new' | 'picked'
+  ) => Promise<Result<SendMessageError | 'already_associated'>>
   /** The meeting of a card of the room, associated; nothing is sent. */
   associateMeeting: (
     roomId: string,
@@ -62,15 +68,42 @@ export function makeRoomMeetings({
     roomId,
     errorCode
   })
+  // A picked event already in the room: nothing is sent, kept or tracked
+  const isInRoom = async (
+    roomId: string,
+    meeting: AnnouncedMeeting
+  ): Promise<boolean | null> => {
+    try {
+      const { meetings } = await chatRepository.fetchRoomMeetings(roomId)
+      return hasMeetingUid(meetings, meeting.uid)
+    } catch {
+      return null
+    }
+  }
   return {
     fetchRoomMeetings: roomId => chatRepository.fetchRoomMeetings(roomId),
-    associateNewMeeting: (roomId, text, meeting, input) =>
-      tracked(
+    associateNewMeeting: async (
+      roomId,
+      text,
+      meeting,
+      input,
+      source = 'new'
+    ) => {
+      if (source === 'picked') {
+        const isIn = await isInRoom(roomId, meeting)
+        if (isIn === null) {
+          analytics.track(associateFailed(roomId)('request_failed'))
+          return { ok: false, error: 'request_failed' }
+        }
+        if (isIn) return { ok: false, error: 'already_associated' }
+      }
+      return tracked(
         analytics,
-        { name: 'meeting_associated', roomId, source: 'new', input },
+        { name: 'meeting_associated', roomId, source, input },
         () => chatRepository.saveNewRoomMeeting(roomId, text, meeting),
         associateFailed(roomId)
-      ),
+      )
+    },
     associateMeeting: (roomId, messageId, input) =>
       tracked(
         analytics,

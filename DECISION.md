@@ -4415,3 +4415,20 @@ content has scrolled. Chat scrolls in its frame, so it tells Space
   leave the header unfolded.
 - **Matrix spec** (D418): not concerned, nothing goes to Matrix.
 - `src/app/twakeSpace.ts`, `src/ui/useTimelineHistory.ts`.
+
+## D901. A meeting already in the calendar is associated with a room, series included (asked by Clément, 2026-12-02 and 2026-12-03; completes D810, D769)
+
+Clément: « Associate a meeting » opened the form of a new event, not a choice in the calendar; the daily must be one of the choices.
+
+- **Menu**: « Associate a meeting » (info of the room) opens « Pick from my calendar » and « New meeting » (the form, as before).
+- **Pick**: the cozy-stack intent `PICK io.cozy.calendar.events`, no data; its list is drawn by Twake Calendar (linagora/twake-calendar-frontend#2269). The event chosen goes to the room as its card and is associated, as a new one. A failure (a stack or a Calendar without `PICK`, nothing shown in 30 s) is a toast.
+- **Series**: the result has `recurrence` (`rrule`, `exdates`, `overrides`), kept in the key and the state `app.twake.chat.meeting`. The section, the card and the text of the message show the occurrence on or next, not the first one.
+- **Engine**: RFC 5545 rules are computed in `src/domain` by hand. No ical.js: the domain takes no library, its install failed (ERESOLVE), it weighs 23 kB gzip, and on the rules compared it differs from the RFC (BYSETPOS, BYDAY with BYMONTHDAY). DTSTART always counts as the first occurrence (RFC 5545 3.3.10).
+- **Never a made-up date**: a rule the engine does not support (below the day, BYHOUR, BYMINUTE, BYSECOND, BYWEEKNO, BYYEARDAY) or cannot read shows the first occurrence alone; an exception that does not fit the series is ignored.
+- **Untrusted**: a rule over 1000 characters is dropped, never cut; the latest 365 exceptions and 100 changes are kept; the walk is bounded.
+- **Limit**: the section shows the series as associated; a later change in Calendar is not read again (D810).
+- **Matrix spec** (D418): no new type, a key more in `app.twake.chat.meeting`; a client that does not know it shows the first occurrence.
+- Analytics: `meeting_associated` with `source: 'picked'`.
+- **Duplicate**: picking an event whose non-empty uid is already that of a meeting of the room (`hasMeetingUid`, the rule of « Associate with the room » too) sends and keeps nothing, tracks nothing, and says « This meeting is already in this room. » in an information toast.
+- **Order**: Twake Calendar with `PICK` and its manifest go out before Chat; until then « Pick from my calendar » ends in the toast.
+- `src/domain/meetingRecurrence.ts`, `meetingRule.ts`, `meetingDays.ts`, `meetingZone.ts`, `meetingRecurrenceContent.ts`, `src/adapters/calendar/TwakeCalendarScheduler.ts`, `src/ui/RoomMeetingAssociate.tsx`, `src/ui/usePickMeeting.tsx`; specs beside them, `e2e/tests/room-meetings.e2e.ts` (nightly).

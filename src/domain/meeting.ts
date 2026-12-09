@@ -1,5 +1,19 @@
 import { type Contact } from './contact'
 import { type MeetingContent } from './extensions'
+import {
+  isDate,
+  isRecord,
+  linkOf,
+  nameOf,
+  textOf,
+  textOrNull
+} from './meetingFields'
+import { occurrenceAt } from './meetingRecurrence'
+import {
+  type MeetingRecurrence,
+  readRecurrence,
+  toRecurrenceContent
+} from './meetingRecurrenceContent'
 import { parseMatrixUserId } from './roomManagement'
 
 /** Past this, the link may be longer than a server takes: nobody is prefilled. */
@@ -56,6 +70,8 @@ export interface MeetingEvent {
   videoConferenceUrl: string | null
   /** The event in Calendar. */
   url: string | null
+  /** A series: start and end are those of its first occurrence. */
+  recurrence?: MeetingRecurrence | null
 }
 
 /** An attendee as Calendar gives it back: by address, never sent to a room. */
@@ -104,6 +120,7 @@ function readEvent(value: unknown): MeetingEvent | null {
   if (!isRecord(value)) return null
   const { title, start, end } = value
   if (typeof title !== 'string' || !isDate(start) || !isDate(end)) return null
+  const recurrence = readRecurrence(value.recurrence)
   return {
     uid: textOf(value.uid),
     title,
@@ -112,7 +129,8 @@ function readEvent(value: unknown): MeetingEvent | null {
     allDay: value.allDay === true,
     timeZone: textOf(value.timeZone),
     videoConferenceUrl: linkOf(value.videoConferenceUrl),
-    url: linkOf(value.url)
+    url: linkOf(value.url),
+    ...(recurrence && { recurrence })
   }
 }
 
@@ -159,7 +177,8 @@ export function toMeetingContent(meeting: AnnouncedMeeting): MeetingContent {
     attendees: meeting.attendees.map(({ userId, name }) => ({
       user_id: userId,
       name
-    }))
+    })),
+    ...toRecurrenceContent(meeting.recurrence)
   }
 }
 
@@ -200,10 +219,16 @@ export function meetingMessageText(
   lang: string,
   senderZone: string
 ): string {
+  // A series says its occurrence on or next, not its master's day (months old)
+  const found = occurrenceAt(meeting, Date.now())
   return [
     // Never the title first: one starting with « / » would read as a command
     `📅 ${meeting.title}`,
-    meetingWhen(meeting, lang, knownZone(meeting.timeZone) ?? senderZone),
+    meetingWhen(
+      found ? { ...meeting, ...found } : meeting,
+      lang,
+      knownZone(meeting.timeZone) ?? senderZone
+    ),
     meeting.videoConferenceUrl,
     meeting.url
   ]
@@ -386,46 +411,5 @@ function announcedAttendee(attendee: Record<string, unknown>): MeetingAttendee {
   return {
     userId: typeof userId === 'string' ? parseMatrixUserId(userId) : null,
     name: nameOf(textOrNull(attendee.name))
-  }
-}
-
-/** Something then « @ » then something: an address, in a name or alone. */
-const ADDRESS = /[^\s@]+@[^\s@]+/
-
-/** A name that holds no address (Calendar gives it as the name of some). */
-function nameOf(name: string | null): string | null {
-  return name !== null && !ADDRESS.test(name) ? name : null
-}
-
-function textOrNull(value: unknown): string | null {
-  return typeof value === 'string' && value.trim() !== '' ? value : null
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
-
-/** A date `new Date` reads: formatting an invalid one throws. */
-function isDate(value: unknown): value is string {
-  return typeof value === 'string' && !Number.isNaN(Date.parse(value))
-}
-
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value : ''
-}
-
-/**
- * Only a web link goes into the message, as the browser writes it: `URL`
- * drops line breaks and encodes spaces, so a link is always one line.
- */
-function linkOf(value: unknown): string | null {
-  if (typeof value !== 'string') return null
-  try {
-    const url = new URL(value)
-    return url.protocol === 'https:' || url.protocol === 'http:'
-      ? url.href
-      : null
-  } catch {
-    return null
   }
 }

@@ -43,6 +43,16 @@ export interface MeetingScheduler {
     events: MeetingScheduleEvents
   ) => Promise<CreatedMeeting | null>
   /**
+   * Shows the list of the events of the user in `container` (PICK
+   * io.cozy.calendar.events, no data). The event chosen, a series with its
+   * recurrence; null when closed without choosing or stopped; rejects when
+   * Calendar cannot show it (a stack without PICK), or has not in 30 s.
+   */
+  pickEvent: (
+    container: HTMLElement,
+    events: MeetingScheduleEvents
+  ) => Promise<CreatedMeeting | null>
+  /**
    * Shows the event `uid` in `container` (OPEN io.cozy.calendar.events),
    * which sends `partstat` first and shows every reply. `title` and `start`
    * are what the card shows: Calendar sends the answer at once only when the

@@ -10,6 +10,7 @@ import {
   meetingTile,
   zoneCity
 } from '@/domain/meeting'
+import { occurrenceAt } from '@/domain/meetingRecurrence'
 import { type RoomMemberDetail } from '@/domain/roomManagement'
 import { MeetingCard } from '@/ds/MeetingCard/MeetingCard'
 
@@ -36,7 +37,8 @@ import { useMeetingAnswer } from './useMeetingAnswer'
  * as the room knows that member (TanStack Query, the members of the room),
  * else by the name of the key. A reader whose own Matrix id is among them,
  * who did not send it, gets « Yes » / « No » with the stack of the
- * workplace (`useMeetingAnswer`).
+ * workplace (`useMeetingAnswer`). A series shows its occurrence on or next
+ * (`occurrenceShown`), no recurring label.
  *
  * Used by: MessageItem.
  */
@@ -54,8 +56,10 @@ export function MeetingMessage({
   const { app, accountKey, userId, twakeCalendarUrl } = useChatApp()
   const readerZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   // The day on the tile: the one « When » starts on
-  const tile = meetingTile(meeting, lang, readerZone)
-  const { when, zone: offset } = meetingCardWhen(meeting, lang, readerZone)
+  // A series: its occurrence on or next, not its master
+  const shown = occurrenceShown(meeting, Date.now())
+  const tile = meetingTile(shown, lang, readerZone)
+  const { when, zone: offset } = meetingCardWhen(shown, lang, readerZone)
   const zone = zoneLine(offset, zoneCity(readerZone), t)
   const video = labelled(
     meeting.videoConferenceUrl,
@@ -121,6 +125,18 @@ export function MeetingMessage({
       {answer.dialog}
     </>
   )
+}
+
+/**
+ * The meeting with the dates of its occurrence on or next at `now`; a
+ * one-off meeting, or a series once over, with its own (its master's).
+ * Used by: MeetingMessage, RoomMeetingRow.
+ */
+export function occurrenceShown<M extends AnnouncedMeeting>(
+  meeting: M,
+  now: number
+): M {
+  return { ...meeting, ...occurrenceAt(meeting, now) }
 }
 
 /** Size of an attendee's avatar on the card. */
