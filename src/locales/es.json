@@ -615,6 +615,8 @@
       "addressTaken": "Esta dirección ya está en uso: elige otra."
     },
     "hub": "Crear",
+    "myNotes": "Mis notas (tú)",
+    "myNotesName": "Mis notas",
     "noContacts": {
       "title": "Aún no hay contactos"
     },

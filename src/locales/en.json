@@ -615,6 +615,8 @@
       "addressTaken": "This address is taken: choose another one."
     },
     "hub": "Create",
+    "myNotes": "My notes (you)",
+    "myNotesName": "My notes",
     "noContacts": {
       "title": "No contacts yet"
     },

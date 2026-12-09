@@ -615,6 +615,8 @@
       "addressTaken": "Địa chỉ này đã được dùng: hãy chọn địa chỉ khác."
     },
     "hub": "Tạo",
+    "myNotes": "Ghi chú của tôi (bạn)",
+    "myNotesName": "Ghi chú của tôi",
     "noContacts": {
       "title": "Chưa có liên hệ nào"
     },

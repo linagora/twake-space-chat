@@ -421,10 +421,13 @@ export function RoomList(): ReactElement {
   const assistantEntry = entries.find(
     entry => entry.room.id === assistantRoomId && matches(entry)
   )
+  // « My notes (you) » comes right after the assistant, out of its section
+  const notesEntry = entries.find(entry => entry.room.isNotes && matches(entry))
   const visible = entries.filter(
     entry =>
       matches(entry) &&
       entry.room.id !== assistantRoomId &&
+      !entry.room.isNotes &&
       isInView(entry, shownView, entries, folders)
   )
   // Favourites on top, low priority at the bottom; the rest by kind, each
@@ -1186,6 +1189,11 @@ export function RoomList(): ReactElement {
         {assistantEntry ? (
           <List disablePadding data-testid="assistant-room">
             {renderRow(assistantEntry, 0, undefined, true)}
+          </List>
+        ) : null}
+        {notesEntry ? (
+          <List disablePadding data-testid="notes-room">
+            {renderRow(notesEntry, 0)}
           </List>
         ) : null}
         {isSyncing ? (
