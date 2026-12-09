@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-26 (« option A »): a link to a message (« Copy link »,
+// Clément, 2026-11-26 (« option A »): a link to a message (« Copy message link »,
 // D157, or a matrix.to link with an event) showed as a bare URL. It shows as
 // a quote card of the linked message: its sender, the room, the date, its
 // text, a thumbnail of its file. A click opens the message, as the link
@@ -36,7 +36,7 @@ const OTHER_ID = '$other'
 const OTHER_TEXT = 'Shipping on Friday.'
 const WEB = 'https://example.org/page'
 
-/** As « Copy link » writes it, for the app served where the spec runs. */
+/** As « Copy message link » writes it, for the app served where the spec runs. */
 const linkTo = (eventId: string): string =>
   messageLink(window.location.origin, DESIGN, eventId)
 const LINK = linkTo(LINKED_ID)
@@ -116,7 +116,7 @@ afterEach(() => {
 
 describe('a link to a message in a message', () => {
   it.each([
-    ['of Twake Chat (« Copy link »)', LINK],
+    ['of Twake Chat (« Copy message link »)', LINK],
     ['of matrix.to', MATRIX_TO]
   ])(
     'shows the linked message as a card, for a link %s',
