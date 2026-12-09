@@ -17,7 +17,7 @@ afterEach(async ({ browser }) => {
 })
 
 test('a user picks a 24-hour clock and a compact layout', async fixtures => {
-  const { screen } = fixtures
+  const { screen, browser } = fixtures
   const name = `Display ${String(Date.now())}`
   await createRoom(name, 'what time is it')
   await signIn(fixtures)
@@ -47,6 +47,21 @@ test('a user picks a 24-hour clock and a compact layout', async fixtures => {
     screen.getByTestId('room-list').getByText('Groups', { exact: true })
   ).toBeVisible({ timeout: 30_000 })
   await openRoom(fixtures, name)
+  // The menu of a message follows Compact: items 24 px high, the WCAG 2.2 AA floor
+  const first = screen.getByTestId('message').first()
+  await first.getByTestId('message-hover').hover()
+  await first.getByTestId('message-more').click()
+  await expect(screen.getByTestId('message-menu-items')).toBeVisible()
+  const itemHeights = await browser.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        '[data-testid="message-menu-items"] [role="menuitem"]'
+      )
+    ].map(item => item.getBoundingClientRect().height)
+  )
+  expect(itemHeights.length).toBeGreaterThan(0)
+  expect(Math.max(...itemHeights)).toBe(24)
+  await browser.keyboard.press('Escape')
   // Compact keeps the badge of the kind, 14 px on the 32 px avatar, once
   // the room is read: an unread count takes its place (2026-11-06)
   const roomBadge = screen
