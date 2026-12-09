@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import {
   Children,
   createContext,
@@ -98,7 +98,7 @@ jest.mock('react-router', () => {
 jest.mock('@/app/errorReporting', () => ({ getFeedbackService: jest.fn() }))
 jest.mock('@linagora/twake-feedback', () => ({
   getFeedbackLabels: () => ({}),
-  FeedbackButton: () => <button data-testid="twake-feedback-button" />
+  FeedbackBarButton: () => <button data-testid="twake-feedback-button" />
 }))
 jest.mock('@linagora/twake-react-new-version', () => ({
   NewVersionDialog: () => null
@@ -409,11 +409,13 @@ describe('RoomsScreen feedback button', () => {
     })
   })
 
-  it('is in the standalone room, in the shell of Chat', () => {
+  it('is in the app bar of the standalone room, no longer floating', () => {
     renderAt('/rooms/!room:localhost')
 
     expect(screen.getByTestId('chat-pane')).not.toBe(null)
-    expect(screen.getByTestId('twake-feedback-button')).not.toBe(null)
+    expect(
+      within(screen.getByRole('banner')).getByTestId('twake-feedback-button')
+    ).not.toBe(null)
   })
 
   it('the frame holds the quick switcher, whatever replaces the list', () => {

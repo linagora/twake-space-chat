@@ -12,55 +12,39 @@ jest.mock('./useI18n', () => ({
 jest.mock('@linagora/twake-mui', () => ({
   useColorScheme: () => ({ colorScheme: 'dark' })
 }))
+// The icon button of twake-feedback 2.0.0 for a slot of a top bar: named
+// after the trigger label of the language
 jest.mock('@linagora/twake-feedback', () => ({
-  getFeedbackLabels: (lang: string) => ({ formTitle: `title-${lang}` }),
-  FeedbackButton: ({
-    attach,
-    storageKey,
-    bottomOffset
+  getFeedbackLabels: (lang: string) => ({
+    formTitle: `title-${lang}`,
+    triggerLabel: `trigger-${lang}`
+  }),
+  FeedbackBarButton: ({
+    attach
   }: {
     attach: (el: HTMLElement) => () => void
-    storageKey: string
-    bottomOffset: number
   }) => (
     <button
-      data-testid="shared-button"
-      data-key={storageKey}
-      data-offset={bottomOffset}
+      data-testid="twake-feedback-button"
       ref={el => {
         if (el) return attach(el)
         return undefined
       }}
-    />
+    >
+      trigger-fr
+    </button>
   )
 }))
-
-// The round « @ » and « ↓ » buttons of the timeline (ds/Timeline/FloatingButtons):
-// 16 px from the bottom of the list, which ends on the composer, one above the
-// other with a gap of 12 px (spacing 1.5). Each is an IconAction, an IconButton
-// of size « large » by the default of twake-mui: 12 px of padding around an
-// icon of 24 px
-const COMPOSER = 80
-const FLOATING_BOTTOM = 16
-const FLOATING_GAP = 12
-const ICON_ACTION = 12 + 24 + 12
-const ABOVE_FLOATING_BUTTONS =
-  COMPOSER + FLOATING_BOTTOM + ICON_ACTION + FLOATING_GAP + ICON_ACTION
-
-const enabledFeedback = (): {
-  attach: jest.Mock
-  setColorScheme: jest.Mock
-} => ({ attach: jest.fn(() => jest.fn()), setColorScheme: jest.fn() })
 
 describe('FeedbackButton', () => {
   it('shows nothing when the feedback is not enabled', () => {
     jest.mocked(getFeedbackService).mockReturnValue(null)
 
     render(<FeedbackButton />)
-    expect(screen.queryByTestId('shared-button')).toBe(null)
+    expect(screen.queryByRole('button')).toBe(null)
   })
 
-  it('plugs the form with the labels of the language and the theme of the app, and detaches it', () => {
+  it('is a button named after the language, which plugs the form with its labels and the theme of the app, and detaches it', () => {
     const detach = jest.fn()
     const feedback = {
       attach: jest.fn(() => detach),
@@ -70,23 +54,24 @@ describe('FeedbackButton', () => {
 
     const { unmount } = render(<FeedbackButton />)
 
-    const button = screen.getByTestId('shared-button')
-    expect(button.dataset.key).toBe('twake-chat')
-    expect(Number(button.dataset.offset)).toBeGreaterThan(0)
+    const button = screen.getByRole('button', { name: 'trigger-fr' })
     expect(feedback.attach).toHaveBeenCalledWith(button, {
-      formTitle: 'title-fr'
+      formTitle: 'title-fr',
+      triggerLabel: 'trigger-fr'
     })
     expect(feedback.setColorScheme).toHaveBeenCalledWith('dark')
     unmount()
     expect(detach).toHaveBeenCalledTimes(1)
   })
 
-  it('starts above the « @ » and « ↓ » buttons of the conversation, never over them (#1387)', () => {
-    jest.mocked(getFeedbackService).mockReturnValue(enabledFeedback())
+  it('floats no more: it takes no position of its own', () => {
+    jest.mocked(getFeedbackService).mockReturnValue({
+      attach: jest.fn(() => jest.fn()),
+      setColorScheme: jest.fn()
+    })
 
     render(<FeedbackButton />)
 
-    const offset = Number(screen.getByTestId('shared-button').dataset.offset)
-    expect(offset).toBeGreaterThanOrEqual(ABOVE_FLOATING_BUTTONS)
+    expect(screen.getByRole('button').style.position).toBe('')
   })
 })

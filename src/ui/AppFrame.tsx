@@ -93,7 +93,11 @@ function PlatformBar({
 }): ReactElement {
   return (
     <SdkProvider client={platform}>
-      <TwakeBar app={CHAT_APP} onLogOut={onLogOut} />
+      <TwakeBar
+        app={CHAT_APP}
+        onLogOut={onLogOut}
+        slots={{ right: <FeedbackButton /> }}
+      />
     </SdkProvider>
   )
 }
@@ -462,6 +466,7 @@ function LocalAppBar({ menus }: { menus: LocalBarMenus }): ReactElement {
   }
   return (
     <AppBar
+      feedback={<FeedbackButton />}
       labels={{
         help: t('frame.help'),
         apps: t('frame.apps'),
@@ -539,7 +544,6 @@ export function FramedShell(
   const isInCall = useCallRoomId() !== null
   return (
     <>
-      <FeedbackButton />
       {/* Ctrl+K from every screen of the frame, never inside Twake Space */}
       <QuickSwitcher />
       {/* The first visit asks how the app should look (D261) */}
