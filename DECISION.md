@@ -4604,3 +4604,11 @@ asked for the pin icon alone on a small screen, with no preview.
 - **Risk**: depends on GitHub-hosted runners, and on the repository staying public.
 - **Matrix spec** (D418): not concerned, CI only.
 - `.github/workflows/ci.yml`.
+
+## D912. Initial JavaScript budget at 660 kB (decided by Clément, 2026-12-09; updates D644)
+
+- **Was**: 650 kB gzip (D644), to go back to 640 once code left the first page.
+- **Now**: 660 kB. On 2026-12-09 the first page weighed 654 kB after twenty PRs: #1560 (calendar meetings) added 4 kB, the others about 1 kB each. The calendar meeting code is loaded on use; the budget keeps room to deploy.
+- **Risk**: a slower first open on a slow network; the budget still stops the next large addition.
+- **Matrix spec** (D418): not concerned.
+- `scripts/check-budgets.mjs`.
