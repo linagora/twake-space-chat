@@ -166,7 +166,7 @@ const expectNoTranslateInMenu = async (): Promise<void> => {
   ).toBeTruthy()
   expect(screen.getAllByRole('menuitem').length).toBeGreaterThan(0)
   expect(screen.queryByRole('menuitem', { name: /translate/i })).toBeNull()
-    expect(screen.queryByRole('menuitem', { name: 'AI' })).toBeNull()
+  expect(screen.queryByRole('menuitem', { name: 'AI' })).toBeNull()
 }
 
 const expectOriginalOnly = (caption = CAPTION): void => {
