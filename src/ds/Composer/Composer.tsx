@@ -645,10 +645,7 @@ export function Composer({
   const collapse = useCollapsedOnPhone({
     isClassic,
     hasContent:
-      hasContent ||
-      context !== undefined ||
-      isPreviewing ||
-      formats.tool !== null
+      hasContent || Boolean(context) || isPreviewing || formats.tool !== null
   })
   const { isCollapsed } = collapse
   const attachProps = {

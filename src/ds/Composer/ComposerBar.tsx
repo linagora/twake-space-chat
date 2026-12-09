@@ -225,8 +225,12 @@ export function ComposerBar({
       <Box
         sx={{
           display: isCollapsed ? 'contents' : 'flex',
-          // « + » comes before the field, which comes first in the document
-          '& [data-testid="composer-attach"]': isCollapsed ? { order: -1 } : {},
+          // « + » comes before the field, which comes first in the document.
+          // The flex item is the span IconAction puts around the button,
+          // the parent of the test id, not the button itself
+          '& :has(> [data-testid="composer-attach"])': isCollapsed
+            ? { order: -1 }
+            : {},
           alignItems: 'center',
           gap: 'inherit',
           flex: 1,

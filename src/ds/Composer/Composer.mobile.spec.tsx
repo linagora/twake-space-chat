@@ -162,6 +162,18 @@ describe('Composer on a phone', () => {
       expectCollapsed()
     })
 
+    it('is one row when the app passes no reply or edit (context null), idle and after focus then blur', async () => {
+      renderComposer({ context: null })
+
+      expectCollapsed()
+
+      focusField()
+      await waitFor(expectExpanded)
+      blurField()
+
+      await waitFor(expectCollapsed)
+    })
+
     it('shows the placeholder « Message » in its field', () => {
       renderComposer()
 
