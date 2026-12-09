@@ -10,6 +10,7 @@ import { Icon, Pin } from '@linagora/twake-icons'
 import { Box, ButtonBase } from '@linagora/twake-mui'
 
 import { CAN_HOVER } from '@/ds/hover'
+import { glassSurface } from '@/ds/PaneHeader/ActionPill'
 import { tabularNums } from '@/ds/text'
 
 /** The radius of the pill, as longhands (see ActionPill). */
@@ -24,9 +25,8 @@ const ROUND = {
  * The pill of the pinned message of a room: a button that is as wide as its
  * content, up to 320 px, the text cut with an ellipsis.
  *
- * How it works: the opaque paper of the theme, with a thin border and a
- * shadow, as the group of actions beside it, so that it reads over messages
- * that scroll under the header. `label` is the accessible
+ * How it works: the translucent blurred glass of the theme (D914), with a
+ * thin border and a shadow, as the group of actions beside it. `label` is the accessible
  * name in plain words (the counter would be read as a date).
  *
  * Used by: PinnedChip.
@@ -65,7 +65,7 @@ export function PinnedPill({
         height: 36,
         ...ROUND,
         typography: 'body2',
-        backgroundColor: 'background.paper',
+        ...glassSurface,
         border: 1,
         borderColor: 'divider',
         boxShadow: 1,

@@ -14,6 +14,7 @@ import {
   setUpChatPaneSpec,
   typeInto
 } from '@/test/chatPaneSpec'
+import { emittedCss } from '@/test/emittedCss'
 
 /*
  * The header of a room floats (design team, feedback room, 2026-12-09): no
@@ -59,6 +60,19 @@ const actionsOf = (): HTMLElement[] => [
   screen.getByTestId('header-search'),
   screen.getByTestId('header-more')
 ]
+
+/** The backdrop filter of an element: jsdom drops it from the computed
+ * style, so it is read from the CSS the element emitted. */
+const backdropOf = (element: HTMLElement): string =>
+  /(?:^|[{;\s])backdrop-filter\s*:\s*([^;}]+)/.exec(emittedCss(element))?.[1] ??
+  ''
+
+/** The alphas of the colours in a paint (`rgba(r, g, b, a)`, or the
+ * `rgba(var(--channel) / a)` of the theme); an opaque colour has none. */
+const alphasIn = (paint: string): number[] =>
+  [
+    ...paint.matchAll(/rgba\([^)]*(?:\([^)]*\))?[^)]*?[,/]\s*([\d.]+)\s*\)/g)
+  ].map(match => Number(match[1]))
 
 /** The nearest box around every given element. */
 function commonAncestor(elements: HTMLElement[]): HTMLElement {
@@ -151,6 +165,52 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     if (bars) expect(getComputedStyle(bars).display).toBe('none')
   })
 
+  it('blurs the messages under the header in a full-width band, strong at the top and fading out below it', async () => {
+    renderPane({
+      room: channel(),
+      info: anInfo(),
+      messages: [hello],
+      hasCalls: true
+    })
+
+    await screen.findByText('hello there')
+    const band = screen.getByTestId('floating-blur')
+    expect(screen.getByTestId('floating-top').contains(band)).toBe(true)
+    expect(band.getAttribute('aria-hidden')).toBe('true')
+    expect(getComputedStyle(band).pointerEvents).toBe('none')
+    expect(backdropOf(band)).toContain('blur(')
+    const mask = getComputedStyle(band).getPropertyValue('mask-image')
+    expect(mask).toContain('linear-gradient')
+    expect(mask).toContain('transparent')
+    // A light tint of the theme background, never an opaque one
+    const paint = `${getComputedStyle(band).backgroundColor} ${getComputedStyle(band).backgroundImage}`
+    expect(paint).toContain('--twake-palette-background-default')
+    expect(alphasIn(paint).length).toBeGreaterThan(0)
+    for (const alpha of alphasIn(paint)) expect(alpha).toBeLessThan(1)
+  })
+
+  it('draws no blur band inside Twake Space', async () => {
+    renderPane(
+      { room: channel(), info: anInfo(), messages: [hello] },
+      { isEmbedded: true }
+    )
+
+    await screen.findByText('hello there')
+    expect(screen.queryByTestId('floating-blur')).toBeNull()
+  })
+
+  it('makes the group of actions translucent glass: a background under full strength, a blur', async () => {
+    renderPane({ room: channel(), info: anInfo(), hasCalls: true })
+
+    await opened()
+    const group = screen.getByTestId('header-actions')
+    const background = getComputedStyle(group).backgroundColor
+    expect(background).not.toBe('')
+    expect(alphasIn(background)).toEqual([expect.any(Number)])
+    expect(alphasIn(background)[0]).toBeLessThan(1)
+    expect(backdropOf(group)).toContain('blur(')
+  })
+
   it('puts the call, the search and the « … » together in one rounded group', async () => {
     renderPane({ room: channel(), info: anInfo(), hasCalls: true })
 
@@ -206,6 +266,22 @@ describe('ChatPane, the pinned messages in the header line', () => {
       'Pin one'
     )
     expect(screen.queryByTestId('pinned-banner')).toBeNull()
+  })
+
+  it('makes the pill of the pins translucent glass: a background under full strength, a blur', async () => {
+    renderPane({
+      room: channel(),
+      info: anInfo(),
+      messages: [one, hello],
+      pinnedIds: ['$one']
+    })
+
+    const chip = await findPill()
+    const background = getComputedStyle(chip).backgroundColor
+    expect(background).not.toBe('')
+    expect(alphasIn(background)).toEqual([expect.any(Number)])
+    expect(alphasIn(background)[0]).toBeLessThan(1)
+    expect(backdropOf(chip)).toContain('blur(')
   })
 
   it('sits in the header line, beside the actions', async () => {
