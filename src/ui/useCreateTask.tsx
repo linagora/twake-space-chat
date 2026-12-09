@@ -58,7 +58,7 @@ export interface CreateTask {
  * tracks the opening and the end, never the content of the message.
  *
  * `onNew` opens the same form with an empty draft, for the « / » of the
- * composer (Dxxx).
+ * composer (D903).
  *
  * Used by: useMessageActions (the timeline and the threads).
  */

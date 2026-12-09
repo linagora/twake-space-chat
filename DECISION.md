@@ -4443,7 +4443,7 @@ Clément compared the flat rows with the Figma « left alignment » and asked to
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/MessageBubble/FlatRow.tsx`, `MessageParts.tsx`, `src/ds/ReactionChips/ReactionChips.tsx`, `src/ui/MessageReactions.tsx`, `src/ui/ReactionPickerPopover.tsx`; specs beside them, `e2e/tests/all-left-figma.e2e.ts` (nightly).
 
-## Dxxx. « / » offers the app actions; a task by hand and by the assistant (asked by Clément, 2026-12-09; updates D837, D201, D164; builds on D901)
+## D903. « / » offers the app actions; a task by hand and by the assistant (asked by Clément, 2026-12-09; updates D837, D201, D164; builds on D901)
 
 Clément: « / » in the composer should also offer « Create a task », « Schedule a meeting », « Associate a meeting » and the other actions of the app; and both ways of making a task must be possible.
 
