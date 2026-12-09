@@ -24,3 +24,23 @@ describe('the bar of a voice message being recorded', () => {
     expect(send.querySelector('svg')?.getAttribute('width')).toBe('20')
   })
 })
+
+describe('the bar of a voice message, its band above', () => {
+  // Same 8 px top as the composer it replaces, so the field does not jump.
+  it('keeps 8 px above, one spacing unit of the theme', () => {
+    renderWithTheme(
+      <RecordingBar
+        time="Recording 0:13"
+        cancelLabel="Cancel"
+        sendLabel="Send"
+        sendTooltip="Send the voice message"
+        onCancel={() => undefined}
+        onSend={() => undefined}
+      />
+    )
+
+    expect(
+      getComputedStyle(screen.getByTestId('voice-recorder')).paddingTop
+    ).toBe('var(--twake-spacing)')
+  })
+})

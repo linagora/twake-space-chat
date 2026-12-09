@@ -33,7 +33,7 @@ export function RecordingBar({
   const isDense = useDense()
   return (
     <Box
-      sx={theme => ({ p: isDense ? 1 : 2, ...wallpaper(theme) })}
+      sx={theme => ({ p: isDense ? 1 : 2, pt: 1, ...wallpaper(theme) })}
       data-testid="voice-recorder"
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
