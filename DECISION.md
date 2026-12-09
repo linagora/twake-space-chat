@@ -4473,3 +4473,14 @@ Clément, Admin of a channel of ng, could not associate a meeting with it; it mu
 - **Risk**: one `m.room.power_levels` event per room, once; other clients may show it as a change of permissions. On a server that keeps the default levels, a direct message gets one write that changes nothing for its two members at 100.
 - **Matrix spec** (D418): power levels as the spec defines them; the type is the existing `app.twake.chat.meeting`.
 - `src/adapters/matrix/meetingLevel.ts`, `MatrixRoomMeetings.ts`, `roomCreation.ts`, `src/application/useCases/roomMeetings.ts`, `src/ui/useOpenMeetingsToAdmins.ts`; specs `MatrixRoomMeetings.level.spec.ts`, `roomCreation.spec.ts`, `roomMeetings.spec.ts`, `useOpenMeetingsToAdmins.spec.tsx`, e2e `e2e/tests/meeting-level-admins.e2e.ts` (nightly).
+## D906. On a phone the composer is one row until it is used, and the conversation runs under it (asked by Clément, 2026-12-09, Figma « mobile modern composer »; updates D564 for the `new` layout)
+
+Feedback of the designer: on a phone the composer took too much of the screen while nobody was writing.
+
+- **Collapsed**: below 769 px, in the `new` layout, the composer is one row, « + », the field « Message » and the microphone, while its field has no focus and nothing is in it (text, file, reply or edit, preview, open tool). Scribe, « Aa », the smiley, the eye and the scheduled messages wait.
+- **Expanded**: a tap on the field (the keyboard opens) shows the whole composer as before: the text on top, the row of tools under it. It stays so while something is in it, and folds again once the focus leaves an empty composer. A press on a tool of the row is never lost to the blur of the field: a press inside the composer a moment before (600 ms) keeps it open, iOS giving a tapped button no focus (`useCollapsedOnPhone`).
+- **Icons**: on a phone, in both states, the icons of the row take `text.primary` (was `text.secondary`), and the microphone is outlined like the others (`MicOutlined`). From 769 px up nothing changes.
+- **Under the composer**: on a phone the conversation scrolls behind the composer, which floats over it without its wallpaper box (`FloatingComposer`); the timeline keeps the height of the composer under its last message and fades its messages toward the bottom of the screen (`data-composer-floats`, `--composer-height`, set from a ResizeObserver, never per scroll frame). From 769 px up the timeline keeps its own edge fade (#1612).
+- The classic layout keeps D564.
+- **Matrix spec** (D418): not concerned.
+- `src/ds/Composer/useCollapsedOnPhone.ts`, `FloatingComposer.tsx`, `ComposerBar.tsx`, `Composer.tsx`, `ComposerTools.tsx`, `AttachMenu.tsx`, `ScribeBar.tsx`, `rowButton.ts`, `src/ds/icons.tsx`, `src/ds/Timeline/Timeline.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `Composer.mobile.spec.tsx`, `FloatingComposer.spec.tsx`, `ChatPane.floatingComposer.spec.tsx`; e2e `mobile-composer-states.e2e.ts`.

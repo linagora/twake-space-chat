@@ -24,7 +24,7 @@ import {
   type ScribeProps
 } from './FormatToolbar'
 import { ScribeBar } from './ScribeBar'
-import { rowButtonSx } from './rowButton'
+import { rowButtonSx, useRowColor } from './rowButton'
 import { type Formatting } from './useFormatting'
 
 type AttachProps = Parameters<typeof AttachMenu>[0]
@@ -46,6 +46,7 @@ function FormatsToggle({
   disabled: boolean
   onToggle: () => void
 }): ReactElement {
+  const color = useRowColor()
   return (
     <IconAction
       size="small"
@@ -60,7 +61,7 @@ function FormatsToggle({
       onClick={onToggle}
       sx={{
         ...rowButtonSx,
-        color: 'text.secondary',
+        color,
         ...(isOpen && { backgroundColor: 'action.selected' })
       }}
     >
@@ -118,6 +119,53 @@ function barSx(isDense: boolean): SxProps<Theme> {
   }
 }
 
+/** The tools between « + » and the end of the row: Scribe, « Aa », the eye, the smiley. */
+function RowTools({
+  formatting,
+  formats,
+  scribe,
+  isTextEmpty,
+  preview,
+  emoji,
+  onEmoji,
+  disabled
+}: {
+  formatting?: FormattingLabels
+  formats: Formatting
+  scribe?: ScribeProps
+  isTextEmpty: boolean
+  preview?: ReactNode
+  emoji?: EmojiProps
+  onEmoji: (emoji: string) => void
+  disabled: boolean
+}): ReactElement {
+  return (
+    <>
+      {formatting && scribe ? (
+        <ScribeBar
+          {...scribe}
+          isOpen={formats.tool === 'scribe'}
+          onToggle={formats.toggleScribe}
+          disabled={disabled || isTextEmpty}
+          isBusy={formats.isScribeBusy}
+          onPick={formats.pickScribe}
+        />
+      ) : null}
+      {formatting ? (
+        <FormatsSection
+          labels={formatting}
+          formats={formats}
+          disabled={disabled}
+        />
+      ) : null}
+      {preview}
+      {emoji ? (
+        <EmojiButton emoji={emoji} disabled={disabled} onInsert={onEmoji} />
+      ) : null}
+    </>
+  )
+}
+
 /**
  * The row of tools, in the field under the text. « Aa » and the Scribe open
  * their tools (`formats.tool`) in the row itself.
@@ -131,6 +179,7 @@ export function ComposerBar({
   scribe,
   isTextEmpty,
   preview,
+  isCollapsed = false,
   emoji,
   onEmoji,
   voice,
@@ -145,6 +194,11 @@ export function ComposerBar({
   isTextEmpty: boolean
   /** The eye of the Markdown preview, right after « Aa »; null: none. */
   preview?: ReactNode
+  /**
+   * A phone with the field idle and empty: only « + » and the microphone
+   * show, laid out by the field around the text (`display: contents`).
+   */
+  isCollapsed?: boolean
   emoji?: EmojiProps
   onEmoji: (emoji: string) => void
   voice?: Parameters<typeof Trailing>[0]['voice']
@@ -164,10 +218,15 @@ export function ComposerBar({
   const { disabled } = attach
   const isDense = useDense()
   return (
-    <Box data-testid="composer-bar" sx={barSx(isDense)}>
+    <Box
+      data-testid="composer-bar"
+      sx={isCollapsed ? { display: 'contents' } : barSx(isDense)}
+    >
       <Box
         sx={{
-          display: 'flex',
+          display: isCollapsed ? 'contents' : 'flex',
+          // « + » comes before the field, which comes first in the document
+          '& [data-testid="composer-attach"]': isCollapsed ? { order: -1 } : {},
           alignItems: 'center',
           gap: 'inherit',
           flex: 1,
@@ -180,29 +239,20 @@ export function ComposerBar({
         }}
       >
         <AttachMenu {...attach} />
-        {formatting && scribe ? (
-          <ScribeBar
-            {...scribe}
-            isOpen={formats.tool === 'scribe'}
-            onToggle={formats.toggleScribe}
-            disabled={disabled || isTextEmpty}
-            isBusy={formats.isScribeBusy}
-            onPick={formats.pickScribe}
-          />
-        ) : null}
-        {formatting ? (
-          <FormatsSection
-            labels={formatting}
+        {isCollapsed ? null : (
+          <RowTools
+            formatting={formatting}
             formats={formats}
+            scribe={scribe}
+            isTextEmpty={isTextEmpty}
+            preview={preview}
+            emoji={emoji}
+            onEmoji={onEmoji}
             disabled={disabled}
           />
-        ) : null}
-        {preview}
-        {emoji ? (
-          <EmojiButton emoji={emoji} disabled={disabled} onInsert={onEmoji} />
-        ) : null}
+        )}
       </Box>
-      {scheduled ? <ScheduledButton {...scheduled} /> : null}
+      {scheduled && !isCollapsed ? <ScheduledButton {...scheduled} /> : null}
       <Trailing
         voice={voice}
         sendLabel={send.label}

@@ -51,6 +51,7 @@ import {
   type ComposerSuggestion,
   type ComposerTrigger
 } from './types'
+import { useCollapsedOnPhone } from './useCollapsedOnPhone'
 import { useFormatting } from './useFormatting'
 import { useSuggestions } from './useSuggestions'
 import { isImeEnter, isSubmitEnter } from '../imeEnter'
@@ -640,6 +641,16 @@ export function Composer({
       onToggle={preview.toggle}
     />
   ) : null
+  // A phone shows one row until the field is used or holds something
+  const collapse = useCollapsedOnPhone({
+    isClassic,
+    hasContent:
+      hasContent ||
+      context !== undefined ||
+      isPreviewing ||
+      formats.tool !== null
+  })
+  const { isCollapsed } = collapse
   const attachProps = {
     attachLabel,
     computerLabel,
@@ -667,6 +678,7 @@ export function Composer({
         }
       }}
       data-testid="composer"
+      {...collapse.handlers}
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
         <Box
@@ -677,7 +689,9 @@ export function Composer({
             flex: 1,
             minWidth: 0,
             display: 'flex',
-            flexDirection: 'column',
+            flexDirection: isCollapsed ? 'row' : 'column',
+            alignItems: isCollapsed ? 'center' : undefined,
+            px: isCollapsed ? 0.5 : undefined,
             border: 1,
             borderColor: edge,
             borderRadius: isClassic ? '22px' : '14px',
@@ -777,9 +791,12 @@ export function Composer({
                     // Text on top, the row of tools under it (mockup of
                     // 2026-11-13)
                     display: 'flex',
+                    // Collapsed, the field is the middle of the row
+                    flex: isCollapsed ? 1 : undefined,
+                    minWidth: 0,
                     px: isDense ? 1 : 1.75,
                     pt: isDense ? 0.5 : 1,
-                    pb: 0.25
+                    pb: isCollapsed ? 0.5 : 0.25
                   }
             }
           >
@@ -959,6 +976,7 @@ export function Composer({
               scribe={formatting && scribe ? scribe : undefined}
               isTextEmpty={message.trim() === ''}
               preview={eye}
+              isCollapsed={isCollapsed}
               emoji={emoji}
               onEmoji={insertEmoji}
               voice={voice}

@@ -104,6 +104,11 @@ function renderLaidOut(
   return { element, size, atBottom, onScroll, resized }
 }
 
+function elementOrThrow(element: HTMLElement | null): HTMLElement {
+  if (!element) throw new Error('no parent element')
+  return element
+}
+
 describe('Timeline', () => {
   // jsdom lays nothing out: a list 100 px high (0 is a list put away)
   beforeAll(() => {
@@ -519,5 +524,64 @@ describe('Timeline', () => {
         name: 'Jump to latest, 3 new messages, go down to them'
       })
     ).not.toBeNull()
+  })
+})
+
+describe('Timeline under a composer that floats over it (a phone, 2026-12-09)', () => {
+  /** The pane marks its frame when the composer floats, and gives its height. */
+  function renderFloated(floats: boolean): HTMLElement {
+    renderWithTheme(
+      <div
+        data-testid="frame"
+        {...(floats ? { 'data-composer-floats': '' } : {})}
+        style={{ '--composer-height': '96px' } as React.CSSProperties}
+      >
+        <Timeline
+          label="Messages"
+          scroller={createRef()}
+          atBottom={{ current: true }}
+        >
+          <p>hello</p>
+        </Timeline>
+      </div>
+    )
+    return elementOrThrow(screen.getByText('hello').parentElement)
+  }
+
+  // The box of the whole timeline, parent of the scroller
+  const box = (): HTMLElement =>
+    elementOrThrow(screen.getByTestId('timeline').parentElement)
+
+  it('runs under the composer: its bottom edge goes down by the height of the composer', () => {
+    renderFloated(true)
+
+    expect(getComputedStyle(box()).marginBottom).toBe(
+      'calc(-1 * var(--composer-height, 0px))'
+    )
+  })
+
+  it('keeps room under the last message for the composer, plus the usual 8 px', () => {
+    const content = renderFloated(true)
+
+    expect(getComputedStyle(content).paddingBottom).toBe(
+      'calc(var(--twake-spacing) + var(--composer-height, 0px))'
+    )
+  })
+
+  it('fades above the composer, not above its own bottom', () => {
+    renderFloated(true)
+    const scroller = screen.getByTestId('timeline')
+    scroller.setAttribute('data-faded', '')
+
+    expect(getComputedStyle(scroller).maskImage).toContain(
+      'var(--composer-height, 0px)'
+    )
+  })
+
+  it('is untouched where the composer does not float', () => {
+    const content = renderFloated(false)
+
+    expect(getComputedStyle(box()).marginBottom).toBe('')
+    expect(length(getComputedStyle(content).paddingBottom)).toBe(8)
   })
 })
