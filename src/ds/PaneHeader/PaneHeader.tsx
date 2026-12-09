@@ -14,7 +14,6 @@ import { useDense } from '@/ds/Density/Density'
 import { CAN_HOVER } from '@/ds/hover'
 
 import { visuallyHidden } from '../visuallyHidden'
-import { pillSurface } from './ActionPill'
 
 /**
  * The height of every pane header, border included: the room, its info, a
@@ -54,9 +53,10 @@ export interface PaneHeaderProps {
    */
   isFloating?: boolean
   /**
-   * The header floats over what scrolls under it (a room): no background, no
-   * border; only what it holds takes the pointer, the rest lets it through to
-   * the messages beneath.
+   * The header floats over what scrolls under it (a room, D914): no
+   * background, no border, no title pill (a text shadow keeps the title
+   * readable over the blur of `FloatingTop`); only what it holds takes the
+   * pointer, the rest lets it through to the messages beneath.
    */
   isTransparent?: boolean
   /**
@@ -167,10 +167,15 @@ export function PaneHeader({
             display: 'flex',
             alignItems: 'center',
             gap: 1,
-            // Floating over the messages: the title zone is a pill as wide
-            // as its content, so they show beside it
+            // Floating over the blurred band (D914): no pill, a soft shadow
+            // on the text keeps it readable over the messages
             ...(isTransparent
-              ? { ...pillSurface(), height: 40, px: 1.5, flex: '0 1 auto' }
+              ? {
+                  textShadow: '0 1px 2px rgba(255,255,255,.6)',
+                  ...theme.applyStyles('dark', {
+                    textShadow: '0 1px 2px rgba(0,0,0,.4)'
+                  })
+                }
               : {}),
             ...(onTitleClick
               ? {
@@ -179,27 +184,19 @@ export function PaneHeader({
                   // are, as tall (no vertical padding: it would reach the
                   // border of the 48 px header), nothing moved
                   position: 'relative',
-                  ...(isTransparent
-                    ? {}
-                    : { mx: -1, px: 1, borderRadius: '12px' }),
+                  mx: -1,
+                  px: 1,
+                  borderRadius: '12px',
                   cursor: 'pointer',
                   [CAN_HOVER]: {
-                    // Over the paper, never in place of it: a floating title
-                    // zone stays opaque
-                    '&:hover': isTransparent
-                      ? {
-                          backgroundImage: `linear-gradient(${theme.vars.palette.action.hover}, ${theme.vars.palette.action.hover})`
-                        }
-                      : { backgroundColor: 'action.hover' }
+                    '&:hover': { backgroundColor: 'action.hover' }
                   },
                   '&:has(button:focus-visible)': {
                     outline: 2,
                     outlineOffset: -2
                   }
                 }
-              : isTransparent
-                ? {}
-                : { flex: 1 })
+              : { flex: 1 })
           }}
         >
           {avatar}

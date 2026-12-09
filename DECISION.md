@@ -4638,3 +4638,29 @@ mockup he showed has the messages beside the name and the pills.
   `src/ds/FloatingTop/FloatingTop.tsx`, `src/ui/ChatPaneTop.tsx`; specs in
   `src/ds/Timeline/Timeline.spec.tsx`, `src/ds/PaneHeader/PaneHeader.spec.tsx`,
   `src/ui/ChatPane.floatingHeader.spec.tsx`.
+
+## D914. The floating room header blurs what scrolls under it, as WhatsApp (asked by Clément, 2026-12-09; updates D913)
+
+Clément compared the header with WhatsApp (mockups:
+https://claude.ai/artifact/E7qYSpxzCFz38QSKRWv4V9, option B): WhatsApp hides
+nothing under its header, it blurs it.
+
+- **Blur band**: behind the floating block, one full-width element
+  (`floating-blur` of `ds/FloatingTop`) blurs the messages (12 px), with a
+  light tint of the background; its mask fades it out 24 px under the
+  block, so it has no edge. The list keeps no mask (D913).
+- **Title**: no pill any more (reverses that part of D913); a text shadow
+  keeps it readable on the blur.
+- **Pills** (actions, pins): translucent glass, the paper at 40 % with an
+  8 px blur (`glassSurface` of `ds/PaneHeader/ActionPill`), the border kept.
+- **Bars** under the header stay on the opaque paper (D913).
+- **Measure**: scrolling a room on the dev account, 120 fps with and
+  without the band (Chrome, MacBook), no frame longer with it.
+- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
+- **Risk**: `backdrop-filter` costs more on a weak GPU; a browser without it
+  shows the tint alone, still readable.
+- `src/ds/FloatingTop/FloatingTop.tsx`, `src/ds/PaneHeader/`,
+  `src/ds/PinnedPill/PinnedPill.tsx`; specs in
+  `src/ds/PaneHeader/PaneHeader.spec.tsx`,
+  `src/ui/ChatPane.floatingHeader.spec.tsx`,
+  `e2e/tests/floating-room-header.e2e.ts` (nightly).

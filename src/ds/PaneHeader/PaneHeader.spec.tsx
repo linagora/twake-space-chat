@@ -94,9 +94,9 @@ describe('PaneHeader, a press on its bar', () => {
   })
 })
 
-// Clément, 2026-12-09: the header floats over the messages (D910); behind its
-// title they stay visible everywhere else, so the title zone (avatar, name,
-// subtitle) has a solid rounded background, as the pill of the actions has.
+// Clément, 2026-12-09 (« like WhatsApp »): the header floats over a band that
+// blurs the messages (FloatingTop); its title zone has no background of its
+// own, no pill: the text stays readable through a text shadow.
 describe('PaneHeader floating over the messages, its title zone', () => {
   /** The nearest ancestor of the heading, up to the bar, that paints a background. */
   function titleBackground(): CSSStyleDeclaration | undefined {
@@ -115,10 +115,21 @@ describe('PaneHeader floating over the messages, its title zone', () => {
     return undefined
   }
 
-  const radius = (style: CSSStyleDeclaration): number =>
-    Number.parseFloat(style.borderTopLeftRadius)
+  /** The text shadow of the heading, or of the nearest zone above it, up to the bar. */
+  function titleShadow(): string {
+    const bar = screen.getByTestId('pane-header')
+    let node: HTMLElement | null = screen.getByRole('heading', {
+      name: 'Design team'
+    })
+    while (node && node !== bar) {
+      const shadow = getComputedStyle(node).getPropertyValue('text-shadow')
+      if (shadow && shadow !== 'none') return shadow
+      node = node.parentElement
+    }
+    return ''
+  }
 
-  it('draws the avatar, name and subtitle on the paper of the theme', () => {
+  it('has no background behind the avatar, name and subtitle', () => {
     renderWithTheme(
       <PaneHeader
         title="Design team"
@@ -128,21 +139,10 @@ describe('PaneHeader floating over the messages, its title zone', () => {
       />
     )
 
-    expect(titleBackground()?.backgroundColor).toContain(
-      '--twake-palette-background-paper'
-    )
+    expect(titleBackground()).toBeUndefined()
   })
 
-  it('rounds that background like a pill', () => {
-    renderWithTheme(
-      <PaneHeader title="Design team" subtitle="12 members" isTransparent />
-    )
-
-    const style = titleBackground()
-    expect(style && radius(style)).toBeGreaterThanOrEqual(20)
-  })
-
-  it('does so too when the title opens the info of the room', () => {
+  it('has none either when the title opens the info of the room', () => {
     renderWithTheme(
       <PaneHeader
         title="Design team"
@@ -152,14 +152,21 @@ describe('PaneHeader floating over the messages, its title zone', () => {
       />
     )
 
-    const style = titleBackground()
-    expect(style?.backgroundColor).toContain('--twake-palette-background-paper')
-    expect(style && radius(style)).toBeGreaterThanOrEqual(20)
+    expect(titleBackground()).toBeUndefined()
+  })
+
+  it('keeps the title readable over the blurred messages with a text shadow', () => {
+    renderWithTheme(
+      <PaneHeader title="Design team" subtitle="12 members" isTransparent />
+    )
+
+    expect(titleShadow()).not.toBe('')
   })
 
   it('changes nothing without isTransparent: the bar alone has its background', () => {
     renderWithTheme(<PaneHeader title="Design team" subtitle="12 members" />)
 
     expect(titleBackground()).toBeUndefined()
+    expect(titleShadow()).toBe('')
   })
 })
