@@ -3234,16 +3234,6 @@ the profile; Compact keeps the dot and drops the presence text of contact
 rows. Contact rows show no status: it would double the presence reads of a
 long list.
 
-## D469. The Scribe and Drive sign in to the Twake SSO in a popup (reported by Clément, 2026-10-29; updates D53, D36; reversed by D892)
-
-A click on a Scribe option, before the Twake SSO is signed in on the page,
-left for the SSO by redirection: the page reloaded, the text being written
-was lost and the option did not run. The on-demand sign-in of the stack of
-the workplace (Scribe, Drive) now opens the SSO in a popup everywhere
-(`startLoginInPopup`), as inside Twake Space; the page and the text stay,
-and the option runs once signed in. The sign-in at page load for the
-platform bar still goes by redirection (no click: a popup would be blocked).
-
 ## D488. Toasts are the twake-mui Snackbar, untouched; a composer error is a banner at the top (Clément, 2026-10-29; reverses D393)
 
 - Clément: an error of the composer (« Twake Assistant could not rewrite the message », Drive, voice) sat as an Alert between the conversation and the composer, « cette banner devrait être en haut comme les autres »; « dans les toast de l'app il faut utiliser ceux du design system twake mui et ne pas override le style »; « les toast gardent cette position en bas et les banner sont en haut et les banners peuvent être oranges ou vertes, ce sont deux choses différentes ».
