@@ -23,7 +23,10 @@
 
 </div>
 
-<img width="1484" height="864" alt="image" src="https://github.com/user-attachments/assets/ba15901a-4128-4ce8-96bc-763194a02d1d" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/conversation-dark.png" />
+  <img src="docs/screenshots/conversation-light.png" alt="Twake Chat: a channel of a space with reactions, a poll and a thread open in its window" width="100%" />
+</picture>
 
 
 ---
@@ -40,11 +43,25 @@
 | 📣  | **Broadcasts**     | Rooms where only moderators post, with an optional public web page, read only.                    |
 | 🎙️  | **Rich messages**  | Voice messages, polls, GIFs through the Twake proxy, translation by the Scribe.                    |
 | 👥  | **Accounts**       | Up to 5 Matrix accounts at once, on any homeserver.                                                |
-| 🤖  | **Bots**           | Type `/` and talk to the bots of the room (MSC4332). Each user gets a personal assistant.          |
+| 🤖  | **Bots**           | Type `/` for the actions of the app and the bots of the room (MSC4332). Each user gets a personal assistant, which can also turn a message into a task. |
+| 📅  | **Twake apps**     | Files from Twake Drive, meetings of Twake Calendar tied to a room, tasks of Twake Tasks.           |
 | 🔎  | **Local search**   | The index lives sealed on the device, served by a worker. Nothing leaves the browser.              |
 | ⚡  | **Sliding Sync**   | Simplified Sliding Sync (MSC4186): a large account opens in a blink.                               |
 | ♿  | **Accessible**     | Light and dark themes, axe with the WCAG 2.2 AA rules on every end-to-end test.                    |
 | 📊  | **Clean analytics** | Consent in account data. The app never talks to PostHog itself.                                   |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/call.png" alt="A video call in a channel, its meeting thread beside it" /></td>
+    <td width="50%"><img src="docs/screenshots/assistant.png" alt="The personal assistant answering a message sent with « Ask my assistant »" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Calls in the room, the meeting thread beside them</sub></td>
+    <td align="center"><sub>« Ask my assistant » on any message</sub></td>
+  </tr>
+</table>
+
+<sub>Screenshots: the app of <code>main</code> on the end-to-end stack, with demo accounts.</sub>
 
 ---
 
