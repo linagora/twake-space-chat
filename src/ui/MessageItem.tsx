@@ -835,6 +835,7 @@ function MessageItemView({
   onOpenQuote,
   onOpenProfile,
   isHighlighted = false,
+  showsTicks = true,
   actions,
   selection,
   question
@@ -854,6 +855,8 @@ function MessageItemView({
   actions?: MessageActions
   /** The message a link points to. */
   isHighlighted?: boolean
+  /** The newest own sent message of the conversation: it alone has ticks. */
+  showsTicks?: boolean
   /** Selection mode, for a message that can be ticked. */
   selection?: { isChecked: boolean; onToggle: (isRange: boolean) => void }
   /** Opens the profile of a person: the author, or someone mentioned. */
@@ -1284,7 +1287,8 @@ function MessageItemView({
             label={t('chat.sending')}
             data-testid="message-sending"
           />
-        ) : message.isOwn &&
+        ) : showsTicks &&
+          message.isOwn &&
           message.sendStatus === 'sent' &&
           // The seen readers already say it was read: no ticks beside them
           !showsReaders(message.lastReadBy ?? [], display.seenStyle) ? (

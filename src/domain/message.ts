@@ -259,6 +259,17 @@ export function isSameDay(a: number, b: number): boolean {
   return new Date(a).toDateString() === new Date(b).toDateString()
 }
 
+/**
+ * The id of the newest own message that is sent and not deleted: the only one
+ * that shows read ticks in a conversation. Null when there is none.
+ */
+export function lastOwnSentId(messages: readonly Message[]): string | null {
+  const last = messages.findLast(
+    m => m.isOwn && m.sendStatus === 'sent' && m.notice !== 'deleted'
+  )
+  return last?.id ?? null
+}
+
 /** A message on the server and not deleted can be ticked in selection mode. */
 export function isSelectable(message: Message): boolean {
   return (
