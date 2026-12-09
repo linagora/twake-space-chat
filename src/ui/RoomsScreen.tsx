@@ -51,6 +51,7 @@ import { EmbedNotifications } from './EmbedNotifications'
 import { FolderPage } from './FolderPage'
 import { InfoPanel } from './InfoPanel'
 import { MailComposeHost } from './MailCompose'
+import { NotificationPrompt } from './NotificationPrompt'
 import { NotificationsWatcher } from './NotificationsWatcher'
 import { ProfilePanel } from './ProfilePanel'
 import { RoomList } from './RoomList'
@@ -1113,6 +1114,7 @@ export function RoomsScreen(): ReactElement {
       ) : (
         <>
           <NotificationsWatcher />
+          <NotificationPrompt />
           <AssistantQuestionHost />
           <IncomingCallBanner />
           <CallDeclinedNotice />

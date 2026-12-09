@@ -892,6 +892,25 @@
     "thisDevice": "Auf diesem Gerät",
     "browser": "Browser-Benachrichtigungen",
     "sound": "Ton",
+    "prompt": {
+      "title": "Über neue Nachrichten informiert werden",
+      "text": "Aktivieren Sie Benachrichtigungen, damit Sie keine Nachricht verpassen, wenn Twake Chat im Hintergrund läuft. Ihr Browser bittet um Bestätigung.",
+      "deniedText": "Ihr Browser blockiert Benachrichtigungen dieser Seite, neue Nachrichten bleiben daher stumm.",
+      "enable": "Aktivieren",
+      "later": "Später",
+      "reload": "Neu laden"
+    },
+    "unblock": {
+      "chromium": "Klicken Sie links neben der Adresse auf das Seitensymbol, öffnen Sie die Website-Einstellungen, setzen Sie Benachrichtigungen auf Zulassen und laden Sie neu.",
+      "firefox": "Klicken Sie links neben der Adresse auf das Schloss, entfernen Sie die blockierte Berechtigung für Benachrichtigungen und laden Sie neu.",
+      "safari": "Öffnen Sie Safari › Einstellungen › Websites › Mitteilungen, setzen Sie diese Seite auf Erlauben und laden Sie neu."
+    },
+    "test": {
+      "button": "Testbenachrichtigung senden",
+      "title": "Twake Chat",
+      "body": "Benachrichtigungen funktionieren auf diesem Gerät.",
+      "help": "Nichts zu sehen? Erlauben Sie Ihren Browser in den Systemeinstellungen (macOS) oder unter Einstellungen › System › Benachrichtigungen (Windows), lassen Sie ein Browserfenster geöffnet und nutzen Sie nur einen Browser."
+    },
     "permission": {
       "denied": "Der Browser blockiert Benachrichtigungen dieser Seite: erlauben Sie sie in seinen Einstellungen.",
       "unsupported": "Dieser Browser kann keine Benachrichtigungen anzeigen."

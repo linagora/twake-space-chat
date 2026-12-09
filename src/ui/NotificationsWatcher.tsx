@@ -11,6 +11,7 @@ import { useChatApp } from './chatAppContext'
 import { chatViewQuery, roomListQuery } from './queries'
 import { routeTitle } from './routeTitle'
 import { useI18n } from './useI18n'
+import { useSyncWebPush } from './useSyncWebPush'
 
 const FAVICON_SIZE = 32
 
@@ -61,7 +62,7 @@ export function NotificationsWatcher({
 }: {
   onOpenRoom?: (roomId: string) => void
 } = {}): null {
-  const { t, lang } = useI18n()
+  const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
   const isBackground = onOpenRoom !== undefined
   const openRoom = useRef(onOpenRoom)
@@ -100,45 +101,11 @@ export function NotificationsWatcher({
   )
 
   // Notifications with the tab closed follow this device; kept in line at
-  // start. On by default (D71): the browser asks its permission at the first
-  // click or key of the user, as it refuses to ask at load
+  // start. The permission itself is asked by NotificationPrompt, on a click
+  const syncWebPush = useSyncWebPush()
   useEffect(() => {
-    const syncWebPush = (): void => {
-      void app.notifications.syncWebPush?.({
-        lang,
-        body: t('notifications.pushBody'),
-        inRoom: t('notifications.pushInRoom'),
-        encryptedBody: t('notifications.pushEncryptedBody'),
-        callBody: t('call.isCalling'),
-        callAnswer: t('call.joinTitle'),
-        callDecline: t('call.decline'),
-        assistantBody: t('notifications.pushAssistantRequest')
-      })
-    }
-    syncWebPush()
-    const { preferences, permission } =
-      app.notifications.fetchNotificationDevice()
-    // The account on screen asks the browser, once for all
-    if (isBackground || !preferences.browser || permission !== 'default') {
-      return undefined
-    }
-    const ask = (event: Event): void => {
-      stop()
-      void app.notifications
-        .saveNotificationDevice(
-          preferences,
-          event.type === 'keydown' ? 'keyboard' : 'pointer'
-        )
-        .then(syncWebPush)
-    }
-    const stop = (): void => {
-      document.removeEventListener('click', ask, true)
-      document.removeEventListener('keydown', ask, true)
-    }
-    document.addEventListener('click', ask, true)
-    document.addEventListener('keydown', ask, true)
-    return stop
-  }, [app, lang, t, isBackground])
+    void syncWebPush()
+  }, [syncWebPush])
 
   // The same total as the Chat badge (D182), with the other accounts (D373)
   let { unreadCount } = computeTotalUnread(

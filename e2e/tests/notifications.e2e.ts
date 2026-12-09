@@ -45,7 +45,7 @@ async function webPushers(token: string): Promise<Pusher[]> {
   return pushers.filter(pusher => pusher.app_id === APP_ID)
 }
 
-test('browser notifications are on by default: the first click asks the permission and sets push up for the tab closed', async fixtures => {
+test('browser notifications are on by default: « Turn on » of the arrival dialog asks the permission and sets push up for the tab closed', async fixtures => {
   const { browser, screen } = fixtures
   const token = await aliceToken()
   try {
@@ -85,14 +85,20 @@ test('browser notifications are on by default: the first click asks the permissi
         return Promise.resolve(permission)
       }
     })
-    await signIn(fixtures)
-    await expect(screen.getByTestId('room-list')).toBeVisible({
+    await signIn(fixtures, 'alice', { isNotificationPrompt: true })
+    await expect(screen.getByTestId('notification-prompt')).toBeVisible({
       timeout: 30_000
     })
+    // Nothing asked before the user chooses, a click elsewhere included
+    expect(
+      await browser.evaluate(() =>
+        sessionStorage.getItem('e2e-permission-asked')
+      )
+    ).toBeNull()
     expect(await webPushers(token)).toHaveLength(0)
 
-    // Any first action of the user: the browser may ask then, not at load
-    await screen.getByTestId('open-settings').click()
+    // The browser asks on that click, not at load
+    await screen.getByTestId('notification-prompt-enable').click()
     await expect
       .poll(
         () =>
@@ -120,6 +126,8 @@ test('browser notifications are on by default: the first click asks the permissi
       'You have an encrypted message'
     )
 
+    await expect(screen.getByTestId('notification-prompt')).toBeHidden()
+    await screen.getByTestId('open-settings').click()
     await screen.getByTestId('open-notifications').click()
     await expect(screen.getByTestId('browser-notifications')).toBeChecked()
     await expect(screen.getByTestId('closed-tab-notifications')).toContainText(
@@ -149,6 +157,35 @@ test('browser notifications are on by default: the first click asks the permissi
       })
     }
   }
+})
+
+test('the arrival dialog offers to get notified, and « Later » hides it for the next visits', async fixtures => {
+  const { browser, screen } = fixtures
+  await browser.addInitScript(() => {
+    Object.defineProperty(Notification, 'permission', {
+      get: () => 'default'
+    })
+    Notification.requestPermission = () => {
+      sessionStorage.setItem('e2e-permission-asked', 'yes')
+      return Promise.resolve('default')
+    }
+  })
+  await signIn(fixtures, 'alice', { isNotificationPrompt: true })
+  await expect(screen.getByTestId('notification-prompt')).toBeVisible({
+    timeout: 30_000
+  })
+  await screen.getByTestId('notification-prompt-later').click()
+  await expect(screen.getByTestId('notification-prompt')).toBeHidden()
+  expect(
+    await browser.evaluate(() => sessionStorage.getItem('e2e-permission-asked'))
+  ).toBeNull()
+
+  // Snoozed on this device: a new visit does not show it
+  await browser.reload()
+  await expect(screen.getByTestId('room-list')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('notification-prompt')).toBeHidden()
 })
 
 test('a message elsewhere is notified with its author and room, opens it on a click, and « Mentions only » keeps quiet', async fixtures => {

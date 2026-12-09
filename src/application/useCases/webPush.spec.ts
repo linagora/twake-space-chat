@@ -1,9 +1,11 @@
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import {
   InMemoryPushPusher,
   InMemoryPushSubscriber
 } from '@/test/fakes/InMemoryPush'
 
+import { makeSaveNotificationDevice } from './notifications'
 import { makeSyncWebPush } from './webPush'
 
 const CONFIG = {
@@ -113,6 +115,25 @@ describe('syncWebPush', () => {
 
     expect(await sync()).toBe(false)
     expect(subscriber.subscription).toBeNull()
+  })
+
+  it('subscribes once the user unblocks the browser after a refusal (the wish was kept)', async () => {
+    const { notifier, subscriber, sync } = setup()
+    notifier.permission = 'default'
+    notifier.answer = 'denied'
+    const save = makeSaveNotificationDevice({
+      notifier,
+      analytics: new InMemoryAnalytics()
+    })
+    await save({ browser: true, sound: false, showText: true }, 'pointer')
+    expect(await sync()).toBe(false)
+    expect(subscriber.subscription).toBeNull()
+
+    // The user unblocks the site in the browser, then reloads
+    notifier.permission = 'granted'
+
+    expect(await sync()).toBe(true)
+    expect(subscriber.subscription).not.toBeNull()
   })
 
   it('never throws: a browser without push service means no push', async () => {
