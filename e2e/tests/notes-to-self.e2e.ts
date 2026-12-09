@@ -24,21 +24,19 @@ test('My notes (you) opens the same room each time, with the message sent, at th
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('composer-input').fill(note)
   await screen.getByTestId('composer-send').click()
-  await expect(
-    screen.getByTestId('timeline').getByText(note)
-  ).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('timeline').getByText(note)).toBeVisible({
+    timeout: 30_000
+  })
 
   // Later, as on another device: the same room, not a second one
   await browser.reload()
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-my-notes').click()
-  await expect(
-    screen.getByTestId('timeline').getByText(note)
-  ).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('timeline').getByText(note)).toBeVisible({
+    timeout: 30_000
+  })
 
   // The room is the first row of the list, not in a section
-  await expect(screen.getByTestId('room-row').first()).toContainText(
-    'My notes'
-  )
+  await expect(screen.getByTestId('room-row').first()).toContainText('My notes')
 })

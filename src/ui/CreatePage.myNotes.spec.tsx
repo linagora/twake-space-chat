@@ -17,7 +17,7 @@ import { CreatePage } from './CreatePage'
  * same room on the next ones. A failure is told, nobody is taken anywhere.
  */
 
-const mockNavigate = jest.fn()
+const mockNavigate = jest.fn<undefined, [string]>()
 jest.mock('react-router', () => ({
   useNavigate: () => mockNavigate,
   useLocation: () => ({ pathname: '/new', search: '', state: null, key: 'k' }),
