@@ -233,6 +233,10 @@
     "status": "no-figma",
     "note": "Window of a call that left its room"
   },
+  "FloatingTop": {
+    "status": "no-figma",
+    "note": "Header and bars of a room floating over its conversation (feedback room, 2026-12-09)"
+  },
   "FloatingWindow": {
     "status": "no-figma",
     "note": "Window of a thread"
@@ -508,6 +512,10 @@
   "PinnedBanner": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
+  },
+  "PinnedPill": {
+    "status": "no-figma",
+    "note": "Chat only: the pins in the header line of a room (mockup of 2026-12-09, artifact CJ64M7rCV31KqPMa1EbZKG)"
   },
   "PinnedCard": {
     "status": "no-figma",

@@ -157,6 +157,8 @@ export interface PaneProps {
   onToggleInfo?: () => void
   onSearch?: () => void
   onOpenThread?: (threadId: string) => void
+  /** Opens the side pane of the pinned messages. */
+  onShowPins?: () => void
 }
 
 export interface Pane {
@@ -308,6 +310,7 @@ export function renderPane(seed: Seed, props: PaneProps = {}): Pane {
             isListFolded={false}
             onToggleList={() => undefined}
             isEmbedded={props.isEmbedded ?? false}
+            {...(props.onShowPins && { onShowPins: props.onShowPins })}
           />
         )}
       </ChatAppProvider>

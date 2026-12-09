@@ -19,6 +19,7 @@ import { LiveStatus } from '../LiveStatus/LiveStatus'
 import { barShownOnScroll, showBarOnScroll } from '../scrollbarOnScroll'
 import { wallpaper } from '../wallpaper'
 import { type FloatingAction, FloatingButtons } from './FloatingButtons'
+import { BELOW_HEADER_PX, underHeader } from './underHeader'
 
 // A zoomed screen scrolls by fractions of a pixel; a reader a few pixels
 // above the last message still reads it
@@ -82,6 +83,11 @@ export interface TimelineProps {
   announcement?: string
   /** Content in the middle, not at the bottom: a card with no messages. */
   isCentered?: boolean
+  /**
+   * The height in px of a header that floats over the top of the list: the
+   * list starts below it, and its messages fade out under it (a room).
+   */
+  topInset?: number
   children: ReactNode
 }
 
@@ -208,6 +214,7 @@ export function Timeline({
   mentionJump,
   announcement,
   isCentered = false,
+  topInset,
   children
 }: TimelineProps): ReactElement {
   const content = useRef<HTMLDivElement>(null)
@@ -297,7 +304,10 @@ export function Timeline({
           [`${FLOATS} &[data-faded]`]: {
             maskImage: `linear-gradient(to bottom, #000 calc(100% - ${COMPOSER_HEIGHT} - ${String(EDGE_FADE_PX)}px), transparent)`
           },
-          pt: 2,
+          pt:
+            topInset === undefined
+              ? 2
+              : `${String(topInset + BELOW_HEADER_PX)}px`,
           // As much as the top, so that a centred card stays in the middle
           pb: isCentered ? 2 : 0,
           // The scroll bar keeps its place and its width, painted only while
@@ -305,6 +315,13 @@ export function Timeline({
           ...barShownOnScroll,
           // The white bubbles of others stand out on it
           ...wallpaper(theme),
+          ...(topInset === undefined
+            ? {}
+            : underHeader(topInset, {
+                fade: `linear-gradient(to bottom, #000 calc(100% - ${String(EDGE_FADE_PX)}px), transparent)`,
+                floatingFade: `linear-gradient(to bottom, #000 calc(100% - ${COMPOSER_HEIGHT} - ${String(EDGE_FADE_PX)}px), transparent)`,
+                floats: FLOATS
+              })),
           // Inside Twake Space what scrolls keeps 16 px from the edges of the
           // frame, and the messages sit at its edge (D158). `&&`: a key of
           // its own beside the one of the wallpaper
