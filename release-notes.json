@@ -1,4 +1,4 @@
 {
-  "en": "- Room header: the messages stay visible under it, beside the room name and the buttons; only those keep a solid background.",
-  "fr": "- En-tête du salon : les messages restent visibles dessous, à côté du nom du salon et des boutons ; seuls ceux-ci gardent un fond plein."
+  "en": "- Room header: the messages under it are blurred, most at the top and less and less below, with no visible edge. The room name has no box any more and the buttons are see-through glass.",
+  "fr": "- En-tête du salon : les messages dessous sont floutés, plus en haut et de moins en moins vers le bas, sans bord visible. Le nom du salon n'est plus dans une boîte et les boutons sont en verre translucide."
 }
