@@ -36,6 +36,7 @@ import {
   readDirectRoomId,
   type DirectScope
 } from './directRooms'
+import { saveNotesRoom, type NotesRoomOptions } from './notesRoom'
 import {
   readAllPublicRooms,
   readPublicPages,
@@ -129,6 +130,12 @@ export class MatrixRoomManagement implements RoomManagement {
 
   saveRoom(room: NewRoom): Promise<CreateRoomResult<RoomManagementError>> {
     return createRoom(this.#client, room)
+  }
+
+  saveNotesRoom(
+    options: NotesRoomOptions
+  ): Promise<CreateRoomResult<RoomManagementError>> {
+    return saveNotesRoom(this.#client, options)
   }
 
   fetchDirectRoomId(userId: string): Promise<string | null> {

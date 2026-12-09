@@ -618,6 +618,8 @@ export type AnalyticsEvent =
   | { name: 'room_create_failed'; errorCode: string }
   | { name: 'direct_room_created'; input: InputMethod }
   | { name: 'direct_room_create_failed'; errorCode: string }
+  | { name: 'notes_room_opened'; input: InputMethod }
+  | { name: 'notes_room_open_failed'; errorCode: string }
   | { name: 'assistant_opened'; input: InputMethod }
   | { name: 'assistant_question_shown'; roomId: string; kind: QuestionKind }
   | {

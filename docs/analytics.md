@@ -342,6 +342,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_create_failed` | | `errorCode` |
 | `direct_room_created` | A direct conversation is started | `input` |
 | `direct_room_create_failed` | | `errorCode` |
+| `notes_room_opened` | « My notes (you) » is opened, made on the first time | `input` |
+| `notes_room_open_failed` | | `errorCode` |
 | `assistant_opened` | The user opens the direct room with their assistant (D27); not when a message is asked about nor when the assistant is activated | `input` |
 | `assistant_question_shown` | The card of a yes/no question of the assistant appears over the app (D193) | `kind`: `meeting` (a meeting suggestion) or `other` |
 | `assistant_question_answered` | « Yes » or « No » on the card or under the message, once the answer went out; a typed answer is a `message_sent` only | `surface`: `card`, `inline`, `kind`, `answer`: `yes`, `no`, `input` |
