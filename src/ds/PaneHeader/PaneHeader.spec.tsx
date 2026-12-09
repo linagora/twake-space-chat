@@ -1,6 +1,5 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen } from '@testing-library/react'
-
 import { createPortal } from 'react-dom'
 
 import { isolatesText } from '@/test/isolatesText'
@@ -92,5 +91,75 @@ describe('PaneHeader, a press on its bar', () => {
 
     expect(onAction).toHaveBeenCalledTimes(1)
     expect(onTitleClick).not.toHaveBeenCalled()
+  })
+})
+
+// Clément, 2026-12-09: the header floats over the messages (D910); behind its
+// title they stay visible everywhere else, so the title zone (avatar, name,
+// subtitle) has a solid rounded background, as the pill of the actions has.
+describe('PaneHeader floating over the messages, its title zone', () => {
+  /** The nearest ancestor of the heading, up to the bar, that paints a background. */
+  function titleBackground(): CSSStyleDeclaration | undefined {
+    const bar = screen.getByTestId('pane-header')
+    let node = screen.getByRole('heading', {
+      name: 'Design team'
+    }).parentElement
+    while (node && node !== bar) {
+      const style = getComputedStyle(node)
+      if (
+        !['', 'transparent', 'rgba(0, 0, 0, 0)'].includes(style.backgroundColor)
+      )
+        return style
+      node = node.parentElement
+    }
+    return undefined
+  }
+
+  const radius = (style: CSSStyleDeclaration): number =>
+    Number.parseFloat(style.borderTopLeftRadius)
+
+  it('draws the avatar, name and subtitle on the paper of the theme', () => {
+    renderWithTheme(
+      <PaneHeader
+        title="Design team"
+        subtitle="12 members"
+        avatar={<span>AV</span>}
+        isTransparent
+      />
+    )
+
+    expect(titleBackground()?.backgroundColor).toContain(
+      '--twake-palette-background-paper'
+    )
+  })
+
+  it('rounds that background like a pill', () => {
+    renderWithTheme(
+      <PaneHeader title="Design team" subtitle="12 members" isTransparent />
+    )
+
+    const style = titleBackground()
+    expect(style && radius(style)).toBeGreaterThanOrEqual(20)
+  })
+
+  it('does so too when the title opens the info of the room', () => {
+    renderWithTheme(
+      <PaneHeader
+        title="Design team"
+        isTransparent
+        onTitleClick={jest.fn()}
+        titleActionLabel="Room info"
+      />
+    )
+
+    const style = titleBackground()
+    expect(style?.backgroundColor).toContain('--twake-palette-background-paper')
+    expect(style && radius(style)).toBeGreaterThanOrEqual(20)
+  })
+
+  it('changes nothing without isTransparent: the bar alone has its background', () => {
+    renderWithTheme(<PaneHeader title="Design team" subtitle="12 members" />)
+
+    expect(titleBackground()).toBeUndefined()
   })
 })

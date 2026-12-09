@@ -11,7 +11,8 @@ import {
   channel,
   opened,
   renderPane,
-  setUpChatPaneSpec
+  setUpChatPaneSpec,
+  typeInto
 } from '@/test/chatPaneSpec'
 
 /*
@@ -89,7 +90,7 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     )
   })
 
-  it('lets the messages scroll under it: the list fades out at its top with a mask', async () => {
+  it('lets the messages scroll under it, all across: the list has no mask at its top', async () => {
     renderPane({
       room: channel(),
       info: anInfo(),
@@ -98,12 +99,56 @@ describe('ChatPane, the header of a room floats over the conversation', () => {
     })
 
     await screen.findByText('hello there')
-    // From transparent (behind the header) to opaque, to the bottom
+    // No transparent layer at the top of the mask: the messages show under
+    // the header, but behind its title and pills (their own paper)
     expect(
       getComputedStyle(screen.getByTestId('timeline')).getPropertyValue(
         'mask-image'
       )
-    ).toMatch(/linear-gradient\(to bottom,\s*(transparent|rgba\(0, 0, 0, 0\))/)
+    ).not.toMatch(
+      /linear-gradient\(to bottom,\s*(transparent|rgba\(0, 0, 0, 0\))/
+    )
+    // They still start below the floating block (its height is the padding)
+    expect(screen.getByTestId('floating-top')).toBeTruthy()
+  })
+
+  it('draws the bars that float under the header on the paper of the theme', async () => {
+    renderPane({
+      room: channel(),
+      info: anInfo(),
+      messages: [hello],
+      hasCalls: true
+    })
+    const field = await screen.findByRole('textbox', { name: 'chat.composer' })
+    // A command that does not exist comes back as a problem bar
+    typeInto(field, '/nope')
+    fireEvent.click(await screen.findByTestId('composer-send'))
+
+    const bars = await screen.findByTestId('floating-bars')
+    expect(bars.getAttribute('data-testid')).toBe('floating-bars')
+    expect(screen.getByTestId('floating-top').contains(bars)).toBe(true)
+    expect(
+      screen.getByTestId('pane-header').compareDocumentPosition(bars) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(bars.contains(screen.getByTestId('composer-problem'))).toBe(true)
+    expect(getComputedStyle(bars).backgroundColor).toContain(
+      '--twake-palette-background-paper'
+    )
+  })
+
+  it('has no band of paper under the header while no bar shows', async () => {
+    renderPane({
+      room: channel(),
+      info: anInfo(),
+      messages: [hello],
+      hasCalls: true
+    })
+
+    await screen.findByText('hello there')
+    // Absent, or put away: either way no empty band of paper shows
+    const bars = screen.queryByTestId('floating-bars')
+    if (bars) expect(getComputedStyle(bars).display).toBe('none')
   })
 
   it('puts the call, the search and the « … » together in one rounded group', async () => {

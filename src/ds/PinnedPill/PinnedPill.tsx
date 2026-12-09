@@ -24,9 +24,9 @@ const ROUND = {
  * The pill of the pinned message of a room: a button that is as wide as its
  * content, up to 320 px, the text cut with an ellipsis.
  *
- * How it works: the paper of the theme a little translucent, with a thin
- * border and a shadow, as the group of actions beside it, so that it reads
- * over messages that scroll under the header. `label` is the accessible
+ * How it works: the opaque paper of the theme, with a thin border and a
+ * shadow, as the group of actions beside it, so that it reads over messages
+ * that scroll under the header. `label` is the accessible
  * name in plain words (the counter would be read as a date).
  *
  * Used by: PinnedChip.
@@ -52,7 +52,7 @@ export function PinnedPill({
       aria-label={label}
       onClick={onClick}
       onWheel={onWheel}
-      sx={theme => ({
+      sx={{
         minWidth: 0,
         maxWidth: 320,
         overflow: 'hidden',
@@ -65,13 +65,13 @@ export function PinnedPill({
         height: 36,
         ...ROUND,
         typography: 'body2',
-        backgroundColor: theme.alpha(theme.vars.palette.background.paper, 0.85),
+        backgroundColor: 'background.paper',
         border: 1,
         borderColor: 'divider',
         boxShadow: 1,
         [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } },
         '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
-      })}
+      }}
     >
       <Icon icon={Pin} size={16} />
       <Box

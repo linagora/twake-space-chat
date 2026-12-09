@@ -11,9 +11,25 @@ const ROUND = {
 } as const
 
 /**
+ * The look of a pill over the messages: rounded, a thin border, a shadow, the
+ * opaque
+ * paper of the theme so what scrolls under it never shows through.
+ *
+ * Used by: ActionPill, PaneHeader (its title zone when the header floats).
+ */
+export const pillSurface = () =>
+  ({
+    ...ROUND,
+    border: 1,
+    borderColor: 'divider',
+    boxShadow: 1,
+    backgroundColor: 'background.paper'
+  }) as const
+
+/**
  * The actions of a header in one rounded group, a pill with a thin border and
- * a shadow from the theme, its background the paper of the theme a little
- * translucent: it stays readable over messages that scroll under it.
+ * a shadow from the theme, its background the opaque paper of the theme:
+ * messages that scroll under it never show through.
  *
  * Used by: ChatPaneHeader (the header of a room).
  */
@@ -25,19 +41,15 @@ export function ActionPill({
   return (
     <Box
       data-testid="header-actions"
-      sx={theme => ({
+      sx={{
         display: 'flex',
         alignItems: 'center',
         flexShrink: 0,
         gap: 0.25,
         px: 0.5,
         height: 40,
-        ...ROUND,
-        border: 1,
-        borderColor: 'divider',
-        boxShadow: 1,
-        backgroundColor: theme.alpha(theme.vars.palette.background.paper, 0.85)
-      })}
+        ...pillSurface()
+      }}
     >
       {children}
     </Box>

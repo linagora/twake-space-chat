@@ -14,6 +14,7 @@ import { useDense } from '@/ds/Density/Density'
 import { CAN_HOVER } from '@/ds/hover'
 
 import { visuallyHidden } from '../visuallyHidden'
+import { pillSurface } from './ActionPill'
 
 /**
  * The height of every pane header, border included: the room, its info, a
@@ -166,6 +167,11 @@ export function PaneHeader({
             display: 'flex',
             alignItems: 'center',
             gap: 1,
+            // Floating over the messages: the title zone is a pill as wide
+            // as its content, so they show beside it
+            ...(isTransparent
+              ? { ...pillSurface(), height: 40, px: 1.5, flex: '0 1 auto' }
+              : {}),
             ...(onTitleClick
               ? {
                   // The button of the title covers the avatar and the
@@ -173,19 +179,27 @@ export function PaneHeader({
                   // are, as tall (no vertical padding: it would reach the
                   // border of the 48 px header), nothing moved
                   position: 'relative',
-                  mx: -1,
-                  px: 1,
-                  borderRadius: '12px',
+                  ...(isTransparent
+                    ? {}
+                    : { mx: -1, px: 1, borderRadius: '12px' }),
                   cursor: 'pointer',
                   [CAN_HOVER]: {
-                    '&:hover': { backgroundColor: 'action.hover' }
+                    // Over the paper, never in place of it: a floating title
+                    // zone stays opaque
+                    '&:hover': isTransparent
+                      ? {
+                          backgroundImage: `linear-gradient(${theme.vars.palette.action.hover}, ${theme.vars.palette.action.hover})`
+                        }
+                      : { backgroundColor: 'action.hover' }
                   },
                   '&:has(button:focus-visible)': {
                     outline: 2,
                     outlineOffset: -2
                   }
                 }
-              : { flex: 1 })
+              : isTransparent
+                ? {}
+                : { flex: 1 })
           }}
         >
           {avatar}

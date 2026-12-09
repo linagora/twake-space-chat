@@ -4568,7 +4568,7 @@ asked for the pin icon alone on a small screen, with no preview.
   `ResizeObserver`), the notice bar, the ongoing call, the problem and the
   search of the room with it. Its empty parts let the pointer through to the
   messages.
-- **Fade** (Swann): the list is masked (`ds/Timeline/underHeader.ts`):
+- **Fade** (Swann; removed by D913): the list is masked (`ds/Timeline/underHeader.ts`):
   transparent under the floating block, then 16 px of fade. A mask, not a
   colour, so it follows light, dark, a custom colour or a wallpaper, and a
   message never shows under the header content.
@@ -4612,3 +4612,29 @@ asked for the pin icon alone on a small screen, with no preview.
 - **Risk**: a slower first open on a slow network; the budget still stops the next large addition.
 - **Matrix spec** (D418): not concerned.
 - `scripts/check-budgets.mjs`.
+
+## D913. Under the floating room header the messages show, except behind its content (asked by Clément, 2026-12-09; updates D910)
+
+Clément, on the dev app: the band under the header hid the messages across
+the whole width, even right of the room name where nothing is drawn. The
+mockup he showed has the messages beside the name and the pills.
+
+- **No mask** on the list under the header (D910 « Fade » removed,
+  `ds/Timeline/underHeader.ts` deleted). The first message still starts
+  16 px under the floating block.
+- **The title zone** (avatar, name, subtitle) is a pill, as wide as its
+  content, with the look of the actions pill (`pillSurface` of
+  `ds/PaneHeader/ActionPill`). Its hover is drawn over the paper, never in
+  place of it.
+- **The pills** (title, actions, pins) are opaque: the paper of the theme,
+  no longer at 85 %.
+- **The bars** under the header (notices, ongoing call, problem, search)
+  sit on the opaque paper (`FloatingBars` of `ds/FloatingTop`), hidden when
+  none shows.
+- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
+- **Risk**: between the pills a message shows under the header and may meet
+  them; the pills keep it readable, not the gap.
+- `src/ds/Timeline/Timeline.tsx`, `src/ds/PaneHeader/`, `src/ds/PinnedPill/`,
+  `src/ds/FloatingTop/FloatingTop.tsx`, `src/ui/ChatPaneTop.tsx`; specs in
+  `src/ds/Timeline/Timeline.spec.tsx`, `src/ds/PaneHeader/PaneHeader.spec.tsx`,
+  `src/ui/ChatPane.floatingHeader.spec.tsx`.

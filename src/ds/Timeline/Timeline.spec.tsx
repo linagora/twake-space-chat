@@ -627,3 +627,70 @@ describe('Timeline under a composer that floats over it (a phone, 2026-12-09)', 
     expect(length(getComputedStyle(content).paddingBottom)).toBe(8)
   })
 })
+
+// Clément, 2026-12-09: under the floating header (D910) the messages stay
+// visible everywhere but behind the content of the header, which has its own
+// solid background. No band across the width hides them any more.
+describe('Timeline under a floating header', () => {
+  beforeAll(() => {
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+      configurable: true,
+      value: 100
+    })
+    globalThis.ResizeObserver = class {
+      observe = jest.fn()
+      unobserve = jest.fn()
+      disconnect = jest.fn()
+    }
+  })
+
+  function renderUnderHeader(isAtBottom: boolean): HTMLElement {
+    const scroller = createRef<HTMLDivElement>()
+    renderWithTheme(
+      <Timeline
+        label="Messages"
+        scroller={scroller}
+        atBottom={{ current: isAtBottom }}
+        topInset={56}
+      >
+        <p>hello</p>
+      </Timeline>
+    )
+    const element = screen.getByTestId('timeline')
+    if (!isAtBottom) element.setAttribute('data-faded', '')
+    return element
+  }
+
+  it('hides no message across the width under the header: nothing is masked at the top', () => {
+    const element = renderUnderHeader(true)
+
+    // At the bottom of the list nothing at all is cut
+    expect(getComputedStyle(element).getPropertyValue('mask-image')).toBe('')
+  })
+
+  it('has no transparent top layer in its mask while scrolled up', () => {
+    const element = renderUnderHeader(false)
+
+    const mask = getComputedStyle(element).getPropertyValue('mask-image')
+    // Only the fade above the composer remains: it ends transparent at the
+    // bottom, never begins transparent at the top
+    expect(mask).toMatch(/calc\(100% - 16px\)|calc\(100% - 1rem\)/)
+    expect(mask).not.toMatch(/transparent 56px/)
+    expect(mask).not.toMatch(/linear-gradient\(to bottom, transparent/)
+    expect(mask).not.toMatch(/mask-composite/)
+  })
+
+  it('still fades the bottom while scrolled up', () => {
+    const element = renderUnderHeader(false)
+
+    const mask = getComputedStyle(element).getPropertyValue('mask-image')
+    expect(mask).toMatch(/linear-gradient\(to bottom, #000 calc\(100% - 16px\)/)
+    expect(mask).toMatch(/transparent\)/)
+  })
+
+  it('starts the first message below the header, the 56 px of the header and 16 px more', () => {
+    const element = renderUnderHeader(true)
+
+    expect(getComputedStyle(element).paddingTop).toBe('72px')
+  })
+})

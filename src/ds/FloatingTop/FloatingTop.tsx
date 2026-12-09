@@ -11,7 +11,7 @@ import { Box } from '@linagora/twake-mui'
  * How it works: a box of height 0 in the column holds the content, placed
  * with `position: absolute`; a `ResizeObserver` reports the height of the
  * content (the header and the bars under it) to `onHeight`, which the list
- * uses for its top padding and its fade. Used by: ChatPaneTop.
+ * uses for its top padding. Used by: ChatPaneTop.
  */
 export function FloatingTop({
   onHeight,
@@ -44,6 +44,28 @@ export function FloatingTop({
       >
         {children}
       </Box>
+    </Box>
+  )
+}
+
+/**
+ * The bars under a floating header, on an opaque paper so the messages
+ * scrolling under do not show through them.
+ *
+ * How it works: `:empty` hides the band when none of its bars renders (React
+ * leaves no node for a component that returns null). Used by: ChatPaneTop.
+ */
+export function FloatingBars({
+  children
+}: {
+  children: ReactNode
+}): ReactElement {
+  return (
+    <Box
+      data-testid="floating-bars"
+      sx={{ bgcolor: 'background.paper', '&:empty': { display: 'none' } }}
+    >
+      {children}
     </Box>
   )
 }
