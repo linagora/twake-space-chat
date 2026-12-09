@@ -3,8 +3,10 @@
 // taken name gets « (2) », « (3) »…), and an error when Drive cannot be
 // reached (Clément, 2026-12-09). The stack is the cozy-stack API, played by a
 // small fake of its folders.
+import { createSdk, type Sdk } from '@linagora/twake-sdk'
+
 import { TwakeDriveFiles } from './TwakeDriveFiles'
-import { type WorkplaceStack } from './WorkplaceStack'
+import { WorkplaceStack } from './WorkplaceStack'
 
 const FOLDER = 'Twake Chat'
 
@@ -65,7 +67,7 @@ class FakeStack {
       return this.answer(201, { data: { id: this.folderId } })
     }
 
-    if (method === 'POST' && url.pathname === `/files/${this.folderId}`) {
+    if (method === 'POST' && url.pathname === `/files/${this.folderId ?? ''}`) {
       const name = params.get('Name') ?? ''
       if (this.files.includes(name)) return this.answer(409)
       this.files.push(name)
@@ -85,27 +87,43 @@ class FakeStack {
   }
 
   asStack(): WorkplaceStack {
-    const sdk = {
-      fetch: this.fetch,
-      fetchJSON: async (path: string, init?: RequestInit) => {
-        const response = await this.fetch(path, init)
-        if (!response.ok) throw new Error(`HTTP ${String(response.status)}`)
-        return response.json() as Promise<unknown>
+    // The real client of the SDK, its calls to the stack answered by this fake
+    const sdk = Object.assign(
+      createSdk({ platformURL: 'https://alice.twake.app' }),
+      {
+        fetch: this.fetch
       }
-    }
-    return {
-      sdk: () => Promise.resolve(sdk),
-      isSignedIn: () => this.signedIn,
-      signIn: () => {
-        this.signIns += 1
-        this.signedIn = true
+    )
+    const fake = this
+    class FakeWorkplaceStack extends WorkplaceStack {
+      override sdk(): Promise<Sdk> {
+        return Promise.resolve(sdk)
+      }
+      override isSignedIn(): boolean {
+        return fake.signedIn
+      }
+      override signIn(): Promise<void> {
+        fake.signIns += 1
+        fake.signedIn = true
         return Promise.resolve()
       }
-    } as unknown as WorkplaceStack
+    }
+    return new FakeWorkplaceStack(
+      'https://alice.twake.app',
+      {
+        getIdToken: () => null,
+        getEmail: () => null,
+        getWorkplaceFqdn: () => null,
+        startLoginSilently: () => Promise.resolve()
+      },
+      'alice'
+    )
   }
 }
 
-const photo = (name = 'holiday.png') => ({
+const photo = (
+  name = 'holiday.png'
+): { name: string; mimeType: string; data: ArrayBuffer } => ({
   name,
   mimeType: 'image/png',
   data: new Uint8Array([1, 2, 3]).buffer

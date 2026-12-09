@@ -46,7 +46,11 @@ const trackUiAction = jest.fn()
 // Plain functions: `resetMocks` of the Jest config empties every jest.fn
 const mockApp: Record<string, unknown> = {
   scribe: null,
-  tracking: { trackUiAction: (event: unknown) => trackUiAction(event) },
+  tracking: {
+    trackUiAction: (event: unknown) => {
+      trackUiAction(event)
+    }
+  },
   assistant: { askAssistant: () => Promise.resolve({ ok: true }) },
   notifications: {
     fetchActivity: () =>

@@ -11,6 +11,7 @@ import ru from './ru.json'
 import vi from './vi.json'
 
 const KEYS = [
+  'copyMessageLink',
   'copyWebLink',
   'downloadToDrive',
   'downloadToDevice',
@@ -21,7 +22,8 @@ const KEYS = [
 describe('the menu of a message, in English', () => {
   it('names the link of the text and the link to the message apart', () => {
     expect(en.chat.copyWebLink).toBe('Copy link')
-    expect(en.chat.copyLink).toBe('Copy message link')
+    expect(en.chat.copyMessageLink).toBe('Copy message link')
+    expect(en.chat.copyLink).toBe('Copy link')
   })
 
   it('names the two places a file goes to, and says how the save to Drive ended', () => {
@@ -35,7 +37,8 @@ describe('the menu of a message, in English', () => {
 describe('the menu of a message, in French', () => {
   it('names the link of the text and the link to the message apart', () => {
     expect(fr.chat.copyWebLink).toBe('Copier le lien')
-    expect(fr.chat.copyLink).toBe('Copier le lien du message')
+    expect(fr.chat.copyMessageLink).toBe('Copier le lien du message')
+    expect(fr.chat.copyLink).toBe('Copier le lien')
   })
 
   it('names the two places a file goes to', () => {
@@ -54,13 +57,13 @@ describe.each([
   ['vi', vi]
 ])('the menu of a message, in %s', (_lang, dictionary) => {
   it('has every new word, none empty', () => {
-    const chat = dictionary.chat as unknown as Record<string, string>
+    const chat = dictionary.chat
     for (const key of KEYS) expect(chat[key]).toBeTruthy()
   })
 
   it('never gives two items of the menu the same label', () => {
-    const chat = dictionary.chat as unknown as Record<string, string>
-    expect(chat.copyLink).not.toBe(chat.copyWebLink)
+    const chat = dictionary.chat
+    expect(chat.copyMessageLink).not.toBe(chat.copyWebLink)
     expect(chat.downloadToDrive).not.toBe(chat.downloadToDevice)
   })
 })

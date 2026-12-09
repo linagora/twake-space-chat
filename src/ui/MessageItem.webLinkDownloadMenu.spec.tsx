@@ -114,7 +114,7 @@ describe('« Copy link » of a web link in the message', () => {
 
     const toMessage = screen.getByTestId('message-copy-link')
     const web = screen.getByTestId('message-copy-web-link')
-    expect(toMessage.textContent).toContain('chat.copyLink')
+    expect(toMessage.textContent).toContain('chat.copyMessageLink')
     expect(toMessage.textContent).not.toContain('chat.copyWebLink')
     expect(web.textContent).not.toBe(toMessage.textContent)
     fireEvent.click(toMessage)
