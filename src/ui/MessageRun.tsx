@@ -33,6 +33,7 @@ export function MessageRun({
   actionsFor,
   onOpenProfile,
   onOpenThread,
+  onOpenQuote,
   focusEventId,
   firstNewId = null,
   selection,
@@ -45,6 +46,8 @@ export function MessageRun({
   onOpenProfile: (userId: string, source: 'author' | 'mention') => void
   /** Absent in a thread: no thread inside it. */
   onOpenThread?: (threadId: string) => void
+  /** Replaces the jump of a reply quote (a thread window: its room). */
+  onOpenQuote?: (messageId: string) => void
   /** The message a link points to: highlighted. */
   focusEventId?: string | null
   /** The first message that was unread when the room opened. */
@@ -150,6 +153,7 @@ export function MessageRun({
             }
             isLastOfGroup={endsGroup(index)}
             onOpenThread={onOpenThread}
+            onOpenQuote={onOpenQuote}
             onOpenProfile={onOpenProfile}
             isHighlighted={message.id === focusEventId}
             actions={actionsFor(message)}

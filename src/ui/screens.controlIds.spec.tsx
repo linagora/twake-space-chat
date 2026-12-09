@@ -196,6 +196,7 @@ const SCREENS: [string, () => ReactElement, () => unknown][] = [
         onToggleFolded={close}
         onClose={close}
         onOpenProfile={close}
+        onOpenRoom={close}
       />
     ),
     // The window and its composer; its messages need a thread timeline the

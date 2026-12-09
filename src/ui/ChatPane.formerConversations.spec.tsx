@@ -266,6 +266,7 @@ function renderPane(roomId: string, seed: Seed = {}): Pane {
                 onToggleFolded={() => undefined}
                 onClose={() => undefined}
                 onOpenProfile={() => undefined}
+                onOpenRoom={() => undefined}
               />
             ) : (
               // RoomsScreen keys the pane by its room

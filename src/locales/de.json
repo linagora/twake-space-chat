@@ -284,6 +284,8 @@
     "minimizeThread": "Thread minimieren",
     "restoreThread": "Thread wiederherstellen",
     "expandThread": "Thread vergrößern",
+    "threadInRoom": "Thread in %{room}",
+    "goToOriginalMessage": "Zur ursprünglichen Nachricht",
     "shrinkThread": "Thread verkleinern",
     "threadFollowFailed": "Der Thread konnte nicht geändert werden.",
     "sent": "Gesendet",

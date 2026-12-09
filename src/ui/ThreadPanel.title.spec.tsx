@@ -29,6 +29,7 @@ jest.mock('./chatAppContext', () => ({
   })
 }))
 jest.mock('@tanstack/react-query', () => ({
+  ...jest.requireActual<object>('@tanstack/react-query'),
   useQuery: ({ queryFn }: { queryFn?: () => unknown }) => {
     const [data, setData] = useState<unknown>(undefined)
     useEffect(() => {
@@ -60,6 +61,7 @@ async function renderPanel(isFolded = false): Promise<void> {
         onToggleFolded={onToggleFolded}
         onClose={jest.fn()}
         onOpenProfile={jest.fn()}
+        onOpenRoom={jest.fn()}
       />
     )
     await Promise.resolve()

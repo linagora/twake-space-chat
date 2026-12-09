@@ -793,6 +793,7 @@ function MessageItemView({
   isFirstOfGroup,
   isLastOfGroup,
   onOpenThread,
+  onOpenQuote,
   onOpenProfile,
   isHighlighted = false,
   actions,
@@ -809,6 +810,8 @@ function MessageItemView({
   question?: OpenQuestion | null
   /** Absent inside a thread: its messages carry no thread card. */
   onOpenThread?: (threadId: string) => void
+  /** Goes to a quoted message in place of the default (the room open here). */
+  onOpenQuote?: (messageId: string) => void
   actions?: MessageActions
   /** The message a link points to. */
   isHighlighted?: boolean
@@ -1149,10 +1152,12 @@ function MessageItemView({
                 ),
               // Goes to the message answered, loading older history if needed
               onClick: () => {
-                setSearchParams(params => {
-                  params.set('event', replyTo.messageId)
-                  return params
-                })
+                if (onOpenQuote) onOpenQuote(replyTo.messageId)
+                else
+                  setSearchParams(params => {
+                    params.set('event', replyTo.messageId)
+                    return params
+                  })
                 app.tracking.trackUiAction({
                   name: 'quoted_message_opened',
                   roomId,
