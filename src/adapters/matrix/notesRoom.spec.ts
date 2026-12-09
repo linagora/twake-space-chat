@@ -70,7 +70,9 @@ function setup(
 afterEach(() => jest.restoreAllMocks())
 
 function sentOptions(createRoom: jest.SpyInstance): ICreateRoomOpts {
-  return (createRoom.mock.calls as ICreateRoomOpts[][])[0][0]
+  const sent = (createRoom.mock.calls as ICreateRoomOpts[][])[0]?.[0]
+  if (!sent) throw new Error('createRoom was never called')
+  return sent
 }
 
 describe('saveNotesRoom, the room is still there', () => {
@@ -200,7 +202,7 @@ describe('saveNotesRoom, a room to make', () => {
     expect(createRoom).toHaveBeenCalledTimes(1)
   })
 
-  it.each([
+  it.each<[unknown, string]>([
     ['', 'empty'],
     [42, 'not a string']
   ])(
