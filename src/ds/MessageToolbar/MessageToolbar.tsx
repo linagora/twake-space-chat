@@ -372,7 +372,7 @@ function Submenu({
           {submenu.rows.map(row => (
             <MenuItem
               key={row.key}
-              sx={{ minHeight: itemHeight(isDense) }}
+              sx={rowSize(isDense)}
               data-testid={row['data-testid'] ?? 'message-seen-row'}
               onClick={() => {
                 onPick(row)
@@ -393,16 +393,20 @@ function Submenu({
   )
 }
 
-/** Row height: 24 px in Compact, the WCAG 2.2 AA target size floor. */
-function itemHeight(isDense: boolean): number {
-  return isDense ? 24 : 32
+/**
+ * Row size: 24 px in Compact, the WCAG 2.2 AA target size floor. The dense
+ * MenuItem keeps 4 px of padding around its 20 px line (28 px), so Compact
+ * trims it to 2 px for the minHeight to hold.
+ */
+function rowSize(isDense: boolean): { minHeight: number; py?: number } {
+  return isDense ? { minHeight: 24, py: 0.25 } : { minHeight: 32 }
 }
 
 /** The look of an item of the menu; one that takes away is in red. */
 function itemSx(isDestructive: boolean, isDense: boolean): SxProps<Theme> {
   return {
     borderRadius: 1.5,
-    minHeight: itemHeight(isDense),
+    ...rowSize(isDense),
     typography: 'body2',
     color: isDestructive ? 'error.main' : undefined,
     // Disabled with its reason: greyed, the reason still easy to read
