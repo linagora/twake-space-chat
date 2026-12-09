@@ -260,6 +260,7 @@
     "downloadToDevice": "To my device",
     "savedToDrive": "Saved to Twake Drive",
     "saveToDriveFailed": "Could not save to Twake Drive",
+    "aiSection": "AI",
     "linkCopied": "Link copied",
     "expandCode": "Expand the code block",
     "codeBlock": "Code block",

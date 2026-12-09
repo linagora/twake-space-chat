@@ -4484,3 +4484,27 @@ Feedback of the designer: on a phone the composer took too much of the screen wh
 - The classic layout keeps D564.
 - **Matrix spec** (D418): not concerned.
 - `src/ds/Composer/useCollapsedOnPhone.ts`, `FloatingComposer.tsx`, `ComposerBar.tsx`, `Composer.tsx`, `ComposerTools.tsx`, `AttachMenu.tsx`, `ScribeBar.tsx`, `rowButton.ts`, `src/ds/icons.tsx`, `src/ds/Timeline/Timeline.tsx`, `src/ui/ChatPaneFooter.tsx`; specs `Composer.mobile.spec.tsx`, `FloatingComposer.spec.tsx`, `ChatPane.floatingComposer.spec.tsx`; e2e `mobile-composer-states.e2e.ts`.
+
+## D907. The AI actions of the message menu sit in one « AI » submenu (decided, 2026-12-09)
+
+Clément, on the menu of a message (« … » or right click): the reader must
+tell at a glance which actions go through an AI, and the menu must stay short.
+
+- **Rule**: the menu has one item « AI » (fr « IA »), with the sparkle of the
+  assistant, in a section of its own. It opens a submenu with the AI actions
+  the room offers (« Translate with Scribe », the assistant: ask, e-mail,
+  task, meeting), each with its own icon; the icons, the item's too, are in the
+  primary blue of the theme. « Translate with Scribe » opens a second submenu
+  with the eight languages; picking one runs it and closes the whole menu,
+  arrow left and Escape go back one level. A room that offers none of them
+  shows no « AI » item. A new AI action of the menu goes into this submenu.
+  « Create a task » with the form of Tasks (D903) is no AI action: it stays
+  in the menu; « Create a task with the assistant » goes into the submenu.
+- **Not chosen**: a line titled « AI » over the actions (tried first in this
+  PR: the menu stays long), a badge on each row (noisy at five rows), a tinted
+  block (contrast in the dark theme), coloured labels (read as links).
+- **How**: `submenu` on `MessageToolbarSubmenuRow`; `Submenu`
+  (`src/ds/MessageToolbar/Submenu.tsx`) opens a nested `Submenu` for such a
+  row, on hover (300 ms), press or arrow right, with the rules of `useSubmenu`.
+- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
+- `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ds/MessageToolbar/Submenu.tsx`, `src/ui/MessageItem.tsx`.

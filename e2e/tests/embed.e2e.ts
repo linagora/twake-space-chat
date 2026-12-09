@@ -276,9 +276,11 @@ test('in Twake Space, a message offers no « Ask my assistant » (D164)', async 
   const alone = screen.getByTestId('message').filter({ hasText: stamp })
   await alone.getByTestId('message-hover').hover({ timeout: 30_000 })
   await alone.getByTestId('message-more').click()
+  await screen.getByTestId('message-ai').click()
   await expect(screen.getByTestId('message-ask-assistant')).toBeVisible({
     timeout: 30_000
   })
+  await browser.keyboard.press('Escape')
   await browser.keyboard.press('Escape')
 
   // Twake Space has its own assistant panel
@@ -298,6 +300,10 @@ test('in Twake Space, a message offers no « Ask my assistant » (D164)', async 
   await framed.getByTestId('message-hover').hover({ timeout: 30_000 })
   await framed.getByTestId('message-more').click()
   await expect(chat.getByTestId('message-copy-link')).toBeVisible()
+  // The AI item may stay for Translate: its submenu holds no « Ask » row
+  if ((await chat.getByTestId('message-ai').count()) > 0) {
+    await chat.getByTestId('message-ai').click()
+  }
   await expect(chat.getByTestId('message-ask-assistant')).toHaveCount(0)
 })
 
