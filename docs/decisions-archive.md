@@ -7932,3 +7932,28 @@ nothing under its header, it blurs it.
   `src/ds/PaneHeader/PaneHeader.spec.tsx`,
   `src/ui/ChatPane.floatingHeader.spec.tsx`,
   `e2e/tests/floating-room-header.e2e.ts` (nightly).
+
+## D915. Under the floating room header, the blur sits behind the room name alone (asked by Clément, 2026-12-09; replaces D914)
+
+WhatsApp blurs what passes under the name of the chat, not the whole line;
+the full-width band of D914 also looked cut sharply where it faded.
+
+- **Veil**: one `title-blur` element behind the title zone of `PaneHeader`
+  (`isTransparent`), 14 px backdrop blur with a tint of the background,
+  a `radial-gradient(closest-side, …, transparent)` mask: solid behind the
+  name, gone at every edge. No band across the line; elsewhere the messages
+  stay sharp.
+- **Stacking**: never `isolation` nor a negative z-index on the veil, which
+  leave its backdrop empty (Chrome blurs nothing); the veil at 0, the
+  other children of the zone at 1.
+- **Title** without pill, with a text shadow; **pills** (actions, pins) in
+  translucent glass (`glassSurface`); **bars** under the header opaque
+  (D913).
+- **Measure**: scrolling a room of the dev account, 120 fps with and
+  without the veil.
+- **Matrix spec** (D418): not concerned.
+- **Risk**: a browser without `backdrop-filter` shows the tint alone.
+- `src/ds/PaneHeader/PaneHeader.tsx`, `src/ds/FloatingTop/FloatingTop.tsx`;
+  specs `src/ds/PaneHeader/PaneHeader.spec.tsx`,
+  `src/ui/ChatPane.floatingHeader.spec.tsx`,
+  `e2e/tests/floating-room-header.e2e.ts` (nightly).
