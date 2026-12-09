@@ -268,6 +268,8 @@ export class BrowserNotifier implements Notifier {
   }
 
   #emitOpen(roomId: string, isAnswer: boolean): void {
+    // The test notification of the Settings names no room: nothing to open
+    if (roomId === '') return
     this.#openListeners.forEach(listener => {
       listener(roomId, isAnswer)
     })

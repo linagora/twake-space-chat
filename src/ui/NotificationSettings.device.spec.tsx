@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
@@ -108,6 +108,15 @@ describe('Settings › On this device, permission denied', () => {
     expect(screen.queryByText(/site icon/i)).toBeNull()
   })
 
+  it('shows the switch off while blocked, even when the device wishes to be notified', () => {
+    render({ permission: 'denied', browser: true })
+
+    expect(screen.getByTestId('browser-notifications')).toHaveProperty(
+      'checked',
+      false
+    )
+  })
+
   it('offers no test while the browser blocks notifications', () => {
     render({ permission: 'denied' })
 
@@ -119,13 +128,13 @@ describe('Settings › On this device, a test notification', () => {
   it('shows a system notification right away on a click', async () => {
     const notifier = render({ permission: 'granted' })
 
-    await act(async () => {
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Send a test notification' })
-      )
-    })
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Send a test notification' })
+    )
 
-    expect(notifier.shown).toHaveLength(1)
+    await waitFor(() => {
+      expect(notifier.shown).toHaveLength(1)
+    })
     expect(notifier.shown[0]?.title).toBeTruthy()
   })
 

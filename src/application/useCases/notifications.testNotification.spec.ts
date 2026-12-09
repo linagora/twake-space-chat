@@ -35,7 +35,13 @@ describe('showTestNotification', () => {
     ])
   })
 
-  it('plays no sound of its own and opens no room', () => {
+  it('looks like a real message: not silent, so the system plays its usual sound', () => {
+    const notifier = setup()
+
+    expect(notifier.shown[0]?.silent).not.toBe(true)
+  })
+
+  it('plays no sound of its own', () => {
     const notifier = setup()
 
     expect(notifier.sounds).toBe(0)

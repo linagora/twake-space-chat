@@ -1334,6 +1334,7 @@ without a reload.
   Flutter client. A browser refuses to ask its permission at load: the first
   click or key of the user in the app asks it (`NotificationsWatcher`), then
   the pusher is set. Refused, they stay off (the device saves the choice).
+  *Replaced by DNNN: a dialog asks on arrival; the device keeps the wish.*
   The switch of the settings shows on only once the browser allows it. A
   device that saved `browser: false` before keeps it.
 - With the tab closed, an encrypted message shows « You have an encrypted
@@ -4432,3 +4433,37 @@ Clément: « Associate a meeting » opened the form of a new event, not a choice
 - **Duplicate**: picking an event whose non-empty uid is already that of a meeting of the room (`hasMeetingUid`, the rule of « Associate with the room » too) sends and keeps nothing, tracks nothing, and says « This meeting is already in this room. » in an information toast.
 - **Order**: Twake Calendar with `PICK` and its manifest go out before Chat; until then « Pick from my calendar » ends in the toast.
 - `src/domain/meetingRecurrence.ts`, `meetingRule.ts`, `meetingDays.ts`, `meetingZone.ts`, `meetingRecurrenceContent.ts`, `src/adapters/calendar/TwakeCalendarScheduler.ts`, `src/ui/RoomMeetingAssociate.tsx`, `src/ui/usePickMeeting.tsx`; specs beside them, `e2e/tests/room-meetings.e2e.ts` (nightly).
+
+## DNNN. Notifications are asked by a dialog on arrival, and a refusal gets the steps to undo it (asked by Clément, 2026-12-09; updates D71)
+
+Clément: users of ng report no notifications. On ng, in 30 days, 6 of the 14
+answers to the permission are « denied » (`notification_device_changed`): the
+browser asked at the first click anywhere, with no word of why, and a site
+can never ask again once refused. The browser does not filter the pushes of
+two sites (each has its own subscription and pusher); with two browsers on a
+Mac, the banner of the second replaces the first after about 1 s.
+
+- **Arrival** (`NotificationPrompt`, beside `NotificationsWatcher`; never in
+  Twake Space nor for a background account): with the permission `default`
+  and the wish of the device on, a dialog says why and asks on the click of
+  « Turn on »; « Later », Escape or the X hide it 7 days on this device
+  (`twake-chat.notification-prompt-snoozed`). The first click no longer asks.
+- **Refused**: the same dialog, whatever the wish saved, gives the steps of
+  the browser (Chromium family, Firefox, Safari: `readBrowserKind`) and
+  « Reload », which saves the wish on, then reloads. Settings › This device
+  shows the same steps.
+- **The device keeps the wish** (updates D71): a refusal no longer saves
+  `browser: false`. Notifications show when the wish is on AND the browser
+  allows them, so a browser unblocked later notifies at the next load.
+- **Test**: with notifications on, Settings › This device has « Send a test
+  notification », a notification like a message, and a line: nothing shows →
+  allow the browser in the settings of the system, keep a window open, turn
+  notifications on in one browser only.
+- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
+- Analytics: `notification_device_changed` as before (its `browser` is now
+  the wish); the other buttons through their test ids.
+- **Risk**: a dialog on arrival can annoy; shown at most once a week, and
+  never once the browser allows.
+- `src/ui/NotificationPrompt.tsx`, `NotificationDeviceSection.tsx`,
+  `useUnblockSteps.ts`, `useSyncWebPush.ts`, `src/domain/browserKind.ts`;
+  specs beside them, `e2e/tests/notifications.e2e.ts` (nightly).

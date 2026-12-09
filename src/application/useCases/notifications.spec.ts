@@ -503,9 +503,64 @@ describe('saveNotificationDevice', () => {
 
     expect(granted.preferences.browser).toBe(true)
     expect(refused).toEqual({
-      preferences: { browser: false, sound: true, showText: true },
+      preferences: { browser: true, sound: true, showText: true },
       permission: 'denied'
     })
+  })
+
+  it('keeps the wish of the user when the browser refuses, so that unblocking later turns it on', async () => {
+    const notifier = new InMemoryNotifier()
+    notifier.permission = 'default'
+    notifier.answer = 'denied'
+    const analytics = new InMemoryAnalytics()
+    const save = makeSaveNotificationDevice({ notifier, analytics })
+
+    await save({ browser: true, sound: false, showText: true }, 'pointer')
+
+    expect(notifier.preferences.browser).toBe(true)
+    expect(analytics.events).toContainEqual(
+      expect.objectContaining({
+        name: 'notification_device_changed',
+        browser: true,
+        permission: 'denied'
+      })
+    )
+  })
+
+  it('keeps a wish switched off, whatever the permission', async () => {
+    const notifier = new InMemoryNotifier()
+    notifier.permission = 'granted'
+    const save = makeSaveNotificationDevice({
+      notifier,
+      analytics: new InMemoryAnalytics()
+    })
+
+    const off = await save(
+      { browser: false, sound: false, showText: true },
+      'pointer'
+    )
+
+    expect(off.preferences.browser).toBe(false)
+    expect(notifier.preferences.browser).toBe(false)
+  })
+
+  it('does not ask the permission when the wish is switched off', async () => {
+    const notifier = new InMemoryNotifier()
+    notifier.permission = 'default'
+    notifier.answer = 'granted'
+    const save = makeSaveNotificationDevice({
+      notifier,
+      analytics: new InMemoryAnalytics()
+    })
+
+    const off = await save(
+      { browser: false, sound: false, showText: true },
+      'pointer'
+    )
+
+    expect(off.permission).toBe('default')
+    expect(notifier.permission).toBe('default')
+    expect(notifier.preferences.browser).toBe(false)
   })
 })
 

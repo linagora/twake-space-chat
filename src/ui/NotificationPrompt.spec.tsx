@@ -1,11 +1,12 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import { createChatApp } from '@/app/createChatApp'
 import { I18nProvider } from '@/app/i18n'
+import { reloadPage } from '@/app/reloadPage'
 import { STORAGE_KEYS } from '@/domain/extensions'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
@@ -15,6 +16,8 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { NotificationPrompt } from './NotificationPrompt'
 import { ChatAppProvider } from './chatAppContext'
+
+jest.mock('@/app/reloadPage', () => ({ reloadPage: jest.fn() }))
 
 /*
  * Need (ng, 2026-12-09): the browser permission is no longer asked at the
@@ -111,24 +114,27 @@ describe('NotificationPrompt, permission not asked yet', () => {
   it('Turn on asks the browser, then sets push up and closes', async () => {
     const { notifier, syncWebPush } = render()
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Turn on' }))
-    })
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on' }))
 
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
     expect(notifier.permission).toBe('granted')
     expect(notifier.preferences.browser).toBe(true)
     expect(syncWebPush).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('Turn on that the browser refuses closes the dialog and keeps notifications off', async () => {
+  it('Turn on that the browser refuses closes the dialog and keeps the wish of the device', async () => {
     const { notifier } = render({ answer: 'denied' })
 
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('notification-prompt-enable'))
-    })
+    fireEvent.click(screen.getByTestId('notification-prompt-enable'))
 
-    expect(notifier.preferences.browser).toBe(false)
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+    expect(notifier.preferences.browser).toBe(true)
+    expect(notifier.permission).toBe('denied')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -233,22 +239,38 @@ describe('NotificationPrompt, permission denied', () => {
     expect(within(dialog).queryByRole('button', { name: 'Turn on' })).toBeNull()
   })
 
-  it('Reload reloads the page', () => {
-    const reload = jest.fn()
-    const original = window.location
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: { ...original, reload }
+  it('shows even when an earlier refusal left the wish of the device off', () => {
+    render({ permission: 'denied', browser: false })
+
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('button', { name: 'Reload' })).toBeTruthy()
+    expect(within(dialog).getByText(/site icon/i)).toBeTruthy()
+  })
+
+  it('stays hidden when denied but snoozed, whatever the wish', () => {
+    localStorage.setItem(
+      STORAGE_KEYS.notificationPromptSnoozed,
+      String(Date.now() + DAY)
+    )
+    render({ permission: 'denied', browser: false })
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('Reload saves the wish to be notified on this device, then reloads the page', async () => {
+    const { notifier } = render({
+      permission: 'denied',
+      browser: false,
+      answer: 'denied'
     })
-    render({ permission: 'denied' })
 
     fireEvent.click(screen.getByTestId('notification-prompt-reload'))
 
-    expect(reload).toHaveBeenCalledTimes(1)
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: original
+    await waitFor(() => {
+      expect(reloadPage).toHaveBeenCalledTimes(1)
     })
+    expect(notifier.preferences.browser).toBe(true)
+    expect(notifier.permission).toBe('denied')
   })
 
   it('Later snoozes it for 7 days too', () => {

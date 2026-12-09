@@ -879,6 +879,25 @@
     "thisDevice": "Trên thiết bị này",
     "browser": "Thông báo của trình duyệt",
     "sound": "Âm thanh",
+    "prompt": {
+      "title": "Nhận thông báo tin nhắn mới",
+      "text": "Hãy bật thông báo để không bỏ lỡ tin nhắn khi Twake Chat chạy nền. Trình duyệt sẽ yêu cầu bạn xác nhận.",
+      "deniedText": "Trình duyệt đang chặn thông báo của trang này nên tin nhắn mới không báo gì.",
+      "enable": "Bật",
+      "later": "Để sau",
+      "reload": "Tải lại"
+    },
+    "unblock": {
+      "chromium": "Nhấp vào biểu tượng trang bên trái địa chỉ, mở cài đặt trang, đặt Thông báo thành Cho phép rồi tải lại.",
+      "firefox": "Nhấp vào ổ khóa bên trái địa chỉ, gỡ quyền Thông báo đang bị chặn rồi tải lại.",
+      "safari": "Mở Safari › Cài đặt › Trang web › Thông báo, đặt trang này thành Cho phép rồi tải lại."
+    },
+    "test": {
+      "button": "Gửi thông báo thử",
+      "title": "Twake Chat",
+      "body": "Thông báo hoạt động trên thiết bị này.",
+      "help": "Không thấy gì? Hãy cho phép trình duyệt trong Cài đặt hệ thống (macOS) hoặc Cài đặt › Hệ thống › Thông báo (Windows), giữ một cửa sổ trình duyệt mở và chỉ dùng một trình duyệt."
+    },
     "permission": {
       "denied": "Trình duyệt đang chặn thông báo của trang này: hãy cho phép trong phần cài đặt của nó.",
       "unsupported": "Trình duyệt này không thể hiển thị thông báo."

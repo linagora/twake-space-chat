@@ -879,6 +879,25 @@
     "thisDevice": "Su questo dispositivo",
     "browser": "Notifiche del browser",
     "sound": "Suono",
+    "prompt": {
+      "title": "Ricevi avvisi sui nuovi messaggi",
+      "text": "Attiva le notifiche per non perdere un messaggio quando Twake Chat è in secondo piano. Il browser ti chiederà conferma.",
+      "deniedText": "Il browser blocca le notifiche di questo sito, quindi i nuovi messaggi restano silenziosi.",
+      "enable": "Attiva",
+      "later": "Più tardi",
+      "reload": "Ricarica"
+    },
+    "unblock": {
+      "chromium": "Fai clic sull'icona del sito a sinistra dell'indirizzo, apri le impostazioni del sito, imposta Notifiche su Consenti e ricarica.",
+      "firefox": "Fai clic sul lucchetto a sinistra dell'indirizzo, rimuovi l'autorizzazione Notifiche bloccata e ricarica.",
+      "safari": "Apri Safari › Impostazioni › Siti web › Notifiche, imposta questo sito su Consenti e ricarica."
+    },
+    "test": {
+      "button": "Invia una notifica di prova",
+      "title": "Twake Chat",
+      "body": "Le notifiche funzionano su questo dispositivo.",
+      "help": "Non compare nulla? Consenti il browser in Impostazioni di Sistema (macOS) o in Impostazioni › Sistema › Notifiche (Windows), tieni aperta una finestra del browser e usa un solo browser."
+    },
     "permission": {
       "denied": "Il browser blocca le notifiche di questo sito: consentile nelle sue impostazioni.",
       "unsupported": "Questo browser non può mostrare notifiche."

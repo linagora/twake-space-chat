@@ -879,6 +879,25 @@
     "thisDevice": "Sur cet appareil",
     "browser": "Notifications du navigateur",
     "sound": "Son",
+    "prompt": {
+      "title": "Être averti des nouveaux messages",
+      "text": "Activez les notifications pour ne pas manquer un message quand Twake Chat est en arrière-plan. Votre navigateur vous demandera de confirmer.",
+      "deniedText": "Votre navigateur bloque les notifications de ce site : les nouveaux messages restent silencieux.",
+      "enable": "Activer",
+      "later": "Plus tard",
+      "reload": "Recharger"
+    },
+    "unblock": {
+      "chromium": "Cliquez sur l'icône du site à gauche de l'adresse, ouvrez les paramètres du site, mettez Notifications sur Autoriser, puis rechargez.",
+      "firefox": "Cliquez sur le cadenas à gauche de l'adresse, retirez l'autorisation Notifications bloquée, puis rechargez.",
+      "safari": "Ouvrez Safari › Réglages › Sites web › Notifications, mettez ce site sur Autoriser, puis rechargez."
+    },
+    "test": {
+      "button": "Envoyer un test",
+      "title": "Twake Chat",
+      "body": "Les notifications fonctionnent sur cet appareil.",
+      "help": "Rien ne s'affiche ? Autorisez votre navigateur dans les Réglages Système (macOS) ou dans Paramètres › Système › Notifications (Windows), gardez une fenêtre du navigateur ouverte et n'utilisez qu'un seul navigateur."
+    },
     "permission": {
       "denied": "Le navigateur bloque les notifications de ce site : autorisez-les dans ses réglages.",
       "unsupported": "Ce navigateur ne peut pas afficher de notifications."

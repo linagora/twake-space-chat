@@ -364,6 +364,8 @@ export const STORAGE_KEYS = {
   takeOver: 'twake-chat.take-over',
   twakeSsoTried: 'twake-chat.twake-sso-tried',
   notifications: 'twake-chat.notifications',
+  /** Epoch ms until which the notification prompt stays hidden on this device. */
+  notificationPromptSnoozed: 'twake-chat.notification-prompt-snoozed',
   openRoom: 'twake-chat.open-room',
   closeCall: 'twake-chat.close-call',
   mediaToken: 'twake-chat.media-token',
