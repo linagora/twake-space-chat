@@ -603,7 +603,7 @@ describe('Timeline under a composer that floats over it (a phone, 2026-12-09)', 
     // The stack of round buttons: the box that holds the jump button
     return elementOrThrow(
       screen.getByTestId('jump-to-latest').closest('.MuiBadge-root')
-        ?.parentElement
+        ?.parentElement ?? null
     )
   }
 
