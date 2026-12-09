@@ -1,4 +1,4 @@
-// Clément, 2026-11-26 (« option A »): a link to a message (« Copy link »,
+// Clément, 2026-11-26 (« option A »): a link to a message (« Copy message link »,
 // D157) shows as a quote card of the linked message, sender, room, date and
 // text, in place of the link when the message is only the link, under the
 // text otherwise. A click opens the message. A deleted message says so; one
@@ -13,7 +13,7 @@ import { bobDeletes, bobSays, createRoom } from './rooms'
 
 const APP = process.env.E2E_APP_URL ?? 'http://127.0.0.1:3100'
 
-/** As « Copy link » writes it. */
+/** As « Copy message link » writes it. */
 const linkTo = (roomId: string, eventId: string): string =>
   `${APP}/rooms/${encodeURIComponent(roomId)}?event=${encodeURIComponent(eventId)}`
 

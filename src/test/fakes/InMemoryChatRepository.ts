@@ -495,6 +495,11 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  saveMeetingLevel(): Promise<void> {
+    this.canChangeMeetings = true
+    return Promise.resolve()
+  }
+
   /** Versions per message id, set by the tests. */
   readonly versions = new Map<string, readonly MessageVersion[]>()
 

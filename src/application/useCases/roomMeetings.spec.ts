@@ -248,3 +248,25 @@ describe('associating a meeting created in Calendar', () => {
     expect(read).not.toHaveBeenCalled()
   })
 })
+
+// ng gives Admins 80 and a direct message 10, with 100 asked for meetings:
+// opening a room opens that state to who works in it.
+describe('opening a room to associate meetings', () => {
+  it('asks the repository to open the meetings state of the room', async () => {
+    const { meetings, repository } = setup()
+    const save = jest.spyOn(repository, 'saveMeetingLevel')
+
+    await meetings.openMeetingsToAdmins(ROOM)
+
+    expect(save).toHaveBeenCalledWith(ROOM)
+  })
+
+  it('never fails the opening of the room when it cannot', async () => {
+    const { meetings, repository } = setup()
+    jest
+      .spyOn(repository, 'saveMeetingLevel')
+      .mockRejectedValue(new Error('network'))
+
+    await expect(meetings.openMeetingsToAdmins(ROOM)).resolves.toBeUndefined()
+  })
+})

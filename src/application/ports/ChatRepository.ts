@@ -227,6 +227,11 @@ export interface ChatRepository {
     roomId: string,
     id: string
   ): Promise<Result<RoomRequestError>>
+  /**
+   * Opens the meetings state of the room to its moderators (a direct message:
+   * to its members) where the server left it to the owner. Never fails.
+   */
+  saveMeetingLevel(roomId: string): Promise<void>
   fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]>
   /**
    * Across the rooms of the user, the messages of others that mention them

@@ -4455,7 +4455,25 @@ Clément: « / » in the composer should also offer « Create a task », « Sche
 - **Matrix spec** (D418): not concerned.
 - `src/ds/Composer/slashActions.tsx`, `slashFormats.tsx`, `src/ui/useMessageActions.tsx`, `useCreateTask.tsx`, `RoomMeetingAssociate.tsx`, `MessageItem.tsx`; specs `Composer.slashActions.spec.tsx`, `ChatPane.slashActions.spec.tsx`, `CreateTask.spec.tsx`, e2e `e2e/tests/slash-actions.e2e.ts` (nightly).
 
-## D904. « My notes (you) »: a room of the user alone, typed in its `m.room.create`, found again through the account data (asked by Clément, 2026-12-09)
+## D904. Copy a web link, and download to Twake Drive, from the message menu (asked by Clément, 2026-12-09)
+
+- **Copy link**: a message whose text holds web links (`extractLinks`) gets « Copy link » in its menu (« … » and right click); it copies the address, a submenu lists them when there are several. The item that copied the link to the message becomes « Copy message link », so no two items share a label.
+- **Download**: with Twake Drive (D36), « Download » of a file or an image opens a submenu « To Twake Drive » / « To my device ». Without Drive it stays one item that downloads to the device.
+- **To Twake Drive**: signs in to the Twake SSO within the click when needed, decrypts the file on the device, and uploads it through the files API of the workplace stack (`DriveFiles`, `TwakeDriveFiles`) into the folder `/Twake Chat`, created when absent; a name already taken gets « (2) », « (3) »…. No folder picker: Drive's picker picks files, not a destination.
+- **Risk**: in an encrypted room the file leaves the room decrypted for the Drive of the user, on their own click only, as « To my device » does.
+- Analytics: `message_web_link_copied`, `attachment_saved_to_drive`.
+
+## D905. Admins, and both members of a direct message, associate meetings (asked by Clément, 2026-12-09)
+
+Clément, Admin of a channel of ng, could not associate a meeting with it; it must also work in a direct message, and the fix belongs in Chat, not in the room by hand.
+
+- **Cause**: matrix.linagora.com rewrites the power levels of every `createRoom` (`state_default` 100, admins 80, both members of a direct message 10) and drops our `events`. The state `app.twake.chat.meeting` is not named there, so it needs 100: only the owner of a channel may change the meetings, and nobody in a direct message. The homeserver checks the level (auth rules): the client cannot just show the button.
+- **Rule**: Chat names the type in `m.room.power_levels`: `MODERATOR_LEVEL` (50) in a group room, `users_default` in a direct message (`withMeetingLevel`, `src/adapters/matrix/meetingLevel.ts`). Only when the type is not named yet, `state_default` asks for more, and the user may change the power levels; nothing else of the content changes, an explicit choice is kept.
+- **When**: right after `createRoom` (not a space), on the levels the server stored; and when a room opens (`useOpenMeetingsToAdmins` in `ChatPaneHeader`, `app.meetings.openMeetingsToAdmins`), for the rooms made before. A channel is fixed when its owner opens it; a direct message of ng when either member does.
+- **Risk**: one `m.room.power_levels` event per room, once; other clients may show it as a change of permissions. On a server that keeps the default levels, a direct message gets one write that changes nothing for its two members at 100.
+- **Matrix spec** (D418): power levels as the spec defines them; the type is the existing `app.twake.chat.meeting`.
+- `src/adapters/matrix/meetingLevel.ts`, `MatrixRoomMeetings.ts`, `roomCreation.ts`, `src/application/useCases/roomMeetings.ts`, `src/ui/useOpenMeetingsToAdmins.ts`; specs `MatrixRoomMeetings.level.spec.ts`, `roomCreation.spec.ts`, `roomMeetings.spec.ts`, `useOpenMeetingsToAdmins.spec.tsx`, e2e `e2e/tests/meeting-level-admins.e2e.ts` (nightly).
+## D906. « My notes (you) »: a room of the user alone, typed in its `m.room.create`, found again through the account data (asked by Clément, 2026-12-09)
 
 Clément: a « My notes (you) » channel as in WhatsApp, through Matrix, the same on every device. ToM has no part in it: Matrix already syncs a room and the key backup its keys.
 

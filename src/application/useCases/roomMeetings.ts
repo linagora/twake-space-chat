@@ -18,6 +18,7 @@ type Repository = Pick<
   | 'saveRoomMeeting'
   | 'saveMeetingShared'
   | 'saveMeetingRemoved'
+  | 'saveMeetingLevel'
 >
 
 /**
@@ -62,6 +63,8 @@ export function makeRoomMeetings({
     id: string,
     input: InputMethod
   ) => Promise<Result<RoomRequestError>>
+  /** Opens the meetings of the room to its admins; never fails. */
+  openMeetingsToAdmins: (roomId: string) => Promise<void>
 } {
   const associateFailed = (roomId: string) => (errorCode: string) => ({
     name: 'meeting_associate_failed' as const,
@@ -124,6 +127,14 @@ export function makeRoomMeetings({
         { name: 'meeting_removed', roomId, input },
         () => chatRepository.saveMeetingRemoved(roomId, id),
         errorCode => ({ name: 'meeting_remove_failed', roomId, errorCode })
-      )
+      ),
+    openMeetingsToAdmins: async roomId => {
+      try {
+        await chatRepository.saveMeetingLevel(roomId)
+        // eslint-disable-next-line no-restricted-syntax -- expected: best effort, opening the room never fails
+      } catch {
+        return
+      }
+    }
   }
 }

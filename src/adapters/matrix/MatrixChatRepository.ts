@@ -470,6 +470,10 @@ export class MatrixChatRepository implements ChatRepository {
     return this.#meetings.saveMeetingRemoved(roomId, id)
   }
 
+  saveMeetingLevel(roomId: string): Promise<void> {
+    return this.#meetings.saveMeetingLevel(roomId)
+  }
+
   async fetchMedia(
     mxcUrl: string,
     size: number,

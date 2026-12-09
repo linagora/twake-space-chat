@@ -16,6 +16,7 @@ import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type ContactNamesCache } from '@/application/ports/ContactNamesCache'
 import { type ContactsVisibilityStore } from '@/application/ports/ContactsVisibility'
 import { type Directory } from '@/application/ports/Directory'
+import { type DriveFiles } from '@/application/ports/DriveFiles'
 import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type Gifs } from '@/application/ports/Gifs'
@@ -376,6 +377,8 @@ export function createChatApp(deps: {
   quietHoursEnabled?: boolean
   /** Absent without Twake Drive and the Twake SSO (D36). */
   drivePicker?: DrivePicker
+  /** Absent without Twake Drive and the Twake SSO: no « To Twake Drive ». */
+  driveFiles?: DriveFiles
   /** Absent without the stack of the workplace and the Twake SSO (D53). */
   scribe?: Scribe
   /** Absent without the stack of the workplace and the Twake SSO (D65). */
@@ -428,6 +431,7 @@ export function createChatApp(deps: {
     bansEnabled = false,
     quietHoursEnabled = false,
     drivePicker,
+    driveFiles,
     scribe,
     mailComposer,
     meetingScheduler,
@@ -507,6 +511,8 @@ export function createChatApp(deps: {
     quietHoursEnabled,
     /** Null without Twake Drive and the Twake SSO (D36): no Drive button. */
     drivePicker: drivePicker ?? null,
+    /** Null without Twake Drive and the Twake SSO: no « To Twake Drive ». */
+    driveFiles: driveFiles ?? null,
     /** Null without the stack of the workplace and the Twake SSO (D53). */
     scribe: scribe ? makeGuardedScribe(scribe, roomList) : null,
     /**

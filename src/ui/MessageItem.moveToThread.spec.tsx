@@ -140,7 +140,7 @@ function renderReply({
   return { repository, onOpenThread, app }
 }
 
-/** Opens the « … » menu of the message; its « Copy link » shows it is open. */
+/** Opens the « … » menu of the message; its « Copy message link » shows it is open. */
 async function openMenu(): Promise<void> {
   // The toolbar is mounted for the message the pointer is on
   hoverOn(await screen.findByRole('article'))
@@ -148,7 +148,7 @@ async function openMenu(): Promise<void> {
     fireEvent.click(await screen.findByTestId('message-more'), { detail: 1 })
     await Promise.resolve()
   })
-  await screen.findByRole('menuitem', { name: 'chat.copyLink' })
+  await screen.findByRole('menuitem', { name: 'chat.copyMessageLink' })
 }
 
 const moveItem = (): HTMLElement | null =>
@@ -178,7 +178,7 @@ describe('« Move to thread » in the menu of a message', () => {
     const at = (label: string): number =>
       labels.findIndex(text => text.includes(label))
     expect(at(MOVE)).toBeGreaterThan(at('chat.reply'))
-    expect(at(MOVE)).toBeLessThan(at('chat.copyLink'))
+    expect(at(MOVE)).toBeLessThan(at('chat.copyMessageLink'))
   })
 
   it('opens the window of the thread the reply moved to, the original gone from the conversation', async () => {

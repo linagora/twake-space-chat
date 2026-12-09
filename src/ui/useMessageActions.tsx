@@ -18,6 +18,7 @@ import {
 
 import { isEmbedded } from '@/app/embedSignIn'
 import { type AskedMessage } from '@/application/useCases/assistant'
+import { type Attachment } from '@/domain/attachment'
 import { type AssistantTask } from '@/domain/bot'
 import { findLocalCommand } from '@/domain/botCommand'
 import { autoTranslationOf } from '@/domain/languageGuess'
@@ -32,6 +33,7 @@ import { type Result } from '@/domain/result'
 import { offersScribe, type Room } from '@/domain/room'
 import { hasMeetingUid, type RoomMeeting } from '@/domain/roomMeetings'
 import { type ScribePrompt } from '@/domain/scribe'
+import { extractLinks } from '@/domain/sharedContent'
 import {
   type ComposerContext,
   type ComposerSuggestion
@@ -82,6 +84,12 @@ export interface MessageActions {
   /** Absent for a message without text. */
   onCopy?: () => void
   onCopyLink: () => void
+  /** The web addresses in the text; absent or empty: no « Copy link » item. */
+  webLinks?: readonly string[]
+  /** Copies one of `webLinks` (« Copy link » of the menu). */
+  onCopyWebLink?: (url: string) => void
+  /** Only for a message with a file, where the app has Twake Drive. */
+  onSaveToDrive?: () => void
   /** Only for a message with a file or media. */
   onDownload?: () => void
   onReact: (key: string) => void
@@ -368,6 +376,54 @@ export function useMessageActions(
     [app, roomId, t]
   )
 
+  const driveFiles = app.driveFiles
+  // Within the click: the sign-in to the Twake SSO is silent, as the Scribe's
+  const saveToDrive = useCallback(
+    async (messageId: string, attachment: Attachment): Promise<void> => {
+      if (!driveFiles) return
+      try {
+        if (!driveFiles.isSignedIn()) await driveFiles.signIn()
+        const opened = await app.attachments.openAttachment(
+          roomId,
+          messageId,
+          'pointer'
+        )
+        if (!opened.ok) throw new Error('attachment not opened')
+        await driveFiles.saveFile({
+          name: attachment.name,
+          mimeType: attachment.mimeType,
+          data: new Uint8Array(opened.data).buffer
+        })
+        app.tracking.trackUiAction({
+          name: 'attachment_saved_to_drive',
+          roomId,
+          input: 'pointer'
+        })
+        notifyMessage(t('chat.savedToDrive'))
+      } catch {
+        notifyMessageFailed(t('chat.saveToDriveFailed'))
+      }
+    },
+    [app, driveFiles, roomId, t]
+  )
+
+  const copyWebLink = useCallback(
+    async (url: string): Promise<void> => {
+      try {
+        await navigator.clipboard.writeText(url)
+        app.tracking.trackUiAction({
+          name: 'message_web_link_copied',
+          roomId,
+          input: 'pointer'
+        })
+        notifyMessage(t('chat.linkCopied'))
+      } catch {
+        notifyMessageFailed(t('chat.copyRefused'))
+      }
+    },
+    [app, roomId, t]
+  )
+
   // As the Scribe of the composer (useScribe): the sign-in to the Twake SSO
   // is silent, in a hidden frame, never a popup
   const translateText = useCallback(
@@ -515,6 +571,17 @@ export function useMessageActions(
         onCopyLink: () => {
           void copyLink(message.id)
         },
+        webLinks: message.undecryptable ? [] : extractLinks(message.text),
+        onCopyWebLink: url => {
+          void copyWebLink(url)
+        },
+        onSaveToDrive:
+          driveFiles && message.attachment
+            ? () => {
+                if (message.attachment)
+                  void saveToDrive(message.id, message.attachment)
+              }
+            : undefined,
         onDownload: message.attachment
           ? () => {
               if (message.attachment) {
@@ -631,12 +698,15 @@ export function useMessageActions(
     canRedact,
     copyLink,
     copyText,
+    copyWebLink,
     createTaskFor,
+    driveFiles,
     isScribeReady,
     pinnedKey,
     queryClient,
     reportFailure,
     roomId,
+    saveToDrive,
     savedKey,
     scribe,
     toggleSaved,

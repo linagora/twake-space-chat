@@ -201,7 +201,7 @@ async function openMenu(): Promise<void> {
   // The assistant of the user is read by then
   await settle()
   fireEvent.click(more, { detail: 1 })
-  await screen.findByRole('menuitem', { name: 'Copy link' })
+  await screen.findByRole('menuitem', { name: 'Copy message link' })
 }
 
 const items = (): HTMLElement[] =>

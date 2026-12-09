@@ -1,5 +1,6 @@
 import { EventType, MatrixError, createClient } from 'matrix-js-sdk'
 
+import { MEETING_KEY } from '@/domain/extensions'
 import { type NewRoom } from '@/domain/roomManagement'
 
 import { MatrixRoomManagement } from './MatrixRoomManagement'
@@ -387,12 +388,19 @@ describe('saveRoom, a Broadcast on a server that rewrites its power levels', () 
     })
     jest.spyOn(client, 'getRoom').mockReturnValue(null)
     jest.spyOn(client, 'createRoom').mockResolvedValue({ room_id: NEW })
+    // The server gives back the levels as last written: a later read sees
+    // the write of an earlier step
+    let current = stored
     const read = jest.spyOn(client, 'getStateEvent')
     if (stored instanceof Error) read.mockRejectedValue(stored)
-    else read.mockResolvedValue(stored as never)
+    else read.mockImplementation(() => Promise.resolve(current as never))
     const send = jest
       .spyOn(client, 'sendStateEvent')
-      .mockResolvedValue({ event_id: '$e' })
+      .mockImplementation((_room, type, content) => {
+        if (type === EventType.RoomPowerLevels)
+          current = content as Record<string, unknown>
+        return Promise.resolve({ event_id: '$e' })
+      })
     return { send, rooms: new MatrixRoomManagement(client) }
   }
 
@@ -423,17 +431,26 @@ describe('saveRoom, a Broadcast on a server that rewrites its power levels', () 
         roomId: NEW
       })
 
-      expect(levelsSent(send)).toHaveLength(1)
-      const [content = {}] = levelsSent(send) as [Record<string, unknown>?]
-      expect(send).toHaveBeenCalledWith(
+      // Posting is raised first, then the meetings state is opened on top of it
+      const sent = levelsSent(send)
+      expect(sent).toHaveLength(2)
+      expect(sent[0]?.events_default).toBeGreaterThan(10)
+      const last = sent[sent.length - 1] ?? {}
+      expect(send).toHaveBeenLastCalledWith(
         NEW,
         EventType.RoomPowerLevels,
-        content,
+        last,
         ''
       )
-      expect(content.events_default).toBeGreaterThan(10)
+      // The final levels hold both: no write erased the other
+      expect(last.events_default).toBeGreaterThan(10)
+      expect((last.events as Record<string, unknown>)[MEETING_KEY]).toBe(50)
       // Everything else the server stored stays as it was
-      expect({ ...content, events_default: 10 }).toEqual(rewritten)
+      expect({
+        ...last,
+        events_default: 10,
+        events: rewritten.events
+      }).toEqual(rewritten)
     }
   )
 
@@ -459,7 +476,11 @@ describe('saveRoom, a Broadcast on a server that rewrites its power levels', () 
 
     await rooms.saveRoom(page)
 
-    expect(levelsSent(send)).toEqual([])
+    // Only the meetings level is written: posting is not touched
+    const sent = levelsSent(send)
+    expect(sent).toHaveLength(1)
+    expect(sent[0]?.events_default).toBe(50)
+    expect(sent[0]?.users_default).toBe(0)
   })
 
   it('leaves the levels of a plain channel as the server made them', async () => {
@@ -467,7 +488,13 @@ describe('saveRoom, a Broadcast on a server that rewrites its power levels', () 
 
     await rooms.saveRoom({ ...base, parentSpaceId: null })
 
-    expect(levelsSent(send)).toEqual([])
+    // Only the meetings level is added; posting levels stay as the server made them
+    expect(levelsSent(send)).toEqual([
+      {
+        ...rewritten,
+        events: { ...rewritten.events, [MEETING_KEY]: 50 }
+      }
+    ])
   })
 
   it('still creates the room when the stored levels cannot be read', async () => {
@@ -477,5 +504,88 @@ describe('saveRoom, a Broadcast on a server that rewrites its power levels', () 
       ok: true,
       roomId: NEW
     })
+  })
+})
+
+// Some homeservers (matrix.linagora.com) rewrite the power levels of
+// `createRoom`: state_default 100, admins 80, our `events` dropped. Chat then
+// opens the meetings state to the moderators of the new room, from what the
+// server stored.
+describe('saveRoom on a server that rewrites the power levels', () => {
+  const REWRITTEN = {
+    users: { [ME]: 100 },
+    users_default: 0,
+    events_default: 0,
+    state_default: 100,
+    events: { 'm.room.power_levels': 100 }
+  }
+
+  function made(): {
+    send: jest.SpyInstance
+    rooms: MatrixRoomManagement
+  } {
+    const client = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: ME
+    })
+    jest.spyOn(client, 'getRoom').mockReturnValue(null)
+    jest
+      .spyOn(client, 'createRoom')
+      .mockResolvedValue({ room_id: '!new:twake.app' })
+    jest.spyOn(client, 'getStateEvent').mockResolvedValue(REWRITTEN)
+    const send = jest
+      .spyOn(client, 'sendStateEvent')
+      .mockResolvedValue({ event_id: '$e' })
+    return { send, rooms: new MatrixRoomManagement(client) }
+  }
+
+  const levelsSent = (send: jest.SpyInstance): unknown[] =>
+    send.mock.calls
+      .filter(([, type]) => type === EventType.RoomPowerLevels)
+      .map(([, , content]) => content as unknown)
+
+  it.each(['discussion', 'voice'] as const)(
+    'opens the meetings state to the moderators of a new %s room',
+    async kind => {
+      const { send, rooms } = made()
+
+      await expect(
+        rooms.saveRoom({ name: 'Dev', topic: '', kind, parentSpaceId: null })
+      ).resolves.toEqual({ ok: true, roomId: '!new:twake.app' })
+
+      expect(levelsSent(send)).toEqual([
+        {
+          ...REWRITTEN,
+          events: { ...REWRITTEN.events, 'app.twake.chat.meeting': 50 }
+        }
+      ])
+    }
+  )
+
+  it('does not touch the power levels of a new space', async () => {
+    const { send, rooms } = made()
+
+    await rooms.saveRoom({
+      name: 'Team',
+      topic: '',
+      kind: 'space',
+      parentSpaceId: null
+    })
+
+    expect(levelsSent(send)).toEqual([])
+  })
+
+  it('still creates the room when the change is refused', async () => {
+    const { send, rooms } = made()
+    send.mockRejectedValue(new MatrixError({ errcode: 'M_FORBIDDEN' }, 403))
+
+    await expect(
+      rooms.saveRoom({
+        name: 'Dev',
+        topic: '',
+        kind: 'discussion',
+        parentSpaceId: null
+      })
+    ).resolves.toEqual({ ok: true, roomId: '!new:twake.app' })
   })
 })
