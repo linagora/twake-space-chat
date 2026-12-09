@@ -578,6 +578,48 @@ describe('Timeline under a composer that floats over it (a phone, 2026-12-09)', 
     )
   })
 
+  function renderWithJump(floats: boolean): HTMLElement {
+    observeResizes()
+    renderWithTheme(
+      <div
+        {...(floats ? { 'data-composer-floats': '' } : {})}
+        style={{ '--composer-height': '96px' } as React.CSSProperties}
+      >
+        <Timeline
+          label="Messages"
+          scroller={createRef()}
+          atBottom={{ current: false }}
+          newBelow={{
+            label: 'Jump to latest',
+            count: 0,
+            countLabel: 'new messages',
+            onClick: jest.fn()
+          }}
+        >
+          <p>hello</p>
+        </Timeline>
+      </div>
+    )
+    // The stack of round buttons: the box that holds the jump button
+    return elementOrThrow(
+      screen.getByTestId('jump-to-latest').closest('.MuiBadge-root')
+        ?.parentElement
+    )
+  }
+
+  it('lifts the round buttons above the composer: their bottom adds its height', () => {
+    const stack = renderWithJump(true)
+    expect(getComputedStyle(stack).bottom).toContain(
+      'var(--composer-height, 0px)'
+    )
+  })
+
+  it('keeps the round buttons at the usual place where the composer does not float', () => {
+    const stack = renderWithJump(false)
+
+    expect(getComputedStyle(stack).bottom).not.toContain('--composer-height')
+  })
+
   it('is untouched where the composer does not float', () => {
     const content = renderFloated(false)
 
