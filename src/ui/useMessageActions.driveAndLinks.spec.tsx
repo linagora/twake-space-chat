@@ -103,12 +103,12 @@ function Menu({ message }: { message: typeof plain }): ReactElement {
   const actions = actionsFor(message)
   return (
     <>
-      {actions.webLinks.map(url => (
+      {(actions.webLinks ?? []).map(url => (
         <button
           key={url}
           type="button"
           onClick={() => {
-            actions.onCopyWebLink(url)
+            actions.onCopyWebLink?.(url)
           }}
         >
           copy {url}

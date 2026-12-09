@@ -54,12 +54,12 @@ describe.each([
   ['vi', vi]
 ])('the menu of a message, in %s', (_lang, dictionary) => {
   it('has every new word, none empty', () => {
-    const chat = dictionary.chat as Record<string, string>
+    const chat = dictionary.chat as unknown as Record<string, string>
     for (const key of KEYS) expect(chat[key]).toBeTruthy()
   })
 
   it('never gives two items of the menu the same label', () => {
-    const chat = dictionary.chat as Record<string, string>
+    const chat = dictionary.chat as unknown as Record<string, string>
     expect(chat.copyLink).not.toBe(chat.copyWebLink)
     expect(chat.downloadToDrive).not.toBe(chat.downloadToDevice)
   })
