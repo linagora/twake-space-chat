@@ -128,6 +128,21 @@ describe('RoomList, the notes room', () => {
     expect(names().filter(name => name?.includes('My notes'))).toHaveLength(1)
   })
 
+  it('keeps both notes rooms visible when two devices made one each', async () => {
+    renderList([
+      entry('!n1', 'Notes first', 1, { isNotes: true }),
+      entry('!n2', 'Notes second', 2, { isNotes: true }),
+      entry('!a', 'Recent talk', 900)
+    ])
+
+    await screen.findAllByTestId('room-row')
+
+    const rows = names()
+    expect(rows[0]).toMatch(/Notes (first|second)/)
+    expect(rows.filter(name => name?.includes('Notes first'))).toHaveLength(1)
+    expect(rows.filter(name => name?.includes('Notes second'))).toHaveLength(1)
+  })
+
   it('comes right after the assistant room', async () => {
     mockAssistantRoom = '!bot'
     renderList([
