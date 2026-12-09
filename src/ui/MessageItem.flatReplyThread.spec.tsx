@@ -27,6 +27,12 @@ jest.mock('react-router', () => ({
   useNavigate: () => () => undefined
 }))
 
+// The picture of an mxc address, as the media worker would serve it
+jest.mock('./useMediaUrl', () => ({
+  useMediaUrl: (mxc: string | null) =>
+    mxc === 'mxc://server/bob-picture' ? 'blob:bob-picture' : null
+}))
+
 const ROOM = '!r'
 const TEN_MINUTES = 10 * 60_000
 
@@ -108,6 +114,26 @@ describe('a reply in « All on the left »', () => {
     )
     expect(avatar).toBeTruthy()
     expect(avatar?.getAttribute('aria-hidden') ?? 'true').toBe('true')
+  })
+
+  it('shows the picture of the quoted author, not his initials, when he has one', async () => {
+    renderMessage(
+      {
+        replyTo: {
+          messageId: '$q',
+          senderName: 'Bob',
+          senderId: '@bob:t',
+          senderAvatarUrl: 'mxc://server/bob-picture',
+          text: 'Who brings the cake?'
+        }
+      },
+      true
+    )
+    const quote = await screen.findByTestId('message-quote')
+    expect(within(quote).getByRole('img').getAttribute('src')).toBe(
+      'blob:bob-picture'
+    )
+    expect(within(quote).queryByText('B')).toBeNull()
   })
 
   it('goes to the quoted message on a press on the line', async () => {
