@@ -4629,28 +4629,27 @@ mockup he showed has the messages beside the name and the pills.
   `src/ds/Timeline/Timeline.spec.tsx`, `src/ds/PaneHeader/PaneHeader.spec.tsx`,
   `src/ui/ChatPane.floatingHeader.spec.tsx`.
 
-## D914. The floating room header blurs what scrolls under it, as WhatsApp (asked by Clément, 2026-12-09; updates D913)
+## D915. Under the floating room header, the blur sits behind the room name alone (asked by Clément, 2026-12-09; replaces D914)
 
-Clément compared the header with WhatsApp (mockups:
-https://claude.ai/artifact/E7qYSpxzCFz38QSKRWv4V9, option B): WhatsApp hides
-nothing under its header, it blurs it.
+WhatsApp blurs what passes under the name of the chat, not the whole line;
+the full-width band of D914 also looked cut sharply where it faded.
 
-- **Blur band**: behind the floating block, one full-width element
-  (`floating-blur` of `ds/FloatingTop`) blurs the messages (12 px), with a
-  light tint of the background; its mask fades it out 24 px under the
-  block, so it has no edge. The list keeps no mask (D913).
-- **Title**: no pill any more (reverses that part of D913); a text shadow
-  keeps it readable on the blur.
-- **Pills** (actions, pins): translucent glass, the paper at 40 % with an
-  8 px blur (`glassSurface` of `ds/PaneHeader/ActionPill`), the border kept.
-- **Bars** under the header stay on the opaque paper (D913).
-- **Measure**: scrolling a room on the dev account, 120 fps with and
-  without the band (Chrome, MacBook), no frame longer with it.
-- **Matrix spec** (D418): not concerned, nothing goes to Matrix.
-- **Risk**: `backdrop-filter` costs more on a weak GPU; a browser without it
-  shows the tint alone, still readable.
-- `src/ds/FloatingTop/FloatingTop.tsx`, `src/ds/PaneHeader/`,
-  `src/ds/PinnedPill/PinnedPill.tsx`; specs in
-  `src/ds/PaneHeader/PaneHeader.spec.tsx`,
+- **Veil**: one `title-blur` element behind the title zone of `PaneHeader`
+  (`isTransparent`), 14 px backdrop blur with a tint of the background,
+  a `radial-gradient(closest-side, …, transparent)` mask: solid behind the
+  name, gone at every edge. No band across the line; elsewhere the messages
+  stay sharp.
+- **Stacking**: never `isolation` nor a negative z-index on the veil, which
+  leave its backdrop empty (Chrome blurs nothing); the veil at 0, the
+  other children of the zone at 1.
+- **Title** without pill, with a text shadow; **pills** (actions, pins) in
+  translucent glass (`glassSurface`); **bars** under the header opaque
+  (D913).
+- **Measure**: scrolling a room of the dev account, 120 fps with and
+  without the veil.
+- **Matrix spec** (D418): not concerned.
+- **Risk**: a browser without `backdrop-filter` shows the tint alone.
+- `src/ds/PaneHeader/PaneHeader.tsx`, `src/ds/FloatingTop/FloatingTop.tsx`;
+  specs `src/ds/PaneHeader/PaneHeader.spec.tsx`,
   `src/ui/ChatPane.floatingHeader.spec.tsx`,
   `e2e/tests/floating-room-header.e2e.ts` (nightly).
