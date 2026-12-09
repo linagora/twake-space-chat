@@ -1,4 +1,4 @@
 {
-  "en": "- My notes: a private room to write to yourself, on all your devices.\n- Link a calendar meeting to a room.\n- Type « / » to reach the app actions, such as creating a task.\n- The message menu gathers the AI actions, copies a link to the message and saves a file to Twake Drive.",
-  "fr": "- Mes notes : un salon privé pour s'écrire à soi-même, sur tous vos appareils.\n- Associer une réunion du calendrier à un salon.\n- Tapez « / » pour accéder aux actions de l'app, comme créer une tâche.\n- Le menu d'un message regroupe les actions IA, copie un lien vers le message et enregistre un fichier dans Twake Drive."
+  "en": "- Room header: the messages stay visible under it, beside the room name and the buttons; only those keep a solid background.",
+  "fr": "- En-tête du salon : les messages restent visibles dessous, à côté du nom du salon et des boutons ; seuls ceux-ci gardent un fond plein."
 }
