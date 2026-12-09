@@ -434,7 +434,7 @@ export function MessageToolbarFor({
     [
       ...webLinkItems(t, actions),
       ...item(
-        t('chat.copyLink'),
+        t('chat.copyMessageLink'),
         Link,
         'message-copy-link',
         actions.onCopyLink
