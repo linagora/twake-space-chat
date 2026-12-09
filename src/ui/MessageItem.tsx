@@ -113,6 +113,7 @@ import { downloadAttachment } from './downloadAttachment'
 import { formatFileSize, formatTime } from './format'
 import { EmojiPickerPanel, RoomImageViewer, RoomPdfViewer } from './lazyPanels'
 import { messageLabel, shortQuote } from './messageLabel'
+import { downloadItems, webLinkItems } from './messageMenuItems'
 import { moveToThreadItems, useMoveToThread } from './moveToThreadItem'
 import {
   chatKeys,
@@ -409,12 +410,7 @@ export function MessageToolbarFor({
         actions.onAssociateMeeting
       ),
       ...item(t('chat.forward'), Forward, 'message-forward', actions.onForward),
-      ...item(
-        t('chat.downloadFile'),
-        Download,
-        'message-download',
-        actions.onDownload
-      ),
+      ...downloadItems(t, actions),
       ...item(t('chat.select'), Check, 'message-select', actions.onSelect)
     ],
     [
@@ -436,6 +432,7 @@ export function MessageToolbarFor({
     ],
     [...translateItems(t, onTranslate), ...assistantItems],
     [
+      ...webLinkItems(t, actions),
       ...item(
         t('chat.copyLink'),
         Link,

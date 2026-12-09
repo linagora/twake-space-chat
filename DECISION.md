@@ -4432,3 +4432,11 @@ Clément: « Associate a meeting » opened the form of a new event, not a choice
 - **Duplicate**: picking an event whose non-empty uid is already that of a meeting of the room (`hasMeetingUid`, the rule of « Associate with the room » too) sends and keeps nothing, tracks nothing, and says « This meeting is already in this room. » in an information toast.
 - **Order**: Twake Calendar with `PICK` and its manifest go out before Chat; until then « Pick from my calendar » ends in the toast.
 - `src/domain/meetingRecurrence.ts`, `meetingRule.ts`, `meetingDays.ts`, `meetingZone.ts`, `meetingRecurrenceContent.ts`, `src/adapters/calendar/TwakeCalendarScheduler.ts`, `src/ui/RoomMeetingAssociate.tsx`, `src/ui/usePickMeeting.tsx`; specs beside them, `e2e/tests/room-meetings.e2e.ts` (nightly).
+
+## DXXX. Copy a web link, and download to Twake Drive, from the message menu (asked by Clément, 2026-12-09)
+
+- **Copy link**: a message whose text holds web links (`extractLinks`) gets « Copy link » in its menu (« … » and right click); it copies the address, a submenu lists them when there are several. The item that copied the link to the message becomes « Copy message link », so no two items share a label.
+- **Download**: with Twake Drive (D36), « Download » of a file or an image opens a submenu « To Twake Drive » / « To my device ». Without Drive it stays one item that downloads to the device.
+- **To Twake Drive**: signs in to the Twake SSO within the click when needed, decrypts the file on the device, and uploads it through the files API of the workplace stack (`DriveFiles`, `TwakeDriveFiles`) into the folder `/Twake Chat`, created when absent; a name already taken gets « (2) », « (3) »…. No folder picker: Drive's picker picks files, not a destination.
+- **Risk**: in an encrypted room the file leaves the room decrypted for the Drive of the user, on their own click only, as « To my device » does.
+- Analytics: `message_web_link_copied`, `attachment_saved_to_drive`.
