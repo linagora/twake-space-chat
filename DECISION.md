@@ -4629,27 +4629,25 @@ mockup he showed has the messages beside the name and the pills.
   `src/ds/Timeline/Timeline.spec.tsx`, `src/ds/PaneHeader/PaneHeader.spec.tsx`,
   `src/ui/ChatPane.floatingHeader.spec.tsx`.
 
-## D915. Under the floating room header, the blur sits behind the room name alone (asked by Clément, 2026-12-09; replaces D914)
+## D916. The floating room header blurs the whole line, progressively (asked by Clément, 2026-12-09; replaces D915)
 
-WhatsApp blurs what passes under the name of the chat, not the whole line;
-the full-width band of D914 also looked cut sharply where it faded.
+Clément found the veil behind the name alone (D915) ugly and asked for the
+full line again, most blurred at the top, sharp below, with no edge. One
+blur layer faded by a mask (D914) shows the blurred and the sharp text at
+once on the fade, which reads as a cut.
 
-- **Veil**: one `title-blur` element behind the title zone of `PaneHeader`
-  (`isTransparent`), 14 px backdrop blur with a tint of the background,
-  a `radial-gradient(closest-side, …, transparent)` mask: solid behind the
-  name, gone at every edge. No band across the line; elsewhere the messages
-  stay sharp.
-- **Stacking**: never `isolation` nor a negative z-index on the veil, which
-  leave its backdrop empty (Chrome blurs nothing); the veil at 0, the
-  other children of the zone at 1.
-- **Title** without pill, with a text shadow; **pills** (actions, pins) in
-  translucent glass (`glassSurface`); **bars** under the header opaque
-  (D913).
+- **Progressive blur**: `floating-blur` of `ds/FloatingTop`, full width,
+  32 px below the header: five stacked layers blurred 1, 2, 4, 8 and 16 px,
+  each masked to an overlapping band (`linear-gradient(to top, …)`), the
+  strongest at the top; a tint of the background fades to nothing.
+- **Title** without pill, with a text shadow; **pills** in translucent
+  glass (`glassSurface`); **bars** under the header opaque (D913).
 - **Measure**: scrolling a room of the dev account, 120 fps with and
-  without the veil.
+  without the layers.
 - **Matrix spec** (D418): not concerned.
-- **Risk**: a browser without `backdrop-filter` shows the tint alone.
-- `src/ds/PaneHeader/PaneHeader.tsx`, `src/ds/FloatingTop/FloatingTop.tsx`;
+- **Risk**: five backdrop filters cost more on a weak GPU; a browser without
+  `backdrop-filter` shows the tint alone.
+- `src/ds/FloatingTop/FloatingTop.tsx`, `src/ds/PaneHeader/PaneHeader.tsx`;
   specs `src/ds/PaneHeader/PaneHeader.spec.tsx`,
   `src/ui/ChatPane.floatingHeader.spec.tsx`,
   `e2e/tests/floating-room-header.e2e.ts` (nightly).

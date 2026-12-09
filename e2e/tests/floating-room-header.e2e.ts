@@ -1,7 +1,7 @@
 // The header of a room floats (design team, feedback room, 2026-12-09, « like
-// WhatsApp »): a veil behind the zone of the room name alone blurs the
-// messages that scroll under it, fading out softly on every side; the list has
-// no mask (D913); the title zone has no background (no pill, a text shadow
+// WhatsApp »): a progressive blur over the whole line blurs the
+// messages that scroll under it, strongest at the top of the line and fading
+// to sharp below the header (five masked layers); the list has no mask (D913); the title zone has no background (no pill, a text shadow
 // keeps it readable); its actions and the pinned messages are translucent
 // glass (a blur behind them) in place of the banner; below the md breakpoint
 // just a pin button in the group. Written for the nightly run (D616).
@@ -16,7 +16,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the room name has a soft blur veil, no full-width band, the list has no mask under it, the title has no pill, the pills are glass, the pinned pill sits in its line and opens the pins', async fixtures => {
+test('the whole line under the header is blurred more and more towards the top in five layers, the list has no mask under it, the title has no pill, the pills are glass, the pinned pill sits in its line and opens the pins', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
   const name = `Floating header ${stamp}`
@@ -40,19 +40,45 @@ test('the room name has a soft blur veil, no full-width band, the list has no ma
   const mask = await cssOf(fixtures, '[data-testid="timeline"]', 'mask-image')
   expect(mask === '' || mask === 'none').toBe(true)
 
-  // No full-width band: the blur is behind the zone of the room name alone
-  await expect(screen.getByTestId('floating-blur')).toHaveCount(0)
-  const veil = '[data-testid="pane-header"] [data-testid="title-blur"]'
-  expect(await cssOf(fixtures, veil, 'backdrop-filter')).toContain('blur(')
-  const fade = await cssOf(fixtures, veil, 'mask-image')
-  expect(fade).toContain('radial-gradient')
-  expect(fade).toContain('transparent')
-  expect(await cssOf(fixtures, veil, 'pointer-events')).toBe('none')
-  const veilBox = await boxOf(fixtures, veil)
+  // The blur is the whole line (no veil behind the title alone): full width
+  // of the conversation, reaching below the header, five layers whose blur
+  // grows, each masked from the top down to transparent
+  await expect(screen.getByTestId('title-blur')).toHaveCount(0)
+  const blur = '[data-testid="floating-blur"]'
+  await expect(screen.getByTestId('floating-blur')).toHaveCount(1)
+  expect(await cssOf(fixtures, blur, 'pointer-events')).toBe('none')
+  const blurBox = await boxOf(fixtures, blur)
   const barBox = await boxOf(fixtures, '[data-testid="pane-header"]')
+  const paneBox = await boxOf(fixtures, '[data-testid="floating-top"]')
   const actionsBox = await boxOf(fixtures, '[data-testid="header-actions"]')
-  expect(veilBox!.x + veilBox!.width).toBeLessThanOrEqual(actionsBox!.x)
-  expect(veilBox!.width).toBeLessThan(barBox!.width / 2)
+  expect(Math.abs(blurBox!.width - paneBox!.width)).toBeLessThanOrEqual(1)
+  expect(blurBox!.x + blurBox!.width).toBeGreaterThanOrEqual(
+    actionsBox!.x + actionsBox!.width
+  )
+  expect(blurBox!.y + blurBox!.height).toBeGreaterThan(
+    barBox!.y + barBox!.height
+  )
+  const layers = '[data-testid="floating-blur-layer"]'
+  await expect(screen.getByTestId('floating-blur-layer')).toHaveCount(5)
+  const radii = await browser.evaluate((query: string) => {
+    return [...document.querySelectorAll(query)].map(node => {
+      const style = getComputedStyle(node)
+      const filter = style.backdropFilter || style.webkitBackdropFilter
+      return {
+        radius: Number(/blur\(([\d.]+)px/.exec(filter)?.[1] ?? NaN),
+        mask: style.maskImage || style.webkitMaskImage
+      }
+    })
+  }, layers)
+  expect(radii).toHaveLength(5)
+  radii.slice(1).forEach((layer, index) => {
+    expect(layer.radius).toBeGreaterThan(radii[index]!.radius)
+  })
+  expect(radii[4]!.radius).toBeGreaterThanOrEqual(12)
+  for (const layer of radii) {
+    expect(layer.mask).toContain('linear-gradient')
+    expect(layer.mask).toContain('rgba(0, 0, 0, 0)')
+  }
 
   // The two pills are glass: translucent, with a blur behind them
   for (const selector of [
