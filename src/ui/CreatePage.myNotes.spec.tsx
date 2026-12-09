@@ -62,7 +62,7 @@ async function renderPage(
 }
 
 const settle = (): Promise<void> =>
-  act(() => new Promise(resolve => setTimeout(resolve, 0)))
+  act(() => new Promise<void>(resolve => setTimeout(resolve, 0)))
 
 describe('the Create page, « My notes (you) »', () => {
   beforeEach(() => {
