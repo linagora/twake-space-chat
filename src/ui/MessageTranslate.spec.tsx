@@ -203,6 +203,7 @@ const openMenu = (at = 0): void => {
 
 const translateInto = async (language: string, at = 0): Promise<void> => {
   openMenu(at)
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'AI' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: TRANSLATE }))
   fireEvent.click(await screen.findByRole('menuitem', { name: language }))
 }
@@ -271,6 +272,7 @@ describe('the Scribe translates a message for the reader alone', () => {
   beforeAll(async () => {
     await renderConversation()
     openMenu()
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'AI' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: TRANSLATE }))
     await screen.findByRole('menuitem', { name: 'French' })
     cleanup()
@@ -279,6 +281,7 @@ describe('the Scribe translates a message for the reader alone', () => {
   it('offers « Translate with Scribe » with the eight languages of the Scribe on a message of someone else', async () => {
     await renderConversation()
     openMenu()
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'AI' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: TRANSLATE }))
     for (const language of [
       'French',
@@ -298,6 +301,7 @@ describe('the Scribe translates a message for the reader alone', () => {
   it('offers it in an encrypted channel whose owner turned the Scribe on (D215)', async () => {
     await renderConversation({ room: { isEncrypted: true, scribeOn: true } })
     openMenu()
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'AI' }))
     expect(
       await screen.findByRole('menuitem', { name: TRANSLATE })
     ).toBeTruthy()
@@ -330,6 +334,7 @@ describe('the Scribe translates a message for the reader alone', () => {
       await screen.findByRole('menu', { name: 'Message actions' })
     ).toBeTruthy()
     expect(screen.queryByRole('menuitem', { name: /translate/i })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'AI' })).toBeNull()
   })
 
   it('offers no « Translate » without the Scribe of a Twake workplace', async () => {
@@ -339,6 +344,7 @@ describe('the Scribe translates a message for the reader alone', () => {
       await screen.findByRole('menu', { name: 'Message actions' })
     ).toBeTruthy()
     expect(screen.queryByRole('menuitem', { name: /translate/i })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'AI' })).toBeNull()
   })
 
   it('shows the Russian of the message in place of the text', async () => {
@@ -487,6 +493,7 @@ describe('the Scribe translates a message for the reader alone', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'Actions du message' })
     )
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'IA' }))
     fireEvent.click(
       await screen.findByRole('menuitem', { name: 'Traduire avec Scribe' })
     )
@@ -573,6 +580,7 @@ describe('the Scribe translates a message for the reader alone', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'Actions du message' })
     )
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'IA' }))
     fireEvent.click(
       await screen.findByRole('menuitem', { name: 'Traduire avec Scribe' })
     )
@@ -722,6 +730,7 @@ describe('the Scribe translates a message for the reader alone', () => {
   it('translates nothing when the menu of the languages is left with Escape', async () => {
     const { scribe } = await renderConversation()
     openMenu()
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'AI' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: TRANSLATE }))
     fireEvent.keyDown(
       await screen.findByRole('menuitem', { name: 'Russian' }),

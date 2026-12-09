@@ -130,7 +130,9 @@ describe('a reply in « All on the left »', () => {
       true
     )
     const quote = await screen.findByTestId('message-quote')
-    expect(within(quote).getByRole('img').getAttribute('src')).toBe(
+    // The avatar is decorative (aria-hidden, alt ""): no role to ask for, the
+    // name beside it says who
+    expect(quote.querySelector('img')?.getAttribute('src')).toBe(
       'blob:bob-picture'
     )
     expect(within(quote).queryByText('B')).toBeNull()

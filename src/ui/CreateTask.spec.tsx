@@ -204,6 +204,13 @@ async function openMenu(): Promise<void> {
   await screen.findByRole('menuitem', { name: 'Copy message link' })
 }
 
+/** The « AI » item of the menu (D907), open on its submenu. */
+async function openAi(): Promise<void> {
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'AI' }), {
+    detail: 1
+  })
+}
+
 const items = (): HTMLElement[] =>
   screen.queryAllByRole('menuitem', { name: CREATE })
 
@@ -279,8 +286,9 @@ describe('« Create a task » on a message', () => {
       renderPane({ bot: BOT })
 
       await openMenu()
-
       expect(items()).toHaveLength(1)
+      await openAi()
+
       for (const name of ['Ask AI', 'Create a meeting']) {
         expect(screen.getByRole('menuitem', { name })).toBeTruthy()
       }
@@ -292,6 +300,7 @@ describe('« Create a task » on a message', () => {
       renderPane({ bot: BOT })
 
       await openMenu()
+      await openAi()
 
       expect(items()).toHaveLength(1)
       expect(items()[0]?.dataset.testid).toBe('message-create-task')
@@ -303,6 +312,7 @@ describe('« Create a task » on a message', () => {
       renderPane({ tasksUrl: null, bot: BOT })
 
       await openMenu()
+      await openAi()
 
       expect(items()).toHaveLength(1)
       expect(items()[0]?.dataset.testid).toBe('assistant-task')
@@ -336,6 +346,7 @@ describe('« Create a task » on a message', () => {
     it('« Create a task with the assistant » asks the assistant and shows no form', async () => {
       const { repository, creator } = renderPane({ bot: BOT })
       await openMenu()
+      await openAi()
 
       fireEvent.click(screen.getByRole('menuitem', { name: WITH_ASSISTANT }), {
         detail: 1
@@ -434,7 +445,11 @@ describe('« Create a task » on a message', () => {
     it('asks the assistant for the task, as before, no form shown', async () => {
       const { repository, creator } = renderPane({ tasksUrl: null, bot: BOT })
 
-      await chooseCreateTask()
+      await openMenu()
+      await openAi()
+      fireEvent.click(screen.getByRole('menuitem', { name: CREATE }), {
+        detail: 1
+      })
 
       await waitFor(() => {
         expect(repository.sentMessages).toHaveLength(1)
@@ -451,6 +466,7 @@ describe('« Create a task » on a message', () => {
     it('sends the quote alone, no request above it', async () => {
       const { repository, analytics } = renderPane({ bot: BOT })
       await openMenu()
+      await openAi()
 
       fireEvent.click(screen.getByRole('menuitem', { name: 'Ask AI' }), {
         detail: 1

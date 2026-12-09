@@ -222,6 +222,7 @@ describe('a message of someone else in another language', () => {
     // The toolbar is mounted for the message the pointer is on
     hoverOn(screen.getByTestId('message'))
     fireEvent.click(screen.getByRole('button', { name: 'Message actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'AI' }))
     fireEvent.click(
       await screen.findByRole('menuitem', { name: 'Translate with Scribe' })
     )
@@ -340,6 +341,7 @@ describe('what is never sent to the Scribe by itself', () => {
     // The toolbar is mounted for the message the pointer is on
     hoverOn(screen.getByTestId('message'))
     fireEvent.click(screen.getByRole('button', { name: 'Message actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'AI' }))
 
     expect(
       await screen.findByRole('menuitem', { name: 'Translate with Scribe' })

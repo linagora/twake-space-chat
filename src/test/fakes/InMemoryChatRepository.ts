@@ -495,8 +495,11 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  /** The adapter writes the levels only for who may change them (D905). */
+  mayChangePowerLevels = true
+
   saveMeetingLevel(): Promise<void> {
-    this.canChangeMeetings = true
+    if (this.mayChangePowerLevels) this.canChangeMeetings = true
     return Promise.resolve()
   }
 
