@@ -1,4 +1,11 @@
-import { MatrixError, Preset, type MatrixClient } from 'matrix-js-sdk'
+import {
+  MatrixError,
+  Preset,
+  EventTimeline,
+  type MatrixClient,
+  type MatrixEvent,
+  type Room
+} from 'matrix-js-sdk'
 
 import { type RoomManagementError } from '@/application/ports/RoomManagement'
 import { NOTES_ROOM_ACCOUNT_DATA, NOTES_ROOM_TYPE } from '@/domain/room'
@@ -57,6 +64,76 @@ async function findNotesRoom(client: MatrixClient): Promise<string | null> {
   }
 }
 
+/** The `m.room.create` of a room the client holds. */
+function createOf(room: Room): MatrixEvent | null {
+  return (
+    room
+      .getLiveTimeline()
+      .getState(EventTimeline.FORWARDS)
+      ?.getStateEvents('m.room.create', '') ?? null
+  )
+}
+
+/** The notes rooms the client holds and the user is in, the oldest first. */
+function heldNotesRooms(client: MatrixClient): Room[] {
+  return client
+    .getRooms()
+    .flatMap(room => {
+      const create = createOf(room)
+      return room.getMyMembership() === 'join' &&
+        create?.getContent().type === NOTES_ROOM_TYPE
+        ? [{ room, createdAt: create.getTs() }]
+        : []
+    })
+    .sort((a, b) => a.createdAt - b.createdAt)
+    .map(held => held.room)
+}
+
+/** Nothing was ever written there: its loaded timeline starts at its creation. */
+function isEmpty(room: Room): boolean {
+  const events = room.getLiveTimeline().getEvents()
+  return (
+    events.some(event => event.getType() === 'm.room.create') &&
+    !events.some(event =>
+      ['m.room.message', 'm.room.encrypted'].includes(event.getType())
+    )
+  )
+}
+
+/**
+ * One notes room only (D908): two devices opening it first at once make two;
+ * the other ones are left while empty, kept as soon as they hold a note.
+ */
+async function leaveEmptyDuplicates(
+  client: MatrixClient,
+  keptId: string
+): Promise<void> {
+  const duplicates = heldNotesRooms(client).filter(
+    room => room.roomId !== keptId && isEmpty(room)
+  )
+  // ponytail: runs when the room is opened, not on every sync
+  await Promise.all(
+    duplicates.map(room =>
+      client
+        .leave(room.roomId)
+        // eslint-disable-next-line no-restricted-syntax -- expected: an empty duplicate left behind is tried again at the next open, the open never depends on it
+        .catch(() => undefined)
+    )
+  )
+}
+
+/** The room of the account data, else the oldest notes room the client holds. */
+async function existingNotesRoom(client: MatrixClient): Promise<string | null> {
+  const pointed = await findNotesRoom(client)
+  if (pointed) return pointed
+  const held = heldNotesRooms(client)[0]
+  if (!held) return null
+  await client.setAccountData(NOTES_ROOM_ACCOUNT_DATA, {
+    room_id: held.roomId
+  })
+  return held.roomId
+}
+
 export interface NotesRoomOptions {
   name: string
   avatarUrl: string | null
@@ -67,8 +144,11 @@ export async function saveNotesRoom(
   options: NotesRoomOptions
 ): Promise<CreateRoomResult<RoomManagementError>> {
   try {
-    const found = await findNotesRoom(client)
-    if (found) return { ok: true, roomId: found }
+    const found = await existingNotesRoom(client)
+    if (found) {
+      await leaveEmptyDuplicates(client, found)
+      return { ok: true, roomId: found }
+    }
     const { room_id: roomId } = await client.createRoom({
       preset: Preset.PrivateChat,
       name: options.name,
