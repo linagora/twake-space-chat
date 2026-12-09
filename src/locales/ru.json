@@ -296,6 +296,8 @@
     "assistantActions": "Что может мой ассистент",
     "assistantEmail": "Написать письмо",
     "assistantTask": "Создать задачу",
+    "assistantTaskWith": "Создать задачу с помощью ассистента",
+    "slashActions": "Действия",
     "assistantMeeting": "Создать встречу",
     "forwardTitle": "Переслать в…",
     "forwarded": "Переслано в %{name}",

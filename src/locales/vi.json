@@ -296,6 +296,8 @@
     "assistantActions": "Trợ lý của tôi có thể làm gì",
     "assistantEmail": "Soạn e-mail",
     "assistantTask": "Tạo công việc",
+    "assistantTaskWith": "Tạo công việc với trợ lý",
+    "slashActions": "Hành động",
     "assistantMeeting": "Tạo cuộc họp",
     "forwardTitle": "Chuyển tiếp tới…",
     "forwarded": "Đã chuyển tiếp tới %{name}",

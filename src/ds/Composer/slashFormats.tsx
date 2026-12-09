@@ -5,6 +5,7 @@ import { type TextFormat } from './applyFormat'
 import { FORMAT_ICONS } from './formatIcons'
 import { isInCodeBlock } from './isInCodeBlock'
 import { ROW_ICON } from './rowButton'
+import { type SlashAction } from './slashActions'
 import { type ComposerSuggestion, type ComposerTrigger } from './types'
 
 const BLOCK_FORMATS: readonly TextFormat[] = [
@@ -16,6 +17,14 @@ const BLOCK_FORMATS: readonly TextFormat[] = [
 
 // « / » and what follows it, alone at the start of its line, up to the caret
 const SLASH = /(^|\n)\/([^\s/]*)$/
+
+/** The actions after the formats: their group label, and whether text is typed besides the « /query ». */
+export interface SlashActions {
+  label: string
+  items: readonly SlashAction[]
+  /** The message holds more than the « /query » `from`–`to`. */
+  hasText: (from: number, to: number) => boolean
+}
 
 /** The « /query » at the start of the line the caret is in, outside a code block. */
 function findSlash(
@@ -42,6 +51,9 @@ function findSlash(
  * `onPicked` on).
  * Used by: Composer.
  *
+ * After the formats come the app actions (`actions`), filtered the same way,
+ * then the bot commands.
+ *
  * @param format - `Formatting.format`, given the word typed to replace
  */
 export function withSlashFormats(
@@ -52,6 +64,7 @@ export function withSlashFormats(
     input: 'pointer' | 'keyboard',
     typed: { from: number; to: number }
   ) => void,
+  actions: SlashActions,
   text: string,
   caret: number
 ): readonly ComposerTrigger[] {
@@ -74,6 +87,23 @@ export function withSlashFormats(
         }
       }
     })
+  const typed = findSlash(text, caret)
+  const actionsFor = (query: string): ComposerSuggestion[] =>
+    actions.items
+      .filter(
+        each =>
+          each.label.toLowerCase().startsWith(query.toLowerCase()) &&
+          (!each.needsText ||
+            (typed !== null && actions.hasText(typed.start, caret)))
+      )
+      .map(each => ({
+        id: each.id,
+        label: each.label,
+        detail: actions.label,
+        avatar: each.icon,
+        testId: each.testId,
+        run: each.run
+      }))
   const slash: ComposerTrigger = {
     kind: 'command',
     // At the start of the message the list keeps the name of the commands
@@ -81,6 +111,7 @@ export function withSlashFormats(
     find: findSlash,
     suggest: query => [
       ...formatsFor(query),
+      ...actionsFor(query),
       ...(commands && commandWord ? commands.suggest(commandWord.query) : [])
     ],
     onPicked: commands?.onPicked

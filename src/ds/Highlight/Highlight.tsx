@@ -31,6 +31,9 @@ export function Highlight({
         component="mark"
         data-testid="highlight"
         sx={{
+          // Said outright: a mark with no display is read as a block by the
+          // accessible name (jsdom), « Po ll » for « Poll »
+          display: 'inline',
           // The text keeps its colour: only a light tint and bold (AA)
           ...(isAccent
             ? { color: theme.vars.palette.primary.main, background: 'none' }
