@@ -40,7 +40,8 @@ const ALLOWED_TAGS = [
   'u',
   'ul'
 ]
-const ALLOWED_ATTR = ['href']
+// `start` of an `ol` (Matrix spec): a list typed from 5 stays at 5
+const ALLOWED_ATTR = ['href', 'start']
 const MESSAGE_LINK = 'message-link'
 const MESSAGE_EMAIL = 'message-email'
 
@@ -63,6 +64,10 @@ DOMPurify.addHook('afterSanitizeAttributes', node => {
   if (node.tagName === 'A') markLink(node)
   if (node.hasAttribute('data-mx-spoiler')) {
     node.setAttribute('tabindex', '0')
+  }
+  // The number a list starts at, nothing else
+  if (!/^\d+$/.test(node.getAttribute('start') ?? '0')) {
+    node.removeAttribute('start')
   }
 })
 
@@ -188,7 +193,9 @@ export function sanitizeMessageHtml(html: string): string {
         'data-table-wrap',
         'data-table-slot'
       ],
-      ALLOWED_URI_REGEXP: /^(?:https?|mailto):/i
+      ALLOWED_URI_REGEXP: /^(?:https?|mailto):/i,
+      // Else `start="5"` is read as an address and dropped
+      ADD_URI_SAFE_ATTR: ['start']
     })
   )
 }

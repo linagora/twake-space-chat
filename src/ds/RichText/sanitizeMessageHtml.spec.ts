@@ -401,4 +401,17 @@ describe('sanitizeMessageHtml, tables', () => {
       expect(frame.children.item(1)?.childNodes).toHaveLength(0)
     }
   })
+
+  it('keeps the number an ordered list starts at', () => {
+    const dom = sanitized('<ol start="5"><li>a</li></ol>')
+
+    expect(dom.querySelector('ol')?.getAttribute('start')).toBe('5')
+  })
+
+  it('drops a script handler next to a non-numeric list start', () => {
+    const dom = sanitized('<ol start="x" onclick="alert(1)"><li>a</li></ol>')
+
+    expect(dom.querySelector('ol')?.hasAttribute('onclick')).toBe(false)
+    expect(dom.querySelector('ol')?.getAttribute('start')).not.toBe('x')
+  })
 })

@@ -353,4 +353,14 @@ describe('markdownToHtml, nested lists', () => {
   it('does not throw on one huge indentation', () => {
     expect(() => markdownToHtml(`${' '.repeat(200000)}- a`)).not.toThrow()
   })
+
+  it('keeps the number a numbered list starts at', () => {
+    expect(markdownToHtml('5. a\n6. b')).toBe(
+      '<ol start="5"><li>a</li><li>b</li></ol>'
+    )
+  })
+
+  it('leaves a numbered list that starts at 1 without a start', () => {
+    expect(markdownToHtml('1. a\n2. b')).toBe('<ol><li>a</li><li>b</li></ol>')
+  })
 })
