@@ -7,6 +7,14 @@ import { type CreateRoomResult } from '@/domain/roomManagement'
 import { ENCRYPTION_STATE } from './roomCreation'
 import { toError } from './roomManagementSupport'
 
+/** The server refuses the state of a room the user left, or that is gone. */
+function isGone(error: unknown): boolean {
+  return (
+    error instanceof MatrixError &&
+    (error.httpStatus === 403 || error.httpStatus === 404)
+  )
+}
+
 /** The room of the account data, if the server still shows it as a notes room. */
 async function findNotesRoom(client: MatrixClient): Promise<string | null> {
   const content: { room_id?: unknown } | undefined = client
@@ -20,11 +28,7 @@ async function findNotesRoom(client: MatrixClient): Promise<string | null> {
     return create.type === NOTES_ROOM_TYPE ? roomId : null
   } catch (error) {
     // Left or gone: the server refuses its state; a new room takes its place
-    if (
-      error instanceof MatrixError &&
-      [403, 404].includes(error.httpStatus ?? 0)
-    )
-      return null
+    if (isGone(error)) return null
     throw error
   }
 }
