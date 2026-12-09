@@ -281,19 +281,8 @@ function MessageBubbleView({
       status={isFlat ? null : status}
     />
   )
-  // A following flat row: the bare time goes to the avatar column, the marks
-  // after the text
+  // A following flat row has no time: the marks go after the text
   const splitsMeta = isFlat && !isFirstOfGroup
-  const gutterTime = splitsMeta ? (
-    <MessageMeta
-      isPinned={false}
-      pinnedLabel={undefined}
-      editedLabel={null}
-      beforeTime={null}
-      time={time}
-      status={null}
-    />
-  ) : null
   const hasMarks = [isPinned, editedLabel, beforeTime].some(Boolean)
   const marks =
     splitsMeta && hasMarks ? (
@@ -313,6 +302,7 @@ function MessageBubbleView({
       authorLabel={authorLabel}
       botLabel={botLabel}
       onAuthorClick={onAuthorClick}
+      isFlat={isFlat}
     />
   )
   const body = (
@@ -596,7 +586,6 @@ function MessageBubbleView({
               />
             }
             avatarSize={AVATAR_SIZE}
-            gutterTime={gutterTime}
             hasQuote={!!quote}
             slot={
               <ToolbarSlot
