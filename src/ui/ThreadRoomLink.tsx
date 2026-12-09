@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 
-import { Button } from '@linagora/twake-mui'
+import { Link } from '@linagora/twake-mui'
 
 import { useChatApp } from './chatAppContext'
 import { roomListQuery } from './queries'
@@ -36,13 +36,20 @@ export function ThreadRoomLink({
   const label = t('chat.threadInRoom', { room: roomName })
   if (isMinimized) return <>{label}</>
   return (
-    <Button
-      size="small"
+    // A text link, not a Button: Button's padding and min-height would push
+    // the title up and indent the subtitle. It inherits the caption line
+    // (font, grey); PaneHeader keeps it inside the line (max-width).
+    <Link
+      component="button"
+      type="button"
+      underline="hover"
       color="inherit"
+      variant="inherit"
+      noWrap
       data-testid="thread-room-link"
       onClick={onOpenRoom}
     >
       {label}
-    </Button>
+    </Link>
   )
 }

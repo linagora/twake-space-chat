@@ -233,7 +233,9 @@ export function PaneHeader({
                 // known) keeps its height, so the header does not jump
                 sx={{
                   color: theme.vars.palette.text.secondary,
-                  minHeight: '1lh'
+                  minHeight: '1lh',
+                  // A link in the subtitle ellipsises inside the line
+                  '& button': { maxWidth: '100%', verticalAlign: 'bottom' }
                 }}
                 data-testid="pane-subtitle"
               >
