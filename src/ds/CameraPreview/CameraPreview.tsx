@@ -7,8 +7,13 @@ import { Box, Typography } from '@linagora/twake-mui'
 import { IconAction, type IconActionProps } from '@/ds/IconAction/IconAction'
 import { CANNOT_HOVER } from '@/ds/hover'
 
-/** The space between the controls and the edge of the tile, in px. */
-const EDGE = 16
+/**
+ * The space between the controls and the edge of the tile, and between two
+ * controls: 16 px, less on a narrow tile (4 % of its width, `cqw` units of the
+ * container query on the tile), so that the centre pair never meets the corner
+ * button at the 240 px minimum.
+ */
+const EDGE = 'min(16px, 4cqw)'
 /**
  * What a dialog shows around the tile (title, device pickers, actions), in
  * px: the tile gives it up from the height of the window, so that the dialog
@@ -62,6 +67,8 @@ export function CameraPreview({
         aspectRatio: '16 / 9',
         borderRadius: 2,
         overflow: 'hidden',
+        // The controls size themselves from the width of the tile (cqw)
+        containerType: 'inline-size',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -97,8 +104,9 @@ export function CameraPreview({
           right: 0,
           display: 'flex',
           justifyContent: 'center',
-          // As the pre-join of Meet: 16 px between its two round buttons
-          gap: 2,
+          // As the pre-join of Meet: 16 px between its two round buttons,
+          // less on a narrow tile
+          gap: EDGE,
           // The band is as wide as the tile: only its buttons take the pointer
           pointerEvents: 'none',
           '& > *': { pointerEvents: 'auto' }
@@ -117,8 +125,11 @@ export function CameraPreview({
 
 /**
  * A round button drawn over the camera, as the `whiteCircle` buttons of the
- * pre-join of Meet: 56 px wide (targets of 24 px at least, WCAG 2.2), a 1 px
- * white border, no backing, a white 24 px icon; white at 20 % under the
+ * pre-join of Meet: 56 px wide, less on a narrow tile (14 % of its width, so
+ * never under 33 px on the 240 px minimum: targets of 24 px at least, WCAG
+ * 2.2), a 1 px white border, no backing, a white 24 px icon (6 % of the tile
+ * width at most); it needs a tile that is a container (`CameraPreview`).
+ * White at 20 % under the
  * pointer, at 50 % while pressed. Red when `isDanger` (a microphone or a
  * camera that is off). A disabled one keeps a fainter border and icon: the
  * disabled style of the theme would vanish on the tile.
@@ -137,13 +148,13 @@ export function CameraPreviewButton({
       sx={theme => {
         const { common, error } = theme.vars.palette
         return {
-          width: 56,
-          height: 56,
+          width: 'min(56px, 14cqw)',
+          height: 'min(56px, 14cqw)',
           color: common.white,
           backgroundColor: isDanger ? error.main : 'transparent',
           border: `1px solid ${common.white}`,
           // The Icon of twake-icons sets its size as attributes: CSS wins
-          '& svg': { width: 24, height: 24 },
+          '& svg': { width: 'min(24px, 6cqw)', height: 'min(24px, 6cqw)' },
           '&:hover': {
             backgroundColor: isDanger
               ? error.dark
