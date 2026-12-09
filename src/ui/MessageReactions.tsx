@@ -59,6 +59,7 @@ export function MessageReactions({
       {isPickerBuilt ? (
         <ReactionPickerPopover
           anchor={anchor}
+          side="left"
           onClose={() => {
             setAnchor(null)
           }}
