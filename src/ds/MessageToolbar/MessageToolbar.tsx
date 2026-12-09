@@ -32,6 +32,7 @@ import {
   type Theme
 } from '@linagora/twake-mui'
 
+import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { hasCommandModifier } from '@/ds/commandModifier'
 import { ExpandMore } from '@/ds/icons'
@@ -325,6 +326,7 @@ function Submenu({
   onBack: () => void
   onPick: (row: MessageToolbarSubmenuRow) => void
 }): ReactElement {
+  const isDense = useDense()
   return (
     <Popper
       open
@@ -370,6 +372,7 @@ function Submenu({
           {submenu.rows.map(row => (
             <MenuItem
               key={row.key}
+              sx={rowSize(isDense)}
               data-testid={row['data-testid'] ?? 'message-seen-row'}
               onClick={() => {
                 onPick(row)
@@ -390,11 +393,20 @@ function Submenu({
   )
 }
 
+/**
+ * Row size: 24 px in Compact, the WCAG 2.2 AA target size floor. The dense
+ * MenuItem keeps 4 px of padding around its 20 px line (28 px), so Compact
+ * trims it to 2 px for the minHeight to hold.
+ */
+function rowSize(isDense: boolean): { minHeight: number; py?: number } {
+  return isDense ? { minHeight: 24, py: 0.25 } : { minHeight: 32 }
+}
+
 /** The look of an item of the menu; one that takes away is in red. */
-function itemSx(isDestructive: boolean): SxProps<Theme> {
+function itemSx(isDestructive: boolean, isDense: boolean): SxProps<Theme> {
   return {
     borderRadius: 1.5,
-    minHeight: 32,
+    ...rowSize(isDense),
     typography: 'body2',
     color: isDestructive ? 'error.main' : undefined,
     // Disabled with its reason: greyed, the reason still easy to read
@@ -479,6 +491,7 @@ function MenuEntry({
   /** An item without a submenu: closes the menu and runs it. */
   onPick: (event: MouseEvent) => void
 }): ReactElement {
+  const isDense = useDense()
   return (
     <MenuItem
       aria-haspopup={item.submenu ? 'menu' : item['aria-haspopup']}
@@ -503,7 +516,7 @@ function MenuEntry({
           onOpen(event.currentTarget)
         }
       }}
-      sx={itemSx(item.isDestructive === true)}
+      sx={itemSx(item.isDestructive === true, isDense)}
     >
       <ItemContent item={item} />
     </MenuItem>
@@ -605,6 +618,7 @@ function MenuItems({
   items: readonly MessageToolbarMenuItem[]
   onClose: () => void
 }): ReactElement {
+  const isDense = useDense()
   const submenu = useSubmenu(items)
   const { shown } = submenu
   // Looked up at each render: the readers of « Seen » arrive while it is open
@@ -618,7 +632,7 @@ function MenuItems({
             <Divider
               key={`${item.label}-line`}
               component="li"
-              sx={{ my: 0.5 }}
+              sx={{ my: isDense ? 0.25 : 0.5 }}
             />
           ) : null,
           <MenuEntry

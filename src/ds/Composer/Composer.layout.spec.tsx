@@ -571,6 +571,8 @@ describe('Composer, on a phone', () => {
 
   it('lets the row scroll sideways when it is too narrow, instead of wrapping or growing', () => {
     renderComposer(everything())
+    // The row is the expanded composer: the field has the focus
+    fireEvent.focus(field())
 
     let row: HTMLElement | null = button('Attach')
     while (row && !row.contains(button('Emoji'))) row = row.parentElement
@@ -583,6 +585,8 @@ describe('Composer, on a phone', () => {
 
   it('keeps Send and the microphone out of the scrolling part: only the tools scroll', () => {
     renderComposer(everything())
+    // The expanded composer: the field has the focus
+    fireEvent.focus(field())
     const scroller = scrollingAncestor(button('Attach'))
     expect(scroller).toBeTruthy()
     for (const tool of ['Scribe', 'Formatting', 'Emoji'])

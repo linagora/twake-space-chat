@@ -183,6 +183,7 @@ export function ConversationComposer({
   | 'associateMeeting'
   | 'task'
   | 'taskWithAssistant'
+  | 'plain'
 >): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()

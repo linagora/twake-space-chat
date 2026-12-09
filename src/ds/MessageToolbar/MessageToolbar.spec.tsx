@@ -6,6 +6,7 @@ import { declared, rulesForReducedTransparency } from '@/test/cssRules'
 import { fadesAndMovesOf, withAncestors } from '@/test/motion'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
+import { DensityProvider } from '../Density/Density'
 import { EASE_OUT } from '../motion'
 import {
   MessageHoverReactions,
@@ -182,6 +183,83 @@ describe('MessageToolbarMenu, a row of a submenu', () => {
         'row-end'
       )
     ).toBeNull()
+  })
+})
+
+describe('MessageToolbarMenu, its density', () => {
+  function renderMenu(compact?: boolean): void {
+    const anchor = document.createElement('button')
+    document.body.append(anchor)
+    const menu = (
+      <MessageToolbarMenu
+        anchor={anchor}
+        placement="below"
+        onClose={jest.fn()}
+        items={[
+          { label: 'Copy', icon: null, onClick: jest.fn() },
+          {
+            label: 'Reactions',
+            icon: null,
+            startsSection: true,
+            onClick: jest.fn(),
+            submenu: {
+              label: 'Who reacted',
+              rows: [{ key: 'a', label: 'Marie', onClick: jest.fn() }]
+            }
+          }
+        ]}
+      />
+    )
+    renderWithTheme(
+      compact === undefined ? (
+        menu
+      ) : (
+        <DensityProvider compact={compact}>{menu}</DensityProvider>
+      )
+    )
+  }
+  const minHeight = (el: HTMLElement): string => getComputedStyle(el).minHeight
+
+  // jsdom leaves the spacing of the theme unresolved: « calc(0.5 * var(…)) »
+  // is 4 px for a unit of 8 px
+  const gapAbove = (el: HTMLElement): number => {
+    const value = getComputedStyle(el).marginTop
+    const factor = /calc\(([\d.]+) \*/.exec(value)?.[1]
+    return factor === undefined ? parseFloat(value) : parseFloat(factor) * 8
+  }
+
+  it('keeps its items 32 px high in the comfortable density', () => {
+    renderMenu()
+    expect(minHeight(screen.getByRole('menuitem', { name: 'Copy' }))).toBe(
+      '32px'
+    )
+  })
+
+  it('makes its items 24 px high in Compact, the floor of WCAG 2.2 AA', () => {
+    renderMenu(true)
+    expect(minHeight(screen.getByRole('menuitem', { name: 'Copy' }))).toBe(
+      '24px'
+    )
+  })
+
+  it('makes the rows of a submenu 24 px high in Compact', async () => {
+    renderMenu(true)
+    fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Reactions' }), {
+      key: 'ArrowRight'
+    })
+    expect(
+      minHeight(await screen.findByRole('menuitem', { name: 'Marie' }))
+    ).toBe('24px')
+  })
+
+  it('tightens the line between sections to 2 px in Compact, 4 px otherwise', () => {
+    renderMenu(true)
+    expect(gapAbove(screen.getByRole('separator'))).toBe(2)
+  })
+
+  it('keeps the line between sections 4 px in the comfortable density', () => {
+    renderMenu()
+    expect(gapAbove(screen.getByRole('separator'))).toBe(4)
   })
 })
 

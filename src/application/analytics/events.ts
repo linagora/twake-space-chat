@@ -188,6 +188,14 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'thread_room_opened'
+      /** The room of the thread, opened from its window. */
+      roomId: string
+      /** The subtitle « Thread in <room> » or the « … » menu. */
+      source: 'subtitle' | 'menu'
+      input: InputMethod
+    }
+  | {
       name: 'phone_number_used'
       roomId: string
       action: 'call' | 'copy'

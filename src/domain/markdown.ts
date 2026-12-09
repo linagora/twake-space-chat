@@ -83,12 +83,20 @@ interface Level {
   tag: 'ul' | 'ol'
 }
 
+/** The opening tag of a list: ` start="5"` when numbered from 5, as CommonMark. */
+function openTag(marker: string): string {
+  if (/^[-*]/.test(marker)) return '<ul>'
+  const start = parseInt(marker, 10)
+  return start === 1 ? '<ol>' : `<ol start="${String(start)}">`
+}
+
 /** The tags that put an item of `indent` in the open levels, `open` updated. */
-function placeItem(open: Level[], indent: number, tag: Level['tag']): string {
+function placeItem(open: Level[], indent: number, marker: string): string {
+  const tag = /^[-*]/.test(marker) ? 'ul' : 'ol'
   const top = open.at(-1)
   if (!top || (indent >= top.indent + NEST_AT && open.length < MAX_DEPTH)) {
     open.push({ indent, tag })
-    return `<${tag}>`
+    return openTag(marker)
   }
   let html = ''
   let level = top
@@ -99,7 +107,7 @@ function placeItem(open: Level[], indent: number, tag: Level['tag']): string {
   }
   html += '</li>'
   if (level.tag !== tag) {
-    html += `</${level.tag}><${tag}>`
+    html += `</${level.tag}>${openTag(marker)}`
     level.tag = tag
   }
   return html
@@ -115,8 +123,7 @@ function renderList(lines: string[]): string {
       html += `<br>${inline(line.trim())}`
       continue
     }
-    const tag = /^[-*]/.test(item[2] ?? '') ? 'ul' : 'ol'
-    html += placeItem(open, columns(item[1] ?? ''), tag)
+    html += placeItem(open, columns(item[1] ?? ''), item[2] ?? '-')
     html += `<li>${inline(item[3] ?? '')}`
   }
   return html + open.reduceRight((end, { tag }) => `${end}</li></${tag}>`, '')
