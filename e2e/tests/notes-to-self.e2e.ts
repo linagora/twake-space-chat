@@ -21,10 +21,14 @@ test('My notes (you) opens the same room each time, with the message sent, at th
     timeout: 30_000
   })
   await screen.getByTestId('create-my-notes').click()
-  await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
-  await screen.getByTestId('composer-input').fill(note)
-  await screen.getByTestId('composer-send').click()
-  await expect(screen.getByTestId('timeline').getByText(note)).toBeVisible({
+  await expect(screen.getByTestId('timeline').first()).toBeVisible({
+    timeout: 30_000
+  })
+  await screen.getByTestId('composer-input').first().fill(note)
+  await screen.getByTestId('composer-send').first().click()
+  await expect(
+    screen.getByTestId('timeline').first().getByText(note)
+  ).toBeVisible({
     timeout: 30_000
   })
 
@@ -33,7 +37,9 @@ test('My notes (you) opens the same room each time, with the message sent, at th
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-my-notes').click()
-  await expect(screen.getByTestId('timeline').getByText(note)).toBeVisible({
+  await expect(
+    screen.getByTestId('timeline').first().getByText(note)
+  ).toBeVisible({
     timeout: 30_000
   })
 
