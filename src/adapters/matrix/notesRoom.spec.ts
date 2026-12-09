@@ -255,6 +255,20 @@ describe('saveNotesRoom, the server refuses', () => {
     expect(setAccountData).not.toHaveBeenCalled()
   })
 
+  it('fails and makes no room when the server errors on the old room (500 is not gone)', async () => {
+    const { client, createRoom, getStateEvent } = setup({
+      pointer: '!old:twake.app'
+    })
+    getStateEvent.mockRejectedValue(
+      new MatrixError({ errcode: 'M_UNKNOWN', error: 'boom' }, 500)
+    )
+
+    const result = await saveNotesRoom(client, OPTIONS)
+
+    expect(result.ok).toBe(false)
+    expect(createRoom).not.toHaveBeenCalled()
+  })
+
   it('fails with the error and writes no account data', async () => {
     const { client, createRoom, setAccountData } = setup()
     createRoom.mockRejectedValue(
@@ -377,6 +391,21 @@ describe('saveNotesRoom, one notes room only', () => {
     expect(setAccountData).toHaveBeenCalledWith(ACCOUNT_DATA, {
       room_id: '!oldest:twake.app'
     })
+  })
+
+  it('skips a held room whose creation is not loaded, and makes a new notes room', async () => {
+    const { client, createRoom } = setup({
+      rooms: c => {
+        const room = new Room('!bare:twake.app', c, ME)
+        room.updateMyMembership('join')
+        return [room]
+      }
+    })
+
+    const result = await saveNotesRoom(client, OPTIONS)
+
+    expect(result).toEqual({ ok: true, roomId: '!notes:twake.app' })
+    expect(createRoom).toHaveBeenCalledTimes(1)
   })
 
   it('does not reuse a held room that is no notes room, or that the user left', async () => {
