@@ -4,7 +4,7 @@ import { Alert, useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import { offersAddContact } from '@/domain/conversationView'
 import { type BannerItem, BannerStack } from '@/ds/BannerStack/BannerStack'
-import { FloatingTop } from '@/ds/FloatingTop/FloatingTop'
+import { FloatingBars, FloatingTop } from '@/ds/FloatingTop/FloatingTop'
 
 import { contactNameOf } from './ContactBookAction'
 import { useAddContactMenuItem } from './DirectBanners'
@@ -24,8 +24,8 @@ import { useI18n } from './useI18n'
  * on in the direct message (PR #1379). Inside Twake Space the header goes under them all: no band
  * above the conversation, its side pane button floats over it (D135).
  * In a room, outside a call, all of it floats over the top of the list
- * (not framed, not in a call, feedback of 2026-12-09): the list scrolls under it and fades
- * out, `onHeight` tells how tall it is. The pinned messages are a pill of the
+ * (not framed, not in a call, feedback of 2026-12-09): the list scrolls under it,
+ * `onHeight` tells how tall it is. The pinned messages are a pill of the
  * header then (PinnedChip); under it only inside Twake Space, where the
  * header is unchanged, and never in the room's call.
  *
@@ -72,9 +72,9 @@ export function ChatPaneTop({
 }): ReactElement {
   const { t } = useI18n()
   const elsewhere = useConversationBanner(roomId)
-  const bars = (
+  const isFloating = !isFramed && !isInCall
+  const lower = (
     <>
-      {isFramed ? null : paneHeader}
       {privacyDialog}
       <BannerStack
         key={roomId}
@@ -105,15 +105,24 @@ export function ChatPaneTop({
         focusEventId={focusEventId}
         onClose={onCloseSearch}
       />
+    </>
+  )
+  if (isFloating) {
+    return (
+      <FloatingTop onHeight={onHeight}>
+        {paneHeader}
+        <FloatingBars>{lower}</FloatingBars>
+      </FloatingTop>
+    )
+  }
+  return (
+    <>
+      {isFramed ? null : paneHeader}
+      {lower}
       {/* Inside Twake Space no band above the conversation: the side pane
           button floats over it, under the bars (D135) */}
       {isFramed ? paneHeader : null}
     </>
-  )
-  return !isFramed && !isInCall ? (
-    <FloatingTop onHeight={onHeight}>{bars}</FloatingTop>
-  ) : (
-    bars
   )
 }
 

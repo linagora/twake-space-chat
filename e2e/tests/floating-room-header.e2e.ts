@@ -1,8 +1,9 @@
 // The header of a room floats (design team, feedback room, 2026-12-09): no
-// band and no border, the messages fade out under it with a mask, its
-// actions are one rounded group, and the pinned messages are a pill of its
-// line (pin icon + first line of the pin) in place of the banner; below the
-// md breakpoint just a pin button in the group. Written for the nightly run
+// band and no border, the list under it has no mask (D913), the title zone
+// is an opaque pill as wide as its content, its actions are one opaque
+// rounded group, and the pinned messages are an opaque pill of its line
+// (pin icon + first line of the pin) in place of the banner; below the md
+// breakpoint just a pin button in the group. Written for the nightly run
 // (D616).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
@@ -15,7 +16,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the header has no band, the list fades under it, the pinned pill sits in its line and opens the pins', async fixtures => {
+test('the header has no band, the list has no mask under it, the pills are opaque, the pinned pill sits in its line and opens the pins', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
   const name = `Floating header ${stamp}`
@@ -32,13 +33,26 @@ test('the header has no band, the list fades under it, the pinned pill sits in i
   // No banner under the header any more
   await expect(screen.getByTestId('pinned-banner')).toHaveCount(0)
 
-  // No solid band, no border; the list carries a mask
+  // No solid band, no border; the list carries no mask (D913)
   expect(
     await cssOf(fixtures, '[data-testid="pane-header"]', 'border-bottom-style')
   ).not.toBe('solid')
-  expect(
-    await cssOf(fixtures, '[data-testid="timeline"]', 'mask-image')
-  ).toContain('linear-gradient')
+  const mask = await cssOf(fixtures, '[data-testid="timeline"]', 'mask-image')
+  expect(mask === '' || mask === 'none').toBe(true)
+
+  // The three pills are opaque
+  for (const selector of [
+    '[data-testid="header-actions"]',
+    '[data-testid="pinned-chip"]'
+  ]) {
+    expect(alphaOf(await cssOf(fixtures, selector, 'background-color'))).toBe(1)
+  }
+  const pill = await titlePill(fixtures)
+  expect(alphaOf(pill!.background)).toBe(1)
+  expect(pill!.radius).toBeGreaterThanOrEqual(20)
+  // As wide as its content, well left of the actions pill on a wide screen
+  const { actions } = await headerBoxes(fixtures)
+  expect(pill!.right).toBeLessThan(actions!.x - 100)
 
   // The actions are one rounded group
   const group = screen.getByTestId('header-actions')
@@ -96,6 +110,34 @@ async function headerBoxes({ browser }: Fixtures) {
       actions: rect(
         header?.querySelector('[data-testid="header-actions"]') ?? null
       )
+    }
+  })
+}
+
+/** The alpha of a computed `rgb()` / `rgba()` colour. */
+function alphaOf(color: string): number {
+  const parts = /rgba?\(([^)]+)\)/.exec(color)?.[1]?.split(/[,/\s]+/)
+  const alpha = parts?.[3]
+  return alpha === undefined ? (parts ? 1 : 0) : Number(alpha)
+}
+
+/** The pill around the title: the nearest box above the name that paints. */
+async function titlePill({ browser }: Fixtures) {
+  return browser.evaluate(() => {
+    let node =
+      document.querySelector('[data-testid="pane-header"] h1')?.parentElement ??
+      null
+    while (
+      node &&
+      getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)'
+    )
+      node = node.parentElement
+    if (!node) return null
+    const style = getComputedStyle(node)
+    return {
+      background: style.backgroundColor,
+      radius: parseFloat(style.borderTopLeftRadius),
+      right: node.getBoundingClientRect().right
     }
   })
 }

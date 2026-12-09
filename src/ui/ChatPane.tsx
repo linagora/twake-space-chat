@@ -102,7 +102,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
   useAdoptOnOpen(roomId)
   const [problem, setProblem] = useState<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
-  // In a room the header floats over the list, which fades out under it
+  // In a room the header floats over the list, which scrolls under it
   const top = useFloatingHeader(isFramed, isInCall)
   // In a call of a channel, its chat goes to a thread of its own (D105); the
   // channel stays a press away

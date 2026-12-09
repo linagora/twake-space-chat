@@ -19,7 +19,6 @@ import { LiveStatus } from '../LiveStatus/LiveStatus'
 import { barShownOnScroll, showBarOnScroll } from '../scrollbarOnScroll'
 import { wallpaper } from '../wallpaper'
 import { type FloatingAction, FloatingButtons } from './FloatingButtons'
-import { BELOW_HEADER_PX, underHeader } from './underHeader'
 
 // A zoomed screen scrolls by fractions of a pixel; a reader a few pixels
 // above the last message still reads it
@@ -28,6 +27,9 @@ const AT_BOTTOM_PX = 16
 // Messages fade out over this height above the composer, instead of being cut
 // by a hard edge that reads as a line
 const EDGE_FADE_PX = 16
+
+// How far a message starts below a floating header, under its own height
+const BELOW_HEADER_PX = 16
 
 // On a phone the composer floats over the bottom of the timeline: its height
 // is set by the pane in this variable (`FloatingComposer`), 0 elsewhere
@@ -85,7 +87,8 @@ export interface TimelineProps {
   isCentered?: boolean
   /**
    * The height in px of a header that floats over the top of the list: the
-   * list starts below it, and its messages fade out under it (a room).
+   * list starts below it; the header draws a background behind its content
+   * alone, the messages show everywhere else (a room).
    */
   topInset?: number
   children: ReactNode
@@ -315,13 +318,6 @@ export function Timeline({
           ...barShownOnScroll,
           // The white bubbles of others stand out on it
           ...wallpaper(theme),
-          ...(topInset === undefined
-            ? {}
-            : underHeader(topInset, {
-                fade: `linear-gradient(to bottom, #000 calc(100% - ${String(EDGE_FADE_PX)}px), transparent)`,
-                floatingFade: `linear-gradient(to bottom, #000 calc(100% - ${COMPOSER_HEIGHT} - ${String(EDGE_FADE_PX)}px), transparent)`,
-                floats: FLOATS
-              })),
           // Inside Twake Space what scrolls keeps 16 px from the edges of the
           // frame, and the messages sit at its edge (D158). `&&`: a key of
           // its own beside the one of the wallpaper
