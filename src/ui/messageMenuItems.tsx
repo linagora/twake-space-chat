@@ -14,7 +14,7 @@ export function webLinkItems(
   t: Translate,
   actions: Pick<MessageActions, 'webLinks' | 'onCopyWebLink'>
 ): MessageToolbarMenuItem[] {
-  const { webLinks, onCopyWebLink } = actions
+  const { webLinks = [], onCopyWebLink } = actions
   const [only, ...others] = webLinks
   if (only === undefined) return []
   const base = {
@@ -27,7 +27,7 @@ export function webLinkItems(
       {
         ...base,
         onClick: () => {
-          onCopyWebLink(only)
+          onCopyWebLink?.(only)
         }
       }
     ]
@@ -43,7 +43,7 @@ export function webLinkItems(
           label: url,
           'data-testid': `message-copy-web-link-${String(index)}`,
           onClick: () => {
-            onCopyWebLink(url)
+            onCopyWebLink?.(url)
           }
         }))
       }

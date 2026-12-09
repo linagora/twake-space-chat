@@ -83,10 +83,10 @@ export interface MessageActions {
   /** Absent for a message without text. */
   onCopy?: () => void
   onCopyLink: () => void
-  /** The web addresses in the text; empty for an undecryptable message. */
-  webLinks: readonly string[]
+  /** The web addresses in the text; absent or empty: no « Copy link » item. */
+  webLinks?: readonly string[]
   /** Copies one of `webLinks` (« Copy link » of the menu). */
-  onCopyWebLink: (url: string) => void
+  onCopyWebLink?: (url: string) => void
   /** Only for a message with a file, where the app has Twake Drive. */
   onSaveToDrive?: () => void
   /** Only for a message with a file or media. */
