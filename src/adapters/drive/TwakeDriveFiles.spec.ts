@@ -172,6 +172,41 @@ describe('TwakeDriveFiles.saveFile', () => {
     expect(saved).toBe('holiday (3).png')
   })
 
+  it('numbers a dotfile after its whole name, not before it', async () => {
+    const stack = new FakeStack({ id: 'folder-1', files: ['.bashrc'] })
+
+    const saved = await new TwakeDriveFiles(stack.asStack()).saveFile(
+      photo('.bashrc')
+    )
+
+    expect(saved).toBe('.bashrc (2)')
+  })
+
+  it('numbers a one-letter name before its extension', async () => {
+    const stack = new FakeStack({ id: 'folder-1', files: ['a.txt'] })
+
+    const saved = await new TwakeDriveFiles(stack.asStack()).saveFile(
+      photo('a.txt')
+    )
+
+    expect(saved).toBe('a (2).txt')
+  })
+
+  it('still finds a free name at « (10) » when « (2) » to « (9) » are taken', async () => {
+    const taken = [
+      'holiday.png',
+      ...Array.from(
+        { length: 8 },
+        (_, index) => `holiday (${String(index + 2)}).png`
+      )
+    ]
+    const stack = new FakeStack({ id: 'folder-1', files: taken })
+
+    const saved = await new TwakeDriveFiles(stack.asStack()).saveFile(photo())
+
+    expect(saved).toBe('holiday (10).png')
+  })
+
   it('rejects when every name up to « (10) » is taken, instead of looping', async () => {
     const taken = [
       'holiday.png',
