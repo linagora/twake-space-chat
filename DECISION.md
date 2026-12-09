@@ -4433,7 +4433,29 @@ Clément: « Associate a meeting » opened the form of a new event, not a choice
 - **Order**: Twake Calendar with `PICK` and its manifest go out before Chat; until then « Pick from my calendar » ends in the toast.
 - `src/domain/meetingRecurrence.ts`, `meetingRule.ts`, `meetingDays.ts`, `meetingZone.ts`, `meetingRecurrenceContent.ts`, `src/adapters/calendar/TwakeCalendarScheduler.ts`, `src/ui/RoomMeetingAssociate.tsx`, `src/ui/usePickMeeting.tsx`; specs beside them, `e2e/tests/room-meetings.e2e.ts` (nightly).
 
-## DXXX. Copy a web link, and download to Twake Drive, from the message menu (asked by Clément, 2026-12-09)
+## D902. « All on the left » follows the Figma: name in bold, count and add button on the reactions, no time on hover (asked by Clément, 2026-12-09; updates D782 in that mode)
+
+Clément compared the flat rows with the Figma « left alignment » and asked to follow it on every point. Only the flat rows change (`bubbleAlign: 'left'`); the bubbles stay as they are.
+
+- **Name**: the author's name of a flat row is in bold (600) in the colour of the text, not the primary blue of the bubbles.
+- **Reactions**: a pill shows its count even for one person (« 😊 1 »); D782 keeps « 👍 » alone in the bubbles. After the pills, an « Add a reaction » pill with a smiley opens the emoji picker of the message (`MessageReactions`, shared by a message and an album).
+- **Time**: a following message of a group shows no time, not even on hover in the avatar column (the gutter time of the flat rows is gone); its pin and « edited » stay after the text. The first message keeps its time beside the name.
+- **Matrix spec** (D418): not concerned, display only.
+- `src/ds/MessageBubble/FlatRow.tsx`, `MessageParts.tsx`, `src/ds/ReactionChips/ReactionChips.tsx`, `src/ui/MessageReactions.tsx`, `src/ui/ReactionPickerPopover.tsx`; specs beside them, `e2e/tests/all-left-figma.e2e.ts` (nightly).
+
+## D903. « / » offers the app actions; a task by hand and by the assistant (asked by Clément, 2026-12-09; updates D837, D201, D164; builds on D901)
+
+Clément: « / » in the composer should also offer « Create a task », « Schedule a meeting », « Associate a meeting » and the other actions of the app; and both ways of making a task must be possible.
+
+- **« / »**: after the block formats, under the group label « Actions », before the bot commands: the items of the « + » (file from the computer, Drive, Poll, Schedule a meeting, each only where the « + » offers it), « Associate a meeting », « Create a task », « Create a task with the assistant ». Filtered as the formats (the label starts with the query, any case); never inside a code block, nor in the middle of a line. The room composer only for the last three; a thread composer offers the file and Drive.
+- **Same action as the other entry point**: picking takes the « /query » out, the rest of the text stays, and runs what the « + », the room info or the message menu runs. « Associate a meeting » opens the menu « Pick from my calendar » / « New meeting » under the field, offered as in the room info (Calendar in Chat, and the user may change the meetings of the room, D901). « Create a task » opens the form of Tasks with an empty draft, only with `TWAKE_TASKS_URL`.
+- **« Create a task with the assistant »**: only with an assistant, never inside Twake Space (D164), never in the room of the assistant, and only while the composer holds a text besides the « /query ». It asks the assistant for a task of that text as the message menu does (D201, the quote marked with its author, here the user), clears the composer as after a send, sends nothing to the room, and goes to the assistant room.
+- **Message menu** (updates D837, « in place of the request to the assistant »): with `TWAKE_TASKS_URL` and an assistant, both items: « Create a task » (the form, `message-create-task`) and « Create a task with the assistant » (`assistant-task`). The assistant alone: « Create a task » asks it, as before. Tasks alone, or inside Twake Space: the form alone.
+- **Test ids**: `slash-action-computer|drive|poll|meeting|associate-meeting|task|assistant-task` on each row.
+- **Matrix spec** (D418): not concerned.
+- `src/ds/Composer/slashActions.tsx`, `slashFormats.tsx`, `src/ui/useMessageActions.tsx`, `useCreateTask.tsx`, `RoomMeetingAssociate.tsx`, `MessageItem.tsx`; specs `Composer.slashActions.spec.tsx`, `ChatPane.slashActions.spec.tsx`, `CreateTask.spec.tsx`, e2e `e2e/tests/slash-actions.e2e.ts` (nightly).
+
+## D904. Copy a web link, and download to Twake Drive, from the message menu (asked by Clément, 2026-12-09)
 
 - **Copy link**: a message whose text holds web links (`extractLinks`) gets « Copy link » in its menu (« … » and right click); it copies the address, a submenu lists them when there are several. The item that copied the link to the message becomes « Copy message link », so no two items share a label.
 - **Download**: with Twake Drive (D36), « Download » of a file or an image opens a submenu « To Twake Drive » / « To my device ». Without Drive it stays one item that downloads to the device.

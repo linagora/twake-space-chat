@@ -33,6 +33,11 @@ export interface CreateTask {
    * open it). Same identity while nothing it reads changes.
    */
   actionFor: (message: Message) => ((event: MouseEvent) => void) | undefined
+  /**
+   * The same form with an empty draft (« / » of the composer); undefined
+   * without Twake Tasks.
+   */
+  onNew: ((event: MouseEvent) => void) | undefined
   /** The form of Tasks, open, and the link to it when a tab was refused. */
   dialog: ReactElement | null
 }
@@ -52,6 +57,9 @@ export interface CreateTask {
  * How it works: keeps the draft of the open dialog, built at the click, and
  * tracks the opening and the end, never the content of the message.
  *
+ * `onNew` opens the same form with an empty draft, for the « / » of the
+ * composer (D903).
+ *
  * Used by: useMessageActions (the timeline and the threads).
  */
 export function useCreateTask(roomId: string): CreateTask {
@@ -60,35 +68,49 @@ export function useCreateTask(roomId: string): CreateTask {
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<TaskDraft | null>(null)
   const tabOfTasks = useTabOfTasks()
+  const open = useCallback(
+    (event: MouseEvent, draftFor: () => TaskDraft): void => {
+      if (!twakeTasksUrl) return
+      app.tracking.trackUiAction({
+        name: 'task_form_opened',
+        input: inputOf(event)
+      })
+      const next = draftFor()
+      openInChat(
+        app.taskCreator,
+        () => {
+          setDraft(next)
+        },
+        () => {
+          tabOfTasks(twakeTasksUrl)
+        }
+      )
+    },
+    [app, tabOfTasks, twakeTasksUrl]
+  )
   const actionFor = useCallback(
     (message: Message) => {
       if (!twakeTasksUrl || !canBecomeTask(message)) return undefined
       return (event: MouseEvent): void => {
-        app.tracking.trackUiAction({
-          name: 'task_form_opened',
-          input: inputOf(event)
+        open(event, () => {
+          const rooms = queryClient.getQueryData(
+            roomListQuery(app, accountKey).queryKey
+          )
+          return draftOf(
+            message,
+            roomId,
+            rooms?.find(entry => entry.room.id === roomId)?.room.name
+          )
         })
-        const rooms = queryClient.getQueryData(
-          roomListQuery(app, accountKey).queryKey
-        )
-        const next = draftOf(
-          message,
-          roomId,
-          rooms?.find(entry => entry.room.id === roomId)?.room.name
-        )
-        openInChat(
-          app.taskCreator,
-          () => {
-            setDraft(next)
-          },
-          () => {
-            tabOfTasks(twakeTasksUrl)
-          }
-        )
       }
     },
-    [accountKey, app, queryClient, roomId, tabOfTasks, twakeTasksUrl]
+    [accountKey, app, open, queryClient, roomId, twakeTasksUrl]
   )
+  const onNew = twakeTasksUrl
+    ? (event: MouseEvent): void => {
+        open(event, () => ({ title: '', description: '' }))
+      }
+    : undefined
 
   const end = (outcome: TaskEnd = 'cancelled', task?: CreatedTask): void => {
     setDraft(null)
@@ -99,6 +121,7 @@ export function useCreateTask(roomId: string): CreateTask {
   }
   return {
     actionFor,
+    onNew,
     dialog: draft ? <TaskDialog draft={draft} onClose={end} /> : null
   }
 }

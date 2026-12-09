@@ -302,6 +302,8 @@
     "assistantActions": "What my assistant can do",
     "assistantEmail": "Send an e-mail",
     "assistantTask": "Create a task",
+    "assistantTaskWith": "Create a task with the assistant",
+    "slashActions": "Actions",
     "assistantMeeting": "Create a meeting",
     "forwardTitle": "Forward to…",
     "forwarded": "Forwarded to %{name}",

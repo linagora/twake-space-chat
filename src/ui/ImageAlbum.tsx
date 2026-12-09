@@ -9,7 +9,6 @@ import {
 } from '@/ds/AlbumGrid/AlbumGrid'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
-import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 
 import { AlbumCaption } from './AlbumCaption'
@@ -20,6 +19,7 @@ import {
   showsReaders,
   useSeenPlacement
 } from './MessageItem'
+import { MessageReactions } from './MessageReactions'
 import { TranslationMark, useMessageTranslation } from './MessageTranslation'
 import { PersonAvatar } from './PersonAvatar'
 import { albumToolbar } from './albumToolbar'
@@ -141,21 +141,9 @@ function AlbumTile({
       }
       reactions={
         actions && message.reactions.length > 0 ? (
-          <ReactionChips
-            reactions={message.reactions.map(reaction => ({
-              key: reaction.key,
-              count: reaction.count,
-              isOwn: reaction.ownReactionId !== null,
-              label: t('chat.reaction', {
-                emoji: reaction.key,
-                smart_count: reaction.count
-              }),
-              reactors: reaction.senders.map(sender => ({
-                id: sender.userId ?? sender.name,
-                name: sender.name
-              }))
-            }))}
-            onToggle={actions.onReact}
+          <MessageReactions
+            reactions={message.reactions}
+            onReact={actions.onReact}
           />
         ) : undefined
       }

@@ -17,6 +17,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { isEmbedded } from '@/app/embedSignIn'
+import { type AskedMessage } from '@/application/useCases/assistant'
 import { type Attachment } from '@/domain/attachment'
 import { type AssistantTask } from '@/domain/bot'
 import { findLocalCommand } from '@/domain/botCommand'
@@ -239,6 +240,14 @@ export function useMessageActions(
     stop: () => void
   }
   dialog: ReactElement
+  /**
+   * « Create a task with the assistant » from the composer (« / »): the text
+   * typed, with the user as its author; null where the assistant is not
+   * offered (none, its own room, Twake Space).
+   */
+  askTask: ((text: string) => void) | null
+  /** « Create a task » from the composer: an empty form; undefined without Tasks. */
+  onNewTask: ((event: MouseEvent) => void) | undefined
 } {
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
@@ -275,7 +284,11 @@ export function useMessageActions(
     hasAssistant && !isAssistantRoom && !isEmbedded()
       ? app.assistant.askAssistant
       : null
-  const { actionFor: createTaskFor, dialog: taskDialog } = useCreateTask(roomId)
+  const {
+    actionFor: createTaskFor,
+    onNew: onNewTask,
+    dialog: taskDialog
+  } = useCreateTask(roomId)
   const { data: saved } = useQuery(savedQuery(app, accountKey))
   // A string: the memo below changes only when the room changes what it
   // lets the Scribe do, not on every change of the room list
@@ -312,6 +325,20 @@ export function useMessageActions(
         )
     },
     [report, t]
+  )
+  // The request of a task (or an e-mail, a meeting) to the assistant, then
+  // the user goes to its room. Null where the assistant is not offered.
+  const askAbout = useCallback(
+    (message: AskedMessage, task?: AssistantTask): void => {
+      if (!askAssistant) return
+      void askAssistant(roomId, message, 'pointer', task).then(result => {
+        reportFailure(result)
+        if (!result.ok) return undefined
+        queryClient.setQueryData(assistantRoomKey(accountKey), result.roomId)
+        return navigate(`/rooms/${encodeURIComponent(result.roomId)}`)
+      })
+    },
+    [accountKey, askAssistant, navigate, queryClient, reportFailure, roomId]
   )
   const cancel = (): void => {
     setReplyTo(null)
@@ -590,8 +617,7 @@ export function useMessageActions(
           !askAssistant || message.undecryptable || message.notice
             ? undefined
             : (task?: AssistantTask) => {
-                void askAssistant(
-                  roomId,
+                askAbout(
                   {
                     senderId: message.senderId,
                     senderName: message.senderName,
@@ -600,17 +626,8 @@ export function useMessageActions(
                         ? (message.attachment?.name ?? '')
                         : message.text
                   },
-                  'pointer',
                   task
-                ).then(result => {
-                  reportFailure(result)
-                  if (!result.ok) return undefined
-                  queryClient.setQueryData(
-                    assistantRoomKey(accountKey),
-                    result.roomId
-                  )
-                  return navigate(`/rooms/${encodeURIComponent(result.roomId)}`)
-                })
+                )
               },
         onCreateTask: createTaskFor(message),
         onReport: message.isOwn
@@ -676,6 +693,7 @@ export function useMessageActions(
     autoTranslateText,
     canReply,
     askAssistant,
+    askAbout,
     canPin,
     canRedact,
     copyLink,
@@ -684,7 +702,6 @@ export function useMessageActions(
     createTaskFor,
     driveFiles,
     isScribeReady,
-    navigate,
     pinnedKey,
     queryClient,
     reportFailure,
@@ -767,6 +784,12 @@ export function useMessageActions(
 
   return {
     actionsFor,
+    askTask: askAssistant
+      ? (text: string): void => {
+          askAbout({ senderId: userId, senderName: userId, text }, 'task')
+        }
+      : null,
+    onNewTask,
     selection: {
       ids: selected,
       toggle: (id, isRange, ordered) => {
