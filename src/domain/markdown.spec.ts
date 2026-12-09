@@ -361,8 +361,6 @@ describe('markdownToHtml, nested lists', () => {
   })
 
   it('leaves a numbered list that starts at 1 without a start', () => {
-    expect(markdownToHtml('1. a\n2. b')).toBe(
-      '<ol><li>a</li><li>b</li></ol>'
-    )
+    expect(markdownToHtml('1. a\n2. b')).toBe('<ol><li>a</li><li>b</li></ol>')
   })
 })
