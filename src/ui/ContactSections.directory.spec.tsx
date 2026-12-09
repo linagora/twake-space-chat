@@ -18,6 +18,10 @@ import { TYPING_SETTLE_MS } from './queries'
  * page does search, and says « No contact matches. » only once ToM answered.
  */
 
+jest.mock('./AppFrame', () => ({
+  useOwnProfile: () => ({ name: 'Me', mxcUrl: null })
+}))
+
 jest.mock('react-router', () => ({
   useNavigate: () => jest.fn(),
   useLocation: () => ({ pathname: '/new', search: '', state: null, key: 'k' }),

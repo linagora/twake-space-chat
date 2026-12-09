@@ -65,6 +65,14 @@ export interface RoomManagement {
     userId: string,
     options?: { isEncrypted?: boolean }
   ): Promise<CreateRoomResult<RoomManagementError>>
+  /**
+   * The notes room of the user: the one of the account data if it is still
+   * there, else a new one, encrypted, alone, named and with the avatar given.
+   */
+  saveNotesRoom(options: {
+    name: string
+    avatarUrl: string | null
+  }): Promise<CreateRoomResult<RoomManagementError>>
   /** The direct conversation with this user if there is one, never a new one. */
   fetchDirectRoomId(userId: string): Promise<string | null>
   /**

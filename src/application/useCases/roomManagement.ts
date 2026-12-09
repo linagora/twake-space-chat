@@ -137,6 +137,27 @@ export function makeStartDirectChat({
     )
 }
 
+/** « My notes (you) »: opens the notes room, made once (the name and the avatar are the user's). */
+export type OpenMyNotes = (
+  options: { name: string; avatarUrl: string | null },
+  input: InputMethod
+) => Promise<CreateRoomResult<RoomManagementError>>
+
+export function makeOpenMyNotes({
+  roomManagement,
+  analytics
+}: Deps): OpenMyNotes {
+  return async (options, input) => {
+    const result = await roomManagement.saveNotesRoom(options)
+    analytics.track(
+      result.ok
+        ? { name: 'notes_room_opened', input }
+        : { name: 'notes_room_open_failed', errorCode: result.error }
+    )
+    return result
+  }
+}
+
 /** The person of a room of two and the conversation with them (PR #1379). */
 export type FetchConversationOf = (
   roomId: string

@@ -29,6 +29,10 @@ import { CreatePage } from './CreatePage'
  * hint under it.
  */
 
+jest.mock('./AppFrame', () => ({
+  useOwnProfile: () => ({ name: 'Me', mxcUrl: null })
+}))
+
 jest.mock('react-router', () => ({
   useNavigate: () => jest.fn(),
   useLocation: () => ({ pathname: '/new', search: '', state: null, key: 'k' }),

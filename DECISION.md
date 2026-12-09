@@ -1334,7 +1334,7 @@ without a reload.
   Flutter client. A browser refuses to ask its permission at load: the first
   click or key of the user in the app asks it (`NotificationsWatcher`), then
   the pusher is set. Refused, they stay off (the device saves the choice).
-  *Replaced by D908: a dialog asks on arrival; the device keeps the wish.*
+  *Replaced by D909: a dialog asks on arrival; the device keeps the wish.*
   The switch of the settings shows on only once the browser allows it. A
   device that saved `browser: false` before keeps it.
 - With the tab closed, an encrypted message shows « You have an encrypted
@@ -4509,8 +4509,19 @@ tell at a glance which actions go through an AI, and the menu must stay short.
   row, on hover (300 ms), press or arrow right, with the rules of `useSubmenu`.
 - **Matrix spec** (D418): not concerned, nothing goes to Matrix.
 - `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ds/MessageToolbar/Submenu.tsx`, `src/ui/MessageItem.tsx`.
+## D908. « My notes (you) »: a room of the user alone, typed in its `m.room.create`, found again through the account data (asked by Clément, 2026-12-09)
 
-## D908. Notifications are asked by a dialog on arrival, and a refusal gets the steps to undo it (asked by Clément, 2026-12-09; updates D71)
+Clément: a « My notes (you) » channel as in WhatsApp, through Matrix, the same on every device. ToM has no part in it: Matrix already syncs a room and the key backup its keys.
+
+- **Room**: the user alone, encrypted, preset `private_chat`, `m.room.create` typed `app.twake.chat.notes` (`Room.isNotes`). Its `m.room.name` (« My notes » in the language of the user) and `m.room.avatar` (the user's picture) are set at creation, so that every client shows them; the user may rename it.
+- **Found again**: the account data `app.twake.chat.notes_room` `{ room_id }`. Opening checks the room on the server, never in the sliding sync window it may be out of: its `m.room.create` must be of that type and the user's own `m.room.member` `join` (Synapse still answers the state to a user who left). Otherwise a new room is made and the account data points at it.
+- **Entry points**: the first row of `/new`, « My notes (you) » with the user's avatar; the room shows at the top of the room list, after the assistant room.
+- **One room only** (Clément, 2026-12-09): before creating, a joined notes room the client already holds is reused, the oldest first, and the account data points at it. Two devices opening it for the first time at the same moment still make two rooms: at the next open, the other notes rooms are left while empty (their loaded timeline goes back to their creation and holds no message), kept as soon as they hold a note; the first is pinned, a kept one stays in the list.
+- **Matrix spec** (D418): no MSC defines such a room (searched 2026-12-09); custom names under `app.twake.*`.
+- `src/adapters/matrix/notesRoom.ts`, `normalizeSlidingSyncRoom.ts`, `src/application/useCases/roomManagement.ts` (`openMyNotes`), `src/ui/CreatePage.tsx`, `RoomList.tsx`; specs beside them, `e2e/tests/notes-to-self.e2e.ts` (nightly).
+
+
+## D909. Notifications are asked by a dialog on arrival, and a refusal gets the steps to undo it (asked by Clément, 2026-12-09; updates D71)
 
 Clément: users of ng report no notifications. On ng, in 30 days, 6 of the 14
 answers to the permission are « denied » (`notification_device_changed`): the

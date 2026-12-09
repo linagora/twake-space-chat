@@ -21,6 +21,11 @@ import { Stack } from '@/ds/Stack/Stack'
 import { TintedIcon } from '@/ds/TintedIcon/TintedIcon'
 import { Campaign, Space } from '@/ds/icons'
 
+import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
+import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
+
+import { useOwnProfile } from './AppFrame'
+import { PersonAvatar } from './PersonAvatar'
 import { ContactSections } from './ContactSections'
 import { useChatApp } from './chatAppContext'
 import { createBase, createPath, type CreateKind } from './createPath'
@@ -81,6 +86,40 @@ function CreateKinds({ parent }: { parent?: string }): ReactElement {
         </ListItem>
       ))}
     </List>
+  )
+}
+
+/**
+ * « My notes (you) »: the room to message oneself, as a contact row with the
+ * own avatar. Pressing it opens the notes room, made on the first press.
+ * Used by: CreatePage.
+ */
+function MyNotesRow({
+  isPending,
+  onOpen
+}: {
+  isPending: boolean
+  onOpen: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  const { name, mxcUrl } = useOwnProfile()
+  return (
+    <ListRows hasAvatars>
+      <ListItem disablePadding>
+        <ListRowButton
+          data-testid="create-my-notes"
+          disabled={isPending}
+          onClick={onOpen}
+        >
+          <PersonAvatar
+            name={name}
+            mxcUrl={mxcUrl}
+            size={roomAvatarSize(0, false)}
+          />
+          <ListItemText primary={t('create.myNotes')} />
+        </ListRowButton>
+      </ListItem>
+    </ListRows>
   )
 }
 
@@ -179,6 +218,20 @@ export function CreatePage(): ReactElement {
       void navigate(`/rooms/${encodeURIComponent(roomId)}`, { replace: true })
     }
   })
+  const { mxcUrl } = useOwnProfile()
+  const openNotes = useMutation({
+    mutationFn: async () => {
+      const result = await app.rooms.openMyNotes(
+        { name: t('create.myNotesName'), avatarUrl: mxcUrl },
+        'pointer'
+      )
+      if (!result.ok) throw new Error(result.error)
+      return result.roomId
+    },
+    onSuccess: roomId => {
+      void navigate(`/rooms/${encodeURIComponent(roomId)}`, { replace: true })
+    }
+  })
 
   return (
     <Stack grow data-testid="create-hub">
@@ -202,6 +255,11 @@ export function CreatePage(): ReactElement {
       {open.isError ? (
         <OpenError message={open.error.message} userId={open.variables} />
       ) : null}
+      {openNotes.isError ? (
+        <Alert severity="error" role="alert" data-testid="notes-open-error">
+          {t('contacts.openFailed')}
+        </Alert>
+      ) : null}
       <Stack paddingX={2} paddingY={1}>
         <SearchField
           size="small"
@@ -220,6 +278,14 @@ export function CreatePage(): ReactElement {
       </Stack>
       <Stack grow scroll>
         {needle === '' ? <CreateKinds parent={parent} /> : null}
+        {needle === '' ? (
+          <MyNotesRow
+            isPending={openNotes.isPending}
+            onOpen={() => {
+              openNotes.mutate()
+            }}
+          />
+        ) : null}
         <ContactSections
           contacts={shown}
           recent={recent}

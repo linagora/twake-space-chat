@@ -124,6 +124,38 @@ describe('normalizeSlidingSyncRoom', () => {
     ).toBeUndefined()
   })
 
+  it('maps a room created as the notes of the user, and keeps it between responses', () => {
+    const first = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      makeRoomData({
+        required_state: [
+          makeStateEvent('m.room.create', { type: 'app.twake.chat.notes' })
+        ]
+      })
+    )
+    const next = normalizeSlidingSyncRoom(ROOM_ID, { name: 'My notes' }, first)
+
+    expect(first.room.isNotes).toBe(true)
+    expect(first.room.isSpace).toBe(false)
+    expect(next.room.isNotes).toBe(true)
+  })
+
+  it('leaves isNotes absent on any other room', () => {
+    const voice = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      makeRoomData({
+        required_state: [
+          makeStateEvent('m.room.create', { type: 'app.twake.chat.voice_room' })
+        ]
+      })
+    )
+
+    expect('isNotes' in voice.room).toBe(false)
+    expect(
+      'isNotes' in normalizeSlidingSyncRoom(ROOM_ID, makeRoomData()).room
+    ).toBe(false)
+  })
+
   it('dates the room by its m.room.create, and keeps it between responses', () => {
     const create = {
       ...makeStateEvent('m.room.create', {}),

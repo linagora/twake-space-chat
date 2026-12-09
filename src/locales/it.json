@@ -624,6 +624,8 @@
       "addressTaken": "Questo indirizzo è già in uso: scegline un altro."
     },
     "hub": "Crea",
+    "myNotes": "Le mie note (tu)",
+    "myNotesName": "Le mie note",
     "noContacts": {
       "title": "Ancora nessun contatto"
     },

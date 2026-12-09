@@ -100,6 +100,9 @@ export interface RoomNotificationPrefsContent {
   rooms: Record<string, unknown>
 }
 
+/** Account data. `{ room_id }` of the notes room of the user, found again on every device. Read by: notesRoom. */
+export const NOTES_ROOM_ACCOUNT_DATA = 'app.twake.chat.notes_room'
+
 /** Account data. The rooms the user left (D76). */
 export const ARCHIVE_TYPE = 'app.twake.chat.archived_rooms'
 export interface ArchiveContent {
@@ -194,6 +197,9 @@ export const BOT_COMMANDS_TYPE = 'org.matrix.msc4332.commands'
 
 /** The `type` of the `m.room.create` of a voice room (D61). */
 export const VOICE_ROOM_TYPE = 'app.twake.chat.voice_room'
+
+/** The `type` of the `m.room.create` of the notes room of the user, alone in it (« My notes (you) »). Read by: notesRoom. */
+export const NOTES_ROOM_TYPE = 'app.twake.chat.notes'
 
 /** The `type` of the `m.room.create` of a Broadcast (D90). Read by: ToM. */
 export const PAGE_ROOM_TYPE = 'app.twake.chat.page'

@@ -42,6 +42,7 @@ declare module 'matrix-js-sdk/lib/@types/event' {
     'app.twake.chat.archived_rooms': ArchiveContent
     'app.twake.chat.analytics_consent': AnalyticsConsentContent
     'app.twake.chat.direct_migrated': DirectMigratedContent
+    'app.twake.chat.notes_room': { room_id: string }
   }
 
   interface StateEvents {
