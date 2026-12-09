@@ -128,25 +128,17 @@ describe('ChatPane', () => {
       )
     })
 
-    // Emil audit, 2026-12-03 (layout-shift): the ids of the pins are in the
-    // state of the room, so the banner holds its place as soon as the
-    // messages show, before the pinned messages are fetched
-    describe('the pinned banner while the pins are being fetched', () => {
+    // Emil audit, 2026-12-03 (layout-shift): the banner held its place under
+    // the header while the pins were fetched. The header now floats over the
+    // conversation (2026-12-09), the pill takes none of its height: nothing
+    // to reserve, and no banner (or placeholder of it) while the pins load
+    describe('the pinned pill while the pins are being fetched', () => {
       const said = aMessage({ id: '$said', text: 'the agenda' })
       const other = aMessage({ id: '$other', text: 'hello there' })
-
-      it('is already there once the messages show, when the room has pins', async () => {
-        renderPane({
-          room: channel(),
-          info: anInfo(),
-          messages: [said, other],
-          pinnedIds: ['$said'],
-          isPinsPending: true
+      const pillIn = (): HTMLElement | null =>
+        within(screen.getByTestId('pane-header')).queryByRole('button', {
+          name: /chat\.pinned/
         })
-
-        await screen.findByText('hello there')
-        expect(screen.getByTestId('pinned-banner')).toBeTruthy()
-      })
 
       it('reserves nothing when the room has no pins', async () => {
         renderPane({
@@ -157,6 +149,7 @@ describe('ChatPane', () => {
         })
 
         await screen.findByText('hello there')
+        expect(pillIn()).toBeNull()
         expect(screen.queryByTestId('pinned-banner')).toBeNull()
       })
 
@@ -170,7 +163,7 @@ describe('ChatPane', () => {
 
         await screen.findByText('hello there')
         await waitFor(() => {
-          expect(screen.queryByTestId('pinned-banner')).toBeNull()
+          expect(pillIn()).toBeNull()
         })
       })
     })

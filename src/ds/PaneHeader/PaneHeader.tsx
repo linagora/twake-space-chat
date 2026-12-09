@@ -53,6 +53,12 @@ export interface PaneHeaderProps {
    */
   isFloating?: boolean
   /**
+   * The header floats over what scrolls under it (a room): no background, no
+   * border; only what it holds takes the pointer, the rest lets it through to
+   * the messages beneath.
+   */
+  isTransparent?: boolean
+  /**
    * The avatar, the title and the subtitle open the details of the view
    * (the info of a room); `titleActionLabel` says what a press does.
    */
@@ -83,6 +89,7 @@ export function PaneHeader({
   focusKey,
   isTitleHidden = false,
   isFloating = false,
+  isTransparent = false,
   onTitleClick,
   isBarClickable = false,
   titleActionLabel,
@@ -128,15 +135,31 @@ export function PaneHeader({
           ? { justifyContent: 'flex-end', pt: 1 }
           : {
               height: PANE_HEADER_HEIGHT[isDense ? 'compact' : 'comfortable'],
-              backgroundColor: 'background.paper',
-              borderBottom: 1,
-              borderColor: 'divider'
+              ...(isTransparent
+                ? {
+                    pointerEvents: 'none',
+                    '& button, & a, & [role=button]': { pointerEvents: 'auto' }
+                  }
+                : {
+                    backgroundColor: 'background.paper',
+                    borderBottom: 1,
+                    borderColor: 'divider'
+                  })
             })
       }}
     >
       {navigation}
-      {/* Takes the row up to the actions; what it holds may be narrower */}
-      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}>
+      {/* Takes the row up to the actions; what it holds may be narrower. In
+          a floating header the title keeps ~96 px beside its avatar: the pill
+          of the pin, with a basis of its own, is what gives way */}
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: isTransparent ? 152 : 0,
+          display: 'flex',
+          alignItems: 'center'
+        }}
+      >
         <Box
           sx={{
             minWidth: 0,

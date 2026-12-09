@@ -22,10 +22,10 @@ import { MessageRun } from './MessageRun'
 import { MessageSelectionBar } from './MessageSelectionBar'
 import { TimelineHead, useJumpToLatest } from './TimelineHead'
 import { useIsCallInRoom } from './calls/callPlacement'
-import { describeError } from './describeError'
-import { showToast } from './toasts'
+import { showDateJumpFailed } from './showDateJumpFailed'
 import { useAnnouncement } from './useAnnouncement'
 import { useConversationRoom } from './useConversationRoom'
+import { useFloatingHeader } from './useFloatingHeader'
 import { useI18n } from './useI18n'
 import { useIdentityLines } from './useIdentityLines'
 import { useJumpToMention } from './useJumpToMention'
@@ -102,6 +102,8 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
   useAdoptOnOpen(roomId)
   const [problem, setProblem] = useState<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
+  // In a room the header floats over the list, which fades out under it
+  const top = useFloatingHeader(isFramed, isInCall)
   // In a call of a channel, its chat goes to a thread of its own (D105); the
   // channel stays a press away
   const callThread = useCallThread(isInCall, room, isEmbedded)
@@ -133,11 +135,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
     onAnchor: setAnchor,
     isJumping: room.isJumping,
     onDateJumpFailed: () => {
-      showToast({
-        message: describeError(t, 'request_failed'),
-        isError: true,
-        testId: 'date-jump-failed'
-      })
+      showDateJumpFailed(t)
     },
     scroller,
     shown: room.shown
@@ -205,6 +203,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
       isEmbedded={isEmbedded}
       isInCall={isInCall}
       isListFolded={props.isListFolded}
+      onShowPins={props.onShowPins}
       onToggleList={props.onToggleList}
       isAssistantRoom={assistant.isAssistantRoom}
       hasAssistant={assistant.hasAssistant}
@@ -256,6 +255,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             onCloseSearch={highlight.clearLink}
             hasPins={room.view?.info.hasPins === true}
             onShowPins={props.onShowPins}
+            onHeight={top.setHeight}
           />
         }
       >
@@ -281,6 +281,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
           label={t('chat.timeline')}
           announcement={announcement}
           isCentered={room.isLanding}
+          {...(top.isFloating && { topInset: top.height })}
           scroller={scroller}
           atBottom={history.atBottom}
           isHidden={callThread.isCovered}

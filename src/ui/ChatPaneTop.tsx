@@ -4,6 +4,7 @@ import { Alert, useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import { offersAddContact } from '@/domain/conversationView'
 import { type BannerItem, BannerStack } from '@/ds/BannerStack/BannerStack'
+import { FloatingTop } from '@/ds/FloatingTop/FloatingTop'
 
 import { contactNameOf } from './ContactBookAction'
 import { useAddContactMenuItem } from './DirectBanners'
@@ -18,11 +19,15 @@ import { useI18n } from './useI18n'
 
 /**
  * Above the conversation, under its header: the bar of notices (D356), the
- * pinned messages (left out while the user is in the room's call), the
  * ongoing call, an unread thread, a problem, the search
  * of the room. In an old group of two, the notice that the conversation goes
  * on in the direct message (PR #1379). Inside Twake Space the header goes under them all: no band
  * above the conversation, its side pane button floats over it (D135).
+ * In a room, outside a call, all of it floats over the top of the list
+ * (not framed, not in a call, feedback of 2026-12-09): the list scrolls under it and fades
+ * out, `onHeight` tells how tall it is. The pinned messages are a pill of the
+ * header then (PinnedChip); under it only inside Twake Space, where the
+ * header is unchanged, and never in the room's call.
  *
  * Used by: ChatPane (`above` of its CallLayout).
  */
@@ -40,7 +45,8 @@ export function ChatPaneTop({
   focusEventId,
   onCloseSearch,
   hasPins,
-  onShowPins
+  onShowPins,
+  onHeight
 }: {
   roomId: string
   paneHeader: ReactElement
@@ -61,10 +67,12 @@ export function ChatPaneTop({
   /** The room has pins: the banner holds its place while they are fetched. */
   hasPins: boolean
   onShowPins?: (() => void) | undefined
+  /** The height of what floats. */
+  onHeight: (height: number) => void
 }): ReactElement {
   const { t } = useI18n()
   const elsewhere = useConversationBanner(roomId)
-  return (
+  const bars = (
     <>
       {isFramed ? null : paneHeader}
       {privacyDialog}
@@ -75,7 +83,7 @@ export function ChatPaneTop({
         nextLabel={t('chat.noticeNext')}
         closeLabel={t('common.close')}
       />
-      {isInCall ? null : (
+      {isInCall || !isFramed ? null : (
         <PinnedBar roomId={roomId} hasPins={hasPins} onShowAll={onShowPins} />
       )}
       <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
@@ -101,6 +109,11 @@ export function ChatPaneTop({
           button floats over it, under the bars (D135) */}
       {isFramed ? paneHeader : null}
     </>
+  )
+  return !isFramed && !isInCall ? (
+    <FloatingTop onHeight={onHeight}>{bars}</FloatingTop>
+  ) : (
+    bars
   )
 }
 
