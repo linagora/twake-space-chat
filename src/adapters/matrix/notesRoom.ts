@@ -15,19 +15,43 @@ function isGone(error: unknown): boolean {
   )
 }
 
-/** The room of the account data, if the server still shows it as a notes room. */
-async function findNotesRoom(client: MatrixClient): Promise<string | null> {
-  const content: { room_id?: unknown } | undefined = client
+/** The id the account data points at, if it holds one. */
+function pointedRoomId(client: MatrixClient): string | null {
+  const roomId = client
     .getAccountData(NOTES_ROOM_ACCOUNT_DATA)
-    ?.getContent<{ room_id?: unknown }>()
-  const roomId = content?.room_id
-  if (typeof roomId !== 'string' || !roomId) return null
+    ?.getContent<{ room_id?: unknown }>().room_id
+  return typeof roomId === 'string' && roomId !== '' ? roomId : null
+}
+
+/**
+ * The room is a notes room the user is still in. Asked of the server: the
+ * room may be out of the sliding sync window.
+ */
+async function isMyNotesRoom(
+  client: MatrixClient,
+  roomId: string
+): Promise<boolean> {
+  const create = await client.getStateEvent(roomId, 'm.room.create', '')
+  if (create.type !== NOTES_ROOM_TYPE) return false
+  // Synapse still shows the state to a user who left: their own
+  // membership says whether the room is still theirs
+  const member = await client.getStateEvent(
+    roomId,
+    'm.room.member',
+    client.getSafeUserId()
+  )
+  return member.membership === 'join'
+}
+
+/** The room of the account data, if it is still the user's notes room. */
+async function findNotesRoom(client: MatrixClient): Promise<string | null> {
+  const roomId = pointedRoomId(client)
+  if (roomId === null) return null
   try {
-    // Asked of the server: the room may be out of the sliding sync window
-    const create = await client.getStateEvent(roomId, 'm.room.create', '')
-    return create.type === NOTES_ROOM_TYPE ? roomId : null
+    return (await isMyNotesRoom(client, roomId)) ? roomId : null
   } catch (error) {
-    // Left or gone: the server refuses its state; a new room takes its place
+    // Gone, or never joined: the server refuses its state; a new room
+    // takes its place
     if (isGone(error)) return null
     throw error
   }
