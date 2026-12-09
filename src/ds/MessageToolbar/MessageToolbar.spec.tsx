@@ -904,3 +904,188 @@ describe('MessageToolbarMenu, with reduced transparency', () => {
     expect(backgrounds.at(-1)).not.toMatch(/rgba|\/\s*0?\.\d|alpha|color-mix/)
   })
 })
+
+// Clément, 2026-12-09: the menu of a message has one « AI » item; it opens a
+// submenu whose row « Translate » opens a second one with the languages. A row
+// of a submenu may so carry a submenu of its own: by press or arrow right,
+// arrow left / Escape step back one level, a pick closes the whole menu.
+describe('MessageToolbarMenu, a row of a submenu with a submenu of its own', () => {
+  const renderNested = (
+    onClose: () => void = jest.fn(),
+    onFrench: () => void = jest.fn()
+  ): void => {
+    const anchor = document.createElement('button')
+    document.body.append(anchor)
+    renderWithTheme(
+      <MessageToolbarMenu
+        anchor={anchor}
+        placement="below"
+        onClose={onClose}
+        items={[
+          { label: 'Reply', icon: null, onClick: jest.fn() },
+          {
+            label: 'AI',
+            icon: null,
+            onClick: jest.fn(),
+            submenu: {
+              label: 'AI actions',
+              rows: [
+                {
+                  key: 'translate',
+                  label: 'Translate',
+                  avatar: <svg data-testid="row-icon" aria-hidden="true" />,
+                  onClick: jest.fn(),
+                  submenu: {
+                    label: 'Languages',
+                    rows: [
+                      { key: 'fr', label: 'French', onClick: onFrench },
+                      { key: 'en', label: 'English', onClick: jest.fn() }
+                    ]
+                  }
+                },
+                { key: 'ask', label: 'Ask assistant', onClick: jest.fn() }
+              ]
+            }
+          }
+        ]}
+      />
+    )
+  }
+
+  /** The menu open down to the row « Translate », the keyboard on it. */
+  const openAi = async (): Promise<HTMLElement> => {
+    const ai = screen.getByRole('menuitem', { name: 'AI' })
+    ai.focus()
+    fireEvent.keyDown(ai, { key: 'ArrowRight' })
+    const translate = await screen.findByRole('menuitem', { name: 'Translate' })
+    await waitFor(() => {
+      expect(document.activeElement).toBe(translate)
+    })
+    return translate
+  }
+
+  it('keeps its languages away until the row is opened', async () => {
+    renderNested()
+    await openAi()
+
+    expect(screen.queryByRole('menuitem', { name: 'French' })).toBeNull()
+  })
+
+  it('opens its own submenu on a press, the keyboard on its first row', async () => {
+    const onClose = jest.fn()
+    renderNested(onClose)
+    const translate = await openAi()
+
+    fireEvent.click(translate)
+
+    const french = await screen.findByRole('menuitem', { name: 'French' })
+    await waitFor(() => {
+      expect(document.activeElement).toBe(french)
+    })
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('opens its own submenu on arrow right, the keyboard on its first row', async () => {
+    renderNested()
+    const translate = await openAi()
+
+    fireEvent.keyDown(translate, { key: 'ArrowRight' })
+
+    const french = await screen.findByRole('menuitem', { name: 'French' })
+    await waitFor(() => {
+      expect(document.activeElement).toBe(french)
+    })
+  })
+
+  it('arrow left goes back one level only: the languages close, the AI rows stay', async () => {
+    const onClose = jest.fn()
+    renderNested(onClose)
+    const translate = await openAi()
+    fireEvent.keyDown(translate, { key: 'ArrowRight' })
+    const french = await screen.findByRole('menuitem', { name: 'French' })
+
+    fireEvent.keyDown(french, { key: 'ArrowLeft' })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('menuitem', { name: 'French' })).toBeNull()
+    })
+    expect(screen.getByRole('menuitem', { name: 'Ask assistant' })).toBeTruthy()
+    await waitFor(() => {
+      expect(document.activeElement).toBe(translate)
+    })
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('Escape goes back one level only: the languages close, the AI rows and the menu stay', async () => {
+    const onClose = jest.fn()
+    renderNested(onClose)
+    const translate = await openAi()
+    fireEvent.keyDown(translate, { key: 'ArrowRight' })
+    const french = await screen.findByRole('menuitem', { name: 'French' })
+
+    fireEvent.keyDown(french, { key: 'Escape' })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('menuitem', { name: 'French' })).toBeNull()
+    })
+    expect(screen.getByRole('menuitem', { name: 'Translate' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Reply' })).toBeTruthy()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('a second Escape closes the AI rows, the menu still stays', async () => {
+    const onClose = jest.fn()
+    renderNested(onClose)
+    const translate = await openAi()
+    fireEvent.keyDown(translate, { key: 'ArrowRight' })
+    fireEvent.keyDown(await screen.findByRole('menuitem', { name: 'French' }), {
+      key: 'Escape'
+    })
+    await waitFor(() => {
+      expect(screen.queryByRole('menuitem', { name: 'French' })).toBeNull()
+    })
+
+    fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Translate' }), {
+      key: 'Escape'
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('menuitem', { name: 'Translate' })).toBeNull()
+    })
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('picking a nested row runs it and closes the whole menu', async () => {
+    const onClose = jest.fn()
+    const onFrench = jest.fn()
+    renderNested(onClose, onFrench)
+    const translate = await openAi()
+    fireEvent.keyDown(translate, { key: 'ArrowRight' })
+
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'French' }))
+
+    expect(onFrench).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('a row without a submenu still runs and closes the menu at once', async () => {
+    const onClose = jest.fn()
+    renderNested(onClose)
+    await openAi()
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Ask assistant' }))
+
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('draws the icon of a row with a submenu', async () => {
+    renderNested()
+    await openAi()
+
+    expect(
+      within(screen.getByRole('menuitem', { name: 'Translate' })).getByTestId(
+        'row-icon'
+      )
+    ).toBeTruthy()
+  })
+})

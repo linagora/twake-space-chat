@@ -75,10 +75,11 @@ import {
   MessageToolbar,
   MessageToolbarMenu,
   type MessageToolbarAction,
-  type MessageToolbarMenuItem,
-  type MessageToolbarSubmenuRow
+  type MessageToolbarMenuItem
 } from '@/ds/MessageToolbar/MessageToolbar'
+import { type MessageToolbarSubmenuRow } from '@/ds/MessageToolbar/Submenu'
 import { Notice } from '@/ds/Notice/Notice'
+import { PrimaryIcon } from '@/ds/PrimaryIcon/PrimaryIcon'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { RichText } from '@/ds/RichText/RichText'
 import { SeenBy } from '@/ds/SeenBy/SeenBy'
@@ -211,6 +212,41 @@ function translateItems(
           onClick: () => {
             onTranslate(prompt)
           }
+        }))
+      }
+    }
+  ]
+}
+
+/**
+ * The one « AI » item of the menu of a message (D903): its submenu holds the
+ * AI actions offered (Translate with Scribe and its languages, the assistant),
+ * each with its icon in the primary blue. Nothing when none is offered.
+ */
+function aiItem(
+  t: Translate,
+  entries: readonly MessageToolbarMenuItem[]
+): MessageToolbarMenuItem[] {
+  if (entries.length === 0) return []
+  return [
+    {
+      label: t('chat.aiSection'),
+      icon: (
+        <PrimaryIcon>
+          <Icon icon={Assistant} size={16} />
+        </PrimaryIcon>
+      ),
+      'data-testid': 'message-ai',
+      onClick: () => undefined,
+      submenu: {
+        label: t('chat.aiSection'),
+        rows: entries.map(entry => ({
+          key: entry['data-testid'] ?? entry.label,
+          label: entry.label,
+          avatar: <PrimaryIcon>{entry.icon}</PrimaryIcon>,
+          'data-testid': entry['data-testid'],
+          onClick: entry.onClick,
+          submenu: entry.submenu
         }))
       }
     }
@@ -361,8 +397,8 @@ export function MessageToolbarFor({
     (() => {
       ask(task)
     })
-  // With Twake Tasks, its form comes first (ToM-Private#13); with an
-  // assistant too, its request is a second item of its own (2026-12-09)
+  // With Twake Tasks too, the assistant's task request is an item of its own
+  // (2026-12-09); the Tasks form is in the main menu (ToM-Private#13)
   const assistantItems: MessageToolbarMenuItem[] = [
     ...item(
       t('chat.askAssistant'),
@@ -375,12 +411,6 @@ export function MessageToolbarFor({
       Email,
       'assistant-email',
       asking('email')
-    ),
-    ...item(
-      t('chat.assistantTask'),
-      Task,
-      'message-create-task',
-      actions.onCreateTask
     ),
     ...item(
       t(actions.onCreateTask ? 'chat.assistantTaskWith' : 'chat.assistantTask'),
@@ -396,9 +426,8 @@ export function MessageToolbarFor({
     )
   ]
 
-  // What happens in the chat first, then the AI (the Scribe, the assistant),
-  // then the message
-  // itself, what takes it away last (design review V3, item 4)
+  // What happens in the chat first, then the AI item (the Scribe, the
+  // assistant), then the message itself, what takes it away last (design review V3, item 4)
   const sections: MessageToolbarMenuItem[][] = [
     [
       ...item(t('chat.reply'), Reply, 'message-reply', actions.onReply),
@@ -417,7 +446,14 @@ export function MessageToolbarFor({
       ),
       ...item(t('chat.forward'), Forward, 'message-forward', actions.onForward),
       ...downloadItems(t, actions),
-      ...item(t('chat.select'), Check, 'message-select', actions.onSelect)
+      ...item(t('chat.select'), Check, 'message-select', actions.onSelect),
+      // Twake Tasks form: a plain item, not an AI action (D903)
+      ...item(
+        t('chat.assistantTask'),
+        Task,
+        'message-create-task',
+        actions.onCreateTask
+      )
     ],
     [
       ...item(
@@ -436,7 +472,7 @@ export function MessageToolbarFor({
       ),
       ...item(t('chat.edit'), Pen, 'message-edit', actions.onEdit)
     ],
-    [...translateItems(t, onTranslate), ...assistantItems],
+    aiItem(t, [...translateItems(t, onTranslate), ...assistantItems]),
     [
       ...webLinkItems(t, actions),
       ...item(

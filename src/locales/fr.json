@@ -260,6 +260,7 @@
     "downloadToDevice": "Sur mon appareil",
     "savedToDrive": "Enregistré dans Twake Drive",
     "saveToDriveFailed": "Échec de l'enregistrement dans Twake Drive",
+    "aiSection": "IA",
     "linkCopied": "Lien copié",
     "expandCode": "Agrandir le bloc de code",
     "codeBlock": "Bloc de code",
