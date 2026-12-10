@@ -210,7 +210,9 @@ describe('a link to a task of Twake Tasks in the conversation', () => {
       ]
     })
 
-    await waitFor(() => expect(cards()).toHaveLength(2))
+    await waitFor(() => {
+      expect(cards()).toHaveLength(2)
+    })
     expect(reader?.asked).toHaveLength(1)
   })
 
@@ -241,7 +243,9 @@ describe('what the card never does', () => {
   it('leaves the link a plain link when the task is not found or not visible', async () => {
     renderMessage({ tasks: {} })
 
-    await waitFor(() => expect(screen.getByText(/Please look at/)).toBeTruthy())
+    await waitFor(() => {
+      expect(screen.getByText(/Please look at/)).toBeTruthy()
+    })
     await settle()
     expect(cards()).toHaveLength(0)
     expect(
@@ -254,7 +258,9 @@ describe('what the card never does', () => {
     reader.fails = true
     renderMessage({ reader })
 
-    await waitFor(() => expect(reader.asked.length).toBeGreaterThan(0))
+    await waitFor(() => {
+      expect(reader.asked.length).toBeGreaterThan(0)
+    })
     await settle()
     expect(cards()).toHaveLength(0)
     expect(screen.getByText(/Please look at/)).toBeTruthy()
@@ -313,7 +319,9 @@ describe('several links to tasks in one message', () => {
       text: `${linkOf('b1', 'A-2')} then ${linkOf('b1', 'A-1')}`
     })
 
-    await waitFor(() => expect(cards()).toHaveLength(2))
+    await waitFor(() => {
+      expect(cards()).toHaveLength(2)
+    })
     expect(
       cards().map(shown => within(shown).getByText(/Task A-\d/).textContent)
     ).toEqual(['Task A-2', 'Task A-1'])
@@ -327,7 +335,9 @@ describe('several links to tasks in one message', () => {
         .join('\n')
     })
 
-    await waitFor(() => expect(cards()).toHaveLength(3))
+    await waitFor(() => {
+      expect(cards()).toHaveLength(3)
+    })
     await settle()
     expect(cards()).toHaveLength(3)
     expect(reader?.asked.map(({ key }) => key).sort()).toEqual([

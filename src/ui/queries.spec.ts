@@ -127,7 +127,10 @@ describe('the registry of keys and the sync', () => {
     // message reaches it (the specs of ScheduledMessagesView and of the
     // composer), whether the server schedules does not change
     'canSchedule',
-    'scheduled'
+    'scheduled',
+    // The card of a task a message links to: read once when shown, Tasks is
+    // not refetched at each sync
+    'task'
   ]
   const keys = Object.values(chatKeys).map(make =>
     (make as (...args: string[]) => readonly unknown[])(

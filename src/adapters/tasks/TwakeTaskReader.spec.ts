@@ -7,8 +7,8 @@
 // reader is not a member of or an unknown key, 401 without a token): when it
 // changes, `TASK_URL` below and the constant of the adapter are the two
 // places to change.
-import { describeTaskReaderContract } from '@/application/ports/contracts/TaskReader.contract'
 import { type TaskSummary } from '@/application/ports/TaskReader'
+import { describeTaskReaderContract } from '@/application/ports/contracts/TaskReader.contract'
 
 import { TwakeTaskReader } from './TwakeTaskReader'
 
@@ -32,7 +32,12 @@ const json = (status: number, body: unknown = {}): Response =>
     headers: { 'content-type': 'application/json' }
   })
 
-const session = (header: string | null = 'Bearer sso-access') => ({
+interface FakeSession {
+  getAuthorizationHeader: jest.Mock<Promise<string | null>, []>
+  onUnauthorized: jest.Mock<Promise<boolean>, []>
+}
+
+const session = (header: string | null = 'Bearer sso-access'): FakeSession => ({
   getAuthorizationHeader: jest.fn(() => Promise.resolve(header)),
   // Reading a card must never send the reader back to sign in
   onUnauthorized: jest.fn(() => Promise.resolve(false))
@@ -55,7 +60,7 @@ function tasksAnswers(answer: (url: string) => Response | Promise<Response>): {
 
 const readerOf = (
   tasksUrl: string | null = TASKS,
-  s: ReturnType<typeof session> = session()
+  s: FakeSession = session()
 ): TwakeTaskReader => new TwakeTaskReader(tasksUrl, s)
 
 describe('TwakeTaskReader as TaskReader', () => {
@@ -119,6 +124,20 @@ describe('TwakeTaskReader', () => {
     expect(await readerOf().readTask(REF)).toEqual({ ...TASK, status: null })
   })
 
+  it('keeps the assignees it can name when the list holds an empty entry', async () => {
+    tasksAnswers(() =>
+      json(200, {
+        ...TASK,
+        assignees: [null, { displayName: 'Bob Durand' }, {}, 'Carol']
+      })
+    )
+
+    expect(await readerOf().readTask(REF)).toEqual({
+      ...TASK,
+      assignees: [{ displayName: 'Bob Durand' }]
+    })
+  })
+
   it('asks nothing without the address of Tasks', async () => {
     const { calls } = tasksAnswers(() => json(200, TASK))
 
@@ -162,6 +181,7 @@ describe('TwakeTaskReader', () => {
   it.each([
     ['not JSON', new Response('<html>login</html>', { status: 200 })],
     ['a list', json(200, [TASK])],
+    ['a task without a key', json(200, { ...TASK, key: undefined })],
     ['a task without a title', json(200, { ...TASK, title: undefined })],
     ['a title that is no text', json(200, { ...TASK, title: 42 })],
     ['a done state that is no boolean', json(200, { ...TASK, done: 'yes' })]
