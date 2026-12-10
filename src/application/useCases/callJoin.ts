@@ -124,7 +124,6 @@ const startSession = (d: JoinDeps, call: Announce): void => {
   d.state.notify()
 }
 
-/** The call really starts, in a room that is no voice room (for a start without ring). */
 /**
  * Invites the account of the side service, which posts what Meet finishes
  * (recording, transcript) in the thread of the call, unless it is already

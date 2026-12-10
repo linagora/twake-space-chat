@@ -4596,6 +4596,6 @@ With the avatars style, an older own message kept its blue double tick while the
 
 ## D925. A call started in a room invites the account of the side service (asked by Clément, 2026-12-10)
 
-- Whoever starts a call in a channel or a group (not a voice room, not an encrypted call) invites `app.twake.chat.side_service.user_id` of the well-known, when set, so that the side service can post the recording, the transcript and the summary of Meet in the thread of the call (linagora/twake-chat-side-service#24, linto-ai/meet#23). Never awaited: a refused invitation changes nothing for the call.
+- Whoever starts a call in a room (any room but a voice room, never an encrypted call) invites `app.twake.chat.side_service.user_id` of the well-known, when set, so that the side service can post the recording, the transcript and the summary of Meet in the thread of the call (linagora/twake-chat-side-service#24, linto-ai/meet#23). Never awaited: a refused invitation changes nothing for the call.
 - The account is quiet, like the listener of the suggestions (D74): its invitation and its arrival are no lines of the conversation, and it never makes a room look like a direct chat.
 - **Matrix spec** (D418): a plain `/invite`; the key lives under `app.twake.chat` of the well-known. **Risk**: the side service reads the room it joins; an encrypted call never invites it.
