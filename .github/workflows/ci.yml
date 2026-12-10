@@ -5,14 +5,17 @@ name: CI
 # (DECISION.md D411)
 on:
   pull_request:
+    # closed: the run of a merged or closed pull request joins its group and
+    # cancels the run still going, then runs no job
+    types: [opened, synchronize, reopened, closed]
   push:
     tags: ['v*']
   schedule:
     - cron: '0 4 * * *'
   workflow_dispatch:
 
-# A new push to a pull request cancels its previous run; every other run has
-# its own group, so a publish is never cancelled
+# A new push to a pull request, or its merge or close, cancels its previous
+# run; every other run has its own group, so a publish is never cancelled
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
@@ -22,6 +25,7 @@ permissions:
 
 jobs:
   check:
+    if: github.event.action != 'closed'
     runs-on: linagora
     timeout-minutes: 20
     env:
