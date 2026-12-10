@@ -3,6 +3,7 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
 import { type RoomList } from '@/application/ports/RoomList'
+import { type RoomManagement } from '@/application/ports/RoomManagement'
 import {
   type CallChoice,
   type CallError,
@@ -19,6 +20,9 @@ export interface JoinDeps {
   roomList: Pick<RoomList, 'fetchRoomList'>
   analytics: Analytics
   state: CallState
+  /** The account to invite where a call starts (`side_service.user_id`). */
+  sideServiceUserId?: string | null
+  roomManagement?: Pick<RoomManagement, 'fetchMembers' | 'saveMemberInvite'>
 }
 
 type Connected =
@@ -121,6 +125,29 @@ const startSession = (d: JoinDeps, call: Announce): void => {
 }
 
 /** The call really starts, in a room that is no voice room (for a start without ring). */
+/**
+ * Invites the account of the side service, which posts what Meet finishes
+ * (recording, transcript) in the thread of the call, unless it is already
+ * joined or invited. Never waited for and never fails: the call goes on.
+ */
+const inviteSideService = (
+  d: JoinDeps,
+  { roomId, encrypted }: Announce,
+  isStartingInTheOpen: boolean
+): void => {
+  const { sideServiceUserId: userId, roomManagement } = d
+  if (!userId || !roomManagement || encrypted || !isStartingInTheOpen) return
+  void roomManagement
+    .fetchMembers(roomId)
+    .then(members =>
+      members.some(member => member.userId === userId)
+        ? undefined
+        : roomManagement.saveMemberInvite(roomId, userId)
+    )
+    .catch(() => undefined)
+}
+
+/** The call really starts, in a room that is no voice room (for a start without ring). */
 const startsQuietly = async (d: JoinDeps, roomId: string): Promise<boolean> =>
   (await d.calls.fetchCallMembers(roomId)).length === 0 &&
   !(await isVoiceRoom(d, roomId))
@@ -163,6 +190,7 @@ export const announceJoin = async (
     return frameFailed()
   }
   await rememberThread(d, call, isVoice, isStarting)
+  inviteSideService(d, call, isStarting && !isVoice)
   startSession(d, call)
   return { ok: true }
 }

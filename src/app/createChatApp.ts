@@ -338,6 +338,8 @@ export function createChatApp(deps: {
   botProvisioning?: BotProvisioning
   /** The listener of the suggestions (D74); absent without one in the well-known. */
   suggestionsUserId?: string | null
+  /** The side service account of the well-known, invited when a call starts. */
+  sideServiceUserId?: string | null
   /** Absent without a ToM server. */
   recoveryVault?: RecoveryVault
   /** Absent without ToM or without common settings (D38). */
@@ -419,6 +421,7 @@ export function createChatApp(deps: {
     directory,
     botProvisioning,
     suggestionsUserId = null,
+    sideServiceUserId = null,
     recoveryVault,
     userSettings,
     contactsVisibility,
@@ -656,7 +659,8 @@ export function createChatApp(deps: {
         timelines,
         accountPrefs,
         contactNames: contactNames.readQuick,
-        suggestionsUserId
+        suggestionsUserId,
+        sideServiceUserId
       }),
       sendMessage: makeSendMessage({ messageSender, analytics }),
       editMessage: makeEditMessage({ messageSender, analytics }),
@@ -805,7 +809,9 @@ export function createChatApp(deps: {
               meetingActions,
               meetFeatures,
               callFrame,
-              meetUrl
+              meetUrl,
+              sideServiceUserId,
+              roomManagement
             })
           : null
     },
