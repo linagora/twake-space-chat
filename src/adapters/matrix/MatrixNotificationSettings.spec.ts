@@ -21,15 +21,15 @@ describe('MatrixNotificationSettings', () => {
 
     // The rules of the notification without ring: MatrixNotificationSettings.quiet.spec.ts
     const rules = addPushRule.mock.calls
-      .filter(([, , ruleId]: string[]) => /call_ring/.test(ruleId ?? ''))
+      .filter(([, , ruleId]: string[]) => (ruleId ?? '').includes('call_ring'))
       .map(
-      ([, , ruleId, body]: [
-        string,
-        string,
-        string,
-        { conditions: { key: string; pattern: string }[] }
-      ]) => [ruleId, body.conditions.map(c => `${c.key}=${c.pattern}`)]
-    )
+        ([, , ruleId, body]: [
+          string,
+          string,
+          string,
+          { conditions: { key: string; pattern: string }[] }
+        ]) => [ruleId, body.conditions.map(c => `${c.key}=${c.pattern}`)]
+      )
     expect(rules).toEqual([
       [
         'app.twake.chat.call_ring',

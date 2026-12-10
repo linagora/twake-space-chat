@@ -88,7 +88,7 @@ describe('the card of a call started without ringing', () => {
     expect(await screen.findByRole('button', { name: 'Join' })).toBeTruthy()
   })
 
-  it('says « You started a call » on the card of the caller', async () => {
+  it('says « You started a call » on the card of the caller', () => {
     renderCard(quiet('ongoing', 'outgoing'), { isOwn: true })
 
     expect(within(card()).getByText('You started a call')).toBeTruthy()
@@ -117,7 +117,7 @@ describe('the card of a call started without ringing', () => {
     })
   })
 
-  it('says « Call ended » once over, with no « Join »', async () => {
+  it('says « Call ended » once over, with no « Join »', () => {
     renderCard(quiet('ended'))
 
     expect(within(card()).getByText('Bob started a call')).toBeTruthy()

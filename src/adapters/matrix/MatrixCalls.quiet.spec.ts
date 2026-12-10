@@ -63,7 +63,7 @@ describe('the notification a call sends when it starts', () => {
 
     expect(sdkOptions(joinRTCSession)).toMatchObject({
       notificationType: 'ring',
-      notificationLifetimeMs: expect.any(Number)
+      notificationLifetimeMs: expect.any(Number) as number
     })
   })
 

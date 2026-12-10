@@ -85,7 +85,7 @@ describe('the push rules of a call', () => {
           }
         })
       })
-    } as unknown as MatrixClient
+    } as Partial<MatrixClient> as MatrixClient
 
     await new MatrixNotificationSettings(client).saveCallRingRule()
 
