@@ -17,7 +17,8 @@ import { type Quote } from './ReplyQuote'
  * `@mui/system/createTheme/createSpacing.js`.)
  */
 export const ROW_PADDING_PX = 16
-const AVATAR_GAP_PX = 8
+// 16 px: designer request, 2026-12-10 (was 8, from Figma)
+const AVATAR_GAP_PX = 16
 /**
  * Widest the content column of a flat row grows, in px: past it a line of text
  * is too long to read, on a wide screen. The tint of the row hover stays full
@@ -148,11 +149,82 @@ export function FlatAvatar({
 }
 
 /**
+ * The text of a flat row with its marks and its read tick right after it,
+ * wrapping under it when the text fills the line; the text keeps its natural
+ * width there. Without marks nor tick, its own block, so that the last line
+ * below is no sibling of the text.
+ *
+ * Used by: `FlatColumn`.
+ */
+function FlatText({
+  body,
+  marks,
+  after
+}: {
+  body: ReactNode
+  marks: ReactNode
+  after: ReactNode
+}): ReactElement {
+  if (!marks && !after) return <Box sx={{ minWidth: 0 }}>{body}</Box>
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'baseline',
+        columnGap: 1,
+        minWidth: 0,
+        '& > [dir]': { flex: '0 1 auto' }
+      }}
+    >
+      {body}
+      {marks}
+      {after}
+    </Box>
+  )
+}
+
+/**
+ * The last line of a flat row, aligned left: the status when the message has
+ * no text, the footer and the seen avatars. Nothing when all are empty.
+ *
+ * Used by: `FlatColumn`.
+ */
+function FlatLastLine({
+  status,
+  footer,
+  seen
+}: {
+  status: ReactNode
+  footer: ReactNode
+  seen: ReactNode
+}): ReactElement | null {
+  if (!status && !footer && !seen) return null
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'flex-start',
+        columnGap: 1
+      }}
+    >
+      {status}
+      {footer}
+      {seen ? <Box data-message-seen>{seen}</Box> : null}
+    </Box>
+  )
+}
+
+/**
  * What a flat row holds in its one column: the quote of a reply (its recall
  * line, above everything), the header (name and time) of the first message of
- * a group, the marks, the text, then the children,
- * reactions, thread, and one last line: the status (read ticks) of an own
- * message, the footer and the seen avatars, aligned left.
+ * a group, the text with the marks and the status (read ticks of an own
+ * message) right after it, then the children, reactions, thread, and one last
+ * line: the footer and the seen avatars, aligned left (only when there is one).
+ * A message with no text (`hasText` false: an attachment alone) has nothing to
+ * put the status after, so the status goes on that last line instead, under
+ * the attachment.
  *
  * How it works: plain children of `FlatRow`'s column. Under the first message
  * the time is in the header, right after the name; the following ones
@@ -174,6 +246,7 @@ export function FlatColumn({
   footer,
   seen,
   status,
+  hasText,
   avatarSize,
   children
 }: {
@@ -190,9 +263,13 @@ export function FlatColumn({
   footer: ReactNode
   seen: ReactNode
   status: ReactNode
+  hasText: boolean
   avatarSize: number
   children: ReactNode
 }): ReactElement {
+  // The status follows the text, or the attachment when there is no text
+  const afterText = hasText ? status : null
+  const lastLine = hasText ? null : status
   return (
     <>
       {quote ? (
@@ -206,7 +283,8 @@ export function FlatColumn({
       {isFirstOfGroup ? (
         <Box
           data-testid="message-header"
-          sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}
+          // baseline: the name and the time share one text line (designer, 2026-12-10)
+          sx={{ display: 'flex', alignItems: 'baseline', gap: 1, minWidth: 0 }}
         >
           {authorName}
           {/* Right after the name; a block box, so that the auto margin of the
@@ -216,43 +294,11 @@ export function FlatColumn({
       ) : null}
       <ShieldMark label={shieldLabel} />
       <ForwardedMark label={forwardedLabel} />
-      {marks ? (
-        // The marks stand right after the text, wrapping under it when the
-        // text fills the line; the text keeps its natural width here
-        <Box
-          sx={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'baseline',
-            columnGap: 1,
-            minWidth: 0,
-            '& > [dir]': { flex: '0 1 auto' }
-          }}
-        >
-          {body}
-          {marks}
-        </Box>
-      ) : (
-        // Its own block, so that the status line below is no sibling of the text
-        <Box sx={{ minWidth: 0 }}>{body}</Box>
-      )}
+      <FlatText body={body} marks={marks} after={afterText} />
       {children}
       {reactions ? <Box sx={{ mt: 0.5 }}>{reactions}</Box> : null}
       {thread ? <Box sx={{ mt: 1 }}>{thread}</Box> : null}
-      {status || footer || seen ? (
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'flex-start',
-            columnGap: 1
-          }}
-        >
-          {status}
-          {footer}
-          {seen ? <Box data-message-seen>{seen}</Box> : null}
-        </Box>
-      ) : null}
+      <FlatLastLine status={lastLine} footer={footer} seen={seen} />
     </>
   )
 }

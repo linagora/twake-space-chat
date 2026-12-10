@@ -51,14 +51,6 @@ So a space can carry messages. The domain does not treat "space" and "channel"
 as exclusive: `Room.isSpace` says whether the room contains others, `Room.kind`
 says who can post in it.
 
-### D2a. The messages of a space live in the space room itself (decided, 2026-10-05; replaced by D170 in Chat alone)
-
-In Matrix a space is a room, so its timeline can hold the messages of its
-channel: no extra room, no link to keep in sync. The cost: other Matrix
-clients (Element) hide the timeline of a space. To confirm with the Twake
-Space team: the alternative is a dedicated child room flagged as the channel
-of the space.
-
 ### D2b. A child project is a sub-space (decided, 2026-10-05)
 
 The mockups offer "Add subspace" under a space, and each child project has its
@@ -2206,41 +2198,15 @@ their role without a word (Clément).
   the encryption, not the kind: hidden in an encrypted direct conversation
   only, as before.
 
-## D210. Tokens go only to https services; CSP connect-src never open by default (asked by Clément, 2026-10-16; updates D11, security audit of 2026-10-16, finding 6)
+## D210. Tokens go only to https services (asked by Clément, 2026-10-16; updates D11, security audit of 2026-10-16, finding 6)
 
-The Matrix access token is sent to the ToM URL that the well-known of the
-homeserver gives, and `connect-src` fell back to `https: wss:` without
-`CSP_CONNECT_SRC`: a well-known pointing to another host would have received
-the token.
+> Its closed `connect-src` and the read of the well-known at start are reversed by D385; the full text is in `docs/decisions-archive.md`.
 
 - `isServiceUrl` (`src/domain/serviceUrl.ts`): `https:`, or `http:` on
   `localhost` / `127.0.0.1` only (dev, e2e stack). Every URL of the
   well-known (ToM, identity servers, LiveKit, Meet) and `ANALYTICS_URL`,
   `TWAKE_PROXY_URL`, `TWAKE_DRIVE_URL`, `SSO_URL` must pass it, otherwise the
   service is absent.
-- `docker/40-twake-env.sh`: without `CSP_CONNECT_SRC`, `connect-src` holds
-  only the homeserver, analytics, proxy, Sentry, Drive and SSO origins; ToM,
-  LiveKit and Meet are blocked and the log says so. A deployment sets
-  `CSP_CONNECT_SRC` to their origins.
-
-### Services read from the well-known at start (asked by Clément, 2026-10-16)
-
-The Helm values of Chat do not set `CSP_CONNECT_SRC`, so the first version
-would have blocked ToM, LiveKit and Meet at the next restart. Now, without
-`CSP_CONNECT_SRC`, `docker/40-twake-env.sh` reads
-`<homeserver>/.well-known/matrix/client` (3 tries, 5 s each, busybox `wget`),
-and adds every `https:` origin found in it, with its `wss:` counterpart, to
-`connect-src`. The well-known is as trusted as the homeserver (the operator
-controls both). Templated URLs (`{username}`) and `http:` are dropped. If the
-fetch fails the CSP stays closed and the log warns; it never falls back to
-`https: wss:`.
-
-### CSP_CONNECT_SRC adds to the well-known (asked by Clément, 2026-10-16)
-
-The LiveKit server of the calls is named by the token service, not by the
-well-known (in dev `livekit.prod.twake-b2b.lin-infra.net`). `CSP_CONNECT_SRC`
-now adds its origins to those of the well-known instead of replacing them, so
-the Helm values only name that host.
 
 ## D212. The assistant's device is trusted only when signed by the key ToM attests (asked by Clément, 2026-10-16; updates D98, D151; security audit finding 5; updated by D386, 2026-10-23)
 
@@ -4384,7 +4350,7 @@ Clément: « / » in the composer should also offer « Create a task », « Sche
 
 - **Copy link**: a message whose text holds web links (`extractLinks`) gets « Copy link » in its menu (« … » and right click); it copies the address, a submenu lists them when there are several. The item that copied the link to the message becomes « Copy message link », so no two items share a label.
 - **Download**: with Twake Drive (D36), « Download » of a file or an image opens a submenu « To Twake Drive » / « To my device ». Without Drive it stays one item that downloads to the device.
-- **To Twake Drive**: signs in to the Twake SSO within the click when needed, decrypts the file on the device, and uploads it through the files API of the workplace stack (`DriveFiles`, `TwakeDriveFiles`) into the folder `/Twake Chat`, created when absent; a name already taken gets « (2) », « (3) »…. No folder picker: Drive's picker picks files, not a destination.
+- **To Twake Drive**: signs in to the Twake SSO within the click when needed, decrypts the file on the device, and uploads it through the UPLOAD intent of Twake Drive (`DriveFiles`, `TwakeDriveFiles`; the file goes at the handshake, never through the files API of the stack) into the folder Chat of Downloads (`io.cozy.apps/chat`); on a name clash Drive keeps both files, the new one with an adjusted name. No folder picker: Drive's picker picks files, not a destination.
 - **Risk**: in an encrypted room the file leaves the room decrypted for the Drive of the user, on their own click only, as « To my device » does.
 - Analytics: `message_web_link_copied`, `attachment_saved_to_drive`.
 
@@ -4606,7 +4572,20 @@ Clément: « pas avoir besoin d'aller sur Calendar pour faire des trucs depuis C
 - **Decided by Clément, 2026-11-25**: in an encrypted room the state points to an encrypted event that holds the meeting; in a public room the association is allowed and as public as any message, its Meet link included; both people of a direct room may associate; a moderator may « Share again » a meeting for members who cannot read an encrypted association.
 - **Matrix spec (D418)**: MSC4496 and MSC4569 keep a calendar in Matrix and are not followed, as for D769; see the plan.
 
-## D919. A call starts with or without ringing (asked by Clément, 2026-12-10; updates D579)
+## D919. With avatars or names under the messages, no read ticks at all (asked by Clément, 2026-12-10; updates D470)
+
+With the avatars style, an older own message kept its blue double tick while the avatars of the readers sat under a later one, some readers missing: two signals that disagreed. When « Read receipts under messages » is Avatars or Names, no own message or album shows a tick, sent or read; the readers under the messages say who read, as on Messenger. The clock of a message being sent stays. Ticks only (the default) keeps its ticks and colours. The ticks of the room list do not change.
+
+- All on the left (reverses the rule of PR #1613, 2026-12-08): the tick of an own message stands right after its text, as the marks, no longer on a line under the message; it shared that line with the avatars, which no longer show beside a tick. A message with no text (an attachment alone) keeps its tick under the attachment. The seen avatars stay under the message.
+- **Matrix spec** (D418): not concerned, the same `m.read` receipts. **Risk**: with avatars or names, a sent message nobody read shows no mark once its clock goes.
+
+## D920. Fine notifications of a room (asked by Clément, 2026-12-10; updates D22, D770)
+
+- « Advanced settings » adds the level, a mute duration (15 min to 24 h) and « Suppress @room ».
+- `mute_until` in `app.twake.chat.room_notification_prefs`: an open client lifts it. Deviation (D418): push rules have no end; no client open, still muted.
+- Suppress: override rule `app.twake.chat.suppress_room_mention.<roomId>` on `content.m\.mentions.room`, put `after` the user's rules.
+
+## D921. A call starts with or without ringing (asked by Clément, 2026-12-10; updates D579)
 
 - **Asked**: start a video call without stopping the other person in what they do: they join when they want.
 - **Decided**: the dialog before a call offers « Start a call » (rings, as before) and « Without ringing ». Without ringing, the call sends the notification of MSC4075 with `notification_type: "notification"` instead of `"ring"`: no ringing dialog, no missed call. Joining an ongoing call and a voice room (D61) send none.

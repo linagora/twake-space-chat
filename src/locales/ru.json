@@ -261,7 +261,7 @@
     "copyWebLink": "Копировать ссылку",
     "downloadToDrive": "В Twake Drive",
     "downloadToDevice": "На моё устройство",
-    "savedToDrive": "Сохранено в Twake Drive",
+    "savedToDrive": "Сохранено в Drive",
     "saveToDriveFailed": "Не удалось сохранить в Twake Drive",
     "aiSection": "ИИ",
     "linkCopied": "Ссылка скопирована",
@@ -551,7 +551,21 @@
     "followAllThreads": "Следить за всеми ветками",
     "followAllThreadsHelp": "Получать уведомления о каждой новой ветке и ответах в ней.",
     "badgeEveryMessage": "Значок для каждого нового сообщения",
-    "badgeEveryMessageHelp": "Показывать значок на комнате для каждого нового сообщения."
+    "badgeEveryMessageHelp": "Показывать значок на комнате для каждого нового сообщения.",
+    "levelAll": "Все сообщения",
+    "levelMentions": "Только @упоминания",
+    "levelNone": "Ничего",
+    "notificationLevel": "Уровень уведомлений",
+    "muteDuration": "Длительность отключения",
+    "mute15m": "На 15 минут",
+    "mute1h": "На 1 час",
+    "mute3h": "На 3 часа",
+    "mute8h": "На 8 часов",
+    "mute24h": "На 24 часа",
+    "muteUntilBackOn": "Пока я не включу снова",
+    "muteUntilTime": "До %{time}",
+    "suppressRoomMention": "Подавить @room",
+    "suppressRoomMentionHelp": "@room в этой комнате считается обычным сообщением."
   },
   "security": {
     "banner": "Вы вошли в систему, но это устройство пока не может прочитать ваши зашифрованные сообщения. Подтвердите его, чтобы их читать.",
@@ -1362,6 +1376,10 @@
     "offline": "Не в сети"
   },
   "drive": {
+    "organize": "Упорядочить",
+    "saveTo": "Сохранить в",
+    "movedTo": "%{name} перемещён в %{path}",
+    "moveFailed": "Не удалось переместить файл. Он остался там, где был сохранён.",
     "title": "Twake Drive",
     "open": "Добавить из Twake Drive",
     "attach": "Прикрепить",

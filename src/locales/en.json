@@ -261,7 +261,7 @@
     "copyWebLink": "Copy link",
     "downloadToDrive": "To Twake Drive",
     "downloadToDevice": "To my device",
-    "savedToDrive": "Saved to Twake Drive",
+    "savedToDrive": "Saved to Drive",
     "saveToDriveFailed": "Could not save to Twake Drive",
     "aiSection": "AI",
     "linkCopied": "Link copied",
@@ -551,7 +551,21 @@
     "followAllThreads": "Follow every thread",
     "followAllThreadsHelp": "Get notified about every new thread and its replies.",
     "badgeEveryMessage": "Badge every new message",
-    "badgeEveryMessageHelp": "Show a badge on the room for every new message."
+    "badgeEveryMessageHelp": "Show a badge on the room for every new message.",
+    "levelAll": "All messages",
+    "levelMentions": "Only @mentions",
+    "levelNone": "Nothing",
+    "notificationLevel": "Notification level",
+    "muteDuration": "Mute duration",
+    "mute15m": "For 15 minutes",
+    "mute1h": "For 1 hour",
+    "mute3h": "For 3 hours",
+    "mute8h": "For 8 hours",
+    "mute24h": "For 24 hours",
+    "muteUntilBackOn": "Until I turn it back on",
+    "muteUntilTime": "Until %{time}",
+    "suppressRoomMention": "Suppress @room",
+    "suppressRoomMentionHelp": "An @room of this room counts as an ordinary message."
   },
   "security": {
     "banner": "You are signed in, but this device can't read your encrypted messages yet. Verify it to read them.",
@@ -1362,6 +1376,10 @@
     "offline": "Offline"
   },
   "drive": {
+    "organize": "Organize",
+    "saveTo": "Save to",
+    "movedTo": "%{name} moved to %{path}",
+    "moveFailed": "Could not move the file. It stays where it was saved.",
     "title": "Twake Drive",
     "open": "Add from Twake Drive",
     "attach": "Attach",

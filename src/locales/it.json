@@ -261,7 +261,7 @@
     "copyWebLink": "Copia link",
     "downloadToDrive": "In Twake Drive",
     "downloadToDevice": "Sul mio dispositivo",
-    "savedToDrive": "Salvato in Twake Drive",
+    "savedToDrive": "Salvato in Drive",
     "saveToDriveFailed": "Impossibile salvare in Twake Drive",
     "aiSection": "IA",
     "linkCopied": "Link copiato",
@@ -551,7 +551,21 @@
     "followAllThreads": "Segui tutti i thread",
     "followAllThreadsHelp": "Ricevi una notifica per ogni nuovo thread e le sue risposte.",
     "badgeEveryMessage": "Badge per ogni nuovo messaggio",
-    "badgeEveryMessageHelp": "Mostra un badge sulla stanza per ogni nuovo messaggio."
+    "badgeEveryMessageHelp": "Mostra un badge sulla stanza per ogni nuovo messaggio.",
+    "levelAll": "Tutti i messaggi",
+    "levelMentions": "Solo @menzioni",
+    "levelNone": "Niente",
+    "notificationLevel": "Livello di notifica",
+    "muteDuration": "Durata del silenzio",
+    "mute15m": "Per 15 minuti",
+    "mute1h": "Per 1 ora",
+    "mute3h": "Per 3 ore",
+    "mute8h": "Per 8 ore",
+    "mute24h": "Per 24 ore",
+    "muteUntilBackOn": "Finché non lo riattivo",
+    "muteUntilTime": "Fino alle %{time}",
+    "suppressRoomMention": "Sopprimi @room",
+    "suppressRoomMentionHelp": "Un @room di questa stanza conta come un messaggio normale."
   },
   "security": {
     "banner": "Hai effettuato l'accesso, ma questo dispositivo non può ancora leggere i tuoi messaggi cifrati. Verificalo per leggerli.",
@@ -1362,6 +1376,10 @@
     "offline": "Offline"
   },
   "drive": {
+    "organize": "Organizza",
+    "saveTo": "Salva in",
+    "movedTo": "%{name} spostato in %{path}",
+    "moveFailed": "Impossibile spostare il file. Resta dove è stato salvato.",
     "title": "Twake Drive",
     "open": "Aggiungi da Twake Drive",
     "attach": "Allega",

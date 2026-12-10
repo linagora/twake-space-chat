@@ -672,6 +672,18 @@ export class InMemoryChatRepository
     return Promise.resolve(null)
   }
 
+  saveSuppressRoomMention(
+    roomId: string,
+    isOn: boolean
+  ): Promise<Result<RoomRequestError>> {
+    this.flags.set(roomId, {
+      ...(this.flags.get(roomId) ?? NO_FLAGS),
+      suppressRoomMention: isOn
+    })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
   saveNotificationLevel(
     roomId: string,
     level: NotificationLevel
@@ -1472,6 +1484,16 @@ export class InMemoryChatRepository
     return Promise.resolve(this.flags.get(roomId) ?? NO_FLAGS)
   }
 
+  fetchMuteEnds(): Promise<Readonly<Record<string, number>>> {
+    return Promise.resolve(
+      Object.fromEntries(
+        [...this.flags].flatMap(([id, { muteUntil }]) =>
+          muteUntil === undefined ? [] : [[id, muteUntil]]
+        )
+      )
+    )
+  }
+
   saveMarkedUnread(
     roomId: string,
     isMarkedUnread: boolean
@@ -1505,6 +1527,8 @@ export class InMemoryChatRepository
       badgeEveryMessage: boolean
       desktop: boolean
       mobile: boolean
+      suppressRoomMention: boolean
+      muteUntil?: number
     }
   ): Promise<Result<RoomRequestError>> {
     const before = this.flags.get(roomId) ?? NO_FLAGS
@@ -1515,12 +1539,15 @@ export class InMemoryChatRepository
     ) {
       return Promise.resolve({ ok: false, error: 'request_failed' })
     }
+    const { muteUntil: _end, ...kept } = before
     this.flags.set(roomId, {
-      ...before,
+      ...kept,
       followAllThreads: prefs.followAllThreads,
       badgeEveryMessage: prefs.badgeEveryMessage,
       desktop: prefs.desktop,
-      mobile: prefs.mobile
+      mobile: prefs.mobile,
+      suppressRoomMention: prefs.suppressRoomMention,
+      ...(prefs.muteUntil !== undefined && { muteUntil: prefs.muteUntil })
     })
     this.notifyChange()
     return Promise.resolve({ ok: true })

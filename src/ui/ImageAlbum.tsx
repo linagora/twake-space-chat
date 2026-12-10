@@ -16,7 +16,6 @@ import {
   AVATAR_SIZE,
   MessageToolbarFor,
   isOnRight,
-  showsReaders,
   useSeenPlacement
 } from './MessageItem'
 import { MessageReactions } from './MessageReactions'
@@ -287,10 +286,8 @@ export function ImageAlbum({
       footer={seenPlacement.footer}
       seen={seenPlacement.seen}
       status={
-        // The seen readers already say it was read: no ticks beside them
-        showsTicks &&
-        last.isOwn &&
-        !showsReaders(readers, display.seenStyle) ? (
+        // Avatars and names replace the ticks, the sent one included
+        showsTicks && last.isOwn && display.seenStyle === 'ticks' ? (
           <ReadTicks
             isRead={last.isReadByOthers}
             label={t(last.isReadByOthers ? 'chat.read' : 'chat.sent')}

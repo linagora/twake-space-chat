@@ -77,6 +77,10 @@ export interface RoomFlags {
   desktop?: boolean
   /** « Mobile notifications »: the server pushes the room; absent: on. */
   mobile?: boolean
+  /** « Suppress @room »; absent: off. */
+  suppressRoomMention?: boolean
+  /** End of a timed mute, epoch ms; absent: none. */
+  muteUntil?: number
 }
 
 /** A favourite shows on top of the list, a low priority room at its bottom. */

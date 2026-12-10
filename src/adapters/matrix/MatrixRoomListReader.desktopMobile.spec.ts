@@ -28,6 +28,7 @@ const RULE_ID = `app.twake.chat.push_off.${ROOM}`
 
 const ALL_ON = {
   followAllThreads: false,
+  suppressRoomMention: false,
   badgeEveryMessage: false,
   desktop: true,
   mobile: true

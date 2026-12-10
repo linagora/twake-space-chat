@@ -278,7 +278,9 @@ import {
 } from '@/application/useCases/roomManagement'
 import { makeRoomMeetings } from '@/application/useCases/roomMeetings'
 import {
+  makeApplyExpiredMutes,
   makeFetchRoomNotificationPrefs,
+  makeNextMuteEnd,
   makeSetRoomNotificationPrefs
 } from '@/application/useCases/roomNotificationPrefs'
 import { makeScheduledMessages } from '@/application/useCases/scheduledMessages'
@@ -599,8 +601,14 @@ export function createChatApp(deps: {
       markRoomAsUnread: makeMarkRoomAsUnread({ roomList, analytics }),
       setNotificationLevel: makeSetNotificationLevel({
         notificationRules,
+        roomList,
         analytics
       }),
+      applyExpiredMutes: makeApplyExpiredMutes({
+        roomList,
+        notificationRules
+      }),
+      nextMuteEnd: makeNextMuteEnd({ roomList }),
       setRoomTag: makeSetRoomTag({ roomList, analytics }),
       fetchRoomNotificationPrefs: makeFetchRoomNotificationPrefs({ roomList }),
       setRoomNotificationPrefs: makeSetRoomNotificationPrefs({
