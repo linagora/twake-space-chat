@@ -202,8 +202,11 @@ describe('CallLine', () => {
       'paddingRight'
     ] as const
 
-    const rowOf = (el: HTMLElement): HTMLElement =>
-      el.closest('[data-message]') as HTMLElement
+    const rowOf = (el: HTMLElement): HTMLElement => {
+      const row = el.closest<HTMLElement>('[data-message]')
+      if (!row) throw new Error('no message row')
+      return row
+    }
 
     const messageBubble = (
       isOwn: boolean,

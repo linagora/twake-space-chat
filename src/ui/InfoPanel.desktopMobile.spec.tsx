@@ -114,7 +114,7 @@ async function openAdvancedSettings(): Promise<HTMLElement> {
 }
 
 const switchNamed = async (name: string): Promise<HTMLInputElement> =>
-  (await screen.findByRole('switch', { name })) as HTMLInputElement
+  await screen.findByRole<HTMLInputElement>('switch', { name })
 
 const flagsOf = (
   repository: InMemoryChatRepository,

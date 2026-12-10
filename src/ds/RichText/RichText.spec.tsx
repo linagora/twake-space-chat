@@ -1000,7 +1000,8 @@ describe('RichText table window', () => {
     const dialog = openFirst({
       html: '<table><tbody><tr><td><span data-mx-spoiler>secret</span></td></tr></tbody></table>'
     })
-    const spoiler = dialog.querySelector('[data-mx-spoiler]') as HTMLElement
+    const spoiler = dialog.querySelector<HTMLElement>('[data-mx-spoiler]')
+    if (!spoiler) throw new Error('no spoiler')
     expect(spoiler.hasAttribute('data-revealed')).toBe(false)
     fireEvent.click(spoiler)
     expect(spoiler.hasAttribute('data-revealed')).toBe(true)
