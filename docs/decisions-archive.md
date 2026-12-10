@@ -8018,3 +8018,39 @@ channel: no extra room, no link to keep in sync. The cost: other Matrix
 clients (Element) hide the timeline of a space. To confirm with the Twake
 Space team: the alternative is a dedicated child room flagged as the channel
 of the space.
+
+## D210. Tokens go only to https services; CSP connect-src never open by default (asked by Clément, 2026-10-16; updates D11, security audit of 2026-10-16, finding 6)
+
+The Matrix access token is sent to the ToM URL that the well-known of the
+homeserver gives, and `connect-src` fell back to `https: wss:` without
+`CSP_CONNECT_SRC`: a well-known pointing to another host would have received
+the token.
+
+- `isServiceUrl` (`src/domain/serviceUrl.ts`): `https:`, or `http:` on
+  `localhost` / `127.0.0.1` only (dev, e2e stack). Every URL of the
+  well-known (ToM, identity servers, LiveKit, Meet) and `ANALYTICS_URL`,
+  `TWAKE_PROXY_URL`, `TWAKE_DRIVE_URL`, `SSO_URL` must pass it, otherwise the
+  service is absent.
+- `docker/40-twake-env.sh`: without `CSP_CONNECT_SRC`, `connect-src` holds
+  only the homeserver, analytics, proxy, Sentry, Drive and SSO origins; ToM,
+  LiveKit and Meet are blocked and the log says so. A deployment sets
+  `CSP_CONNECT_SRC` to their origins.
+
+### Services read from the well-known at start (asked by Clément, 2026-10-16)
+
+The Helm values of Chat do not set `CSP_CONNECT_SRC`, so the first version
+would have blocked ToM, LiveKit and Meet at the next restart. Now, without
+`CSP_CONNECT_SRC`, `docker/40-twake-env.sh` reads
+`<homeserver>/.well-known/matrix/client` (3 tries, 5 s each, busybox `wget`),
+and adds every `https:` origin found in it, with its `wss:` counterpart, to
+`connect-src`. The well-known is as trusted as the homeserver (the operator
+controls both). Templated URLs (`{username}`) and `http:` are dropped. If the
+fetch fails the CSP stays closed and the log warns; it never falls back to
+`https: wss:`.
+
+### CSP_CONNECT_SRC adds to the well-known (asked by Clément, 2026-10-16)
+
+The LiveKit server of the calls is named by the token service, not by the
+well-known (in dev `livekit.prod.twake-b2b.lin-infra.net`). `CSP_CONNECT_SRC`
+now adds its origins to those of the well-known instead of replacing them, so
+the Helm values only name that host.

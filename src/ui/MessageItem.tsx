@@ -1266,6 +1266,7 @@ function MessageItemView({
       time={time}
       isDense={display.density === 'compact'}
       isAllLeft={display.bubbleAlign === 'left'}
+      hasText={shown.text !== '' && !message.poll}
       jumboEmoji={
         !message.attachment &&
         !message.location &&
@@ -1289,8 +1290,8 @@ function MessageItemView({
         ) : showsTicks &&
           message.isOwn &&
           message.sendStatus === 'sent' &&
-          // The seen readers already say it was read: no ticks beside them
-          !showsReaders(message.lastReadBy ?? [], display.seenStyle) ? (
+          // Avatars and names replace the ticks, the sent one included
+          display.seenStyle === 'ticks' ? (
           // The ticks of the room list too: one sent, two read
           <ReadTicks
             isRead={message.isReadByOthers}
