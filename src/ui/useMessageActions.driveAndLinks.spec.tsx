@@ -4,7 +4,7 @@
 //   « Link copied »;
 // - « Download › To Twake Drive » opens the file (decrypted), signs in to the
 //   Twake SSO within the click when the user is not, saves it in Drive and
-//   says « Saved to Twake Drive », or « Could not save to Twake Drive ».
+//   says « Saved to Drive » (a popup, see useMessageActions.organize.spec), or « Could not save to Twake Drive ».
 //   Without Twake Drive in the app, or without a file, there is no such action.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen } from '@testing-library/react'
@@ -168,12 +168,13 @@ beforeEach(() => {
     return Promise.resolve()
   })
   saveFile.mockImplementation((file: { name: string }) =>
-    Promise.resolve(file.name)
+    Promise.resolve({ id: 'saved-1', name: file.name })
   )
   mockApp.driveFiles = {
     isSignedIn: () => signedIn,
     signIn: () => signIn() as Promise<void>,
-    saveFile: (file: unknown) => saveFile(file) as Promise<string>
+    saveFile: (file: unknown) =>
+      saveFile(file) as Promise<{ id: string; name: string }>
   }
 })
 
@@ -223,9 +224,7 @@ describe('« Download › To Twake Drive »', () => {
     expect(file.name).toBe('holiday.png')
     expect(file.mimeType).toBe('image/png')
     expect(Array.from(new Uint8Array(file.data))).toEqual([1, 2, 3])
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Saved to Twake Drive'
-    )
+    expect(await screen.findByText('Saved to Drive')).toBeTruthy()
     expect(trackUiAction).toHaveBeenCalledWith({
       name: 'attachment_saved_to_drive',
       roomId: ROOM,
@@ -263,7 +262,7 @@ describe('« Download › To Twake Drive »', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Could not save to Twake Drive'
     )
-    expect(screen.queryByText('Saved to Twake Drive')).toBeNull()
+    expect(screen.queryByText('Saved to Drive')).toBeNull()
     expect(trackUiAction).not.toHaveBeenCalledWith(
       expect.objectContaining({ name: 'attachment_saved_to_drive' })
     )

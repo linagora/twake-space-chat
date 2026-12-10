@@ -1,0 +1,291 @@
+/** @jest-environment jsdom */
+// « Save to Drive » then « Organize » (issue #952, Clément, 2026-12-10):
+// - once the file is saved, a popup near the attachment says « Saved to
+//   Drive » with an « Organize » button and a close button; left alone it goes
+//   by itself after a few seconds; closed or ignored, the file stays in the
+//   Chat folder of Drive;
+// - « Organize » opens the folder picker of Drive for the saved file (its MOVE
+//   intent, which owns the cancellation): confirming moves it, no copy, and a
+//   toast says the file name and where it went; cancelling says nothing;
+//   a move that fails says so, the file stays where it was saved;
+// - a save that fails says so and shows no popup; clicks while it saves
+//   save once.
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { type ReactElement } from 'react'
+
+import { I18n } from 'twake-i18n'
+
+import { type Attachment } from '@/domain/attachment'
+import { aMessage } from '@/test/builders'
+import { renderWithTheme } from '@/test/renderWithTheme'
+import { withToasts } from '@/test/withToasts'
+
+import { useMessageActions } from './useMessageActions'
+import en from '../locales/en.json'
+
+jest.mock('react-router', () => ({
+  useLocation: () => ({ pathname: '/rooms/!r', search: '', hash: '' }),
+  useNavigate: () => () => undefined,
+  useSearchParams: () => [new URLSearchParams(), () => undefined]
+}))
+
+const ROOM = '!r'
+const photo: Attachment = {
+  kind: 'image',
+  name: 'holiday.png',
+  mimeType: 'image/png',
+  size: 3,
+  isEncrypted: true,
+  dimensions: { width: 10, height: 10 },
+  duration: null
+}
+
+const saveFile = jest.fn()
+const organizeFile = jest.fn()
+// Plain functions: `resetMocks` of the Jest config empties every jest.fn
+const mockApp: Record<string, unknown> = {
+  scribe: null,
+  tracking: { trackUiAction: () => undefined },
+  assistant: { askAssistant: () => Promise.resolve({ ok: true }) },
+  notifications: {
+    fetchActivity: () =>
+      Promise.resolve({
+        mentions: [],
+        threads: [],
+        reactions: [],
+        missedCalls: []
+      }),
+    fetchAutoTranslate: () => Promise.resolve(null)
+  },
+  attachments: {
+    openAttachment: () =>
+      Promise.resolve({ ok: true, data: new Uint8Array([1, 2, 3]) })
+  },
+  messages: {
+    fetchPins: () => Promise.resolve({ canChange: false, messages: [] }),
+    fetchSavedMessages: () => Promise.resolve([]),
+    setSaved: () => Promise.resolve({ ok: true })
+  },
+  rooms: {
+    fetchRoomList: () => Promise.resolve([]),
+    fetchPermissions: () => Promise.resolve({ canRedact: false }),
+    markRoomAsRead: () => Promise.resolve({ ok: true })
+  },
+  calls: { callControls: {} },
+  driveFiles: null
+}
+jest.mock('./chatAppContext', () => ({
+  useChatApp: () => ({ app: mockApp, accountKey: 'account' })
+}))
+jest.mock('./useMyBot', () => ({
+  assistantRoomKey: () => ['assistant'],
+  useMyBot: () => null,
+  useIsMyAssistant: () => ({ isRoom: () => false })
+}))
+jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))
+jest.mock('./displayPreferences', () => ({
+  useDisplayPreferences: () => ({ clock: '24h' })
+}))
+
+const withPhoto = aMessage({ id: '$p', text: '', attachment: photo })
+
+function Menu(): ReactElement {
+  const { actionsFor, dialog } = useMessageActions(
+    ROOM,
+    jest.fn(),
+    jest.fn(() => Promise.resolve(undefined)),
+    true,
+    ROOM
+  )
+  const actions = actionsFor(withPhoto)
+  return (
+    <>
+      {actions.onSaveToDrive && (
+        <button type="button" onClick={actions.onSaveToDrive}>
+          to drive
+        </button>
+      )}
+      {dialog}
+    </>
+  )
+}
+
+function render(): void {
+  renderWithTheme(
+    <QueryClientProvider
+      client={
+        new QueryClient({
+          defaultOptions: { queries: { staleTime: Infinity, retry: false } }
+        })
+      }
+    >
+      <I18n
+        lang="en"
+        defaultLang="en"
+        dictRequire={() => en}
+        polyglot={null}
+        context={null}
+      >
+        {withToasts(<Menu />)}
+      </I18n>
+    </QueryClientProvider>
+  )
+}
+
+async function click(name: string): Promise<void> {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name }))
+    await Promise.resolve()
+  })
+}
+
+/** Saves the photo and waits for the popup. */
+async function saved(): Promise<void> {
+  render()
+  await click('to drive')
+  await screen.findByText('Saved to Drive')
+}
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  saveFile.mockResolvedValue({ id: 'saved-1', name: 'holiday.png' })
+  organizeFile.mockResolvedValue({
+    name: 'holiday.png',
+    path: '/Projects/holiday.png'
+  })
+  mockApp.driveFiles = {
+    isSignedIn: () => true,
+    signIn: () => Promise.resolve(),
+    saveFile: (file: unknown) => saveFile(file) as Promise<unknown>,
+    organizeFile: (id: string, label: string) =>
+      organizeFile(id, label) as Promise<unknown>
+  }
+})
+afterEach(() => {
+  jest.useRealTimers()
+})
+
+describe('the popup after « Save to Drive »', () => {
+  it('says « Saved to Drive » with an « Organize » button and a close button', async () => {
+    await saved()
+
+    expect(screen.getByRole('button', { name: 'Organize' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
+  })
+
+  it('goes by itself after a few seconds', async () => {
+    jest.useFakeTimers()
+    await saved()
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(2000)
+    })
+    expect(screen.queryByText('Saved to Drive')).not.toBeNull()
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10_000)
+    })
+    await waitFor(() => {
+      expect(screen.queryByText('Saved to Drive')).toBeNull()
+    })
+    expect(organizeFile).not.toHaveBeenCalled()
+  })
+
+  it('goes when closed, and the file stays where it was saved', async () => {
+    await saved()
+
+    await click('Close')
+
+    await waitFor(() => {
+      expect(screen.queryByText('Saved to Drive')).toBeNull()
+    })
+    expect(organizeFile).not.toHaveBeenCalled()
+  })
+})
+
+describe('« Organize »', () => {
+  it('opens the folder picker for the saved file, with « Save to » on its button', async () => {
+    await saved()
+
+    await click('Organize')
+
+    expect(organizeFile).toHaveBeenCalledTimes(1)
+    expect(organizeFile).toHaveBeenCalledWith('saved-1', 'Save to')
+  })
+
+  it('says the file name and where it went once moved', async () => {
+    await saved()
+
+    await click('Organize')
+
+    const toast = await screen.findByText(/moved/i)
+    expect(toast.textContent).toContain('holiday.png')
+    expect(toast.textContent).toContain('/Projects')
+  })
+
+  it('says nothing when the user cancels the picker', async () => {
+    organizeFile.mockResolvedValue(null)
+    await saved()
+
+    await click('Organize')
+
+    await waitFor(() => {
+      expect(organizeFile).toHaveBeenCalled()
+    })
+    expect(screen.queryByText(/moved/i)).toBeNull()
+    expect(screen.queryByText(/could not/i)).toBeNull()
+  })
+
+  it('says it could not move the file, which stays where it was saved, when the move fails', async () => {
+    organizeFile.mockRejectedValue(new Error('conflict'))
+    await saved()
+
+    await click('Organize')
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Could not move the file. It stays where it was saved.'
+    )
+    expect(screen.queryByText(/moved to/i)).toBeNull()
+  })
+})
+
+describe('a save that does not go through', () => {
+  it('says it could not save and shows no popup', async () => {
+    saveFile.mockRejectedValue(new Error('quota'))
+    render()
+
+    await click('to drive')
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Could not save to Twake Drive'
+    )
+    expect(screen.queryByText('Saved to Drive')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Organize' })).toBeNull()
+  })
+
+  it('saves once however many times it is clicked while it saves', async () => {
+    let finish: (saved: { id: string; name: string }) => void = () => undefined
+    saveFile.mockReturnValue(
+      new Promise(resolve => {
+        finish = resolve
+      })
+    )
+    render()
+
+    await act(async () => {
+      const button = screen.getByRole('button', { name: 'to drive' })
+      fireEvent.click(button)
+      fireEvent.click(button)
+      fireEvent.click(button)
+      await Promise.resolve()
+    })
+    await act(async () => {
+      finish({ id: 'saved-1', name: 'holiday.png' })
+      await Promise.resolve()
+    })
+
+    expect(saveFile).toHaveBeenCalledTimes(1)
+    await screen.findByText('Saved to Drive')
+  })
+})
