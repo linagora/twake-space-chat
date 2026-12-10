@@ -4450,7 +4450,7 @@ Clément: « / » in the composer should also offer « Create a task », « Sche
 
 - **Copy link**: a message whose text holds web links (`extractLinks`) gets « Copy link » in its menu (« … » and right click); it copies the address, a submenu lists them when there are several. The item that copied the link to the message becomes « Copy message link », so no two items share a label.
 - **Download**: with Twake Drive (D36), « Download » of a file or an image opens a submenu « To Twake Drive » / « To my device ». Without Drive it stays one item that downloads to the device.
-- **To Twake Drive**: signs in to the Twake SSO within the click when needed, decrypts the file on the device, and uploads it through the files API of the workplace stack (`DriveFiles`, `TwakeDriveFiles`) into the folder `/Twake Chat`, created when absent; a name already taken gets « (2) », « (3) »…. No folder picker: Drive's picker picks files, not a destination.
+- **To Twake Drive**: signs in to the Twake SSO within the click when needed, decrypts the file on the device, and uploads it through the UPLOAD intent of Twake Drive (`DriveFiles`, `TwakeDriveFiles`; the file goes at the handshake, never through the files API of the stack) into the folder Chat of Downloads (`io.cozy.apps/chat`); on a name clash Drive keeps both files, the new one with an adjusted name. No folder picker: Drive's picker picks files, not a destination.
 - **Risk**: in an encrypted room the file leaves the room decrypted for the Drive of the user, on their own click only, as « To my device » does.
 - Analytics: `message_web_link_copied`, `attachment_saved_to_drive`.
 
