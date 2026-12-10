@@ -1062,6 +1062,7 @@
     "chat": "Trò chuyện",
     "help": "Trợ giúp",
     "apps": "Ứng dụng Twake",
+    "appsUnavailable": "Không có không gian làm việc Twake cho tài khoản này",
     "account": "Tài khoản của tôi",
     "otherAccountsUnread": "Tài khoản · %{smart_count} tin nhắn chưa đọc ở tài khoản khác",
     "myProfile": "Hồ sơ của tôi"

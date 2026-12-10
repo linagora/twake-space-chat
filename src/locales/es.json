@@ -1062,6 +1062,7 @@
     "chat": "Chat",
     "help": "Ayuda",
     "apps": "Aplicaciones Twake",
+    "appsUnavailable": "Ninguna área de trabajo de Twake para esta cuenta",
     "account": "Mi cuenta",
     "otherAccountsUnread": "Cuenta · %{smart_count} mensaje sin leer en otra cuenta |||| Cuenta · %{smart_count} mensajes sin leer en otra cuenta",
     "myProfile": "Mi perfil"
