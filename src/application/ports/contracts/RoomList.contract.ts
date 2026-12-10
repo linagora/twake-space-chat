@@ -76,6 +76,7 @@ export function describeRoomListContract(
   it('shows the advanced settings just saved in the flags of the room and of the list', async () => {
     const saved = await port.saveRoomNotificationPrefs(subject.roomId, {
       followAllThreads: true,
+      suppressRoomMention: false,
       badgeEveryMessage: true,
       desktop: true,
       mobile: true
@@ -84,6 +85,7 @@ export function describeRoomListContract(
     expect(saved).toEqual({ ok: true })
     expect(await port.fetchRoomFlags(subject.roomId)).toMatchObject({
       followAllThreads: true,
+      suppressRoomMention: false,
       badgeEveryMessage: true
     })
     const entry = (await port.fetchRoomReadStates()).find(
@@ -91,6 +93,7 @@ export function describeRoomListContract(
     )
     expect(entry?.flags).toMatchObject({
       followAllThreads: true,
+      suppressRoomMention: false,
       badgeEveryMessage: true
     })
   })
@@ -98,6 +101,7 @@ export function describeRoomListContract(
   it('switches one setting off and keeps the other', async () => {
     await port.saveRoomNotificationPrefs(subject.roomId, {
       followAllThreads: true,
+      suppressRoomMention: false,
       badgeEveryMessage: true,
       desktop: true,
       mobile: true
@@ -105,6 +109,7 @@ export function describeRoomListContract(
 
     await port.saveRoomNotificationPrefs(subject.roomId, {
       followAllThreads: false,
+      suppressRoomMention: false,
       badgeEveryMessage: true,
       desktop: true,
       mobile: true
@@ -120,6 +125,7 @@ export function describeRoomListContract(
 
     await port.saveRoomNotificationPrefs(subject.roomId, {
       followAllThreads: true,
+      suppressRoomMention: false,
       badgeEveryMessage: true,
       desktop: true,
       mobile: true
@@ -133,6 +139,7 @@ export function describeRoomListContract(
   it('reads a room with both settings off as neither', async () => {
     await port.saveRoomNotificationPrefs(subject.roomId, {
       followAllThreads: true,
+      suppressRoomMention: false,
       badgeEveryMessage: true,
       desktop: true,
       mobile: true
@@ -140,6 +147,7 @@ export function describeRoomListContract(
 
     await port.saveRoomNotificationPrefs(subject.roomId, {
       followAllThreads: false,
+      suppressRoomMention: false,
       badgeEveryMessage: false,
       desktop: true,
       mobile: true
@@ -156,6 +164,7 @@ export function describeRoomListContract(
   // and must not change the level read for it
   const DEVICES_ON = {
     followAllThreads: false,
+    suppressRoomMention: false,
     badgeEveryMessage: false,
     desktop: true,
     mobile: true
@@ -232,6 +241,71 @@ export function describeRoomListContract(
       followAllThreads: true,
       desktop: false,
       mobile: false
+    })
+  })
+
+  // Notification settings after Discord's (Clément, 2026-12-10): « Suppress
+  // @room » (a push rule of the server) and the end of a timed mute
+  // (`mute_until` of the account data), both read back in the flags of the room.
+  const ROOM_EXTRAS_OFF = { ...DEVICES_ON, suppressRoomMention: false }
+  const END_OF_MUTE = 1_800_000_000_000
+
+  it('reads « Suppress @room » off for a room that never had it', async () => {
+    const flags = await port.fetchRoomFlags(subject.roomId)
+
+    expect(flags.suppressRoomMention ?? false).toBe(false)
+  })
+
+  it('reads « Suppress @room » on once saved, and off once saved off again', async () => {
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      ...ROOM_EXTRAS_OFF,
+      suppressRoomMention: true
+    })
+    expect(await port.fetchRoomFlags(subject.roomId)).toMatchObject({
+      suppressRoomMention: true
+    })
+
+    await port.saveRoomNotificationPrefs(subject.roomId, ROOM_EXTRAS_OFF)
+
+    expect(
+      (await port.fetchRoomFlags(subject.roomId)).suppressRoomMention ?? false
+    ).toBe(false)
+  })
+
+  it('reads the end of a timed mute once saved, and none once saved without it', async () => {
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      ...ROOM_EXTRAS_OFF,
+      muteUntil: END_OF_MUTE
+    })
+    expect(await port.fetchRoomFlags(subject.roomId)).toMatchObject({
+      muteUntil: END_OF_MUTE
+    })
+
+    await port.saveRoomNotificationPrefs(subject.roomId, ROOM_EXTRAS_OFF)
+
+    expect(
+      (await port.fetchRoomFlags(subject.roomId)).muteUntil
+    ).toBeUndefined()
+  })
+
+  it('keeps « Suppress @room » and the end of the mute when another setting changes', async () => {
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      ...ROOM_EXTRAS_OFF,
+      suppressRoomMention: true,
+      muteUntil: END_OF_MUTE
+    })
+
+    await port.saveRoomNotificationPrefs(subject.roomId, {
+      ...ROOM_EXTRAS_OFF,
+      suppressRoomMention: true,
+      muteUntil: END_OF_MUTE,
+      followAllThreads: true
+    })
+
+    expect(await port.fetchRoomFlags(subject.roomId)).toMatchObject({
+      followAllThreads: true,
+      suppressRoomMention: true,
+      muteUntil: END_OF_MUTE
     })
   })
 }

@@ -52,6 +52,7 @@ describe('the advanced settings of a room', () => {
 
     expect(await app.rooms.fetchRoomNotificationPrefs(ROOM)).toEqual({
       followAllThreads: false,
+      suppressRoomMention: false,
       badgeEveryMessage: false,
       desktop: true,
       mobile: true
@@ -65,6 +66,7 @@ describe('the advanced settings of a room', () => {
       ROOM,
       {
         followAllThreads: true,
+        suppressRoomMention: false,
         badgeEveryMessage: false,
         desktop: true,
         mobile: true
@@ -75,6 +77,7 @@ describe('the advanced settings of a room', () => {
     expect(result).toEqual({ ok: true })
     expect(await app.rooms.fetchRoomNotificationPrefs(ROOM)).toEqual({
       followAllThreads: true,
+      suppressRoomMention: false,
       badgeEveryMessage: false,
       desktop: true,
       mobile: true
@@ -88,6 +91,7 @@ describe('the advanced settings of a room', () => {
       ROOM,
       {
         followAllThreads: false,
+        suppressRoomMention: false,
         badgeEveryMessage: true,
         desktop: true,
         mobile: true
@@ -100,6 +104,7 @@ describe('the advanced settings of a room', () => {
         name: 'room_notification_prefs_changed',
         roomId: ROOM,
         followAllThreads: false,
+        suppressRoomMention: false,
         badgeEveryMessage: true
       })
     )
@@ -113,6 +118,7 @@ describe('the advanced settings of a room', () => {
       ROOM,
       {
         followAllThreads: true,
+        suppressRoomMention: false,
         badgeEveryMessage: true,
         desktop: true,
         mobile: true
@@ -129,6 +135,7 @@ describe('the advanced settings of a room', () => {
     )
     expect(await app.rooms.fetchRoomNotificationPrefs(ROOM)).toEqual({
       followAllThreads: false,
+      suppressRoomMention: false,
       badgeEveryMessage: false,
       desktop: true,
       mobile: true
@@ -143,6 +150,7 @@ describe('the advanced settings of a room', () => {
       ROOM,
       {
         followAllThreads: true,
+        suppressRoomMention: false,
         badgeEveryMessage: true,
         desktop: true,
         mobile: true
@@ -165,6 +173,7 @@ describe('a « mentions only » room that badges every new message, in the room 
       ROOM,
       {
         followAllThreads: false,
+        suppressRoomMention: false,
         badgeEveryMessage: true,
         desktop: true,
         mobile: true
@@ -184,6 +193,7 @@ describe('a « mentions only » room that badges every new message, in the room 
       ROOM,
       {
         followAllThreads: false,
+        suppressRoomMention: false,
         badgeEveryMessage: true,
         desktop: true,
         mobile: true
@@ -195,6 +205,7 @@ describe('a « mentions only » room that badges every new message, in the room 
       ROOM,
       {
         followAllThreads: false,
+        suppressRoomMention: false,
         badgeEveryMessage: false,
         desktop: true,
         mobile: true
@@ -239,6 +250,7 @@ describe('the notifications of a room that badges every new message', () => {
       ROOM,
       {
         followAllThreads: false,
+        suppressRoomMention: false,
         badgeEveryMessage: true,
         desktop: true,
         mobile: true
@@ -261,6 +273,7 @@ describe('the notifications of a room that badges every new message', () => {
       ROOM,
       {
         followAllThreads: false,
+        suppressRoomMention: false,
         badgeEveryMessage: true,
         desktop: true,
         mobile: true
@@ -287,6 +300,7 @@ describe('opening a « nothing » room', () => {
       ROOM,
       {
         followAllThreads: false,
+        suppressRoomMention: false,
         badgeEveryMessage: true,
         desktop: true,
         mobile: true

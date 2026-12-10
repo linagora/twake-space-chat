@@ -1,6 +1,9 @@
 import { EventType, type MatrixClient, type MatrixEvent } from 'matrix-js-sdk'
 
-import { PUSH_OFF_RULE_PREFIX } from '@/domain/extensions'
+import {
+  PUSH_OFF_RULE_PREFIX,
+  SUPPRESS_ROOM_MENTION_RULE_PREFIX
+} from '@/domain/extensions'
 import { isRecord, readTexts } from '@/domain/json'
 import {
   DEFAULT_SETTINGS,
@@ -210,6 +213,20 @@ export function readNotificationLevel(
 export function readMobilePush(pushRules: unknown, roomId: string): boolean {
   const ruleId = `${PUSH_OFF_RULE_PREFIX}${roomId}`
   return !rulesOf(pushRules).overrides.some(
+    rule => rule.rule_id === ruleId && rule.enabled !== false
+  )
+}
+
+/**
+ * « Suppress @room » of a room: on while its override rule is there and
+ * enabled (the server is the truth).
+ */
+export function readSuppressRoomMention(
+  pushRules: unknown,
+  roomId: string
+): boolean {
+  const ruleId = `${SUPPRESS_ROOM_MENTION_RULE_PREFIX}${roomId}`
+  return rulesOf(pushRules).overrides.some(
     rule => rule.rule_id === ruleId && rule.enabled !== false
   )
 }

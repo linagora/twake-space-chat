@@ -299,6 +299,13 @@ export const THREAD_RULE_PREFIX = 'app.twake.chat.thread.'
  * pushes no message of the room, the ring of a call still.
  */
 export const PUSH_OFF_RULE_PREFIX = 'app.twake.chat.push_off.'
+/**
+ * Override rule. `app.twake.chat.suppress_room_mention.<roomId>`: « Suppress
+ * @room », an `@room` of the room (`content.m\.mentions.room`) is an ordinary
+ * message; its actions follow the level of the room.
+ */
+export const SUPPRESS_ROOM_MENTION_RULE_PREFIX =
+  'app.twake.chat.suppress_room_mention.'
 /** The `app_id` of the pusher of the web app. Read by: the push gateway. */
 export const DEFAULT_PUSH_APP_ID = 'app.twake.web.chat'
 

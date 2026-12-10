@@ -67,6 +67,7 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
 
     expect(await reader.fetchRoomFlags(ROOM)).toMatchObject({
       followAllThreads: true,
+      suppressRoomMention: false,
       badgeEveryMessage: true
     })
   })
@@ -78,6 +79,7 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
 
     const result = await reader.saveRoomNotificationPrefs(ROOM, {
       followAllThreads: true,
+      suppressRoomMention: false,
       badgeEveryMessage: false,
       desktop: true,
       mobile: true
@@ -102,6 +104,7 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
 
     await reader.saveRoomNotificationPrefs(ROOM, {
       followAllThreads: false,
+      suppressRoomMention: false,
       badgeEveryMessage: false,
       desktop: true,
       mobile: true
@@ -117,12 +120,14 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
 
     await reader.saveRoomNotificationPrefs(ROOM, {
       followAllThreads: false,
+      suppressRoomMention: false,
       badgeEveryMessage: true,
       desktop: true,
       mobile: true
     })
 
     expect(await reader.fetchRoomFlags(ROOM)).toMatchObject({
+      suppressRoomMention: false,
       badgeEveryMessage: true
     })
     expect(notify).toHaveBeenCalled()
@@ -132,6 +137,7 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
     const { reader, accountData } = setUp()
     await reader.saveRoomNotificationPrefs(ROOM, {
       followAllThreads: false,
+      suppressRoomMention: false,
       badgeEveryMessage: true,
       desktop: true,
       mobile: true
@@ -153,12 +159,14 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
 
     await reader.saveRoomNotificationPrefs(ROOM, {
       followAllThreads: true,
+      suppressRoomMention: false,
       badgeEveryMessage: false,
       desktop: true,
       mobile: true
     })
     await reader.saveRoomNotificationPrefs(OTHER, {
       followAllThreads: false,
+      suppressRoomMention: false,
       badgeEveryMessage: true,
       desktop: true,
       mobile: true
@@ -174,6 +182,7 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
       followAllThreads: true
     })
     expect(await reader.fetchRoomFlags(OTHER)).toMatchObject({
+      suppressRoomMention: false,
       badgeEveryMessage: true
     })
   })
@@ -184,6 +193,7 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
 
     const result = await reader.saveRoomNotificationPrefs(ROOM, {
       followAllThreads: true,
+      suppressRoomMention: false,
       badgeEveryMessage: true,
       desktop: true,
       mobile: true

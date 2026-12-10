@@ -51,14 +51,6 @@ So a space can carry messages. The domain does not treat "space" and "channel"
 as exclusive: `Room.isSpace` says whether the room contains others, `Room.kind`
 says who can post in it.
 
-### D2a. The messages of a space live in the space room itself (decided, 2026-10-05; replaced by D170 in Chat alone)
-
-In Matrix a space is a room, so its timeline can hold the messages of its
-channel: no extra room, no link to keep in sync. The cost: other Matrix
-clients (Element) hide the timeline of a space. To confirm with the Twake
-Space team: the alternative is a dedicated child room flagged as the channel
-of the space.
-
 ### D2b. A child project is a sub-space (decided, 2026-10-05)
 
 The mockups offer "Add subspace" under a space, and each child project has its
@@ -2206,41 +2198,15 @@ their role without a word (Clément).
   the encryption, not the kind: hidden in an encrypted direct conversation
   only, as before.
 
-## D210. Tokens go only to https services; CSP connect-src never open by default (asked by Clément, 2026-10-16; updates D11, security audit of 2026-10-16, finding 6)
+## D210. Tokens go only to https services (asked by Clément, 2026-10-16; updates D11, security audit of 2026-10-16, finding 6)
 
-The Matrix access token is sent to the ToM URL that the well-known of the
-homeserver gives, and `connect-src` fell back to `https: wss:` without
-`CSP_CONNECT_SRC`: a well-known pointing to another host would have received
-the token.
+> Its closed `connect-src` and the read of the well-known at start are reversed by D385; the full text is in `docs/decisions-archive.md`.
 
 - `isServiceUrl` (`src/domain/serviceUrl.ts`): `https:`, or `http:` on
   `localhost` / `127.0.0.1` only (dev, e2e stack). Every URL of the
   well-known (ToM, identity servers, LiveKit, Meet) and `ANALYTICS_URL`,
   `TWAKE_PROXY_URL`, `TWAKE_DRIVE_URL`, `SSO_URL` must pass it, otherwise the
   service is absent.
-- `docker/40-twake-env.sh`: without `CSP_CONNECT_SRC`, `connect-src` holds
-  only the homeserver, analytics, proxy, Sentry, Drive and SSO origins; ToM,
-  LiveKit and Meet are blocked and the log says so. A deployment sets
-  `CSP_CONNECT_SRC` to their origins.
-
-### Services read from the well-known at start (asked by Clément, 2026-10-16)
-
-The Helm values of Chat do not set `CSP_CONNECT_SRC`, so the first version
-would have blocked ToM, LiveKit and Meet at the next restart. Now, without
-`CSP_CONNECT_SRC`, `docker/40-twake-env.sh` reads
-`<homeserver>/.well-known/matrix/client` (3 tries, 5 s each, busybox `wget`),
-and adds every `https:` origin found in it, with its `wss:` counterpart, to
-`connect-src`. The well-known is as trusted as the homeserver (the operator
-controls both). Templated URLs (`{username}`) and `http:` are dropped. If the
-fetch fails the CSP stays closed and the log warns; it never falls back to
-`https: wss:`.
-
-### CSP_CONNECT_SRC adds to the well-known (asked by Clément, 2026-10-16)
-
-The LiveKit server of the calls is named by the token service, not by the
-well-known (in dev `livekit.prod.twake-b2b.lin-infra.net`). `CSP_CONNECT_SRC`
-now adds its origins to those of the well-known instead of replacing them, so
-the Helm values only name that host.
 
 ## D212. The assistant's device is trusted only when signed by the key ToM attests (asked by Clément, 2026-10-16; updates D98, D151; security audit finding 5; updated by D386, 2026-10-23)
 
@@ -4628,3 +4594,9 @@ With the avatars style, an older own message kept its blue double tick while the
 
 - All on the left (reverses the rule of PR #1613, 2026-12-08): the tick of an own message stands right after its text, as the marks, no longer on a line under the message; it shared that line with the avatars, which no longer show beside a tick. A message with no text (an attachment alone) keeps its tick under the attachment. The seen avatars stay under the message.
 - **Matrix spec** (D418): not concerned, the same `m.read` receipts. **Risk**: with avatars or names, a sent message nobody read shows no mark once its clock goes.
+
+## D920. Fine notifications of a room (asked by Clément, 2026-12-10; updates D22, D770)
+
+- « Advanced settings » adds the level, a mute duration (15 min to 24 h) and « Suppress @room ».
+- `mute_until` in `app.twake.chat.room_notification_prefs`: an open client lifts it. Deviation (D418): push rules have no end; no client open, still muted.
+- Suppress: override rule `app.twake.chat.suppress_room_mention.<roomId>` on `content.m\.mentions.room`, put `after` the user's rules.

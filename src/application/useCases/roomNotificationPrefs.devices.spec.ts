@@ -29,6 +29,7 @@ const OTHER = '!other:twake.app'
 
 const ALL_ON = {
   followAllThreads: false,
+  suppressRoomMention: false,
   badgeEveryMessage: false,
   desktop: true,
   mobile: true
@@ -185,6 +186,7 @@ describe('« Desktop notifications » and « Mobile notifications » of a room',
         name: 'room_notification_prefs_changed',
         roomId: ROOM,
         followAllThreads: false,
+        suppressRoomMention: false,
         badgeEveryMessage: false,
         desktop: false,
         mobile: true

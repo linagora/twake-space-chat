@@ -548,7 +548,21 @@
     "followAllThreads": "Theo dõi mọi chuỗi",
     "followAllThreadsHelp": "Nhận thông báo về mọi chuỗi mới và các trả lời của nó.",
     "badgeEveryMessage": "Huy hiệu cho mọi tin nhắn mới",
-    "badgeEveryMessageHelp": "Hiện huy hiệu trên phòng cho mọi tin nhắn mới."
+    "badgeEveryMessageHelp": "Hiện huy hiệu trên phòng cho mọi tin nhắn mới.",
+    "levelAll": "Tất cả tin nhắn",
+    "levelMentions": "Chỉ @nhắc đến",
+    "levelNone": "Không có gì",
+    "notificationLevel": "Mức thông báo",
+    "muteDuration": "Thời gian tắt tiếng",
+    "mute15m": "Trong 15 phút",
+    "mute1h": "Trong 1 giờ",
+    "mute3h": "Trong 3 giờ",
+    "mute8h": "Trong 8 giờ",
+    "mute24h": "Trong 24 giờ",
+    "muteUntilBackOn": "Đến khi tôi bật lại",
+    "muteUntilTime": "Đến %{time}",
+    "suppressRoomMention": "Chặn @room",
+    "suppressRoomMentionHelp": "@room trong phòng này được tính như tin nhắn thường."
   },
   "security": {
     "banner": "Bạn đã đăng nhập, nhưng thiết bị này chưa thể đọc tin nhắn mã hóa của bạn. Hãy xác minh thiết bị để đọc chúng.",

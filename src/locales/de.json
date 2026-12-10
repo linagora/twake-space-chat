@@ -548,7 +548,21 @@
     "followAllThreads": "Allen Threads folgen",
     "followAllThreadsHelp": "Bei jedem neuen Thread und seinen Antworten benachrichtigt werden.",
     "badgeEveryMessage": "Badge für jede neue Nachricht",
-    "badgeEveryMessageHelp": "Für jede neue Nachricht ein Badge am Raum anzeigen."
+    "badgeEveryMessageHelp": "Für jede neue Nachricht ein Badge am Raum anzeigen.",
+    "levelAll": "Alle Nachrichten",
+    "levelMentions": "Nur @Erwähnungen",
+    "levelNone": "Nichts",
+    "notificationLevel": "Benachrichtigungsstufe",
+    "muteDuration": "Dauer der Stummschaltung",
+    "mute15m": "Für 15 Minuten",
+    "mute1h": "Für 1 Stunde",
+    "mute3h": "Für 3 Stunden",
+    "mute8h": "Für 8 Stunden",
+    "mute24h": "Für 24 Stunden",
+    "muteUntilBackOn": "Bis ich es wieder einschalte",
+    "muteUntilTime": "Bis %{time}",
+    "suppressRoomMention": "@room unterdrücken",
+    "suppressRoomMentionHelp": "Ein @room in diesem Raum zählt als normale Nachricht."
   },
   "security": {
     "banner": "Sie sind angemeldet, aber dieses Gerät kann Ihre verschlüsselten Nachrichten noch nicht lesen. Verifizieren Sie es, um sie zu lesen.",

@@ -32,15 +32,16 @@ import {
   EVENT_RULES,
   type EventSwitch,
   GROUP_RULES,
+  readNotificationLevel,
   readNotificationSettings
 } from './roomFlags'
+import {
+  followSuppressLevel,
+  unlessNotFound,
+  writeSuppressRoomMention
+} from './suppressRoomMentionRule'
 
 const PUSH_RULES_TYPE: string = EventType.PushRules
-
-/** A rule the server does not have (`M_NOT_FOUND`) is skipped; any other error is thrown. */
-function unlessNotFound(error: unknown): void {
-  if ((error as { errcode?: string }).errcode !== 'M_NOT_FOUND') throw error
-}
 
 /**
  * Mobile off: the push-off rule of the room, written and enabled. Written
@@ -120,6 +121,34 @@ export class MatrixNotificationSettings implements NotificationRules {
           { actions: [] }
         )
       }
+      await followSuppressLevel(
+        this.#client,
+        this.pushRules() as IPushRules | undefined,
+        roomId,
+        level
+      )
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
+  }
+
+  /**
+   * « Suppress @room » of a room: its rule, following the level of the room;
+   * off: the rule deleted.
+   */
+  async saveSuppressRoomMention(
+    roomId: string,
+    isOn: boolean
+  ): Promise<Result<RoomRequestError>> {
+    try {
+      await writeSuppressRoomMention(
+        this.#client,
+        roomId,
+        isOn,
+        readNotificationLevel(this.pushRules(), roomId)
+      )
+      // eslint-disable-next-line no-restricted-syntax -- expected: the refusal is the result, `request_failed`
     } catch {
       return { ok: false, error: 'request_failed' }
     }
