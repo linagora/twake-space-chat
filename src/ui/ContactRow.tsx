@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode, type RefObject } from 'react'
+import { memo, type ReactElement, type ReactNode, type RefObject } from 'react'
 
 import {
   ListItem,
@@ -31,11 +31,15 @@ import { describePresence, usePresence } from './useStatus'
  * The presence is read once per row and only near the view (useRowPresence):
  * a list of 800 people subscribed three times per row and asked the server
  * for every one of them, on screen or not (#1356).
+ * Memoised, with the avatar memoised apart: a key typed changes `query`, which
+ * redraws the marked names only, never the pictures (#1356). The parent hands
+ * a stable `onPick` (taking the contact) rather than a closure per row.
  * Used by: ContactsScreen, ContactSections (the Create flow).
  */
-export function ContactRow({
+export const ContactRow = memo(function ContactRow({
   contact,
   query,
+  onPick,
   start,
   end,
   isDetailed: isDetailedAsked = false,
@@ -44,6 +48,8 @@ export function ContactRow({
 }: {
   contact: Contact
   query: string
+  /** Opens the person: one handler for the whole list, so rows can be memoised. */
+  onPick?: (contact: Contact) => void
   /** Before the avatar: the checkbox of a person picked. */
   start?: ReactNode
   end?: ReactNode
@@ -68,9 +74,18 @@ export function ContactRow({
     : (contact.emails[0] ?? contact.userId)
   return (
     <ListItem ref={ref} disablePadding>
-      <ListRowButton {...button}>
+      <ListRowButton
+        {...button}
+        onClick={
+          onPick
+            ? () => {
+                onPick(contact)
+              }
+            : button.onClick
+        }
+      >
         {start}
-        <PersonAvatar
+        <RowAvatar
           name={contact.displayName}
           mxcUrl={contact.avatarUrl}
           size={roomAvatarSize(0, isDense)}
@@ -119,7 +134,10 @@ export function ContactRow({
       </ListRowButton>
     </ListItem>
   )
-}
+})
+
+/** The avatar of a row: its props do not hold the search, so a key leaves it be. */
+const RowAvatar = memo(PersonAvatar)
 
 /**
  * The presence of the person of a row, read once for its text and the dot of
