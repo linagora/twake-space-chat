@@ -193,4 +193,97 @@ describe('TwakeCalendarAvailability', () => {
 
     expect(until.get('bob@twake.test') ?? null).toBeNull()
   })
+  describe('a malformed freebusy answer never shows a wrong busy time', () => {
+    const BOB = 'bob@twake.test'
+    const CAROL = 'carol@twake.test'
+    const good = { start: iso(NOW - H), end: iso(NOW + H) }
+
+    /** The freebusy answer is `users`, whatever its shape; both are known. */
+    function answerWith(users: unknown): void {
+      fetchMock.mockImplementation((url: string) => {
+        const email = decodeURIComponent(url.split('=')[1] ?? '')
+        return Promise.resolve(
+          url.includes('/api/users')
+            ? answer(200, [{ _id: `id-${email}` }])
+            : answer(200, { users })
+        )
+      })
+    }
+    const calendarOf = (id: string, busy: unknown): unknown => ({
+      id,
+      calendars: [{ id, busy }]
+    })
+
+    it('shows nobody busy for a person the answer leaves out, the others keep theirs', async () => {
+      answerWith([calendarOf(`id-${CAROL}`, [good])])
+
+      const until = await make().busyUntil([BOB, CAROL], NOW)
+
+      expect(until.get(BOB)).toBeNull()
+      expect(until.get(CAROL)).toBe(NOW + H)
+    })
+
+    it('ignores a calendar without a busy list, and keeps the others of the person', async () => {
+      answerWith([
+        {
+          id: `id-${BOB}`,
+          calendars: [{ id: 'a' }, { id: 'b', busy: 'nope' }, null, 3]
+        },
+        {
+          id: `id-${CAROL}`,
+          calendars: [{ id: 'a' }, { id: 'b', busy: [good] }]
+        }
+      ])
+
+      const until = await make().busyUntil([BOB, CAROL], NOW)
+
+      expect(until.get(BOB)).toBeNull()
+      expect(until.get(CAROL)).toBe(NOW + H)
+    })
+
+    it('ignores a block that is not an object, and keeps the good ones', async () => {
+      answerWith([calendarOf(`id-${BOB}`, [null, 'x', 7, good])])
+
+      expect((await make().busyUntil([BOB], NOW)).get(BOB)).toBe(NOW + H)
+    })
+
+    it.each([
+      ['no end', { start: iso(NOW - H) }],
+      ['no start', { end: iso(NOW + H) }],
+      ['a numeric start', { start: NOW - H, end: iso(NOW + H) }],
+      ['a numeric end', { start: iso(NOW - H), end: NOW + H }],
+      ['a start that is no date', { start: 'soon', end: iso(NOW + H) }],
+      ['an end that is no date', { start: iso(NOW - H), end: 'later' }],
+      ['a null end', { start: iso(NOW - H), end: null }]
+    ])(
+      'drops a block with %s: nobody is shown busy by it',
+      async (_name, block) => {
+        answerWith([calendarOf(`id-${BOB}`, [block])])
+
+        expect((await make().busyUntil([BOB], NOW)).get(BOB)).toBeNull()
+      }
+    )
+
+    it('drops a malformed block without hiding a good one beside it', async () => {
+      answerWith([
+        calendarOf(`id-${BOB}`, [
+          { start: iso(NOW - H), end: 'later' },
+          { start: 'soon', end: iso(NOW + 5 * H) },
+          good
+        ])
+      ])
+
+      expect((await make().busyUntil([BOB], NOW)).get(BOB)).toBe(NOW + H)
+    })
+
+    it('ignores a user entry with no id or no calendars list', async () => {
+      answerWith([
+        { calendars: [{ id: 'a', busy: [good] }] },
+        { id: `id-${BOB}` },
+        { id: 7, calendars: [{ id: 'a', busy: [good] }] }
+      ])
+
+      expect((await make().busyUntil([BOB], NOW)).get(BOB)).toBeNull()
+    })
+  })
 })
