@@ -13,7 +13,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('with all bubbles on the left, a message is a flat row: a header with the name and the time, no bubble, the whole width', async fixtures => {
+test('with all bubbles on the left, a message is a flat row: a header with the name and the time on one baseline, 16 px after the avatar, no bubble, the whole width', async fixtures => {
   const { screen, browser, app } = fixtures
   const stamp = String(Date.now())
   const room = `Flat rows ${stamp}`
@@ -53,6 +53,37 @@ test('with all bubbles on the left, a message is a flat row: a header with the n
   expect(text.width).toBeGreaterThan(520)
   expect(text.width).toBeLessThanOrEqual(900)
   expect(text.x).toBeGreaterThanOrEqual(name.x - 1)
+
+  // Hierarchy of the header (designer, 2026-12-10): 16 px between the avatar
+  // and the content, the name as large as the text, name and time on one line
+  const avatar = (await first
+    .getByTestId('message-author')
+    .first()
+    .boundingBox())!
+  expect(Math.abs(text.x - (avatar.x + avatar.width) - 16)).toBeLessThanOrEqual(
+    1
+  )
+  const sizes = await first.evaluate(row => {
+    const label = row.querySelector(
+      '[data-testid="message-header"] .MuiTypography-root'
+    )!
+    const body = getComputedStyle(label)
+    const copy = [...row.querySelectorAll('div')].find(
+      node => node.dir === 'auto' && node.textContent?.startsWith('Flat long')
+    )!
+    const copyStyle = getComputedStyle(copy)
+    return {
+      nameSize: body.fontSize,
+      nameLine: body.lineHeight,
+      textSize: copyStyle.fontSize,
+      textLine: copyStyle.lineHeight
+    }
+  })
+  expect(sizes.nameSize).toBe(sizes.textSize)
+  expect(sizes.nameLine).toBe(sizes.textLine)
+  expect(await header.evaluate(node => getComputedStyle(node).alignItems)).toBe(
+    'baseline'
+  )
 
   // A following message of the same author: no header
   const next = screen

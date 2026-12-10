@@ -6,6 +6,7 @@ import { Icon, Pin } from '@linagora/twake-icons'
 import { Box, Typography, useTheme } from '@linagora/twake-mui'
 
 import { capitalisedName } from '@/ds/capitalisedName'
+import { messageText } from '@/ds/text'
 
 import { AuthorButton } from './AuthorButton'
 
@@ -49,7 +50,8 @@ export function MessageMeta({
   beforeTime,
   time,
   status,
-  isTrailing = false
+  isTrailing = false,
+  isSecondary = false
 }: {
   isPinned: boolean
   pinnedLabel: string | undefined
@@ -59,6 +61,8 @@ export function MessageMeta({
   status: ReactNode
   /** Stands right after the text it follows, not pushed to the right edge */
   isTrailing?: boolean
+  /** Flat header (designer, 2026-12-10): `text.secondary`, not the paler disabled one */
+  isSecondary?: boolean
 }): ReactElement {
   return (
     <Typography
@@ -66,7 +70,7 @@ export function MessageMeta({
       // Paler than the text, in its normal weight (Clément, 2026-11-23).
       // MUI 9 dropped the system props: Typography only knows the palette
       // keys (`textDisabled`); a path such as `text.disabled` is ignored.
-      color="textDisabled"
+      color={isSecondary ? 'textSecondary' : 'textDisabled'}
       sx={{
         fontWeight: 400,
         ml: isTrailing ? 0 : 'auto',
@@ -128,7 +132,14 @@ export function AuthorName({
 }): ReactElement {
   const palette = useTheme().vars.palette
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.25, minWidth: 0 }}>
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        mb: isFlat ? 0 : 0.25,
+        minWidth: 0
+      }}
+    >
       <AuthorButton onClick={onAuthorClick} label={authorLabel}>
         <Typography
           variant="caption"
@@ -140,7 +151,14 @@ export function AuthorName({
           sx={{
             // Figma « Bubble message »: label/medium, primary/main
             fontWeight: isFlat ? 600 : 500,
-            letterSpacing: '0.5px',
+            // Flat: the size of the message text, no caption tracking
+            // (designer request, 2026-12-10)
+            ...(isFlat
+              ? {
+                  fontSize: messageText.fontSize,
+                  lineHeight: messageText.lineHeight
+                }
+              : { letterSpacing: '0.5px' }),
             color: isFlat ? palette.text.primary : palette.primary.main
           }}
         >

@@ -285,6 +285,7 @@ function MessageBubbleView({
       time={time}
       // Flat: the status stands at the end of the text line (FlatColumn)
       status={isFlat ? null : status}
+      isSecondary={isFlat}
     />
   )
   // A following flat row has no time: the marks go after the text
