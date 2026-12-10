@@ -4593,3 +4593,10 @@ With the avatars style, an older own message kept its blue double tick while the
 - The others get a push with the sound of a message, « <name> started a call », by two underride rules (`app.twake.chat.call_quiet`, and `call_quiet_legacy` for `m.call.notify` with `notify_type: "notify"`), and a call card in the conversation: « Join » while the call goes on, « Call ended » after. In a channel the thread root of the call (D105) stays its only card.
 - A direct call whose starter sent no ring (another client) still rings, from 2 s after the other joined (`RING_FALLBACK_GRACE_MS`): the membership arrives before the notification, and would ring a call started without ringing.
 - **Matrix spec (D418)**: MSC4075 as is; sent in the clear like the ring (D108), for the same reason.
+
+## D924. A person in a meeting shows « In a meeting until 15:00 » (asked by Clément, 2026-12-10)
+
+- The profile of a person and the header of a direct chat show « In a meeting until <end> » while Twake Calendar has the person busy now: the address of the person from ToM (the first one), their calendar user (`GET /api/users?email=`), then `POST /dav/calendars/freebusy` from now to now + 12 h, with the Twake SSO token of the reader. Read again every minute while shown.
+- Only busy or free, never the title of a meeting: free/busy is what Calendar shows to anyone.
+- Any failure, an unknown person or an answer of another shape shows nothing. Off without `TWAKE_CALENDAR_API_URL`, ToM or the Twake SSO.
+- **Matrix spec** (D418): the presence and `status_msg` are untouched; the busy time is read beside them, never written to the homeserver. **Risk**: a time without a zone in the answer is read as UTC, to check against the Calendar of dev.
