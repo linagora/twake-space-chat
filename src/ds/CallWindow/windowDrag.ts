@@ -211,7 +211,7 @@ export function useGlide(
     element.style.transition = 'none'
     element.style.transform = `translate(${String(start.x - rect.x)}px, ${String(start.y - rect.y)}px)`
     // Read, to commit that start before the transition is set
-    void element.offsetWidth
+    element.getBoundingClientRect()
     element.style.transition = `transform ${String(GLIDE_MS)}ms ${EASE_DRAWER}`
     element.style.transform = ''
   }, [rect, box, from])

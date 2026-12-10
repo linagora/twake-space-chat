@@ -10,7 +10,7 @@ import {
   type Participant,
   type RemoteTrack,
   type RoomOptions,
-  type TranscriptionSegment
+  type TextStreamReader
 } from 'livekit-client'
 
 import {
@@ -67,6 +67,7 @@ async function applyBackgroundEffectOrClear(room: Room): Promise<void> {
 }
 
 /** How many lines of captions are kept: the last ones, the screen shows two. */
+const TRANSCRIPTION_TOPIC = 'lk.transcription'
 const CAPTIONS_KEPT = 10
 /** The attribute Meet sets on a participant who raised their hand (a date). */
 const HAND_RAISED_ATTRIBUTE = 'handRaisedAt'
@@ -300,12 +301,9 @@ export class LiveKitCallMedia implements CallMedia {
         listener(name)
       })
     })
-    room.on(
-      RoomEvent.TranscriptionReceived,
-      (segments: TranscriptionSegment[], participant?: Participant) => {
-        this.#addCaptions(segments, participant?.identity ?? '')
-      }
-    )
+    room.registerTextStreamHandler(TRANSCRIPTION_TOPIC, (reader, sender) => {
+      void this.#readTranscription(reader, sender.identity)
+    })
     room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
       if (track.kind !== Track.Kind.Audio) return
       const element = track.attach()
@@ -544,19 +542,51 @@ export class LiveKitCallMedia implements CallMedia {
     }
   }
 
-  /** A segment comes several times while it is spoken: the last version wins. */
-  #addCaptions(segments: TranscriptionSegment[], identity: string): void {
-    const kept = this.#captions.filter(
-      caption => !segments.some(segment => segment.id === caption.id)
+  /**
+   * A transcription is a text stream of the `lk.transcription` topic: one
+   * segment (`lk.segment_id`), its text growing chunk by chunk. A stream for a
+   * segment already shown replaces it. `lk.transcription_final` says the
+   * segment is done; without it the close of the stream does.
+   */
+  async #readTranscription(
+    reader: TextStreamReader,
+    identity: string
+  ): Promise<void> {
+    const attributes = (): Record<string, string> =>
+      reader.info.attributes ?? {}
+    const id = attributes()['lk.segment_id'] ?? reader.info.id
+    let text = ''
+    try {
+      for await (const chunk of reader) {
+        text += chunk
+        this.#addCaption(
+          id,
+          identity,
+          text,
+          attributes()['lk.transcription_final'] === 'true'
+        )
+      }
+    } catch {
+      // The stream broke: what was read stays as the last version.
+    }
+    this.#addCaption(
+      id,
+      identity,
+      text,
+      attributes()['lk.transcription_final'] !== 'false'
     )
+  }
+
+  /** A segment comes several times while it is spoken: the last version wins. */
+  #addCaption(
+    id: string,
+    identity: string,
+    text: string,
+    isFinal: boolean
+  ): void {
     this.#captions = [
-      ...kept,
-      ...segments.map(segment => ({
-        id: segment.id,
-        userId: userIdOf(identity),
-        text: segment.text,
-        isFinal: segment.final
-      }))
+      ...this.#captions.filter(caption => caption.id !== id),
+      { id, userId: userIdOf(identity), text, isFinal }
     ].slice(-CAPTIONS_KEPT)
     this.#notify()
   }
