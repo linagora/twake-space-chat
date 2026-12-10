@@ -31,6 +31,7 @@ import { formatFileSize, formatShortDate } from './format'
 import { RoomImageViewer } from './lazyPanels'
 import { sharedContentQuery } from './queries'
 import { useSmallPreview } from './useAttachmentPreview'
+import { useDocs } from './useDocs'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
 
@@ -184,17 +185,23 @@ function SharedLinkRow({
   link: SharedLink
 }): ReactElement {
   const { app } = useChatApp()
+  const { openLink, dialog } = useDocs(roomId)
   const { data } = useLinkPreview(roomId, link.url)
   // Sharp at 2x, the request the timeline shares (D508)
   const imageSrc = useMediaUrl(data?.imageMxc ?? null, 112)
   return (
-    <LinkRow
-      href={link.url}
-      onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
-      title={data?.title ?? null}
-      description={data?.description ?? null}
-      imageSrc={imageSrc}
-    />
+    <>
+      <LinkRow
+        href={link.url}
+        onWebLinkClick={href =>
+          openLink(href) || openCallInTwakeSpace(href, app.meetUrl)
+        }
+        title={data?.title ?? null}
+        description={data?.description ?? null}
+        imageSrc={imageSrc}
+      />
+      {dialog}
+    </>
   )
 }
 

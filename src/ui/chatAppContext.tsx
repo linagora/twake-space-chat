@@ -25,6 +25,8 @@ interface ChatAppContextValue {
   twakeCalendarUrl?: string | null
   /** Twake Tasks, for « Create a task » on a message; absent or null: none. */
   twakeTasksUrl?: string | null
+  /** Twake Docs, for « Create a document » and its links; absent or null: none. */
+  twakeDocsUrl?: string | null
   /**
    * The Release notes room of the deployment, where « Reload » of the new
    * version dialog lands; absent or null: the page just reloads.

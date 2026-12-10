@@ -1335,6 +1335,14 @@
     "done": "Completada",
     "due": "Vence %{date}"
   },
+  "docs": {
+    "create": "Crear un documento",
+    "title": "Twake Docs",
+    "fromMessage": "De un mensaje en Twake Chat",
+    "createFailed": "No se pudo crear el documento.",
+    "unavailable": "No se pudo abrir Twake Docs aquí.",
+    "openDocs": "Abrir el documento"
+  },
   "meeting": {
     "schedule": "Programar una reunión",
     "unavailable": "Twake Calendar no se pudo abrir aquí.",

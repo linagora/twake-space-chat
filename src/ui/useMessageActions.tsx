@@ -76,6 +76,7 @@ import {
 import { showToast } from './toasts'
 import { toggleReactionAtOnce } from './toggleReactionAtOnce'
 import { useCreateTask } from './useCreateTask'
+import { useDocs } from './useDocs'
 import { useI18n, type Translate } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
 
@@ -109,6 +110,13 @@ export interface MessageActions {
   onAskAssistant?: (task?: AssistantTask) => void
   /** The form of Twake Tasks, prefilled with the message (`useCreateTask`). */
   onCreateTask?: (event: MouseEvent) => void
+  /**
+   * « Create a document » (`useDocs`), given the text selected in the message
+   * when its menu opened.
+   */
+  onCreateDocument?: (event: MouseEvent, selection: string) => void
+  /** Opens a link to Twake Docs in Chat; true: the link is not followed. */
+  onOpenDocsLink?: (href: string) => boolean
   onReport?: () => void
   /** Only for a corrected message: its earlier versions. */
   onShowVersions?: () => void
@@ -292,6 +300,11 @@ export function useMessageActions(
     onNew: onNewTask,
     dialog: taskDialog
   } = useCreateTask(roomId)
+  const {
+    actionFor: createDocumentFor,
+    openLink: openDocsLink,
+    dialog: docsDialog
+  } = useDocs(roomId)
   const { data: saved } = useQuery(savedQuery(app, accountKey))
   // A string: the memo below changes only when the room changes what it
   // lets the Scribe do, not on every change of the room list
@@ -644,6 +657,8 @@ export function useMessageActions(
                 )
               },
         onCreateTask: createTaskFor(message),
+        onCreateDocument: createDocumentFor(message),
+        onOpenDocsLink: openDocsLink,
         onReport: message.isOwn
           ? undefined
           : () => {
@@ -713,8 +728,10 @@ export function useMessageActions(
     copyLink,
     copyText,
     copyWebLink,
+    createDocumentFor,
     createTaskFor,
     driveFiles,
+    openDocsLink,
     isScribeReady,
     pinnedKey,
     queryClient,
@@ -870,6 +887,7 @@ export function useMessageActions(
     dialog: (
       <>
         {taskDialog}
+        {docsDialog}
         <MessageDialogs
           roomId={roomId}
           dialog={messageDialog}

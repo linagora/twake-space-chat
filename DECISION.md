@@ -4569,3 +4569,8 @@ Feedback of the designer on D906: the two states did not flow into each other, a
 - **What**: the toolbar slot is drawn inside the content column of `FlatRow` (at most `FLAT_CONTENT_MAX_PX`, 900 px), above its top right. The tint of the hover stays the whole width of the row. The bubbles do not change.
 - **Matrix spec** (D418): not concerned, display only.
 - `src/ds/MessageBubble/FlatRow.tsx`; `MessageBubble.flatLayout.spec.tsx`.
+
+## D930. A document of Twake Docs from a message, and Docs links open in Chat (asked by Crash--, CTO, 2026-12-10)
+
+- **Decided by Crash-- (CTO)**, for a demo: with `TWAKE_DOCS_URL`, « Create a document » in the menu of a message makes a document (intent `CREATE application/vnd.twake.docs`, data `{ title, content }`), then shows it (`OPEN`, data `{ url }`) in the same dialog; a click on `<TWAKE_DOCS_URL>/docs/<uuid>` opens it there too, in a tab if Docs cannot show it. Without the URL, nothing changes.
+- **Agent, to be confirmed by Crash-- (CTO)**: the text is the selection inside that message when its menu opens, else the message; the title is its first line (80 characters); the content ends with a link to the message. An encrypted room offers it: the text goes in clear to Docs on that explicit gesture. One URL, not a list: a second app means a list of prefixes and types.
