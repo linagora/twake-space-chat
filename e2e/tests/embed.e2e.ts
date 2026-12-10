@@ -962,3 +962,46 @@ test('Reload of the new-version dialog leaves no dead dialog on the overlay of T
   await expect(overlay.getByTestId('new-version-dialog')).toHaveCount(0)
   await expect(overlay.locator('.MuiModal-root')).toHaveCount(0)
 })
+
+test('on a phone, the side panel of the frame covers the whole page of Twake Space', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Embedded phone ${stamp}`, `phone ${stamp}`)
+  await browser.route(`**${SPACE_PAGE}`, route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: spacePage(roomId)
+    })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await browser.setViewport({ width: 390, height: 844 })
+  await app.open(SPACE_PAGE)
+  const chat = browser.frameLocator('iframe[title="Chat"]')
+  const overlay = browser.frameLocator(`iframe[name="${OVERLAY}"]`)
+  await expect(chat.getByTestId('timeline')).toContainText(`phone ${stamp}`, {
+    timeout: 30_000
+  })
+
+  await chat.getByTestId('info-toggle').click()
+
+  // #1033: the panel is on the overlay page, not in the frame under the top
+  // bar of Twake Space, and covers the viewport edge to edge
+  const panel = overlay.getByRole('dialog', { name: 'Details' })
+  await expect(panel).toBeVisible({ timeout: 15_000 })
+  await expect(chat.getByTestId('info-panel')).toHaveCount(0)
+  const box = (await panel.boundingBox())!
+  expect(box.x).toBeLessThanOrEqual(1)
+  expect(box.y).toBeLessThanOrEqual(1)
+  expect(box.width).toBeGreaterThanOrEqual(389)
+  expect(box.height).toBeGreaterThanOrEqual(843)
+
+  // Escape closes it, and the frame is back
+  await browser.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(chat.getByTestId('timeline')).toBeVisible()
+
+  await browser.setViewport({ width: 1280, height: 720 })
+})
