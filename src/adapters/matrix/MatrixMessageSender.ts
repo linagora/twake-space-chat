@@ -156,7 +156,7 @@ export class MatrixMessageSender implements MessageSender {
     // Chosen here, to find the message the timeline keeps if it fails
     const txnId = this.#client.makeTxnId()
     const result = await this.saveMessageWithId(roomId, text, options, txnId)
-    if (result.ok) return { ok: true }
+    if (result.ok) return result
     const unsent = this.#client.getRoom(roomId)?.getEventForTxnId(txnId)
     const unsentId =
       unsent?.status === EventStatus.NOT_SENT ? unsent.getId() : undefined

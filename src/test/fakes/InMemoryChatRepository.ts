@@ -921,7 +921,7 @@ export class InMemoryChatRepository
   /** The message a failed `saveMessage` leaves as not sent; null: none. */
   #unsentId: string | null = null
 
-  saveMessage(
+  async saveMessage(
     roomId: string,
     text: string,
     {
@@ -934,13 +934,14 @@ export class InMemoryChatRepository
     }: OutgoingMessageOptions = {}
   ): Promise<SendMessageResult> {
     if (this.#sendError && this.#unsentId) {
-      return Promise.resolve({
+      return {
         ok: false,
         error: this.#sendError,
         unsentId: this.#unsentId
-      })
+      }
     }
-    return this.#send(() => {
+    let eventId = ''
+    const result = await this.#send(() => {
       this.sentMessages.push({
         roomId,
         text,
@@ -951,13 +952,14 @@ export class InMemoryChatRepository
         ...(isSilent ? { isSilent } : {})
       })
       // As the adapter reads its key back (D769)
-      this.#showSent(
+      eventId = this.#showSent(
         roomId,
         text,
         replyToId,
         meeting ? { calendarEvent: meeting } : {}
       )
     })
+    return result.ok ? { ok: true, eventId } : result
   }
 
   /** Commands per room: set by the tests. */
@@ -1127,13 +1129,11 @@ export class InMemoryChatRepository
     text: string,
     replyToId: string | null = null,
     extra: Pick<Message, 'calendarEvent'> = {}
-  ): void {
+  ): string {
+    const echo = this.#echo(roomId, text, replyToId, extra)
     const messages = this.#messages[roomId]
-    if (!messages) return
-    this.#messages[roomId] = [
-      ...messages,
-      this.#echo(roomId, text, replyToId, extra)
-    ]
+    if (messages) this.#messages[roomId] = [...messages, echo]
+    return echo.id
   }
 
   /** A message of the user, just sent. */
