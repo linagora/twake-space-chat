@@ -198,13 +198,16 @@ export function PreCallActions({
   peopleCount,
   isPending,
   onCancel,
-  onJoin
+  onJoin,
+  onStartQuiet
 }: {
   isOngoing: boolean
   peopleCount: number
   isPending: boolean
   onCancel: () => void
   onJoin: () => void
+  /** Set when the call starts and may ring: « Start without ringing ». */
+  onStartQuiet?: () => void
 }): ReactElement {
   const { t } = useI18n()
   return (
@@ -212,6 +215,16 @@ export function PreCallActions({
       <Button data-testid="pre-call-cancel" onClick={onCancel}>
         {t('common.cancel')}
       </Button>
+      {onStartQuiet ? (
+        <Button
+          disabled={isPending}
+          data-testid="start-call-quiet"
+          sx={{ whiteSpace: 'nowrap' }}
+          onClick={onStartQuiet}
+        >
+          {t('call.startQuiet')}
+        </Button>
+      ) : null}
       <Button
         variant="contained"
         disabled={isPending}

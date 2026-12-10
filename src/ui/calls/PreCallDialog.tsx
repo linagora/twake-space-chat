@@ -164,6 +164,14 @@ export function PreCallDialog({
           onJoin={() => {
             joinCall.mutate()
           }}
+          // A call that goes on never rings again; a voice room never rings (D61)
+          onStartQuiet={
+            isOngoing || room?.isVoice
+              ? undefined
+              : () => {
+                  joinCall.mutate(true)
+                }
+          }
         />
       </DialogActions>
     </Dialog>
