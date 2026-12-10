@@ -119,6 +119,11 @@ request blocked by the CSP fails the test that made it.
   no assistant feature shows and no analytics is sent. The side service and
   its configuration:
   [its deploy notes](https://github.com/linagora/twake-chat-side-service/blob/cfd3e61f45af1fa42a691c64c8ffe2fcf81d213a/docs/deploy.md#assistants).
+  `app.twake.chat.side_service.user_id` is its Matrix account (the appservice
+  that posts what Meet finishes, such as a recording, in the thread of a
+  call): Chat invites it, in the background, to a room that is not encrypted
+  when the user starts a call there. It is no person: hidden from the history
+  and from direct rooms.
 
 ## Migrating old groups of two
 
