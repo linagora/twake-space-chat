@@ -120,14 +120,19 @@ const startSession = (d: JoinDeps, call: Announce): void => {
   d.state.notify()
 }
 
-/** The call really starts, in a room that is no voice room (for a choice without ring). */
-const startsQuietly = async (
-  d: JoinDeps,
-  roomId: string,
-  choice: CallChoice
-): Promise<boolean> =>
+/** The call really starts, in a room that is no voice room (for a start without ring). */
+const startsQuietly = async (d: JoinDeps, roomId: string): Promise<boolean> =>
   (await d.calls.fetchCallMembers(roomId)).length === 0 &&
   !(await isVoiceRoom(d, roomId))
+
+/** Who starts a call notifies the room: a ring, or a plain notification. */
+const notifyOf = (
+  choice: CallChoice,
+  isNotifying: boolean
+): { isRinging: boolean; isQuiet?: true } =>
+  isNotifying && choice.withoutRing
+    ? { isRinging: false, isQuiet: true }
+    : { isRinging: isNotifying }
 
 /**
  * Announces the user in the call, native or in a frame, and starts the
@@ -142,14 +147,12 @@ export const announceJoin = async (
   const { roomId } = call
   const isVoice = await isVoiceRoom(d, roomId)
   const isStarting = (await d.calls.fetchCallMembers(roomId)).length === 0
-  const isQuiet = call.choice.withoutRing === true && isStarting && !isVoice
   if (call.isStale?.()) return frameFailed()
   const joined = await d.calls.saveJoin(roomId, call.focusUrl, {
     isVideo: call.choice.withCamera,
     // Whoever starts the call rings, never who joins it: the SDK alone may
     // take a call for empty (its people not loaded as members of the room)
-    isRinging: isStarting && !isVoice && !isQuiet,
-    ...(isQuiet && { isQuiet }),
+    ...notifyOf(call.choice, isStarting && !isVoice),
     isEncrypted: call.encrypted
   })
   if (!joined.ok) return joined
@@ -224,7 +227,7 @@ export const joinNow = async (
     roomId,
     isVideo: choice.withCamera,
     input,
-    ...(choice.withoutRing && (await startsQuietly(d, roomId, choice))
+    ...(choice.withoutRing && (await startsQuietly(d, roomId))
       ? { isQuiet: true }
       : {})
   })
