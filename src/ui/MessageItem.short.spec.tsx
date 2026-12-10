@@ -377,14 +377,15 @@ describe.each([
     }
   )
 
-  it('stays when read with no reader to show, even with the avatars style', async () => {
-    renderMessage(own, { isShort: false, seen: 'avatars', isAllLeft })
+  it.each(['avatars', 'names'] as const)(
+    'is not shown on an older message read by others with no reader on it (%s)',
+    async seen => {
+      renderMessage(own, { isShort: false, seen, isAllLeft })
 
-    await screen.findByText('Hello there')
-    expect(screen.getByTestId('read-ticks').getAttribute('data-read')).toBe(
-      'true'
-    )
-  })
+      await screen.findByText('Hello there')
+      expect(screen.queryByTestId('read-ticks')).toBeNull()
+    }
+  )
 
   it('stays with the ticks style, readers or not', async () => {
     renderMessage(
@@ -398,10 +399,23 @@ describe.each([
     )
   })
 
-  it('keeps the sent tick of a message nobody read', async () => {
+  it.each(['avatars', 'names'] as const)(
+    'is not shown on a message nobody read (%s)',
+    async seen => {
+      renderMessage(
+        { isOwn: true, isReadByOthers: false },
+        { isShort: false, seen, isAllLeft }
+      )
+
+      await screen.findByText('Hello there')
+      expect(screen.queryByTestId('read-ticks')).toBeNull()
+    }
+  )
+
+  it('keeps the sent tick of a message nobody read with the ticks style', async () => {
     renderMessage(
       { isOwn: true, isReadByOthers: false },
-      { isShort: false, seen: 'avatars', isAllLeft }
+      { isShort: false, seen: 'ticks', isAllLeft }
     )
 
     await screen.findByText('Hello there')
