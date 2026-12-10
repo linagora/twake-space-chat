@@ -19,7 +19,10 @@ describe('MatrixNotificationSettings', () => {
 
     await new MatrixNotificationSettings(client).saveCallRingRule()
 
-    const rules = addPushRule.mock.calls.map(
+    // The rules of the notification without ring: MatrixNotificationSettings.quiet.spec.ts
+    const rules = addPushRule.mock.calls
+      .filter(([, , ruleId]: string[]) => /call_ring/.test(ruleId ?? ''))
+      .map(
       ([, , ruleId, body]: [
         string,
         string,
@@ -56,7 +59,18 @@ describe('MatrixNotificationSettings', () => {
 
     await new MatrixNotificationSettings(client).saveCallRingRule()
 
-    expect(addPushRule).toHaveBeenCalledTimes(1)
+    expect(addPushRule).not.toHaveBeenCalledWith(
+      'global',
+      'underride',
+      'app.twake.chat.call_ring',
+      expect.anything()
+    )
+    expect(addPushRule).toHaveBeenCalledWith(
+      'global',
+      'underride',
+      'app.twake.chat.call_ring_legacy',
+      expect.anything()
+    )
   })
 })
 
