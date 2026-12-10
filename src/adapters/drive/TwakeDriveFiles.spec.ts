@@ -1,279 +1,171 @@
-// What a message of a room sends to the Drive of the user: a file saved in the
-// folder « Twake Chat » (created when absent), never over another file (a
-// taken name gets « (2) », « (3) »…), and an error when Drive cannot be
-// reached (Clément, 2026-12-09). The stack is the cozy-stack API, played by a
-// small fake of its folders.
-import { createSdk, type Sdk } from '@linagora/twake-sdk'
+/** @jest-environment jsdom */
+// What a message of a room sends to the Drive of the user (Clément,
+// 2026-12-10): « Save to Drive » goes through the UPLOAD intent of Twake
+// Drive, local-files shape, never through the files API of the stack. The
+// files reach the service at the handshake (`sendData` of cozy-interapp,
+// which replaces the data of the intent before `ready`): a `File` cannot go
+// through the JSON of the stack.
+import Intents from 'cozy-interapp'
 
 import { TwakeDriveFiles } from './TwakeDriveFiles'
 import { WorkplaceStack } from './WorkplaceStack'
+import { sso, stackAnswer, TOKEN_EXCHANGE } from './testing'
 
-const FOLDER = 'Twake Chat'
-
-interface Upload {
-  dirId: string
-  name: string
-  type: string | null
-  bytes: number[]
+interface Handshake {
+  folderId?: unknown
+  files?: File[]
 }
 
-/** The files API of a cozy-stack: a root, maybe « Twake Chat », its files. */
-class FakeStack {
-  folderId: string | null
-  files: string[]
-  uploads: Upload[] = []
-  folderCreations = 0
-  /** Answers every request with this status, or fails the network. */
-  failWith: number | 'network' | null = null
-  signedIn = true
-  signIns = 0
+/** The Drive of the fake: what it received, what it answers. */
+class FakeDrive {
+  /** The documents `done` resolves with; or the error of the intent. */
+  outcome: { done: { name: string }[] } | { error: Error } = { done: [] }
+  action: unknown
+  doctype: unknown
+  createData: unknown
+  /** The data the service gets at the handshake: the last one sent, or the one of the intent. */
+  handshake: Handshake | undefined
+  requests: string[] = []
+  /** What the frame left in the page once the intent settled. */
+  elements: HTMLElement[] = []
 
-  constructor(folder: { id: string; files: string[] } | null = null) {
-    this.folderId = folder?.id ?? null
-    this.files = folder?.files ?? []
-  }
-
-  private answer(status: number, body: unknown = {}): Response {
-    return new Response(JSON.stringify(body), {
-      status,
-      headers: { 'Content-Type': 'application/vnd.api+json' }
-    })
-  }
-
-  fetch = async (path: string, init: RequestInit = {}): Promise<Response> => {
-    if (this.failWith === 'network') throw new TypeError('network down')
-    if (this.failWith !== null) return this.answer(this.failWith)
-    const url = new URL(path, 'https://alice.twake.app')
-    const method = init.method ?? 'GET'
-    const params = url.searchParams
-
-    if (
-      method === 'GET' &&
-      url.pathname === '/files/metadata' &&
-      params.get('Path') === `/${FOLDER}`
-    )
-      return this.folderId === null
-        ? this.answer(404)
-        : this.answer(200, { data: { id: this.folderId } })
-
-    if (
-      method === 'POST' &&
-      url.pathname === '/files/io.cozy.files.root-dir' &&
-      params.get('Type') === 'directory' &&
-      params.get('Name') === FOLDER
-    ) {
-      this.folderCreations += 1
-      this.folderId = 'folder-created'
-      return this.answer(201, { data: { id: this.folderId } })
-    }
-
-    if (method === 'POST' && url.pathname === `/files/${this.folderId ?? ''}`) {
-      const name = params.get('Name') ?? ''
-      if (this.files.includes(name)) return this.answer(409)
-      this.files.push(name)
-      const body = init.body
-      const bytes = body
-        ? Array.from(new Uint8Array(await new Response(body).arrayBuffer()))
-        : []
-      this.uploads.push({
-        dirId: this.folderId ?? '',
-        name,
-        type: new Headers(init.headers).get('Content-Type'),
-        bytes
+  install(): () => void {
+    const realFetch = global.fetch
+    global.fetch = jest.fn((input: string | URL) => {
+      this.requests.push(input.toString())
+      return stackAnswer(TOKEN_EXCHANGE)
+    }) as never
+    const create = jest
+      .spyOn(Intents.prototype, 'create')
+      .mockImplementation((action, doctype, data) => {
+        this.action = action
+        this.doctype = doctype
+        this.createData = data
+        this.handshake = data as Handshake
+        return Object.assign(Promise.resolve({ id: 'intent-1' }), {
+          start: (element: HTMLElement) => {
+            const frame = document.createElement('iframe')
+            element.appendChild(frame)
+            this.elements.push(element)
+            const settled = new Promise((resolve, reject) => {
+              // The service answers once the caller had its turn to hand the data
+              setTimeout(() => {
+                if ('error' in this.outcome) reject(this.outcome.error)
+                else resolve(this.outcome.done)
+              }, 0)
+            })
+            return Object.assign(settled, {
+              sendData: (next: Handshake) => {
+                this.handshake = next
+              },
+              stop: () => {
+                frame.remove()
+              }
+            })
+          }
+        }) as never
       })
-      return this.answer(201, { data: { id: `file-${name}` } })
+    return () => {
+      global.fetch = realFetch
+      create.mockRestore()
     }
-    return this.answer(404)
-  }
-
-  asStack(): WorkplaceStack {
-    // The real client of the SDK, its calls to the stack answered by this fake
-    const sdk = Object.assign(
-      createSdk({ platformURL: 'https://alice.twake.app' }),
-      {
-        fetch: this.fetch
-      }
-    )
-    const isSignedIn = (): boolean => this.signedIn
-    const signIn = (): Promise<void> => {
-      this.signIns += 1
-      this.signedIn = true
-      return Promise.resolve()
-    }
-    class FakeWorkplaceStack extends WorkplaceStack {
-      override sdk(): Promise<Sdk> {
-        return Promise.resolve(sdk)
-      }
-      override isSignedIn(): boolean {
-        return isSignedIn()
-      }
-      override signIn(): Promise<void> {
-        return signIn()
-      }
-    }
-    return new FakeWorkplaceStack(
-      'https://alice.twake.app',
-      {
-        getIdToken: () => null,
-        getEmail: () => null,
-        getWorkplaceFqdn: () => null,
-        startLoginSilently: () => Promise.resolve()
-      },
-      'alice'
-    )
   }
 }
 
-const photo = (
-  name = 'holiday.png'
-): { name: string; mimeType: string; data: ArrayBuffer } => ({
-  name,
-  mimeType: 'image/png',
+const REPORT = {
+  name: 'report.pdf',
+  mimeType: 'application/pdf',
   data: new Uint8Array([1, 2, 3]).buffer
-})
+}
+
+function filesOf(sso_ = sso): TwakeDriveFiles {
+  return new TwakeDriveFiles(
+    new WorkplaceStack('https://{workplaceFqdn}', sso_, 'alice')
+  )
+}
 
 describe('TwakeDriveFiles.saveFile', () => {
-  it('saves the bytes in the folder « Twake Chat » with the type of the file, and gives back the name', async () => {
-    const stack = new FakeStack({ id: 'folder-1', files: [] })
+  let drive: FakeDrive
+  let restore: () => void
 
-    const saved = await new TwakeDriveFiles(stack.asStack()).saveFile(photo())
-
-    expect(saved).toBe('holiday.png')
-    expect(stack.uploads).toEqual([
-      {
-        dirId: 'folder-1',
-        name: 'holiday.png',
-        type: 'image/png',
-        bytes: [1, 2, 3]
-      }
-    ])
-    expect(stack.folderCreations).toBe(0)
+  beforeEach(() => {
+    drive = new FakeDrive()
+    restore = drive.install()
+  })
+  afterEach(() => {
+    restore()
+    document.body.replaceChildren()
   })
 
-  it('creates the folder when there is none, then saves in it', async () => {
-    const stack = new FakeStack(null)
-
-    await new TwakeDriveFiles(stack.asStack()).saveFile(photo())
-
-    expect(stack.folderCreations).toBe(1)
-    expect(stack.uploads.map(upload => upload.dirId)).toEqual([
-      'folder-created'
-    ])
+  it('asks Drive for an UPLOAD intent on io.cozy.files', async () => {
+    drive.outcome = { done: [{ name: 'report.pdf' }] }
+    await filesOf().saveFile(REPORT)
+    expect(drive.action).toBe('UPLOAD')
+    expect(drive.doctype).toBe('io.cozy.files')
   })
 
-  it('keeps a name with spaces and accents whole', async () => {
-    const stack = new FakeStack({ id: 'folder-1', files: [] })
-
-    const saved = await new TwakeDriveFiles(stack.asStack()).saveFile(
-      photo('Été à la mer #1.png')
-    )
-
-    expect(saved).toBe('Été à la mer #1.png')
-    expect(stack.uploads[0]?.name).toBe('Été à la mer #1.png')
+  it('hands the Chat folder of Downloads and the file, with its name, type and bytes, to the service', async () => {
+    drive.outcome = { done: [{ name: 'report.pdf' }] }
+    await filesOf().saveFile(REPORT)
+    expect(drive.handshake?.folderId).toBe('io.cozy.apps/chat')
+    const files = drive.handshake?.files ?? []
+    expect(files).toHaveLength(1)
+    const [file] = files
+    expect(file).toBeInstanceOf(File)
+    expect(file?.name).toBe('report.pdf')
+    expect(file?.type).toBe('application/pdf')
+    expect(
+      Array.from(new Uint8Array(await new Response(file).arrayBuffer()))
+    ).toEqual([1, 2, 3])
   })
 
-  it('never writes over a file: a taken name gets « (2) » before its extension', async () => {
-    const stack = new FakeStack({ id: 'folder-1', files: ['holiday.png'] })
-
-    const saved = await new TwakeDriveFiles(stack.asStack()).saveFile(photo())
-
-    expect(saved).toBe('holiday (2).png')
-    expect(stack.files).toEqual(['holiday.png', 'holiday (2).png'])
-    expect(stack.uploads[0]?.bytes).toEqual([1, 2, 3])
+  it('resolves the name Drive stored', async () => {
+    drive.outcome = { done: [{ name: 'report.pdf' }] }
+    expect(await filesOf().saveFile(REPORT)).toBe('report.pdf')
   })
 
-  it('goes on to « (3) » when « (2) » is taken too', async () => {
-    const stack = new FakeStack({
-      id: 'folder-1',
-      files: ['holiday.png', 'holiday (2).png']
-    })
-
-    const saved = await new TwakeDriveFiles(stack.asStack()).saveFile(photo())
-
-    expect(saved).toBe('holiday (3).png')
+  it('resolves the name Drive adjusted on a collision', async () => {
+    drive.outcome = { done: [{ name: 'report (1).pdf' }] }
+    expect(await filesOf().saveFile(REPORT)).toBe('report (1).pdf')
   })
 
-  it('numbers a dotfile after its whole name, not before it', async () => {
-    const stack = new FakeStack({ id: 'folder-1', files: ['.bashrc'] })
-
-    const saved = await new TwakeDriveFiles(stack.asStack()).saveFile(
-      photo('.bashrc')
-    )
-
-    expect(saved).toBe('.bashrc (2)')
+  it('reads the name in the attributes of the stored document too', async () => {
+    drive.outcome = {
+      done: [{ attributes: { name: 'report (2).pdf' } } as never]
+    }
+    expect(await filesOf().saveFile(REPORT)).toBe('report (2).pdf')
   })
 
-  it('numbers a one-letter name before its extension', async () => {
-    const stack = new FakeStack({ id: 'folder-1', files: ['a.txt'] })
-
-    const saved = await new TwakeDriveFiles(stack.asStack()).saveFile(
-      photo('a.txt')
-    )
-
-    expect(saved).toBe('a (2).txt')
+  it('rejects when the intent ends in error', async () => {
+    drive.outcome = { error: new Error('quota exceeded') }
+    await expect(filesOf().saveFile(REPORT)).rejects.toThrow('quota exceeded')
   })
 
-  it('still finds a free name at « (10) » when « (2) » to « (9) » are taken', async () => {
-    const taken = [
-      'holiday.png',
-      ...Array.from(
-        { length: 8 },
-        (_, index) => `holiday (${String(index + 2)}).png`
-      )
-    ]
-    const stack = new FakeStack({ id: 'folder-1', files: taken })
-
-    const saved = await new TwakeDriveFiles(stack.asStack()).saveFile(photo())
-
-    expect(saved).toBe('holiday (10).png')
+  it('rejects when the stack cannot be signed in, and asks Drive nothing', async () => {
+    const signedOut = { ...sso, getIdToken: (): null => null }
+    await expect(filesOf(signedOut).saveFile(REPORT)).rejects.toThrow()
+    expect(drive.action).toBeUndefined()
   })
 
-  it('rejects when every name up to « (10) » is taken, instead of looping', async () => {
-    const taken = [
-      'holiday.png',
-      ...Array.from(
-        { length: 9 },
-        (_, index) => `holiday (${String(index + 2)}).png`
-      )
-    ]
-    const stack = new FakeStack({ id: 'folder-1', files: taken })
-
-    await expect(
-      new TwakeDriveFiles(stack.asStack()).saveFile(photo())
-    ).rejects.toThrow()
-    expect(stack.uploads).toEqual([])
+  it('never calls the files API of the stack', async () => {
+    drive.outcome = { done: [{ name: 'report.pdf' }] }
+    await filesOf().saveFile(REPORT)
+    expect(drive.requests.filter(url => url.includes('/files'))).toEqual([])
   })
 
-  it('rejects when Drive cannot be reached', async () => {
-    const stack = new FakeStack({ id: 'folder-1', files: [] })
-    stack.failWith = 'network'
-
-    await expect(
-      new TwakeDriveFiles(stack.asStack()).saveFile(photo())
-    ).rejects.toThrow()
+  it('leaves no frame in the page once the file is stored', async () => {
+    drive.outcome = { done: [{ name: 'report.pdf' }] }
+    await filesOf().saveFile(REPORT)
+    expect(drive.elements).not.toHaveLength(0)
+    expect(document.body.children).toHaveLength(0)
   })
 
-  it('rejects when Drive answers an error, and saves nothing', async () => {
-    const stack = new FakeStack({ id: 'folder-1', files: [] })
-    stack.failWith = 500
-
-    await expect(
-      new TwakeDriveFiles(stack.asStack()).saveFile(photo())
-    ).rejects.toThrow()
-    expect(stack.uploads).toEqual([])
-  })
-})
-
-describe('TwakeDriveFiles sign-in', () => {
-  it('is signed in as the stack of the workplace is, and signs in through it', async () => {
-    const stack = new FakeStack({ id: 'folder-1', files: [] })
-    stack.signedIn = false
-    const files = new TwakeDriveFiles(stack.asStack())
-
-    expect(files.isSignedIn()).toBe(false)
-    await files.signIn()
-
-    expect(stack.signIns).toBe(1)
-    expect(files.isSignedIn()).toBe(true)
+  it('leaves no frame in the page when the intent failed', async () => {
+    drive.outcome = { error: new Error('quota exceeded') }
+    await filesOf()
+      .saveFile(REPORT)
+      .catch(() => undefined)
+    expect(drive.elements).not.toHaveLength(0)
+    expect(document.body.children).toHaveLength(0)
   })
 })

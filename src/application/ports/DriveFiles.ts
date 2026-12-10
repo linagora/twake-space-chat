@@ -3,8 +3,9 @@ export interface DriveFiles {
   isSignedIn: () => boolean
   signIn: () => Promise<void>
   /**
-   * Saves in the folder « Twake Chat » of the user's Drive, created if absent;
-   * a taken name gets « name (2).ext », « (3) »… Resolves the name saved;
+   * Saves in the folder Chat of Downloads of the user's Drive
+   * (`io.cozy.apps/chat`), through its UPLOAD intent; Drive keeps both files
+   * on a name clash and adjusts the new name. Resolves the name saved;
    * rejects when Drive cannot be reached.
    */
   saveFile: (file: {
