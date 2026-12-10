@@ -110,3 +110,53 @@ export function taskLinkOf(url: string, tasksUrl: string): string | null {
     return null
   }
 }
+
+/** A link to a task of Twake Tasks, in a message. */
+export interface TaskLink {
+  boardId: string
+  key: string
+  /** The link as written, which the card opens. */
+  href: string
+}
+
+/** A message shows no more cards than this: it is written by anyone. */
+const MAX_TASK_CARDS = 3
+
+const WEB_LINK = /https?:\/\/[^\s<>()]+/g
+// The end of a sentence is no part of a link
+const TRAILING_PUNCTUATION = /[.,;:!?'"\]]+$/
+
+/** The board and the task of `href` when it is `<tasksUrl>/boards/<id>?task=<key>`. */
+function taskOfLink(href: string, tasksUrl: string): TaskLink | null {
+  try {
+    const url = new URL(href)
+    const board = /^\/boards\/([^/]+)$/.exec(url.pathname)?.[1]
+    const key = url.searchParams.get('task')
+    return url.origin === new URL(tasksUrl).origin && board && key
+      ? { boardId: decodeURIComponent(board), key, href }
+      : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The tasks of Twake Tasks a text links to, in the order of the text, once
+ * each, three at most. The text is written by anyone: only a link on the
+ * exact origin of `tasksUrl` counts, so that no other site is ever asked.
+ *
+ * Used by: the cards of tasks under a message.
+ */
+export function taskLinksOf(text: string, tasksUrl: string): TaskLink[] {
+  if (!tasksUrl) return []
+  const seen = new Set<string>()
+  const found: TaskLink[] = []
+  for (const [written] of text.matchAll(WEB_LINK)) {
+    const link = taskOfLink(written.replace(TRAILING_PUNCTUATION, ''), tasksUrl)
+    if (link && !seen.has(`${link.boardId}/${link.key}`)) {
+      seen.add(`${link.boardId}/${link.key}`)
+      found.push(link)
+    }
+  }
+  return found.slice(0, MAX_TASK_CARDS)
+}
