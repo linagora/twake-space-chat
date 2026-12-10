@@ -167,7 +167,8 @@ jest.mock('./rpc', () => ({
   }
 }))
 jest.mock('@/adapters/matrix/quietLogger', () => ({
-  setSdkErrorSink: () => undefined
+  setSdkErrorSink: () => undefined,
+  setSdkWarnSink: () => undefined
 }))
 
 const forgetPort = (): void => {

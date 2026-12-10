@@ -121,6 +121,8 @@ describe('the registry of keys and the sync', () => {
     'meeting-attendees',
     // Its read may send one uncached `/messages` per room of two with the
     // person: read when a room opens, never at each sync (D774)
+    // The devices of the machine, no account: read when the pre-call opens
+    'pre-call-devices',
     'conversation-of',
     // The server's list of delayed events (#1185): a refresh at each sync
     // would cost a GET each time. The list of a room is read again when a

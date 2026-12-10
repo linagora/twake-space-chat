@@ -65,11 +65,13 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
       rooms: { [ROOM]: { follow_all_threads: true, badge_every_message: true } }
     })
 
-    expect(await reader.fetchRoomFlags(ROOM)).toMatchObject({
+    const flags = await reader.fetchRoomFlags(ROOM)
+    expect(flags).toMatchObject({
       followAllThreads: true,
-      suppressRoomMention: false,
       badgeEveryMessage: true
     })
+    // Off unless the push rule is there (D920): absent counts as off
+    expect(flags.suppressRoomMention ?? false).toBe(false)
   })
 
   it('writes the room into the global account data, keeping the other rooms', async () => {
@@ -127,7 +129,6 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
     })
 
     expect(await reader.fetchRoomFlags(ROOM)).toMatchObject({
-      suppressRoomMention: false,
       badgeEveryMessage: true
     })
     expect(notify).toHaveBeenCalled()
@@ -182,7 +183,6 @@ describe('MatrixRoomListReader, the advanced settings of a room', () => {
       followAllThreads: true
     })
     expect(await reader.fetchRoomFlags(OTHER)).toMatchObject({
-      suppressRoomMention: false,
       badgeEveryMessage: true
     })
   })

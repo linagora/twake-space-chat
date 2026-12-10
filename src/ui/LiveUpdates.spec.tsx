@@ -27,6 +27,11 @@ const mockApp = {
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({ app: mockApp, accountKey: 'a' })
 }))
+// Lifting the mutes that ended has its own spec; its listener would replace
+// the one of LiveUpdates in the fake `subscribe` (D920)
+jest.mock('./useLiftExpiredMutes', () => ({
+  useLiftExpiredMutes: () => undefined
+}))
 jest.mock('./useMyBot', () => ({
   myBotKey: () => ['myBot', 'a'],
   useMyBot: () => null,
