@@ -46,6 +46,8 @@ export interface CallMember {
 export interface CallChoice {
   withCamera: boolean
   withMicrophone: boolean
+  /** Start the call without ringing (MSC4075 `notification`); never remembered. */
+  withoutRing?: true
 }
 
 /** By default a call starts with the microphone only (plan, phase 7). */
