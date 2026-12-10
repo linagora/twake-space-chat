@@ -18,7 +18,13 @@ import {
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 export interface AppBarProps {
-  labels: { help: string; apps: string; account: string }
+  labels: {
+    help: string
+    apps: string
+    /** Why the apps button is disabled: no Twake platform for the account */
+    appsUnavailable?: string
+    account: string
+  }
   onHelp?: (event: MouseEvent<HTMLElement>) => void
   onApps?: (event: MouseEvent<HTMLElement>) => void
   /** The picture of the user, in the account button. */
@@ -99,6 +105,7 @@ export function AppBar({
         </IconAction>
         <IconAction
           label={labels.apps}
+          tooltip={onApps ? undefined : labels.appsUnavailable}
           disabled={!onApps}
           onClick={onApps}
           data-testid="app-bar-apps"

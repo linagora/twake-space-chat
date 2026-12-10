@@ -2,7 +2,6 @@
 import { screen, waitFor } from '@testing-library/react'
 
 import { aMessage } from '@/test/builders'
-import { routerState } from '@/test/chatPaneMocks'
 import type * as Mocks from '@/test/chatPaneMocks'
 import {
   PEER,
@@ -32,7 +31,6 @@ jest.mock(
  */
 describe('the identity line of a conversation', () => {
   setUpChatPaneSpec()
-  void routerState
 
   const seed = {
     room: channel(),

@@ -1064,6 +1064,7 @@
     "chat": "Chat",
     "help": "Aide",
     "apps": "Applications Twake",
+    "appsUnavailable": "Aucun espace Twake pour ce compte",
     "account": "Mon compte",
     "otherAccountsUnread": "Compte · %{smart_count} non lu dans un autre compte |||| Compte · %{smart_count} non lus dans un autre compte",
     "myProfile": "Mon profil"

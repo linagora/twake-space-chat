@@ -407,6 +407,22 @@ describe('the account button of the app bar', () => {
   })
 })
 
+describe('the Twake apps button of the local bar (#991)', () => {
+  it('stays disabled without a platform, and its tooltip says why', async () => {
+    renderAt('/')
+
+    const button = screen.getByTestId('app-bar-apps')
+    expect(button.hasAttribute('disabled')).toBe(true)
+    // A disabled button gets no pointer event: the box around it does
+    const box = button.parentElement
+    if (!box) throw new Error('the button has no box around it')
+    fireEvent.mouseOver(box)
+    expect((await screen.findByRole('tooltip')).textContent).toBe(
+      'frame.appsUnavailable'
+    )
+  })
+})
+
 describe('the menus and dialogs of the frame', () => {
   it('are all closed at first', () => {
     renderAt('/')

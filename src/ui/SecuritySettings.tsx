@@ -389,7 +389,7 @@ function RecoveryKeyRow({
   const checkKeptKey = app.encryption.checkKeptKey
   // eslint-disable-next-line @tanstack/query/exhaustive-deps -- checkKeptKey comes from app, which accountKey already names
   const { data: match } = useQuery({
-    queryKey: [...chatKeys.recoveryKeyKept(accountKey), 'match'],
+    queryKey: chatKeys.recoveryKeyMatch(accountKey),
     queryFn: () => (checkKeptKey ? checkKeptKey() : 'unknown'),
     enabled: hasKey && checkKeptKey !== null
   })

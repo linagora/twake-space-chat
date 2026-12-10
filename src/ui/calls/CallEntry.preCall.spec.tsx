@@ -247,7 +247,7 @@ const isDisabled = (el: HTMLElement): boolean =>
   (el as HTMLButtonElement).disabled ||
   el.getAttribute('aria-disabled') === 'true'
 const picker = (dialog: HTMLElement, name: string): HTMLSelectElement =>
-  within(dialog).getByRole('combobox', { name }) as HTMLSelectElement
+  within(dialog).getByRole<HTMLSelectElement>('combobox', { name })
 const optionLabels = (select: HTMLSelectElement): (string | null)[] =>
   within(select)
     .getAllByRole('option')

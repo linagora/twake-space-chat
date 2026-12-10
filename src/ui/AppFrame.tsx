@@ -465,6 +465,7 @@ function LocalAppBar({ menus }: { menus: LocalBarMenus }): ReactElement {
       labels={{
         help: t('frame.help'),
         apps: t('frame.apps'),
+        appsUnavailable: t('frame.appsUnavailable'),
         account:
           elsewhere > 0
             ? t('frame.otherAccountsUnread', { smart_count: elsewhere })

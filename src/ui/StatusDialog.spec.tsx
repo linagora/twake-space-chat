@@ -96,7 +96,7 @@ describe('StatusDialog, a status of 60 characters at most', () => {
  */
 describe('StatusDialog, the preset « Do not disturb » is the master rule', () => {
   const preset = (name: string): HTMLInputElement =>
-    screen.getByRole('radio', { name }) as HTMLInputElement
+    screen.getByRole<HTMLInputElement>('radio', { name })
 
   beforeEach(() => {
     localStorage.clear()

@@ -1064,6 +1064,7 @@
     "chat": "Chat",
     "help": "Hilfe",
     "apps": "Twake-Apps",
+    "appsUnavailable": "Kein Twake-Arbeitsbereich für dieses Konto",
     "account": "Mein Konto",
     "otherAccountsUnread": "Konto · %{smart_count} ungelesene Nachricht in einem anderen Konto |||| Konto · %{smart_count} ungelesene Nachrichten in einem anderen Konto",
     "myProfile": "Mein Profil"

@@ -42,9 +42,7 @@ const isCaption = (box: Element): boolean =>
 /** The left and right values of a `padding` shorthand (jsdom keeps it whole). */
 const horizontalPadding = (shorthand: string): string[] => {
   const parts = shorthand.match(/(?:[^\s(]|\([^)]*\))+/g) ?? []
-  const [top = '0', right = top, bottom = top, left = right] = parts
-  void top
-  void bottom
+  const [top = '0', right = top, , left = right] = parts
   return [left, right]
 }
 const NONE = ['', 'none', '0px', '0']
