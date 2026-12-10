@@ -9,8 +9,8 @@ import { usePreCall } from './calls/CallEntry'
 import { useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
-import { roomListQuery } from './queries'
 import { formatCallDuration, formatTime } from './format'
+import { roomListQuery } from './queries'
 import { type Translate, useI18n } from './useI18n'
 
 type Call = NonNullable<Message['call']>

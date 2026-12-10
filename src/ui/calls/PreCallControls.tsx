@@ -219,7 +219,6 @@ export function PreCallActions({
         <Button
           disabled={isPending}
           data-testid="start-call-quiet"
-          sx={{ whiteSpace: 'nowrap' }}
           onClick={onStartQuiet}
         >
           {t('call.startQuiet')}

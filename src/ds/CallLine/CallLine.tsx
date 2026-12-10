@@ -74,6 +74,18 @@ function JoinButton({
   )
 }
 
+/** The colour of the status line: `muted` is the grey of secondary text. */
+function statusColor(
+  palette: {
+    text: { secondary: string }
+    success: { main: string }
+    error: { main: string }
+  },
+  tone: CallLineProps['tone']
+): string {
+  return tone === 'muted' ? palette.text.secondary : palette[tone].main
+}
+
 /**
  * The bubble of a call in the conversation.
  *
@@ -165,8 +177,7 @@ export function CallLine({
               display: 'flex',
               alignItems: 'center',
               gap: 0.5,
-              color:
-                tone === 'muted' ? palette.text.secondary : palette[tone].main
+              color: statusColor(palette, tone)
             }}
           >
             <Box
