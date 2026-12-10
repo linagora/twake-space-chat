@@ -20,10 +20,8 @@ export function isQuietCall(event: MatrixEvent): boolean {
     notification_type?: unknown
     notify_type?: unknown
   }>()
-  return (
-    (content.notification_type ?? content.notify_type) ===
-    (event.getType() === EventType.CallNotify ? 'notify' : 'notification')
-  )
+  const type = content.notification_type ?? content.notify_type
+  return type === 'notification' || type === 'notify'
 }
 /** The decline of a ring (MSC4075): sent as the SDK names it, read under both. */
 const DECLINE_EVENT_TYPES: ReadonlySet<string> = new Set([
