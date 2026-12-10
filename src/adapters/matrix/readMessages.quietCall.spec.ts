@@ -22,7 +22,7 @@ const quietCall = (
   id: string,
   sender: string,
   at: number,
-  type: string = EventType.RTCNotification
+  type: EventType = EventType.RTCNotification
 ): MatrixEvent =>
   new MatrixEvent({
     event_id: id,
@@ -114,14 +114,8 @@ describe('a call started without ringing, in the conversation', () => {
       quietCall('$quiet', ME, start + 500)
     )
 
-    expect(cards(room)).toEqual([
-      expect.objectContaining({
-        id: '$quiet',
-        call: expect.objectContaining({
-          direction: 'outgoing',
-          outcome: 'ongoing'
-        })
-      })
+    expect(cards(room)).toMatchObject([
+      { id: '$quiet', call: { direction: 'outgoing', outcome: 'ongoing' } }
     ])
   })
 
@@ -132,11 +126,8 @@ describe('a call started without ringing, in the conversation', () => {
       member(BOB, start + 5 * 60_000, false)
     )
 
-    expect(cards(room)).toEqual([
-      expect.objectContaining({
-        id: '$quiet',
-        call: expect.objectContaining({ outcome: 'ended' })
-      })
+    expect(cards(room)).toMatchObject([
+      { id: '$quiet', call: { outcome: 'ended' } }
     ])
   })
 
