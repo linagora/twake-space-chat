@@ -13,6 +13,18 @@ export const RING_EVENT_TYPES: ReadonlySet<string> = new Set([
   EventType.RTCNotification,
   EventType.CallNotify
 ])
+/** A call started without ringing (MSC4075 `notification`, legacy `notify`). */
+export function isQuietCall(event: MatrixEvent): boolean {
+  if (!RING_EVENT_TYPES.has(event.getType())) return false
+  const content = event.getContent<{
+    notification_type?: unknown
+    notify_type?: unknown
+  }>()
+  return (
+    (content.notification_type ?? content.notify_type) ===
+    (event.getType() === EventType.CallNotify ? 'notify' : 'notification')
+  )
+}
 /** The decline of a ring (MSC4075): sent as the SDK names it, read under both. */
 const DECLINE_EVENT_TYPES: ReadonlySet<string> = new Set([
   EventType.RTCDecline,

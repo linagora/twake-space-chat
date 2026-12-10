@@ -51,7 +51,7 @@ import { readAssistantConsent } from './assistantConsent'
 import { readAssistantQuestion } from './assistantQuestion'
 import { isBotMember, peopleOfRoom } from './botCommands'
 import { readCall, readCallCover, readCallEvent } from './callLines'
-import { RING_EVENT_TYPES } from './callRing'
+import { RING_EVENT_TYPES, isQuietCall } from './callRing'
 import { isCallThreadRoot } from './callThread'
 import { MSC2723_FORWARDED_KEYS, isForwarded } from './forwarded'
 import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
@@ -369,7 +369,8 @@ function readNotice(
   if (undecryptable) return null
   if (event.getType() === LEGACY_CALL_INVITE) return 'legacyCall'
   // Only the rings of a missed call are listed (D577)
-  if (RING_EVENT_TYPES.has(event.getType())) return 'missedCall'
+  if (RING_EVENT_TYPES.has(event.getType()))
+    return isQuietCall(event) ? null : 'missedCall'
   // The call event of the caller is a line, not a notice
   if (readCallEvent(event)) return null
   // A poll is drawn, unless its content is not one (D54)

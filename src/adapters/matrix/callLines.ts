@@ -4,8 +4,9 @@ import { toCallLine, type CallLine } from '@/domain/callLine'
 import { CALL_LINE_TYPE } from '@/domain/extensions'
 
 import { readCallRing, withCallCards } from './callCard'
-import { RING_EVENT_TYPES, readRing } from './callRing'
+import { RING_EVENT_TYPES, isQuietCall, readRing } from './callRing'
 import { readMissedCalls, type MissedCall } from './missedCalls'
+import { readQuietCards } from './quietCalls'
 
 /** A call event of the caller (not deleted, with an intent and an end). */
 export function readCallEvent(event: MatrixEvent): CallLine | null {
@@ -91,6 +92,9 @@ function readLineCover(
   for (const call of inferred.values()) {
     if (!covered.has(call.event.getId() ?? '')) missed.set(call.event, call)
   }
+  for (const [event, card] of readQuietCards(room, userId, events)) {
+    lines.set(event, card)
+  }
   return { lines, missed, cards: new Map() }
 }
 
@@ -120,7 +124,7 @@ function coverLine(
  */
 export function readCall(event: MatrixEvent): CallLine | null {
   if (event.isRedacted()) return null
-  if (!RING_EVENT_TYPES.has(event.getType())) return null
+  if (!RING_EVENT_TYPES.has(event.getType()) || isQuietCall(event)) return null
   return {
     direction: 'incoming',
     isVideo: event.getContent()['m.call.intent'] === 'video',
