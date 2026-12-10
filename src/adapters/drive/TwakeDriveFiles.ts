@@ -64,11 +64,22 @@ export class TwakeDriveFiles implements DriveFiles {
   }): Promise<{ name: string; fileId: string | null }> {
     // The File cannot go through the JSON of the stack: cozy-interapp hands
     // it to the service at the handshake, as Twake Mail does
-    const [stored] = (await this.#hidden('UPLOAD', {
-      folderId: FOLDER,
-      files: [new File([file.data], file.name, { type: file.mimeType })],
-      references: referencesOf(file.reference)
-    })) as StoredFile[]
+    const upload = (
+      references: { type: string; id: string }[]
+    ): Promise<StoredFile[]> =>
+      this.#hidden('UPLOAD', {
+        folderId: FOLDER,
+        files: [new File([file.data], file.name, { type: file.mimeType })],
+        references
+      }) as Promise<StoredFile[]>
+    const references = referencesOf(file.reference)
+    // A Drive that does not know the chat doctype ends the intent with an
+    // error before storing anything: the file is saved without the reference
+    const [stored] = await upload(references).catch((error: unknown) => {
+      if (!references.length || (error as Error).message === 'drive_timeout')
+        throw error
+      return upload([])
+    })
     return {
       name: stored?.attributes?.name ?? stored?.name ?? file.name,
       fileId: stored?.id ?? stored?._id ?? null

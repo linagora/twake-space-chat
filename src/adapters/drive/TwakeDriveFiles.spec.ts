@@ -243,6 +243,46 @@ describe('TwakeDriveFiles.saveFile, reference and file id', () => {
     ])
   })
 
+  describe('on a Drive that does not know the chat doctype', () => {
+    const unknown = new Error('unknown doctype io.cozy.chat.attachments')
+    const sent = (data: unknown): unknown => (data as Handshake).references
+
+    it('sends the upload again without references, and the save works', async () => {
+      drive.respond = (_action, data) =>
+        sent(data)
+          ? { error: unknown }
+          : { done: [{ id: 'file-9', name: 'report.pdf' }] }
+      await expect(
+        filesOf().saveFile({ ...REPORT, reference: EVENT })
+      ).resolves.toEqual({ name: 'report.pdf', fileId: 'file-9' })
+      expect(drive.creates.map(c => c.action)).toEqual(['UPLOAD', 'UPLOAD'])
+      expect(sent(drive.creates[0]?.data)).toBeTruthy()
+      expect(sent(drive.creates[1]?.data) ?? []).toEqual([])
+      expect((drive.creates[1]?.data as Handshake).files).toHaveLength(1)
+    })
+
+    it('fails the save when the second attempt fails too', async () => {
+      drive.outcome = { error: new Error('quota exceeded') }
+      await expect(
+        filesOf().saveFile({ ...REPORT, reference: EVENT })
+      ).rejects.toThrow('quota exceeded')
+      expect(drive.creates).toHaveLength(2)
+    })
+
+    it('leaves no frame in the page after the second attempt', async () => {
+      drive.respond = (_action, data) =>
+        sent(data) ? { error: unknown } : { done: [{ name: 'report.pdf' }] }
+      await filesOf().saveFile({ ...REPORT, reference: EVENT })
+      expect(document.querySelectorAll('iframe')).toHaveLength(0)
+    })
+
+    it('never retries a save without reference', async () => {
+      drive.outcome = { error: new Error('quota exceeded') }
+      await expect(filesOf().saveFile(REPORT)).rejects.toThrow('quota exceeded')
+      expect(drive.creates).toHaveLength(1)
+    })
+  })
+
   it('resolves the name and the id of the file Drive stored', async () => {
     drive.outcome = { done: [{ id: 'file-1', name: 'report (1).pdf' }] }
     await expect(filesOf().saveFile(REPORT)).resolves.toEqual({
