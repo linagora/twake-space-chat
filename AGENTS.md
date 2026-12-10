@@ -204,6 +204,9 @@ settled in silence (D620).
   A voice room (D61) is typed in its `m.room.create` (`app.twake.chat.voice_room`,
   `Room.isVoice`): its row joins and leaves the call and shows who is in it;
   joining it never rings.
+  A call starts ringing or not (D919): « Without ringing » sends the
+  notification of MSC4075 (`notification_type: notification`): a push with
+  the sound of a message and a call card in the conversation, no ring.
   Whoever starts a call in a channel (not direct, not voice) sends a marked
   root (`app.twake.chat.call_thread`): the column beside the call is its
   thread, the channel a press away (D105, `findCallThread`).

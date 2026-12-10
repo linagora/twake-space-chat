@@ -4621,3 +4621,10 @@ Clément: « pas avoir besoin d'aller sur Calendar pour faire des trucs depuis C
 - **Decided by Clément**: the video is the Meet link of the event when it has one, else the call of the room; events already in Calendar and new ones; every member of the room sees the associations; only moderators associate; an association follows its event in Calendar (moved, cancelled); no reminder with the app closed in v1; we write the pull requests of Twake Calendar (intents) and tell its team.
 - **Decided by Clément, 2026-11-25**: in an encrypted room the state points to an encrypted event that holds the meeting; in a public room the association is allowed and as public as any message, its Meet link included; both people of a direct room may associate; a moderator may « Share again » a meeting for members who cannot read an encrypted association.
 - **Matrix spec (D418)**: MSC4496 and MSC4569 keep a calendar in Matrix and are not followed, as for D769; see the plan.
+
+## D919. A call starts with or without ringing (asked by Clément, 2026-12-10; updates D579)
+
+- **Asked**: start a video call without stopping the other person in what they do: they join when they want.
+- **Decided**: the dialog before a call offers « Start a call » (rings, as before) and « Without ringing ». Without ringing, the call sends the notification of MSC4075 with `notification_type: "notification"` instead of `"ring"`: no ringing dialog, no missed call. Joining an ongoing call and a voice room (D61) send none.
+- The others get a push with the sound of a message, « <name> started a call », by two underride rules (`app.twake.chat.call_quiet`, and `call_quiet_legacy` for `m.call.notify` with `notify_type: "notify"`), and a call card in the conversation: « Join » while the call goes on, « Call ended » after. In a channel the thread root of the call (D105) stays its only card.
+- **Matrix spec (D418)**: MSC4075 as is; sent in the clear like the ring (D108), for the same reason.
