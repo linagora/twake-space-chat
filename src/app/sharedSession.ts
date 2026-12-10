@@ -98,6 +98,7 @@ export function connectSharedSession(): SharedSession | null {
           timelines: remote('timelines'),
           messageSender: remote('messageSender'),
           scheduledMessages: remote('scheduledMessages'),
+          driveSaves: remote('driveSaves'),
           notificationRules: remote('notificationRules'),
           accountPrefs: remote('accountPrefs'),
           roomList: remote('roomList'),

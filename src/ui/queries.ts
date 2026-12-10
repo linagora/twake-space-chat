@@ -72,6 +72,8 @@ export const chatKeys = {
   archive: (accountKey: string) => ['archive', accountKey] as const,
   folders: (accountKey: string) => ['folders', accountKey] as const,
   saved: (accountKey: string) => ['saved', accountKey] as const,
+  driveSaves: (accountKey: string, roomId: string) =>
+    ['drive-saves', accountKey, roomId] as const,
   ignoredUsers: (accountKey: string) => ['ignoredUsers', accountKey] as const,
   // Every query of the calls: invalidated when someone joins or leaves one
   calls: (accountKey: string) => ['call', accountKey] as const,
@@ -269,6 +271,8 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   archive: true,
   folders: true,
   saved: true,
+  // Once per opening of the room: each read is a LOOKUP in Drive
+  'drive-saves': false,
   ignoredUsers: true,
   call: true,
   'user-trust': true,
@@ -1079,6 +1083,26 @@ export const savedQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.saved(accountKey),
     queryFn: () => app.messages.fetchSavedMessages()
+  })
+
+/** The marks of the room, then their files in Drive; empty when either read fails. */
+export const driveSavesQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.driveSaves(accountKey, roomId),
+    staleTime: 60_000,
+    queryFn: async (): Promise<ReadonlyMap<string, string>> => {
+      try {
+        const ids = await app.messages.fetchDriveSaves(roomId)
+        if (ids.length === 0) return new Map()
+        return (await app.driveFiles?.lookupFiles(ids)) ?? new Map()
+      } catch {
+        return new Map()
+      }
+    }
   })
 
 export const ignoredUsersQuery = (app: ChatApp, accountKey: string) =>

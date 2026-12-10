@@ -5,9 +5,14 @@
 // - « Download › To Twake Drive » opens the file (decrypted), signs in to the
 //   Twake SSO within the click when the user is not, saves it in Drive and
 //   says « Saved to Twake Drive », or « Could not save to Twake Drive ».
-//   Without Twake Drive in the app, or without a file, there is no such action.
+//   Without Twake Drive in the app, or without a file, there is no such action;
+// - See in Drive (Clément, 2026-12-10): an attachment saved to Drive and found
+//   again there offers « See in Drive » in place of « To Twake Drive », which
+//   opens it in the viewer of Drive in a dialog of Chat. Chat marks what it
+//   saves in the room account data and asks Drive (LOOKUP) only for the marked
+//   messages, once per opening of the room.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
 import { I18n } from 'twake-i18n'
@@ -42,6 +47,10 @@ const photo: Attachment = {
 let signedIn = true
 const signIn = jest.fn()
 const saveFile = jest.fn()
+const lookupFiles = jest.fn()
+const openFile = jest.fn()
+const fetchDriveSaves = jest.fn()
+const markSavedToDrive = jest.fn()
 const trackUiAction = jest.fn()
 // Plain functions: `resetMocks` of the Jest config empties every jest.fn
 const mockApp: Record<string, unknown> = {
@@ -68,7 +77,11 @@ const mockApp: Record<string, unknown> = {
   messages: {
     fetchPins: () => Promise.resolve({ canChange: false, messages: [] }),
     fetchSavedMessages: () => Promise.resolve([]),
-    setSaved: () => Promise.resolve({ ok: true })
+    setSaved: () => Promise.resolve({ ok: true }),
+    fetchDriveSaves: (roomId: string) =>
+      fetchDriveSaves(roomId) as Promise<string[]>,
+    markSavedToDrive: (roomId: string, eventId: string) =>
+      markSavedToDrive(roomId, eventId) as Promise<void>
   },
   rooms: {
     fetchRoomList: () => Promise.resolve([]),
@@ -123,6 +136,11 @@ function Menu({ message }: { message: typeof plain }): ReactElement {
           to drive
         </button>
       )}
+      {actions.onSeeInDrive && (
+        <button type="button" onClick={actions.onSeeInDrive}>
+          see in drive
+        </button>
+      )}
       {dialog}
     </>
   )
@@ -168,12 +186,22 @@ beforeEach(() => {
     return Promise.resolve()
   })
   saveFile.mockImplementation((file: { name: string }) =>
-    Promise.resolve(file.name)
+    Promise.resolve({ name: file.name, fileId: null })
   )
+  // A room that saved nothing: Drive is not asked
+  fetchDriveSaves.mockResolvedValue([])
+  markSavedToDrive.mockResolvedValue(undefined)
+  lookupFiles.mockResolvedValue(new Map())
+  openFile.mockResolvedValue(undefined)
   mockApp.driveFiles = {
     isSignedIn: () => signedIn,
     signIn: () => signIn() as Promise<void>,
-    saveFile: (file: unknown) => saveFile(file) as Promise<string>
+    saveFile: (file: unknown) =>
+      saveFile(file) as Promise<{ name: string; fileId: string | null }>,
+    lookupFiles: (ids: readonly string[]) =>
+      lookupFiles(ids) as Promise<ReadonlyMap<string, string>>,
+    openFile: (container: HTMLElement, fileId: string, events: unknown) =>
+      openFile(container, fileId, events) as Promise<void>
   }
 })
 
@@ -307,5 +335,238 @@ describe('« Download › To Twake Drive »', () => {
     render(withLink)
 
     expect(screen.queryByRole('button', { name: 'to drive' })).toBeNull()
+  })
+})
+
+describe('« Download › See in Drive »', () => {
+  const marked = (ids: string[], found: Record<string, string>): void => {
+    fetchDriveSaves.mockResolvedValue(ids)
+    lookupFiles.mockResolvedValue(new Map(Object.entries(found)))
+  }
+
+  it('is offered, in place of « To Twake Drive », to a saved attachment Drive finds', async () => {
+    marked(['$p'], { $p: 'file-1' })
+    render(withPhoto)
+
+    expect(
+      await screen.findByRole('button', { name: 'see in drive' })
+    ).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'to drive' })).toBeNull()
+  })
+
+  it('asks Drive for the marked messages of the room, once, and nothing else', async () => {
+    marked(['$p', '$other'], { $p: 'file-1' })
+    render(withPhoto)
+    await screen.findByRole('button', { name: 'see in drive' })
+
+    expect(fetchDriveSaves).toHaveBeenCalledWith(ROOM)
+    expect(lookupFiles).toHaveBeenCalledTimes(1)
+    expect(lookupFiles).toHaveBeenCalledWith(['$p', '$other'])
+  })
+
+  it('a room without marks runs no LOOKUP and keeps « To Twake Drive »', async () => {
+    marked([], {})
+    render(withPhoto)
+
+    expect(
+      await screen.findByRole('button', { name: 'to drive' })
+    ).toBeDefined()
+    expect(lookupFiles).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'see in drive' })).toBeNull()
+  })
+
+  it('a marked attachment Drive no longer finds (deleted, in the trash) keeps « To Twake Drive »', async () => {
+    marked(['$p'], {})
+    render(withPhoto)
+
+    expect(
+      await screen.findByRole('button', { name: 'to drive' })
+    ).toBeDefined()
+    expect(lookupFiles).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: 'see in drive' })).toBeNull()
+  })
+
+  it('a LOOKUP Drive fails (no such intent on an older Drive) keeps « To Twake Drive »', async () => {
+    fetchDriveSaves.mockResolvedValue(['$p'])
+    lookupFiles.mockRejectedValue(new Error('no service for LOOKUP'))
+    render(withPhoto)
+
+    expect(
+      await screen.findByRole('button', { name: 'to drive' })
+    ).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'see in drive' })).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('marks that cannot be read keep « To Twake Drive »', async () => {
+    fetchDriveSaves.mockRejectedValue(new Error('offline'))
+    render(withPhoto)
+
+    expect(
+      await screen.findByRole('button', { name: 'to drive' })
+    ).toBeDefined()
+    expect(lookupFiles).not.toHaveBeenCalled()
+  })
+
+  it('a message without a file never offers it, whatever Drive found', async () => {
+    marked(['$t'], { $t: 'file-9' })
+    render(plain)
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(screen.queryByRole('button', { name: 'see in drive' })).toBeNull()
+  })
+
+  it('without Twake Drive nothing is asked and nothing offered', async () => {
+    mockApp.driveFiles = null
+    render(withPhoto)
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(fetchDriveSaves).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'see in drive' })).toBeNull()
+  })
+
+  it('opens the file in the viewer of Drive, in a dialog of Chat, and says so to the analytics', async () => {
+    marked(['$p'], { $p: 'file-1' })
+    render(withPhoto)
+    await screen.findByRole('button', { name: 'see in drive' })
+
+    await click('see in drive')
+
+    const dialog = await screen.findByRole('dialog')
+    expect(openFile).toHaveBeenCalledTimes(1)
+    const [container, fileId] = openFile.mock.calls[0] as [HTMLElement, string]
+    expect(fileId).toBe('file-1')
+    expect(dialog.contains(container)).toBe(true)
+    expect(trackUiAction).toHaveBeenCalledWith({
+      name: 'attachment_opened_in_drive',
+      roomId: ROOM,
+      input: 'pointer'
+    })
+  })
+
+  it('opens nothing before it is asked', async () => {
+    marked(['$p'], { $p: 'file-1' })
+    render(withPhoto)
+    await screen.findByRole('button', { name: 'see in drive' })
+
+    expect(openFile).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('the dialog goes when the viewer is closed', async () => {
+    marked(['$p'], { $p: 'file-1' })
+    openFile.mockResolvedValue(undefined)
+    render(withPhoto)
+    await screen.findByRole('button', { name: 'see in drive' })
+
+    await click('see in drive')
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+  })
+
+  it('says it could not open the file when Drive cannot show it, and closes the dialog', async () => {
+    marked(['$p'], { $p: 'file-1' })
+    openFile.mockRejectedValue(new Error('no service for OPEN'))
+    render(withPhoto)
+    await screen.findByRole('button', { name: 'see in drive' })
+
+    await click('see in drive')
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Could not open the file in Twake Drive'
+    )
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+  })
+})
+
+describe('« To Twake Drive » marks what it saves', () => {
+  it('sends the event id of the message as the reference of the file', async () => {
+    render(withPhoto)
+
+    await click('to drive')
+
+    expect(saveFile).toHaveBeenCalledWith(
+      expect.objectContaining({ reference: '$p' })
+    )
+  })
+
+  it('writes the mark of the message in the room, once saved', async () => {
+    saveFile.mockResolvedValue({ name: 'holiday.png', fileId: 'file-1' })
+    render(withPhoto)
+
+    await click('to drive')
+
+    expect(markSavedToDrive).toHaveBeenCalledTimes(1)
+    expect(markSavedToDrive).toHaveBeenCalledWith(ROOM, '$p')
+  })
+
+  it('the row becomes « See in Drive » at once, without another LOOKUP', async () => {
+    saveFile.mockResolvedValue({ name: 'holiday.png', fileId: 'file-1' })
+    render(withPhoto)
+
+    await click('to drive')
+
+    expect(
+      await screen.findByRole('button', { name: 'see in drive' })
+    ).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'to drive' })).toBeNull()
+    expect(lookupFiles).not.toHaveBeenCalled()
+    await click('see in drive')
+    expect(
+      (openFile.mock.calls[0] as [HTMLElement, string] | undefined)?.[1]
+    ).toBe('file-1')
+  })
+
+  it('still says « Saved to Twake Drive »', async () => {
+    saveFile.mockResolvedValue({ name: 'holiday.png', fileId: 'file-1' })
+    render(withPhoto)
+
+    await click('to drive')
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Saved to Twake Drive'
+    )
+  })
+
+  it('a save that gives no file id is marked, and keeps « To Twake Drive » until Drive is asked again', async () => {
+    saveFile.mockResolvedValue({ name: 'holiday.png', fileId: null })
+    render(withPhoto)
+
+    await click('to drive')
+
+    expect(markSavedToDrive).toHaveBeenCalledWith(ROOM, '$p')
+    expect(screen.queryByRole('button', { name: 'see in drive' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'to drive' })).toBeDefined()
+  })
+
+  it('a mark the homeserver refuses does not turn the save into a failure', async () => {
+    saveFile.mockResolvedValue({ name: 'holiday.png', fileId: 'file-1' })
+    markSavedToDrive.mockRejectedValue(new Error('M_FORBIDDEN'))
+    render(withPhoto)
+
+    await click('to drive')
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Saved to Twake Drive'
+    )
+  })
+
+  it('a failed save writes no mark and keeps « To Twake Drive »', async () => {
+    saveFile.mockRejectedValue(new Error('unreachable'))
+    render(withPhoto)
+
+    await click('to drive')
+
+    expect(markSavedToDrive).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'to drive' })).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'see in drive' })).toBeNull()
   })
 })

@@ -111,6 +111,7 @@ export function wireChatApp(
     timelines: matrix.timelines,
     messageSender: matrix.messageSender,
     scheduledMessages: matrix.scheduledMessages,
+    driveSaves: matrix.driveSaves,
     notificationRules: matrix.notificationRules,
     accountPrefs: matrix.accountPrefs,
     roomList: matrix.roomList,

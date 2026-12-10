@@ -24,6 +24,8 @@ describe('the analytics catalogue', () => {
   it.each([
     ['mention_jumped', ['roomId', 'isThread', 'count', 'input']],
     ['message_moved_to_thread', ['roomId', 'input']],
+    // Clément, 2026-12-10: « See in Drive » of a saved attachment
+    ['attachment_opened_in_drive', ['roomId', 'input']],
     ['message_move_to_thread_failed', ['roomId', 'errorCode']]
   ])('names %s in the catalogue and documents its fields', (name, fields) => {
     const row = docs.split('\n').find(line => line.includes(`\`${name}\``))

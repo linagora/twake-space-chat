@@ -7,7 +7,10 @@
 //   never share a label;
 // - a message with a file or an image offers « Download », whose submenu has
 //   « To Twake Drive » and « To my device »; without Twake Drive « Download »
-//   is one plain item that downloads to the device.
+//   is one plain item that downloads to the device;
+// - a file already saved to Twake Drive (Clément, 2026-12-10) shows
+//   « See in Drive » in the submenu in place of « To Twake Drive »: it opens
+//   the file in Drive, and « To my device » stays.
 import { act, fireEvent, screen } from '@testing-library/react'
 
 import { aRoom } from '@/test/builders'
@@ -178,5 +181,54 @@ describe('« Download » of a message with a file', () => {
     await openMenu()
 
     expect(screen.queryByTestId('message-download')).toBeNull()
+  })
+})
+
+describe('« Download » of a file already saved to Twake Drive', () => {
+  it('« See in Drive » takes the place of « To Twake Drive »', async () => {
+    const actions = renderMenu({
+      onDownload: jest.fn(),
+      onSaveToDrive: jest.fn(),
+      onSeeInDrive: jest.fn()
+    })
+    await openMenu()
+
+    rest('message-download')
+    expect(screen.getByTestId('message-see-in-drive').textContent).toContain(
+      'chat.seeInDrive'
+    )
+    expect(screen.queryByTestId('message-download-drive')).toBeNull()
+    expect(screen.getByTestId('message-download-device').textContent).toContain(
+      'chat.downloadToDevice'
+    )
+
+    fireEvent.click(screen.getByTestId('message-see-in-drive'))
+    expect(actions.onSeeInDrive).toHaveBeenCalledTimes(1)
+    expect(actions.onSaveToDrive).not.toHaveBeenCalled()
+    expect(actions.onDownload).not.toHaveBeenCalled()
+  })
+
+  it('a file not saved keeps « To Twake Drive » and no « See in Drive »', async () => {
+    renderMenu({ onDownload: jest.fn(), onSaveToDrive: jest.fn() })
+    await openMenu()
+
+    rest('message-download')
+    expect(screen.getByTestId('message-download-drive')).toBeDefined()
+    expect(screen.queryByTestId('message-see-in-drive')).toBeNull()
+  })
+
+  it('« To my device » still downloads to the device', async () => {
+    const actions = renderMenu({
+      onDownload: jest.fn(),
+      onSaveToDrive: jest.fn(),
+      onSeeInDrive: jest.fn()
+    })
+    await openMenu()
+
+    rest('message-download')
+    fireEvent.click(screen.getByTestId('message-download-device'))
+
+    expect(actions.onDownload).toHaveBeenCalledTimes(1)
+    expect(actions.onSeeInDrive).not.toHaveBeenCalled()
   })
 })

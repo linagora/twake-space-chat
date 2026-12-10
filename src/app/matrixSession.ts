@@ -37,6 +37,7 @@ import { type Calls } from '@/application/ports/Calls'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type Diagnostics } from '@/application/ports/Diagnostics'
+import { type DriveSaves } from '@/application/ports/DriveSaves'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
@@ -83,6 +84,7 @@ export interface MatrixServices {
   timelines: Timelines
   messageSender: MessageSender
   scheduledMessages: ScheduledMessages
+  driveSaves: DriveSaves
   notificationRules: NotificationRules
   accountPrefs: AccountPrefs
   roomList: RoomList
@@ -252,6 +254,7 @@ export async function startMatrixServices(
     timelines: chat.timelines,
     messageSender: chat.messageSender,
     scheduledMessages: chat.scheduledMessages,
+    driveSaves: chat.driveSaves,
     notificationRules: chat.notificationRules,
     accountPrefs: chat.accountPrefs,
     roomList: chat.roomList,

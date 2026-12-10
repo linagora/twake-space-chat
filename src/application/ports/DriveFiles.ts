@@ -5,12 +5,33 @@ export interface DriveFiles {
   /**
    * Saves in the folder Chat of Downloads of the user's Drive
    * (`io.cozy.apps/chat`), through its UPLOAD intent; Drive keeps both files
-   * on a name clash and adjusts the new name. Resolves the name saved;
+   * on a name clash and adjusts the new name. `reference` is the event id of
+   * the message: Drive keeps it with the file, for `lookupFiles`. Resolves
+   * the name saved and the id of the file (null when Drive gives none);
    * rejects when Drive cannot be reached.
    */
   saveFile: (file: {
     name: string
     mimeType: string
     data: ArrayBuffer
-  }) => Promise<string>
+    reference?: string
+  }) => Promise<{ name: string; fileId: string | null }>
+  /**
+   * The Drive files saved with these event ids as reference (LOOKUP intent):
+   * an id Drive does not know, or whose file is in the trash, is left out.
+   * Rejects when Drive cannot answer.
+   */
+  lookupFiles: (
+    eventIds: readonly string[]
+  ) => Promise<ReadonlyMap<string, string>>
+  /**
+   * Shows the file in the viewer of Drive (OPEN intent) inside `container`;
+   * `onReady` when it shows. Resolves when the viewer is closed; rejects when
+   * Drive cannot show the file.
+   */
+  openFile: (
+    container: HTMLElement,
+    fileId: string,
+    events: { onReady: () => void }
+  ) => Promise<void>
 }

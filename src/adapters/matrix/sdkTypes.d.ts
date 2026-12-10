@@ -8,6 +8,7 @@ import {
   type AutoTranslateContent,
   type ComposerStyleContent,
   type DirectMigratedContent,
+  type DriveSavesContent,
   type EnabledContent,
   type FoldersContent,
   type MeetingContent,
@@ -25,6 +26,9 @@ import { type NotificationSchedule } from '@/domain/notificationSchedule'
  * `as never`. The names are those of `@/domain/extensions` (the registry).
  */
 declare module 'matrix-js-sdk/lib/@types/event' {
+  interface RoomAccountDataEvents {
+    'app.twake.chat.drive_saves': DriveSavesContent
+  }
   interface AccountDataEvents {
     'app.twake.chat.private_receipts': EnabledContent
     'app.twake.chat.autoplay': EnabledContent

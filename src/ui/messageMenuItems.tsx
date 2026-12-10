@@ -1,4 +1,4 @@
-import { Download, Icon, Link } from '@linagora/twake-icons'
+import { Download, Drive, Icon, Link } from '@linagora/twake-icons'
 
 import { type MessageToolbarMenuItem } from '@/ds/MessageToolbar/MessageToolbar'
 
@@ -58,9 +58,9 @@ export function webLinkItems(
  */
 export function downloadItems(
   t: Translate,
-  actions: Pick<MessageActions, 'onDownload' | 'onSaveToDrive'>
+  actions: Pick<MessageActions, 'onDownload' | 'onSaveToDrive' | 'onSeeInDrive'>
 ): MessageToolbarMenuItem[] {
-  const { onDownload, onSaveToDrive } = actions
+  const { onDownload, onSaveToDrive, onSeeInDrive } = actions
   if (!onDownload) return []
   const base = {
     label: t('chat.downloadFile'),
@@ -75,12 +75,20 @@ export function downloadItems(
       submenu: {
         label: base.label,
         rows: [
-          {
-            key: 'drive',
-            label: t('chat.downloadToDrive'),
-            'data-testid': 'message-download-drive',
-            onClick: onSaveToDrive
-          },
+          onSeeInDrive
+            ? {
+                key: 'see-in-drive',
+                label: t('chat.seeInDrive'),
+                avatar: <Icon icon={Drive} size={16} />,
+                'data-testid': 'message-see-in-drive',
+                onClick: onSeeInDrive
+              }
+            : {
+                key: 'drive',
+                label: t('chat.downloadToDrive'),
+                'data-testid': 'message-download-drive',
+                onClick: onSaveToDrive
+              },
           {
             key: 'device',
             label: t('chat.downloadToDevice'),

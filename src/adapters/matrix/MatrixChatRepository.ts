@@ -39,6 +39,7 @@ import { type RoomMeetings } from '@/domain/roomMeetings'
 import { type ThreadSummary } from '@/domain/thread'
 
 import { MatrixAccountPrefs } from './MatrixAccountPrefs'
+import { MatrixDriveSaves } from './MatrixDriveSaves'
 import { MatrixMessageSender } from './MatrixMessageSender'
 import { MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { MatrixPins } from './MatrixPins'
@@ -99,6 +100,7 @@ export class MatrixChatRepository implements ChatRepository {
   readonly notificationRules: MatrixNotificationSettings
   readonly messageSender: MatrixMessageSender
   readonly scheduledMessages: MatrixScheduledMessages
+  readonly driveSaves: MatrixDriveSaves
   readonly accountPrefs: MatrixAccountPrefs
   readonly timelines: MatrixTimelines
   readonly #pins: MatrixPins
@@ -158,6 +160,7 @@ export class MatrixChatRepository implements ChatRepository {
       this.#scheduleNotify()
     })
     this.scheduledMessages = new MatrixScheduledMessages(client)
+    this.driveSaves = new MatrixDriveSaves(client)
     this.accountPrefs = new MatrixAccountPrefs(
       client,
       () => {
