@@ -165,6 +165,21 @@ export class MatrixEncryption implements Encryption {
     }
   }
 
+  async fetchKeyOpensStorage(recoveryKey: string): Promise<boolean | null> {
+    try {
+      const key = await this.#keyFromText(recoveryKey)
+      if (key === null) return false
+      // Reads account data and compares MACs only: unlike
+      // saveDeviceVerification, it neither holds the key nor puts a storage
+      // set aside back
+      const opening = await this.#findOpenedStorageKey(key)
+      return opening.stored ? opening.keyId !== null : null
+      // eslint-disable-next-line no-restricted-syntax -- expected: a key description of an unknown algorithm, or the server down: cannot tell
+    } catch {
+      return null
+    }
+  }
+
   /**
    * A new backup is stored under the default key: with a key that opens
    * another one it would be made on the server and its key lost.
