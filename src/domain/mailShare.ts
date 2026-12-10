@@ -44,7 +44,8 @@ function sender(value: unknown): MailShare['from'] | null {
   if (!isRecord(value)) return null
   const { email } = value
   if (typeof email !== 'string' || !/^[^@\s]+@[^@\s]+$/.test(email)) return null
-  return { name: textOr(value.name, null)?.trim() || null, email }
+  const name = (textOr(value.name, '') ?? '').trim()
+  return { name: name === '' ? null : name, email }
 }
 
 /**

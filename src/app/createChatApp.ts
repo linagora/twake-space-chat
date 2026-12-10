@@ -325,6 +325,8 @@ import { makeSyncWebPush } from '@/application/useCases/webPush'
 import { type MeetFeatures } from '@/domain/twakeServices'
 import { type WebPushConfig } from '@/domain/webPush'
 
+import { startIntentService } from './startIntentService'
+
 /** The only place where the use cases get their ports. */
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- its return type is ChatApp
 export function createChatApp(deps: {
@@ -519,6 +521,10 @@ export function createChatApp(deps: {
   const openQuietly = botProvisioning
     ? makeOpenMyAssistantUntracked({ ...openingDeps, botProvisioning })
     : null
+  const requestIntent: IntentFetch = (method, path, body) =>
+    intentFetch
+      ? intentFetch(method, path, body)
+      : Promise.reject(new Error('no_workplace'))
   return {
     meetUrl,
     bansEnabled,
@@ -534,8 +540,12 @@ export function createChatApp(deps: {
      * an e-mail » opens Twake Mail in a tab.
      */
     mailComposer: mailComposer ?? null,
-    /** Null without the stack of the workplace: `/intents` serves no intent. */
-    intentFetch: intentFetch ?? null,
+    /**
+     * The service of the intent the page `/intents` serves, its requests made
+     * with the token of the stack of the workplace; rejects (`no_workplace`)
+     * without it.
+     */
+    startIntentService: () => startIntentService(requestIntent),
     /**
      * Null without the stack of the workplace (D672): « Schedule a meeting »
      * opens Twake Calendar in a tab.
