@@ -20,7 +20,8 @@ const fakes = files
     f => f.endsWith('.ts') && !f.endsWith('.spec.ts') && f !== 'chatPorts.ts'
   )
   .map(f => f.replace(/\.ts$/, ''))
-const hasContract = (fake: string) => files.includes(`${fake}.contract.spec.ts`)
+const hasContract = (fake: string): boolean =>
+  files.includes(`${fake}.contract.spec.ts`)
 
 describe('contract suites of the fakes (D446)', () => {
   it('gives every fake a contract suite, but the frozen ones', () => {
