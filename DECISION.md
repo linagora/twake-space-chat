@@ -3102,8 +3102,8 @@ now the room's.
   and GitHub Actions, weekly; minor and patch updates grouped in one PR,
   security updates stay separate. `matrix-js-sdk` major and minor bumps are
   ignored: it is patched (D87).
-- The CI runs `npm audit --omit=dev --audit-level=high`, without blocking
-  (`continue-on-error`) while an advisory has no fix.
+- The CI runs `npm audit --omit=dev --audit-level=high` (and the same on `e2e/`), and it blocks the `check` job
+  (no `continue-on-error`).
 - The base images of the `Dockerfile` are pinned by digest, keeping the
   `mirror.gcr.io` prefix.
 - `matrix-js-sdk` (patch-package depends on it), `e2e` and `@e2e-dev/web` are
