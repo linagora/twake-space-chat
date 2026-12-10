@@ -176,6 +176,8 @@ export interface CallRing {
   until: number
   /** The user declined it, from any device. */
   isDeclined: boolean
+  /** The call was started without ringing (MSC4075 `notification`): no ring. */
+  isQuiet?: true
 }
 
 /**
@@ -189,7 +191,7 @@ export function ringAsks(
   isDirect: boolean,
   now: number
 ): boolean {
-  if (ring) return !ring.isDeclined
+  if (ring) return !ring.isQuiet && !ring.isDeclined
   return (
     isDirect &&
     members.some(

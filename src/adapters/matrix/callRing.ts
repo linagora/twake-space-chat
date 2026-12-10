@@ -23,6 +23,12 @@ export function isQuietCall(event: MatrixEvent): boolean {
   const type = content.notification_type ?? content.notify_type
   return type === 'notification' || type === 'notify'
 }
+/** When a quiet call ends being news: as long as a ring could last. */
+export function readQuietCall(event: MatrixEvent): { until: number } | null {
+  if (!isQuietCall(event)) return null
+  const { sender_ts: senderTs } = event.getContent<{ sender_ts?: unknown }>()
+  return { until: ringStart(senderTs, event.getTs()) + MAX_RING_MS }
+}
 /** The decline of a ring (MSC4075): sent as the SDK names it, read under both. */
 const DECLINE_EVENT_TYPES: ReadonlySet<string> = new Set([
   EventType.RTCDecline,
