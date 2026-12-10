@@ -1,3 +1,4 @@
+import { setSdkErrorSink, setSdkWarnSink } from '@/adapters/matrix/quietLogger'
 import {
   type DiagnosticContext,
   type Diagnostics
@@ -38,4 +39,21 @@ export function createWorkerDiagnostics(): Diagnostics & {
       return () => tabs.delete(tab)
     }
   }
+}
+
+/**
+ * The SDK's errors go to the page as reports, its warnings as breadcrumbs
+ * (operation `warn`): the trail of the error that follows, no issue of their own.
+ */
+export function wireSdkSinks(diagnostics: Diagnostics): void {
+  setSdkErrorSink((message, cause) => {
+    diagnostics.report(new Error(message), {
+      area: 'sdk',
+      operation: 'error',
+      cause
+    })
+  })
+  setSdkWarnSink(message => {
+    diagnostics.report(new Error(message), { area: 'sdk', operation: 'warn' })
+  })
 }

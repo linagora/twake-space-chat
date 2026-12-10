@@ -19,6 +19,17 @@ export function setSdkErrorSink(
   onError = sink
 }
 
+let onWarn: (message: string) => void = () => undefined
+
+/**
+ * Where the warnings of the SDK go besides the console (the shared worker
+ * sets it to a breadcrumb of its diagnostics): the first argument alone, when
+ * it is a text, cut to 200 characters. The rest carries ids and data.
+ */
+export function setSdkWarnSink(sink: (message: string) => void): void {
+  onWarn = sink
+}
+
 /** The errcode is written by the server: only the shape of a Matrix code is kept. */
 export const isMatrixErrcode = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Z][A-Z0-9_.]{0,63}$/.test(value)
@@ -113,6 +124,7 @@ export const quietLogger: Logger = {
   },
   warn: (...msg: unknown[]) => {
     console.warn(...msg)
+    if (typeof msg[0] === 'string') onWarn(msg[0].slice(0, 200))
   },
   error: (...msg: unknown[]) => {
     console.error(...msg)
