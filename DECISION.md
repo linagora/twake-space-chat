@@ -3185,6 +3185,9 @@ and the effects as data (reload, go home, redirect to the SSO, set or clear a
 - **Rule.** A bug from a gap between a fake and its adapter adds a case to the
   contract; a case the fake fails is fixed in the fake, the adapter being the
   truth. `InMemoryRoomManagement` now keeps members, bans and the archive.
+  `src/test/fakeContracts.spec.ts` fails when a fake of `src/test/fakes/` has
+  no `<Fake>.contract.spec.ts`; the fakes listed there (a ratchet that may only
+  shrink) are the ones left.
 
 ## D447. One registry of the Matrix extensions and of the browser keys (decided by Clément, 2026-10-28)
 
