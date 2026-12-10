@@ -205,7 +205,7 @@ async function openPreCall(): Promise<HTMLElement> {
 }
 
 const startButton = (dialog: HTMLElement): HTMLElement =>
-  within(dialog).getByRole('button', { name: 'call.start' })
+  within(dialog).getByRole('button', { name: 'call.ring' })
 
 /** The calls say the user is in the call of the room. */
 function callIsUp(rerender: () => void): void {

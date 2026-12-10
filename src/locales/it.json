@@ -1092,6 +1092,7 @@
     "title": "Chiamata",
     "start": "Avvia una chiamata",
     "startQuiet": "Senza squillo",
+    "ring": "Chiama",
     "join": "Partecipa alla chiamata (%{smart_count} persona) |||| Partecipa alla chiamata (%{smart_count} persone)",
     "preCall": {
       "encrypted": "Questa chiamata è cifrata end-to-end",

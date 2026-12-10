@@ -1092,6 +1092,7 @@
     "title": "Call",
     "start": "Start a call",
     "startQuiet": "Without ringing",
+    "ring": "Call",
     "join": "Join the call (%{smart_count} person) |||| Join the call (%{smart_count} people)",
     "preCall": {
       "encrypted": "This call is end-to-end encrypted",

@@ -1092,6 +1092,7 @@
     "title": "Anruf",
     "start": "Anruf starten",
     "startQuiet": "Ohne Klingeln",
+    "ring": "Anrufen",
     "join": "Dem Anruf beitreten (%{smart_count} Person) |||| Dem Anruf beitreten (%{smart_count} Personen)",
     "preCall": {
       "encrypted": "Dieser Anruf ist Ende-zu-Ende-verschlüsselt",

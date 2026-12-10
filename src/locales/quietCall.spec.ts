@@ -20,6 +20,7 @@ const read = (dictionary: unknown, path: string): unknown =>
 
 const KEYS = [
   'call.startQuiet',
+  'call.ring',
   'chat.call.startedBy',
   'chat.call.startedByYou',
   'chat.call.ended'
@@ -38,6 +39,8 @@ describe('the words of a call started without ringing', () => {
   it('say it in English and in French', () => {
     expect(read(en, 'call.startQuiet')).toBe('Without ringing')
     expect(read(fr, 'call.startQuiet')).toBe('Sans sonnerie')
+    expect(read(en, 'call.ring')).toBe('Call')
+    expect(read(fr, 'call.ring')).toBe('Appeler')
     expect(read(en, 'chat.call.startedBy')).toBe('%{name} started a call')
     expect(read(fr, 'chat.call.startedBy')).toBe('%{name} a lancé un appel')
     expect(read(en, 'chat.call.startedByYou')).toBe('You started a call')

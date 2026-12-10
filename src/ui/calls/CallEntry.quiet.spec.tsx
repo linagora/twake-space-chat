@@ -9,7 +9,7 @@ import { CallButton } from './CallEntry'
 /*
  * Need of 2026-12-10 (Clément): starting a call must not always interrupt the
  * other person. On the screen before a call that STARTS it, two buttons:
- * « Call » (rings, as before: it keeps its test id `join-call`, so that
+ * « Call » (`call.ring`, a single short line at 390 px; rings, as before: it keeps its test id `join-call`, so that
  * every existing test and e2e of the call stays valid) and « Start without
  * ringing » (`start-call-quiet`, key `call.startQuiet`). Each one calls
  * `join` with its choice: the quiet one gives the choice `withoutRing: true`,
@@ -92,7 +92,7 @@ describe('the screen before a call that starts', () => {
   it('offers « Call » and « Without ringing »', async () => {
     await openTheScreen()
 
-    expect(screen.getByTestId('join-call').textContent).toBe('call.start')
+    expect(screen.getByTestId('join-call').textContent).toBe('call.ring')
     expect(screen.getByTestId('start-call-quiet').textContent).toBe(
       'call.startQuiet'
     )
@@ -150,13 +150,13 @@ describe('the screen before a call that starts', () => {
     expect(screen.queryByTestId('start-call-quiet')).toBeNull()
   })
 
-  it('has no quiet button in a voice room, which never rings (D61)', async () => {
+  it('has no quiet button in a voice room, which never rings (D61): its button keeps « Start a call »', async () => {
     mockIsVoice = true
     await openTheScreen()
 
-    expect(screen.getByTestId('join-call')).toBeTruthy()
     await waitFor(() => {
       expect(screen.queryByTestId('start-call-quiet')).toBeNull()
+      expect(screen.getByTestId('join-call').textContent).toBe('call.start')
     })
   })
 

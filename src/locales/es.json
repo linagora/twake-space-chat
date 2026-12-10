@@ -1092,6 +1092,7 @@
     "title": "Llamada",
     "start": "Iniciar una llamada",
     "startQuiet": "Sin sonar",
+    "ring": "Llamar",
     "join": "Unirse a la llamada (%{smart_count} persona) |||| Unirse a la llamada (%{smart_count} personas)",
     "preCall": {
       "encrypted": "Esta llamada está cifrada de extremo a extremo",

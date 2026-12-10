@@ -1092,6 +1092,7 @@
     "title": "Cuộc gọi",
     "start": "Bắt đầu cuộc gọi",
     "startQuiet": "Không đổ chuông",
+    "ring": "Gọi",
     "join": "Tham gia cuộc gọi (%{smart_count} người)",
     "preCall": {
       "encrypted": "Cuộc gọi này được mã hóa đầu cuối",
