@@ -244,7 +244,7 @@ describe('TwakeDriveFiles.saveFile, reference and file id', () => {
   })
 
   describe('on a Drive that does not know the chat doctype', () => {
-    const unknown = new Error('unknown doctype io.cozy.chat.attachments')
+    const unknown = new Error('Unsupported reference')
     const sent = (data: unknown): unknown => (data as Handshake).references
 
     it('sends the upload again without references, and the save works', async () => {
@@ -262,11 +262,20 @@ describe('TwakeDriveFiles.saveFile, reference and file id', () => {
     })
 
     it('fails the save when the second attempt fails too', async () => {
-      drive.outcome = { error: new Error('quota exceeded') }
+      drive.respond = (_action, data) =>
+        sent(data) ? { error: unknown } : { error: new Error('quota exceeded') }
       await expect(
         filesOf().saveFile({ ...REPORT, reference: EVENT })
       ).rejects.toThrow('quota exceeded')
       expect(drive.creates).toHaveLength(2)
+    })
+
+    it('does not send the upload again when Drive failed for another reason', async () => {
+      drive.outcome = { error: new Error('quota exceeded') }
+      await expect(
+        filesOf().saveFile({ ...REPORT, reference: EVENT })
+      ).rejects.toThrow('quota exceeded')
+      expect(drive.creates).toHaveLength(1)
     })
 
     it('leaves no frame in the page after the second attempt', async () => {

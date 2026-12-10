@@ -10,6 +10,8 @@ const FOLDER = 'io.cozy.apps/chat'
 const REFERENCE_TYPE = 'io.cozy.chat.attachments'
 
 /** An event id as Drive accepts a reference: `$` and url-safe base64, 256 at most. */
+/** How Drive refuses a reference, before it stores anything. */
+const REFUSED = 'Unsupported reference'
 const EVENT_ID = /^\$[A-Za-z0-9_-]+$/
 const isEventId = (id: string): boolean => id.length <= 256 && EVENT_ID.test(id)
 
@@ -73,10 +75,11 @@ export class TwakeDriveFiles implements DriveFiles {
         references
       }) as Promise<StoredFile[]>
     const references = referencesOf(file.reference)
-    // A Drive that does not know the chat doctype ends the intent with an
-    // error before storing anything: the file is saved without the reference
+    // A Drive that does not know the chat doctype refuses it before storing
+    // anything: the file is saved without the reference. Any other error may
+    // come after the write, so the upload is never sent again for it
     const [stored] = await upload(references).catch((error: unknown) => {
-      if (!references.length || (error as Error).message === 'drive_timeout')
+      if (!references.length || (error as Error).message !== REFUSED)
         throw error
       return upload([])
     })
