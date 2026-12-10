@@ -258,7 +258,7 @@
     "copyWebLink": "Copiar enlace",
     "downloadToDrive": "A Twake Drive",
     "downloadToDevice": "A mi dispositivo",
-    "savedToDrive": "Guardado en Twake Drive",
+    "savedToDrive": "Guardado en Drive",
     "saveToDriveFailed": "No se pudo guardar en Twake Drive",
     "aiSection": "IA",
     "linkCopied": "Enlace copiado",
@@ -1353,6 +1353,10 @@
     "offline": "Sin conexión"
   },
   "drive": {
+    "organize": "Organizar",
+    "saveTo": "Guardar en",
+    "movedTo": "%{name} movido a %{path}",
+    "moveFailed": "No se pudo mover el archivo. Se queda donde se guardó.",
     "title": "Twake Drive",
     "open": "Añadir desde Twake Drive",
     "attach": "Adjuntar",

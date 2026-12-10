@@ -258,7 +258,7 @@
     "copyWebLink": "Sao chép liên kết",
     "downloadToDrive": "Vào Twake Drive",
     "downloadToDevice": "Vào thiết bị của tôi",
-    "savedToDrive": "Đã lưu vào Twake Drive",
+    "savedToDrive": "Đã lưu vào Drive",
     "saveToDriveFailed": "Không thể lưu vào Twake Drive",
     "aiSection": "AI",
     "linkCopied": "Đã sao chép liên kết",
@@ -1353,6 +1353,10 @@
     "offline": "Ngoại tuyến"
   },
   "drive": {
+    "organize": "Sắp xếp",
+    "saveTo": "Lưu vào",
+    "movedTo": "Đã chuyển %{name} đến %{path}",
+    "moveFailed": "Không thể chuyển tệp. Tệp vẫn ở nơi đã lưu.",
     "title": "Twake Drive",
     "open": "Thêm từ Twake Drive",
     "attach": "Đính kèm",

@@ -258,7 +258,7 @@
     "copyWebLink": "Copier le lien",
     "downloadToDrive": "Sur Twake Drive",
     "downloadToDevice": "Sur mon appareil",
-    "savedToDrive": "Enregistré dans Twake Drive",
+    "savedToDrive": "Enregistré dans Drive",
     "saveToDriveFailed": "Échec de l'enregistrement dans Twake Drive",
     "aiSection": "IA",
     "linkCopied": "Lien copié",
@@ -1353,6 +1353,10 @@
     "offline": "Hors-ligne"
   },
   "drive": {
+    "organize": "Organiser",
+    "saveTo": "Enregistrer ici",
+    "movedTo": "%{name} déplacé dans %{path}",
+    "moveFailed": "Impossible de déplacer le fichier. Il reste là où il a été enregistré.",
     "title": "Twake Drive",
     "open": "Ajouter depuis Twake Drive",
     "attach": "Joindre",

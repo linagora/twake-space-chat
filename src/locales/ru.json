@@ -258,7 +258,7 @@
     "copyWebLink": "Копировать ссылку",
     "downloadToDrive": "В Twake Drive",
     "downloadToDevice": "На моё устройство",
-    "savedToDrive": "Сохранено в Twake Drive",
+    "savedToDrive": "Сохранено в Drive",
     "saveToDriveFailed": "Не удалось сохранить в Twake Drive",
     "aiSection": "ИИ",
     "linkCopied": "Ссылка скопирована",
@@ -1353,6 +1353,10 @@
     "offline": "Не в сети"
   },
   "drive": {
+    "organize": "Упорядочить",
+    "saveTo": "Сохранить в",
+    "movedTo": "%{name} перемещён в %{path}",
+    "moveFailed": "Не удалось переместить файл. Он остался там, где был сохранён.",
     "title": "Twake Drive",
     "open": "Добавить из Twake Drive",
     "attach": "Прикрепить",
