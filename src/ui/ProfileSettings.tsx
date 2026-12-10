@@ -3,14 +3,13 @@ import { useState, type ReactElement } from 'react'
 import { Check, Copy, Icon, Pen } from '@linagora/twake-icons'
 import { Link, Typography } from '@linagora/twake-mui'
 
-import { PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { ImageLightbox } from '@/ds/ImageViewer/ImageLightbox'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { ProfileCard, ProfileRow } from '@/ds/ProfileCard/ProfileCard'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useOwnProfile } from './AppFrame'
+import { AvatarPreview } from './AvatarPreview'
 import { ContactsVisibilitySetting } from './ContactsVisibilitySetting'
 import { EditOwnProfileDialog } from './EditOwnProfileDialog'
 import { InviteDialog } from './InviteDialog'
@@ -19,7 +18,6 @@ import { StatusDialog } from './StatusDialog'
 import { useChatApp } from './chatAppContext'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
-import { useOriginalMediaUrl } from './useMediaUrl'
 import { useOwnProfileEdit } from './useOwnProfileEdit'
 import { useStatus } from './useStatus'
 
@@ -38,8 +36,6 @@ export function ProfileSettings(): ReactElement {
   const [isStatusOpen, setIsStatusOpen] = useState(false)
   const [isInviteOpen, setIsInviteOpen] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
-  const [isPhotoOpen, setIsPhotoOpen] = useState(false)
-  const photo = useOriginalMediaUrl(isPhotoOpen ? profile.mxcUrl : null)
   // Chat edits the name and the picture where the server allows (D239)
   const editable = useOwnProfileEdit()
 
@@ -59,19 +55,6 @@ export function ProfileSettings(): ReactElement {
 
   return (
     <Stack gap={3} data-testid="profile-settings">
-      {isPhotoOpen ? (
-        <ImageLightbox
-          src={photo}
-          alt={profile.name}
-          title={t('info.photoLarge')}
-          closeLabel={t('common.close')}
-          loadingLabel={t('common.loading')}
-          failedLabel={t('errors.unknown')}
-          onClose={() => {
-            setIsPhotoOpen(false)
-          }}
-        />
-      ) : null}
       <Stack
         direction="row"
         wrap
@@ -81,19 +64,14 @@ export function ProfileSettings(): ReactElement {
       >
         <Stack direction="row" gap={2} align="center">
           {profile.mxcUrl ? (
-            <PhotoButton
-              label={t('info.photoLarge')}
-              onClick={() => {
-                setIsPhotoOpen(true)
-              }}
-            >
+            <AvatarPreview name={profile.name} avatarUrl={profile.mxcUrl}>
               <PersonAvatar
                 name={profile.name}
                 mxcUrl={profile.mxcUrl}
                 size={72}
                 inButton
               />
-            </PhotoButton>
+            </AvatarPreview>
           ) : (
             <PersonAvatar name={profile.name} mxcUrl={null} size={72} />
           )}

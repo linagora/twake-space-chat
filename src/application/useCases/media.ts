@@ -7,7 +7,7 @@ import {
 
 export type FetchMedia = (
   mxcUrl: string,
-  size?: number,
+  size: number,
   method?: MediaMethod
 ) => Promise<MediaContent | null>
 

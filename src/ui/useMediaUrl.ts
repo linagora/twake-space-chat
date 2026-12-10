@@ -19,30 +19,37 @@ import { chatKeys, MEDIA_GC_MS } from './queries'
  * worker in control, it is the media URL itself: the worker adds the token
  * and keeps the thumbnail (D528). Otherwise, or once that URL failed, the
  * media is fetched with the token and handed over as a blob. Null while
- * loading, without a picture, or when it fails.
+ * loading, without a picture, or when it fails. With `includePending`,
+ * undefined distinguishes a pending image from an unavailable one.
  */
 export function useMediaUrl(
   mxcUrl: string | null,
   size: number,
-  method: MediaMethod = 'crop'
-): string | null {
-  return usePictureUrl(mxcUrl, size, method) ?? null
-}
-
-/** The original image. Undefined while loading, null if unavailable. */
-export function useOriginalMediaUrl(
-  mxcUrl: string | null
+  method?: MediaMethod
+): string | null
+export function useMediaUrl(
+  mxcUrl: string | null,
+  size: number,
+  method: MediaMethod,
+  options: { includePending: true }
+): string | null | undefined
+export function useMediaUrl(
+  mxcUrl: string | null,
+  size: number,
+  method: MediaMethod = 'crop',
+  options?: { includePending: true }
 ): string | null | undefined {
-  return usePictureUrl(mxcUrl, undefined, 'crop')
+  const url = usePictureUrl(mxcUrl, size, method)
+  return options ? url : (url ?? null)
 }
 
 function usePictureUrl(
   mxcUrl: string | null,
-  size: number | undefined,
+  size: number,
   method: MediaMethod
 ): string | null | undefined {
   const { app, accountKey } = useChatApp()
-  const { data: origin } = useQuery({
+  const { data: origin, isLoadingError: isOriginError } = useQuery({
     queryKey: chatKeys.mediaOrigin(accountKey),
     staleTime: Infinity,
     queryFn: async () =>
@@ -50,11 +57,11 @@ function usePictureUrl(
   })
   useSyncExternalStore(subscribeStreamFailures, streamFailureVersion)
   const streamUrl =
-    mxcUrl && size !== undefined && origin && canStreamMedia()
+    mxcUrl && origin && canStreamMedia()
       ? thumbnailMediaUrl(origin, mxcUrl, size, method)
       : null
   const isStreamed = streamUrl !== null && !isStreamFailed(streamUrl)
-  const { data } = useQuery({
+  const { data, isLoadingError } = useQuery({
     queryKey: chatKeys.mediaUrl(accountKey, mxcUrl, size, method),
     // Not before the homeserver is known: it would download what streams
     enabled: mxcUrl !== null && origin !== undefined && !isStreamed,
@@ -74,5 +81,6 @@ function usePictureUrl(
         : null
     }
   })
-  return isStreamed ? streamUrl : data
+  if (isStreamed) return streamUrl
+  return isLoadingError || isOriginError ? null : data
 }

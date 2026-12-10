@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
@@ -34,20 +34,20 @@ jest.mock('./useI18n', () => ({
 /** The Settings at `/settings/<section>`, or at `/settings`, on a wide screen. */
 function renderAt(
   section: string | undefined,
-  avatar: string | null = null
-): InMemoryChatRepository {
+  avatar: string | null = null,
+  hasPicture = true
+): void {
   stubMediaBrowser()
   mockSection = section
   mockAvatar = avatar
   const repository = new InMemoryChatRepository({})
-  if (avatar) {
+  if (avatar && hasPicture) {
     repository.media.set(avatar, {
       data: new Uint8Array([0]),
       mimeType: 'image/png'
     })
   }
   renderInChatApp(<SettingsScreen />, repository)
-  return repository
 }
 
 const profileBlock = (): HTMLElement => screen.getByTestId('settings-profile')
@@ -93,50 +93,77 @@ describe('SettingsScreen, Profile opened from the block of the user', () => {
     expect(profileBlock().getAttribute('aria-current')).toBe('page')
   })
 
-  it('previews the original avatar in a dialog without replacing profile content', async () => {
-    const mxcUrl = 'mxc://localhost/ada'
-    const repository = renderAt('account', mxcUrl)
-    const fetchMedia = jest.spyOn(repository, 'fetchMedia')
+  it('previews the avatar in a dialog without replacing profile content', async () => {
+    renderAt('account', 'mxc://localhost/ada')
     const profile = screen.getByTestId('profile-settings')
-    const row = screen.getByTestId('profile-name')
+    const name = within(profile).getByText('Ada')
     const avatar = screen.getByRole('button', { name: 'info.photoLarge' })
-    const first = profile.firstElementChild
-    const childCount = profile.childElementCount
-    const overflow = document.body.style.overflow
 
     act(() => {
       avatar.focus()
     })
     fireEvent.click(avatar)
-    const dialog = screen.getByRole('dialog', { name: 'info.photoLarge' })
-    const image = await screen.findByRole('img', { name: 'Ada' })
-    expect(dialog.contains(image)).toBe(true)
-    expect(profile.firstElementChild).toBe(first)
-    expect(profile.childElementCount).toBe(childCount)
-    expect(document.body.style.overflow).toBe('hidden')
-    expect(fetchMedia).toHaveBeenCalledWith(mxcUrl, undefined, 'crop')
+    const dialog = await screen.findByRole('dialog', {
+      name: 'info.photoLarge'
+    })
+    const image = await within(dialog).findByRole('img', { name: 'Ada' })
+    expect(within(profile).getByText('Ada')).toBe(name)
+    expect(profile.contains(dialog)).toBe(false)
 
     fireEvent.click(image)
     expect(screen.getByRole('dialog')).toBe(dialog)
     fireEvent.keyDown(dialog, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.activeElement).toBe(avatar)
-    expect(document.body.style.overflow).toBe(overflow)
 
     fireEvent.click(avatar)
-    fireEvent.click(screen.getByTestId('image-viewer-backdrop'))
+    fireEvent.click(await screen.findByTestId('avatar-preview-backdrop'))
     expect(screen.queryByRole('dialog')).toBeNull()
 
     fireEvent.click(avatar)
-    fireEvent.click(screen.getByRole('button', { name: 'common.close' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'common.close' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByTestId('profile-name')).toBe(row)
+    expect(within(profile).getByText('Ada')).toBe(name)
   })
 
   it('keeps the default avatar without a preview button', () => {
     renderAt('account')
 
     expect(screen.queryByRole('button', { name: 'info.photoLarge' })).toBeNull()
+  })
+
+  it('moves Tab focus to the close button and restores focus on dismissal', async () => {
+    renderAt('account', 'mxc://localhost/ada')
+    const avatar = screen.getByRole('button', { name: 'info.photoLarge' })
+    act(() => {
+      avatar.focus()
+    })
+    fireEvent.click(avatar)
+    const dialog = await screen.findByRole('dialog', {
+      name: 'info.photoLarge'
+    })
+    await within(dialog).findByRole('img', { name: 'Ada' })
+
+    const close = within(dialog).getByRole('button', { name: 'common.close' })
+    fireEvent.keyDown(dialog, { key: 'Tab' })
+    expect(document.activeElement).toBe(close)
+    fireEvent.click(close)
+    await waitFor(() => {
+      expect(document.activeElement).toBe(avatar)
+    })
+  })
+
+  it('announces an unavailable avatar', async () => {
+    renderAt('account', 'mxc://localhost/unavailable', false)
+    fireEvent.click(screen.getByRole('button', { name: 'info.photoLarge' }))
+
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'info.photoLarge' })
+    )
+    expect((await dialog.findByRole('alert')).textContent).toBe(
+      'errors.unknown'
+    )
+    expect(dialog.queryByRole('progressbar')).toBeNull()
   })
 
   it('on a wide screen showing Profile first, the block of the user is the current page', () => {

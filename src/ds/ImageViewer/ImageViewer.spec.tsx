@@ -62,6 +62,14 @@ function stillOf(poster: string): Element | null {
 }
 
 describe('ImageViewer', () => {
+  it('omits the download button when no download handler is provided', () => {
+    renderWithTheme(
+      <ImageViewer {...base} variant="avatar" onDownload={undefined} />
+    )
+    expect(screen.queryByRole('button', { name: 'Download' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
+  })
+
   it('has no arrows for a single image', () => {
     renderWithTheme(<ImageViewer {...base} />)
     expect(screen.queryByLabelText('Next image')).toBeNull()

@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -52,12 +52,14 @@ const info: RoomInfo = {
 function setup({
   mayPost,
   isCallOngoing = false,
-  hasCalls = true
+  hasCalls = true,
+  avatarUrl = null
 }: {
   mayPost: boolean
   isCallOngoing?: boolean
   /** Off: a deployment without CALLS_ENABLED (D855). */
   hasCalls?: boolean
+  avatarUrl?: string | null
 }): void {
   stubMediaBrowser()
   const room: Room = aRoom({
@@ -68,9 +70,15 @@ function setup({
   })
   const repository = new InMemoryChatRepository({
     rooms: [room],
-    infos: [info],
+    infos: [{ ...info, avatarUrl }],
     messages: { [ROOM]: [] }
   })
+  if (avatarUrl) {
+    repository.media.set(avatarUrl, {
+      data: new Uint8Array([0]),
+      mimeType: 'image/png'
+    })
+  }
   repository.syncState = 'ready'
   const roomManagement = new InMemoryRoomManagement(ME)
   roomManagement.permissions.set(ROOM, {
@@ -145,6 +153,29 @@ describe('InfoPanel Video tile', () => {
 })
 
 describe('InfoPanel hero avatar', () => {
+  it('opens the room picture over the info and closes from the backdrop', async () => {
+    setup({ mayPost: true, avatarUrl: 'mxc://test/room' })
+    await tilesShown()
+    const panel = screen.getByTestId('info-panel')
+    const members = within(panel).getByText('info.members')
+    fireEvent.click(
+      within(panel).getByRole('button', { name: 'info.photoLarge' })
+    )
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'info.photoLarge'
+    })
+    expect(
+      await within(dialog).findByRole('img', { name: 'Announcements' })
+    ).toBeTruthy()
+    expect(within(panel).getByText('info.members')).toBe(members)
+    expect(panel.contains(dialog)).toBe(false)
+
+    fireEvent.click(screen.getByTestId('avatar-preview-backdrop'))
+    expect(screen.queryByRole('dialog', { name: 'info.photoLarge' })).toBeNull()
+    expect(within(panel).getByText('info.members')).toBe(members)
+  })
+
   // Feedback 2026-11-19: Group info and Contact info show their avatar at
   // the same size, one setting shared by both.
   it('is drawn at the size shared with the contact info', async () => {

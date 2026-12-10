@@ -293,16 +293,6 @@ describe('Contact info of a direct message, as it is today', () => {
     expect(within(panel).queryByText('info.members')).toBeNull()
   })
 
-  it('a press on the picture shows it across the pane', async () => {
-    renderDirect({ avatarUrl: 'mxc://server/bob' })
-
-    await shown()
-    fireEvent.click(screen.getByRole('button', { name: 'info.photoLarge' }))
-    expect(
-      await screen.findByRole('button', { name: 'info.photoSmall' })
-    ).toBeTruthy()
-  })
-
   it('beside the conversation, offers Video, Search and More, not Message', async () => {
     renderDirect()
 
@@ -631,17 +621,23 @@ describe('Contact info of a direct message: the shared card', () => {
     expect(within(panel).queryByTestId('profile-verify')).toBeNull()
   })
 
-  it('the enlarged picture shows the name only, as the profile, and closes on a press', async () => {
+  it('previews the picture without replacing the contact status', async () => {
     renderDirect({ avatarUrl: 'mxc://server/bob', isOnline: true })
 
     const panel = await shown()
-    await within(panel).findByText('profile.online')
+    const status = await within(panel).findByText('profile.online')
     fireEvent.click(screen.getByRole('button', { name: 'info.photoLarge' }))
-    const photo = await screen.findByRole('button', { name: 'info.photoSmall' })
-    expect(within(panel).getByRole('heading', { name: 'Bob' })).toBeTruthy()
-    expect(within(panel).queryByText('profile.online')).toBeNull()
+    const dialog = await screen.findByRole('dialog', {
+      name: 'info.photoLarge'
+    })
+    expect(await within(dialog).findByRole('img', { name: 'Bob' })).toBeTruthy()
+    expect(within(panel).getByText('profile.online')).toBe(status)
+    expect(panel.contains(dialog)).toBe(false)
 
-    fireEvent.click(photo)
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'common.close' })
+    )
+    expect(screen.queryByRole('dialog', { name: 'info.photoLarge' })).toBeNull()
     expect(
       await screen.findByRole('button', { name: 'info.photoLarge' })
     ).toBeTruthy()
