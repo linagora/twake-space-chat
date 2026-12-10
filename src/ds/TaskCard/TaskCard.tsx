@@ -46,58 +46,66 @@ export function TaskCard({
   ].filter(Boolean)
   return (
     <Box
-      component="a"
-      href={href}
-      target="_blank"
-      rel="noreferrer noopener"
       data-testid="task-card"
       sx={theme => ({
-        display: 'grid',
-        gap: 0.25,
         mt: 1,
-        p: 1.5,
         width: WIDTH,
         maxWidth: '100%',
-        color: 'inherit',
-        textDecoration: 'none',
+        overflow: 'hidden',
         borderRadius: '12px',
         border: 1,
         borderColor: 'divider',
         backgroundColor: theme.vars.palette.background.paper
       })}
     >
-      <Box sx={{ display: 'flex', gap: 1, minWidth: 0 }}>
-        <Typography variant="caption" color="text.secondary" noWrap>
-          {taskKey}
-        </Typography>
-        {status ? (
+      {/* The whole card is the link, as the preview of a web page */}
+      <Box
+        component="a"
+        href={href}
+        target="_blank"
+        rel="noreferrer noopener"
+        data-testid="task-card-link"
+        sx={{
+          display: 'grid',
+          gap: 0.25,
+          p: 1.5,
+          color: 'inherit',
+          textDecoration: 'none'
+        }}
+      >
+        <Box sx={{ display: 'flex', gap: 1, minWidth: 0 }}>
           <Typography variant="caption" color="text.secondary" noWrap>
-            {status}
+            {taskKey}
+          </Typography>
+          {status ? (
+            <Typography variant="caption" color="text.secondary" noWrap>
+              {status}
+            </Typography>
+          ) : null}
+        </Box>
+        <Typography
+          variant="subtitle2"
+          component="div"
+          sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}
+        >
+          {title}
+        </Typography>
+        {done ? (
+          <Typography variant="caption" color="success.main">
+            {doneLabel}
           </Typography>
         ) : null}
+        {details.map(line => (
+          <Typography
+            key={line}
+            variant="caption"
+            color="text.secondary"
+            sx={{ overflowWrap: 'anywhere' }}
+          >
+            {line}
+          </Typography>
+        ))}
       </Box>
-      <Typography
-        variant="subtitle2"
-        component="div"
-        sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}
-      >
-        {title}
-      </Typography>
-      {done ? (
-        <Typography variant="caption" color="success.main">
-          {doneLabel}
-        </Typography>
-      ) : null}
-      {details.map(line => (
-        <Typography
-          key={line}
-          variant="caption"
-          color="text.secondary"
-          sx={{ overflowWrap: 'anywhere' }}
-        >
-          {line}
-        </Typography>
-      ))}
     </Box>
   )
 }

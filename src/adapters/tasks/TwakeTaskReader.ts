@@ -1,6 +1,8 @@
-import { type TaskReader, type TaskSummary } from '@/application/ports/TaskReader'
-
-import { type TwakeOidcSession } from '../oidc/TwakeOidcSession'
+import { type TwakeOidcSession } from '@/adapters/oidc/TwakeOidcSession'
+import {
+  type TaskReader,
+  type TaskSummary
+} from '@/application/ports/TaskReader'
 
 const isText = (value: unknown): value is string => typeof value === 'string'
 

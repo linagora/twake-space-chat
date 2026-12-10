@@ -1331,7 +1331,9 @@
     "created": "Tarea creada",
     "open": "Abrir tarea",
     "unavailable": "No se pudo abrir Twake Tasks aquí.",
-    "openTasks": "Abrir Twake Tasks"
+    "openTasks": "Abrir Twake Tasks",
+    "done": "Completada",
+    "due": "Vence %{date}"
   },
   "meeting": {
     "schedule": "Programar una reunión",
