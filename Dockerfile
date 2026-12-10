@@ -20,6 +20,7 @@ FROM mirror.gcr.io/nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY docker/nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY docker/nginx/embed-headers.conf /etc/nginx/snippets/embed-headers.conf
+COPY docker/nginx/intents-headers.conf /etc/nginx/snippets/intents-headers.conf
 COPY --chmod=0755 docker/40-twake-env.sh /docker-entrypoint.d/40-twake-env.sh
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080
