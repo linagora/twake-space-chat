@@ -559,6 +559,8 @@
     "key": "Chiave di recupero o frase di sicurezza",
     "submit": "Verifica",
     "invalid": "Questa non è la chiave di recupero né la frase di sicurezza del tuo account.",
+    "invalidKey": "Questa chiave o frase di sicurezza non apre la cifratura del tuo account: forse risale a prima di un ripristino. Inserisci la chiave o la frase dell'ultimo ripristino, verifica da un altro dispositivo o reimposta la tua identità.",
+    "backupNotReady": "Il backup dei tuoi messaggi non è ancora pronto. Riprova tra un momento o usa un altro dispositivo.",
     "failed": "La verifica non è riuscita, riprova.",
     "done": "Dispositivo verificato.",
     "noBackup": "Il tuo account non ha né chiave di recupero né backup delle chiavi. Se nessun altro dispositivo può verificare questo, reimposta la tua identità.",
@@ -1459,7 +1461,8 @@
     "copy": "Copia",
     "warning": "Questo segreto dà accesso a tutti i tuoi messaggi cifrati a chiunque lo usi. Conservalo al sicuro e non condividerlo.",
     "copied": "Chiave di recupero copiata negli appunti.",
-    "failed": "Impossibile copiare la chiave di recupero."
+    "failed": "Impossibile copiare la chiave di recupero.",
+    "stale": "La chiave conservata dal tuo account Twake non apre più i tuoi messaggi cifrati: la cifratura è stata reimpostata altrove. Usa la chiave dell'ultimo ripristino o verifica questo dispositivo da un altro."
   },
   "contactsVisibility": {
     "title": "Chi può vedere la mia e-mail e il mio telefono",

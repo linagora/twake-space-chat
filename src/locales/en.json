@@ -559,6 +559,8 @@
     "key": "Recovery key or Security Phrase",
     "submit": "Verify",
     "invalid": "This is not the recovery key or the Security Phrase of your account.",
+    "invalidKey": "This key or Security Phrase does not open the encryption of your account: it may date from before a reset. Enter the key or phrase of the last reset, verify from another device, or reset your identity.",
+    "backupNotReady": "Your message backup is not ready yet. Try again in a moment, or use another device.",
     "failed": "The verification failed, try again.",
     "done": "Device verified.",
     "noBackup": "Your account has no recovery key and no key backup. If no other device can verify this one, reset your identity.",
@@ -1459,7 +1461,8 @@
     "copy": "Copy",
     "warning": "This secret grants access to all your encrypted messages to whoever uses it. Keep it safe and do not share it.",
     "copied": "Recovery key copied to the clipboard.",
-    "failed": "The recovery key could not be copied."
+    "failed": "The recovery key could not be copied.",
+    "stale": "The key kept by your Twake account no longer opens your encrypted messages: the encryption was reset elsewhere. Use the key of the last reset, or verify this device from another one."
   },
   "contactsVisibility": {
     "title": "Who can see my e-mail and phone",

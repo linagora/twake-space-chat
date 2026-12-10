@@ -309,7 +309,10 @@ import {
   makeFetchTypingNames,
   makeNotifyTyping
 } from '@/application/useCases/typing'
-import { makeUnlockDevice } from '@/application/useCases/unlockDevice'
+import {
+  makeCheckKeptKey,
+  makeUnlockDevice
+} from '@/application/useCases/unlockDevice'
 import { makeVerification } from '@/application/useCases/verification'
 import { makeSyncWebPush } from '@/application/useCases/webPush'
 import { type MeetFeatures } from '@/domain/twakeServices'
@@ -944,6 +947,10 @@ export function createChatApp(deps: {
        */
       fetchRecoveryKey: recoveryVault
         ? () => recoveryVault.fetchRecoveryKey()
+        : null,
+      /** Whether that key still opens the secret storage (#1571); null without ToM. */
+      checkKeptKey: recoveryVault
+        ? makeCheckKeptKey({ encryption, recoveryVault })
         : null,
       verifyDevice: makeVerifyDevice({ encryption, analytics }),
       restoreHistory: makeRestoreHistory({ encryption, analytics }),
